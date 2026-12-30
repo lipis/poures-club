@@ -5,7 +5,7 @@ import type {Heard} from './film';
 import {ring, roar} from './film-sound';
 
 /** Each of these so many seconds after the first. */
-const together =
+export const together =
   (...sounds: [late: number, heard: Heard][]): Heard =>
   (context, out, at) => {
     for (const [late, heard] of sounds) heard(context, out, at + late);
@@ -13,7 +13,7 @@ const together =
 
 /** A voice that goes through all of these hertz, and is so loud at each of these moments.
  * band: only what is around it is heard, as through a throat or a hinge. */
-const voice =
+export const voice =
   (
     seconds: number,
     pitch: number[],
@@ -44,7 +44,7 @@ const voice =
 const hisses = new WeakMap<BaseAudioContext, AudioBuffer>();
 
 /** Something short and dry: fingers, hands, teeth. */
-const snap =
+export const snap =
   (band: number, seconds: number, loud: number, sharp = 2): Heard =>
   (context, out, at) => {
     let hiss = hisses.get(context);

@@ -261,11 +261,7 @@ def og_player(username):
     subtitle = club_names(user_db) or 'Μέλος των Πουρέδων'
     if user_db.wc3_race:
       stats.append(('Φυλή', user_db.wc3_race[2]))
-  # Like the page: a tennis player's picture says nothing about founders.
-  founder = user_db.founder and not tennis
-  if founder:
-    kicker = 'Ιδρυτής · από το %s' % config.FOUNDED_YEAR
-  elif theme:
+  if theme:
     kicker = dict((key, name) for key, _, name in club_keys.CLUBS)[theme]
   else:
     kicker = 'Παίκτης' if tennis else 'Μέλος'
@@ -282,7 +278,9 @@ def og_player(username):
       kicker=kicker,
       brand=brand(),
       icons=club_icons(user_db, skip=club_keys.TENNIS if tennis else theme),
-      founder=founder,
+      # Their potato on the photo, and no word of it. The picture of a tennis player is about
+      # their tennis.
+      founder=user_db.founder and not tennis,
       theme=theme,
       court=tennis,
       flag=og_cards._flag(teams.flag_of(user_db), 136) if tennis else None,
@@ -492,6 +490,30 @@ def og_chess():
       kicker='Club · chess.com',
       brand=brand(),
       theme=club_keys.CHESS,
+    ),
+    3600,
+  )
+
+
+@app.route('/og/chess/<username>.jpg')
+def og_chess_player(username):
+  """Somebody of the club as the god of chess that they are, as on the top of their page."""
+  chess_profile = importlib.import_module('control.chess_profile')
+  user_db = model.User.get_by('username', username)
+  one = chess_profile.poster_of(user_db)
+  if not one:
+    flask.abort(404)
+  kicker = '#%d · Elo %d' % (one.place, round(one.elo)) if one.place else 'Σκάκι'
+  return jpg(
+    drawn(
+      og_cards.god_card,
+      user_db.nickname,
+      chess_profile.tagline(one.school.god),
+      kicker,
+      face(avatars.many([user_db]), user_db),
+      chess_profile.flag_of(user_db),
+      one.school.god.key if one.school.god else None,
+      brand(),
     ),
     3600,
   )

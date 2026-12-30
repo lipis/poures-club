@@ -1,0 +1,946 @@
+/* The theatre of the crooked house (family_stage.py): whoever is on stage, in their costume,
+   and the page with the dressing room and the play. The show itself is in family-show.css. */
+
+/* Somebody on stage -------------------------------------------------------------------- */
+.stage-wardrobe {
+  position: absolute;
+}
+.stage-puppet {
+  display: block;
+  position: relative;
+  width: var(--doll, 220px);
+  aspect-ratio: 220 / 330;
+  container-type: inline-size;
+  .puppet-doll {
+    display: block;
+    position: absolute;
+    inset: 0;
+    transform-origin: 50% 100%;
+  }
+  svg {
+    display: block;
+    position: absolute;
+    inset: 0;
+    overflow: visible;
+    width: 100%;
+    height: 100%;
+  }
+  /* In the hole that every costume has. */
+  .puppet-face {
+    position: absolute;
+    top: 18.8%;
+    left: 28.2%;
+    width: 43.6%;
+    aspect-ratio: 1;
+    .family-face {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      border-radius: 11cqw;
+      font-size: 24cqw;
+    }
+  }
+}
+/* What moves of a costume. Each part is drawn once and worn by many, so how it moves comes to
+   it from whoever wears it, in these. */
+.stage-wardrobe * {
+  transform-box: fill-box;
+}
+.s-leg {
+  transform-origin: 50% 0;
+  animation: var(--legs, none);
+  &.is-right {
+    animation-direction: alternate-reverse;
+  }
+}
+.s-wing {
+  transform-origin: 100% 40%;
+  animation: s-flap var(--flap, 2.6s) ease-in-out infinite alternate;
+  &.is-right {
+    transform-origin: 0 40%;
+  }
+}
+.s-tail {
+  transform-origin: 0 100%;
+  animation: s-sway 1.8s ease-in-out infinite alternate;
+}
+.s-hops {
+  transform-origin: 50% 100%;
+  animation: s-hop 2.4s ease-in-out infinite;
+}
+.s-clap {
+  transform-origin: 0 100%;
+  animation: s-clap 2.8s ease-in-out infinite;
+}
+.s-bow {
+  animation: s-bow var(--fiddle, 3s) ease-in-out infinite alternate;
+}
+.s-beam {
+  animation: s-beam 3.1s ease-in-out infinite;
+}
+.s-sparks {
+  transform-origin: center;
+  animation: s-twinkle 1.6s ease-in-out infinite;
+}
+@keyframes s-flap {
+  to {
+    transform: scale(0.8, 1.08);
+  }
+}
+@keyframes s-sway {
+  from {
+    transform: rotate(-7deg);
+  }
+  to {
+    transform: rotate(8deg);
+  }
+}
+@keyframes s-hop {
+  0%,
+  70%,
+  100% {
+    transform: none;
+  }
+  78% {
+    transform: scale(1.12, 0.8);
+  }
+  88% {
+    transform: translateY(-16px) scale(0.95, 1.08);
+  }
+}
+@keyframes s-clap {
+  0%,
+  72%,
+  90%,
+  100% {
+    transform: none;
+  }
+  82% {
+    transform: rotate(-24deg);
+  }
+}
+@keyframes s-bow {
+  from {
+    transform: translateX(-16px);
+  }
+  to {
+    transform: translateX(18px);
+  }
+}
+@keyframes s-beam {
+  0%,
+  92%,
+  96%,
+  100% {
+    opacity: 1;
+  }
+  94%,
+  98% {
+    opacity: 0.2;
+  }
+}
+@keyframes s-twinkle {
+  50% {
+    opacity: 0.2;
+    transform: scale(0.7);
+  }
+}
+@keyframes s-step {
+  from {
+    transform: rotate(-14deg);
+  }
+  to {
+    transform: rotate(14deg);
+  }
+}
+.s-eyes {
+  transform-origin: center;
+  animation: crooked-blink 5.3s infinite;
+}
+
+/* Of the three words of a part each has the colour of what changes it. */
+.part-is {
+  display: block;
+  &::first-letter {
+    text-transform: uppercase;
+  }
+}
+
+/* The last evening of a year (family_midnight.css): the play first, with a ticket for whoever
+   watches and a pass for whoever is in it ------------------------------------------------- */
+.eve-play {
+  display: grid;
+  gap: 12px 30px;
+  margin-bottom: 16px;
+  padding: 18px;
+  border-radius: 22px;
+  background: linear-gradient(120deg, color-mix(in srgb, var(--oc-red-9) 62%, var(--oc-gray-9)), color-mix(in srgb, var(--oc-grape-9) 54%, var(--oc-gray-9)));
+  color: var(--oc-white);
+  @media (--tablet-up) {
+    grid-template-rows: auto 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    .play-bill {
+      grid-area: 1 / 2 / -1;
+    }
+  }
+  @media (--phone) {
+    padding: 14px;
+    border-radius: 18px;
+  }
+  > h3 {
+    margin: 0;
+    color: var(--oc-white);
+    font-size: 24px;
+    text-align: left;
+    @media (--phone) {
+      font-size: 21px;
+    }
+  }
+  /* They stand behind the button, on any screen. */
+  .front-stage {
+    --doll: min(100cqw / (var(--many) + 0.5), (84cqh - 68px) / 1.5);
+    height: 100%;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .front-cast {
+    bottom: 66px;
+  }
+}
+.play-bill {
+  display: grid;
+  align-content: center;
+  gap: 22px;
+  > p {
+    margin: 0;
+    font-size: 17px;
+    text-wrap: pretty;
+  }
+}
+.play-ticket {
+  --paper: var(--parchment, var(--oc-yellow-1));
+  --bite: transparent 12px, var(--paper) 12.500px;
+  display: flex;
+  max-width: 520px;
+  margin: 4px 0 10px;
+  color: var(--oc-gray-9);
+  filter: drop-shadow(0 12px 14px color-mix(in srgb, var(--oc-black) 48%, transparent));
+  rotate: -1.6deg;
+  small {
+    display: block;
+    color: var(--oc-red-9);
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+}
+.ticket-main {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  min-width: 0;
+  padding: 24px 18px;
+  border-radius: 12px 0 0 12px;
+  background: radial-gradient(circle at 100% 0, var(--bite)) 0 0 / 100% 50.500% no-repeat, radial-gradient(circle at 100% 100%, var(--bite)) 0 100% / 100% 50% no-repeat;
+  .family-face {
+    flex: none;
+    width: 68px;
+    height: 68px;
+    margin: 0;
+    border-radius: 16px;
+    font-size: 32px;
+  }
+  /* On the smallest phones it is under the face. */
+  p {
+    flex: 1 1 120px;
+    min-width: 0;
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  b {
+    display: block;
+    font-family: var(--font-family-display);
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1.15;
+  }
+  .part-called {
+    margin-top: 4px;
+    font-size: 18px;
+  }
+  @media (--tablet-down) {
+    column-gap: 12px;
+    padding: 20px 14px;
+    .family-face {
+      width: 56px;
+      height: 56px;
+      font-size: 26px;
+    }
+    b:not(.part-called) {
+      font-size: 22px;
+    }
+  }
+}
+/* What is torn off at the door. */
+.ticket-stub {
+  --dashes: color-mix(in srgb, var(--oc-gray-9) 38%, transparent) 0 7px, transparent 7px 12px;
+  display: grid;
+  flex: none;
+  align-content: center;
+  justify-items: center;
+  min-width: 112px;
+  padding: 16px 12px;
+  border-radius: 0 12px 12px 0;
+  background: repeating-linear-gradient(var(--dashes)) 0 50% / 3px calc(100% - 34px) no-repeat, radial-gradient(circle at 0 0, var(--bite)) 0 0 / 100% 50.500% no-repeat, radial-gradient(circle at 0 100%, var(--bite)) 0 100% / 100% 50% no-repeat;
+  text-align: center;
+  b {
+    font-family: var(--font-family-display);
+    font-size: 50px;
+    font-weight: 800;
+    line-height: 1.05;
+  }
+  .bi {
+    margin-bottom: 6px;
+    color: var(--oc-yellow-7);
+    font-size: 38px;
+    line-height: 1;
+  }
+  @media (--tablet-down) {
+    min-width: 92px;
+  }
+}
+
+/* The theatre, /family/stage/ ----------------------------------------------------------- */
+.family-theatre {
+  display: grid;
+  gap: 56px;
+  max-width: 1200px;
+  margin: 0 auto;
+  color: var(--oc-gray-1);
+  font-size: 17px;
+  h2 {
+    margin: 0 0 6px;
+    color: var(--oc-yellow-3);
+    font-size: 30px;
+    font-weight: 800;
+    text-align: left;
+  }
+  h3 {
+    margin: 0;
+    color: var(--oc-white);
+    font-size: 22px;
+    font-weight: 800;
+    text-align: left;
+  }
+  .form-control {
+    height: auto;
+    min-height: 48px;
+    border: 2px solid var(--boards, var(--oc-gray-7));
+    border-radius: 14px;
+    background: var(--night, var(--oc-gray-9));
+    color: var(--oc-white);
+    font-size: 17px;
+    line-height: 1.35;
+    &::placeholder {
+      color: var(--oc-gray-6);
+    }
+    &:focus {
+      border-color: var(--oc-yellow-4);
+    }
+  }
+}
+.theatre-part > p {
+  max-width: 44em;
+  margin: 0 0 22px;
+  color: var(--oc-gray-4);
+}
+.theatre-part > h2 + .play-acts {
+  margin-top: 14px;
+}
+.theatre-front {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  text-align: center;
+  .room-back {
+    justify-self: start;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--oc-white) 14%, transparent);
+    color: var(--oc-white);
+    font-size: 16px;
+    font-weight: 600;
+  }
+  h1 {
+    margin: -8px 0 0;
+    font-size: clamp(38px, 7vw, 64px);
+    font-weight: 800;
+    line-height: 1.05;
+  }
+}
+.front-stage {
+  --u: calc(100cqw / 900);
+  --floor: 62%;
+  --doll: min(100cqw / (var(--many) + 0.5), 44cqh);
+  container-type: size;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 100%;
+  height: clamp(290px, 42vw, 460px);
+  border-radius: 28px;
+  box-shadow: 0 0 0 4px var(--oc-yellow-7), 0 0 0 12px var(--timber, var(--oc-gray-8)), 0 26px 60px color-mix(in srgb, var(--oc-black) 60%, transparent);
+  @media (--phone) {
+    --u: calc(100cqw / 640);
+  }
+  .act-wall {
+    height: 63%;
+  }
+  .act-floor {
+    top: 62%;
+  }
+  /* A light for them. */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--oc-yellow-1) 34%, transparent), transparent) 50% 118% / 96% 86% no-repeat;
+    pointer-events: none;
+  }
+}
+.front-cast {
+  display: flex;
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  bottom: 9%;
+  left: 0;
+  justify-content: center;
+  > * {
+    display: block;
+    position: relative;
+    width: var(--doll);
+  }
+  button {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .puppet-doll {
+    animation: show-breathes 2.7s calc(var(--n) * -0.9s) ease-in-out infinite alternate;
+  }
+  .is-tapped .puppet-doll {
+    animation: show-jumps 0.62s cubic-bezier(0.3, 0.7, 0.4, 1);
+  }
+}
+.front-side {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  bottom: 0;
+  left: -2%;
+  width: 16%;
+  border-radius: 0 0 90% 0 / 0 0 60% 0;
+  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--oc-red-9) 70%, var(--oc-gray-9)) 0, var(--oc-red-9) 9px, var(--oc-red-8) 20px, color-mix(in srgb, var(--oc-red-9) 70%, var(--oc-gray-9)) 31px);
+  box-shadow: 0 0 26px color-mix(in srgb, var(--oc-black) 70%, transparent);
+  &.is-right {
+    right: -2%;
+    left: auto;
+    border-radius: 0 0 0 90% / 0 0 0 60%;
+  }
+}
+.front-top {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  right: -3%;
+  left: -3%;
+  height: 15%;
+  border-bottom: 5px solid var(--oc-yellow-6);
+  border-radius: 0 0 50% 50% / 0 0 34% 34%;
+  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--oc-red-9) 70%, var(--oc-gray-9)) 0, var(--oc-red-9) 14px, var(--oc-red-8) 30px, color-mix(in srgb, var(--oc-red-9) 70%, var(--oc-gray-9)) 46px);
+  box-shadow: 0 10px 20px color-mix(in srgb, var(--oc-black) 55%, transparent);
+}
+.front-lights {
+  position: absolute;
+  z-index: 3;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 22px;
+  background: radial-gradient(circle at 50% 72%, var(--oc-yellow-1) 0 6px, var(--oc-yellow-5) 7px 9px, transparent 10px) 50% 0 / 38px 22px round, linear-gradient(transparent 50%, var(--timber, var(--oc-gray-9)) 50%);
+}
+.front-play {
+  margin: 14px 0 0;
+  font-family: var(--font-family-display);
+  font-size: 22px;
+  font-weight: 700;
+  text-wrap: balance;
+}
+.front-opens {
+  padding: 0 30px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--oc-yellow-4);
+  color: var(--oc-gray-9);
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 64px;
+  box-shadow: 0 6px 0 var(--oc-yellow-7);
+  &:hover,
+  &:focus-visible {
+    background: var(--oc-yellow-3);
+    color: var(--oc-gray-9);
+  }
+  &:active {
+    translate: 0 4px;
+    box-shadow: 0 2px 0 var(--oc-yellow-7);
+  }
+}
+
+/* The dressing room */
+.dressings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 28px;
+}
+.dressing {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  max-width: 560px;
+  .part-is,
+  .part-called {
+    font-family: var(--font-family-display);
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+  .part-is [data-row='who'] {
+    color: var(--oc-yellow-3);
+  }
+  .part-is [data-row='what'] {
+    color: var(--oc-pink-3);
+  }
+  .part-is [data-row='holds'] {
+    color: var(--oc-cyan-3);
+  }
+}
+.dressing-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+}
+.dress-dice {
+  padding: 0 16px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--boards, var(--oc-gray-7));
+  color: var(--oc-white);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 48px;
+  &:hover,
+  &:focus-visible {
+    background: color-mix(in srgb, var(--boards, var(--oc-gray-7)) 80%, var(--oc-white));
+  }
+}
+/* With light bulbs all around. */
+.dressing-mirror {
+  padding: 34px;
+  border-radius: 34px;
+  background: radial-gradient(circle, var(--oc-white) 0 5px, var(--oc-yellow-2) 6px 9px, color-mix(in srgb, var(--oc-yellow-4) 40%, transparent) 10px, transparent 17px) 0 0 / 34px 34px round, var(--timber, var(--oc-gray-8));
+  box-shadow: inset 0 0 0 4px var(--gilt, var(--oc-yellow-7));
+  &.is-rolling {
+    animation: mirror-blinks 0.24s steps(2) infinite;
+  }
+}
+@keyframes mirror-blinks {
+  to {
+    filter: brightness(1.35);
+  }
+}
+.mirror-glass {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  background: linear-gradient(118deg, transparent 20%, color-mix(in srgb, var(--oc-white) 16%, transparent) 21% 30%, transparent 31% 36%, color-mix(in srgb, var(--oc-white) 10%, transparent) 37% 41%, transparent 42%), linear-gradient(var(--oc-violet-8), color-mix(in srgb, var(--oc-violet-9) 70%, var(--oc-gray-9)));
+  box-shadow: 0 0 0 4px var(--gilt, var(--oc-yellow-7));
+  > [data-doll] {
+    display: block;
+    width: 206px;
+    margin: 0 auto;
+    padding: 18px 0 14px;
+  }
+  .stage-puppet {
+    --doll: 206px;
+  }
+  .is-new .puppet-doll {
+    animation: show-jumps 0.5s cubic-bezier(0.3, 0.7, 0.4, 1);
+  }
+}
+.dress-way {
+  position: absolute;
+  z-index: 1;
+  width: 54px;
+  height: 54px;
+  padding: 0;
+  border: 0;
+  border-radius: 17px;
+  background: var(--tone);
+  color: var(--oc-gray-9);
+  font-size: 22px;
+  line-height: 54px;
+  &:active {
+    scale: 0.9;
+  }
+  &:focus-visible {
+    outline: 3px solid var(--oc-white);
+  }
+  left: 10px;
+  &.is-after {
+    right: 10px;
+    left: auto;
+  }
+  &[data-row='who'] {
+    --tone: var(--oc-yellow-4);
+    top: 17%;
+  }
+  &[data-row='what'] {
+    --tone: var(--oc-pink-3);
+    top: 45%;
+  }
+  &[data-row='holds'] {
+    --tone: var(--oc-cyan-3);
+    top: 73%;
+  }
+}
+.dressing-name {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  color: var(--oc-gray-4);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+/* The play ------------------------------------------------------------------------------- */
+.play-title {
+  display: grid;
+  gap: 6px;
+  max-width: 560px;
+  margin: 0 0 26px;
+  color: var(--oc-gray-4);
+  font-size: 16px;
+  font-weight: 500;
+}
+.play-title .form-control {
+  font-family: var(--font-family-display);
+  font-size: 20px;
+  font-weight: 700;
+}
+.play-acts {
+  display: grid;
+  align-items: start;
+  gap: 26px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: act;
+  @media (--laptop-up) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.play-act {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  position: relative;
+  align-items: center;
+  gap: 14px;
+  overflow: hidden;
+  padding: 0 16px 16px;
+  border-radius: 26px;
+  background: var(--dusk, var(--oc-gray-8));
+  counter-increment: act;
+  h3::before {
+    content: counter(act) '. ';
+    color: var(--oc-yellow-4);
+  }
+  > .act-lines,
+  > .act-adds,
+  > .act-picture {
+    grid-column: 1 / -1;
+  }
+}
+.act-picture {
+  /* All of the scene, and as much of its sides as there is room for. */
+  --u: max(82cqh / 466, 100cqw / 1490);
+  --floor: 82%;
+  container-type: size;
+  display: block;
+  position: relative;
+  overflow: hidden;
+  height: 232px;
+  margin: 0 -16px;
+  .act-wall {
+    height: 83%;
+  }
+  .act-floor {
+    top: 82%;
+  }
+  .act-art {
+    top: calc(82% - 460 * var(--u));
+  }
+  /* The next one, in its door. */
+  .act-inner {
+    position: absolute;
+    top: calc(82% + var(--y) * var(--u));
+    left: calc(50% + var(--x) * var(--u));
+    width: calc(var(--w) * var(--u));
+    height: calc(var(--h) * var(--u));
+    border-radius: calc(var(--r) * var(--u));
+  }
+  .act-inner[data-inner=''] {
+    display: none;
+  }
+}
+.act-inner {
+  fill: color-mix(in srgb, var(--oc-red-9) 62%, var(--oc-gray-9));
+  .inner-floor {
+    fill: color-mix(in srgb, var(--oc-orange-9) 40%, var(--oc-gray-7));
+  }
+  &[data-inner='parlour'] {
+    fill: color-mix(in srgb, var(--oc-pink-9) 60%, var(--oc-gray-9));
+  }
+  &[data-inner='kitchen'] {
+    fill: color-mix(in srgb, var(--oc-teal-9) 80%, var(--oc-gray-9));
+    .inner-floor {
+      fill: var(--oc-gray-5);
+    }
+  }
+  &[data-inner='woods'] {
+    fill: color-mix(in srgb, var(--oc-teal-9) 50%, var(--oc-gray-9));
+    .inner-floor {
+      fill: color-mix(in srgb, var(--oc-green-9) 60%, var(--oc-gray-9));
+    }
+  }
+  &[data-inner='moon'] {
+    fill: var(--oc-black);
+    .inner-floor {
+      fill: var(--oc-gray-6);
+    }
+  }
+  &[data-inner='sea'] {
+    fill: var(--oc-cyan-8);
+    .inner-floor {
+      fill: var(--oc-yellow-3);
+    }
+  }
+}
+.act-tools {
+  display: flex;
+  position: absolute;
+  z-index: 1;
+  top: 10px;
+  right: 10px;
+  gap: 8px;
+}
+.act-tools button,
+.act-sets button,
+.line-out {
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--oc-gray-9) 72%, transparent);
+  color: var(--oc-white);
+  font-size: 18px;
+  line-height: 46px;
+  &:hover,
+  &:focus-visible {
+    background: var(--oc-gray-9);
+  }
+}
+/* There is nothing above the first one. */
+.play-act:first-child .act-up {
+  display: none;
+}
+.act-sets {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 8px;
+  button {
+    flex: 1;
+    max-width: 64px;
+    font-size: 24px;
+    &[aria-pressed='true'] {
+      background: var(--oc-yellow-4);
+    }
+  }
+}
+.act-lines {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.play-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  .form-control {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 14px;
+    resize: none;
+  }
+}
+.line-who {
+  display: block;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 26px;
+  line-height: 48px;
+  text-align: center;
+  .family-face {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    margin: 0;
+    border-radius: 14px;
+    font-size: 22px;
+  }
+  svg.family-face {
+    background: var(--oc-violet-2);
+  }
+  .is-all {
+    background: var(--oc-yellow-4);
+    color: var(--oc-gray-9);
+  }
+  &.bi {
+    color: var(--oc-pink-3);
+  }
+}
+button.line-who:active {
+  scale: 0.9;
+}
+.line-out {
+  background: none;
+  color: var(--oc-gray-5);
+  &:hover,
+  &:focus-visible {
+    background: var(--night, var(--oc-gray-9));
+    color: var(--oc-white);
+  }
+}
+.line-dances {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  @media (--phone) {
+    gap: 5px;
+  }
+  button {
+    min-width: 44px;
+    min-height: 46px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--night, var(--oc-gray-9));
+    color: var(--oc-gray-3);
+    font-size: 16px;
+    font-weight: 600;
+    @media (--phone) {
+      flex: 1;
+      padding: 0;
+    }
+    &[aria-pressed='true'] {
+      background: var(--oc-pink-3);
+      color: var(--oc-gray-9);
+    }
+  }
+  b {
+    font-weight: inherit;
+    @media (--phone) {
+      display: none;
+    }
+  }
+}
+.act-adds {
+  display: flex;
+  gap: 10px;
+}
+.act-adds button,
+.act-new,
+.play-back {
+  min-height: 48px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--boards, var(--oc-gray-7));
+  color: var(--oc-white);
+  font-size: 17px;
+  font-weight: 700;
+  &:hover,
+  &:focus-visible {
+    background: color-mix(in srgb, var(--boards, var(--oc-gray-7)) 80%, var(--oc-white));
+  }
+}
+/* The next one goes right there, before the theatre. */
+.act-more {
+  display: grid;
+  align-self: stretch;
+  button {
+    min-height: 92px;
+    border: 3px dashed var(--boards, var(--oc-gray-6));
+    border-radius: 26px;
+    background: none;
+    font-size: 20px;
+  }
+}
+.play-back {
+  grid-column: 1 / -1;
+  background: var(--oc-yellow-4);
+  color: var(--oc-gray-9);
+}
+/* What was taken out is there for a while, for whoever didn't mean it. */
+.is-gone > :not(.play-back) {
+  display: none;
+}
+.play-act.is-gone {
+  padding: 16px;
+}
+.act-lines.is-read {
+  gap: 14px;
+  .play-line {
+    align-items: flex-start;
+    gap: 14px;
+    > :last-child {
+      padding-top: 11px;
+    }
+  }
+  .is-mine {
+    margin: -6px;
+    padding: 6px;
+    border-radius: 18px;
+    background: var(--night, var(--oc-gray-9));
+    color: var(--oc-yellow-2);
+  }
+}

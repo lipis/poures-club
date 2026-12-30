@@ -49,6 +49,8 @@ Poures TV is many small files. `tv_guide.py` has the channels and what is on at 
 changed by hand. The music is in `gigs.py`, `tracks.py` and `flyers.py`, and `mp3.py` reads an
 MP3 without a library.
 
+The T-shirt of the tour is in `tour_shirt.py`.
+
 ## The data model
 
 [Open the drawing in Excalidraw](https://excalidraw.com/#url=https://raw.githubusercontent.com/lipis/poures-club/main/docs/data-model.excalidraw):
@@ -134,7 +136,8 @@ anything that needs a manual step in the Google Cloud console.
 - **So can the taps of a live match, and from two phones.** Each says which score it saw
   (`seen`) and has a mark of its own (`live_store.tap()`), and one that says again what
   somebody else has just said waits for a second tap (`live_score.already()`). Nothing
-  about the score is saved but the taps: `live_score.replay()` works out the rest.
+  about the score is saved but the taps: `live_score.replay()` works out the rest. What
+  happens to the match besides them goes in its log (`live_store.happened()`).
 - **A show of Poures TV is made once, for everybody**, as for somebody without an account, and
   kept for some minutes. So it never asks who is signed in: what it may know is in its
   `viewer`. What can't wait goes into `tv_programme.pulse()`. A new one is a function with
@@ -181,7 +184,8 @@ anything that needs a manual step in the Google Cloud console.
   needs no field and no page for that. When the code lets them do more or less than before,
   their rules change with it.
 - **A new club** needs its line in `clubs.py` and its sign for the back of the cards
-  in `card_shapes.py`; one with a page also needs its icon in `club_home.py`, a stop in
+  in `card_shapes.py`, and for the badge of a founder its line in `founders.py` and an outfit
+  in `macro/potato.html`; one with a page also needs its icon in `club_home.py`, a stop in
   `tour.py`, a world in `worlds.py` and a scene in `og_scenes.py`. The tests tell you
   what is missing.
 - **A form that adds somebody new takes them from Google Contacts too**: a `Picker` next

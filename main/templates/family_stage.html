@@ -1,0 +1,100 @@
+# extends 'base.html'
+# import 'macro/family.html' as fam with context
+# import 'macro/family_crooked.html' as den with context
+# import 'macro/family_stage.html' as stage with context
+# import 'macro/family_sets.html' as sets with context
+
+## The theatre (family_stage.py): who is on, the dressing room, and the play. What is changed
+## saves itself (site/family-stage.ts).
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+# block content
+  {{stage.wardrobe()}}
+  <svg class="stage-wardrobe" width="0" height="0" aria-hidden="true"><defs>
+    <g id="set-parlour">{{sets.parlour()}}</g>
+    <g id="set-kitchen">{{sets.kitchen()}}</g>
+    <g id="set-woods">{{sets.woods()}}</g>
+    <g id="set-moon">{{sets.moon()}}</g>
+    <g id="set-sea">{{sets.sea()}}</g>
+    <g id="set-theatre">{{sets.theatre()}}</g>
+  </defs></svg>
+
+  <div class="family-theatre" data-stage data-pieces="{{names|tojson|forceescape}}">
+    <header class="theatre-front">
+      <a class="room-back" href="{{url_for('family')}}"><span class="bi bi-arrow-left" aria-hidden="true"></span> {{_('Η οικογένεια')}}</a>
+      <h1 aria-label="{{_('Το θέατρο')}}">{{den.letters(_('Το θέατρο'))}}</h1>
+      # call(star) stage.front(stars)
+        # if star
+          <button type="button" data-doll="{{star.person.id}}" aria-label="{{star.person.nickname}}">{{stage.puppet(star)}}</button>
+        # else
+          <button type="button" data-doll="guest" aria-label="{{_('Ο φουντωτός')}}">{{stage.guest()}}</button>
+        # endif
+      # endcall
+      <p class="front-play">{{play.title}}</p>
+      <a class="btn front-opens" href="{{url_for('family_show')}}"><span aria-hidden="true">🎬</span> {{_('Ανοίγει η αυλαία')}}</a>
+    </header>
+
+    <section class="theatre-part">
+      <h2>{{_('Το καμαρίνι')}}</h2>
+      # if stars|selectattr('picks')|list
+        <p>{{_('Πάτα τα βελάκια και άλλαξε κεφάλι, ρούχα και ό,τι κρατάει το χέρι.')}}</p>
+      # endif
+      <div class="dressings">
+        # for star in stars
+          {{stage.mirror(star, (('who', 'Προηγούμενο κεφάλι', 'Επόμενο κεφάλι'), ('what', 'Προηγούμενα ρούχα', 'Επόμενα ρούχα'), ('holds', 'Προηγούμενο στο χέρι', 'Επόμενο στο χέρι')))}}
+        # endfor
+      </div>
+    </section>
+
+    <section class="theatre-part">
+      <h2>{{_('Το έργο')}}</h2>
+      # if me.is_keeper
+        <p>{{_('Κάθε σκηνή παίζεται μέσα στην προηγούμενη. Στο τέλος είναι όλη η οικογένεια στα θεωρεία. Άλλαξε ό,τι θέλεις.')}}</p>
+        <form class="play-desk" method="post" action="{{url_for('family_play')}}" hx-boost="false" autocomplete="off" data-doors="{{doors|tojson|forceescape}}" data-saved="{{_('Αποθηκεύτηκε')}}" data-failed="{{_('Δεν αποθηκεύτηκε. Δοκίμασε ξανά.')}}" data-back="{{_('Αναίρεση')}}">
+          {{tap.csrf_token}}
+          <label class="play-title"><span>{{_('Τίτλος')}}</span> <input class="form-control" value="{{play.title}}" maxlength="{{pieces.TITLE}}" enterkeyhint="done"></label>
+          <ol class="play-acts">
+            # for act in play.acts
+              # if loop.last
+                <li class="act-more"><button type="button" class="act-new"><span class="bi bi-plus-lg" aria-hidden="true"></span> {{_('Σκηνή')}}</button></li>
+              # endif
+              {{stage.act(act, play.acts[loop.index].set if not loop.last else '')}}
+            # endfor
+          </ol>
+          <div class="play-faces" hidden>
+            # for who in whose
+              <span data-face="{{who}}">{{stage.who_says(who)}}</span>
+            # endfor
+          </div>
+          <template class="play-line-new">{{stage.line(whose[0], '')}}</template>
+          <template class="play-dance-new">{{stage.line(pieces.DANCE, 'ballet')}}</template>
+          <template class="play-act-new">{{stage.act({'set': 'sea', 'lines': [[whose[0], '']]}, 'theatre')}}</template>
+        </form>
+      # else
+        <ol class="play-acts">
+          # for act in play.acts
+            # set place = pieces.SETS_BY_KEY.get(act.set, pieces.THEATRE)
+            <li class="play-act" data-set="{{place.key}}">
+              {{stage.picture(place, play.acts[loop.index].set if not loop.last else '')}}
+              <h3>{{_(place.name)}}</h3>
+              <ol class="act-lines is-read">
+                # for who, what in act.lines
+                  <li class="play-line{{' is-mine' if who == me.id|string}}{{' is-dance' if who == pieces.DANCE}}">
+                    # if who == pieces.DANCE
+                      <span class="line-who bi bi-music-note-beamed" aria-hidden="true"></span> <i>{{_(pieces.DANCES_BY_KEY[what].name)}}</i>
+                    # else
+                      <span class="line-who">{{stage.who_says(who)}}</span> <span>{{what}}</span>
+                    # endif
+                  </li>
+                # endfor
+              </ol>
+            </li>
+          # endfor
+        </ol>
+      # endif
+    </section>
+  </div>
+# endblock

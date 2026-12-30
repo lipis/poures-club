@@ -30,6 +30,12 @@ Some more are only a name so far: padel, beach volley, 3 on 3.
 | Admin | runs the site: at least two, never more than three | everything in [admin.md](admin.md) |
 | Team, from outside | not in the crew: signs a contract to be behind a player | watch, ask a player for a seat in their box, and build their own profile |
 
+**A founder always signs as one.** The Founder tag is on their page for good, and what they
+send to somebody else's club says that it's from a founder. Each of them also has a small
+badge of their own: what they were in 2002, what they are now, and a potato that says the same
+two things with its skin and its outfit. Nobody types it, it follows what they run and the
+clubs that they are in. From 1 February 2027 each of them can turn off their own.
+
 Sign-in is with Google only, and it puts nobody in a club. **All of them are locked for
 now**: nobody can ask to get in, and only whoever runs a club puts somebody in it, so its
 captain, a founder or an admin. Two of them are special:
@@ -144,7 +150,10 @@ code. In the ranking whoever is on court has a ball on their face.
 10. **Forgotten.** After half an hour without a tap a match closes by itself, whatever the
     score is. It is off the air and nothing is saved yet, and a notification asks the two if
     they still play. The next tap on the score puts it on again, from where it was. After
-    three hours without one it is over.
+    three hours without one it is over, or cancelled if they never started. If somebody
+    writes down later how it went, that is what counts, and it counts once. Until then it
+    waits for the admins, in Admin > Forgotten matches: who tapped last, when it closed,
+    whose phone rang.
 11. **Live or over.** Whoever runs Tennis has a switch for it on every live match, however
     long ago it was. A match that was only written down can go live too: with one tap of its
     players for the first three hours, and of an admin at any time. If nobody counts
@@ -180,17 +189,23 @@ thing on the front page for whoever visits.
 6. **It is dressed for what is on:** the Finals, or a Slam in the colours of its season. A
    red light in its corner says "Match point" for as long as the next match can end a bet, a
    Slam or the Finals.
-7. **A match can be played again**, from the first point to the last, once somebody has
+7. **A Slam looks like the real one.** On clay it is in Paris and on grass in London, and on
+   a hard court in Melbourne from the winter on, in New York from the summer on: the ground,
+   the walls, the city behind the stand and the hat of the potato in the chair. The Poures
+   Finals are in a dark arena with rings of light, and the crown that hangs in them comes
+   down on whoever wins. The scoreboard, the homepage, the header and the pictures go with
+   it, and so does a match that is played again. Any other one is on a normal court.
+8. **A match can be played again**, from the first point to the last, once somebody has
    counted all of them. It takes some minutes, with a fast forward that lets go by itself
    when a set or the match is about to end. The finals of the Slams come first. The list of
    them doesn't say who won. A match without its points is never called a replay: it has a
    score, and that is news.
-8. **The kids' channel** has a potato that dances, counts, hides and goes to bed before
+9. **The kids' channel** has a potato that dances, counts, hides and goes to bed before
    nine. There are no ads on it, no bets and nobody by name, nobody has to know how to read,
    and nothing asks them for anything. On the last day of the year it counts down to midnight
    every time that it is midnight somewhere, so whoever sleeps early has had a new year too.
-9. **Every channel says how many are watching it.** The members see who as well, of the ones
-   who have signed in, but not on the kids' channel. To everybody else they are a number.
+10. **Every channel says how many are watching it.** The members see who as well, of the ones
+    who have signed in, but not on the kids' channel. To everybody else they are a number.
 
 ### Its ads
 
@@ -215,12 +230,6 @@ thing on the front page for whoever visits.
    day is a real concert: come. One without a day is a concert in another universe, and it
    says so. A song is silent until you tap it. Then half a minute of it plays, and so does
    the next one that comes on, until you stop it.
-7. **A Slam looks like the real one.** On clay it is in Paris and on grass in London, and on
-   a hard court in Melbourne from the winter on, in New York from the summer on: the ground,
-   the walls, the city behind the stand and the hat of the potato in the chair. The Poures
-   Finals are in a dark arena with rings of light, and the crown that hangs in them comes
-   down on whoever wins. The scoreboard, the homepage, the header and the pictures go with
-   it. Any other match is on a normal court.
 
 ## Bets
 
@@ -565,13 +574,25 @@ most, and who sits in their box. What else they do in the club is at the end of 
 We play on chess.com, mostly with days for each move, and the page of the club has the
 ranking, the tables and every game.
 
+- **Each of us is one of the gods.** Whoever leads the Elo of the club is our Magnus, and the
+  others are the champion of the world that they play like: Kasparov, Karpov, Fischer,
+  Kramnik, Anand, Gukesh or Sindarov, no two of us the same. Nobody picks one. It comes out of
+  all the games between us, so it can change on a Monday. It takes five games to get one, and
+  until then you are a pawn.
+- **They have a page,** which says why that one, with the average of all of us next to each
+  number, how they play, their openings, whoever they meet and their points in the tour. The
+  nicest game that they've won is their Immortal, to play again move by move, with the time
+  that each of the two took. The posters of all of us on the page of the club lead there, and
+  so does a card on their own page.
+- **Whoever is in the chess club** also sees there how it goes between the two of them, and how
+  to beat them.
 - **The games that are on** are there live, as on the broadcast of a tour: both of them on
   camera, the board, and a clock that runs to the deadline of whoever is to move. It is at
   most five minutes behind.
 - **Everybody plays under a flag,** any in the world. It starts as the one of their account
   on chess.com, and one tap changes it.
-- **Every Monday** the new games come in by themselves, with Stockfish's opinion on how each
-  of them ended.
+- **Every Monday** the new games come in by themselves, and Stockfish reads every move of
+  them.
 
 ### The Poures Chess Tour
 

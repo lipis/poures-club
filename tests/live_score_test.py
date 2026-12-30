@@ -573,6 +573,15 @@ class BareSetsTest(unittest.TestCase):
     self.assertEqual(live_score.undo(court.actions)['kind'], HAD)
     self.assertEqual(court.score.winner, 0)
 
+  def test_one_that_was_counted_for_the_wrong_player(self):
+    court = Court().sets('64').games('00').had(0, 2)
+    self.assertEqual((court.score.sets_won, court.score.winner), ([0, 2], 1))
+    self.assertEqual((court.score.text(), court.score.games), ('0–2', [0, 0]))
+    self.assertEqual(Court().sets('64 36').had(2, 0).score.sets_won, [2, 0])
+    # What was tapped is still there for whoever takes it back.
+    self.assertEqual(live_score.undo(court.actions)['kind'], HAD)
+    self.assertEqual(court.score.text(), '6–4 2–0')
+
   def test_the_score_by_hand_after_them(self):
     court = Court(None).had(0, 1, on=True)
     self.assertIsNone(court.tap(FIX, sets=[[0, 1], [3, 2]], server=0))
