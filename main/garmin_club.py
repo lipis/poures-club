@@ -85,14 +85,6 @@ def profile_url(garmin_id):
   return PROFILE_URL % garmin_id
 
 
-def record_url(whose, record):
-  """Where it is on Garmin: the activity if they share it, else their profile.
-  Nowhere for what came in a file (watches.whose())."""
-  if ':' in whose:
-    return ''
-  return ACTIVITY_URL % record['activity'] if record.get('activity') else profile_url(whose)
-
-
 ###############################################################################
 # The snapshot
 ###############################################################################
@@ -222,7 +214,7 @@ def parse_date(text):
 
 def rankings(club, members, data=None):
   """One ranking per record of the club: [{key, name, kind, rows}], where
-  rows are [{member, value, shown, unit, date, name, url}] best first.
+  rows are [{member, value, shown, unit, date, name}] best first.
   members are [(garmin id, member)]; anyone without a shared record is left
   out of that ranking. Ties go to whoever set it first."""
   data = load() if data is None else data
@@ -244,7 +236,6 @@ def rankings(club, members, data=None):
           'name': record.get('name') or '',
           'race': bool(record.get('race')),
           'stats': stats(type_id, record),
-          'url': record_url(garmin_id, record),
         }
       )
     better = (lambda row: row['value']) if kind == TIME else (lambda row: -row['value'])
@@ -269,7 +260,6 @@ def total_board(members, data=None):
           'value': km,
           'shown': str(km),
           'unit': 'km',
-          'url': record_url(garmin_id, {}),
         }
       )
   rows.sort(key=lambda row: -row['value'])

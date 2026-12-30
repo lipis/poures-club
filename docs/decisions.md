@@ -144,6 +144,8 @@ The short list. If you want to change something here, talk about it first.
 - Nothing but a match changes the tennis Elo: no bonuses, no decay.
 - Nobody disappears from the past. A member who leaves keeps their results; a
   deleted one shows as "Former member".
+- A face in a ranking opens the page of that member here, not on Garmin. We are a club:
+  the same numbers may be elsewhere, but we stay in here.
 - Everybody's running and cycling records come from one place, never two: Garmin,
   unless they pick an Apple Watch or Strava. Those two let no site show somebody's
   numbers to the others, so there the members bring their own file.
