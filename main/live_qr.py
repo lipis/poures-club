@@ -57,7 +57,8 @@ def svg(link, court='hard', hole=FACES):
   eyes = ''.join(
     '<g transform="translate(%d %d)">'
     '<rect x=".5" y=".5" width="6" height="6" fill="none" stroke="%s"/>'
-    '<rect x="2" y="2" width="3" height="3" rx=".9" fill="%s"/></g>' % (x, y, INK, COURTS.get(court, INK))
+    '<rect x="2" y="2" width="3" height="3" rx=".9" fill="%s"/></g>'
+    % (x, y, INK, COURTS.get(court, INK))
     for x, y in ((0, 0), (size - EYE, 0), (0, size - EYE))
   )
   box = (-MARGIN, -MARGIN, size + 2 * MARGIN, size + 2 * MARGIN)

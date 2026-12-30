@@ -49,6 +49,7 @@ import model
 import og_live
 import press
 import push
+import seasons
 import slam_notify
 import slam_store
 import teams
@@ -1152,6 +1153,11 @@ def is_over(seen):
   return seen['score'].winner is not None or seen['over']
 
 
+def is_crowned(live_db):
+  """Whoever wins the final of the Finals gets their crown."""
+  return live_db.look == seasons.FINALS and live_db.slam['final']
+
+
 @app.route('/live/<ref>/share.jpg')
 def live_share(ref):
   """The picture of the link in a chat. A chat keeps the first one that it gets, so while
@@ -1162,11 +1168,14 @@ def live_share(ref):
   sides, link = picture_sides(seen, over), short_link(live_db)
   if over:
     title = picture_title(live_db, seen)
-    data = og.drawn(og_live.final_score, sides, seen['columns'], title, live_db.surface, link)
+    crowned = is_crowned(live_db)
+    data = og.drawn(
+      og_live.final_score, sides, seen['columns'], title, live_db.court, link, crowned
+    )
   else:
     sides = [{key: side[key] for key in ('name', 'photo', 'flag')} for side in sides]
     title = picture_title(live_db, seen) if seen['slam'] else ''
-    data = og.drawn(og_live.poster, sides, title, live_db.surface, link, live_db.demo)
+    data = og.drawn(og_live.poster, sides, title, live_db.court, link, live_db.demo)
   return og.jpg(data, 300)
 
 
@@ -1192,9 +1201,10 @@ def live_story_picture(ref):
       title,
       clock,
       story_stats(score),
-      live_db.surface,
+      (live_db.court, seen['sign']),
       live_store.crowd(live_db).peak,
       short_link(live_db),
+      is_crowned(live_db),
     )
   else:
     big = seen['big']
@@ -1205,7 +1215,7 @@ def live_story_picture(ref):
       title,
       clock,
       (big['what'], big['side'], big['text']) if big and big['what'] in BIG else None,
-      live_db.surface,
+      (live_db.court, seen['sign']),
       len(live_store.here(live_db)),
       short_link(live_db),
       live_db.demo,

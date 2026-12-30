@@ -19,6 +19,11 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
   screenshot of the SVG at 160x160 with a transparent background works).
 - `camps/*.jpg`: the places in `static/img/camps/*.svg` at 640x360, for the share image of
   the Finals (`finals_card()` in `og_cards.py`). Take one again when its SVG changes.
+- `courts/*.webp`: what is behind the court of each Slam and of the Finals on Poures TV, for the
+  story of a live match (`live_story.py`): `static/img/courts/*.svg` at 1320x240, without the
+  crown of `finals`, and for `new-york` the left 1320px of `static/img/nyc/manhattan.svg` over
+  the sky of its court (`--ct-sky` in `courts.css`), as WebP pictures (quality 84). Take one
+  again when its SVG changes.
 - `chess/*.png`: the chess pieces in `static/img/chess/*.svg` at 288px, for
   the Chess scene (`og_scenes.py`); credits and licence in the README there.
 - `chips/*.png`: the club's own poker chips as they lie on a table, four turns of each, for
