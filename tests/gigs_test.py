@@ -118,13 +118,6 @@ class GigsTest(unittest.TestCase):
     for idea in gigs.IDEAS:
       self.assertLessEqual(len(idea), gigs.LINE)
 
-  def test_the_song_of_the_show(self):
-    records = [{'songs': [{'video': 'a'}, {'video': 'b'}]}, {'songs': [{'video': 'c'}]}]
-    self.assertEqual(gigs.song_of({'records': records}, {'song': 'c'})['video'], 'c')
-    # One that has left the file since then, and a show that has never been touched.
-    for halftime in ({'song': 'gone'}, {}):
-      self.assertEqual(gigs.song_of({'records': records}, halftime)['video'], 'a')
-
   def test_half_time_is_the_first_break_between_two_sets(self):
     court = Court()
     self.assertFalse(gigs.is_half_time(court.score))

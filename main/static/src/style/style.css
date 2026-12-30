@@ -35,6 +35,7 @@
 @import './rules.css';
 @import './rule-changes.css';
 @import './install.css';
+@import './app-guide.css';
 @import './history.css';
 @import './chess-stage.css';
 @import './records.css';
@@ -51,6 +52,7 @@
 @import './club.css';
 @import './races.css';
 @import './ask.css';
+@import './instagram.css';
 @import './agents.css';
 @import './agents-invite.css';
 @import './garmin.css';
@@ -80,6 +82,8 @@
 @import './tv.css';
 @import './tv-spots.css';
 @import './gigs.css';
+@import './tracks.css';
+@import './flyers.css';
 @import './backstage.css';
 @import './poker-tv.css';
 @import './poker-tv-spots.css';
