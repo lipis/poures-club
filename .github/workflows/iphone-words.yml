@@ -1,0 +1,26 @@
+name: iPhone words
+
+# Temporary: what iOS calls the buttons of an installation, in many languages.
+
+on:
+  push:
+    branches: [iphone-install]
+    paths: ['words/**', '.github/workflows/iphone-words.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  words:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, xcode-27]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          read UDID IOS NAME ROOT < <(python3 lab/pick.py)
+          echo "LAB $NAME iOS $IOS"
+          python3 words/words.py "$ROOT"

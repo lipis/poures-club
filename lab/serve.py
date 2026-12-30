@@ -26,9 +26,26 @@ class Handler(WSGIRequestHandler):
       log.write('SITE %s %s %s %s cookies=%s\n' % (where, self.command, self.path[:90], code, ','.join(names)))
 
 
+def secure(app):
+  """Whatever the site sends the phone to is on https."""
+
+  def call(environ, start_response):
+    def start(status, headers, exc_info=None):
+      fixed = [
+        (name, value.replace('http%3A//localhost', 'https%3A//localhost').replace('http://localhost', 'https://localhost'))
+        if name.lower() == 'location' else (name, value)
+        for name, value in headers
+      ]
+      return start_response(status, fixed, exc_info)
+
+    return app(environ, start)
+
+  return call
+
+
 bed = devserver.activate_stubs()
 threading.Thread(target=devserver.run_tasks_forever, args=(bed,), daemon=True).start()
 run_simple(
-  '127.0.0.1', 8443, devserver.create_app(), threaded=True, use_reloader=False,
+  '127.0.0.1', 8443, secure(devserver.create_app()), threaded=True, use_reloader=False,
   ssl_context=(os.path.join(OUT, 'cert.pem'), os.path.join(OUT, 'key.pem')), request_handler=Handler,
 )

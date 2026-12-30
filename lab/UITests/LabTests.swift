@@ -26,9 +26,12 @@ final class LabTests: XCTestCase {
   /// Every named thing on the screen, with its frame. brief: only what somebody can tap or read.
   func tell(_ name: String, _ app: XCUIApplication) {
     Self.steps += 1
-    try? XCUIScreen.main.screenshot().pngRepresentation
-      .write(to: URL(fileURLWithPath: String(format: "%@/%02d-%@.png", Self.out, Self.steps, name)))
     note("---- \(name) (\(Int(Date().timeIntervalSince1970) % 10000))")
+    // The picture after the names: by then the page has been painted too.
+    defer {
+      try? XCUIScreen.main.screenshot().pngRepresentation
+        .write(to: URL(fileURLWithPath: String(format: "%@/%02d-%@.png", Self.out, Self.steps, name)))
+    }
     let pattern = #"^\s*→?\s*([A-Za-z ()]+), 0x[0-9a-f]+, (?:pid: \d+, )?\{\{([-\d.]+), ([-\d.]+)\}, \{([-\d.]+), ([-\d.]+)\}\}(.*)$"#
     guard let regex = try? NSRegularExpression(pattern: pattern) else { return }
     let telling = ["Button", "Cell", "StaticText", "Link", "Icon", "Alert", "NavigationBar", "TextField", "Switch", "WebView", "Dialog", "Sheet"]
@@ -75,15 +78,36 @@ final class LabTests: XCTestCase {
     return what()
   }
 
-  func tapReal(_ app: XCUIApplication, _ name: String) -> Bool {
-    guard wait(8, { real(app, name) != nil }), let found = real(app, name) else {
+  /// The same button by its place, for when the page has its name wrong.
+  func byPlace(_ step: Int) -> XCUIElement? {
+    let cells = safari.cells.matching(identifier: "actionGroupCell").allElementsBoundByIndex
+    switch step {
+    case 0: return real(safari, "ShareButton")
+    case 1: return cells.filter { $0.frame.width < 120 && $0.frame.maxX <= safari.frame.width }.max { $0.frame.midX < $1.frame.midX }
+    case 2: return cells.first { $0.label.contains("Αφετηρ") || $0.label.contains("αφετηρ") || $0.label.contains("Home Screen") }
+    default:
+      let bar = safari.navigationBars.firstMatch
+      return bar.exists ? bar.buttons.allElementsBoundByIndex.max { $0.frame.midX < $1.frame.midX } : nil
+    }
+  }
+
+  func tapReal(_ step: Int, _ name: String) -> Bool {
+    if wait(8, { real(safari, name) != nil }), let found = real(safari, name) {
+      note("RIGHT NAME '\(name)' at \(found.frame)")
+      found.tap()
+    } else if let found = byPlace(step) {
+      note("WRONG NAME '\(name)': it is '\(found.label)' at \(found.frame)")
+      found.tap()
+    } else {
       note("WRONG NAME '\(name)' is nowhere")
       return false
     }
-    note("RIGHT NAME '\(name)' at \(found.frame)")
-    found.tap()
     pause(3)
     return true
+  }
+
+  func icon() -> XCUIElement {
+    springboard.icons.matching(NSPredicate(format: "label BEGINSWITH 'Poures'")).firstMatch
   }
 
   func signIn(_ app: XCUIApplication) {
@@ -126,7 +150,7 @@ final class LabTests: XCTestCase {
     }
     tell("menu", safari)
     for (n, name) in names.enumerated() {
-      guard tapReal(safari, name) else {
+      guard tapReal(n, name) else {
         tell("lost-\(n)", safari)
         break
       }
@@ -135,26 +159,27 @@ final class LabTests: XCTestCase {
     pause(2)
     note("AFTER ADD safari \(safari.state.rawValue), springboard \(springboard.state.rawValue)")
     tell("home", springboard)
-    if springboard.icons["Poures"].exists == false {
+    if !icon().exists {
       XCUIDevice.shared.press(.home)
       pause(2)
     }
-    for _ in 0..<3 where !springboard.icons["Poures"].isHittable {
+    for _ in 0..<3 where !(icon().exists && icon().isHittable) {
       springboard.swipeLeft()
       pause(1.5)
     }
-    guard springboard.icons["Poures"].exists else {
+    guard icon().exists else {
       note("NO ICON")
       tell("no-icon", springboard)
       return
     }
-    springboard.icons["Poures"].tap()
+    note("ICON '\(icon().label)'")
+    icon().tap()
     inTheApp()
 
     // Once more from the icon: does it ask again, is somebody still in?
     webapp.terminate()
     pause(2)
-    springboard.icons["Poures"].tap()
+    icon().tap()
     pause(12)
     note("AGAIN last step \(find(webapp, "Ένα τελευταίο") != nil), sign in \(find(webapp, "Μπες μια φορά κι εδώ") != nil)")
     tell("again", webapp)

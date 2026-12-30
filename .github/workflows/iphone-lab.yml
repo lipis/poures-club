@@ -34,11 +34,16 @@ jobs:
           echo "UDID=$UDID" >> $GITHUB_ENV
           echo "ROOT=$ROOT" >> $GITHUB_ENV
           echo "LAB $NAME iOS $IOS"
-          PREFS="$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/Preferences"
-          mkdir -p "$PREFS"
-          defaults write "$PREFS/.GlobalPreferences" AppleLanguages -array el-GR
-          defaults write "$PREFS/.GlobalPreferences" AppleLocale el_GR
-          xcrun simctl boot "$UDID"
+          cat > /tmp/greek.sh <<'SH'
+          xcrun simctl bootstatus "$1" -b
+          xcrun simctl spawn "$1" defaults write -g AppleLanguages -array el-GR
+          xcrun simctl spawn "$1" defaults write -g AppleLocale -string el_GR
+          sleep 3
+          xcrun simctl shutdown "$1"
+          xcrun simctl boot "$1"
+          touch $LAB_OUT/greek
+          SH
+          nohup bash /tmp/greek.sh "$UDID" > $LAB_OUT/boot.log 2>&1 &
 
       - uses: astral-sh/setup-uv@v7
       - uses: pnpm/action-setup@v6
@@ -58,7 +63,8 @@ jobs:
 
       - name: Wait for the iPhone
         run: |
-          xcrun simctl bootstatus "$UDID" -b | tail -2
+          for i in $(seq 1 200); do [ -f $LAB_OUT/greek ] && break; sleep 2; done
+          xcrun simctl bootstatus "$UDID" -b | tail -1
           xcrun simctl keychain "$UDID" add-root-cert $LAB_OUT/cert.pem
           echo "LAB speaks $(xcrun simctl spawn "$UDID" defaults read -g AppleLanguages | tr -d '\n ')"
 
@@ -82,10 +88,6 @@ jobs:
           cat $LAB_OUT/site.log || true
           tail -30 $LAB_OUT/serve.log || true
           temp/venv/bin/python lab/colours.py $LAB_OUT || true
-
-      - name: What iOS calls things
-        if: always()
-        run: python3 lab/strings.py "$ROOT"
 
       - uses: actions/upload-artifact@v4
         if: always()
