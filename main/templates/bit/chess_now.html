@@ -1,0 +1,22 @@
+## The games that are being played, on the page of the club and on the one of a player
+## (control/chess_profile.py, stage()). When they aren't as chess.com has them now, the page
+## asks for this again once it is there (site/chess-now.ts).
+# import 'macro/chess.html' as tour
+<div data-chess-now="{{stage.url or ''}}">
+  # if stage.games
+    <section class="chess-stage"{% if not stage.whose %} id="games"{% endif %}>
+      <header class="chess-stage-head">
+        <span class="chess-on-air"><span class="live-dot" aria-hidden="true"></span>LIVE</span>
+        <h2>{{_('Παίζονται τώρα')}}</h2>
+      </header>
+      <div class="chess-lives is-{{stage.games|length}}">
+        # for game, white, black in stage.games
+          {{tour.live(game, white, black, (stage.elo_of.get(game.white), stage.elo_of.get(game.black)), moved_ago(game.moved))}}
+        # endfor
+      </div>
+      # if not stage.whose
+        <p class="chess-stage-note">{{_('Μόνο οι daily, ως 5 λεπτά πίσω. Τις rapid και τις blitz το chess.com δεν τις δίνει όσο παίζονται: μπαίνουν όταν τελειώσουν, με την εβδομαδιαία ενημέρωση.')}}</p>
+      # endif
+    </section>
+  # endif
+</div>

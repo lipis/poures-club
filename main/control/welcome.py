@@ -319,7 +319,9 @@ def rules_poker():
 @app.route('/_ah/warmup')
 def warmup():
   # A new instance loads every match before it takes real traffic, so the
-  # first visitor doesn't wait for the datastore.
+  # first visitor doesn't wait for the datastore. It also reads every game of
+  # chess, which says who is which of the gods.
   match_cache.rows()
   importlib.import_module('control.progress').elo_history()
+  importlib.import_module('control.chess_profile').roster()
   return 'success'

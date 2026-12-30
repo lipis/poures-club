@@ -13977,7 +13977,7 @@ class AppTest(unittest.TestCase):
     def on_air(**more):
       with mock.patch.object(chess_club, 'running', return_value=[dict(game, **more)]):
         self.testbed.get_stub(testbed.MEMCACHE_SERVICE_NAME).Clear()
-        page = self.client.get('/clubs/chess/').get_data(as_text=True)
+        page = self.client.get('/clubs/chess/now/').get_data(as_text=True)
       return page.split('class="chess-stage"')[1].split('</section>')[0]
 
     stage = on_air()
@@ -13998,6 +13998,64 @@ class AppTest(unittest.TestCase):
     stage = on_air(until=None)
     self.assertNotIn('data-chess-clock', stage)
     self.assertIn('Σε διακοπές', stage)
+
+  def test_no_page_waits_for_chess_com(self):
+    from unittest import mock
+    from google.appengine.api import memcache
+    import chess_club
+
+    self.member_of('neo', 'chess', chess='TheOne')
+    self.member_of('trinity', 'chess', chess='Trinity')
+    self.member_of('morpheus', 'chess', chess='Morpheus')
+    pages = ['/clubs/chess/', '/clubs/chess/players/neo/', '/clubs/chess/players/morpheus/']
+
+    def on(number):
+      return {
+        'white': 'theone',
+        'black': 'trinity',
+        'turn': 'white',
+        'url': 'https://www.chess.com/game/daily/1',
+        'fen': 'rnb1kbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 %d' % number,
+        'number': number,
+        'last': None,
+        'start': 1,
+        'days': 3,
+        'until': None,
+      }
+
+    def looks():
+      """What each of the pages shows: where it asks for more, and the move of the game."""
+      found = []
+      with mock.patch.object(chess_club, 'running', side_effect=AssertionError('it waits')):
+        for path in pages:
+          page = self.client.get(path).get_data(as_text=True)
+          asks = re.search(r'data-chess-now="([^"]*)"', page).group(1)
+          found.append((asks, re.findall(r'<b>Κίνηση (\d+)</b>', page)))
+      return found
+
+    def chess_com_says(path, *games):
+      with mock.patch.object(chess_club, 'running', return_value=list(games)) as asked:
+        response = self.client.get(path)
+      self.assertEqual(response.headers['Cache-Control'], 'no-store')
+      return asked.call_count, response.get_data(as_text=True)
+
+    # Nobody has looked yet: the pages are there, and each asks for its own games.
+    asks = [path + 'now/' for path in pages]
+    self.assertEqual(looks(), [(path, []) for path in asks])
+    count, part = chess_com_says(asks[0], on(7))
+    self.assertEqual(count, 1)
+    self.assertIn('<div data-chess-now="">', part)
+    self.assertIn('Κίνηση 7', part)
+    # For five minutes all of them know, and whoever isn't in the game doesn't have it.
+    self.assertEqual(looks(), [('', ['7']), ('', ['7']), ('', [])])
+    self.assertEqual(chess_com_says(asks[1])[0], 0)
+    # After that they have it as it was, until they have asked again.
+    self.assertTrue(memcache.delete('chess-running:morpheus,theone,trinity'))
+    self.assertEqual(looks(), [(asks[0], ['7']), (asks[1], ['7']), (asks[2], [])])
+    self.assertIn('Κίνηση 8', chess_com_says(asks[1], on(8))[1])
+    self.assertEqual(looks(), [('', ['8']), ('', ['8']), ('', [])])
+    # Somebody who isn't there has no games either.
+    self.assertEqual(self.client.get('/clubs/chess/players/smith/now/').status_code, 404)
 
   def test_what_chess_com_said_last_is_kept_for_when_it_does_not_answer(self):
     from unittest import mock

@@ -66,19 +66,7 @@
         </ul>
       </header>
 
-      # if running
-        <section class="chess-stage">
-          <header class="chess-stage-head">
-            <span class="chess-on-air"><span class="live-dot" aria-hidden="true"></span>LIVE</span>
-            <h2>{{_('Παίζονται τώρα')}}</h2>
-          </header>
-          <div class="chess-lives is-{{running|length}}">
-            # for game, white, black in running
-              {{tour.live(game, white, black, (elo_of.get(game.white), elo_of.get(game.black)), moved_ago(game.moved))}}
-            # endfor
-          </div>
-        </section>
-      # endif
+      # include 'bit/chess_now.html'
 
       # if versus
         <section class="story-card chess-versus">
