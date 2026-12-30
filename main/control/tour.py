@@ -57,10 +57,11 @@ MAGNUS = {
 }
 
 
-# The records the Marathon and Cycling slides show, the made-up ones too.
+# The records that the slides of the watches' clubs show, the made-up ones too.
 RECORDS = {
   club_keys.MARATHON: ('5k', '10k', 'half', 'marathon'),
   club_keys.CYCLING: ('40k', 'climb', 'farthest'),
+  club_keys.TRAILS: ('climb', 'top', 'run', 'hike'),
 }
 
 
@@ -80,7 +81,8 @@ def own_records(user_db, club):
     return []
   members = {db.key: db for db in garmin_members(club)} | {user_db.key: user_db}
   linked, data = watch_pages.linked(members.values())
-  boards = garmin_club.rankings(club, [(whose, db.key) for whose, db in linked], data)
+  linked = [(whose, db.key) for whose, db in linked]
+  boards = watch_pages.ranks_of(club).rankings(club, linked, data)
   return garmin_club.places(boards, user_db.key, RECORDS[club])
 
 
@@ -106,6 +108,8 @@ def club_tour():
   handles = chess_club.handles(chess_members())
   games = chess_club.load([handle.lower() for handle, _, _ in handles])
   gain, _ = rating.match_diff(config.START_ELO, RIVAL_ELO, 2, 0, config.K_FACTOR)
+  # At the end they knock at the doors they like (invites.py).
+  stands = invites.stands(me, datetime.utcnow()) if me else {}
   return flask.render_template(
     'tour.html',
     html_class='tour-page',
@@ -135,8 +139,9 @@ def club_tour():
     founder=founder,
     founders=founder_members() if founder else [],
     mine=me.club_tags_keys() if me else [],
-    # At the end they knock at the doors they like (invites.py).
-    stands=invites.stands(me, datetime.utcnow()) if me else {},
+    stands=stands,
+    watch_clubs=club_keys.GARMIN,
+    watch_club=next((key for key in club_keys.GARMIN if me and stands[key].how == 'in'), ''),
     opens=lambda key: invites.opens(me, key),
     to_local=meetings.to_local,
     words={

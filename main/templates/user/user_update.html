@@ -305,7 +305,7 @@
       chessBox.hidden = !chessPick.checked && !chessBox.querySelector('input').value;
     });
   }
-  // The Garmin profile shows once Marathon or Cycling is picked.
+  // The Garmin profile shows once one of the clubs that take one is picked.
   var garminBox = document.getElementById('garmin-box');
   var garminPicks = Array.from(document.querySelectorAll('.account-clubs input[name="clubs"]')).filter(function (pick) {
     return {{garmin_clubs | list | tojson}}.includes(pick.value);

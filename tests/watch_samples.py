@@ -12,11 +12,13 @@ from datetime import UTC
 from datetime import datetime
 from datetime import timedelta
 from datetime import timezone
+from itertools import zip_longest
 
 SEA = (36.5, 18.5)
 RUN = 'HKWorkoutActivityTypeRunning'
 RIDE = 'HKWorkoutActivityTypeCycling'
 WALK = 'HKWorkoutActivityTypeWalking'
+HIKE = 'HKWorkoutActivityTypeHiking'
 WATCH = 'Apple\u00a0Watch της Δοκιμής'
 # As the iPhone writes it, with a > that no XML should have there.
 DEVICE = (
@@ -94,6 +96,14 @@ def workout(
   )
 
 
+def on_route(name):
+  """Where a workout says that its route is."""
+  return (
+    f'  <WorkoutRoute sourceName="{WATCH}"><MetadataEntry key="HKIndoorWorkout" value="1"/>'
+    f'<FileReference path="/workout-routes/{name}"/></WorkoutRoute>\n'
+  )
+
+
 def health(*parts, name='export.xml', files=None):
   """The zip of the Health app, with what else is always in it."""
   xml = (
@@ -127,10 +137,11 @@ def utc(when):
   return when.astimezone(UTC).strftime('%Y-%m-%dT%H:%M:%SZ')
 
 
-def gpx(points, kind='running'):
+def gpx(points, kind='running', heights=()):
+  """heights: metres over the sea of the first ones, and the rest are on the beach."""
   line = ''.join(
-    f'<trkpt lat="{lat:.7f}" lon="{lon:.7f}"><ele>3.0</ele><time>{utc(when)}</time></trkpt>\n'
-    for when, lat, lon in spots(points)
+    f'<trkpt lat="{lat:.7f}" lon="{lon:.7f}"><ele>{high}</ele><time>{utc(when)}</time></trkpt>\n'
+    for (when, lat, lon), high in zip_longest(spots(points), heights, fillvalue=3.0)
   )
   return (
     '<?xml version="1.0" encoding="UTF-8"?>\n<gpx creator="StravaGPX" version="1.1">\n'
@@ -194,13 +205,13 @@ def fit(points, sport=1, sub=0, ahead=7200, metres=True, order='<', short=False)
 ###############################################################################
 # Strava
 ###############################################################################
-def activity(when, kind, metres, seconds, elapsed=None, up=0, file='', shown='', number=1):
-  """A row of activities.csv, as wide as the real ones up to the climb."""
+def activity(when, kind, metres, seconds, elapsed=None, up=0, file='', shown='', number=1, top=''):
+  """A row of activities.csv, as wide as the real ones up to the highest point."""
   private = 'Never "read",\nnot even this'
   return [
     number, when, private, kind, private, elapsed or seconds, shown or f'{metres / 1000:.2f}',
     171, 40, 'false', '', 'Old shoes', file, 70, '', elapsed or seconds, seconds, metres,
-    5.1, 3.2, up,
+    5.1, 3.2, up, up, 2.5, top,
   ]  # fmt: skip
 
 
@@ -210,6 +221,7 @@ HEADS = {
     'Elapsed Time', 'Distance', 'Max Heart Rate', 'Relative Effort', 'Commute',
     'Activity Private Note', 'Activity Gear', 'Filename', 'Athlete Weight', 'Bike Weight',
     'Elapsed Time', 'Moving Time', 'Distance', 'Max Speed', 'Average Speed', 'Elevation Gain',
+    'Elevation Loss', 'Elevation Low', 'Elevation High',
   ],
   'de': [
     'Aktivitäts-ID', 'Aktivitätsdatum', 'Name der Aktivität', 'Aktivitätsart',
@@ -217,6 +229,7 @@ HEADS = {
     'Relativer Aufwand', 'Pendeln', 'Private Notiz', 'Ausrüstung für die Aktivität', 'Dateiname',
     'Athletengewicht', 'Fahrradgewicht', 'Verstrichene Zeit', 'Bewegungszeit', 'Distanz',
     'Höchstgeschwindigkeit', 'Durchschnittsgeschwindigkeit', 'Positive Höhenmeter',
+    'Negative Höhenmeter', 'Niedrigster Punkt', 'Höchster Punkt',
   ],
 }  # fmt: skip
 

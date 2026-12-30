@@ -272,6 +272,14 @@
       ('Η πιο μεγάλη διαδρομή', 128, _('χλμ.')),
     ])}}
 
+  # elif slide.id == 'trails-records'
+    {{records(own_records.trails, [
+      ('Τα πιο πολλά υψομετρικά', 1640, _('μ.')),
+      ('Το πιο ψηλό σημείο', 2637, _('μ.')),
+      ('Το πιο μεγάλο trail', 21.4|num(2), _('χλμ.')),
+      ('Η πιο μεγάλη πεζοπορία', 17.8|num(2), _('χλμ.')),
+    ])}}
+
   # elif slide.id == 'bulldogs-glass'
     ## The blackboard of their page (bulldogs.css), and your tap on it.
     <div class="dogs-board tour-dogs">
@@ -426,7 +434,7 @@
           <a class="tour-open" href="{{url_for('club_chess')}}" data-tour-needs="chess" {{'hidden' if 'chess' not in mine}}>{{_('Βάλε το όνομά σου στο chess.com')}} <span class="bi bi-arrow-right"></span></a>
         # endif
         # if me.watch == 'garmin' and not me.garmin
-          <a class="tour-open" href="{{url_for('club_marathon' if 'marathon' in mine else 'club_cycling')}}" data-tour-needs="marathon cycling" {{'hidden' if 'marathon' not in mine and 'cycling' not in mine}}>{{_('Βάλε τα ρεκόρ σου')}} <span class="bi bi-arrow-right"></span></a>
+          <a class="tour-open" href="{{url_for('club_%s' % (watch_club or watch_clubs[0]))}}" data-tour-needs="{{watch_clubs|join(' ')}}" {{'hidden' if not watch_club}}>{{_('Βάλε τα ρεκόρ σου')}} <span class="bi bi-arrow-right"></span></a>
         # endif
         <button type="button" class="tour-open tour-again" data-tour-again><span class="bi bi-arrow-counterclockwise"></span> {{_('Ξανά από την αρχή')}}</button>
       </div>

@@ -335,6 +335,24 @@ class ClubsTest(unittest.TestCase):
     runs = [when.number for when, _note in worlds._marathon_marks()]
     self.assertIn(round(10000 * 42.195), runs)
 
+  def test_on_trails_a_life_goes_up_a_metre_a_week(self):
+    world = one('trails')
+    self.assertEqual((world.today.number, world.today.what), ('2.383', 'μέτρα'))
+    self.assertEqual(world.today.line, '2.383 μέτρα')
+    self.assertEqual(
+      [(spot.name, spot.done) for spot in world.today.distances],
+      [('Ο Όλυμπος', '81%'), ('Το Mont Blanc', '49%'), ('Το Έβερεστ', '26%')],
+    )
+    # The mountains of a life, each one when it gets as high.
+    self.assertEqual(world.passed[0].note, 'Άθως')
+    self.assertEqual(
+      [(mark.title, mark.note) for mark in world.coming[:2]],
+      [('2.407 εβδομάδες', 'Ταΰγετος'), ('2.456 εβδομάδες', 'Ψηλορείτης')],
+    )
+    self.assertEqual([metres for metres, _name in worlds.PEAKS], sorted(dict(worlds.PEAKS)))
+    self.assertEqual(worlds.trails_today(life(7)).line, '1 μέτρο')
+    self.assertEqual(worlds.trails_today(life(2918 * 7)).distances[0].done, '1,0×')
+
   def test_warcraft_levels(self):
     def hero(weeks):
       today = worlds.warcraft_today(life(weeks * 7))

@@ -4,6 +4,36 @@
   <button type="button" class="tv-full" id="tv-full" data-cinema><span class="tv-in"><span class="bi bi-arrows-angle-expand" aria-hidden="true"></span> {{_('Δες το μεγάλο')}}</span><span class="tv-out"><span class="bi bi-x-lg" aria-hidden="true"></span> {{_('Κλείσιμο')}}</span></button>
 # endmacro
 
+## Out of the browser, into a small window that stays on top of everything (site/tv-window.ts). Only
+## where there is a mouse. url: what is in it.
+# macro pop(url)
+  <button type="button" class="tv-pop" id="tv-pop" data-tv-pop="{{url}}" title="{{_('Μένει πάνω απ’ όλα, όσο δουλεύεις')}}"><span class="bi bi-pip" aria-hidden="true"></span> <span>{{_('Παραθυράκι')}}</span></button>
+# endmacro
+
+## And what is in its place until it comes back.
+# macro gone()
+  <div class="tv-gone" id="tv-gone">
+    <img src="/p/img/tv/logo.svg" alt="">
+    <p>{{_('Η τηλεόραση βγήκε έξω')}}</p>
+    <button type="button" class="tv-full" data-tv-in><span class="bi bi-arrow-return-left" aria-hidden="true"></span> {{_('Φέρ’ την πίσω')}}</button>
+  </div>
+# endmacro
+
+## Of a match. The script keeps it as it is.
+# macro sound()
+  <button type="button" class="btn btn-default" id="live-sound" data-live-sound data-keep aria-pressed="false"><span class="bi bi-volume-mute-fill" aria-hidden="true"></span> {{_('Ήχος')}}</button>
+# endmacro
+
+## On the whole screen and in the small window there is no list: the numbers are enough. tv:
+## tv_set() of control/tv.py.
+# macro keys(tv)
+  <span class="tv-keys" hx-boost="false">
+    # for number, one, url in tv.channels
+      <a class="tv-key" href="{{url}}" data-tv-channel="{{one.key}}" title="{{_(one.name)}}" {% if one == tv.channel %}aria-current="true"{% endif %}>{{number}}</a>
+    # endfor
+  </span>
+# endmacro
+
 ## How many watch it right now, on the screen itself. Everybody sees it, and it is always there: on
 ## a phone, on the whole screen and with only one of them (Lipis, 2026-12-30: "it always shows how
 ## many people are actually watching"). It is the real number (audience.py), so whoever is alone
