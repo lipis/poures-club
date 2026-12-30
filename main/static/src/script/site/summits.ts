@@ -1,12 +1,13 @@
-// A summit's page (/summits/<id>/): its photos (summit-film.ts). And the vote for
-// the next one (/summits/vote/), which follows along.
+// A summit's page (/summits/<id>/): its photos (summit-film.ts), and what was drawn for
+// it. And the vote for the next one (/summits/vote/), which follows along.
 import htmx from 'htmx.org';
 import {all} from '../common/dom';
 import {ledCountdown} from '../common/led';
-import {every, pageSignal} from '../common/page';
+import {every, pageSignal, whenSeen} from '../common/page';
 import {initViewer} from './summit-film';
 
 const VOTE_MS = 4000;
+const AT_ONCE = 2;
 
 /** Brings in the others' votes; the server says 204 while nothing changed. */
 const initVote = (live: HTMLElement): void => {
@@ -34,7 +35,36 @@ const initVote = (live: HTMLElement): void => {
   }, VOTE_MS);
 };
 
+/** The drawings that are on the screen, a couple at a time: whichever is the first to ask
+ * for one waits while it is drawn, and all of them together would keep the site busy. */
+const initDrawings = (): void => {
+  const signal = pageSignal();
+  const waiting: HTMLImageElement[] = [];
+  let busy = 0;
+  const next = (): void => {
+    if (busy >= AT_ONCE || signal.aborted) return;
+    const drawing = waiting.shift();
+    if (!drawing) return;
+    busy += 1;
+    const done = (event: Event): void => {
+      if (event.type === 'load') drawing.removeAttribute('data-drawn');
+      busy -= 1;
+      next();
+    };
+    drawing.addEventListener('load', done, {once: true});
+    drawing.addEventListener('error', done, {once: true});
+    drawing.src = drawing.dataset.drawn || '';
+  };
+  all<HTMLImageElement>('img[data-drawn]').forEach((drawing) => {
+    whenSeen(drawing, 0, () => {
+      waiting.push(drawing);
+      next();
+    });
+  });
+};
+
 export const initSummits = (): void => {
+  initDrawings();
   all<HTMLElement>('[data-vote-live]').forEach(initVote);
   all<HTMLElement>('.vote-clock [data-countdown]').forEach((clock) => {
     ledCountdown(clock);
