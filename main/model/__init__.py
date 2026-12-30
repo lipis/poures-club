@@ -30,6 +30,7 @@ from .deleted_night import DeletedNight
 from .poker_houses import PokerHouses
 from .poker_personas import PokerPersonas
 from .poker_portrait import PokerPortrait
+from .poker_show import PokerShow
 from .meeting import Meeting
 from .club_invites import ClubInvites
 from .rule_change import RuleChange
@@ -47,8 +48,10 @@ from .watch import Watch
 from .secret_page import SecretPage
 from .admin_letter import AdminLetter
 from .legend_photo import LegendPhoto
+from .family import FamilyBoard
 from .family import FamilyDrawing
 from .family import FamilyFace
+from .family import FamilyIdea
 from .family import FamilyPerson
 from .family import FamilyPhoto
 from .family import FamilyImage

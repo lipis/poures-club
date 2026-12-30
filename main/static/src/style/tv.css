@@ -84,7 +84,11 @@
   }
   nav {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
+  }
+  form {
+    margin: 0;
   }
   .btn {
     border-radius: 13px;

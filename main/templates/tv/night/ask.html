@@ -1,0 +1,25 @@
+## What somebody hears who has found him (poker_cookies.py). For the rest it is empty, and
+## nothing on the page says that there is anything to find.
+# set cookie = show.cookie
+<div class="nt-ask" id="nt-ask" data-n="{{cookie.out.n if cookie and cookie.out else ''}}" {% if cookie and cookie.score %}data-found{% endif %}>
+  # if cookie
+    # if cookie.out and not cookie.said
+      <form class="nt-asks" data-nt-asks method="POST" action="{{url_for('tv_night_cookie', n=cookie.out.n)}}" hx-boost="false" hidden>
+        <p><b>{{_('Ψιτ.')}}</b> {{{'start': _('Θα ξεκινήσουν στην ώρα τους;'), 'more': _('Παίρνει κανείς κι άλλες μάρκες στα επόμενα δέκα λεπτά;'), 'gone': _('Φεύγει κανείς από το τραπέζι στα επόμενα δέκα λεπτά;')}[cookie.out.asks]}}</p>
+        <button name="say" value="da">DA</button> <button name="say" value="nyet">NYET</button>
+        <small>{{_('Αυτό μένει εδώ έξω. Στο τραπέζι δεν το ξέρουν.')}}</small>
+      </form>
+    # endif
+    # if cookie.last
+      <p class="nt-crumbs" data-nt-crumbs="{{cookie.last.n}}-{{cookie.answer or 'wait'}}" hidden>
+        # if not cookie.answer
+          {{_('{said} λοιπόν. Φάε ένα μπισκότο, και θα δούμε.', said=cookie.mine|upper)}}
+        # elif cookie.answer == cookie.mine
+          <b>{{cookie.answer|upper}}!</b> {{_('Το μπισκότο είναι δικό μας.')}}
+        # else
+          <b>{{cookie.answer|upper}}.</b> {{_('Το μπισκότο το πήρε το τραπέζι, και δεν το ξέρει.')}}
+        # endif
+      </p>
+    # endif
+  # endif
+</div>

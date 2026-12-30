@@ -37,7 +37,7 @@ def family_space_view():
     experts=[
       one
       for one in kin.uncles_of(me, people)
-      if one.is_keeper and one.call_url and family.looked_after(me, today)
+      if one.id == family.KEEPER and one.call_url and family.looked_after(me, today)
     ],
     in_a_row=summits.in_a_row,
     festive=family_space.santa(datetime.utcnow()) is not None,
