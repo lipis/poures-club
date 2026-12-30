@@ -503,6 +503,8 @@ class Score:
       self.started = self.set_at = at
       self.timed = False
     sets = action['sets']
+    if any(won > many for many, won in zip(sets, self.sets_won)):
+      self.sets = []  # one of them was counted for the wrong player
     missing = [max(0, many - won) for many, won in zip(sets, self.sets_won)]
     if any(missing):
       self.leave_game()
