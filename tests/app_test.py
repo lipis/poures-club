@@ -19114,7 +19114,8 @@ class AppTest(unittest.TestCase):
 
   def test_push_on_sends_a_first_one_and_off_deletes_the_device(self):
     sent = self.mock_webpush()
-    self.assertEqual(self.turn_on_push(self.bob).get_json(), {'on': True, 'devices': True})
+    answer = {'on': True, 'keeps': False, 'devices': True}
+    self.assertEqual(self.turn_on_push(self.bob).get_json(), answer)
     [(endpoint, payload, kwargs)] = sent
     self.assertEqual(endpoint, self.SUBSCRIPTION['endpoint'])
     self.assertIn('/profile/', payload['url'])
@@ -19132,7 +19133,7 @@ class AppTest(unittest.TestCase):
       self.client.post(
         '/app/push/', json={'on': False, 'endpoint': self.SUBSCRIPTION['endpoint']}
       ).get_json(),
-      {'on': False, 'devices': False},
+      {'on': False, 'keeps': False, 'devices': False},
     )
     self.assertEqual(self.model.PushSubscription.query().count(), 0)
     self.assertEqual(
@@ -38714,7 +38715,7 @@ class AppTest(unittest.TestCase):
     ahead = datetime(*when) - timedelta(hours=2) - datetime.utcnow()
     clock = mock.Mock(time=lambda: now() + ahead.total_seconds())
     names = ('slam_store', 'family', 'model.family', 'control.family')
-    names += ('control.family_midnight', 'control.family_room')
+    names += ('control.family_midnight', 'control.family_morning', 'control.family_room')
     with contextlib.ExitStack() as stack:
       stack.enter_context(mock.patch.object(Later, 'ahead', ahead))
       for name in names:
@@ -38943,6 +38944,336 @@ class AppTest(unittest.TestCase):
         response = self.client.get('/family/midnight/')
         self.assertIn(response.status_code, (code, 302) if code == 404 else (code,))
         self.assertNotIn('eve-card', response.get_data(as_text=True))
+
+  def phone(self, name):
+    """What the browser of a phone gives, once it has been allowed to ring."""
+    return {**self.SUBSCRIPTION, 'endpoint': 'https://push.example.com/' + name}
+
+  def tap_bell(self, name, on=True):
+    """The good morning of the family, on a phone. Returns what the page is told."""
+    phone = self.phone(name)
+    off = {'on': False, 'endpoint': phone['endpoint']}
+    data = {'on': True, 'subscription': phone} if on else off
+    return self.client.post('/family/mornings/', json=data)
+
+  def at_ten(self, *day, minute=0):
+    """The job of a morning. Returns nothing: what has rung is in mock_webpush()."""
+    with self.family_at(*day, 10, minute):
+      runs = {'X-Appengine-Cron': 'true'}
+      self.assertEqual(self.client.get('/admin/cron/family/', headers=runs).text, 'cron.family')
+
+  def test_the_small_ones_of_a_family_hear_a_good_morning(self):
+    sent, model = self.mock_webpush(), self.model
+    self.small_family()
+    self.sign_out()
+    self.come_in('kid')
+    bell = 'data-morning="/family/mornings/"'
+    with self.family_at(2026, 12, 30, 9, 30):
+      page = self.page('/family/')
+      self.assertLess(page.index(bell), page.index('<header class="family-hero'))
+      self.assertIn('Να χτυπάω;', page)
+      self.assertEqual(self.tap_bell('kid').get_json(), {'on': True})
+      # It rings right away, so that they hear how it is.
+      [(endpoint, says, _how)] = sent
+      self.assertEqual(endpoint, self.phone('kid')['endpoint'])
+      self.assertEqual(says['title'], '🔔 Ντιν ντον!')
+      self.assertTrue(says['url'].endswith('/family/'))
+      # From then on it is only in their room, to be turned off there.
+      [device_db] = model.FamilyDevice.query()
+      self.assertNotIn(bell, self.page('/family/'))
+      self.assertIn('data-phones="%s"' % device_db.key.id(), self.page('/family/@kid/'))
+      self.assertIn('data-morning-off', self.page('/family/@kid/'))
+      # The same phone again is still one, and none of the club's.
+      self.tap_bell('kid')
+      self.assertEqual(model.FamilyDevice.query().count(), 1)
+      self.assertEqual(model.PushSubscription.query().count(), 0)
+      del sent[:]
+
+    # Once a day, also when the job runs again, and never outside the morning.
+    for hour in (3, 9, 20, 23):
+      with self.family_at(2026, 12, 30, hour):
+        self.client.get('/admin/cron/family/', headers={'X-Appengine-Cron': 'true'})
+    self.assertEqual(sent, [])
+    self.at_ten(2026, 12, 30)
+    self.at_ten(2026, 12, 30, minute=5)
+    [(endpoint, says, how)] = sent
+    self.assertEqual(endpoint, self.phone('kid')['endpoint'])
+    self.assertRegex(says['title'], r'^\S+ Καλημέρα, Kid!$')
+    self.assertIn('🤫 Το 2027 έρχεται σε 2 μέρες.', says['body'])
+    self.assertEqual((says['tag'], says['again']), ('family-morning', True))
+    self.assertTrue(0 < 10 * 3600 - how['ttl'] < 60, how['ttl'])
+    # A tap leads to what it is about, as the day before it did somewhere else.
+    path = says['url'].removeprefix(self.config.CANONICAL_ROOT)
+    self.assertEqual(path, '/family/@kid/draw/?morning=1230&card=1')
+    with self.family_at(2026, 12, 30, 10, 1):
+      self.assertEqual(self.client.get(path).status_code, 200)
+    self.at_ten(2027, 1, 1)
+    self.assertEqual(sent[1][1]['title'], '🎆 Καλή χρονιά, Kid!')
+    self.assertTrue(sent[1][1]['url'].endswith('/family/?morning=0101'))
+
+    # In the language of the page they tapped it on.
+    del sent[:]
+    self.client.set_cookie('lang', 'en')
+    self.tap_bell('kid')
+    self.at_ten(2027, 5, 1)
+    self.assertEqual(sent[0][1]['title'], '🔔 Ding dong!')
+    self.assertEqual(sent[1][1]['title'], '🎂 Happy birthday, Kid!')
+    self.client.set_cookie('lang', 'el')
+
+    # It stops when they turn it off, and by itself once they are 18.
+    self.tap_bell('kid')
+    del sent[:]
+    self.assertEqual(self.tap_bell('kid', on=False).get_json(), {'on': False, 'keeps': False})
+    self.at_ten(2027, 5, 2)
+    self.assertEqual((sent, model.FamilyDevice.query().count()), ([], 0))
+    self.tap_bell('kid')
+    del sent[:]
+    self.at_ten(2038, 4, 30)
+    self.at_ten(2038, 5, 1)
+    self.assertEqual(len(sent), 1)
+    with self.family_at(2038, 5, 1):
+      self.assertNotIn(bell, self.page('/family/') + self.page('/family/@kid/'))
+      self.assertEqual(self.tap_bell('kid').status_code, 404)
+
+  def test_what_is_new_in_the_house_is_in_the_good_morning(self):
+    sent, model = self.mock_webpush(), self.model
+    self.small_family()
+
+    def draw(username, **card):
+      path = '/family/@%s/draw/' % username
+      sheet = re.search(r'name="sheet" value="(\d+)"', self.page(path + '?card=1'))[1]
+      data = {'sheet': sheet, 'lines': json.dumps([['red', 1, [100, 100, 900, 400]]]), **card}
+      response = self.client.post(path, data=data, content_type='multipart/form-data')
+      self.assertEqual(response.status_code, 204)
+
+    self.sign_out()
+    self.come_in('kid')
+    self.tap_bell('kid')
+    # Until theirs is ready it is where the tap leads.
+    self.at_ten(2026, 12, 30)
+    with self.family_at(2026, 12, 30, 18):
+      draw('kid', card='2027')
+    self.at_ten(2026, 12, 31)
+    self.at_ten(2027, 1, 1)
+    before, eve, after = [says for _endpoint, says, _how in sent[1:]]
+    self.assertIn('/family/@kid/draw/?', before['url'])
+    self.assertTrue(eve['body'].startswith('💌 Οι κρυφές κάρτες ανοίγουν απόψε στις 12'))
+    self.assertTrue(eve['url'].endswith('/family/?morning=1231#eve'))
+    self.assertIn('💌 Οι κρυφές κάρτες άνοιξαν, και είναι στο ψυγείο!', after['body'])
+
+    # What the others have done since the last one.
+    del sent[:]
+    self.sign_out()
+    with self.family_at(2027, 3, 15, 18):
+      self.come_in('teen')
+      draw('teen')
+    photo = model.FamilyPhoto(home='keeper', google_id='a', taken=datetime(2020, 5, 5))
+    photo.put()
+    photo.created = datetime(2027, 3, 15, 16)
+    photo.put()
+    self.at_ten(2027, 3, 16)
+    self.at_ten(2027, 3, 17)
+    news, later = [says['body'] for _endpoint, says, _how in sent]
+    self.assertEqual(
+      news.split('\n'),
+      [
+        '🔔 Ντιν ντον! Μπήκε στο σπίτι: Teen',
+        '🖍️ Καινούρια ζωγραφιά: Teen',
+        '📷 Μία καινούρια φωτογραφία!',
+      ],
+    )
+    self.assertNotRegex(later, '🔔|Teen|📷')
+
+  def test_the_good_morning_of_those_without_an_account_is_on_the_phone_of_a_parent(self):
+    sent, model = self.mock_webpush(), self.model
+    keeper = self.small_family()
+    bell = 'data-morning="/family/mornings/"'
+
+    def write(username, email):
+      person_db = model.FamilyPerson.get_by('username', username)
+      person_db.email = email
+      person_db.put()
+
+    def as_(email):
+      self.sign_out()
+      self.login(keeper) if email == 'keeper' else self.google(email + '@example.com')
+
+    # They have one of their own, so it is for nobody else.
+    for email in ('keeper', 'sis', 'rena'):
+      as_(email)
+      self.assertNotIn(bell, self.page('/family/') + self.page('/family/@kid/'))
+      self.assertEqual(self.tap_bell('hers').status_code, 404)
+    write('kid', '')
+    for email, hears in (('keeper', False), ('rena', False), ('sis', True)):
+      as_(email)
+      self.assertEqual('έχω νέα για: Kid. Να χτυπάω εδώ;' in self.page('/family/'), hears)
+      self.assertEqual(bell in self.page('/family/@kid/'), hears)
+      self.assertNotIn(bell, self.page('/family/@teen/'))
+    self.tap_bell('hers')
+    self.assertNotIn(bell, self.page('/family/'))
+    self.at_ten(2027, 3, 1)
+    [_hello, (endpoint, says, _how)] = sent
+    self.assertEqual(endpoint, self.phone('hers')['endpoint'])
+    self.assertTrue(says['title'].endswith(' Καλημέρα, Kid!'))
+    # Both, once neither has one, and on nobody's phone when they do again.
+    write('teen', '')
+    self.at_ten(2027, 3, 2)
+    self.assertRegex(sent[-1][1]['title'], '^☀️ Καλημέρα, (Kid και Teen|Teen και Kid)!$')
+    write('kid', 'kid@example.com')
+    write('teen', 'teen@example.com')
+    del sent[:]
+    self.at_ten(2027, 3, 3)
+    self.assertEqual(sent, [])
+
+    # A keeper hears it for their own, and whoever has only a key to the house doesn't.
+    self.open_house(self.carol)
+    self.sign_out()
+    self.login(self.carol)
+    zoe = {'nickname': 'Zoe', 'relation': 'daughter', 'birthday': '2020-05-01'}
+    self.client.post('/family/', data=zoe)
+    self.assertIn('έχω νέα για: Zoe. Να χτυπάω εδώ;', self.page('/family/'))
+    self.tap_bell('carols')
+    self.at_ten(2027, 3, 4)
+    self.assertEqual([one[0] for one in sent], [self.phone('carols')['endpoint']] * 2)
+    self.assertTrue(sent[1][1]['title'].endswith(' Καλημέρα, Zoe!'))
+    for user_db, code in ((self.bob, 404), (None, 302)):
+      self.sign_out()
+      if user_db:
+        self.login(user_db)
+      self.assertEqual(self.tap_bell('nobodys').status_code, code)
+    self.assertEqual(model.FamilyDevice.query().count(), 2)
+
+  def test_a_phone_that_rings_for_the_family_and_for_the_club(self):
+    """Each is turned on and off without the other."""
+    sent, model = self.mock_webpush(), self.model
+    self.start_family()
+    self.bob.birthday = date(2010, 3, 4)
+    self.bob.put()
+    self.put_in_family(self.bob, 'nephew')
+    self.sign_out()
+    self.login(self.bob)
+    phone = self.phone('bobs')
+    # Until they are 16 they turn nothing on in the club.
+    for year in (2026, 2027):
+      with self.family_at(year, 3, 1):
+        self.assertEqual('id="push-bell"' in self.page('/'), year == 2027)
+
+    def club(on, quiet=False):
+      data = {'on': True, 'subscription': phone, 'quiet': quiet}
+      off = {'on': False, 'endpoint': phone['endpoint']}
+      return self.client.post('/app/push/', json=data if on else off).get_json()
+
+    def saved():
+      kinds = (model.FamilyDevice, model.PushSubscription)
+      return tuple(kind.query().count() for kind in kinds)
+
+    with self.family_at(2027, 3, 1, 12):
+      self.tap_bell('bobs')
+      # Every page looks whether the phone is on, and says so again.
+      self.assertEqual(club(True, quiet=True), {'on': False})
+      self.assertEqual(saved(), (1, 0))
+      self.assertEqual(club(True), {'on': True, 'keeps': False, 'devices': True})
+      self.assertEqual(club(True, quiet=True)['on'], True)
+      self.assertEqual(saved(), (1, 1))
+      # The browser lets go of it only with the last of them.
+      self.assertEqual(self.tap_bell('bobs', on=False).get_json(), {'on': False, 'keeps': True})
+      self.assertEqual(saved(), (0, 1))
+      self.tap_bell('bobs')
+      self.assertEqual(club(False), {'on': False, 'keeps': True, 'devices': False})
+      self.assertEqual(saved(), (1, 0))
+      self.assertEqual(self.tap_bell('bobs', on=False).get_json(), {'on': False, 'keeps': False})
+    self.assertEqual(len(sent), 3)
+
+  def test_the_keeper_hears_the_good_morning_of_the_small_ones_first(self):
+    sent, model = self.mock_webpush(), self.model
+    keeper = self.small_family()
+    ids = {
+      name: model.FamilyPerson.get_by('username', name).key.id() for name in ('kid', 'teen', 'sis')
+    }
+
+    def attempt(who, name='keepers'):
+      data = {'subscription': self.phone(name), 'person': ids.get(who)}
+      return self.client.post('/family/mornings/try/', json=data)
+
+    with self.family_at(2026, 12, 30, 12):
+      page = self.page('/family/')
+      self.assertEqual(page.count('όχι ακόμα'), 2)
+      self.assertEqual(page.count('data-morning-try="/family/mornings/try/"'), 2)
+      self.assertIn('Απόψε αλλάζει ο χρόνος!', page)
+      self.assertIn('πατάει το κουδούνι', page)
+      self.assertEqual(attempt('teen').get_json(), {'rang': True})
+      [(endpoint, says, _how)] = sent
+      self.assertEqual(endpoint, self.phone('keepers')['endpoint'])
+      self.assertTrue(says['title'].endswith(' Καλημέρα, Teen!'))
+      self.assertIn('/family/@teen/draw/?', says['url'])
+      # Nothing is left of it, and the phone doesn't ring at ten.
+      self.assertEqual(model.FamilyDevice.query().count(), 0)
+      self.assertEqual([attempt(who).status_code for who in ('sis', 'nobody')], [404, 404])
+      bad = {'subscription': {'endpoint': 'http://x'}, 'person': ids['kid']}
+      self.assertEqual(self.client.post('/family/mornings/try/', json=bad).status_code, 400)
+
+      # On whose phone it rings is there for the keeper to see, and only for them.
+      self.sign_out()
+      self.come_in('kid')
+      self.tap_bell('kid')
+      self.assertEqual(attempt('kid').status_code, 403)
+      self.assertNotIn('family-mornings', self.page('/family/'))
+      self.sign_out()
+      self.google('sis@example.com')
+      self.assertEqual(attempt('kid').status_code, 404)
+      self.assertNotIn('family-mornings', self.page('/family/'))
+      self.sign_out()
+      self.login(keeper)
+      page = self.page('/family/')
+      self.assertEqual((page.count('Kid: χτυπάει'), page.count('Teen: όχι ακόμα')), (1, 1))
+
+      # Whoever is out of the family hears nothing, and in the end nothing is kept of them.
+      del sent[:]
+      self.client.post('/family/%d/remove/' % ids['kid'])
+    self.at_ten(2026, 12, 31)
+    self.assertEqual((sent, model.FamilyDevice.query().count()), ([], 1))
+    self.client.post('/family/%d/remove/' % ids['teen'])
+    self.assertEqual(model.FamilyDevice.query().count(), 0)
+    self.assertNotIn('family-mornings', self.page('/family/'))
+
+  def test_the_job_of_the_good_morning(self):
+    path = '/admin/cron/family/'
+    self.assertIn('/signin/', self.client.get(path).location)
+    self.login(self.bob)
+    self.assertEqual(self.client.get(path).status_code, 403)
+    with open(os.path.join(os.path.dirname(__file__), '..', 'main', 'cron.yaml')) as jobs:
+      job = jobs.read().split('url: %s\n' % path)[1].split('- description')[0]
+    self.assertIn('schedule: every day 10:00\n', job)
+    self.assertIn('timezone: Europe/Athens\n', job)
+
+    # A phone that is gone goes, and what goes wrong in one house stays there.
+    from unittest import mock
+
+    import family_morning
+
+    model, sent = self.model, self.mock_webpush()
+    self.small_family()
+    self.sign_out()
+    self.come_in('kid')
+    self.tap_bell('kid')
+    self.open_house(self.carol)
+    self.sign_out()
+    self.login(self.carol)
+    zoe = {'nickname': 'Zoe', 'relation': 'daughter', 'birthday': '2020-05-01'}
+    self.client.post('/family/', data=zoe)
+    self.tap_bell('carols')
+    del sent[:]
+    morning = family_morning.morning
+
+    def breaks(kids, house, day):
+      return 1 / 0 if kids[0].nickname == 'Kid' else morning(kids, house, day)
+
+    with mock.patch.object(family_morning, 'morning', breaks):
+      self.at_ten(2027, 3, 1)
+    self.assertEqual([one[0] for one in sent], [self.phone('carols')['endpoint']])
+    self.mock_webpush(status=410)
+    self.at_ten(2027, 3, 2)
+    self.assertEqual(model.FamilyDevice.query().count(), 0)
 
   def test_whoever_the_keeper_lets_adds_family_photos_too(self):
     import slam_store
