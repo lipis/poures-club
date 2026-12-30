@@ -3145,6 +3145,7 @@ ES = {
   'Ο agent γράφει τον κώδικα. Claude, Codex, Cursor, Gemini, ό,τι θέλεις, αρκεί να το πληρώνεις.': 'El agente escribe el código. Claude, Codex, Cursor, Gemini, lo que quieras, mientras lo pagues.',
   'Διόρθωσε το bug. Μη φτιάξεις άλλο.': 'Arregla el bug. No hagas otro.',
   'Για όσους τρέχουν, από το πρώτο χιλιόμετρο μέχρι τα 42.': 'Para los que corren, del primer kilómetro a los 42.',
+  'Ο GOAT του τρεξίματος': 'El GOAT del running',
   'Τα ρεκόρ σου, μόνα τους': 'Tus récords, solos',
   'Τα ρεκόρ σου, από το Garmin, το Apple Watch ή το Strava σου, μπαίνουν σε μια κατάταξη για κάθε απόσταση.': 'Tus récords, de tu Garmin, Apple Watch o Strava, entran en un ranking por distancia.',
   'Για όσους ανεβαίνουν βουνά και το λένε ξεκούραση.': 'Para los que suben montañas en bici y lo llaman descanso.',
