@@ -33086,6 +33086,15 @@ class AppTest(unittest.TestCase):
     pages = [self.client.get('/clubs/chess/players/%s/' % name) for name in ('neo', 'smith')]
     self.assertEqual(sorted(page.status_code for page in pages), [200, 404])
 
+  def test_a_chess_club_without_a_game_yet(self):
+    self.chess_club_of()
+    page = self.page('/clubs/chess/players/neo/')
+    self.assertIn('Ποιος θεός είναι;', page)
+    self.assertNotIn('id="immortal"', page)
+    self.assertEqual(self.page('/clubs/chess/').count('chess-poster-god is-pawn'), 4)
+    self.assertIn('Σε 5 παρτίδες μαθαίνουμε.', self.page('/neo/'))
+    self.assertEqual(self.client.get('/og/chess/neo.jpg').status_code, 200)
+
   def test_the_club_sees_how_to_beat_a_chess_player(self):
     neo, trinity, tank, _switch = self.chess_games()
     page_of = lambda user_db: self.page('/clubs/chess/players/%s/' % user_db.username)
