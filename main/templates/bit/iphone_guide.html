@@ -1,0 +1,73 @@
+## The app on an iPhone, button by button (iphone.py). There it is all that /app/ shows
+## (app-guide.css); on an iPad too, once app-guide.ts has seen that it is one.
+# import 'macro/utils.html' as utils
+# import 'macro/app_way.html' as app_way with context
+# set glyphs = {
+  'share': '<path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" /><path d="M8 10.5H6.5A1.5 1.5 0 0 0 5 12v7.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V12a1.5 1.5 0 0 0-1.5-1.5H16" />',
+  'add': '<rect x="4" y="4" width="16" height="16" rx="4" /><path d="M12 8.5v7M8.5 12h7" />',
+  'more': '<path d="m6 9.5 6 6 6-6" />',
+  'dots': '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4" />',
+  'lines': '<path d="M4.5 7h15M4.5 12h15M4.5 17h15" />',
+}
+
+## A button of the phone, as the phone draws it and writes it.
+# macro tile(glyph='', label='', kind='')
+  <b class="guide-tile {{kind}}">
+    {%- if glyph %}<svg viewBox="0 0 24 24" aria-hidden="true">{{glyphs[glyph]|safe}}</svg>{% endif -%}
+    {%- if label %}<span>{{label}}</span>{% endif -%}
+  </b>
+# endmacro
+
+<main class="guide" data-guide data-place="{{guide.place}}" {{'hidden' if not guide.browser}}>
+  <a class="guide-close" href="{{url_for('welcome')}}" aria-label="{{_('Κλείσιμο')}}"><span class="bi bi-x-lg"></span></a>
+
+  # if guide.browser == 'inside'
+    # set address = url_for('pwa_install_page', _external=True, _scheme='https')
+    <section class="guide-page">
+      <img class="guide-icon" src="{{logo_url('icon', 180)}}" alt="" width="84" height="84">
+      <h1>{{_('Άνοιξέ το στο Safari')}}</h1>
+      <p>{{_('Είσαι μέσα σε άλλη εφαρμογή, και από εδώ το iPhone δεν το βάζει στην οθόνη σου.')}}</p>
+      <a class="guide-btn" href="x-safari-{{address}}" hx-boost="false"><span class="bi bi-browser-safari"></span> {{_('Άνοιξέ το στο Safari')}}</a>
+      <button type="button" class="guide-quiet" data-copy-address="{{address}}" data-copied="{{_('Αντιγράφηκε ✓')}}">{{_('Αντιγραφή συνδέσμου')}}</button>
+    </section>
+  # elif not signed_in and not no_signin
+    <section class="guide-page">
+      {{app_way.way(1)}}
+      <img class="guide-icon" src="{{logo_url('icon', 180)}}" alt="" width="84" height="84">
+      <h1>{{_('Βάλε το {brand} στο iPhone σου', brand=config.BRAND_NAME)}}</h1>
+      <p>{{_('Μπες πρώτα εδώ, για να σε ξέρει και η εφαρμογή.')}}</p>
+      <a class="guide-btn" href="{{app_signin_url()}}" rel="nofollow" hx-boost="false">{{utils.brand_mark('google')}} {{_('Συνέχεια με {brand}', brand='Google')}}</a>
+      <a class="guide-quiet" href="{{url_for('pwa_install_page', step='screen')}}">{{_('Χωρίς είσοδο')}}</a>
+    </section>
+  # else
+    <section class="guide-page guide-steps">
+      {{app_way.way(2, signed_in)}}
+      <h1>{{_('Πάτα με τη σειρά')}}</h1>
+      <ol class="guide-taps">
+        <li>
+          ## Its name is only written where Share is a line of a menu.
+          # if guide.menu
+            {{tile(guide.menu)}}<i class="bi bi-chevron-right" aria-hidden="true"></i>{{tile('share', guide.names.share)}}
+          # elif guide.browser == 'other'
+            {{tile('share', guide.names.share)}} <small>{{_('στο μενού του browser')}}</small>
+          # else
+            {{tile('share')}} <small>{{_('κάτω, στη μέση') if guide.browser == 'safari' else _('δίπλα στη διεύθυνση') if guide.browser == 'chrome' else _('πάνω δεξιά')}}</small>
+          # endif
+        </li>
+        # if guide.folded
+          <li>{{tile('more', guide.names.more)}}</li>
+        # endif
+        <li>{{tile('add', guide.names.add_to)}}{% if not guide.folded %} <small>{{_('πιο κάτω στη λίστα')}}</small>{% endif %}</li>
+        <li>{{tile(label=guide.names.add, kind='guide-tile-blue')}} <small>{{_('πάνω δεξιά')}}</small></li>
+      </ol>
+      <p>{{_('Μετά άνοιξέ το από το εικονίδιό του.')}}</p>
+      # if guide.place
+        <div class="guide-here" aria-hidden="true">
+          <span>{{_('Ξεκίνα από εδώ')}}</span>
+          <img src="/p/img/logo.svg?{{config.CURRENT_VERSION_ID}}" alt="" width="56" height="56">
+          <i class="bi bi-arrow-down"></i>
+        </div>
+      # endif
+    </section>
+  # endif
+</main>

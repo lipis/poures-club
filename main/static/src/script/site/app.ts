@@ -6,6 +6,7 @@ import {initNav} from '../common/nav';
 import {pageSignal} from '../common/page';
 import {initCommon, initCommonPage} from '../common/util';
 import {initAgents} from './agents';
+import {initAppGuide, initAppGuideOnce} from './app-guide';
 import {initAuth} from './auth';
 import {initBackstage} from './backstage';
 import {initBand} from './band';
@@ -147,6 +148,7 @@ export const initPage = (): void => {
   if (html.contains('user-list')) initUserList();
   if (html.contains('user-merge')) initUserMerge();
   initAgents();
+  initAppGuide();
   initBig3();
   initPokerDoor();
   initChessClocks();
@@ -242,5 +244,6 @@ export const initApp = (): void => {
   initSharePage();
   initBets();
   initPushOnce();
+  initAppGuideOnce();
   initPage();
 };
