@@ -15,6 +15,7 @@ from markupsafe import Markup
 import family
 import family_clock
 import family_midnight
+import family_missions
 import family_phones
 import family_room
 from i18n import gettext as _
@@ -60,6 +61,8 @@ def family_life(username):
   sheet = sheet if sheet in sheets else next(iter(sheets), None)
   framed = sheet and family.drawing(person, sheet)
   bell = family_phones.bell(me, people, now)
+  mission = family_missions.mission(me, people, now)
+  crew = {one.person.id: one for one in mission.crew} if mission else {}
   return private(
     'family_life.html',
     title=person.nickname,
@@ -77,6 +80,8 @@ def family_life(username):
     runs=cards_of(me, people, today),
     does_up=family.does_up(me, person, people, today),
     bell=bell if bell and person.id in {kid.id for kid in bell.kids} else None,
+    mission=mission,
+    on_it=crew.get(person.id),
     rings=family.rings(me, person, people, today),
     is_theirs=family.is_theirs(me, person, people, today),
     plain=next((toy for toy in family_clock.TOYS if life.toy and toy.look == life.toy.look), None),

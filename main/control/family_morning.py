@@ -1,7 +1,8 @@
 """The good morning of the small ones (family_morning.py): the bell that turns it on, for the
 phone it is tapped on (macro/family_morning.html, site/family-morning.ts), and the job that
 rings them all at ten. Its keeper can hear the next one of each of them first. The bell of
-their uncles, for the ideas out of the box of a Sunday, is the same one."""
+the grown-ups is the same one: for the ideas out of the box of a Sunday, and for when one of
+the small ones is done with their mission."""
 
 from datetime import datetime
 import logging
@@ -10,7 +11,7 @@ import flask
 
 import auth
 import family
-import family_notes
+import family_missions
 import family_phones
 import i18n
 import model
@@ -39,13 +40,13 @@ def family_mornings():
   """{"on": true, "subscription": {...}} or {"on": false, "endpoint": "..."}."""
   (people, me), today = at_home(), slam_store.today()
   wakes = not me.guest and family.wakes(me, people, today)
-  if not wakes and not family_notes.hears(me, people, today):
+  if not wakes and not family_missions.hears(me, people, today):
     flask.abort(404)
   data = flask.request.get_json(silent=True) or {}
   if data.get('on'):
     device_db = tapped_on(me, data)
     device_db.put()
-    family_phones.hello(device_db, is_uncle=not wakes)
+    family_phones.hello(device_db, is_grown=not wakes)
   else:
     phone = push.subscription_id(data.get('endpoint') or '')
     device_db = model.FamilyDevice.get_by_id(phone)

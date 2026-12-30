@@ -1,5 +1,6 @@
 # extends 'base.html'
 # import 'macro/family.html' as fam with context
+# import 'macro/family_mission.html' as patches with context
 # import 'macro/family_space.html' as space with context
 
 ## Space (family_space.py). A film in steps (site/film.ts): its canvas, the numbers over it,
@@ -36,6 +37,7 @@
       <a class="room-back" href="{{url_for('family')}}"><span class="bi bi-arrow-left" aria-hidden="true"></span> {{_('Η οικογένεια')}}</a>
       <h1>{{_('Το διάστημα')}}</h1>
     </header>
+    {{patches.bar(mission) if mission}}
 
     <section class="space-part" id="far">
       <h2>{{_('Πόσο μικροί είμαστε')}}</h2>
@@ -106,4 +108,5 @@
     </section>
   </div>
   {{space.note()}}
+  {{patches.sews(mission) if mission}}
 # endblock

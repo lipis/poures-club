@@ -34,7 +34,7 @@ def house(day, **news):
   people = [GRAN, UNCLE, AUNT, KID, TEEN, NOBODY]
   at = family_morning.on(day)
   lives = {one.id: family_clock.Life(one.birthday, None, at) for one in people if one.birthday}
-  known = {'ready': set(), 'has_film': True, 'came': [], 'drawn': [], 'photos': 0}
+  known = {'ready': set(), 'has_film': True, 'came': [], 'drawn': [], 'photos': 0, 'left': {}}
   known['uncles'] = {KID.id: [UNCLE, AUNT], TEEN.id: []}
   return family_morning.House(people=people, lives=lives, **{**known, **news})
 
@@ -64,7 +64,8 @@ class FamilyMorningTest(unittest.TestCase):
       for number in range(366):
         day = date(2026, 12, 30) + number * DAY
         kids = ([KID], [TEEN], [KID, TEEN])[number % 3]
-        then, lang = house(day), list(i18n.LANGUAGES)[number % 4]
+        then = house(day, left={KID.id: number % 10, TEEN.id: 1})
+        lang = i18n.LANGUAGES[number % len(i18n.LANGUAGES)]
         with i18n.speaking(lang):
           title, body, (endpoint, _values, _part) = family_morning.morning(kids, then, day)
         self.assertRegex(title, r'^\S+ .*(Kiddo|Teen)', day)
@@ -163,6 +164,28 @@ class FamilyMorningTest(unittest.TestCase):
     self.assertEqual(len(lines(monday + 4 * DAY, uncles={KID.id: [GRAN]})), 1)
     self.assertEqual(len(lines(monday + 4 * DAY, TEEN)), 1)
     self.assertEqual(len(lines(monday + 5 * DAY, has_film=False)), 1)
+
+  def test_what_is_left_of_their_patch(self):
+    """Every other day without much news, and before all that is only to know."""
+    monday, left = date(2027, 3, 15), {KID.id: 4, TEEN.id: 1}
+    week = [morning(monday + number * DAY, left=left) for number in range(14)]
+    said = [each for each in week if '🧵 Στο σήμα σου λείπουν 4 βελονιές!' in each.body.split('\n')]
+    self.assertEqual(len(said), 7)
+    tops = [each for each in said if each.body.startswith('🧵')]
+    self.assertGreater(len(tops), 3)
+    for each in tops:
+      self.assertEqual(each.to, ('family', {}, 'mission'))
+    day = next(monday + number * DAY for number in range(2) if '🧵' in week[number].body)
+    first = lambda *kids, **news: lines(day, *kids, **news)[0]
+    self.assertEqual(first(TEEN, left=left), '🧵 Μία βελονιά ακόμα, και το σήμα είναι δικό σου!')
+    self.assertEqual(first(TEEN, KID, left=left), '🧵 Το σήμα θέλει ακόμα βελονιές: Teen και Kid')
+    # Of two on the same phone only whoever isn't done, and nothing once both of them are.
+    self.assertEqual(
+      first(TEEN, KID, left={TEEN.id: 0, KID.id: 2}), '🧵 Το σήμα θέλει ακόμα βελονιές: Kid'
+    )
+    self.assertNotIn('🧵', first(TEEN, KID, left={TEEN.id: 0, KID.id: 0}))
+    # News of the day come first, and then there is no room for it.
+    self.assertNotIn('🧵', '\n'.join(lines(day, came=[AUNT], photos=2, left=left)))
 
   def test_a_sunday_leads_to_their_box(self):
     sunday = date(2027, 1, 3)

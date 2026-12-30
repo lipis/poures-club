@@ -5,6 +5,7 @@ from datetime import datetime
 import flask
 
 import family
+import family_missions
 import family_space
 from i18n import gettext as _
 import kin
@@ -21,7 +22,7 @@ from .family import private
 @family_only
 def family_space_view():
   people, me = at_home()
-  today = slam_store.today()
+  now, today = datetime.utcnow(), slam_store.today()
   return private(
     'family_space.html',
     'space-page',
@@ -40,6 +41,7 @@ def family_space_view():
       if one.id == family.KEEPER and one.call_url and family.looked_after(me, today)
     ],
     in_a_row=summits.in_a_row,
-    festive=family_space.santa(datetime.utcnow()) is not None,
+    festive=family_space.santa(now) is not None,
+    mission=family_missions.mission(me, people, now),
     today=today,
   )

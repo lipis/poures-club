@@ -78,7 +78,7 @@
   }
 }
 /* The paint itself, still running at the top. */
-:is(.family-room, .family-toy, .family-kid, .family-mine)[data-hue]::after {
+:is(.family-room, .family-toy, .family-mine)[data-hue]::after {
   --run: 30px;
   content: '';
   position: absolute;
@@ -90,9 +90,6 @@
   border-bottom-left-radius: 0;
   background: var(--hue);
   mask: url('/p/img/family/drips.svg') 0 0 / calc(4 * var(--run)) var(--run) repeat-x;
-}
-.family-kid[data-hue]::after {
-  --run: 20px;
 }
 .family-room[data-hue] {
   padding-top: 38px;

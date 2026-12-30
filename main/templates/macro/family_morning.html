@@ -38,6 +38,21 @@
 # endmacro
 
 
+## For a grown-up: to hear of what the small ones do, their ideas (macro/family_box.html) and
+## when one of them is done with their mission (macro/family_mission.html).
+# macro grown(bell)
+  <div class="ideas-bell {{'is-quiet' if not bell.asks}}" data-morning="{{url_for('family_mornings')}}" data-key="{{bell.key}}" data-phones="{{bell.phones|join(' ')}}" data-failed="{{_('Δεν έγινε. Δοκίμασε ξανά.')}}" hidden>
+    <p class="morning-asks">{{_('Να χτυπάω εδώ όταν τα παιδιά έχουν νέα;')}}</p>
+    <p class="morning-ios">{{_('Όταν τα παιδιά έχουν νέα μπορώ να χτυπάω, αλλά εδώ μόνο από το εικονίδιο στην αρχική οθόνη.')}}</p>
+    <p class="morning-denied">{{_('Το κινητό δεν με αφήνει να χτυπάω. Άνοιξε τις ειδοποιήσεις για το {url} από τις ρυθμίσεις του.', url='poures.club')}}</p>
+    <p class="morning-rings morning-done">{{_('Χτυπάω εδώ όταν τα παιδιά έχουν νέα.')}}</p>
+    <button type="button" class="morning-yes" data-morning-on><span class="bi bi-bell-fill" aria-hidden="true"></span> {{_('Ναι, χτύπα!')}}</button>
+    <a class="morning-yes" href="{{url_for('pwa_install_page')}}#ways">{{_('Δείξε μου πώς')}} <span class="bi bi-arrow-right" aria-hidden="true"></span></a>
+    <button type="button" class="morning-no" data-morning-off>{{_('Μη χτυπάς')}}</button>
+  </div>
+# endmacro
+
+
 ## For the keeper: on whose phone it rings already, and behind a tap what the next one says to
 ## each of them, as a phone shows it. Each can ring on this one first.
 # macro mornings(mornings, today)
