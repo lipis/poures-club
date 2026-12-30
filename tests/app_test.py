@@ -18476,6 +18476,26 @@ class AppTest(unittest.TestCase):
     self.submit(self.alice, self.alice, self.bob, 2, 1, match_id=match_db.key.id(), now='1')
     self.assertEqual(self.saved_matches(), ['Alice 2–1 Bob'])
 
+  def test_two_taps_at_once_open_one_live_match(self):
+    import live_store
+
+    self.submit(self.alice, self.alice, self.bob, 1, 1)
+    match_db = self.last_match()
+    self.heard.clear()
+    keys = [self.alice.key, self.bob.key]
+    with self.app.test_request_context('/'):
+      # Both of them say that they play, in the same second.
+      first = live_store.create(self.alice, keys, 'clay')
+      second = live_store.create(self.bob, keys[::-1], 'clay', sets=(1, 0))
+      self.assertEqual((second.key, second.user_key), (first.key, self.alice.key))
+      # And somebody taps twice on a saved one, which is another match of the two.
+      saved = [live_store.create(self.carol, keys, 'hard', match_key=match_db.key) for _ in '12']
+      self.assertEqual(saved[0].key, saved[1].key)
+      self.assertNotEqual(saved[0].key, first.key)
+      self.assertEqual({db.key for db in live_store.on()}, {first.key, saved[0].key})
+    self.run_tasks()
+    self.assertEqual(sorted(told.to for told in self.heard), ['alice', 'bob'])
+
   def test_the_form_puts_a_match_of_a_slam_on_live(self):
     slam_db, _players = self.playing_slam(4)
     a, b = self.slam_pair(slam_db, '0-0')
@@ -18552,9 +18572,12 @@ class AppTest(unittest.TestCase):
       self.assertNotIn('id="live-switch"', self.page(path))
       self.assertEqual(self.client.post(live).status_code, 403)
     self.login(self.admin)
-    page = self.page(path)
-    self.assertIn('id="live-switch"', page)
-    self.assertIn('value="save" aria-pressed="true"', page)
+    response = self.client.get(path)
+    self.assertIn('id="live-switch"', response.text)
+    self.assertIn('value="save" aria-pressed="true"', response.text)
+    # Whoever comes back to the page sees how it is by then.
+    self.assertEqual(response.headers['Cache-Control'], 'no-store')
+    self.assertNotIn('no-store', str(self.app.test_client().get(path).headers))
     self.assertTrue(self.client.post(live).location.endswith('/live/1/chair/'))
     live_db = self.model.LiveMatch.get_by_id(1)
     self.assertEqual((live_db.status, self.live_score(live_db)), ('on', '2–1 0–0'))
@@ -18641,6 +18664,23 @@ class AppTest(unittest.TestCase):
     self.assertEqual(len(titles), 2)
     self.assertEqual(self.client.get('/match/%d/' % match_db.key.id()).status_code, 200)
     self.assertEqual(self.client.get('/live/1/').status_code, 200)
+
+  def test_a_live_match_that_is_on_and_one_that_somebody_writes_down(self):
+    live_db = self.open_live(by=self.carol)
+    self.live_tap(live_db, 'serve-0', *['game-0'] * 6, 'game-1')
+    # They have only just won the first set, so this is the match of the morning.
+    self.submit(self.bob, self.alice, self.bob, 2, 1)
+    self.assertEqual((self.fresh(live_db).status, self.saved_matches()), ('on', ['Alice 2–1 Bob']))
+    # And this is the second set, and the end.
+    self.submit(self.bob, self.alice, self.bob, 2, 0)
+    self.assertEqual(self.fresh(live_db).status, 'over')
+    self.assertEqual(sorted(self.saved_matches()), ['Alice 2–0 Bob', 'Alice 2–1 Bob'])
+    # Somebody has won it, and before it is saved by itself they write it down as well.
+    live_db = self.open_live(players=(self.carol, self.admin))
+    self.live_tap(live_db, 'serve-0', *['game-0'] * 12)
+    self.submit(self.carol, self.admin, self.carol, 0, 2)
+    self.assertEqual(self.fresh(live_db).status, 'over')
+    self.assertEqual(len(self.saved_matches()), 3)
 
   def test_the_bets_wait_for_a_match_that_has_closed(self):
     dave = self.slip_players()

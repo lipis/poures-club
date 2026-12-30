@@ -878,6 +878,7 @@ def switch_of(match_db):
       return None
     is_won = max(match_db.player1_sets, match_db.player2_sets) >= live_score.SETS
     text = _('Παίζουμε κι άλλο σετ') if is_won else _('Παίζουμε ακόμα')
+  never_stored()
   return {
     'live': flask.url_for('live_match', match_id=match_db.key.id()),
     'end': flask.url_for('live_act', ref=live_db.ref) if is_open else '',
@@ -886,6 +887,15 @@ def switch_of(match_db):
     'text': text,
     'form': LiveForm(),
   }
+
+
+def never_stored():
+  """The page that is asked for has a button that puts a match on. Whoever comes back to it
+  sees how things are now, and not how they were when they tapped."""
+
+  @flask.after_this_request
+  def fresh(response):
+    return no_store(response)
 
 
 @app.route('/live/demo/', methods=['POST'])
@@ -1605,7 +1615,10 @@ def holds():
   try:
     user_db, now = me_db(), datetime.utcnow()
     my_key = user_db and user_db.key  # an umpire may have no account
-    return [dict(show(db, now), theirs=my_key in db.player_keys) for db in on_hold()]
+    found = [dict(show(db, now), theirs=my_key in db.player_keys) for db in on_hold()]
+    if found:
+      never_stored()
+    return found
   except Exception:
     app.logger.exception('live.holds failed')
     return []

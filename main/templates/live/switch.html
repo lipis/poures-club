@@ -9,11 +9,11 @@
     <form method="POST" action="{{live_url}}" {{'data-live-form' if in_place}}>
       {{token}}
       <input type="hidden" name="as" value="{{place}}">
-      <button name="do" value="still" aria-pressed="{{is_on|tojson}}" {{'disabled' if is_on}}><i class="live-dot" aria-hidden="true"></i> Live</button>
+      <button class="{{'btn-loading' if not in_place}}" name="do" value="still" aria-pressed="{{is_on|tojson}}" {{'disabled' if is_on}}><i class="live-dot" aria-hidden="true"></i> Live</button>
     </form>
     <form method="POST" action="{{end_url}}">
       {{token}}
-      <button name="do" value="save" aria-pressed="{{is_over|tojson}}" {{'disabled' if is_over}}>{{_('Τελείωσε')}}</button>
+      <button class="btn-loading" name="do" value="save" aria-pressed="{{is_over|tojson}}" {{'disabled' if is_over}}>{{_('Τελείωσε')}}</button>
     </form>
   </div>
 # endmacro
@@ -23,7 +23,7 @@
   <form class="live-again" method="POST" action="{{url}}" hx-boost="false" {{'data-live-form' if in_place}}>
     {{token}}
     <input type="hidden" name="as" value="{{place}}">
-    <button class="{{class}}" name="do" value="still"><i class="live-dot" aria-hidden="true"></i> {{text}}</button>
+    <button class="{{class}} {{'btn-loading' if not in_place}}" name="do" value="still"><i class="live-dot" aria-hidden="true"></i> {{text}}</button>
   </form>
 # endmacro
 

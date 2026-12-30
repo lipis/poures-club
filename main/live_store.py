@@ -433,7 +433,7 @@ def had(sets, now, is_on=True):
 def create(user_db, player_keys, surface, slam=None, sets=(0, 0), match_key=None):
   """Opens a match. When somebody else does, the two players hear about it. slam: what
   slam_due() says. sets: those that they have already, when they started a while ago.
-  match_key: the saved match that goes on."""
+  match_key: the saved match that goes on. Returns the one that is on."""
   now = datetime.utcnow()
   live_db = put_next(
     model.LiveMatch,
@@ -448,13 +448,27 @@ def create(user_db, player_keys, surface, slam=None, sets=(0, 0), match_key=None
     actions=[dict(had(sets, now), n=1)] if any(sets) else [],
     touched=now,
   )
-  forget()
+  first_db = first_of(live_db)
+  if first_db.key != live_db.key:
+    return first_db
   wait_for_quiet(live_db)
   if user_db.key not in player_keys:
     # A saved match may be on by mistake, and then it is off again at once.
     deferred.defer(push.live_opened, live_db.key, _countdown=60 if match_key else 0)
     wait_for_counter(live_db, score_of(live_db), live_db.touched)
   return live_db
+
+
+def first_of(live_db):
+  """Both players may open their match in the same second, or somebody taps twice. The first
+  one stays."""
+  forget()
+  pair, match_key = set(live_db.player_keys), live_db.match_key
+  same = [db for db in open_ones() if set(db.player_keys) == pair and db.match_key == match_key]
+  first_db = min([live_db, *same], key=lambda db: db.number)
+  if first_db.key != live_db.key:
+    delete(live_db)
+  return first_db
 
 
 def convert(match_db, user_db):
@@ -870,7 +884,8 @@ def sets_in(live_db, match_db):
 def written_down(match_db, now):
   """The live match that somebody has just written down by hand, or None: the same two had one
   that nobody counts any more, or that nobody has counted to its end, and it can have ended
-  like that. It counts once."""
+  like that. It counts once. While somebody still counts it only the set that they are in can
+  be over by now, and anything else is another match that the two have played today."""
   live_db = of_players([match_db.player1_key, match_db.player2_key])
   if not live_db or match_db.date != slam_store.local_date(now):
     return None
@@ -878,7 +893,8 @@ def written_down(match_db, now):
   is_left = live_db.status == 'closed' or now - last_touch(live_db, score) > LATELY
   sets = sets_in(live_db, match_db)
   can_be = all(one >= other for one, other in zip(sets, score.sets_won))
-  return live_db if can_be and (is_left or score.sets) else None
+  is_next = bool(score.sets) and sum(sets) - len(score.sets) <= 1
+  return live_db if can_be and (is_left or is_next) else None
 
 
 def follow(live_key, step=None):
