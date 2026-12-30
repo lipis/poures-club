@@ -12,6 +12,7 @@ import clubs
 import model
 import own_pages
 import secret_pages
+import support
 import util
 
 
@@ -72,6 +73,74 @@ def band_page(config_db):
   file_db = model.RunLog.get_by_id('band')
   secret_pages.give('band', (file_db and file_db.data or {}).get('name', ''))
   config_db.band_given = True
+  config_db.put()
+
+
+class RuleChange(ndb.Model):
+  """An idea for a rule of the club, from when the rules page had a box for them."""
+
+  user_key = ndb.KeyProperty()
+  text = ndb.TextProperty()
+  votes = ndb.JsonProperty(default={})  # {member id: 1 or -1}
+  comments = ndb.JsonProperty(default=[])  # [{'user': member id, 'text'}]
+  status = ndb.StringProperty()
+  created = ndb.DateTimeProperty()
+
+
+def rule_ideas(config_db):
+  """The rules page had ideas for changes, with votes and comments. There is the support for
+  them now (support.py), so each one that was still open goes there, as something that its
+  author has asked, with what the others said of it. The rest had their answer."""
+  if config_db.rule_ideas_done:
+    return
+  keys = [db.key for db in sorted(RuleChange.query(), key=lambda db: db.created)]
+  is_done = True
+  for idea_db in filter(None, map(_take_idea, keys)):
+    try:
+      _to_the_support(idea_db)
+    except Exception:
+      # Back where it was, for the next start: nothing that somebody wrote gets lost.
+      logging.exception('Idea for the rules %s', idea_db.key.id())
+      idea_db.put()
+      is_done = False
+  if is_done:
+    config_db.rule_ideas_done = True
+    config_db.put()
+  logging.info('Ideas for the rules: %d', len(keys))
+
+
+def _to_the_support(idea_db):
+  user_db = idea_db.user_key.get()
+  if user_db and idea_db.status == 'open':
+    votes = list(idea_db.votes.values())
+    said = [{'by': one['user'], 'text': one['text']} for one in idea_db.comments]
+    support.put_new(
+      user_db,
+      idea_db.created,
+      {'text': idea_db.text},
+      {'event': 'votes', 'yes': votes.count(1), 'no': votes.count(-1), 'said': said},
+      about=clubs.POKER,
+      lang=user_db.lang,
+    )
+
+
+@ndb.transactional()
+def _take_idea(idea_key):
+  """None when another server, which started at the same time, has moved it already."""
+  idea_db = idea_key.get(use_cache=False)
+  if idea_db:
+    idea_key.delete()
+  return idea_db
+
+
+def support_job(config_db):
+  """The support looks for somebody from the first day (support.py). After that whether it does
+  is up to whoever hires (hiring.py)."""
+  if config_db.support_job_done:
+    return
+  if support.KEY not in config_db.jobs:
+    config_db.jobs = [*config_db.jobs, support.KEY]
+  config_db.support_job_done = True
   config_db.put()
 
 

@@ -67,13 +67,13 @@ only calls.
 ## Who runs what
 
 A branch is a part of the site that somebody runs without being an admin: a club and its
-captain, Stoixismash, the World Championship of chess, the runners of the Academy. The admins
-give each one to one member, move it and take it back, in Admin > Branches. While nobody has
-it, they run it.
+captain, Poures TV and its director, Stoixismash, the World Championship of chess, the runners
+of the Academy. The admins give each one to one member, move it and take it back, in
+Admin > Branches. While nobody has it, they run it.
 
-- **Every club has a back door on its page**, into the room that it is run from. Only
-  whoever runs it and the admins have the key. The founders have theirs on the page of all
-  the clubs, and so do the clubs without a page of their own.
+- **Every club has a back door on its page**, into the room that it is run from, and so has
+  Poures TV. Only whoever runs it and the admins have the key. The founders have theirs on the
+  page of all the clubs, and so do the clubs without a page of their own.
 - **Whoever gets something to run hears it ten minutes later**, and until then one tap takes
   it back as if nothing had happened. That goes for a captain who hands the club over to
   another of its members too, and for a poker night that gets another host, who hears it
@@ -108,6 +108,33 @@ it, they run it.
 - **When something waits for them there,** one sign in the bar on top of the site says how
   many things there are and leads straight to them. It goes away when they are done. The
   phone says it once, with everything in one notification.
+
+## The support
+
+Stuck somewhere? **Support** is in the menu, at the foot of every page and on every page that
+didn't work. The club's potato picks up an old phone, and a person answers.
+
+- **Anybody can call**, with an account or without one. Whoever is here for the first time
+  picks a language with one tap. Then there are the keys of the phone, a club each and 0 for
+  everything else, and a line to write on. The key is up to them, and so is the name of a
+  visitor. The Agents write a prompt, and everybody else simple words.
+- **It knows who calls.** The display says since when a member is with us, their clubs and how
+  many times they have called, and for somebody in the lobby since which day and at which doors
+  they wait. Whoever answers has the same in front of them, with everything else that they
+  have asked.
+- **All of it is kept.** A member finds whatever they have ever asked. For a visitor the
+  browser remembers the last few, their address opens on any other phone too, and once they
+  sign in they are theirs. Without an account they go sixty days after they are solved.
+- **Whoever has the support answers.** It is a branch like the others, so while nobody has it,
+  that is the admins, and a card next to the phone says when it is an open position. They hear it a minute later, and until then one tap takes back what was
+  said. The members go first, and then whoever has waited longer. Whoever still waits after a
+  day is on the phones of the admins again.
+- **The answer finds you.** It rings on the phone of a member, and on the one of a visitor who
+  says yes to it, and a headset on top of every page has it until it is read. Each of the two
+  sees when the other one has read it, and when they are writing.
+- **Either of the two says that it is solved**, and so does a week without a word after an
+  answer. One more word opens it again.
+- **What is about Poker stays among its members**, on both sides of the line.
 
 ## The tennis ranking
 
@@ -273,6 +300,13 @@ thing on the front page for whoever visits.
     hour, and which channel, show and ad. A viewer is somebody who stayed for five seconds,
     once a day. It is how many and never who: a day is a handful of numbers. The admins have
     them on a page, with how many are watching each channel now.
+12. **It runs by itself, and it has a director,** who decides what goes in and what stays out.
+    In the control room every show and every ad has a small screen, a switch and how many
+    watched it in the last seven days, and all the ratings are there too. A tap on the screen
+    opens it big, and from there a show goes on the air at once, for everybody together.
+    The director also picks what the first channel is dressed for, and which old match it plays.
+    One tap leaves all of it to itself again. What a show says is news, so nobody writes it, and
+    a match on court comes before the director too.
 
 ### Its ads
 
@@ -531,8 +565,8 @@ member can host.
 - Only tournaments count for the poker Elo. The money never does.
 - Whoever plays online too says where, PokerStars or GGPoker, never both, and their
   name there, so that the others in the club find them.
-- The club's house rules are for its members, who can suggest a change and
-  vote on it.
+- The club's house rules are for its members. Whoever would change one says it to the
+  support, right under them.
 - Every member's own place has rules too: smoking, shoes, pets and so on, as many as they
   like. What there is to eat isn't one of them, as that is something else every time. Whoever
   lives there taps them in once and they show on every night there. The captain, the founders

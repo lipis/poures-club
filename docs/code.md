@@ -36,21 +36,21 @@ few members, put them in Tennis and log some matches. Your data is in
     bin/             scripts you run by hand
 
 Every feature starts with a comment on top of its file that says how it works and why.
-Read that first: `branches.py`, `training.py`, `rating.py`, `live_score.py`, `match_story.py`,
-`press.py`, `slams.py`, `slam_race.py`, `bets.py`, `slips.py`, `chips.py`, `poker.py`,
-`poker_tour.py`, `poker_persona.py`, `poker_career.py`, `announcer.py`, `clubs.py`,
+Read that first: `branches.py`, `training.py`, `support.py`, `rating.py`, `live_score.py`,
+`match_story.py`, `press.py`, `slams.py`, `slam_race.py`, `bets.py`, `slips.py`, `chips.py`,
+`poker.py`, `poker_tour.py`, `poker_persona.py`, `poker_career.py`, `announcer.py`, `clubs.py`,
 `invites.py`, `tennis_profile.py`, `chess_profile.py`, `chess_tour.py`, `chess_title.py`,
 `camps.py`, `teams.py`, `academy.py`, `animals.py`, `bulldogs.py`, `instagram.py` and `push.py`.
 
 Poures TV is many small files. `tv_guide.py` has the channels and what is on at every hour,
 `control/tv_shows.py` the shows, `control/tv_kids.py` the ones for the kids, `replays.py` and
 `control/tv_replay.py` the matches that are played again, and `control/tv_spots.py` the ads.
-`control/tv_programme.py` puts all of it on a page, and `tv_desk.py` is what somebody has
-changed by hand. `site/tv-window.ts` takes it out of the browser. `tv_follows.py` is who follows
-what, and `control/tv_bells.py` is what their phones say. `audience.py` counts who is watching
-now, and `tv_ratings.py` keeps how many they were on each day. The music is in `gigs.py`,
-`tracks.py` and `flyers.py`, `band_story.py` draws it for Instagram, and `mp3.py` reads an MP3
-without a library.
+`control/tv_programme.py` puts all of it on a page, `tv_desk.py` is what somebody has changed
+by hand, and `control/tv_owner.py` the control room that they do it from. `site/tv-window.ts`
+takes the picture out of the browser. `tv_follows.py` is who follows what, and
+`control/tv_bells.py` is what their phones say. `audience.py` counts who is watching now, and
+`tv_ratings.py` keeps how many they were on each day. The music is in `gigs.py`, `tracks.py` and
+`flyers.py`, `band_story.py` draws it for Instagram, and `mp3.py` reads an MP3 without a library.
 
 Who comes to its concerts is in `control/band_tour.py`, and the T-shirt of whoever was there in
 `tour_shirt.py`.
@@ -185,10 +185,9 @@ anything that needs a manual step in the Google Cloud console.
   drawn in `live/looks.html`.
 - **`:is(b, span)` weighs as much as a class** once it is built, because of the copy for older
   browsers. A rule for `span` alone that comes after it loses.
-- **A changed rule on the poker rules page** adds one to `rule_changes.EDITION`.
-  The rules of a member's own place are another thing: `house_rules.py`. A new one needs
-  its drawing in `img/house/`, and its spot in the house: `macro/poker_home.html`. The ones
-  that matter most come first, as the first five of a place are on its cards. The gang of a
+- **The rules of a member's own place** for a poker night are in `house_rules.py`. A new one
+  needs its drawing in `img/house/`, and its spot in the house: `macro/poker_home.html`. The
+  ones that matter most come first, as the first five of a place are on its cards. The gang of a
   place is saved by its name, so a changed one in `poker_turf.py` is lost to whoever had it.
   The links to order a deck, chips or a mat go to the page with the endpoint `poures_chips`,
   and without one they aren't there.
@@ -233,11 +232,16 @@ anything that needs a manual step in the Google Cloud console.
   it is theirs before they have signed for it, and they can't do anything with it yet. For the
   clubs that is `clubs.runs()`, for the poker nights `poker_store.runs_club()`. A page that
   says to the others whose it is asks `branches.runner()`, or `User.open_clubs`.
-- **A new club** needs its line in `clubs.py` and its sign for the back of the cards
-  in `card_shapes.py`, and for the badge of a founder its line in `founders.py` and an outfit
-  in `macro/potato.html`; one with a page also needs its icon in `club_home.py`, a stop in
-  `tour.py`, a world in `worlds.py` and a scene in `og_scenes.py`. The tests tell you
-  what is missing.
+- **What somebody told the support is for two**: them and whoever answers. The two ways in are
+  `theirs_or_stop()` and `ours_or_404()` in `control/support.py`. Whoever has no account has
+  nothing but the address, with its token, so it goes on no list. What is about a closed club
+  is only for its members, on both sides (`support.answers()`). A page that is open isn't read
+  yet, as it may have been fetched ahead: the script says when it is.
+- **A new club** needs its line in `clubs.py`, what the support says when somebody presses it
+  (`support.SAYS`), its sign for the back of the cards in `card_shapes.py`, and for the badge
+  of a founder its line in `founders.py` and an outfit in `macro/potato.html`; one with a page
+  also needs its icon in `club_home.py`, a stop in `tour.py`, a world in `worlds.py` and a
+  scene in `og_scenes.py`. The tests tell you what is missing.
 - **A form that adds somebody new takes them from Google Contacts too**: a `Picker` next
   to its page says what goes in which field (`control/contact_pick.py`), and `pick()` of
   `macro/google_contacts.html` is the button next to the name.

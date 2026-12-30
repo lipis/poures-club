@@ -1,6 +1,6 @@
 """What the desk of Poures TV (tv_desk.py) has on it, for the page that it stands on: every show,
-ad, mood and old match, if it is in, if it has anything to tell now, and who has turned it by
-hand.
+ad, mood and old match, if it is in, if it has anything to tell now, how many have watched it and
+who has turned it by hand.
 
 There is no page here, and nobody is asked who they are: the room that has the desk does both.
 What is on now and what comes next is in the list of the channels (tv/channels.html), which goes
@@ -21,6 +21,7 @@ import replays
 import seasons
 import tv_desk
 import tv_guide
+import tv_ratings
 
 from . import tv_programme
 from . import tv_spots
@@ -35,8 +36,10 @@ MOOD_NAMES = {seasons.FINALS: 'Finals', tv_desk.PLAIN: 'Χωρίς κύπελλ�
 
 # kind and name: for tv_desk.turn(). tag: what kind of a show it is, or the sign of the ad.
 # is_ready: it has something to tell now. turned: (who, when) somebody did it by hand, or None.
-# channels: where a show can be.
-Item = collections.namedtuple('Item', 'kind name title tag icon is_on is_ready turned channels')
+# channels: where a show can be. viewers: how many have watched it in the last seven days.
+Item = collections.namedtuple(
+  'Item', 'kind name title tag icon is_on is_ready turned channels viewers', defaults=(0,)
+)
 
 
 def turned(change):
@@ -50,15 +53,15 @@ def turned(change):
 def channels():
   """[(a channel, its shows)], and a show that is on two of them is there twice."""
   viewer, out = tv_programme.viewer_of(True, True), tv_desk.changes().get(tv_desk.SHOW, {})
-  found = []
+  seen, found = tv_ratings.seen(), []
   for channel in tv_guide.CHANNELS:
     names = dict.fromkeys(name for zone in channel.zones for name in zone.shows)
-    shows = [show_item(SHOWS[name], out.get(name), viewer) for name in names]
+    shows = [show_item(SHOWS[name], out.get(name), viewer, seen) for name in names]
     found.append((channel, [one for one in shows if one.name not in tv_desk.ALWAYS]))
   return found
 
 
-def show_item(one, change, viewer):
+def show_item(one, change, viewer, seen):
   return Item(
     tv_desk.SHOW,
     one.name,
@@ -73,6 +76,7 @@ def show_item(one, change, viewer):
       for channel in tv_guide.CHANNELS
       if any(one.name in zone.shows for zone in channel.zones)
     ],
+    seen.get((tv_desk.SHOW, one.name), 0),
   )
 
 
@@ -82,6 +86,7 @@ def ads():
   could be theirs."""
   viewer, out = tv_spots.Viewer(all_of_them=True), tv_desk.changes().get(tv_desk.SPOT, {})
   viewer.sees_bets = viewer.in_crew = True
+  seen = tv_ratings.seen()
   return [
     Item(
       tv_desk.SPOT,
@@ -93,6 +98,7 @@ def ads():
       bool(tv_spots.spot_of(kind, viewer, anyway=True)),
       turned(out.get(kind.name)),
       [],
+      seen.get((tv_desk.SPOT, kind.name), 0),
     )
     for kind in tv_spots.KINDS
   ]

@@ -108,10 +108,15 @@ def unsubscribe(user_db, endpoint):
 
 
 def rings_for(endpoint):
-  """What a device rings for: 'club', 'family' (family_phones.py) and 'tv' (tv_follows.py). Each
-  has a model of its own, so that turning one on turns on nothing else. The browser holds on to
-  the device while there is one of them."""
-  kinds = {'club': model.PushSubscription, 'family': model.FamilyDevice, 'tv': model.TvFollower}
+  """What a device rings for: 'club', 'family' (family_phones.py), 'tv' (tv_follows.py) and
+  'support' (support.py). Each has a model of its own, so that turning one on turns on nothing
+  else. The browser holds on to the device while there is one of them."""
+  kinds = {
+    'club': model.PushSubscription,
+    'family': model.FamilyDevice,
+    'tv': model.TvFollower,
+    'support': model.SupportDevice,
+  }
   phone = subscription_id(endpoint or '')
   found = ndb.get_multi([ndb.Key(kind, phone) for kind in kinds.values()])
   return {name for name, db in zip(kinds, found) if db}

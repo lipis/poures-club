@@ -1,0 +1,87 @@
+## A conversation with the support, for whoever asked and for whoever answers (desk). What was
+## said is in support/lines.html, and comes again by itself (site/support.ts).
+# extends 'base.html'
+# import 'macro/support.html' as support with context
+
+# block head
+  <meta name="robots" content="noindex">
+# endblock
+
+## The phone of whoever asked rings with the answer: a member has the bell of the club for it, and
+## anybody else one that is only for this. The script shows it where a phone can ring.
+# macro bell()
+  <div class="support-bell" data-support-bell data-key="{{push_key}}" {{'data-url="%s"'|safe|format(address('_bell')) if not me}} data-state="off" hidden>
+    <span class="bi bi-bell-fill" aria-hidden="true"></span>
+    <p class="support-bell-off">{{_('Να χτυπήσουμε όταν έρθει η απάντηση;')}}</p>
+    <p class="support-bell-on" role="status">{{_('Θα χτυπήσει μόλις απαντήσουμε.')}}</p>
+    <button type="button" class="btn btn-default btn-sm">{{_('Ναι')}}</button>
+  </div>
+# endmacro
+
+## Who is on the line, for whoever answers.
+# macro caller_card()
+  <section class="support-who">
+    # call support.display(who, name=name, calls=others|length + 1)
+      <b>{{name}}</b>
+      <p>{{_('Επισκέπτης, χωρίς λογαριασμό')}}</p>
+    # endcall
+    <p class="support-facts">
+      # if talk.code
+        <span><span class="bi bi-exclamation-triangle" aria-hidden="true"></span> {{_('Έπεσε σε {code}', code=talk.code)}}</span>
+      # endif
+      <span><span class="bi bi-bell{{'-fill' if rings else '-slash'}}" aria-hidden="true"></span> {{_('Η απάντηση χτυπάει στο κινητό.') if rings else _('Η απάντηση δεν χτυπάει. Θα τη δει όταν ξαναμπεί.')}}</span>
+    </p>
+    # if asker_db
+      <p class="support-reach">
+        # if asker_db.username
+          <a class="btn btn-default btn-sm" href="{{url_for('player_profile', username=asker_db.username)}}"><span class="bi bi-person-fill" aria-hidden="true"></span> {{_('Η σελίδα')}}</a>
+        # endif
+        # if phone_url
+          <a class="btn btn-default btn-sm" href="{{phone_url}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp" aria-hidden="true"></span> WhatsApp</a>
+        # endif
+      </p>
+    # endif
+  </section>
+# endmacro
+
+# block content
+  {{support.drawing()}}
+  <div class="support {{'page-aside' if desk or others}} is-talk" data-support-talk data-live="{{address('_live')}}" data-read="{{address('_read')}}" data-failed="{{_('Δεν στάλθηκε. Δεν έχεις σήμα; Ξαναδοκίμασε.')}}">
+    <div class="page-main support-main">
+      <header class="support-top">
+        <a class="support-back" href="{{url_for('support_desk') if desk else url_for('support_home', about='none')}}" aria-label="Support"><span class="bi bi-chevron-left" aria-hidden="true"></span></a>
+        {{support.icon(topic(talk.about))}}
+        <div>
+          <h1>{{name if desk else _(topic(talk.about).name)}}</h1>
+          <p>{% if desk %}<span>{{_(topic(talk.about).name)}}</span>{% endif %} {{support.lang(flag)}} <span class="support-number">{{talk|support_number}}</span></p>
+        </div>
+      </header>
+      {{lines}}
+      # if not desk and talk.waits
+        {{bell()}}
+      # endif
+      # if is_full
+        <p class="support-event">{{_('Γέμισε αυτή η γραμμή.')}} <a href="{{url_for('support_home')}}">{{_('Πάρε ξανά')}}</a></p>
+      # else
+        <form class="support-say" method="POST" action="{{address()}}" hx-boost="false" data-support-say>
+          {{undo_form().csrf_token}}
+          <input type="hidden" name="mark" value="{{mark}}">
+          {{support.box(_('Απάντησε…') if desk else _('Γράψε το prompt σου…') if is_agent else _('Γράψε με απλά λόγια…'))}}
+        </form>
+      # endif
+      <form id="support-act" method="POST" hx-boost="false" hidden>{{undo_form().csrf_token}}</form>
+    </div>
+
+    # if desk
+      {{caller_card()}}
+    # endif
+    # if others
+      <section class="support-list">
+        <h2>{{_('Έχει ξαναπάρει') if desk else _('Οι κλήσεις σου')}}</h2>
+        # for card in others
+          {{support.card(card, address_of(card.talk))}}
+        # endfor
+      </section>
+    # endif
+  </div>
+# endblock

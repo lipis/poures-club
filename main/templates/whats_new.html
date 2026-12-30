@@ -137,6 +137,10 @@
           _('Στείλε έναν παίχτη, έναν αγώνα ή ένα head-to-head στο WhatsApp ή στο Viber και εμφανίζεται κάρτα με φωτογραφίες και σκορ.'),
           url_for('player_profile', username=share_player.username) if share_player else none, _('Δοκίμασε με μια σελίδα παίχτη'))}}
 
+        {{item('🎧', 'blue', 'Support',
+          _('Κόλλησες; Πάτα το club σου στα κουμπιά ενός παλιού τηλεφώνου και γράψε: με απλά λόγια, ή με prompt αν είσαι στους Agents. Απαντάει άνθρωπος, και δεν χρειάζεται λογαριασμός.'),
+          url_for('support_home'), _('Πάρε μας'))}}
+
         ## The crew and the clubs.
         {{item('📖', 'gray', _('Η ιστορία μας'),
           _('Από το internet café του {year} μέχρι σήμερα, χρονιά με τη χρονιά.', year=config.FOUNDED_YEAR),

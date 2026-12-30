@@ -38,15 +38,17 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
   founders' photos in their player card.
 - `trophy.png`: Bootstrap Icons' `trophy-fill.svg` (MIT) in white at 320px,
   for the poster of a Slam's draw (`slam_poster.py`), which tints it.
+- `headset.png`: Bootstrap Icons' `headset.svg` (MIT) in blue at 240px, for the
+  share image of the contract of the support, next to `stoixismash.png`.
 - `races/*.png`: the Bootstrap Icons (MIT) of the four Warcraft III races in
   `races.py` (`shield-fill`, `hammer`, `snow2`, `moon-stars-fill`) in white
   at 160px, for the banners of the Warcraft III share image (`og_scenes.py`).
 - `bet/*.png`: the drawings on the share images of the bets (`main/bet_places.py`).
 - `legends/*.jpg`: the photos on the share images of the hidden tributes;
   credits and licences in `static/img/legends/README.md`.
-- `stoixismash.png`, `academy/mark.png`: `static/img/stoixismash.svg` and
-  `static/img/academy/mark.svg` at 240px, for the share image of a contract (`hired_card()` in
-  `og_cards.py`), next to the ones of the clubs and the pieces.
+- `stoixismash.png`, `academy/mark.png`, `tv/logo.png`: `static/img/stoixismash.svg`,
+  `static/img/academy/mark.svg` and `static/img/tv/logo.svg` at 240px, for the share image of a
+  contract (`hired_card()` in `og_cards.py`), next to the ones of the clubs and the pieces.
 - `pages/*`: the drawings on the share images of `og_cards.py`, which says where
   each comes from. An SVG next to a PNG is its source: 660px wide for the teapot,
   500 for the TV, 400 for the egg and the padlock, 104 for the small eggs, 440 for the clipboard of

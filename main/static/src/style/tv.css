@@ -367,7 +367,7 @@
 /* The first one when something is played for a cup: its court from above, and its name. in,
    out: the two colours of the ground, as on the court of its matches (courts.css). glow: what
    goes with them. */
-.tv {
+:is(.tv, .tc-court) {
   &[data-look='finals'] {
     --in: color-mix(in srgb, var(--oc-indigo-7) 50%, var(--oc-blue-7));
     --out: color-mix(in srgb, var(--oc-indigo-9) 58%, var(--oc-black));

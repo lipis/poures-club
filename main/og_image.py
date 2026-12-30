@@ -52,7 +52,7 @@ FONTS = {
 }
 
 
-@functools.cache
+@functools.lru_cache(None, typed=True)  # 76 and 76.0 aren't the same: rows go by font.size
 def _font(weight, size):
   return ImageFont.truetype(os.path.join(ASSETS, FONTS[weight]), size)
 
