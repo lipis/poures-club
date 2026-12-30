@@ -15785,6 +15785,15 @@ class AppTest(unittest.TestCase):
     self.heard.clear()
     self.client.get(cron, headers=runs)
     self.assertFalse([heard for heard in self.heard if 'Κλείσατε' in heard.body])
+    # One question at most: with a table it is the one of the paparazzi.
+    asked = lambda: sorted(heard.to for heard in self.heard if 'παπαράτσι' in heard.body)
+    self.assertEqual(asked(), ['alice', 'bob'])
+    self.assertIn('Tsuru Japanese Pub & Grill. Μαθεύτηκε! ', self.heard[0].body)
+    for user_db in (self.alice, self.bob):
+      self.dinner_tap(user_db, form, 'press', said='yes')
+    self.heard.clear()
+    self.client.get(cron, headers=runs)
+    self.assertEqual(asked(), ['carol'])
     self.assertEqual(self.wait(hours=9), [])
     self.assertEqual(self.wait(hours=1), ['alice', 'bob'])
 
@@ -15792,7 +15801,7 @@ class AppTest(unittest.TestCase):
     url, form = self.dinner_owed()
 
     def says(user_db):
-      """What it says, and which of the five is open."""
+      """What it says, and which of the six is open."""
       page = self.bet_page_at(user_db, url)
       open_ones = re.findall(r'id="step-(\w+)" data-stay open', page)
       return re.search(r'class="bet-maitre">.*?<b>(.*?)</b>', page, re.S)[1], open_ones
@@ -15811,6 +15820,9 @@ class AppTest(unittest.TestCase):
     self.assertIn('href="tel:+302310221799"', page)
     self.assertIn('%s, για 2 άτομα»' % when, page)
     self.dinner_tap(self.alice, form, 'booked', on=1)
+    said, open_ones = says(self.alice)
+    self.assertEqual((said[:11], open_ones), ('Μαθεύτηκε! ', ['press']))
+    self.dinner_tap(self.alice, form, 'press', said='no')
     said, open_ones = says(self.alice)
     self.assertEqual((said[:12], open_ones), ('Όλα έτοιμα. ', ['waiter']))
     self.assertIn('data-ask="bet-order"', self.page(url))
@@ -16371,12 +16383,229 @@ class AppTest(unittest.TestCase):
     self.dinner_tap(self.alice, form, 'booked', on=1)
     self.wait(minutes=11)
     reads()
+    self.dinner_tap(self.alice, form, 'press', said='yes')
+    reads()
     self.wait(hours=4)
     reads()
+    self.dinner_tap(self.bob, form, 'press', said='no')
+    reads()
+    self.dinner_tap(self.bob, form, 'press', said='yes')
+    reads()
+    self.dinner_tap(self.carol, form, 'press', said='yes')
+    reads()
+    self.dinner_tap(self.carol, form, 'press', said='no')
     self.dinner_tap(self.alice, form, 'bill', bill='220')
     reads()
     self.dinner_tap(self.carol, form, 'treat')
     reads()
+
+  def on_tv(self, user_db=None):
+    """(all that Poures TV says of a dinner, where it leads) for somebody, or None."""
+    one = self.ads_for(user_db).get('dinner_news')
+    return one and (one.news + self.ad(one), one.url)
+
+  def test_a_dinner_is_on_tv_when_both_of_them_say_so(self):
+    url, form = self.seated(self.carol, hours=-1)
+    neo = self.member_of('neo', 'poker')  # who sees no bet anywhere else
+    ask = 'Έξω μαζεύτηκαν παπαράτσι: να μπουν;'
+    for user_db in (self.alice, self.bob):
+      self.assertIn(ask, self.bet_page_at(user_db, url))
+      self.assertIn('id="bet-press" data-stay open', self.page(url))
+    for user_db in (self.carol, neo):
+      self.assertNotIn('bet-press', self.bet_page_at(user_db, url))
+    self.assertNotIn('bet-press', self.signed_out(url))
+    self.assertIsNone(self.on_tv())
+    self.assertIn('bet', self.ads_for(self.carol))
+
+    # With one yes they wait for the other, and nobody else hears of it.
+    self.dinner_tap(self.alice, form, 'press', said='yes')
+    self.assertIn('Μένει το ναι από: Bob.', self.bet_page_at(self.alice, url))
+    self.assertNotIn('data-stay open', self.page(url))
+    self.assertIn(ask, self.bet_page_at(self.bob, url))
+    self.assertIsNone(self.on_tv())
+    table = form + 'table/?step=' + re.search(r'data-step="(\w+)"', self.page(url))[1]
+    self.dinner_tap(self.bob, form, 'press', said='yes')
+    self.assertEqual(self.client.get(table).status_code, 200)  # the pages that are open follow
+    self.assertIn('Αλλάζεις γνώμη εδώ, όποτε θέλεις.', self.page(url))
+
+    # From here on everybody sees it, whatever they play and before all the rest, and it leads
+    # to its page.
+    tv_spots = importlib.import_module('control.tv_spots')
+    for user_db in (None, self.alice, self.bob, self.carol, neo):
+      with self.app.test_request_context('/'):
+        self.assertEqual(tv_spots.spots(self.tv_viewer(user_db))[0].kind, 'dinner_news')
+      says, to = self.on_tv(user_db)
+      self.assertEqual(to, url)
+      for text in (
+        'Τώρα: Δείπνο με Alice και Bob, Tsuru Japanese Pub & Grill',
+        'LIVE',
+        'Κερνάει: Alice.',
+        'άγνωστα πρόσωπα με μαύρα γυαλιά',
+      ):
+        self.assertIn(text, says)
+      # Who else is there is for them to say, and when it is for nobody.
+      for text in ('Carol', '€', 'στις ', 'wine'):
+        self.assertNotIn(text, says)
+    # It's the only one about it.
+    self.assertNotIn('bet', self.ads_for(self.carol))
+
+  def test_a_guest_is_on_tv_by_name_when_they_say_so(self):
+    dave = self.make_user('dave')
+    neo = self.member_of('neo', 'poker')
+    url, form = self.seated(self.carol, dave, hours=-1)
+    self.dinner_tap(self.bob, form, 'guests', other='x1', name='Nikolas')
+    self.dinner_tap(self.bob, form, 'drink', who='x1', drink='beer')
+    self.dinner_tap(self.carol, form, 'press', 404, said='yes')  # nobody has asked her yet
+    for user_db in (self.alice, self.bob):
+      self.dinner_tap(user_db, form, 'press', said='yes')
+    ask = 'Έρχονται και παπαράτσι. Να πουν και το δικό σου όνομα;'
+    for user_db in (self.carol, dave):
+      self.assertIn(ask, self.bet_page_at(user_db, url))
+    self.dinner_tap(self.carol, form, 'press', said='yes')
+    says, _url = self.on_tv()
+    self.assertIn('Στο τραπέζι είδαμε και: Carol', says)
+    # A no looks the same as no answer, and as somebody who isn't on the site.
+    self.dinner_tap(dave, form, 'press', said='no')
+    self.assertEqual(self.on_tv()[0], says)
+    for text in ('Dave', 'Nikolas'):
+      self.assertNotIn(text, says)
+    self.assertIn('άγνωστα πρόσωπα με μαύρα γυαλιά', says)
+    self.dinner_tap(self.carol, form, 'press', said='no')
+    self.assertNotIn('Carol', self.on_tv()[0])
+
+    # Only whoever is asked can answer, and with one of the two.
+    self.dinner_tap(neo, form, 'press', 404, said='yes')
+    self.dinner_tap(self.carol, form, 'press', 404, said='maybe')
+    [dinner_db] = self.model.BetDinner.query().fetch()
+    before = dict(dinner_db.press)
+    self.client.get('/signout/')
+    self.assertIn('/signin/', self.client.post(form + 'press/', data={'said': 'yes'}).location)
+    # A guest who isn't on the site hears about it, and that is all.
+    self.client.get(form + 'seat/%s/' % dinner_db.guests['x1']['key'])
+    page = self.page(url)
+    self.assertIn('Εκεί είσαι «άγνωστο πρόσωπο με μαύρα γυαλιά».', page)
+    self.assertNotIn('bet-press', page)
+    self.assertIn('/signin/', self.client.post(form + 'press/', data={'said': 'yes'}).location)
+    self.assertEqual(self.model.BetDinner.query().get().press, before)
+    # Whoever leaves the site leaves nothing behind.
+    self.login(self.admin)
+    self.client.delete('/api/v1/admin/user/?user_keys=%s' % dave.key.urlsafe().decode())
+    before.pop(str(dave.key.id()))
+    self.assertEqual(self.model.BetDinner.query().get().press, before)
+
+  def test_with_one_no_there_is_a_photo_of_nobody_on_tv(self):
+    url, form = self.seated(self.carol, hours=1)
+    neo = self.member_of('neo', 'poker')
+    self.dinner_tap(self.bob, form, 'press', said='yes')
+    self.dinner_tap(self.alice, form, 'press', said='no')
+    # There is nothing to take a photo of yet, and that there will be is on no ad either.
+    self.assertIsNone(self.on_tv())
+    self.assertNotIn('bet', self.ads_for(self.carol))
+    self.wait(hours=1)
+    [photo] = {self.on_tv(user_db) for user_db in (None, self.alice, self.bob, self.carol, neo)}
+    says, to = photo
+    self.assertEqual(to, '')
+    self.assertIn('«Ουδέν σχόλιο.»', says)
+    self.assertIn('src="/p/img/tv/no-comment.svg"', says)
+    for text in ('Alice', 'Bob', 'Carol', 'Tsuru', 'σούσι', '/bets/', 'avatar', '/p/img/bet/'):
+      self.assertNotIn(text, says)
+    # And not next to the top of the ranking, which is these two.
+    tv_spots = importlib.import_module('control.tv_spots')
+    one = self.ads_for()['dinner_news']
+    with self.app.test_request_context('/'):
+      self.assertEqual(tv_spots.headlines([one]), tv_spots.headlines([]))
+    self.assertIn('Alice: «Ουδέν σχόλιο».', self.bet_page_at(self.bob, url))
+    self.assertNotIn('bet-press', self.bet_page_at(self.carol, url))
+    # They may change their mind, both ways.
+    self.dinner_tap(self.alice, form, 'press', said='yes')
+    self.assertIn('Alice', self.on_tv()[0])
+    self.dinner_tap(self.bob, form, 'press', said='no')
+    self.assertEqual(self.on_tv(), photo)
+
+  def test_a_dinner_is_on_tv_from_the_day_before_until_the_day_after(self):
+    import slam_store
+
+    _url, form = self.dinner_owed()
+
+    def set_for(days, at):
+      """On that day from now, with what they said before."""
+      local = slam_store.to_local(Later.utcnow())
+      start = datetime.combine(local.date() + timedelta(days), at)
+      self.dinner_tap(self.bob, form, 'time', at=start.strftime('%Y-%m-%dT%H:%M'))
+      return slam_store.to_utc(start)
+
+    def news(start, **since):
+      """The two words on it so long after the start: when, and how sure they are."""
+      self.wait(seconds=(start + timedelta(**since) - Later.utcnow()).total_seconds())
+      found = self.on_tv()
+      if not found:
+        return None
+      day = re.search(r'class="ts-top[^"]*">([^<]*)<', found[0])[1]
+      return day, *re.findall(r'class="ts-crawl"><b>([^<]*)<', found[0])
+
+    start = set_for(3, time(20, 30))
+    for user_db in (self.alice, self.bob):
+      self.dinner_tap(user_db, form, 'press', said='yes')
+    for since, found in (
+      ({'hours': -56}, None),
+      ({'hours': -32}, ('Αύριο', 'Φήμες')),
+      ({'hours': -8}, ('Απόψε', 'Φήμες')),
+      ({'minutes': 5}, ('Τώρα', 'LIVE')),
+      ({'hours': 3, 'minutes': 5}, ('Απόψε', 'Μάρτυρες')),
+      ({'hours': 14}, ('Χθες', 'Μάρτυρες')),
+      ({'hours': 24, 'minutes': 5}, None),
+    ):
+      self.assertEqual(news(start, **since), found, since)
+    # They never went, so it's on another day, and what they said still holds.
+    start = set_for(2, time(13))
+    self.assertEqual(news(start, hours=-3), ('Σήμερα', 'Φήμες'))
+    self.dinner_tap(self.alice, form, 'press', said='no')
+    for since, found in (
+      ({'hours': -2}, None),
+      ({'minutes': 5}, ('Αποκλειστικό',)),
+      ({'hours': 20}, ('Αποκλειστικό',)),
+      ({'hours': 24, 'minutes': 5}, None),
+    ):
+      self.assertEqual(news(start, **since), found, since)
+
+  def test_the_picture_of_a_dinner_is_on_tv_when_nobody_in_it_minds(self):
+    url, form = self.seated(self.carol, hours=-1)
+    for user_db in (self.alice, self.bob):
+      self.dinner_tap(user_db, form, 'press', said='yes')
+    google, where = GooglePhotos(self), form.split('/bets/')[1].rstrip('/')
+    google.pick(where, {'a': self.jpeg()})
+    picture = 'src="%s' % form
+    self.assertNotIn(picture, self.on_tv()[0])  # they are still at the table
+    self.dinner_tap(self.bob, form, 'bill', bill='150')
+    says, _url = self.on_tv()
+    self.assertIn(picture, says)
+    self.assertIn('>Alice &amp; Bob<', says)
+    self.assertIn('Κερνάει: Alice.', says)
+    # They have had it, so nobody owes it on any ad.
+    for user_db in (self.alice, self.bob, self.carol):
+      self.assertFalse({'bet', 'debt'} & set(self.ads_for(user_db)))
+    # Carol may be in it.
+    self.dinner_tap(self.carol, form, 'press', said='no')
+    self.assertNotIn(picture, self.on_tv()[0])
+    self.dinner_tap(self.carol, form, 'press', said='yes')
+    self.assertIn(picture, self.on_tv()[0])
+    # That somebody took the whole bill stays at the table.
+    self.dinner_tap(self.carol, form, 'treat')
+    self.assertNotIn('Κερνάει', self.on_tv()[0])
+    # A day later it's nobody's news, and there is nothing to ask any more.
+    self.assertIn('id="bet-press"', self.bet_page_at(self.bob, url))
+    self.wait(hours=23)
+    self.assertIsNone(self.on_tv())
+    self.assertNotIn('id="bet-press"', self.page(url))
+    self.dinner_tap(self.bob, form, 'press', 404, said='no')
+
+  def test_the_paparazzi_wait_for_whoever_has_not_answered(self):
+    _url, form = self.seated(self.carol, hours=3)
+    self.dinner_tap(self.alice, form, 'press', said='yes')
+    self.assertEqual(self.wait(hours=3), ['alice', 'bob'])
+    said = {heard.to: heard.body for heard in self.heard}
+    self.assertNotIn('παπαράτσι', said['alice'])
+    self.assertIn('Έξω μαζεύτηκαν παπαράτσι: να μπουν;', said['bob'])
 
   def test_the_first_bet_has_a_dinner_too(self):
     import bet
@@ -21267,6 +21496,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('<b>Αλλαγή μεριάς</b>', self.page('/live/1/live/?as=chair'))
 
   def test_poures_tv_has_every_ad_in_every_language(self):
+    from unittest import mock
     import i18n
 
     tv_spots = importlib.import_module('control.tv_spots')
@@ -21293,6 +21523,24 @@ class AppTest(unittest.TestCase):
       self.backstage('gig/', stage=stage, where='The cellar', day=day)
       found['gig'].append(self.ads_for()['gig'])
       self.backstage('gig/%s/' % self.wall()[-1]['id'])
+    # The dinner that Alice owes, as the paparazzi have it: with a guest who says yes and one
+    # who doesn't, before it and when it's on, and with a no.
+    form = '/bets/dinner/%d/' % self.model.Bet.query().get().key.id()
+    for user_db in (self.carol, dave):
+      self.dinner_tap(self.bob, form, 'guests', invite=user_db)
+    self.wait(minutes=11)
+    self.set_dinner(self.bob, form)
+    for user_db in (self.carol, dave):
+      self.dinner_tap(user_db, form, 'drink', drink='beer')
+    self.wait(minutes=11)
+    for user_db in (self.alice, self.bob, self.carol):
+      self.dinner_tap(user_db, form, 'press', said='yes')
+    found['dinner_news'] = [self.ads_for()['dinner_news']]
+    self.wait(hours=3)
+    found['dinner_news'].append(self.ads_for()['dinner_news'])
+    self.dinner_tap(self.alice, form, 'press', said='no')
+    found['dinner_news'].append(self.ads_for()['dinner_news'])
+    self.dinner_tap(self.alice, form, 'time', off=1)
     self.assertEqual(set(found), {kind.name for kind in tv_spots.KINDS})
     for kind, ads in found.items():
       for one in ads:
@@ -21309,6 +21557,13 @@ class AppTest(unittest.TestCase):
     demo = self.ads_for(self.admin, live_db, all_of_them=True)
     self.assertLessEqual({'medicine', 'rust', 'debt'}, set(demo))
     self.assertIn('Στο demo βγαίνουν όλες', demo['rust'].why)
+    # One of the two that the paparazzi have, by turns.
+    for dice, says in ((0.1, '«Ουδέν σχόλιο.»'), (0.9, 'Τώρα: Δείπνο με Alice και ')):
+      with mock.patch('random.random', return_value=dice):
+        one = self.ads_for(self.admin, live_db, all_of_them=True)['dinner_news']
+      self.assertIn(says, self.ad(one))
+      self.assertIn('Στο demo βγαίνουν όλες', one.why)
+      self.assertNotIn('None', self.ad(one))
 
   def test_an_ad_is_for_whoever_watches(self):
     poker, runner, founder = self.news_of_every_club()

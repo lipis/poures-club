@@ -1,0 +1,274 @@
+/* The paparazzi of Poures TV (control/dinner_news.py, templates/tv/spot/dinner_news.html): the
+   two of a bet in front of the restaurant, or a photo with nobody in it. It is a spot like the
+   others, for a screen of any size (tv-spots.css). */
+
+.tv-dinner_news {
+  background: linear-gradient(150deg, var(--oc-violet-8), var(--oc-indigo-9) 55%, var(--oc-gray-9));
+  .ts-in {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    gap: 0 4cqw;
+    padding: 4cqh 5cqw 15cqh 3cqw;
+  }
+  .ts-top {
+    padding: 0.15em 0.6em;
+    border-radius: 0.25em;
+    background: var(--oc-yellow-4);
+    color: var(--oc-gray-9);
+    font-family: var(--font-family-display);
+    font-size: 1.6em;
+    text-transform: uppercase;
+    &.is-now {
+      background: var(--oc-red-7);
+      color: var(--oc-white);
+      animation: live-blink 1.6s steps(2, jump-none) infinite;
+    }
+  }
+  .ts-line .bi {
+    color: var(--oc-red-5);
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    .ts-in {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2cqh 0;
+      padding: 4cqh 5cqw 14cqh;
+    }
+    .ts-top {
+      font-size: 1.1em;
+    }
+  }
+}
+
+/* In front of the restaurant: its house, the two as the camera caught them, and whoever holds
+   it, behind a plant. All of it is measured by the place that it has, which is a column of a
+   wide screen and a strip of a tall one. */
+.dn-front {
+  position: relative;
+  align-self: stretch;
+  min-height: 0;
+  container: front / size;
+  figure {
+    position: absolute;
+    bottom: 3%;
+    left: 30%;
+    width: 35%;
+    padding: 1.6cqi 1.6cqi 0;
+    background: var(--oc-white);
+    box-shadow: 0 1cqi 4cqi color-mix(in srgb, var(--oc-black) 50%, transparent);
+    transform: rotate(-4deg);
+    & + figure {
+      bottom: 13%;
+      left: 65%;
+      transform: rotate(4deg);
+    }
+    img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
+    }
+  }
+  /* A long name gets smaller, so that all of it is there. */
+  figcaption {
+    padding: 0.2em 0 0.25em;
+    overflow: hidden;
+    color: var(--oc-gray-9);
+    font-family: var(--font-family-display);
+    font-size: min(6.4cqi, 50cqi / var(--letters));
+    font-weight: 800;
+    line-height: 6.6cqi;
+    text-align: center;
+    white-space: nowrap;
+  }
+  /* The picture of the dinner, when they have added it, with both of their names. */
+  .is-whole {
+    left: 24%;
+    width: 74%;
+    transform: rotate(-3deg);
+    img {
+      aspect-ratio: 4 / 3;
+    }
+    figcaption {
+      font-size: min(6.4cqi, 112cqi / var(--letters));
+    }
+  }
+}
+.dn-house {
+  position: absolute;
+  top: 0;
+  left: 2%;
+  width: 84%;
+  height: 62%;
+  object-fit: contain;
+  object-position: 0 0;
+}
+.dn-potato {
+  position: absolute;
+  bottom: -3cqh;
+  left: -2%;
+  width: 40%;
+}
+@container front (min-aspect-ratio: 3/2) {
+  .dn-front figure {
+    bottom: 2%;
+    left: 45%;
+    width: min(27%, 68cqh);
+    & + figure {
+      bottom: 6%;
+      left: 73%;
+    }
+  }
+  .dn-front .is-whole {
+    left: 45%;
+    width: min(52%, 102cqh);
+  }
+  .dn-front figcaption {
+    font-size: min(5cqi, 12cqh, 38cqi / var(--letters));
+    line-height: 5.2cqi;
+  }
+  .dn-front .is-whole figcaption {
+    font-size: min(5cqi, 12cqh, 76cqi / var(--letters), 150cqh / var(--letters));
+  }
+  .dn-house {
+    left: 9%;
+    width: 52%;
+    height: 78%;
+  }
+  .dn-potato {
+    width: min(34%, 66cqh);
+  }
+}
+/* The flashes: one is his, and the others come from whoever else is there. Never two at once
+   and seconds apart, because it's a TV that somebody looks at. */
+.dn-front i {
+  position: absolute;
+  bottom: 38%;
+  left: 24%;
+  width: 7cqw;
+  aspect-ratio: 1;
+  background: var(--oc-white);
+  clip-path: polygon(50% 0, 58% 34%, 85% 15%, 66% 42%, 100% 50%, 66% 58%, 85% 85%, 58% 66%, 50% 100%, 42% 66%, 15% 85%, 34% 58%, 0 50%, 34% 42%, 15% 15%, 42% 34%);
+  opacity: 0;
+  animation: dn-flash 6s linear infinite;
+  & + i {
+    top: 6%;
+    bottom: auto;
+    left: 92%;
+    width: 5cqw;
+    animation-delay: 2.2s;
+  }
+  & + i + i {
+    top: 34%;
+    left: 2%;
+    width: 4cqw;
+    animation-delay: 3.9s;
+  }
+}
+@keyframes dn-flash {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  1.5% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  7%,
+  100% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+/* Who else is said to come. It only runs when all of them don't fit. */
+.dn-list {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  container: list / inline-size;
+  p {
+    display: flex;
+    align-items: center;
+    gap: 0.9em;
+    width: max-content;
+    animation: dn-list 14s ease-in-out both;
+  }
+  span {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    margin: 0;
+    color: inherit;
+  }
+  img {
+    width: 1.7em;
+    height: 1.7em;
+    border-radius: 24%;
+    object-fit: cover;
+  }
+  .bi {
+    font-size: 1.6em;
+  }
+}
+@keyframes dn-list {
+  0%,
+  22% {
+    transform: none;
+  }
+  88%,
+  100% {
+    transform: translateX(min(0px, 100cqi - 100% - 1em));
+  }
+}
+
+/* A photo that says nothing, over the whole screen, and under it what they said. */
+.dn-blur {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: dn-shake 0.7s steps(3) 5 both;
+  & + .ts-say {
+    gap: 0.35em;
+  }
+}
+.ts-in:has(> .dn-blur) {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: end;
+  padding: 4cqh 4cqw;
+  /* The words are on the dark end of it. */
+  &::before {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: linear-gradient(transparent 30%, color-mix(in srgb, var(--oc-black) 78%, transparent) 74%, color-mix(in srgb, var(--oc-black) 88%, transparent));
+    content: '';
+  }
+  .ts-say {
+    z-index: 1;
+  }
+}
+/* He was still running when he took it. */
+@keyframes dn-shake {
+  0%,
+  100% {
+    transform: scale(1.06);
+  }
+  33% {
+    transform: scale(1.06) translate(0.6%, -0.5%);
+  }
+  66% {
+    transform: scale(1.06) translate(-0.5%, 0.4%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* One flash, as in a photo. The rest of them stand still (tv-spots.css). */
+  .dn-front i:first-of-type {
+    opacity: 1;
+  }
+  /* It doesn't slide: after a while the end of it is there. */
+  .tv-dinner_news .dn-list p {
+    animation: dn-list 28s step-start both !important;
+  }
+}
