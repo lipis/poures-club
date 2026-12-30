@@ -37930,6 +37930,7 @@ class AppTest(unittest.TestCase):
       'push_subscription',
       'team_apply',  # a seat with another player, for them to say yes or no to
       'team_work',  # the ones they have, to leave
+      'tv_follow',  # what the phone in their hand rings for
       'tv_watched',  # that somebody watches TV, and not who
     }
     allowed = set()
