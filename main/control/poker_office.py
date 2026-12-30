@@ -5,7 +5,11 @@ innocent title on its frame (macro/persona.html), as in the film.
 
 The photo is the one of their profile, until they or an admin hang another one there, from
 Google Photos (model.PokerPortrait). Whoever runs the club finds on the desk whatever they can
-do for the others, all in one place."""
+do for the others, all in one place.
+
+The back door is the owner's alone, and the admins' (control/poker_news.py): who gets in, which
+is the page where members are put in and out (control/club.py), and what gets out, the story of
+each big night with one tap."""
 
 import uuid
 
@@ -17,6 +21,7 @@ import clubs
 import model
 import photo
 import poker_club
+import poker_paper
 import poker_persona
 import poker_store
 
@@ -24,6 +29,7 @@ from main import app
 from .club import captain_of
 from .google_photos import Place
 from .history import viewer
+from .poker_news import holds_the_door
 from .team import TeamTapForm
 from .team import tapped_or_400
 
@@ -41,6 +47,20 @@ def can_hang(me, owner_db):
   return bool(me and owner_db) and (me.admin or me.key == owner_db.key)
 
 
+STORIES = 6  # at the back door. The ones from before have it on their own page
+
+
+def the_door():
+  """What goes through the back door: inside, whoever is in the club, and stories, the last big
+  nights with the newest first."""
+  nights = poker_store.played()
+  found = poker_paper.papers(nights, poker_persona.players(nights), inside=True)
+  return {
+    'inside': poker_club.seats(poker_store.members()),
+    'stories': [paper for paper in found if paper.ref != poker_paper.PUB][:STORIES],
+  }
+
+
 @app.route('/clubs/poker/office/')
 def poker_office():
   owner_db, me = owner_or_404(), viewer()
@@ -53,6 +73,7 @@ def poker_office():
     portrait=model.PokerPortrait.get_by_id(owner_db.key.id()),
     can_hang=can_hang(me, owner_db),
     player=poker_persona.of(owner_db),
+    door=the_door() if holds_the_door(me) else None,
     runs=poker_store.runs_club(me),
     demo=poker_store.demo() if poker_store.can_demo(me) else None,
     tap=TeamTapForm(),
