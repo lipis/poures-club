@@ -244,9 +244,7 @@ def backstage_story(id):
 @app.route('/tv/backstage/gig/', methods=['POST'])
 @director_only
 def backstage_gig():
-  values = flask.request.form
-
-  today = slam_store.today()
+  values, today = flask.request.form, slam_store.today()
 
   def put_up(room_db):
     there = gigs.swept(room_db.gigs, datetime.utcnow())

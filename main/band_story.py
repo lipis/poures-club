@@ -45,6 +45,7 @@ from og_scenes import WHITE
 from og_scenes import YELLOW_3
 from og_scenes import YELLOW_4
 from og_scenes import mix
+import tour_shirt
 
 HERE = os.path.join(og_image.ASSETS, 'band')
 MIDDLE = WIDTH / 2
@@ -53,6 +54,7 @@ ROOM = WIDTH - 2 * PAD
 EDGE = 3  # drawn so many times bigger, and made smaller for a smooth edge
 
 BLACK = (0, 0, 0)
+CREAM = (255, 246, 228)  # the paint of an old wall
 GRAY_1 = (241, 243, 245)  # oc-gray-1
 PINK_3 = (250, 162, 193)  # oc-pink-3
 PINK_6 = (230, 73, 128)  # oc-pink-6
@@ -404,6 +406,32 @@ def _tear(paper, mask, colour, name, top):
       ImageDraw.Draw(mask).polygon([*edge, (x + step, paper.height), (x, paper.height)], 0)
     else:
       draw.text((x + step / 2, top + STRIP / 2), name, GRAY_9, font, 'mm')
+
+
+def shirt(band, name, nights):
+  """The T-shirt of its tour (tour_shirt.py), for whoever was there. The band is painted on the
+  wall over it."""
+  img = tour_shirt.tall(name, nights, (WIDTH, HEIGHT))
+  painted = _name(band, 760)
+  _painted(img, painted, MIDDLE - painted.width / 2, SAFE_TOP + 12)
+  if band['at']:
+    x, y, wide = 880, 528, 356
+    words = Image.new('L', (wide + 40, 120), 0)
+    at, font = _fit(ImageDraw.Draw(words), '@' + band['at'], 'hand', 60, wide, 22)
+    middle = words.width / 2, words.height / 2
+    ImageDraw.Draw(words).text(middle, at, 255, font, 'mm')
+    words = words.rotate(2.5, Image.BICUBIC)
+    _painted(img, words, x - middle[0], y - middle[1])
+  return og_image.jpeg(img)
+
+
+def _painted(img, mask, x, y):
+  """What the mask shows, with a brush on bricks: they are still there under it."""
+  x, y = round(x), round(y)
+  bricks = img.crop((x, y, x + mask.width, y + mask.height)).convert('L')
+  bricks = bricks.point([min(255, 130 + round(v * 1.5)) for v in range(256)]).convert('RGB')
+  paint = ImageChops.multiply(bricks, Image.new('RGB', mask.size, CREAM))
+  img.paste(paint, (x, y), mask.point([round(v * 0.94) for v in range(256)]))
 
 
 def _wall():

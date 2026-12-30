@@ -92,6 +92,7 @@
             </label>
             <div class="ot-do">
               <button type="button" class="btn btn-primary" data-ask="tour-print" data-picture-open aria-haspopup="dialog"><span class="bi bi-printer-fill" aria-hidden="true"></span> {{_('Τύπωσέ το')}}</button>
+              {{boxes.story_button('tour-story')}}
             </div>
             <p>{{_('Η πλάτη γράφει μόνο βραδιές που ήσουν εκεί. Δεν πωλείται πουθενά.')}}</p>
           # else
@@ -114,5 +115,6 @@
       <div class="ot-png">PNG: <a href="{{url_for('band_tour_front', download=1)}}" download="{{shirt_file(shirt, 'front')}}.png" hx-boost="false">{{_('μπροστά')}}</a>, <a href="{{url_for('band_tour_back', v=shirt.version, download=1)}}" download="{{shirt_file(shirt, 'back')}}.png" hx-boost="false">{{_('πίσω')}}</a></div>
       <button type="button" class="btn btn-link picture-close" data-ask-close>{{_('Κλείσιμο')}}</button>
     </dialog>
+    {{boxes.story_box('tour-story', {'url': url_for('band_tour_story', v=shirt.version), 'file': shirt_file(shirt, 'story') ~ '.jpg'}, _('Το T-shirt σου'), url_for('band_tour', _external=True), tags=['@' ~ instagram] if instagram else [])}}
   # endif
 # endblock

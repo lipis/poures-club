@@ -99,7 +99,8 @@
   margin-top: 12px;
 }
 .ot-tap,
-.ot-tickets {
+.ot-tickets,
+.ot-do .run-share {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -121,7 +122,8 @@
     background: var(--oc-lime-5);
   }
 }
-.ot-tickets {
+.ot-tickets,
+.ot-do .run-share {
   background: color-mix(in srgb, var(--oc-white) 14%, transparent);
   color: var(--oc-white);
   &:is(:hover, :focus) {
@@ -293,10 +295,15 @@
     font-weight: 800;
   }
 }
-/* A phone sends the file to the shop itself. A computer saves it. */
-.ot-print [data-picture-share] {
-  @media (hover: hover) {
-    display: none;
+.ot-print {
+  .ask-note {
+    margin-top: 6px;
+  }
+  /* A phone sends the file to the shop itself. A computer saves it. */
+  [data-picture-share] {
+    @media (hover: hover) {
+      display: none;
+    }
   }
 }
 .ot-png {

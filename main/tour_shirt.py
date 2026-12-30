@@ -12,7 +12,7 @@ shows, because black is never printed, and with hard edges, because ink is there
 What is worn is worn in the file too, so that a new shirt looks old, and not two of them in the
 same places. pdf() has both of them, a page each and as big as on the shirt: a chat makes a
 smaller picture out of a picture that somebody sends, and leaves a PDF alone. picture() is how
-the back looks on a wall.
+the back looks on a wall, and tall() is the same on one as tall as a phone, for a story.
 
 Names and places come in as plain values, and who may see a shirt is up to its page. What was
 drawn once is in og/shirt/, and og/README.md says how."""
@@ -25,9 +25,10 @@ import os
 import random
 import struct
 
-from PIL import Image, ImageChops, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageOps
 
 import og_image
+from og_live import put
 
 HERE = os.path.join(og_image.ASSETS, 'shirt')
 
@@ -40,6 +41,10 @@ SIDE = 60  # free on both sides of it
 AISLE = 150  # between two columns
 AIR = 120  # between the list and what is written by hand
 HAND, HAND_WIDE, STROKE = 400, 2140, 5  # that one: how big, how wide at most, and how thick
+
+ROW = 1458  # of the picture of the wall: the middle of its last bricks
+CARD = 16, 440  # where that one is, on a story
+LINK = 250  # where a link's picture begins, also of that one
 
 FEW = 5  # nights that are a poster
 COLUMNS = (13, 44)  # nights that fit in one column, and in two
@@ -328,17 +333,16 @@ def _wall():
   return shirt, light, where
 
 
-def picture(name, nights):
-  """How somebody's back looks, on the wall of a basement: a JPEG."""
+def _hung(name, nights):
+  """Somebody's back, on the wall of a basement."""
   shirt, light, where = _wall()
   dot = where['dot']
   pieces, _ = _under(name, nights, dot)
   size = round(WIDE * dot), round((TALL - START) * dot)
   stays = ImageChops.invert(_gone(name, nights, size))
-  img = shirt.copy()
   left, top = where['at']
   room = light.size
-  under = img.crop((left, top, left + room[0], top + room[1]))
+  under = shirt.crop((left, top, left + room[0], top + room[1]))
   for ink, shade in SHADES.items():
     print_ = Image.new('L', size)
     for its, mask, x, y in pieces:
@@ -349,7 +353,34 @@ def picture(name, nights):
     )
     inked = ImageChops.multiply(light, Image.new('RGB', room, shade))
     under = Image.composite(inked, under, print_)
-  img.paste(under, (left, top))
+  shirt.paste(under, (left, top))
+  return shirt
+
+
+def picture(name, nights):
+  """How somebody's back looks: a JPEG."""
   file = io.BytesIO()
-  img.save(file, 'JPEG', quality=88, optimize=True, progressive=True)
+  _hung(name, nights).save(file, 'JPEG', quality=88, optimize=True, progressive=True)
   return file.getvalue()
+
+
+def link():
+  """What is on every back, for the link to the page of the tour: a JPEG."""
+  wall = Image.open(os.path.join(HERE, 'wall.jpg'))
+  return og_image.jpeg(wall.crop((0, LINK, wall.width, LINK + og_image.HEIGHT)))
+
+
+def tall(name, nights, size):
+  """The same as an image of that size, which is a lot taller. The wall goes on over it, with
+  what a shop would have next to it, and under it both are mirrored."""
+  shirt = _hung(name, nights)
+  over = Image.open(os.path.join(HERE, 'over.jpg')).convert('RGB')
+  wall = Image.new('RGB', (shirt.width, round(shirt.width * size[1] / size[0])))
+  wall.paste(over)
+  wall.paste(shirt, (0, over.height))
+  low = over.height + ROW
+  wall.paste(ImageOps.flip(shirt.crop((0, ROW - (wall.height - low), shirt.width, ROW))), (0, low))
+  wall = wall.resize(size, Image.LANCZOS)
+  card = Image.open(os.path.join(HERE, 'card.webp')).convert('RGBA')
+  put(wall, card, *CARD, shade=150, drop=10, blur=14)
+  return wall

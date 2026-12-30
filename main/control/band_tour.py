@@ -22,6 +22,7 @@ import flask
 from google.appengine.ext import ndb
 
 import auth
+import band_story
 import gigs
 import greek
 from i18n import gettext as _
@@ -75,7 +76,8 @@ def shirt_of(user_db, room_db):
     nights = gigs.nights(room_db.gigs, user_db.key.id(), today)
   if not nights:
     return None
-  version = '%08x' % zlib.crc32(repr((user_db.key.id(), user_db.nickname, nights)).encode())
+  told = repr((user_db.key.id(), user_db.nickname, nights, room_db.instagram))
+  version = '%08x' % zlib.crc32(told.encode())
   return Shirt(user_db.nickname, nights, version)
 
 
@@ -99,7 +101,7 @@ def band_tour():
     'tv/band_tour.html',
     html_class='tour-page',
     title='%s, on tour' % file['band'],
-    og_image=flask.url_for('og_tv'),
+    og_image=flask.url_for('band_tour_link'),
     description=_('Πότε και πού παίζουν, και ποιες βραδιές γράφει το T-shirt σου.'),
     band=about_band(file),
     coming=coming,
@@ -107,9 +109,15 @@ def band_tour():
     me=me if me and me.in_crew else None,
     is_visitor=not auth.account_db(),
     plays=is_director(),
+    instagram=room_db.instagram,
     shirt=shirt_of(me, room_db) if me and me.in_crew else None,
     form=TapForm(),
   )
+
+
+@app.route('/tv/tour/link.jpg')
+def band_tour_link():
+  return og.jpg(og.drawn(tour_shirt.link), 86400)
 
 
 @app.route('/tv/tour/<id>/', methods=['POST'])
@@ -169,6 +177,19 @@ def file_name(shirt, side=''):
 def band_tour_shirt(shirt):
   """The back of it, on the wall."""
   return og.jpg(og.drawn(tour_shirt.picture, *shirt[:2]), 86400, private=True)
+
+
+@app.route('/tv/tour/story.jpg')
+@with_a_shirt
+def band_tour_story(shirt):
+  """The same for their own Instagram, on a wall that says whose tour it was."""
+  room_db, file = on_tv()
+  band = {'band': file['band'], 'lettering': file['lettering'], 'at': room_db.instagram}
+  response = og.jpg(og.drawn(band_story.shirt, band, *shirt[:2]), 86400, private=True)
+  if flask.request.args.get('download'):
+    file = '%s.jpg' % file_name(shirt, 'story')
+    response.headers['Content-Disposition'] = 'attachment; filename="%s"' % file
+  return response
 
 
 @app.route('/tv/tour/front.png')

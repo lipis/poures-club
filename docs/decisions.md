@@ -82,6 +82,8 @@ The short list. If you want to change something here, talk about it first.
 - **Music is of whoever made it.** A song is on Poures TV only once they have said yes to that
   one song, nobody can say it in their place, and they can take it back. The channel plays 30
   seconds of it, and only for whoever has tapped it.
+- **The T-shirt of the tour is not for sale.** The only way to have a night on it is to have
+  been there. Nobody checks: we know each other.
 - **Small and quiet decoration.** Seasons and holidays are a touch, not a
   costume. Everything Christmas ends on January 7.
 - **Two admins at least, never more than three.** The club goes on whoever is in
@@ -182,6 +184,8 @@ The short list. If you want to change something here, talk about it first.
   the name, and not the number that the chair was sent to.
 - The same goes for the World Championship of chess: the members see who is watching, the
   rest only how many, and whoever is signed in reads there that the members see them.
+- And for a concert: the members see who is coming and who was there, the rest only how many.
+  A T-shirt of the tour is only for whoever wears it.
 - An ad on Poures TV says why you see it, and nothing that you can't find on the site
   yourself, unless whoever it is about put it there. What you skip or open stays in your
   browser.
