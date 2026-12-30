@@ -660,7 +660,7 @@ at the bottom of every page.
 
 - **An app on your phone**: the site installs from the browser, no store.
 - **Phone notifications**, for whoever turns them on. The site sends no email.
-- **Four languages**: Greek, English, Spanish and Danish.
+- **Five languages**: Greek, English, Spanish, Danish and Russian.
 - **Year in review**, for the club and for each player, from Christmas Day.
 - **Birthdays**, day and month, for the members.
 - **Panta Rhei**, your own life counted in seconds, weeks and club numbers.

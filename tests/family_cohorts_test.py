@@ -107,7 +107,7 @@ class CardsTest(unittest.TestCase):
       told += [one.says, family_cohorts.grew(one, TODAY), *(what for _icon, what in one.grew)]
     # A message can be all emoji.
     told = [text for text in told if re.search(r'\w', text)]
-    for words in (i18n.EN, i18n.WORDS['es'], i18n.WORDS['da']):
+    for words in i18n.WORDS.values():
       self.assertEqual([text for text in told if text not in words], [])
 
   def test_every_one_has_its_wall_its_thing_and_its_sound(self):

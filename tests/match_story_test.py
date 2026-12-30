@@ -199,7 +199,7 @@ class MatchStoryTest(unittest.TestCase):
         for line in lines:
           said = line if lang == 'el' else i18n.WORDS[lang][line]
           for names in (('Alice', 'Bob'), (headlines.short(LONG),) * 2):
-            text = said.format(winner=names[0], loser=names[1], n=12)
+            text = i18n.filled(said, {'winner': names[0], 'loser': names[1], 'n': 12})
             words = og_image._caps(text).split()
             spans, font, lead = match_story._headline(pen, words, 250)
             rows = [' '.join(words[start:end]) for start, end in spans]

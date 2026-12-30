@@ -1,27 +1,35 @@
-"""Four languages: Greek (the source text), English, Spanish and Danish.
+"""Five languages: Greek (the source text), English, Spanish, Danish and Russian.
 
 Templates and views write the Greek text inside _() and the English comes
-from EN below, the Spanish from i18n_es.py and the Danish from i18n_da.py. A
-text missing in one of those two is shown in English, and one with no English in
-Greek, so a missing translation never breaks a page. The flags (/lang/<code>/) save the language on
-the member, so it follows them to every device they sign in on, and in the
-`lang` cookie for visitors. Greek when nobody has picked one.
+from EN below, the Spanish from i18n_es.py, the Danish from i18n_da.py and the
+Russian from i18n_ru.py. A text missing in one of those three is shown in English, and
+one with no English in Greek, so a missing translation never breaks a page. The flags
+(/lang/<code>/) save the language on the member, so it follows them to every device they
+sign in on, and in the `lang` cookie for visitors. Greek when nobody has picked one.
+
+Russian has three plurals: 1 победа, 2 победы, 5 побед. A text writes all three, by the name
+of the number that they go with: {n} {n:победа|победы|побед}. Whatever shows a number next to
+a word passes it on, plural(n, 'νίκη', 'νίκες') or _('νίκες', n=n), and what a script picks
+by a number is counted().
 """
 
 import contextlib
+import re
 
 import flask
 
 from i18n_da import DA
 from i18n_es import ES
+from i18n_ru import RU
 
-LANGUAGES = ('el', 'en', 'es', 'da')
+LANGUAGES = ('el', 'en', 'es', 'da', 'ru')
 # What the switch shows: (code, its own name, the flag, the locale of the shares).
 SWITCH = (
   ('el', 'Ελληνικά', 'gr', 'el_GR'),
   ('en', 'English', 'gb', 'en_US'),
   ('es', 'Español', 'es', 'es_ES'),
   ('da', 'Dansk', 'dk', 'da_DK'),
+  ('ru', 'Русский', 'ru', 'ru_RU'),
 )
 DEFAULT = 'el'
 COOKIE = 'lang'
@@ -83,18 +91,34 @@ MONTHS = {
     'november',
     'december',
   ],
+  'ru': [
+    'января',
+    'февраля',
+    'марта',
+    'апреля',
+    'мая',
+    'июня',
+    'июля',
+    'августа',
+    'сентября',
+    'октября',
+    'ноября',
+    'декабря',
+  ],
 }
 MONTHS_SHORT = {
   'el': ['Ιαν', 'Φεβ', 'Μαρ', 'Απρ', 'Μάι', 'Ιουν', 'Ιουλ', 'Αυγ', 'Σεπ', 'Οκτ', 'Νοε', 'Δεκ'],
   'en': ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
   'es': ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'],
   'da': ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'],
+  'ru': ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'],
 }
 WEEKDAYS = {  # Monday first, as date.weekday()
   'el': ['Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο', 'Κυριακή'],
   'en': ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
   'es': ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'],
   'da': ['mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag', 'søndag'],
+  'ru': ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'],
 }
 
 
@@ -141,16 +165,62 @@ def months_short():
   return MONTHS_SHORT[get_lang()]
 
 
-def gettext(text, **kwargs):
+def _said(text):
   lang = get_lang()
-  if lang != DEFAULT:
-    text = WORDS[lang].get(text) or EN.get(text, text)
-  return text.format(**kwargs) if kwargs else text
+  return text if lang == DEFAULT else WORDS[lang].get(text) or EN.get(text, text)
+
+
+def filled(text, values):
+  """A text of the dictionaries with its blanks filled in, and the words by their number."""
+  if '|' in text:
+    text = FORMS.sub(lambda found: form_of(values.get(found[1]), found[2]), text)
+  return text.format(**values) if values else text
+
+
+def gettext(text, **kwargs):
+  return filled(_said(text), kwargs)
 
 
 def plural(count, one, many):
   """plural(3, 'νίκη', 'νίκες') -> 'νίκες' (or 'wins')."""
-  return gettext(one if abs(count or 0) == 1 else many)
+  text = _said(one if abs(count or 0) == 1 else many)
+  return FORMS.sub(lambda found: form_of(abs(count or 0), found[2]), text)
+
+
+# {n:победа|победы|побед} in a text, and the number at the start of 1 504, 21,4% or 3½.
+FORMS = re.compile(r'\{(\w+):([^{}|]*(?:\|[^{}|]*)+)\}')
+COUNT = re.compile(r'\D*?(\d*)([.,]\d+|½)?\D*')
+
+
+def form_of(number, forms):
+  """The one of 'победа|победы|побед' that goes with a number, which may be what
+  format_number() makes of it. With no number it is the last one, and there may be a fourth
+  for that: 'игрок|игрока|игроков|игроки'. The in-laws of a man and of a woman have names of
+  their own, by the sex of whose they are (kin.py): 'тёща|свекровь|тёща / свекровь'."""
+  forms = forms.split('|')
+  if number is None:
+    return forms[-1]
+  if number in ('m', 'f'):
+    return forms['mf'.index(number)]
+  number = '%g' % number if isinstance(number, float) else ''.join(str(number).split())
+  found = COUNT.fullmatch(number)
+  if found and found[2]:  # 21,4 победы, 3½ часа
+    return forms[1]
+  if not found or not found[1]:  # 2–6 побед
+    return forms[2]
+  ones, tens = int(found[1]) % 10, int(found[1]) % 100 // 10
+  if tens == 1 or ones not in (1, 2, 3, 4):
+    return forms[2]
+  return forms[0] if ones == 1 else forms[1]
+
+
+def counted(one, many):
+  """The words that a script picks from by a number (common/plural.ts): the one and the
+  many, or the three of them in Russian. A {n} stays in them, for the script."""
+  text = _said(many)
+  if not FORMS.search(text):
+    return [_said(one), text]
+  return [FORMS.sub(lambda found, at=at: found[2].split('|')[at], text) for at in range(3)]
 
 
 def listed(names):
@@ -164,22 +234,24 @@ def format_date(value, style='long'):
   """long: 20 Μαΐου 2026 / 20 May 2026; short: 20 Μάι 26 / 20 May 26;
   weekday: Τετάρτη 20 Μαΐου / Wednesday 20 May, and full with its year;
   day: 20 Μαΐου / 20 May; tiny: 20 Μάι / 20 May.
-  Spanish says 20 de mayo de 2026 and Danish 20. maj 2026."""
+  Spanish says 20 de mayo de 2026, Danish 20. maj 2026 and Russian среда, 20 мая."""
   if not value:
     return ''
   lang = get_lang()
   number = '%d.' % value.day if lang == 'da' else '%d' % value.day
   if style in ('short', 'tiny'):
-    day = '%s %s' % (number, MONTHS_SHORT[lang][value.month - 1])
+    month = MONTHS_SHORT[lang][value.month - 1]
+    day = '%s %s' % (number, 'мая' if month == 'май' else month)
     return day if style == 'tiny' else '%s %s' % (day, value.strftime('%y'))
   of = ' de ' if lang == 'es' else ' '
   day = number + of + MONTHS[lang][value.month - 1]
+  weekday = WEEKDAYS[lang][value.weekday()] + (',' if lang == 'ru' else '')
   if style == 'weekday':
-    return '%s %s' % (WEEKDAYS[lang][value.weekday()], day)
+    return '%s %s' % (weekday, day)
   if style == 'day':
     return day
   long = '%s%s%d' % (day, of, value.year)
-  return '%s %s' % (WEEKDAYS[lang][value.weekday()], long) if style == 'full' else long
+  return '%s %s' % (weekday, long) if style == 'full' else long
 
 
 SEPARATORS = {
@@ -188,12 +260,14 @@ SEPARATORS = {
   'en': (',', '.'),
   'es': ('.', ','),
   'da': ('.', ','),
+  'ru': ('\u00a0', ','),
 }
 
 
 def format_number(value, decimals=0):
   """Number in the current language: 1.504 / 21,4 in Greek, 1,504 / 21.4
-  in English. Spanish leaves four digits together, 1504, as the browser does.
+  in English, 1 504 / 21,4 in Russian. Spanish leaves four digits together, 1504, as the
+  browser does.
   Rounds like '%.Nf' and never shows -0."""
   if value is None or value == '':
     return ''
@@ -7293,7 +7367,7 @@ EN = {
 }
 
 # The words of every language but Greek, by the Greek text.
-WORDS = {'en': EN, 'es': ES, 'da': DA}
+WORDS = {'en': EN, 'es': ES, 'da': DA, 'ru': RU}
 
 
 def surface_name(surface):

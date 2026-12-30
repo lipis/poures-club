@@ -80,7 +80,7 @@ def _background(width=WIDTH, height=HEIGHT, court=True):
 
 
 # What the fonts have no letters for: emojis, above all.
-STRANGE = re.compile('[^ -~\u00a0-\u024f\u0370-\u03ff\u2010-\u2027\u20ac]+')
+STRANGE = re.compile('[^ -~\u00a0-\u024f\u0370-\u03ff\u0400-\u045f\u2010-\u2027\u20ac\u2116]+')
 
 
 def _plain(text):

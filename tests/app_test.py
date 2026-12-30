@@ -3016,7 +3016,7 @@ class AppTest(unittest.TestCase):
   def test_picasso(self):
     import picasso
 
-    for lang in ('el', 'en', 'es', 'da'):
+    for lang in ('el', 'en', 'es', 'da', 'ru'):
       self.client.get('/lang/%s/' % lang)
       response = self.client.get('/picasso/')
       self.assertEqual(response.status_code, 200)
@@ -3033,7 +3033,7 @@ class AppTest(unittest.TestCase):
     import day_lewis
 
     keys = [film.key for film in day_lewis.FILMS]
-    for lang in ('el', 'en', 'es', 'da'):
+    for lang in ('el', 'en', 'es', 'da', 'ru'):
       self.client.get('/lang/%s/' % lang)
       response = self.client.get('/day-lewis/')
       self.assertEqual(response.status_code, 200)
@@ -5229,7 +5229,7 @@ class AppTest(unittest.TestCase):
     )
     self.assertIsNone(asked())
     self.assertEqual(new_today(), self.at('road') + '#steps')
-    for lang in ('el', 'da'):
+    for lang in ('el', 'ru', 'da'):
       self.client.get('/lang/%s/' % lang)
       page = self.client.get(self.at('road')).text
       self.assertIn('<span class="road-bubble">Like &lt;this&gt; one</span>', page)
@@ -5934,7 +5934,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(response.status_code, 200)
     self.assertIn('noindex', response.headers['X-Robots-Tag'])
     self.assertNotIn('name="rafters"', response.get_data(as_text=True))
-    for lang in ('es', 'da'):  # the file's own words are in English there
+    for lang in ('es', 'da', 'ru'):  # the file's own words are in English there
       self.client.get('/lang/%s/' % lang)
       page = self.client.get(self.at('rafters')).get_data(as_text=True)
       self.assertIn('Made &lt;up&gt;', page)
@@ -6160,12 +6160,12 @@ class AppTest(unittest.TestCase):
       self.assertIn('is-print', main())
 
     self.put_champ(json.dumps(good).encode())
-    for lang in ('el', 'en', 'es', 'da'):
+    for lang in ('el', 'en', 'es', 'da', 'ru'):
       page = main(lang=lang)
       self.assertIn('Made &lt;up&gt; story', page)
       self.assertNotIn('<up>', page)
       # Played in three weeks, and each adds as much to the total.
-      self.assertRegex(page, 'Made &lt;up&gt; 3[.,]?000 balls')
+      self.assertRegex(page, 'Made &lt;up&gt; 3[.,\xa0]?000 balls')
       self.assertIn('<dd>9–6</dd>', page)
       self.assertEqual(page.count('data-champ-flag'), page.count('data-champ-stop>'))
       if lang != 'el':
@@ -6263,7 +6263,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(['is-theirs' in row for row in rows], [False] * 2 + [True] + [False] * 7)
     self.assertEqual(['bi-check-lg' in row for row in rows], [False] * 3 + [True] * 7)
     self.assertIn('</span> 10 Ιαν 28</small>', rows[6])  # Nadal
-    for lang in ('en', 'es', 'da'):
+    for lang in ('en', 'es', 'da', 'ru'):
       self.assertNotRegex(after(287, lang=lang), '[α-ωά-ώ]', lang)
 
   # The foodie --------------------------------------------------------------------
@@ -6398,7 +6398,7 @@ class AppTest(unittest.TestCase):
       self.assertNotIn('foodie-bell', self.client.get(page).text)
 
     self.put_foodie(json.dumps(good).encode())
-    for lang in ('el', 'en', 'es', 'da'):
+    for lang in ('el', 'en', 'es', 'da', 'ru'):
       self.client.get('/lang/%s/' % lang)
       text = self.client.get(page).text
       text = text[text.index('foodie-hero') : text.index('class="footer"')]
@@ -6407,7 +6407,7 @@ class AppTest(unittest.TestCase):
       self.assertEqual(text.count('class="foodie-receipt '), day_in_greece().year - 2024 + 1)
       self.assertEqual(text.count('class="foodie-stain"'), 2)
       read = text[text.index('class="foodie-read"') : text.index('foodie-menu')]
-      self.assertIn('12,345' if lang == 'en' else '12.345', read)
+      self.assertIn({'en': '12,345', 'ru': '12\xa0345'}.get(lang, '12.345'), read)
       self.assertEqual(read.count('<li>'), 1)
       # What we say about their own cooking is next to the photo of it.
       cook = text[text.index('foodie-cook') : text.index('foodie-skewer')]
@@ -6761,7 +6761,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('href="%s"' % url, listed)
     self.assertRegex(listed, r'src="%sshare-[0-9a-f]{32}\.jpg"' % url)
     with mock.patch.object(slam_store, 'today', lambda: date(2026, 12, 27)):
-      for lang in ('el', 'es', 'da', 'en'):
+      for lang in ('el', 'es', 'da', 'ru', 'en'):
         self.client.get('/lang/%s/' % lang)
         response = self.client.get(url)
         page = response.get_data(as_text=True)
@@ -8603,7 +8603,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(parts['rivalry'], 'Ο πρώτος τους αγώνας')
     # The newspaper has a name in every language.
     names = [self.story_parts(match_id, lang)['name'] for lang in i18n.LANGUAGES]
-    self.assertEqual(names, ['Η Πατάτα', 'The Potato', 'La Patata', 'Kartoflen'])
+    self.assertEqual(names, ['Η Πατάτα', 'The Potato', 'La Patata', 'Kartoflen', 'Картошка'])
     # Another match between them: the picture says so, at a new address. Its headline and
     # its number stay as they were.
     self.submit(self.bob, self.alice, self.bob, 0, 2, comments='6–4 😎  6–4\n')
@@ -12632,7 +12632,7 @@ class AppTest(unittest.TestCase):
     self.login(crew['fay'])
     page = self.chess_main('/clubs/chess/tour/')
     self.assertIn('Τελείωσες στη θέση 5 με 3 πόντους.', page)
-    for lang in ('en', 'es', 'da'):
+    for lang in ('en', 'es', 'da', 'ru'):
       for path in ('/clubs/chess/tour/', '/clubs/chess/tour/2027/'):
         self.assertNotRegex(self.chess_main(path, lang), '[α-ωά-ώ]', (path, lang))
 
@@ -12654,7 +12654,7 @@ class AppTest(unittest.TestCase):
     def in_every_language(phase):
       title_db = chess_store.of_year(2026)
       self.assertEqual(chess_store.phase(title_db), phase)
-      for lang in ('en', 'es', 'da'):
+      for lang in ('en', 'es', 'da', 'ru'):
         texts[phase, lang] = self.chess_main(path, lang)
         self.assertNotRegex(texts[phase, lang], '[α-ωά-ώ]', (phase, lang))
       return self.chess_main(path)
@@ -12841,7 +12841,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.post(taps % 'out').status_code, 400)
     self.assertEqual(self.client.post(taps % 'tear-down').status_code, 400)
     self.assertIsNone(chess_store.real(2026))
-    for lang in ('en', 'es', 'da'):
+    for lang in ('en', 'es', 'da', 'ru'):
       self.assertNotRegex(self.chess_main(room, lang), '[α-ωά-ώ]', lang)
 
   def test_chess_arbiter_runs_all_of_it(self):
@@ -12939,7 +12939,7 @@ class AppTest(unittest.TestCase):
     self.assertIn(
       'Πρόβα: τα ονόματα είναι αληθινά', self.chess_main('/clubs/chess/championship/demo/')
     )
-    for lang in ('en', 'es', 'da'):
+    for lang in ('en', 'es', 'da', 'ru'):
       for path in ('/clubs/chess/arbiter/demo/', '/clubs/chess/championship/demo/'):
         self.assertNotRegex(self.chess_main(path, lang), '[α-ωά-ώ]', (path, lang))
     self.chess_tap('next', 'demo')
@@ -12979,7 +12979,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('href="/clubs/chess/tour/2027/"', page)
     self.assertIn('Ann', page)
     self.assertIn('Πριν την κλήρωση', page)
-    for lang in ('en', 'es', 'da'):
+    for lang in ('en', 'es', 'da', 'ru'):
       self.assertNotRegex(door(lang), '[α-ωά-ώ]', lang)
     title_db = self.chess_drawn(crew)
     page = door()
@@ -12990,7 +12990,7 @@ class AppTest(unittest.TestCase):
     page = door()
     self.assertIn(self.nick_of[challenger].title(), page)
     self.assertIn('Παγκόσμιος πρωταθλητής για πρώτη φορά', page)
-    for lang in ('en', 'es', 'da'):
+    for lang in ('en', 'es', 'da', 'ru'):
       self.assertNotRegex(door(lang), '[α-ωά-ώ]', lang)
 
   def test_chess_share_pictures(self):
@@ -20806,7 +20806,7 @@ class AppTest(unittest.TestCase):
         lines = aloud(path, written)
         said = [(lang, ' '.join([words['call'], words['mash']]).strip()) for lang, words in lines]
         self.assertEqual(said, [('el', greek), ('en', english)], path)
-        for lang in ('en', 'es', 'da'):
+        for lang in ('en', 'es', 'da', 'ru'):
           visitor.set_cookie('lang', lang)
           self.assertEqual(aloud(path, written), lines[1:], '%s %s' % (lang, path))
 
@@ -20860,6 +20860,7 @@ class AppTest(unittest.TestCase):
 
   def test_the_pages_of_a_live_match_at_every_moment(self):
     from datetime import datetime
+    import i18n
     import live_demo
     import live_score
 
@@ -20873,7 +20874,8 @@ class AppTest(unittest.TestCase):
     main = [[], actions[:sets], actions[:sets] + [last] + points, actions]
     moments = [actions[:n] for n in range(5, len(actions), 41)]
     moments += [actions[: sets - 1], actions[:sets] + [last]]
-    for lang, some in (('el', main + moments), ('en', main), ('es', main), ('da', main)):
+    others = [(lang, main) for lang in i18n.LANGUAGES[1:]]
+    for lang, some in [('el', main + moments), *others]:
       self.client.set_cookie('lang', lang)
       for taps in some:
         live_db = self.fresh(live_db)
@@ -26497,7 +26499,12 @@ class AppTest(unittest.TestCase):
       self.assertIn('href="/profile/tennis/#camp"', self.postcards(url)[0])
       self.assertIn('href="/carol/#box"', self.postcards(url)[2])
       self.assertNotIn('camp-edit', self.postcards(url)[2])
-      for lang, text in (('en', 'In the village'), ('es', 'En el pueblo'), ('da', 'I landsbyen')):
+      for lang, text in (
+        ('en', 'In the village'),
+        ('es', 'En el pueblo'),
+        ('da', 'I landsbyen'),
+        ('ru', 'В деревне'),
+      ):
         self.client.get('/lang/%s/' % lang)
         self.assertIn(text, self.postcards(url)[1])
 
@@ -32581,6 +32588,7 @@ class AppTest(unittest.TestCase):
         ('Pasada la medianoche, ya en el año nuevo', '2 de la madrugada'),
       ),
       ('da', '02:00 om natten', ('Efter midnat, når det nye år er begyndt', '2 om natten')),
+      ('ru', '02:00 ночи', ('После полуночи, когда сменится год', '2 ночи')),
     ):
       with mock.patch.object(i18n, 'get_lang', return_value=lang):
         self.assertEqual(poker_store.clock_text(new_year), clock.replace(' ', '\u00a0'))
@@ -37012,7 +37020,7 @@ class AppTest(unittest.TestCase):
   def test_a_chess_player_in_every_language(self):
     neo, trinity, tank, switch = self.chess_games()
     self.login(trinity)
-    for language in ('en', 'es', 'da'):
+    for language in ('en', 'es', 'da', 'ru'):
       self.client.set_cookie('lang', language)
       for user_db in (neo, trinity, tank, switch):
         page = self.page('/clubs/chess/players/%s/' % user_db.username)

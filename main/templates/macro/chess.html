@@ -13,7 +13,7 @@
 ## many seconds they had for this move, for the line under it. replay: 'w' or 'b' for the one
 ## of a game that is played again (site/replay.ts).
 # macro clock(text='', until=none, out_of=none, replay='')
-  <span class="chess-clock {{'is-on' if until}}"{% if until %} data-chess-clock="{{until|int}}" data-out-of="{{(out_of or 0)|int}}" data-day="{{_('1 μέρα')}}" data-days="{{_('{n} μέρες')}}" data-over="{{_('Έπεσε η σημαία')}}" role="timer"{% endif %}>
+  <span class="chess-clock {{'is-on' if until}}"{% if until %} data-chess-clock="{{until|int}}" data-out-of="{{(out_of or 0)|int}}" data-days='{{counted('1 μέρα', '{n} μέρες')|tojson}}' data-over="{{_('Έπεσε η σημαία')}}" role="timer"{% endif %}>
     <b data-chess-time{% if replay %} data-replay-clock="{{replay}}"{% endif %}>{{text}}</b>
     {% if until %}<i aria-hidden="true"><i data-chess-left></i></i>{% endif %}
   </span>

@@ -157,7 +157,7 @@
   # set n = bets.owed_days(shown)
   <span class="bet-nag">
     <span class="led-clock led-days" role="img" aria-label="{{_('{n} μέρες', n=n)}}">
-      <span class="led-part"><span class="led-digits" data-led>{{n}}</span> <small>{{_('μέρες')}}</small></span>
+      <span class="led-part"><span class="led-digits" data-led>{{n}}</span> <small>{{_('μέρες', n=n)}}</small></span>
     </span>
     <b>{{_('Άντε, κάντε το πια!')}}</b>
     <span>{{_('Χρωστάει δείπνο: {name}', name=bets.owes(shown).nickname)}}</span>

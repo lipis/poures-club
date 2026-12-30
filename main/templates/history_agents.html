@@ -99,7 +99,7 @@
         <h1>Agents<span class="agents-cursor" aria-hidden="true">_</span></h1>
         <p>{{_('Πληρώνεις για AI agent; Μπαίνεις μόνο με πρόσκληση.')}}</p>
         <div class="history-totals">
-          <div><b>{{members|length}}</b><span>{{_('μέλη')}}</span></div>
+          <div><b>{{members|length}}</b><span>{{_('μέλη', n=members|length)}}</span></div>
           # if mentor
             <div class="agents-mentor">
               # if mentor_db

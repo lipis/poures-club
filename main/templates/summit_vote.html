@@ -14,10 +14,10 @@
         # endif
         # if hand
           # set units = [
-            [_('μέρα'), _('μέρες')],
-            [_('ώρα'), _('ώρες')],
-            [_('λεπτό'), _('λεπτά')],
-            [_('δεύτερο'), _('δεύτερα')],
+            counted('μέρα', 'μέρες'),
+            counted('ώρα', 'ώρες'),
+            counted('λεπτό', 'λεπτά'),
+            counted('δεύτερο', 'δεύτερα'),
           ]
           <div class="vote-clock" title="{{_('Μέχρι το πρώτο χέρι')}}: {{_('{day} στις {time}', day=hand.local|date_text('weekday'), time=hand.local.strftime('%H:%M'))}}"><div data-countdown="{{hand.stamp}}" data-units='{{units|tojson}}'></div></div>
         # endif

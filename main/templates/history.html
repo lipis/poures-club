@@ -109,11 +109,11 @@
         <h2><img class="club-svg" src="/p/img/clubs/tennis.svg" alt=""> {{_('Τένις')}}</h2>
         <p>{{_('Από τον Μάρτιο του 2021 κρατάμε κάθε αγώνα τένις, με βαθμολογία Elo.')}}</p>
         <div class="history-totals">
-          <div><b>{{totals.matches|num}}</b><span>{{_('αγώνες')}}</span></div>
-          <div><b>{{totals.sets|num}}</b><span>{{_('σετ')}}</span></div>
-          <div><b>{{totals.days|num}}</b><span>{{_('μέρες τένις')}}</span></div>
-          <div><b>{{totals.tournaments|num}}</b><span>{{_('τουρνουά')}}</span></div>
-          <div><b>{{totals.players|num}}</b><span>{{_('παίχτες')}}</span></div>
+          <div><b>{{totals.matches|num}}</b><span>{{_('αγώνες', n=totals.matches)}}</span></div>
+          <div><b>{{totals.sets|num}}</b><span>{{_('σετ', n=totals.sets)}}</span></div>
+          <div><b>{{totals.days|num}}</b><span>{{_('μέρες τένις', n=totals.days)}}</span></div>
+          <div><b>{{totals.tournaments|num}}</b><span>{{_('τουρνουά', n=totals.tournaments)}}</span></div>
+          <div><b>{{totals.players|num}}</b><span>{{_('παίχτες', n=totals.players)}}</span></div>
         </div>
         <nav class="year-toc">
           # for y in story.years
@@ -137,13 +137,13 @@
                 </h2>
                 <div class="year-stats">
                   <a class="year-review-link" href="{{url_for('year_review', year=y.year)}}">✨ {{_('Ανασκόπηση {year}', year=y.year)}} &rarr;</a>
-                  <span><b>{{y.matches|num}}</b> {{_('αγώνες')}}</span>
-                  <span><b>{{y.sets|num}}</b> {{_('σετ')}}</span>
-                  <span><b>{{y.days|num}}</b> {{_('μέρες')}}</span>
+                  <span><b>{{y.matches|num}}</b> {{_('αγώνες', n=y.matches)}}</span>
+                  <span><b>{{y.sets|num}}</b> {{_('σετ', n=y.sets)}}</span>
+                  <span><b>{{y.days|num}}</b> {{_('μέρες', n=y.days)}}</span>
                   # if y.tournaments
-                    <span><b>{{y.tournaments|num}}</b> {{_('τουρνουά')}}</span>
+                    <span><b>{{y.tournaments|num}}</b> {{_('τουρνουά', n=y.tournaments)}}</span>
                   # endif
-                  <span><b>{{y.players|num}}</b> {{_('παίχτες')}}</span>
+                  <span><b>{{y.players|num}}</b> {{_('παίχτες', n=y.players)}}</span>
                 </div>
               </div>
 

@@ -154,7 +154,7 @@
     # endif
     <span class="poker-pot-meta">
       # if closed
-        {{results|length}} {{plural(results|length, 'παίχτης', 'παίχτες')}}{{' · %s %s' % (seconds|poker_time, _('ώρες')) if seconds >= 60}}
+        {{results|length}} {{plural(results|length, 'παίχτης', 'παίχτες')}}{{' · %s %s' % (seconds|poker_time, _('ώρες', n=seconds|poker_time)) if seconds >= 60}}
       # elif night_db.status == 'live'
         {{playing}} {{plural(playing, 'παίζει', 'παίζουν')}} · {{players|length}} {{_('μέσα')}}
       # else

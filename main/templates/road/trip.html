@@ -13,7 +13,7 @@
     <a {{activity.at(trip.ride)|trim|safe}}>{{trip.first|date_text}}</a>
     <dl>
       <div><dt>{{_('ανηφόρα')}}</dt><dd>{{trip.ride.up|num}} {{_('μ.')}}</dd></div>
-      <div><dt>{{_('ώρες στη σέλα')}}</dt><dd>{{(trip.ride.s / 3600)|num}}</dd></div>
+      <div><dt>{{_('ώρες στη σέλα', n=(trip.ride.s / 3600)|num)}}</dt><dd>{{(trip.ride.s / 3600)|num}}</dd></div>
       <div><dt>{{_('η πιο μεγάλη μέρα')}}</dt><dd>{{(trip.best.m / 1000)|num}} {{_('χλμ.')}}</dd></div>
     </dl>
     {{share('trip-%s' % trip.first)}}

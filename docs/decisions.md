@@ -210,7 +210,7 @@ The short list. If you want to change something here, talk about it first.
 
 ## The look
 
-- Greek, English, Spanish and Danish, everything in all four. Greek is the
+- Greek, English, Spanish, Danish and Russian, everything in all five. Greek is the
   original. Admin pages are only in English.
 - One palette (Open Color), one icon set (Bootstrap Icons), no circles. A poker chip is a
   picture of something round, so it may be.

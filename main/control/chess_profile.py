@@ -109,16 +109,17 @@ def why_text(why):
     return None
   trait = chess_style.TRAITS.get(why.key)
   unit = trait.unit if trait else 'times'
+  number = amount(unit, why.value, why.games)
   if not trait:
-    text = _('παρτίδες με {opening}', opening=opening_name(why.opening))
+    text = _('παρτίδες με {opening}', n=number, opening=opening_name(why.opening))
   elif why.key == 'fights':
     text = plural(
       round(why.value * why.games), 'ισοπαλία σε {n} παρτίδες', 'ισοπαλίες σε {n} παρτίδες'
     ).format(n=format_number(why.games))
   else:
-    text = _(trait.text)
+    text = _(trait.text, n=number)
   return {
-    'number': amount(unit, why.value, why.games),
+    'number': number,
     'text': text,
     'crew': amount(unit, why.everybody, why.games),
     # What is counted, not measured, says so: the average one of us in as many games.

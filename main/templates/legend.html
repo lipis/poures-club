@@ -141,7 +141,7 @@
 
       <dl class="legend-numbers">
         # for value, label in legend.numbers
-          <div><dt>{{_(label)}}</dt><dd>{{value if value is string else value|num}}</dd></div>
+          <div><dt>{{_(label, n=value)}}</dt><dd>{{value if value is string else value|num}}</dd></div>
         # endfor
       </dl>
 

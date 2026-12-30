@@ -182,7 +182,8 @@ class WordsTest(unittest.TestCase):
     for lang, there in i18n.WORDS.items():
       for text in texts:
         self.assertIn(text, there, lang)
-        self.assertEqual(names(there[text]), names(text), (lang, text))
+        said = i18n.FORMS.sub('', there[text])
+        self.assertEqual(names(said), names(text), (lang, text))
         self.assertNotRegex(there[text], '[α-ωά-ώ]', lang)
         self.assertNotIn('€', text + there[text])
 

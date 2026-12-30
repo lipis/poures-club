@@ -182,7 +182,7 @@ class FactsTest(unittest.TestCase):
 
     def numbers(text):
       return sorted(
-        re.sub(r'[.,](?=\d{3})', '', one) for one in re.findall(r'\d[\d.,/]*\d|\d', text)
+        re.sub(r'[.,\xa0](?=\d{3})', '', one) for one in re.findall(r'\d[\d.,/\xa0]*\d|\d', text)
       )
 
     for lang, words in i18n.WORDS.items():

@@ -29,7 +29,7 @@ few members, put them in Tennis and log some matches. Your data is in
       static/src/    CSS (style/) and TypeScript (script/)
       config.py      the club's name and numbers
       i18n.py        the English for every Greek text
-      i18n_es.py     the Spanish, and i18n_da.py the Danish
+      i18n_es.py     the Spanish, i18n_da.py the Danish and i18n_ru.py the Russian
       cron.yaml      the daily and weekly jobs
       old/           the 2023 site, read-only
     tests/           one file per feature
@@ -86,8 +86,11 @@ anything that needs a manual step in the Google Cloud console.
 - **Text** is Inter, headings and big numbers Manrope, handwriting Mansalva
   (`typography.css`).
 - **Words**: Greek inside `_()`, with its English in `i18n.py`, Spanish in
-  `i18n_es.py` and Danish in `i18n_da.py` in the same change. The long texts of
-  the rules and privacy pages are in their templates, once per language.
+  `i18n_es.py`, Danish in `i18n_da.py` and Russian in `i18n_ru.py` in the same
+  change. The long texts of the rules and privacy pages are in their templates,
+  once per language. Russian has three plurals (1 день, 2 дня, 5 дней), so a word
+  next to a number is told the number: `_('μέρες', n=days)`. `i18n.py` says how
+  they are written, and `counted()` gives them to a script.
   Greek says παίχτης, club, No. 1, η παρέα, Πουρές and Πουρέδων. Admin pages are
   in English. Never mention languages on the site.
 - **Admin tables**: the whole row opens, and Delete hides behind the dots.

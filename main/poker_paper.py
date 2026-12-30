@@ -89,10 +89,10 @@ def _with_what_came_before(nights):
 def _facts(story):
   facts = [
     (len(story.who), plural(len(story.who), 'παίχτης', 'παίχτες')),
-    (poker.time_text(story.seconds), _('ώρες στο τραπέζι')),
+    (poker.time_text(story.seconds), _('ώρες στο τραπέζι', n=poker.time_text(story.seconds))),
   ]
   if story.duel >= 60:
-    facts.append((story.duel // 60, _('λεπτά για τους δύο τελευταίους')))
+    facts.append((story.duel // 60, _('λεπτά για τους δύο τελευταίους', n=story.duel // 60)))
   elif story.late:
     facts.append((story.late, plural(story.late, 'άργησε', 'άργησαν')))
   return facts
