@@ -1,7 +1,8 @@
 """The house of a poker place, as it is drawn (macro/poker_home.html): what stands in it is
 what its owner has already said of it (house_rules.py), each thing in its own spot, so that
 nobody picks anything more (Lipis, 2026-12-30: "Based on the house rules of every Yavka,
-make sure that you have a unique house style"). What it is built like is a luck of its
+make sure that you have a unique house style"). Behind it is its part of New York
+(poker_turf.py), and the season is the one outside. What it is built like is a luck of its
 own, and its two colours are those of its owner's deck, which nobody else has together
 (card_backs.py). So no two are the same.
 
@@ -62,9 +63,11 @@ def look(house):
   """A thing that nobody has said anything about yet is there."""
   seed = card_backs.seed(house.user.key.id())
   kind = KINDS[seed // 97 % len(KINDS)]
-  holds = {rule.key for rule in house.rules}
+  # A rule is there with its topic too, as some of the parts only ask for that.
+  holds = {word for rule in house.rules for word in (rule.key, rule.key.split('-')[0])}
   holds |= {supply.key for supply in house.supplies if supply.has is not False}
-  holds |= {'fire'} if house.fire else set()
+  holds |= {word for word in ('fire', 'balcony', 'kids') if getattr(house, word)}
+  holds.add(house.area.key)
   return Look(kind, holds, COATS[seed // 11 % len(COATS)], CHIMNEYS[kind], TILES[kind])
 
 

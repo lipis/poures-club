@@ -23,7 +23,12 @@
           {{founder_note('poker')}}
         # endif
         <p class="house-lead">{{_('Έως {n} κανόνες, ένας σε κάθε φύλλο. Ό,τι πατάς μπαίνει στο σπίτι.', n=most)}}</p>
-        <div class="home-view">{{homes.home(house, every=True)}}</div>
+        <div class="home-view">
+          {{homes.home(house, every=True)}}
+          # for area, gang in turfs
+            {{homes.turf(house, area, gang)}}
+          # endfor
+        </div>
         <div class="house-felt" style="{{felt_css(house.user)}}">
           {{cards.hand(house, all_five=True)}}
         </div>
@@ -61,12 +66,16 @@
           <span class="control-label">{{_('Βάζει το σπίτι')}}</span>
           <div>
             {{cards.kit(house)}}
-            <p class="help-block">{{_('Κανονικά πράγματα, όχι φασόλια για μάρκες.')}} {{_('Ό,τι λείπει, σβήσ’ το: το φέρνει κάποιος άλλος.')}}</p>
+            <p class="help-block">{{_('Κανονικά πράγματα, όχι φασόλια για μάρκες.')}} {{_('Ό,τι λείπει το φέρνει κάποιος άλλος.')}}</p>
           </div>
         </div>
         <div class="house-topic">
-          <span class="control-label">{{_('Τζάκι')}}</span>
-          {{cards.hearth(house)}}
+          <span class="control-label">{{_('Έχει')}}</span>
+          {{cards.has(house)}}
+        </div>
+        <div class="house-topic">
+          <span class="control-label">{{_('Πού είναι')}}</span>
+          {{cards.where(house, turfs|map(attribute=0))}}
         </div>
         # for topic, name, options in topics
           <div class="house-topic">

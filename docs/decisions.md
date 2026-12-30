@@ -20,7 +20,10 @@ The short list. If you want to change something here, talk about it first.
 - **Ten minutes to change your mind.** Nobody hears that they are invited, or that
   somebody said no, before that. What was sent by a slip was never sent.
 - **Not everything is worth a notification.** The poker night happens anyway, so nobody
-  gets one about a missing deck. Whoever looks sees it, and one tap says who brings it.
+  gets one about a missing deck. Whoever looks sees it, and one tap says who brings it, theirs
+  or the host's.
+- **Everybody with their own deck, and nobody pushed.** What is missing has a link to where
+  to get it, and that's all: nobody counts who always comes without.
 - **Strict about results and money, easy about the rest.** The pot, the places
   and the scores must be right. The clock and the seats are up to the table.
 - **A bet is always for the same thing:** a dinner for two, up to 100 €. Enough to
@@ -125,6 +128,8 @@ The short list. If you want to change something here, talk about it first.
 - The photo of somebody's poker place is for whoever is invited to a night there, until
   it's over, and for whoever runs the club. The rest see that the place has rules, and no
   photo.
+- Of the kids at a poker place the site knows only that there are some. It never asks how
+  many they are, how old, or what they are called.
 - Private pages answer "not found", so nobody can even tell they exist.
 - What is about one person is theirs: they decide who else sees it, and they can
   change their mind.

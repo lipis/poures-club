@@ -6,9 +6,47 @@
   display: block;
   width: 100%;
   aspect-ratio: 3 / 2;
-  border-radius: 16px;
+  border-radius: 16px 16px 0 0;
   .is-off {
     display: none;
+  }
+}
+/* Its stop of the subway, right under it: white tiles with a band in the colour of its
+   deck, and the black sign with the white line. */
+.home-turf {
+  display: grid;
+  justify-items: center;
+  margin: 0;
+  padding: 5px 8px 6px;
+  border-radius: 0 0 16px 16px;
+  background:
+    linear-gradient(color-mix(in srgb, var(--felt) 88%, var(--oc-gray-9)) 0 0) 0 0 / 100% 5px no-repeat,
+    conic-gradient(from 90deg at 1px 1px, transparent 90deg, var(--oc-gray-2) 0) -1px 4px / 22px 11px,
+    var(--oc-gray-4);
+  &.is-off {
+    display: none;
+  }
+  > span {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: baseline;
+    gap: 0 8px;
+    max-width: 100%;
+    padding: 6px 14px 5px;
+    border-radius: 4px;
+    background: linear-gradient(var(--oc-gray-1) 0 0) 0 3px / 100% 1.5px no-repeat, var(--oc-gray-9);
+    color: var(--oc-white);
+    font-size: 14px;
+    line-height: 1.2;
+    text-align: center;
+  }
+  b {
+    font-weight: 700;
+  }
+  small {
+    color: var(--oc-gray-5);
+    font-size: 12px;
   }
 }
 .home-felt {
@@ -20,29 +58,30 @@
 .home-sky {
   fill: color-mix(in srgb, var(--oc-indigo-9) 42%, var(--oc-gray-9));
 }
-.home-hill {
-  fill: color-mix(in srgb, var(--oc-green-9) 55%, var(--oc-gray-9));
-}
 .home-ground {
-  fill: var(--oc-green-9);
+  fill: var(--oc-green-8);
+  .is-autumn & {
+    fill: color-mix(in srgb, var(--oc-green-8) 55%, var(--oc-orange-9));
+  }
 }
-.home-pines {
-  fill: color-mix(in srgb, var(--oc-green-9) 80%, var(--oc-gray-9));
+.home-pavement {
+  fill: var(--oc-gray-6);
 }
+.home-kerb {
+  stroke: var(--oc-gray-4);
+}
+/* The whole winter, not only on the holidays. */
 .home-snow {
   display: none;
   fill: none;
   stroke: var(--oc-white);
   stroke-width: 6;
 }
-.home.is-snowy {
+.is-winter {
   .home-snow {
     display: inline;
   }
-  .home-hill {
-    fill: color-mix(in srgb, var(--oc-indigo-3) 60%, var(--oc-indigo-9));
-  }
-  .home-ground {
+  :is(.home-ground, .home-pavement) {
     fill: var(--oc-indigo-0);
   }
 }
@@ -179,6 +218,20 @@
 .home-ember {
   animation: home-glow 1.8s ease-in-out infinite alternate;
 }
+.home-laundry > path {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  rotate: -4deg;
+  animation: home-sway 2.4s ease-in-out infinite alternate;
+  &:nth-child(2) {
+    animation-duration: 1.9s;
+  }
+}
+@keyframes home-sway {
+  to {
+    rotate: 5deg;
+  }
+}
 .home-eyes {
   transform-box: fill-box;
   transform-origin: 50% 50%;
@@ -207,13 +260,23 @@
     opacity: 0.45;
   }
 }
-.home-snowfall {
-  animation: home-snowfall 16s linear infinite;
+.home-falling {
+  animation: home-falling 16s linear infinite;
+  &.is-slow {
+    animation-duration: 26s;
+  }
 }
-@keyframes home-snowfall {
+@keyframes home-falling {
   to {
     transform: translateY(240px);
   }
+}
+.home-fireflies,
+.home-hydrant {
+  animation: home-glow 2.6s ease-in-out infinite alternate;
+}
+.home-hydrant {
+  animation-duration: 0.5s;
 }
 .home-firework {
   animation: home-firework 2.4s ease-out infinite;
@@ -281,8 +344,7 @@
       box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--oc-gray-9) 60%, transparent);
     }
     .home {
-      height: clamp(130px, 22vh, 230px);
-      aspect-ratio: auto;
+      max-height: clamp(130px, 22vh, 230px);
     }
   }
 }

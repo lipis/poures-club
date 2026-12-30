@@ -9,23 +9,40 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 
 import house_rules  # noqa: E402
 import poker_home  # noqa: E402
+import poker_turf  # noqa: E402
 
 
-def house(user_id=1, rules=(), fire=False, **has):
+def house(user_id=1, rules=(), fire=False, balcony=False, kids=False, area='jersey', **has):
   return SimpleNamespace(
     user=SimpleNamespace(key=SimpleNamespace(id=lambda: user_id)),
     rules=house_rules.rules({'rules': list(rules)}),
     supplies=house_rules.supplies(has),
     fire=fire,
+    balcony=balcony,
+    kids=kids,
+    area=poker_turf.BY_KEY[area],
   )
 
 
 class PokerHomeTest(unittest.TestCase):
   def test_what_is_said_of_a_place_is_in_its_house(self):
-    # A thing that nobody has said anything about yet is there.
-    self.assertEqual(poker_home.look(house()).holds, {'deck', 'chips', 'mat'})
-    said = house(rules=['pets-cat', 'smoke-out'], fire=True, chips=False, mat=True)
-    self.assertEqual(poker_home.look(said).holds, {'pets-cat', 'smoke-out', 'fire', 'deck', 'mat'})
+    # A thing that nobody has said anything about yet is there, and it is always somewhere.
+    self.assertEqual(poker_home.look(house()).holds, {'deck', 'chips', 'mat', 'jersey'})
+    said = house(
+      rules=['pets-cat', 'noise-ten'],
+      fire=True,
+      balcony=True,
+      kids=True,
+      area='brooklyn',
+      deck='kem',
+      chips=False,
+    )
+    # A rule with its topic, for the parts that are the same whatever it says.
+    self.assertEqual(
+      poker_home.look(said).holds,
+      {'pets', 'pets-cat', 'noise', 'noise-ten', 'deck', 'mat'}
+      | {'fire', 'balcony', 'kids', 'brooklyn'},
+    )
 
   def test_every_place_is_built_its_own_way_and_stays_like_that(self):
     looks = [poker_home.look(house(n)) for n in range(200)]

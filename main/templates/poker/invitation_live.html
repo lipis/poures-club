@@ -47,7 +47,7 @@
       ## The house where it is, and in it nobody but the chair of whoever reads this. The
       ## others are there once they say yes.
       # if home
-        <div class="home-view">{{homes.home(home, players, asked=current_user.user_db if state == 'asked', party=night_db.special)}}</div>
+        <div class="home-view">{{homes.home(home, players, asked=current_user.user_db if state == 'asked', party=night_db.special)}}{{homes.turf(home)}}</div>
       # endif
     </header>
     <div class="invite-inside">
@@ -58,7 +58,7 @@
             <small class="invite-late"><span class="bi bi-moon-stars-fill" aria-hidden="true"></span> {{late[1]}}</small>
           # endif
         </dd></div>
-        <div class="invite-place"><dt>{{_('Γιάφκα')}}</dt><dd>{{place or '…'}} {{places.fire(home) if home}} <small>{{_('Ξέρεις πού είναι.') if place else place_text}} {{_('Έχει τζάκι') ~ '.' if home and home.fire}}</small>
+        <div class="invite-place"><dt>{{_('Γιάφκα')}}</dt><dd>{{place or '…'}} {{places.fire(home) if home}} <small>{{_('Ξέρεις πού είναι.') if place else place_text}}{% if home %} {{_('Έχει τζάκι') ~ '.' if home.fire}} {{_('Έχει παιδιά') ~ '.' if home.kids}} {{_(home.quiet.topic) ~ ' ' ~ _(home.quiet.text)|lower ~ '.' if home.quiet}}{% endif %}</small>
           # if home and home.photo
             {{places.photo(home, night_db)}}
           # elif not home
@@ -113,7 +113,7 @@
           </li>
         # endfor
       </ul>
-      # if supplies and supplies|rejectattr('has')|list
+      # if supplies and (supplies|selectattr('has', 'false')|list or supplies|selectattr('by')|list)
         # include 'poker/night_supplies.html'
       # endif
     </section>

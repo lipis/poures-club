@@ -1,7 +1,8 @@
 ## The house of a poker place (poker_home.py), cut open where they play: whatever it says of
 ## itself is somewhere in it, and nothing is there that it doesn't say. The drawings of the
 ## rules hang on its walls or stand where they would, and what has a life of its own is
-## drawn here. The looks and what moves are in poker-home.css.
+## drawn here. Around it is its part of New York (/p/img/nyc/) in the season of these days.
+## The looks and what moves are in poker-home.css.
 
 # macro thing(key, x, y, size)
   <image href="/p/img/house/{{key}}.svg" x="{{x}}" y="{{y}}" width="{{size}}" height="{{size}}"/>
@@ -191,6 +192,61 @@
   </g>
 # endmacro
 
+## A tree, as the season has it: bare with snow, in blossom, green, or about to be bare.
+# macro tree(x, y, season, size=1)
+  <g transform="translate({{x}} {{y}}) scale({{size}})">
+    # if season == 'winter'
+      <path d="M0 0V-34M0-15L-10-27M0-20L10-31M-6-22V-33M6-27L13-27M0-30L-5-40M0-33L5-42" fill="none" stroke-width="5.500"/><path d="M0 0V-34M0-15L-10-27M0-20L10-31M-6-22V-33M6-27L13-27M0-30L-5-40M0-33L5-42" fill="none" stroke="#8a5a34" stroke-width="2.400"/><path d="M-10-28.500L-6-23M10-32.500L6-28M13-28.500H8M-5-41.500L-3-37" fill="none" stroke="#fff" stroke-width="1.800"/>
+    # else
+      # set leaf, light = {'spring': ('#faa2c1', '#fff0f6'), 'summer': ('#40c057', '#8ce99a'), 'autumn': ('#fd7e14', '#ffd43b')}[season]
+      <path d="M-2.500 0L-1.500-20H1.500L2.500 0z" fill="#8a5a34"/><path d="M-12-16Q-21-19-17-28-18-38-8-38-3-47 6-42 16-43 15-33 21-27 15-20 11-14 2-17-5-12-12-16z" fill="{{leaf}}"/><path d="M-9-29v.1M-2-36v.1M7-34v.1M9-24v.1M-1-24v.1" stroke="{{light}}" stroke-width="4.500"/>
+    # endif
+  </g>
+# endmacro
+
+## What the season has left on the pavement, or in the garden: `city` is whether it is one.
+# macro prop(x, y, season, city)
+  <g transform="translate({{x}} {{y}})">
+    # if season == 'winter'
+      <path d="M-11 0Q-14-14 0-15 14-14 11 0z" fill="#fff"/><path d="M-7-13Q-9-24 0-24.500T7-13Q0-10-7-13z" fill="#fff"/><path d="M-6-23h12M-4-23v-7h8v7z" fill="#343a40"/><path d="M-6.500-13.500Q0-10.500 6.500-13.500M4-12v5" fill="none" stroke="#fa5252" stroke-width="3"/><path d="M-2.500-19v.1M2.500-19v.1M0-6v.1" stroke-width="2.200"/><path d="M0-16.500l5 1" stroke="#ff922b" stroke-width="2.400"/>
+    # elif season == 'spring'
+      <path d="M-7 0V-12M0 0V-17M7 0V-12" fill="none" stroke="#2f9e44" stroke-width="3"/>
+      # for x, y, colour in ((-7, -12, '#ff6b6b'), (0, -17, '#ffd43b'), (7, -12, '#e599f7'))
+        <path transform="translate({{x}} {{y}})" d="M-4-7l2.500 2.500L0-8l1.500 3.500L4-7V-2Q3 2 0 2T-4-2z" fill="{{colour}}" stroke-width="1.300"/>
+      # endfor
+      <path d="M-13-6H13L10 3H-10z" fill="{{'#868e96' if city else '#e8590c'}}"/>
+    # elif season == 'summer' and city
+      ## The street is hot, and somebody has opened the hydrant.
+      <path class="home-hydrant" d="M7-10Q18-24 32-6M7-9Q15-17 24-2M7-11Q22-32 40-8" fill="none" stroke="#a5d8ff" stroke-width="2.600"/>
+      <path d="M-6 2V-14Q-6-21 0-21T6-14V2z" fill="#fa5252"/><path d="M-9 0H9V4H-9zM-8-15H8M-3-21h6v-3h-6z" fill="#e03131"/><path d="M-10-12h4v5h-4zM6-12h4v5H6z" fill="#ffd43b"/>
+    # elif season == 'summer'
+      <path d="M-1 2V-9M3 2V-9" fill="none" stroke-width="1.600"/><path d="M-9-13Q-4-20 5-17T9-9Q2-6-4-8T-9-13z" fill="#f783ac"/><path d="M6-15Q13-20 9-26T-1-28" fill="none" stroke-width="5"/><path d="M6-15Q13-20 9-26T-1-28" fill="none" stroke="#f783ac" stroke-width="2.400"/><path d="M-1-28l-4 3" stroke-width="3"/>
+    # else
+      <path d="M-15-4Q-16-12-8-12.500T1-4Q0 3-7 3T-15-4z" fill="#fd7e14"/><path d="M-7-12v-3" stroke="#2f9e44" stroke-width="3"/><path d="M-11-12q-3 7 0 14M-3-12q3 7 0 14" fill="none" stroke="#d9480f" stroke-width="1.300"/>
+      <path d="M-4-5Q-5-15 5-15.500T15-5Q14 4 5 4T-4-5z" fill="#ff922b"/><path d="M5-15v-4" stroke="#2f9e44" stroke-width="3"/><path d="M0-9l2.500 3h-5zM10-9l2.500 3h-5zM-1-3h12l-2 3.500-2.500-1.500L5 2 3.500-1 1 .5z" fill="#ffe066" stroke-width="1"/>
+    # endif
+  </g>
+# endmacro
+
+## Under the lamps of the city.
+# macro lamp(x)
+  <path d="M{{x}} 210V126Q{{x}} 116 {{x + 10}} 116h10" fill="none" stroke-width="6"/><path d="M{{x}} 210V126Q{{x}} 116 {{x + 10}} 116h10" fill="none" stroke="#868e96" stroke-width="2.200"/><path d="M{{x + 12}} 113h16v6h-16z" fill="#fff3bf"/><path d="M{{x + 14}} 120L{{x - 2}} 210H{{x + 46}}L{{x + 26}} 120z" fill="#ffe066" stroke="none" opacity=".16"/>
+# endmacro
+
+## The fence of the gardens, from one end to the other.
+# macro fence(left, right)
+  <path d="M{{left}} 201H{{right}}M{{left}} 209H{{right}}" fill="none" stroke-width="5"/><path d="M{{left}} 204H{{right}}" fill="none" stroke-width="20" stroke-dasharray="6.500 4.500" stroke-linecap="butt"/><path d="M{{left}} 201H{{right}}M{{left}} 209H{{right}}" fill="none" stroke="#f8f9fa" stroke-width="2"/><path d="M{{left + 1.2}} 204H{{right}}" fill="none" stroke="#f8f9fa" stroke-width="17" stroke-dasharray="4.100 6.900" stroke-linecap="butt"/>
+# endmacro
+
+## Under the house is the subway, and its stop has the name of whose turf it is, once the
+## place is set up. On the form there is one for each part of the city, the others for when
+## they are tapped.
+# macro turf(house, area=none, gang='')
+  # set area = area or house.area
+  # set names = [gang or house.gang, area.name]|select|list
+  <p class="home-turf {{'is-off' if area != house.area}}" style="{{felt_css(house.user)}}" data-home="{{area.key}}"><span><b>{{names[0]}}</b>{% if names[1:] %} <small>{{names[1]}}</small>{% endif %}</span></p>
+# endmacro
+
 ## All of it. `people`: who is inside (control/poker.player_view()), and `asked`: the member
 ## who looks, when they have a chair there but haven't said yes. `every`: with the parts that
 ## aren't there too, for the form where they come and go with the taps (site/house.ts).
@@ -199,13 +255,14 @@
   # set look = home_look(house)
   # set kind = look.kind
   # set christmas = poker_christmas()
+  # set season = season_now()
   # macro part(when)
     # set there = when is home_part(look.holds)
     # if there or every
       <g data-home="{{when}}" {{'class="is-off"'|safe if not there}}>{{caller()}}</g>
     # endif
   # endmacro
-  <svg class="home {{'is-snowy' if christmas}}" viewBox="0 0 360 240" style="{{felt_css(house.user)}}" aria-hidden="true" stroke="#343a40" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+  <svg class="home is-{{season}}" viewBox="0 0 360 240" style="{{felt_css(house.user)}}" aria-hidden="true" stroke="#343a40" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
     ## The sky and the ground go on at both sides, for the wide places that it stands in.
     <path class="home-sky" d="M-400 0H760V240H-400z" stroke="none"/>
     <path d="M16 30v.1M22 96v.1M44 14v.1M66 34v.1M112 10v.1M222 8v.1M326 58v.1M346 92v.1M12 140v.1M350 130v.1M34 60v.1M-24 44v.1M-52 110v.1M-80 22v.1M-118 74v.1M-150 34v.1M-196 96v.1M-230 20v.1M-280 62v.1M384 30v.1M410 86v.1M438 18v.1M474 60v.1M506 110v.1M540 26v.1M590 80v.1M632 40v.1" stroke="#fff" opacity=".85"/>
@@ -225,12 +282,40 @@
         <g transform="translate({{x}} {{y}})"><path class="home-firework" d="M0-7V-17M5-5L12-12M7 0H17M5 5L12 12M0 7V17M-5 5L-12 12M-7 0H-17M-5-5L-12-12" stroke="{{colour}}" stroke-width="2.600"/></g>
       # endfor
     # endif
-    # if christmas
-      <path class="home-snowfall" d="M20 10v.1M64 40v.1M110 90v.1M150 20v.1M200 60v.1M244 110v.1M300 30v.1M340 80v.1M30 130v.1M90 170v.1M170 150v.1M320 160v.1M260 200v.1M8 210v.1M-40 60v.1M-90 140v.1M-140 20v.1M-190 180v.1M-250 90v.1M400 50v.1M450 150v.1M500 20v.1M560 110v.1M620 190v.1M-40-180v.1M-90-100v.1M-140-220v.1M-190-60v.1M-250-150v.1M400-190v.1M450-90v.1M500-220v.1M560-130v.1M620-50v.1M20-230v.1M64-200v.1M110-150v.1M150-220v.1M200-180v.1M244-130v.1M300-210v.1M340-160v.1M30-110v.1M90-70v.1M170-90v.1M320-80v.1M260-40v.1M8-30v.1" stroke="#fff" stroke-width="2.600"/>
+    ## What is in the air: snow until the holidays end, petals, fireflies, leaves.
+    # set falls = '#fff' if christmas else {'spring': '#fcc2d7', 'autumn': '#ff922b'}.get(season)
+    # if falls
+      <path class="home-falling {{'is-slow' if not christmas}}" d="M20 10v.1M64 40v.1M110 90v.1M150 20v.1M200 60v.1M244 110v.1M300 30v.1M340 80v.1M30 130v.1M90 170v.1M170 150v.1M320 160v.1M260 200v.1M8 210v.1M-40 60v.1M-90 140v.1M-140 20v.1M-190 180v.1M-250 90v.1M400 50v.1M450 150v.1M500 20v.1M560 110v.1M620 190v.1M-40-180v.1M-90-100v.1M-140-220v.1M-190-60v.1M-250-150v.1M400-190v.1M450-90v.1M500-220v.1M560-130v.1M620-50v.1M20-230v.1M64-200v.1M110-150v.1M150-220v.1M200-180v.1M244-130v.1M300-210v.1M340-160v.1M30-110v.1M90-70v.1M170-90v.1M320-80v.1M260-40v.1M8-30v.1" stroke="{{falls}}" stroke-width="{{'2.600' if christmas else '4.500'}}"/>
+    # elif season == 'summer'
+      <path class="home-fireflies" d="M12 150v.1M30 118v.1M340 140v.1M326 168v.1M-40 170v.1M-90 150v.1M-160 176v.1M-240 158v.1M390 160v.1M440 176v.1M520 150v.1M610 170v.1" stroke="#ffe066" stroke-width="3"/>
     # endif
-    <path class="home-hill" d="M-400 184Q-250 160-130 184T0 194Q34 172 84 186T230 180Q310 166 360 188T520 176 760 190V240H-400z" stroke="none"/>
-    <path class="home-pines" d="M-34 204l11-34 11 34zM-66 206l8-26 8 26zM-128 204l13-42 13 42zM-160 206l9-28 9 28zM-236 204l12-38 12 38zM386 202l11-34 11 34zM424 204l8-26 8 26zM476 202l13-42 13 42zM556 204l10-30 10 30zM590 206l8-24 8 24z"/>
-    <path class="home-ground" d="M-400 210Q-150 200 0 212 60 204 130 211T360 208Q520 200 760 212V240H-400z" stroke="none"/>
+    ## Its part of the city, with trees at both ends of the pavement or all over the garden.
+    # call part('manhattan')
+      <image href="/p/img/nyc/manhattan.svg" x="-400" y="12" width="1160" height="200"/>
+    # endcall
+    # call part('brooklyn')
+      <image href="/p/img/nyc/brooklyn.svg" x="40" y="12" width="464" height="200"/><image href="/p/img/nyc/brooklyn.svg" x="504" y="12" width="464" height="200"/><image href="/p/img/nyc/bridge.svg" x="-330" y="12" width="460" height="200"/>
+    # endcall
+    # call part('jersey')
+      <image href="/p/img/nyc/jersey.svg" x="-400" y="-4" width="1160" height="200"/><path class="home-ground" d="M-400 200Q-150 190 0 200 60 192 130 199T360 196Q520 190 760 200V240H-400z" stroke="none"/>
+      # for x, y, size in ((-352, 208, 1.2), (-262, 204, 0.9), (-168, 209, 1.4), (-84, 205, 1), (10, 212, 1.3), (356, 211, 1.5), (430, 206, 1), (522, 210, 1.4), (628, 205, 1), (716, 209, 1.2))
+        # if x != 10 or not christmas
+          {{tree(x, y, season, size)}}
+        # endif
+      # endfor
+      {{fence(-400, 44)}}{{fence(316, 760)}}<path class="home-ground" d="M-400 214Q-150 208 0 215 60 212 130 214T360 213Q520 209 760 215V240H-400z" stroke="none"/>
+    # endcall
+    # call part('!jersey')
+      <path class="home-pavement" d="M-400 209H760V232H-400z" stroke="none"/><path d="M-400 231H760V240H-400z" fill="#343a40" stroke="none"/><path class="home-kerb" d="M-400 231H760" stroke-width="2.500"/>
+      # for x in (-300, -160, -60, 392, 500, 640)
+        {{lamp(x)}}
+      # endfor
+      # for x, size in ((-228, 1.2), (-108, 1.3), (12, 1.2), (446, 1.3), (576, 1.2), (706, 1.3))
+        # if x != 12 or not christmas
+          {{tree(x, 214, season, size)}}
+        # endif
+      # endfor
+    # endcall
     <path d="M52 218H262L272 240H42z" fill="#ffd43b" stroke="none" opacity=".28"/>
     # call part('fire')
       <g transform="translate(76 {{look.chimney}})">
@@ -242,7 +327,8 @@
     {{walls(kind)}}
     {{roof(kind)}}
 
-    ## Upstairs. On the left a balcony, for whoever smokes there.
+    ## Upstairs. On the left the balcony, if there is one, with whoever smokes there. In the
+    ## city it is the iron one of the fire escape, with its stairs to the roof.
     {{sills(kind)}}
     # call part('!smoke-out')
       {{window(66, kind, '#ffd43b')}}{{panes(66)}}
@@ -252,7 +338,19 @@
       {{somebody(91, 86, '#495057', '#e03131')}}
       <path d="M103 95.500l7-1.500" stroke="#fff" stroke-width="2.200"/><path class="home-ember" d="M110.500 94v.1" stroke="#ff922b" stroke-width="3.600"/>
       <path class="home-puff" d="M113 89c-4-5 4-7 0-12s3-7 0-11" fill="none" stroke="#f1f3f5" stroke-width="2.200"/>
+    # endcall
+    # call part('balcony !jersey')
+      <path d="M118 118L152 73M127 121L161 76" fill="none" stroke="#212529" stroke-width="3"/><path d="M122.500 112.500l9 3M128.500 104.500l9 3M134.500 96.500l9 3M140.500 88.500l9 3M146.500 80.500l9 3" stroke="#212529" stroke-width="2.400"/>
+      <path d="M53 101v16M60 101v16M67 101v16M74 101v16M81 101v16M88 101v16M95 101v16M102 101v16M109 101v16M116 101v16" fill="none" stroke="#212529"/><path d="M47 100h75" stroke="#212529" stroke-width="3.500"/><path d="M45 116h79v5H45z" fill="#495057" stroke="#212529"/>
+    # endcall
+    # call part('balcony jersey')
       <path d="M52 103v14M60 103v14M68 103v14M76 103v14M84 103v14M92 103v14M100 103v14M108 103v14M116 103v14" fill="none"/><path d="M48 99h72v5H48z" fill="#fff"/><path class="home-felt" d="M46 115h76v6H46z"/>
+    # endcall
+    # call part('balcony !smoke-out')
+      # set bloom = {'winter': '#fff', 'spring': '#f783ac', 'summer': '#fa5252', 'autumn': '#ff922b'}[season]
+      # for x in (55, 104)
+        <path d="M{{x}} 108h11l-2 9h-7z" fill="#e8590c" stroke-width="1.500"/><path d="M{{x - 1}} 107Q{{x - 3}} 97 {{x + 3}} 98 {{x + 6}} 93 {{x + 9}} 98 {{x + 14}} 97 {{x + 12}} 107z" fill="{{'#5c7a4e' if season == 'winter' else '#51cf66'}}" stroke-width="1.500"/><path d="M{{x + 2}} 101v.1M{{x + 6}} 98v.1M{{x + 9.5}} 102v.1M{{x + 5.5}} 104v.1" stroke="{{bloom}}" stroke-width="3.400"/>
+      # endfor
     # endcall
     # call part('!drunk-sofa')
       {{window(164, kind, '#ffd43b')}}{{panes(164)}}
@@ -261,14 +359,22 @@
       {{window(164, kind, '#e5dbff')}}{{thing('drunk-sofa', 166, 82, 28)}}<path d="M172 97q5-4 12-1l7 2v3h-19z" fill="#74c0fc" stroke-width="1.300"/><path d="M190 96v-5M194 97v-5" stroke-width="5"/><path d="M190 96v-5M194 97v-5" stroke="#ffd43b" stroke-width="2.600"/>
       <path class="home-zzz" d="M177 84h4l-4 5h4M184 78h3l-3 4h3" fill="none" stroke-width="1.400"/>
     # endcall
-    # call part('!noise-quiet !noise-kids !noise-loud')
+    ## On the right is the room of the kids, under their star, and it is dark where it has to
+    ## be quiet. Their clothes are out to dry between the windows.
+    # call part('!noise !kids')
       {{window(262, kind, '#ffd43b')}}{{panes(262)}}
     # endcall
-    # call part('noise-quiet')
-      {{window(262, kind, '#364fc7')}}{{panes(262)}}
+    # call part('noise !noise-loud')
+      {{window(262, kind, '#364fc7')}}
     # endcall
-    # call part('noise-kids')
-      {{window(262, kind, '#fcc2d7')}}<path d="M278 77v6" fill="none" stroke-width="1.200"/><path d="M278 81l1.700 3.400 3.800.5-2.700 2.700.6 3.700-3.400-1.800-3.400 1.800.6-3.700-2.700-2.700 3.800-.5z" fill="#ffd43b" stroke-width="1.100"/>
+    # call part('noise !noise-loud !kids')
+      {{panes(262)}}
+    # endcall
+    # call part('!noise kids')
+      {{window(262, kind, '#fcc2d7')}}
+    # endcall
+    # call part('kids !noise-loud')
+      <path d="M278 77v6" fill="none" stroke-width="1.200"/><path d="M278 81l1.700 3.400 3.800.5-2.700 2.700.6 3.700-3.400-1.800-3.400 1.800.6-3.700-2.700-2.700 3.800-.5z" fill="#ffd43b" stroke-width="1.100"/>
       <path d="M270 97a4 4 0 0 1 8 0v3h-8z" fill="#ffd8a8" stroke-width="1.200"/><path d="M276 100q1-4 6-3.500t7 4z" fill="#74c0fc" stroke-width="1.200"/><path d="M266 109V99h24v10M272 100v9M278 100v9M284 100v9" fill="none" stroke="#fff"/>
     # endcall
     # call part('noise-loud')
@@ -277,8 +383,12 @@
     # if kind == 'flats'
       {{awnings()}}
     # endif
-    # call part('noise-quiet')
+    # call part('noise !noise-loud')
       <path class="home-zzz" d="M282 90h7l-7 9h7M292 78h5l-5 7h5M300 68h4l-4 5h4" fill="none" stroke="#fff"/>
+    # endcall
+    # call part('kids')
+      <path d="M205 89Q231 97 257 89" fill="none" stroke="#f8f9fa" stroke-width="1.200"/>
+      <g class="home-laundry" stroke-width="1.300"><path d="M211 91h3.500q1.500 2 3 0h3.500l3 3.500-2.300 2.300-1.200-1v5q-1 3-3 1h-2q-2 2-3-1v-5l-1.200 1-2.300-2.300z" fill="#74c0fc"/><path d="M229 93h4.500v5.500l3 2q1 2.500-1.500 2.500h-4q-2 0-2-2z" fill="#ff8787"/><path d="M241.500 91.500h3q1.500 2 3 0h3l3 3.500-2.300 2.300-1.200-1v6h-8v-6l-1.200 1-2.300-2.300z" fill="#ffd43b"/></g>
     # endcall
     # call part('noise-loud')
       <g class="home-notes" fill="none" stroke-width="5.500"><path d="M298 101v-13l8-2v13M297 101h1.500M305 99h1.500M311 82V71l8-2v11M310 82h1.500M318 80h1.500"/><g stroke="#ffe066" stroke-width="2"><path d="M298 101v-13l8-2v13M311 82V71l8-2v11"/><path d="M297 101h1.500M305 99h1.500M310 82h1.500M318 80h1.500" stroke-width="4"/></g></g>
@@ -289,13 +399,19 @@
       # endcall
     # endfor
 
+    # for hour, digits in (('ten', 'M338.500 139l2-1.500v9M344.500 139.500a2.300 2.300 0 0 1 4.600 0v5a2.300 2.300 0 0 1-4.600 0z'), ('eleven', 'M339.500 139l2-1.500v9M345.500 139l2-1.500v9'), ('quiet', 'M338 139l2-1.500v9M344 139.500q0-2 2.300-2t2.300 2q0 1.500-4.800 7h5'), ('one', 'M342 139l2.500-1.500v9'))
+      # call part('noise-' ~ hour)
+        <path d="M316 142h6" fill="none" stroke-width="3.500"/><rect x="320" y="131" width="33" height="22" rx="7" fill="#364fc7"/><path d="M330 135a7 7 0 1 0 6.500 9.500 6 6 0 0 1-6.500-9.500z" fill="#ffe066" stroke-width="1.200"/><path d="{{digits}}" fill="none" stroke="#fff"/>
+      # endcall
+    # endfor
+
     ## Where they play.
     <path d="M50 122H264V214H50z" fill="#ffe8cc"/><path class="home-paper" d="M51 161H263" stroke-width="76" stroke-dasharray="7 7" stroke-linecap="butt"/>
     <path d="M50 200H264V214H50z" fill="#a47551"/>
     # call part('fire')
       <g class="home-glow" fill="#ff922b" stroke="none"><path d="M50 122H120Q198 150 204 214H50z" opacity=".3"/><path d="M50 128Q148 132 160 214H50z" opacity=".34"/><path d="M50 146Q116 148 124 214H50z" opacity=".4"/></g>
     # endcall
-    # for key, x in (('food-felt', 103), ('food-before', 103), ('smoke-ask', 129), ('smoke-no', 129), ('pets-feed', 197), ('late-start', 223))
+    # for key, x in (('smoke-ask', 129), ('smoke-no', 129), ('pets-feed', 197), ('late-start', 223))
       # call part(key)
         {{poster(key, x)}}
       # endcall
@@ -347,9 +463,6 @@
         # endfor
       # endcall
     # endfor
-    # call part('food-order')
-      <path d="M176 188l5-10h16l5 10z" fill="#fff"/><path d="M179.500 187l3.500-7.500h12l3.500 7.500z" fill="#ffd43b" stroke="#e8590c" stroke-width="1.500"/><path d="M185 184h.1M189 182h.1M193 184.500h.1" stroke="#fa5252" stroke-width="3"/>
-    # endcall
     # call part('smoke-in')
       <path d="M212 186h12l-2 4h-8z" fill="#e7f5ff" stroke-width="1.200"/><path d="M219 185l6-4" stroke="#fff" stroke-width="2.200"/><path class="home-ember" d="M226 180.500v.1" stroke="#ff922b" stroke-width="2.600"/><path class="home-puff" d="M227 176c-5-6 5-9 0-15s4-9 0-14" fill="none" stroke="#868e96" stroke-width="2.200"/>
     # endcall
@@ -419,12 +532,11 @@
     # endif
 
     ## Outside.
-    # call part('food-order')
-      <g transform="translate(3 198)"><path d="M3 25Q3 13 13 13H20Q22 22 26 22H31L33 5H29V1h8v3L42 24q-5-4-10 2H14q-5-7-11-1z" fill="#fa5252"/><path d="M8 13H22" fill="none" stroke-width="4"/><rect x="2" y="22" width="12" height="12" rx="5.500" fill="#495057"/><rect x="31" y="22" width="12" height="12" rx="5.500" fill="#495057"/><path d="M0-5H17V10H0z" fill="#fff"/>{{thing('food-order', 2, -4, 13)}}</g>
-    # endcall
-    # call part('food-bring')
-      {{somebody(6, 192, '#1c7ed6', '#ffd43b')}}<path d="M9 224v8M19 224v8" fill="none" stroke-width="4.500"/>{{thing('food-bring', 20, 202, 24)}}
-    # endcall
+    # for city in (true, false)
+      # call part('!drunk-taxi ' ~ ('!jersey' if city else 'jersey'))
+        {{prop(340, 219, season, city)}}
+      # endcall
+    # endfor
     # call part('drunk-taxi')
       {{thing('drunk-taxi', 314, 192, 44)}}
     # endcall

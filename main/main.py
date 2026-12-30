@@ -124,6 +124,13 @@ def poker_christmas():
   return seasons.poker_christmas(flask.request.endpoint, slam_store.today())
 
 
+def season_now():
+  """The season outside the houses of the poker places (macro/poker_home.html)."""
+  import slam_store
+
+  return seasons.season(slam_store.today())
+
+
 def year_now():
   """The year in Greece, for the footer."""
   import slam_store
@@ -155,6 +162,7 @@ app.jinja_env.globals['member'] = member
 app.jinja_env.globals['player_href'] = player_href
 app.jinja_env.globals['poker_christmas'] = poker_christmas
 app.jinja_env.globals['recency_meter'] = recency_meter
+app.jinja_env.globals['season_now'] = season_now
 app.jinja_env.globals['year_now'] = year_now
 app.jinja_env.globals['founder_avatar'] = founder_avatar
 app.jinja_env.globals['founder_title'] = founder_title
