@@ -1,7 +1,6 @@
 /* Space (family_space.html), in the dark whatever the rest of the site is. */
 /* Nothing pops up over a film, or when Santa is about to land. */
-.space-page .install-sheet,
-.family-page:has(.is-santa) .install-sheet {
+:is(.space-page, .santa-page) .install-sheet {
   display: none;
 }
 .family-space {

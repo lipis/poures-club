@@ -166,7 +166,10 @@ export const playFilm = (root: HTMLElement, film: Film): void => {
     root.style.setProperty('--share', String(at / total));
     for (const [name, text] of Object.entries(film.numbers?.(shot) || {})) {
       const number = numbers.get(name);
-      if (number && number.textContent !== text) number.textContent = text;
+      if (!number || number.textContent === text) continue;
+      // The same node goes on, or the browser looks at the whole page again.
+      if (number.firstChild) number.firstChild.nodeValue = text;
+      else number.textContent = text;
     }
   };
 

@@ -295,7 +295,7 @@ export const initSanta = (): void => {
   const signal = pageSignal();
   const colors = ocColors();
   const at = Number(hero.dataset.santa);
-  const km = hero.querySelector('[data-santa-km]');
+  const km = hero.querySelector('[data-santa-km]')?.firstChild;
   const still = calm();
   // By the time of the day: the page is drawn again as he lands, and all goes on.
   let now = still ? 0 : (Date.now() / 1000) % 3600;
@@ -324,14 +324,18 @@ export const initSanta = (): void => {
   });
 
   let landing = false;
+  let counted = 0; // when the numbers were written last
   const show = (): void => {
     const left = (at - Date.now()) / 1000;
     hero.classList.toggle('is-here', left <= 0);
     hero.classList.toggle('is-past-moon', left * PACE < MOON);
-    if (km)
-      km.textContent = Math.max(Math.round(left * PACE), 0).toLocaleString(
+    // Not in every frame: they push the words after them around.
+    if (km && Math.abs(Date.now() - counted) > 200) {
+      counted = Date.now();
+      km.nodeValue = Math.max(Math.round(left * PACE), 0).toLocaleString(
         lang(),
       );
+    }
     // Whoever has tapped him hears it too.
     if (!landing && left < LANDS && left > 1) {
       landing = true;
@@ -360,7 +364,7 @@ export const initSanta = (): void => {
       },
     });
     ship.style.translate = `${x - stage.offsetLeft}px ${y - stage.offsetTop}px`;
-    ship.style.setProperty('--long', `${long}px`);
+    ship.style.setProperty('--long', `${Math.round(long)}px`);
   };
 
   let seen = false;

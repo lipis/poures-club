@@ -487,8 +487,10 @@ def page(form=None, link=None):
   photo_dbs = model.FamilyPhoto.of(me.home)
   generations = family.generations(people)
   fridge = family.fridge(people, today)
+  santa = family_space.santa(now)
   return private(
     'family.html',
+    'santa-page' if santa else '',
     title='Η οικογένεια',
     og_image=flask.url_for('og_family'),
     floors=family_clock.floors(generations, lives),
@@ -502,7 +504,7 @@ def page(form=None, link=None):
     may_change={db.key.id() for db in photo_dbs if family.may_change(me, db, today)},
     cast=[*itertools.chain(*generations)],
     new_year=seasons.new_year(today),
-    santa=family_space.santa(now),
+    santa=santa,
     rockets=family_space.BY_KEY,
     in_a_row=summits.in_a_row,
     tap=TapForm(),
