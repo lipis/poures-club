@@ -175,6 +175,18 @@
       font-size: 0.7em;
     }
   }
+  /* Their next concert, on a ticket. */
+  .band-stage-next {
+    margin-top: 12px;
+    padding: 5px 12px;
+    border-radius: 6px;
+    background: var(--oc-yellow-4);
+    color: var(--oc-gray-9);
+    font-size: clamp(14px, 1.2cqi, 19px);
+    font-weight: 700;
+    line-height: 1.3;
+    transform: rotate(-1.4deg);
+  }
   .band-stage-state {
     display: flex;
     flex-wrap: wrap;

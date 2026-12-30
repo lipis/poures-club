@@ -1,0 +1,96 @@
+## The show at half-time (gigs.py): a stage on the court, in the dark, where the same camera
+## as that of the match sees it (live_stage.py), with the surface of the match. So over a
+## match it stands on the very court that they were playing on. All that matters is in
+## the 900 pixels in the middle, the only part that a phone shows.
+# import 'macro/gigs.html' as gigs
+# set court = show.court
+# set all = 'x="-1600" y="-1200" width="4800" height="3300"'
+<svg class="th gig-art" viewBox="0 0 1600 900" role="img" aria-label="{{show.band}}">
+  <rect class="th-dark" {{all|safe}}/>
+  ## The phones of the stands, in three lots that blink in turns.
+  # for lot in range(3)
+    <path class="th-phones is-limb" style="--n: {{loop.index0}}" fill="none" d="{% for n in range(74) %}M{{(n * 211 + lot * 67) % 2300 - 350}} {{(n * n * 13 + n * 41 + lot * 29) % 420 - 190}}v5{% endfor %}"/>
+  # endfor
+  <path class="th-ground" d="{{court.ground}}"/><path class="th-court" d="{{court.court}}"/><path class="th-lines" d="{{court.lines}}"/>
+  <rect class="th-haze" {{all|safe}}/>
+
+  <g class="th-rig">
+    ## What is behind them: the city that the band comes from, at night.
+    <path fill="var(--oc-gray-9)" d="M404 92H1196V520H404z"/>
+    <path class="th-sky is-1" d="M414 102H1186V240H414z"/><path class="th-sky is-2" d="M414 240H1186V330H414z"/><path class="th-sky is-3" d="M414 330H1186V400H414z"/><path class="th-sky is-4" d="M414 400H1186V512H414z"/>
+    <g transform="translate(1100 252) rotate(-12 32 33) scale(1.15)">{{gigs.spud('fill="var(--oc-yellow-2)" stroke="none"')}}</g>
+    {{gigs.city()}}
+
+    ## The two towers and what hangs from them.
+    # for x in (384, 1216)
+      <path class="is-limb" fill="none" stroke-width="7" d="M{{x - 18}} 604V64M{{x + 18}} 604V64"/><path class="is-limb" fill="none" stroke-width="4" d="M{{x - 18}} 100l36 42-36 42 36 42-36 42 36 42-36 42 36 42-36 42 36 42-36 42 36 42-36 40"/>
+    # endfor
+    <path fill="var(--oc-gray-8)" d="M340 40H1260V82H340z"/><path class="is-limb" fill="none" stroke-width="4" d="M356 80{% for n in range(22) %}l20-38 20 38{% endfor %}"/>
+    # for x in (470, 580, 690, 910, 1020, 1130)
+      <path fill="var(--oc-gray-7)" d="M{{x - 17}} 82h34l7 30h-48z"/><path class="gig-lamp" style="--n: {{loop.index0}}" fill="var(--oc-yellow-1)" stroke-width="2.4" d="M{{x - 20}} 112h40v9h-40z"/>
+    # endfor
+
+    ## The amplifiers.
+    # for x in (436, 1086)
+      <path fill="var(--oc-gray-8)" d="M{{x}} 396h78v138h-78z"/><path class="is-limb" fill="none" stroke-width="3" d="M{{x}} 464h78"/>
+      # for y in (404, 472)
+        <rect class="th-cone" fill="var(--oc-gray-7)" stroke-width="3" x="{{x + 12}}" y="{{y}}" width="54" height="54" rx="18"/><rect class="th-cone" fill="var(--oc-gray-9)" stroke="none" x="{{x + 29}}" y="{{y + 17}}" width="20" height="20" rx="7"/>
+      # endfor
+    # endfor
+
+    ## They stand on a chessboard.
+    <path fill="var(--oc-gray-3)" d="M404 520H1196L1262 612H338z"/>
+    <path fill="var(--oc-violet-9)" stroke="none" d="{% set edges = ((520, 404, 1196), (546, 385, 1215), (576, 364, 1236), (612, 338, 1262)) %}{% for row in range(3) %}{% for column in range(12) if (row + column) % 2 %}{% set y1, l1, r1 = edges[row] %}{% set y2, l2, r2 = edges[row + 1] %}M{{(l1 + (r1 - l1) * column / 12)|round|int}} {{y1}}L{{(l1 + (r1 - l1) * (column + 1) / 12)|round|int}} {{y1}} {{(l2 + (r2 - l2) * (column + 1) / 12)|round|int}} {{y2}} {{(l2 + (r2 - l2) * column / 12)|round|int}} {{y2}}z{% endfor %}{% endfor %}"/>
+    <path fill="none" d="M404 520H1196L1262 612H338z"/>
+    <g class="th-beams">
+      # for x, turn, fill in ((470, 16, 'cyan'), (580, -14, 'pink'), (690, 10, 'yellow'), (910, -10, 'cyan'), (1020, 14, 'pink'), (1130, -16, 'yellow'))
+        <g transform="translate({{x}} 116) rotate({{turn}})"><path class="gig-beam {{'is-other' if loop.index0 % 2}}" fill="var(--oc-{{fill}}-3)" stroke="none" d="M-16 0h32l92 720h-216z"/></g>
+      # endfor
+    </g>
+    ## The drums, on something of their own.
+    <path fill="var(--oc-gray-8)" d="M742 520H1002V556H742z"/><path fill="var(--oc-grape-7)" d="M732 508H1012V526H732z"/>
+    {{gigs.drums(872, 512, 0.92)}}
+    {{gigs.bass(528, 584, 1.02)}}
+    {{gigs.keys(1068, 586, 1.02)}}
+    {{gigs.voice(700, 600, 1.12)}}
+    <path fill="var(--oc-gray-9)" d="M330 612H1270L1282 672H318z"/><path class="th-led" d="M336 620H1264L1273 664H327z"/>
+    <text class="th-word" x="800" y="655" text-anchor="middle" textLength="560" lengthAdjust="spacing">HALF-TIME SHOW</text>
+    # for x in (378, 420, 462, 1116, 1158, 1200)
+      <path class="gig-bulb" style="--n: {{loop.index0}}" fill="var(--oc-pink-4)" stroke="none" d="M{{x}} 634h22v16h-22z"/>
+    # endfor
+
+    ## The fireworks, by the doctor.
+    # for x in (384, 1216)
+      <g transform="translate({{x}} 612) scale(1.5)">
+        <path class="gig-fumes is-limb" fill="none" stroke-width="9" stroke="var(--oc-lime-4)" opacity=".8" d="M-9-98q-14-16 0-32t0-34M11-104q-12-14 0-28t0-30"/>
+        <path fill="var(--oc-gray-0)" d="M-12-78h24v28L42-6Q44 2 36 2H-36Q-44 2-42-6L-12-50z"/><path class="th-brew" fill="var(--oc-lime-5)" stroke-width="3" d="M-25-32h50L37-9q2 5-4 5h-66q-6 0-4-5z"/><path class="is-limb" fill="none" stroke-width="5" d="M-17-80h34"/><path class="is-limb is-light" fill="none" stroke-width="3" d="M-14-20v1M4-14v1M16-24v1"/>
+      </g>
+    # endfor
+    ## The name, in neon, hung from the top.
+    <path class="is-limb" fill="none" stroke-width="4" d="M520 82V140M1080 82V140"/>
+    <svg class="th-name" x="462" y="122" width="676" height="{{(676 * show.lettering.height / show.lettering.width)|round|int}}" viewBox="-20 -20 {{show.lettering.width + 40}} {{show.lettering.height + 40}}"><path d="{{show.lettering.path}}"/></svg>
+  </g>
+
+  ## Whoever ran down to the court, some with what they had in their hands.
+  # macro fan(x, y, k, fill, holds, n)
+    <g transform="translate({{x}} {{y}}) scale({{k}})"><g class="gig-fan" style="--n: {{n}}">
+      # if holds == 'phone'
+        {{gigs.limb('M30 8L38-70', fill, 14)}}<rect fill="var(--oc-gray-8)" x="24" y="-112" width="30" height="46" rx="7"/><rect class="gig-bulb" style="--n: {{n}}" fill="var(--oc-yellow-1)" stroke="none" x="29" y="-107" width="20" height="36" rx="3"/>
+      # elif holds == 'racket'
+        {{gigs.limb('M-30 8L-40-62', fill, 14)}}<path class="is-limb" fill="none" stroke-width="9" stroke="var(--oc-gray-2)" d="M-40-60L-46-96"/><path fill="color-mix(in srgb, var(--oc-white) 34%, transparent)" stroke="var(--oc-lime-4)" stroke-width="6" d="M-48-98q-26-14-26-42 2-28 24-30 24 0 28 26 2 30-20 46z"/><path class="is-limb" fill="none" stroke-width="1.6" stroke="var(--oc-white)" d="M-72-150h48M-73-134h50M-66-118h40M-60-166v62M-48-169v70M-36-164v58"/>
+      # elif holds == 'hands'
+        {{gigs.limb('M-32 8L-48-66M32 8L48-66', fill, 14)}}
+      # endif
+      <path fill="{{fill}}" d="M-52 230Q-60 60-46 10-34-38 4-38 44-36 50 12 60 70 52 230z"/><path class="is-limb th-rim" fill="none" d="M-34-8Q-20-28 4-29 30-28 38 0"/>
+    </g></g>
+  # endmacro
+  # for x, holds in ((-330, 'phone'), (-190, 'hands'), (-60, ''), (70, 'phone'), (196, 'hands'), (330, 'racket'), (446, 'phone'), (560, 'hands'), (676, ''), (794, 'phone'), (910, 'hands'), (1026, 'phone'), (1144, ''), (1260, 'hands'), (1384, 'racket'), (1510, 'phone'), (1640, ''), (1770, 'hands'), (1900, 'phone'))
+    {{fan(x, 782 + loop.index0 * 7 % 18, 0.86, 'var(--oc-gray-8)', holds, loop.index0)}}
+  # endfor
+  # for x, holds in ((-270, 'hands'), (-110, 'phone'), (40, 'racket'), (200, ''), (366, 'phone'), (520, 'hands'), (690, 'racket'), (852, ''), (1010, 'phone'), (1170, 'hands'), (1330, 'racket'), (1490, 'phone'), (1650, 'hands'), (1810, 'phone'))
+    {{fan(x, 886 + loop.index0 * 11 % 22, 1.12, 'var(--oc-gray-9)', holds, loop.index0 + 5)}}
+  # endfor
+</svg>
+# if show.song
+  <button type="button" class="th-play" data-tv-song="{{show.song.video}}" data-seconds="{{show.song.s}}" aria-label="{{_('Βάλε το να ακούγεται: {song}', song=show.song.title)}}"><span class="bi bi-play-fill" aria-hidden="true"></span> <span>{{show.song.title}}</span></button>
+# endif

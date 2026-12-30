@@ -10,7 +10,8 @@ They are targeted. Each kind has a function here that takes a Viewer and answers
 the ad needs, or None when it has nothing to say to them, and each says on the screen why
 it is there. Nobody is asked what they like, and nothing about it is saved: the reasons
 are what the site knows anyway, their clubs, their last match and the two on the court.
-What somebody skips or opens stays in their own browser (site/tv.ts).
+What somebody skips or opens stays in their own browser (site/tv.ts). The music is another
+thing (gigs.py): somebody puts it on by hand, the same for everybody.
 
 They are called spots everywhere, also in the addresses and the classes: a browser that
 blocks ads would block these as well.

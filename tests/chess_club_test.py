@@ -162,6 +162,23 @@ class ChessClubTest(unittest.TestCase):
       },
     )
 
+  def test_who_loses_to_the_clock(self):
+    game = '[White "%s"]\n[Black "%s"]\n[Result "%s"]\n[Termination "%s"]\n\n1. e4 *\n\n'
+    games = (
+      ('Lipis', 'samanat', '0-1', 'samanat won by checkmate'),
+      ('samanat', 'Lipis', '1-0', 'samanat won on time'),
+      ('trooper8', 'lipis', '1-0', 'trooper8 won on time'),
+      ('lipis', 'samanat', '1-0', 'Lipis won on time'),
+      ('lipis', 'samanat', '1/2-1/2', 'Game drawn by timeout vs insufficient material'),
+      ('lipis', 'stranger', '0-1', 'stranger won on time'),
+      ('lipis', 'samanat', '*', ''),
+    )
+    pgn = ''.join(game % one for one in games)
+    with mock.patch.object(chess_club, '_games', chess_club.parse(pgn)):
+      self.assertEqual(chess_club.defeats('lipis', NAMES), (1, 2))
+      self.assertEqual(chess_club.defeats('samanat', NAMES), (0, 1))
+      self.assertEqual(chess_club.defeats('itsouk', NAMES), (0, 0))
+
   def test_elo_rates_daily_games_one_at_a_time(self):
     def game(white, black, result, day, control='1/259200'):
       return {

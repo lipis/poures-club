@@ -35,6 +35,7 @@ from main import app
 from .academy import BENCH
 from .academy import COURTS
 from .academy import picture_url
+from .backstage import door as backstage_door
 from .band import band_share
 from .band import saved as band_file
 from .champ import champ_share
@@ -135,6 +136,13 @@ def personal(me):
     ways = ['the bus on the page of the band'] if sees_band else []
     url, image, link = flask.url_for('band_bus'), flask.url_for('og_bus'), link_to('band_bus', me)
     pages.append(Page('Inside the bus', url, 'bus-front', image, who=who, ways=ways, link=link))
+  if backstage_door():
+    runs = (people.get(username) for username in (secret_pages.member_of('band'), my_runs.OWNER))
+    who = 'Only %s' % ' and '.join(
+      [*(db.nickname for db in runs if db and db.key != me.key), 'you']
+    )
+    url, image, ways = flask.url_for('backstage'), flask.url_for('og_tv'), ['Poures TV']
+    pages.append(Page('Backstage', url, 'sliders', image, who=who, ways=ways, link=''))
   if bets.first():
     url, image = flask.url_for('bet_page'), flask.url_for('og_bet')
     pages.append(Page('The Bet', url, 'fork-knife', image, ways=['the list of the bets']))

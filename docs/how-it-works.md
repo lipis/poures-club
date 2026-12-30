@@ -114,7 +114,9 @@ ranking whoever is on court has a ball on their face.
 7. **The broadcast.** The court with the two on it, who serves, break, set and match
    points, which deuce it is, the statistics and the chances of each from their Elo. In
    a break the screens change by themselves, and on a TV they fill it. When nobody is
-   in the chair, the club's potato is.
+   in the chair, the club's potato is. Tennis has no half-time, so the channel made one:
+   the break after the first set can have a band on the court, silent until you tap its
+   song.
 8. **The stands.** Whoever watches takes a seat. Members see the names, on the
    picture under the eye and in the list below it, and everybody else only how many they
    are. If they aren't in the Tennis club they are a **tennis fan**: a ticket with a number
@@ -153,6 +155,10 @@ The crew's own channel, at `/tv/`. It's on all day, for everybody.
    anyway, and never money or an address, because a TV can hang on a wall. The one
    exception is what is on the match on court (Stoixismash): every member who
    is signed in sees who has put how much on whom, the two who play too.
+6. **It has music too.** A band puts its concerts on it, and sometimes a line on its
+   blackboard, the same for everybody. A poster with a day is a real concert: come. One
+   without a day is a concert in another universe, and it says so, which makes it the only
+   thing on the channel that isn't true here.
 
 ## Bets
 
