@@ -21,6 +21,7 @@ import {initContacts} from './contacts';
 import {initCtu} from './ctu';
 import {initDayLewis} from './day-lewis';
 import {initDinner} from './dinner';
+import {initDj} from './dj';
 import {initDuo} from './duo';
 import {initFar} from './far';
 import {initFlight} from './flight';
@@ -217,6 +218,7 @@ export const initPage = (): void => {
   initBand();
   initChamp();
   initFoodie();
+  initDj();
   initRoad();
   initRuleChanges();
   initSlam();

@@ -1,0 +1,829 @@
+/* The hidden page of dj.py: a dance floor in the dark, whose only light is a wall of lamps,
+   then a turntable with its records, bracelets of paper for the nights, and the desk. What is
+   on the floor is drawn by site/dj-floor.ts, but for the booth and the pad. */
+
+.dj {
+  --night: color-mix(in srgb, var(--oc-orange-9) 5%, var(--oc-black));
+  --case: color-mix(in srgb, var(--oc-orange-9) 9%, var(--oc-gray-9));
+  --hot: var(--oc-orange-6);
+  --sun: var(--oc-yellow-4);
+  --thin: color-mix(in srgb, var(--oc-white) 16%, transparent);
+  --quiet: color-mix(in srgb, var(--oc-white) 68%, transparent);
+  --edge: 20px;
+  position: relative;
+  overflow: clip;
+  /* All of a phone: there are no walls in the dark. */
+  margin: 12px calc(-1 * var(--page-gutter)) 0;
+  background: var(--night);
+  color: var(--oc-white);
+  @media (--tablet-up) {
+    --edge: clamp(28px, 3.4vw, 60px);
+    margin-inline: 0;
+    border-radius: 22px;
+  }
+  h2 {
+    margin: 0 0 20px;
+    color: inherit;
+    font-size: clamp(28px, 3vw, 52px);
+    letter-spacing: -0.035em;
+    line-height: 1.05;
+    text-align: left;
+  }
+  p {
+    margin: 0;
+    font-size: clamp(16px, 1.15vw, 19px);
+    line-height: 1.5;
+  }
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  > section:not(.dj-stage) {
+    padding: 0 var(--edge) calc(var(--edge) * 1.7);
+  }
+  :focus-visible {
+    outline: 3px solid var(--sun);
+    outline-offset: 3px;
+  }
+}
+
+/* The floor --------------------------------------------------------------------- */
+
+.dj-stage {
+  position: relative;
+  height: clamp(420px, 126vw, 72svh);
+  background: linear-gradient(color-mix(in srgb, var(--oc-red-9) 30%, var(--night)), var(--night) 80%);
+  isolation: isolate;
+  @media (--tablet-up) {
+    height: clamp(420px, 50vw, 76svh);
+  }
+  @media (--on-side) {
+    height: max(280px, 94svh);
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  > [hidden] {
+    display: none;
+  }
+}
+.dj-booth {
+  position: absolute;
+  top: 57%;
+  right: 7%;
+  left: 7%;
+  display: grid;
+  height: 15.5%;
+  place-items: center;
+  border-radius: 5px;
+  background: linear-gradient(color-mix(in srgb, var(--oc-orange-9) 12%, var(--oc-black)), var(--oc-black) 55%);
+  box-shadow: inset 0 2px 0 var(--hot), 0 -1px 18px color-mix(in srgb, var(--hot) 55%, transparent), 0 26px 40px var(--oc-black);
+  container-type: size;
+  @media (--tablet-up) {
+    right: 22%;
+    left: 22%;
+  }
+  @media (--desktop-up) {
+    right: 27%;
+    left: 27%;
+  }
+  h1 {
+    margin: 0;
+    color: var(--oc-white);
+    /* As big as fits, with the flag next to it. */
+    font-size: min(calc(90cqw / (var(--letters) * 0.62 + 1.3)), 62cqh);
+    line-height: 1.1;
+    text-shadow: 0 0 0.5em color-mix(in srgb, var(--hot) 80%, transparent);
+    white-space: nowrap;
+  }
+  .fi {
+    margin-left: 0.1em;
+    border-radius: 0.14em;
+    font-size: 0.6em;
+    vertical-align: 0.16em;
+  }
+}
+
+/* One pad of a machine that makes beats, and what is around it says how long they hold. */
+.dj-pad {
+  --held: 0;
+  --side: clamp(104px, 7.2vw, 148px);
+  position: absolute;
+  bottom: 14px;
+  left: calc(50% - var(--side) / 2);
+  display: grid;
+  width: var(--side);
+  height: var(--side);
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  background: conic-gradient(var(--sun) calc(var(--held) * 1turn), color-mix(in srgb, var(--hot) 34%, var(--oc-black)) 0);
+  box-shadow: 0 8px 24px var(--oc-black), 0 0 0 5px var(--oc-black);
+  color: var(--oc-gray-9);
+  font-family: var(--font-family-display);
+  font-size: calc(var(--side) * 0.154);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  @media (--on-side) {
+    --side: min(84px, 24svh);
+    bottom: 6px;
+  }
+  span {
+    display: grid;
+    margin: 6px;
+    place-items: center;
+    border-radius: 19px;
+    background: radial-gradient(130% 110% at 50% 12%, var(--oc-yellow-3), var(--oc-orange-5) 58%, var(--oc-orange-7));
+    box-shadow: inset 0 2px 0 color-mix(in srgb, var(--oc-white) 55%, transparent), inset 0 -5px 8px color-mix(in srgb, var(--oc-red-9) 40%, transparent), 0 0 34px color-mix(in srgb, var(--hot) 70%, transparent);
+    text-transform: uppercase;
+    transition: transform 0.08s, filter 0.08s;
+  }
+  &.is-held span {
+    filter: brightness(calc(0.72 + 0.5 * var(--held)));
+    transform: scale(0.93);
+  }
+  &.is-go span {
+    background: var(--oc-white);
+    box-shadow: 0 0 60px var(--sun);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    /* Twice for every four beats. */
+    &:not(.is-held) span {
+      animation: dj-pad 0.968s ease-out infinite;
+    }
+  }
+}
+@keyframes dj-pad {
+  from {
+    filter: brightness(1.18);
+  }
+}
+.dj-sound {
+  position: absolute;
+  top: 26px;
+  right: 14px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--oc-black) 72%, transparent);
+  color: var(--oc-white);
+  font-size: 20px;
+}
+
+.dj-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  padding-top: var(--edge) !important;
+  @media (--laptop-up) {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 0.62fr);
+    gap: 48px;
+    align-items: end;
+  }
+}
+.dj .dj-said {
+  min-height: 2.4em;
+  font-family: var(--font-family-display);
+  font-size: clamp(21px, 2.5vw, 42px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.dj-ask {
+  label {
+    display: block;
+    margin: 0 0 8px;
+    color: var(--quiet);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  > span {
+    display: flex;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--oc-white) 10%, transparent);
+    box-shadow: inset 0 0 0 1px var(--thin);
+    &:focus-within {
+      box-shadow: inset 0 0 0 2px var(--sun);
+    }
+  }
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 56px;
+    padding: 0 18px;
+    border: 0;
+    background: none;
+    color: inherit;
+    /* What it will look like on their piece of cardboard. */
+    font-family: var(--font-family-hand);
+    font-size: 21px;
+    &::placeholder {
+      color: color-mix(in srgb, var(--oc-white) 58%, transparent);
+    }
+    &:focus {
+      outline: 0;
+    }
+  }
+  button {
+    flex: none;
+    width: 56px;
+    border: 0;
+    border-radius: 14px;
+    background: none;
+    color: var(--sun);
+    font-size: 22px;
+  }
+}
+
+/* The sets ---------------------------------------------------------------------- */
+
+.dj-deck {
+  display: grid;
+  gap: 22px;
+  align-items: center;
+  @media (--tablet-up) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    gap: clamp(28px, 4vw, 72px);
+  }
+}
+.dj-plate {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: none;
+  text-align: left;
+}
+.dj-turntable {
+  display: block;
+  width: 100%;
+  height: auto;
+  .is-plinth {
+    fill: var(--case);
+  }
+  .is-edge {
+    fill: none;
+    stroke: var(--thin);
+    stroke-width: 2;
+  }
+  .is-platter {
+    fill: var(--oc-gray-7);
+  }
+  .is-dots {
+    fill: none;
+    stroke: var(--oc-gray-4);
+    stroke-width: 4;
+    stroke-dasharray: 3 7;
+  }
+  .is-button {
+    fill: var(--oc-gray-7);
+  }
+  .is-slot {
+    fill: color-mix(in srgb, var(--oc-black) 55%, transparent);
+  }
+  .is-track {
+    stroke: var(--oc-gray-6);
+    stroke-width: 3;
+  }
+  .is-lit {
+    fill: var(--hot);
+  }
+  .is-lit-line {
+    stroke: var(--sun);
+    stroke-width: 3;
+  }
+  .is-base {
+    fill: var(--oc-gray-8);
+  }
+  .is-tube {
+    fill: none;
+    stroke: var(--oc-gray-4);
+    stroke-width: 7;
+    stroke-linecap: round;
+  }
+  .is-shell {
+    fill: var(--oc-gray-3);
+  }
+}
+.dj-vinyl {
+  transform-origin: 160px 160px;
+  .is-black {
+    fill: color-mix(in srgb, var(--oc-gray-9) 60%, var(--oc-black));
+  }
+  .is-groove {
+    fill: none;
+    stroke: color-mix(in srgb, var(--oc-white) 9%, transparent);
+    stroke-width: 1.5;
+    &.is-gap {
+      stroke: color-mix(in srgb, var(--oc-white) 20%, transparent);
+      stroke-width: 2.5;
+    }
+  }
+  .is-shine {
+    fill: color-mix(in srgb, var(--oc-white) 9%, transparent);
+  }
+  .is-label {
+    fill: var(--oc-gray-0);
+  }
+  .is-line {
+    stroke: var(--oc-gray-4);
+    stroke-width: 1.5;
+  }
+  .is-hole {
+    fill: var(--oc-black);
+  }
+  text {
+    fill: var(--oc-gray-8);
+    font-size: 13px;
+    text-anchor: middle;
+  }
+  .is-stamp {
+    fill: var(--oc-red-8);
+    font-family: var(--font-family-display);
+    font-size: var(--size);
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+  .is-hand {
+    font-family: var(--font-family-hand);
+    font-size: 24px;
+  }
+  .is-small {
+    fill: var(--oc-gray-6);
+    font-size: 11px;
+  }
+}
+.dj-arm {
+  transform: rotate(-7deg);
+  transform-origin: 390px 76px;
+  transition: transform 0.7s cubic-bezier(0.5, 0, 0.3, 1);
+}
+.dj-deck.is-on {
+  .dj-arm {
+    transform: rotate(21deg);
+  }
+  .dj-turntable .dj-vinyl {
+    /* 33 and a third times a minute. */
+    animation: dj-turn 1.8s linear infinite;
+  }
+}
+@keyframes dj-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.dj-now {
+  min-width: 0;
+  > p {
+    margin: 0 0 20px;
+    font-family: var(--font-family-hand);
+    font-size: clamp(30px, 3.4vw, 58px);
+    line-height: 1.12;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+}
+.dj .dj-play {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 56px;
+  padding: 0 24px 0 18px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--hot);
+  color: var(--oc-black);
+  font-size: 18px;
+  font-weight: 700;
+  .bi {
+    font-size: 26px;
+  }
+  &:hover {
+    background: var(--sun);
+  }
+}
+.dj-player {
+  margin: 20px 0 0;
+  iframe {
+    display: block;
+    width: 100%;
+    height: 166px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--case);
+  }
+  [data-site='mixcloud'] {
+    height: 120px;
+  }
+  [data-site='youtube'] {
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+}
+.dj-there {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  width: fit-content;
+  min-height: 44px;
+  margin: 8px 0 0;
+  color: var(--quiet);
+  font-size: 15px;
+  &:hover {
+    color: var(--oc-white);
+  }
+}
+
+.dj-crate {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(clamp(210px, 14vw, 330px), 1fr));
+  gap: clamp(20px, 2.4vw, 40px) clamp(24px, 3vw, 48px);
+  margin-top: clamp(32px, 4vw, 64px) !important;
+  &[hidden] {
+    display: none;
+  }
+  @media (--phone) {
+    /* One behind the other, and a thumb goes through them. */
+    display: flex;
+    gap: 14px;
+    margin-inline: calc(-1 * var(--edge)) !important;
+    padding-inline: var(--edge) !important;
+    overflow-x: auto;
+    scroll-padding-inline: var(--edge);
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    li {
+      flex: 0 0 min(66%, 240px);
+      scroll-snap-align: start;
+    }
+  }
+  li:nth-child(3n + 2) {
+    --paper: color-mix(in srgb, var(--oc-orange-3) 56%, var(--oc-gray-5));
+  }
+  li:nth-child(4n + 3) {
+    --paper: var(--oc-gray-8);
+    --ink: var(--oc-white);
+  }
+  a {
+    display: block;
+    color: inherit;
+    &[aria-current] .dj-peek {
+      visibility: hidden;
+    }
+    &:hover .dj-peek {
+      transform: translateX(15%);
+    }
+  }
+}
+.dj-sleeve {
+  position: relative;
+  display: block;
+  margin-right: 7%;
+  aspect-ratio: 1;
+}
+.dj-peek {
+  position: absolute;
+  inset: 1.5%;
+  width: 97%;
+  height: 97%;
+  transform: translateX(8%);
+  transition: transform 0.35s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+.dj-paper {
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  /* The record has left a mark on it. */
+  background:
+    radial-gradient(circle, transparent 62%, color-mix(in srgb, var(--oc-black) 9%, transparent) 63% 65%, transparent 67%),
+    linear-gradient(115deg, color-mix(in srgb, var(--oc-white) 26%, transparent), transparent 40%, color-mix(in srgb, var(--oc-black) 9%, transparent)),
+    var(--paper, color-mix(in srgb, var(--oc-yellow-1) 34%, var(--oc-gray-2)));
+  mask-image: radial-gradient(circle, transparent 23.6%, var(--oc-black) 24.2%);
+}
+.dj-written {
+  position: absolute;
+  top: 6%;
+  right: 8%;
+  left: 8%;
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ink, var(--oc-gray-9));
+  font-family: var(--font-family-hand);
+  font-size: clamp(16px, 1.5vw, 25px);
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+  transform: rotate(-2deg);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.dj-sticker {
+  position: absolute;
+  bottom: 6%;
+  left: 7%;
+  padding: 2px 8px;
+  border-radius: 3px;
+  background: var(--sun);
+  color: var(--oc-gray-9);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Where they play next ------------------------------------------------------------ */
+
+.dj-nights {
+  li {
+    margin: 0 0 12px;
+  }
+  li:nth-child(4n + 2) {
+    --band: var(--oc-orange-5);
+  }
+  li:nth-child(4n + 3) {
+    --band: var(--oc-lime-4);
+  }
+  li:nth-child(4n + 4) {
+    --band: var(--oc-red-5);
+  }
+}
+.dj-bracelet {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr) 40px;
+  gap: 0 14px;
+  align-items: center;
+  min-height: 82px;
+  padding: 10px 0 10px 16px;
+  border-radius: 5px 0 0 5px;
+  background:
+    linear-gradient(color-mix(in srgb, var(--oc-white) 32%, transparent), transparent 22% 78%, color-mix(in srgb, var(--oc-black) 12%, transparent)),
+    var(--band, var(--oc-yellow-4));
+  color: var(--oc-gray-9);
+  line-height: 1.2;
+  &:is(a):hover {
+    color: var(--oc-gray-9);
+    filter: brightness(1.06);
+  }
+  time {
+    grid-row: 1 / 3;
+    b {
+      display: block;
+      font-family: var(--font-family-display);
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+    span {
+      font-size: 13px;
+    }
+  }
+  strong {
+    align-self: end;
+    font-family: var(--font-family-display);
+    font-size: clamp(19px, 2.4vw, 38px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.08;
+    overflow-wrap: anywhere;
+  }
+  em {
+    align-self: start;
+    grid-column: 2;
+    font-size: 15px;
+    font-style: normal;
+    font-weight: 600;
+  }
+  .dj-snap {
+    grid-column: 3;
+    grid-row: 1 / 3;
+  }
+  @media (--tablet-up) {
+    grid-template-columns: 116px minmax(0, 1fr) auto 86px;
+    gap: 0 28px;
+    min-height: 92px;
+    padding-left: 28px;
+    time b {
+      font-size: 30px;
+    }
+    strong {
+      grid-row: 1 / 3;
+      align-self: center;
+    }
+    em {
+      grid-column: 3;
+      grid-row: 1 / 3;
+      align-self: center;
+      font-size: 18px;
+    }
+    .dj-snap {
+      grid-column: 4;
+    }
+  }
+}
+/* The end that sticks, with a cut that nobody opens without tearing it. */
+.dj-snap {
+  position: relative;
+  align-self: stretch;
+  margin: -10px 0;
+  border-left: 2px dashed color-mix(in srgb, var(--oc-gray-9) 46%, transparent);
+  &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 22px;
+    height: 22px;
+    margin: -11px 0 0 -11px;
+    border-radius: 7px;
+    background: var(--oc-white);
+    box-shadow: inset 0 0 0 5px color-mix(in srgb, var(--oc-gray-9) 22%, transparent), 0 1px 3px color-mix(in srgb, var(--oc-black) 50%, transparent);
+  }
+}
+
+.dj .dj-lamps {
+  padding: 0 var(--edge) calc(var(--edge) * 1.7);
+  color: var(--quiet);
+  .bi {
+    margin-right: 6px;
+    color: var(--hot);
+  }
+}
+
+/* The desk ------------------------------------------------------------------------ */
+
+.dj-desk {
+  padding-top: calc(var(--edge) * 1.2) !important;
+  border-top: 1px solid var(--thin);
+  background: var(--case);
+  h2 {
+    margin-bottom: 8px;
+    font-size: clamp(24px, 2.2vw, 36px);
+  }
+  > p {
+    color: var(--quiet);
+  }
+}
+.dj-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+  gap: 16px;
+  align-items: start;
+  margin-top: 22px;
+}
+.dj-card {
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--oc-white);
+  color: var(--oc-gray-9);
+  @media (--tablet-up) {
+    padding: 24px;
+  }
+  h3 {
+    margin: 0 0 12px;
+    color: inherit;
+  }
+  p {
+    margin: 0 0 14px;
+    font-size: 15px;
+  }
+  label {
+    margin: 0 0 6px;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .form-control {
+    height: 44px;
+  }
+  .btn {
+    min-height: 44px;
+  }
+  .dj-row {
+    display: flex;
+    gap: 8px;
+    .btn {
+      flex: none;
+    }
+  }
+  .dj-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 0 0 14px;
+    label {
+      min-width: 0;
+      margin: 0;
+      > span {
+        display: block;
+        margin: 0 0 6px;
+      }
+    }
+    .is-wide {
+      grid-column: 1 / -1;
+    }
+  }
+  .flag-pick {
+    margin: 0 0 16px;
+  }
+  .dj-wrong {
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: var(--oc-red-0);
+    color: var(--oc-red-9);
+  }
+  > ul {
+    margin-top: 18px;
+    li {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      min-height: 52px;
+      border-top: 1px solid var(--oc-gray-2);
+      > span,
+      > textarea {
+        flex: 1;
+        min-width: 0;
+      }
+      > span {
+        overflow-wrap: anywhere;
+        line-height: 1.3;
+      }
+      &.is-gone > span {
+        color: var(--oc-gray-6);
+        text-decoration: line-through;
+      }
+    }
+  }
+}
+.dj-title {
+  /* As tall as what is written in it. */
+  field-sizing: content;
+  min-height: 44px;
+  padding: 11px 10px;
+  margin-left: -10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: none;
+  line-height: 1.3;
+  resize: none;
+  &:hover,
+  &:focus {
+    border-color: var(--oc-gray-4);
+  }
+}
+.dj-off {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--oc-gray-6);
+  &:hover {
+    background: var(--oc-red-0);
+    color: var(--oc-red-8);
+  }
+}
+.dj-card > .dj-shots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+  gap: 10px;
+  li {
+    position: relative;
+    display: grid;
+    height: 92px;
+    min-height: 0;
+    overflow: hidden;
+    place-items: center;
+    border: 0;
+    border-radius: 10px;
+    background: var(--night);
+  }
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    image-rendering: pixelated;
+    /* As the lamps have it. */
+    filter: sepia(1) saturate(5) hue-rotate(-18deg) brightness(0.95);
+  }
+  .dj-off {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    border-radius: 10px 0 10px;
+    background: color-mix(in srgb, var(--oc-black) 66%, transparent);
+    color: var(--oc-white);
+  }
+}

@@ -58,6 +58,7 @@ from .slip import *
 from .smash_office import *
 from .champ import *
 from .foodie import *
+from .dj import *
 from .secret_page import *
 from .whats_new import *
 from .club import *
