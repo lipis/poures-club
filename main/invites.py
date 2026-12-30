@@ -500,7 +500,7 @@ def text(club, state, user_db, mine, by_db=None):
       if club in clubs.CLOSED or not by_db:
         # Not a word about the club: it shows on a locked screen.
         return _('Έχεις πρόσκληση'), _('Εδώ δεν λέμε για τι. Άνοιξέ τη να δεις.')
-      who = by_db.nickname or by_db.name
+      who = caller(club, by_db)
       return club_name(club), _('{name} σε θέλει στο club. Μπαίνεις;', name=who)
     if state == YES:
       return name, _('Θέλει να μπει στο club {club}. Εγκρίνεις;', club=club_name(club))
@@ -529,6 +529,13 @@ def text(club, state, user_db, mine, by_db=None):
   if mine:
     return 'Access granted', _('Η πόρτα άνοιξε. Είσαι μέσα.')
   return _('{name} είναι μέσα.', name=name), 'Access granted'
+
+
+def caller(club, by_db):
+  """Whoever calls somebody, to start a sentence with. A founder signs as one (push.signed),
+  and that goes between commas."""
+  name = push.signed(by_db, club)
+  return name if name == (by_db.nickname or by_db.name) else name + ','
 
 
 def _name(club):

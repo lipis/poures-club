@@ -2646,6 +2646,12 @@ class AppTest(unittest.TestCase):
     # A club with no scene of its own stays on the court, with all its icons.
     fay = card('fay')
     self.assertEqual((fay['theme'], fay['kicker'], fay['icons']), (None, 'Μέλος', ['padel']))
+    # A founder has their potato on the photo, and the rest is the same as everybody's.
+    self.founder('gil', 'chess')
+    gil = card('gil')
+    self.assertEqual((gil['theme'], gil['kicker'], gil['founder']), ('chess', 'Σκάκι', True))
+    said = 'Club: Σκάκι. Ιδρυτής των Πουρέδων από το 2002.'
+    self.assertIn('Gil, μέλος των Πουρέδων στο Poures Club. %s"' % said, self.page('/gil/'))
     # Joining a club is a new picture for the chat apps.
     before = re.search(
       r'/og/player/fay.png\?v=([^"]+)', self.client.get('/fay/').get_data(as_text=True)
@@ -15105,32 +15111,34 @@ class AppTest(unittest.TestCase):
     self.assertEqual(home.count('class="founder-badge"'), 2)
     self.assertIn(mark, self.client.get('/alice/bob/').get_data(as_text=True))
 
-  def test_tennis_players_page_leaves_out_founder_and_godfather(self):
+  def test_tennis_players_page_leaves_out_the_godfather(self):
     self.alice.founder = self.alice.named_poures = True
     self.alice.put()
 
     def shown():
       page = self.client.get('/alice/').get_data(as_text=True)
+      tennis, rest = page.split('id="off-court"')
+      self.assertNotIn('founder', tennis[tennis.index('<h1') :])
       return [
         mark
-        for mark in ('tag-founder', 'founder-card', 'tag-named', 'Ιδρυτής των Πουρέδων')
-        if mark in page
+        for mark in ('tag-founder', 'founder-line', 'tag-named', 'Ιδρυτής των Πουρέδων')
+        if mark in (rest if 'founder-' in mark else page)
       ]
 
     # In the Tennis club with no matches yet, then on the ranking.
-    self.assertEqual(shown(), [])
+    self.assertEqual(shown(), ['tag-founder', 'founder-line'])
     self.submit(self.alice, self.alice, self.bob, 2, 1)
     self.run_tasks()
-    self.assertEqual(shown(), [])
+    self.assertEqual(shown(), ['tag-founder', 'founder-line'])
     # Hasn't played for years, then retired: still a tennis profile.
     self.alice = self.alice.key.get(use_cache=False, use_memcache=False)
     self.alice.seen = date(2021, 1, 1)
     self.alice.put()
-    self.assertEqual(shown(), [])
+    self.assertEqual(shown(), ['tag-founder', 'founder-line'])
     self.alice.take_off_ranking()
     self.alice.put()
     self.assertIn('player-retired', self.client.get('/alice/').get_data(as_text=True))
-    self.assertEqual(shown(), [])
+    self.assertEqual(shown(), ['tag-founder', 'founder-line'])
     # Lists and match cards keep the founder's mark.
     self.assertIn('founder-badge', self.client.get('/').get_data(as_text=True))
 
@@ -15139,8 +15147,28 @@ class AppTest(unittest.TestCase):
     self.carol.clubs = ['chess']
     self.carol.put()
     page = self.client.get('/carol/').get_data(as_text=True)
-    for mark in ('tag-founder', 'founder-card', 'tag-named', 'Ιδρυτής των Πουρέδων'):
+    for mark in ('tag-founder', 'founder-line', 'tag-named', 'Ιδρυτής των Πουρέδων'):
       self.assertIn(mark, page)
+
+  def founder(self, username, *club_keys, **values):
+    return self.member_of(username, *club_keys, founder=True, **values)
+
+  def badge(self, user_db, by=None):
+    """The two lines on the badge of a founder, as somebody sees them, or a visitor. None
+    without a badge. The Founder tag is always there."""
+    with self.client.session_transaction() as session:
+      session.clear()
+    if by:
+      self.login(by)
+    page = self.page('/%s/' % user_db.username)
+    self.assertIn('class="tag-founder"', page)
+    found = re.search(r'<section class="founder-line.*?</section>', page, re.S)
+    return found and re.findall(r'<dt>(.*?)</dt> <dd>(.*?)</dd>', found[0])
+
+  def potato(self, dress, race=''):
+    drawing = "{% from 'macro/potato.html' import potato %}{{potato(dress, 'founder', race)}}"
+    with self.app.test_request_context('/'):
+      return self.app.jinja_env.from_string(drawing).render(dress=dress, race=race)
 
   def test_founder_page(self):
     dan = self.model.User(
@@ -15153,15 +15181,160 @@ class AppTest(unittest.TestCase):
       founder=True,
     )
     dan.put()
-    page = self.client.get('/dan/').get_data(as_text=True)
-    self.assertIn('founder-card', page)
-    self.assertIn('%d χρόνια' % self.config.founded_years(day_in_greece()), page)
-    self.assertNotIn('class="club-tour"', page)
-    self.assertNotIn('founder-card', self.client.get('/alice/').get_data(as_text=True))
+    this_year = str(day_in_greece().year)
+    self.assertEqual(self.badge(dan), [('2002', 'Ιδρυτής, στο Dec'), (this_year, 'Ακόμα εδώ')])
+    self.assertIn(self.potato(''), self.page('/dan/'))
+    self.assertNotIn('class="club-tour"', self.page('/dan/'))
+    self.assertNotIn('founder-line', self.client.get('/alice/').get_data(as_text=True))
     # A member who never played isn't "retired", even with the starting Elo.
     dan.elo = 1500.0
     dan.put()
     self.assertNotIn('player-retired', self.client.get('/dan/').get_data(as_text=True))
+    # Whoever is closed has no badge.
+    dan.active = False
+    dan.put()
+    self.assertIsNone(self.badge(dan))
+
+  def test_the_badge_says_what_each_founder_was_and_what_they_are_now(self):
+    self.a_branch()
+    dan = self.founder('dan')
+    nothing = dict(owns=[], branches=[], academy='', academy_tennis=False, race='')
+
+    def says(*club_keys, **values):
+      dan.populate(clubs=list(club_keys), **{**nothing, **values})
+      dan.put()
+      return tuple(text for _year, text in self.badge(dan))
+
+    # What they run, with the ones that have the same title together.
+    self.assertEqual(
+      says('agents', 'chess', 'warcraft3', owns=['agents'], race='orc'),
+      ('Ιδρυτής, Orc στο Dec', 'Root στους Agents'),
+    )
+    self.assertEqual(
+      says('padel', '3on3', 'warcraft3', owns=['padel', '3on3'], race='human'),
+      ('Ιδρυτής, Human στο Dec', 'Αρχηγός στο Padel και στο 3 on 3'),
+    )
+    no_race = 'Ιδρυτής, στο Dec'
+    self.open_academy('Hilltown')
+    self.assertEqual(
+      says('tennis', 'chess', owns=['tennis', 'chess'], academy='Hilltown', academy_tennis=True),
+      (no_race, 'Αρχηγός στο Τένις, πρώτη σκακιέρα, συνιδιοκτήτης στην Poures Academy'),
+    )
+    # Or else their clubs, by name while they are a few. The race has said Warcraft III.
+    self.assertEqual(says('warcraft3'), (no_race, 'Ακόμα εδώ: Warcraft III'))
+    self.assertEqual(
+      says('warcraft3', 'padel', 'chess', race='undead'),
+      ('Ιδρυτής, Undead στο Dec', 'Ακόμα εδώ: Σκάκι και Padel'),
+    )
+    clubs = ['chess', 'marathon', 'cycling', 'padel', '3on3']
+    self.assertEqual(
+      says(*clubs[:4]), (no_race, 'Ακόμα εδώ: Σκάκι, Μαραθώνιος, Ποδήλατο και Padel')
+    )
+    self.assertEqual(says(*clubs), (no_race, 'Ακόμα εδώ, σε 5 club'))
+    self.assertEqual(
+      says('warcraft3', race='nightelf'), ('Ιδρυτής, Night Elf στο Dec', 'Ακόμα Night Elf')
+    )
+    # A branch that founders.WHERE doesn't have is never said.
+    self.assertEqual(says(branches=['cafe']), (no_race, 'Ακόμα εδώ'))
+    self.assertEqual(says('agents', branches=['cafe']), (no_race, 'Ακόμα εδώ: Agents'))
+
+  def test_no_two_founders_wear_the_same(self):
+    import clubs
+    import founders
+    import races
+
+    # Whoever runs something wears it, also when somebody before them is in it too.
+    first = self.founder('a', 'agents', 'padel', 'warcraft3', race='orc')
+    root = self.founder('b', 'agents', 'warcraft3', owns=['agents'], race='undead')
+    # Then a club that is left, or what their race wears, or nothing.
+    second = self.founder('c', 'agents', 'padel', 'warcraft3', race='orc')
+    third = self.founder('d', 'agents', 'padel')
+    everybody = [first, root, second, third]
+    with self.app.test_request_context('/'):
+      worn = founders.wardrobe(everybody)
+    self.assertEqual([worn.get(db.key.id()) for db in everybody], ['padel', 'agents', 'orc', None])
+    # The skin is always that of their race.
+    looks = ('padel', 'orc'), ('agents', 'undead'), ('orc', 'orc'), ('', '')
+    for user_db, look in zip(everybody, looks):
+      self.assertIn(self.potato(*look), self.page('/%s/' % user_db.username))
+    # Every club may be said, and there is a drawing for everything that they can wear.
+    self.assertLessEqual(set(clubs.KEYS), set(founders.WHERE))
+    kinds = [race[0] for race in races.RACES]
+    dresses = {'', *clubs.KEYS, *founders.WEARS.values(), *kinds}
+    self.assertEqual(len({self.potato(dress) for dress in dresses}), len(dresses))
+    self.assertEqual(len({self.potato('chess', race) for race in kinds}), 4)  # two are orange
+
+  def test_the_badge_says_nothing_of_a_closed_club(self):
+    boss = self.founder('boss', 'poker', 'agents', owns=['poker'])
+    mate, neo = self.member_of('mate', 'poker'), self.member_of('neo', 'chess')
+    for by, said, dress in (
+      (None, 'Ακόμα εδώ: Agents', 'agents'),
+      (neo, 'Ακόμα εδώ: Agents', 'agents'),
+      (mate, 'Ιδιοκτήτης στο Πόκερ', 'poker'),
+      (boss, 'Ιδιοκτήτης στο Πόκερ', 'poker'),
+    ):
+      self.assertEqual(self.badge(boss, by)[1][1], said)
+      self.assertIn(self.potato(dress), self.page('/boss/'))
+
+  def test_a_founder_turns_their_own_badge_off(self):
+    from unittest import mock
+
+    import slam_store
+
+    neo, trinity = self.founder('neo', 'agents'), self.founder('trinity', 'agents')
+    on = lambda day: mock.patch.object(slam_store, 'today', return_value=day)
+    tap = lambda show: self.client.post('/profile/founder/', data={'show': show})
+    has_switch = lambda user_db: 'id="founder-switch"' in self.page('/%s/' % user_db.username)
+
+    with on(date(2027, 1, 31)):
+      self.login(neo)
+      self.assertFalse(has_switch(neo))
+      self.assertEqual(tap('0').status_code, 404)
+
+    with on(date(2027, 2, 1)):
+      self.assertTrue(has_switch(neo))
+      self.assertFalse(has_switch(trinity))
+      self.assertTrue(tap('0').location.endswith('/neo/'))
+      # Only neo still sees it, faded, with the switch that puts it back. badge() looks for
+      # the tag every time.
+      self.assertIn('founder-line is-off', self.page('/neo/'))
+      self.assertTrue(has_switch(neo))
+      for by in (None, self.alice, trinity, self.admin):
+        self.assertIsNone(self.badge(neo, by))
+        self.assertIsNotNone(self.badge(trinity, by))
+      self.login(neo)
+      tap('1')
+      self.assertNotIn('is-off', self.page('/neo/'))
+      self.assertIsNotNone(self.badge(neo))
+
+      # It is nobody else's: a visitor is asked to sign in.
+      self.assertIn('/signin/', tap('0').location)
+      self.login(self.admin)
+      self.assertFalse(has_switch(neo))
+      self.assertEqual(tap('0').status_code, 404)
+      # Not by a link, nor from another site.
+      self.login(neo)
+      self.assertEqual(self.client.get('/profile/founder/?show=0').status_code, 404)
+      with mock.patch.dict(self.app.config, WTF_CSRF_ENABLED=True):
+        self.assertEqual(tap('0').status_code, 400)
+      self.assertIsNotNone(self.badge(neo))
+
+  def test_a_founder_signs_as_one(self):
+    import push
+
+    self.poker_players()
+    boss, mate = self.founder('boss', 'chess', owns=['chess']), self.member_of('mate', 'poker')
+    night_db = self.new_night(self.alice)
+    with self.app.test_request_context('/'):
+      self.assertEqual(push.signed(self.alice, 'poker'), 'Alice')
+      self.assertEqual(push.signed(boss, 'poker'), 'Boss, ιδρυτής')
+      self.assertIn('από: Boss, ιδρυτής.', push.new_captain_text('poker', boss)[1])
+      self.assertEqual(push.club_signature('poker', boss), 'Boss, ιδρυτής · Πόκερ')
+      push.new_host(night_db, mate, boss)
+      self.assertIn('Boss, ιδρυτής', self.heard[-1].body)
+      # In a club of their own they are its captain.
+      self.assertEqual(push.signed(boss, 'chess'), 'Boss')
+      self.assertEqual(push.club_signature('chess', boss), 'Η πρώτη σκακιέρα · Σκάκι')
 
   def test_non_tennis_member_page_hides_tennis(self):
     erin = self.model.User(
@@ -15838,17 +16011,17 @@ class AppTest(unittest.TestCase):
     self.assertEqual(send('Hello').status_code, 403)
 
     with mock.patch.object(pywebpush, 'webpush') as webpush:
-      # A founder writes to the club too, under their own name.
+      # A founder writes to the club too, as a founder.
       self.login(founder)
-      self.assertIn('<b>Founder · Πόκερ</b>', self.page(url))
+      self.assertIn('<b>Founder, ιδρυτής · Πόκερ</b>', self.page(url))
       self.heard.clear()
       send('Hello')
       self.assertEqual(
         [(to, title) for to, title, *_ in self.heard],
         [
-          ('captain', 'Founder · Πόκερ'),
-          ('neo', 'Founder · Poker'),
-          ('trinity', 'Founder · Πόκερ'),
+          ('captain', 'Founder, ιδρυτής · Πόκερ'),
+          ('neo', 'Founder, founder · Poker'),
+          ('trinity', 'Founder, ιδρυτής · Πόκερ'),
         ],
       )
       webpush.reset_mock()
@@ -19404,6 +19577,24 @@ class AppTest(unittest.TestCase):
     self.knock(self.neo)
     self.assertEqual(self.later(minutes=2), [('trinity', 'Neo')])
 
+  def test_a_no_leaves_everybody_in_their_place(self):
+    self.chess_door()
+    morpheus = self.member_of('morpheus')
+    self.knock(morpheus)
+    self.knock(self.neo)
+
+    def at_the_door():
+      page = self.as_seen_by(self.trinity, '/clubs/chess/manage/')
+      return [int(one) for one in dict.fromkeys(re.findall(r'/requests/(\d+)/"', page))]
+
+    # Whoever has been around the longest is first, and nobody else comes under the finger.
+    order = [self.neo.key.id(), morpheus.key.id()]
+    self.assertEqual(at_the_door(), order)
+    self.open_door(self.trinity, self.neo, 'no', 'chess')
+    self.assertEqual(at_the_door(), order)
+    self.open_door(self.trinity, self.neo, 'undo', 'chess')
+    self.assertEqual(at_the_door(), order)
+
   def test_a_door_without_a_captain(self):
     self.chess_door()
     self.carol.founder = True
@@ -19696,12 +19887,15 @@ class AppTest(unittest.TestCase):
     url = '/clubs/chess/invitation/'
     self.carol.founder = True
     self.carol.put()
-    for by_db, user_db in ((self.carol, self.neo), (self.admin, self.bob)):
+    # A founder always signs as one.
+    calls = (self.carol, 'Carol, ιδρυτής,', self.neo), (self.admin, 'Admin', self.bob)
+    for by_db, signed, user_db in calls:
       page = self.as_seen_by(by_db, '/clubs/chess/manage/')
       self.assertIn('Μετά το ναι αποφασίζει η πρώτη σκακιέρα.', page)
       self.call(by_db, user_db)
       self.later(minutes=11)
       page = self.as_seen_by(user_db, url)
+      self.assertIn('%s σε θέλει στο club Σκάκι' % signed, page)
       self.assertIn('τον τελευταίο λόγο τον έχει η πρώτη σκακιέρα: Trinity.', page)
       self.reply(user_db, 'yes')
       self.assertNotIn('chess', self.stored(user_db).clubs)
@@ -19709,7 +19903,7 @@ class AppTest(unittest.TestCase):
       self.assertIn('Περιμένεις στην πόρτα', self.page(url))
       self.assertEqual(self.later(), [('trinity', user_db.nickname)])
     page = self.as_seen_by(self.trinity, '/clubs/chess/manage/')
-    self.assertIn('Πρόσκληση από: Carol', page)
+    self.assertIn('Πρόσκληση από: Carol, ιδρυτής', page)
     self.assertIn('Όποιος σου πει ναι, μπαίνει αμέσως.', page)
     self.open_door(self.trinity, self.neo, 'yes', 'chess')
     news = [('carol', 'Νέο μέλος στο club Σκάκι'), ('neo', 'Σκάκι')]
@@ -19780,7 +19974,7 @@ class AppTest(unittest.TestCase):
     self.later(minutes=11)
     for path in ('/clubs/poker/invitation/', '/clubs/poker/'):
       page = self.as_seen_by(self.trinity, path)
-      self.assertIn('Carol σε θέλει στο club Πόκερ', page, path)
+      self.assertIn('Carol, ιδρυτής, σε θέλει στο club Πόκερ', page, path)
       self.assertIn('Αν πεις ναι, τον τελευταίο λόγο τον έχει ο ιδιοκτήτης.', page, path)
       self.assertNotIn('Alice', page, path)
 
@@ -40276,7 +40470,7 @@ class AppTest(unittest.TestCase):
 
     ahead = datetime(*when) - timedelta(hours=2) - datetime.utcnow()
     clock = mock.Mock(time=lambda: now() + ahead.total_seconds())
-    names = ('slam_store', 'family', 'model.family', 'control.family')
+    names = ('slam_store', 'family', 'model.family', 'control.family', 'control.family_stage')
     names += ('control.family_midnight', 'control.family_morning', 'control.family_room')
     with contextlib.ExitStack() as stack:
       stack.enter_context(mock.patch.object(Later, 'ahead', ahead))
@@ -40380,6 +40574,70 @@ class AppTest(unittest.TestCase):
       text = page()
       self.assertIn('Για τα παιδιά', text)
       self.assertEqual(re.findall(r'data-envelope="\d+" href="/family/@(\w+)/', text), ['zoe'])
+
+  def test_on_the_last_evening_the_play_comes_before_the_film(self):
+    """With a ticket for whoever watches it, and a pass for whoever is in it."""
+    keeper = self.start_family()
+    house = self.open_house(self.carol)
+    for nickname, relation, born in (('Gran', 'mother', 1955), ('Zoe', 'daughter', 2018)):
+      username = nickname.lower()
+      them = {'nickname': nickname, 'username': username, 'email': username + '@example.com'}
+      them |= {'home': house.home, 'relation': relation, 'birthday': date(born, 5, 1)}
+      zoe = self.model.FamilyPerson(**them).put().get()
+    page = lambda path='': self.client.get('/family/' + path).get_data(as_text=True)
+
+    def play():
+      """What is on the page of it, from its own heading to the film."""
+      return page().partition('class="eve-play"')[2].partition('data-summit-viewer')[0]
+
+    def ticket():
+      """What it says on it in small, and the number of the box."""
+      found = re.search(r'class="play-ticket.*?class="ticket-stub">.*?</div>', play(), re.S)
+      said = found[0] if found else ''
+      return re.findall(r'<small>(.*?)</small>(?: <b>(\d+)</b>)?', said)
+
+    # Only where there is a theatre, for as long as there is that evening to wait for.
+    self.login(self.carol)
+    with self.family_at(2026, 12, 30, 12):
+      self.assertIn('id="eve"', page())
+      self.assertEqual(play(), '')
+    house.look = 'crooked'
+    house.put()
+    for when, opens in (
+      ((2026, 12, 27, 23), False),
+      ((2026, 12, 28), True),
+      ((2026, 12, 31, 23, 58), True),
+      ((2027, 1, 1), False),
+    ):
+      with self.subTest(when), self.family_at(*when):
+        self.assertEqual('href="/family/stage/show/"' in play(), opens)
+        # From its end they go on to the film.
+        self.assertEqual('href="/family/#eve"' in page('stage/show/'), opens)
+
+    with self.family_at(2026, 12, 31, 20):
+      # Each has a box of their own, the one that they are in at the end of it.
+      boxes = re.search(r'class="act-boxes".*?</div>', page('stage/show/'), re.S)[0]
+      self.assertEqual(
+        re.findall(r'--n: (\d)">\s*<(img|span)', boxes), [('0', 'img'), ('1', 'span')]
+      )
+      self.assertEqual(ticket(), [('Εισιτήριο', ''), ('Θεωρείο', '1')])
+      self.assertIn('<b>Carol</b>', play())
+      self.google('gran@example.com')
+      self.assertEqual(ticket(), [('Εισιτήριο', ''), ('Θεωρείο', '2')])
+      self.assertIn('<b>Gran</b>', play())
+      # She is in it, as whatever she has dressed up as.
+      zoe.part = 'Countess Meow'
+      zoe.put()
+      self.google('zoe@example.com')
+      self.assertEqual(ticket(), [('Πάσο ηθοποιού', ''), ('Στη σκηνή', '')])
+      self.assertIn('<b>Zoe</b>', play())
+      self.assertIn('Countess Meow', play())
+      # Whoever is in the house with a key can see it, and has no ticket.
+      self.login(keeper)
+      self.assertEqual(play(), '')
+      self.client.post('/family/homes/enter/', data={'home': house.home})
+      self.assertIn('href="/family/stage/show/"', play())
+      self.assertEqual(ticket(), [])
 
   def test_a_card_for_the_new_year_is_a_secret_until_midnight(self):
     import family_room

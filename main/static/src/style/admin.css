@@ -179,6 +179,7 @@
   .what {
     flex: 1;
     min-width: 0;
+    overflow-wrap: anywhere; /* a long email */
     small {
       display: block;
       margin-top: 2px;
@@ -191,6 +192,20 @@
   .btn {
     flex: none;
     white-space: nowrap;
+  }
+}
+/* On a phone the button goes under the name, which has the line to itself. */
+@media (--phone) {
+  .admin-lobby .admin-action {
+    flex-wrap: wrap;
+    row-gap: 8px;
+    .what {
+      flex-basis: calc(100% - 48px);
+    }
+    form,
+    > small {
+      margin-left: 48px;
+    }
   }
 }
 

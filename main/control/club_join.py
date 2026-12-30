@@ -61,9 +61,9 @@ def club_door(key):
 
 def door_of(me, key, stand):
   """What macro/club_join.html says to somebody who stands there like this: whether it
-  opens with the knock, who called them (by) and who has the last word (captain). For
-  whoever was called there is a captain only when their yes isn't the end of it. The captain
-  of a closed club has no name out here (hushed)."""
+  opens with the knock, who called them (by, and caller to start a sentence with) and who has
+  the last word (captain). For whoever was called there is a captain only when their yes isn't
+  the end of it. The captain of a closed club has no name out here (hushed)."""
   how = stand.how
   by_db = model.User.get_by_id(stand.by) if how == 'called' else None
   if how == 'called' and not by_db:
@@ -76,6 +76,7 @@ def door_of(me, key, stand):
     'again': stand.again and meetings.to_local(stand.again),
     'opens': how == 'out' and invites.opens(me, key),
     'by': by_db,
+    'caller': invites.caller(key, by_db) if by_db else None,
     'captain': invites.captain(key) if asks else None,
     'hushed': key in poker_store.closed_clubs(me),
     'deaf': waits and not push.has_devices(me),
