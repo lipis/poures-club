@@ -231,9 +231,10 @@
   <path class="th-windows is-limb" fill="none" d="M452 340v5M452 364v5M428 398v5M474 392v5M474 430v5M520 430v5M582 376v5M596 400v5M628 330v5M646 300v5M664 330v5M640 356v5M656 384v5M632 408v5M700 404v5M716 440v5M766 366v5M784 330v5M800 352v5M790 392v5M812 420v5M860 402v5M884 420v5M914 372v5M930 340v5M950 300v5M966 330v5M952 360v5M974 392v5M940 412v5M1010 400v5M1030 430v5M1096 430v5M1130 402v5M1160 372v5M1174 340v5M1176 420v5"/>
 # endmacro
 
-## The name of the band as they paint it, the outline from their file (band.py).
+## The name of the band as they paint it (control/gigs.about_band()). It takes its colours from
+## where it stands.
 # macro lettering(one, name)
-  <svg class="gig-name" viewBox="-14 -14 {{one.width + 28}} {{one.height + 28}}" role="img" aria-label="{{name}}"><path d="{{one.path}}"/></svg>
+  <svg class="gig-name" viewBox="-14 -14 {{one.width + 28}} {{one.height + 28}}" role="img" aria-label="{{name}}"><use href="{{one.url}}#name"/></svg>
 # endmacro
 
 # macro art(stage)

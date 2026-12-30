@@ -225,11 +225,12 @@ def door(key, me, now):
   for user_db, invite in invites.everyone(key, now):
     if user_db.key == me.key or not is_at_door(invite, now):
       continue
+    by_db = model.User.get_by_id(invite.by) if invite.by != user_db.key.id() else None
     refused = invite.state == invites.REFUSED
     rows.append(
       {
         'user': user_db,
-        'by': model.User.get_by_id(invite.by) if invite.by != user_db.key.id() else None,
+        'by': push.signed(by_db, key) if by_db else None,
         'refused': refused,
         'leaves': leaves_at(invite, now) if refused else None,
         'days': days_here(user_db),

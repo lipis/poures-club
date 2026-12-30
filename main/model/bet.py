@@ -47,6 +47,8 @@ class BetDinner(ndb.Model):
   changes = ndb.JsonProperty(default=[])
   # The table at the restaurant, as it was booked: [for how many, for when].
   booked = ndb.JsonProperty()
+  # What the members at the table said to the paparazzi: {their id: yes or no}.
+  press = ndb.JsonProperty(default={})
   bill = ndb.IntegerProperty(indexed=False)  # the number of the waiter, in cents
   tip = ndb.IntegerProperty(indexed=False)  # in %, once whoever lost has picked it
   treat = ndb.StringProperty(indexed=False)  # the id of whoever took the whole bill
