@@ -3,12 +3,14 @@
 ## they've won on the stage of the tour, and the numbers.
 # extends 'base.html'
 # import 'macro/chess.html' as tour
+# import 'macro/chess_title.html' as ct
 
 # set name = user_db.nickname
 # set god = mine.school.god
 
-# macro number(value, label, more='')
-  <li><b>{{value}}</b> <span>{{label}}</span>{% if more %} <small>{{more}}</small>{% endif %}</li>
+# macro number(value, label, more='', href='')
+  # set tag = 'a' if href else 'div'
+  <li><{{tag}}{% if href %} href="{{href}}"{% endif %}><b>{{value}}</b> <span>{{label}}</span>{% if more %} <small>{{more}}</small>{% endif %}</{{tag}}></li>
 # endmacro
 
 ## Somebody of the club in a row of a list: the picture, the flag and the name.
@@ -29,7 +31,7 @@
         # endif
         {{tour.camera(user_db, elo=mine.elo, big=true)}}
         <div class="chess-hero-text">
-          <p class="chess-hero-place">{% if mine.place %}<b title="{{_('από {n} παίχτες', n=ranked)}}">#{{mine.place}}</b> {% endif %}{{tour.flag(user_db)}} <span>{{nation}}</span></p>
+          <p class="chess-hero-place">{% if standing and standing.champion %}<a href="{{url_for('chess_championship')}}">{{ct.king()}} {{_('Παγκόσμιος πρωταθλητής')}}</a> {% endif %}{% if mine.place %}<b title="{{_('από {n} παίχτες', n=ranked)}}">#{{mine.place}}</b> {% endif %}{{tour.flag(user_db)}} <span>{{nation}}</span></p>
           <h1 style="--letters: {{name|length}}"><a href="{{url_for('player_profile', username=user_db.username)}}">{{name}}</a></h1>
           <p class="chess-hero-tag">{{tagline}}</p>
           <div class="chess-hero-do">
@@ -46,7 +48,13 @@
           # if mine.place
             {{number(mine.elo|round|int, 'Elo', _('ρεκόρ {elo}', elo=mine.peak|round|int))}}
           # endif
-          ## Their place and points in the tour come here (chess_tour.of).
+          # if standing and standing.titles
+            {{number(standing.titles, plural(standing.titles, 'τίτλος', 'τίτλοι'), standing.years|join(' · '), url_for('chess_championship'))}}
+          # endif
+          ## The World Champion has no place in the tour, and needs none.
+          # if standing and standing.place
+            {{number(standing.points|num, plural(standing.points, 'πόντος στο Tour', 'πόντοι στο Tour'), '#%d · %d'|format(standing.place, standing.year), standing.url)}}
+          # endif
           # if tally.played
             {{number('%d·%d·%d'|format(tally.won, tally.drawn, tally.lost), _('Ν·Ι·Η'), _('{n} παρτίδες', n=tally.played|num))}}
             {{number('%s%%'|format(tally.share|num), _('των πόντων'), _('από το {year}', year=first.year) if first)}}

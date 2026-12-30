@@ -10438,6 +10438,10 @@
         {
           "id": "MatchQuote-User",
           "type": "arrow"
+        },
+        {
+          "id": "ChessChampionship-User",
+          "type": "arrow"
         }
       ],
       "updated": 1,
@@ -20435,6 +20439,583 @@
       "lineHeight": 1.25,
       "autoResize": true,
       "index": "b3gzx"
+    },
+    {
+      "id": "panel-chess",
+      "type": "rectangle",
+      "x": -268,
+      "y": 1114,
+      "width": 288,
+      "height": 476,
+      "angle": 0,
+      "strokeColor": "transparent",
+      "backgroundColor": "#f3f0ff",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "roundness": {
+        "type": 3,
+        "value": 20
+      },
+      "seed": 1023268792,
+      "version": 1,
+      "versionNonce": 479880668,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": true,
+      "index": "b3gzx3"
+    },
+    {
+      "id": "panel-chess-title",
+      "type": "text",
+      "x": -248,
+      "y": 1552,
+      "width": 65.93,
+      "height": 30,
+      "angle": 0,
+      "strokeColor": "#6741d9",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "roundness": null,
+      "seed": 818123047,
+      "version": 1,
+      "versionNonce": 1239239795,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "Chess",
+      "originalText": "Chess",
+      "fontSize": 24,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b3gzx8"
+    },
+    {
+      "id": "ChessChampionship",
+      "type": "rectangle",
+      "x": -248,
+      "y": 1134,
+      "width": 248,
+      "height": 396,
+      "angle": 0,
+      "strokeColor": "#6741d9",
+      "backgroundColor": "#ffffff",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-ChessChampionship"
+      ],
+      "frameId": null,
+      "roundness": {
+        "type": 3,
+        "value": 14
+      },
+      "seed": 2134157015,
+      "version": 1,
+      "versionNonce": 920835798,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "ChessChampionship-User",
+          "type": "arrow"
+        }
+      ],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "index": "b3gzxD"
+    },
+    {
+      "id": "ChessChampionship-head",
+      "type": "line",
+      "x": -247,
+      "y": 1190,
+      "width": 246,
+      "height": 55,
+      "angle": 0,
+      "strokeColor": "transparent",
+      "backgroundColor": "#d0bfff",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-ChessChampionship"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1194481551,
+      "version": 1,
+      "versionNonce": 1111492331,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          -42
+        ],
+        [
+          0.2,
+          -45.05
+        ],
+        [
+          0.81,
+          -47.69
+        ],
+        [
+          1.83,
+          -49.92
+        ],
+        [
+          3.25,
+          -51.75
+        ],
+        [
+          5.08,
+          -53.17
+        ],
+        [
+          7.31,
+          -54.19
+        ],
+        [
+          9.95,
+          -54.8
+        ],
+        [
+          13,
+          -55
+        ],
+        [
+          233,
+          -55
+        ],
+        [
+          236.05,
+          -54.8
+        ],
+        [
+          238.69,
+          -54.19
+        ],
+        [
+          240.92,
+          -53.17
+        ],
+        [
+          242.75,
+          -51.75
+        ],
+        [
+          244.17,
+          -49.92
+        ],
+        [
+          245.19,
+          -47.69
+        ],
+        [
+          245.8,
+          -45.05
+        ],
+        [
+          246,
+          -42
+        ],
+        [
+          246,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": null,
+      "endBinding": null,
+      "startArrowhead": null,
+      "endArrowhead": null,
+      "polygon": true,
+      "index": "b3gzxI"
+    },
+    {
+      "id": "ChessChampionship-rule",
+      "type": "line",
+      "x": -247,
+      "y": 1190,
+      "width": 246,
+      "height": 0,
+      "angle": 0,
+      "strokeColor": "#6741d9",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-ChessChampionship"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1014804024,
+      "version": 1,
+      "versionNonce": 1313213603,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          246,
+          0
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": null,
+      "endBinding": null,
+      "startArrowhead": null,
+      "endArrowhead": null,
+      "polygon": false,
+      "index": "b3gzxN"
+    },
+    {
+      "id": "ChessChampionship-title",
+      "type": "text",
+      "x": -234,
+      "y": 1141,
+      "width": 184.46,
+      "height": 25,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-ChessChampionship"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 750145262,
+      "version": 1,
+      "versionNonce": 788400933,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "ChessChampionship",
+      "originalText": "ChessChampionship",
+      "fontSize": 20,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b3gzxS"
+    },
+    {
+      "id": "ChessChampionship-note",
+      "type": "text",
+      "x": -234,
+      "y": 1166,
+      "width": 197.4,
+      "height": 17.5,
+      "angle": 0,
+      "strokeColor": "#495057",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-ChessChampionship"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1266165434,
+      "version": 1,
+      "versionNonce": 1713684809,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "who plays for the title of a year",
+      "originalText": "who plays for the title of a year",
+      "fontSize": 14,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b3gzxY"
+    },
+    {
+      "id": "ChessChampionship-pk",
+      "type": "text",
+      "x": -234,
+      "y": 1201,
+      "width": 15.25,
+      "height": 20,
+      "angle": 0,
+      "strokeColor": "#e67700",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-ChessChampionship"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1781006137,
+      "version": 1,
+      "versionNonce": 905352284,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "PK",
+      "originalText": "PK",
+      "fontSize": 12,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.6666666666666667,
+      "autoResize": true,
+      "index": "b3gzxd"
+    },
+    {
+      "id": "ChessChampionship-names",
+      "type": "text",
+      "x": -208,
+      "y": 1200,
+      "width": 91.38,
+      "height": 320,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-ChessChampionship"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 230374860,
+      "version": 1,
+      "versionNonce": 130185054,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "id\nchampion_id\ndeclined\nadded\ndraw\ndraw_at\nopened\ngames\nignored\nrulings\nwinner_id\nfinished\nlog\npast\nstep\ntold",
+      "originalText": "id\nchampion_id\ndeclined\nadded\ndraw\ndraw_at\nopened\ngames\nignored\nrulings\nwinner_id\nfinished\nlog\npast\nstep\ntold",
+      "fontSize": 16,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b3gzxi"
+    },
+    {
+      "id": "ChessChampionship-types",
+      "type": "text",
+      "x": -110.5,
+      "y": 1200,
+      "width": 96.5,
+      "height": 320,
+      "angle": 0,
+      "strokeColor": "#868e96",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-ChessChampionship"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 357212143,
+      "version": 1,
+      "versionNonce": 1400476382,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "the year\nUser id\n[User id]\n[User id]\njson, User ids\ndatetime\njson, User ids\njson, User ids\njson\njson, User ids\nUser id\ndatetime\njson, User ids\njson\nint\njson",
+      "originalText": "the year\nUser id\n[User id]\n[User id]\njson, User ids\ndatetime\njson, User ids\njson, User ids\njson\njson, User ids\nUser id\ndatetime\njson, User ids\njson\nint\njson",
+      "fontSize": 16,
+      "fontFamily": 6,
+      "textAlign": "right",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b3gzxn"
+    },
+    {
+      "id": "ChessChampionship-User",
+      "type": "arrow",
+      "x": -124,
+      "y": 1133,
+      "width": 524,
+      "height": 82,
+      "angle": 0,
+      "strokeColor": "#6741d9",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "dashed",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1720712846,
+      "version": 1,
+      "versionNonce": 598601085,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          -51
+        ],
+        [
+          524,
+          -51
+        ],
+        [
+          524,
+          -82
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "elbowed": true,
+      "fixedSegments": null,
+      "startIsSpecial": null,
+      "endIsSpecial": null,
+      "startBinding": {
+        "elementId": "ChessChampionship",
+        "focus": 0,
+        "gap": 1,
+        "fixedPoint": [
+          0.5001,
+          -0.0025252525252525255
+        ]
+      },
+      "endBinding": {
+        "elementId": "User",
+        "focus": 0,
+        "gap": 1,
+        "fixedPoint": [
+          0.021621621621621623,
+          1.0025773195876289
+        ]
+      },
+      "startArrowhead": "crowfoot_many",
+      "endArrowhead": "crowfoot_many",
+      "index": "b3gzxs"
+    },
+    {
+      "id": "say-ChessChampionship",
+      "type": "text",
+      "x": -112,
+      "y": 1088,
+      "width": 202.65,
+      "height": 17.5,
+      "angle": 0,
+      "strokeColor": "#495057",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1216345136,
+      "version": 1,
+      "versionNonce": 846018243,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "who plays and who has the title",
+      "originalText": "who plays and who has the title",
+      "fontSize": 14,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b3gzxx"
     }
   ],
   "appState": {

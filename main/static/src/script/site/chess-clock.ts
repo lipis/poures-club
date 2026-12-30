@@ -27,10 +27,13 @@ const show = (clock: HTMLElement): void => {
   if (bar) bar.style.transform = `scaleX(${share})`;
 };
 
+/** Every clock of the page, as it is at this moment. */
+export const showChessClocks = (): void =>
+  all('[data-chess-clock]').forEach(show);
+
 export const initChessClocks = (): void => {
-  const clocks = all('[data-chess-clock]');
-  if (!clocks.length) return;
-  const tick = (): void => clocks.forEach(show);
-  tick();
-  every(tick, 1000);
+  // The page of the World Championship can get one later (site/chess-title.ts).
+  if (!document.querySelector('[data-chess-clock], #chess-title')) return;
+  showChessClocks();
+  every(showChessClocks, 1000);
 };

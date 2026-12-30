@@ -146,7 +146,7 @@
 ## yet is still a pawn.
 # macro poster(one)
   # set god = one.school.god
-  # set href = chess_url(one.user)
+  # set href, champion = chess_url(one.user), chess_champion()
   <{{'a' if href else 'div'}} class="chess-poster"{% if href %} href="{{href}}"{% endif %}>
     # if god
       <img class="chess-poster-god" src="/p/img/chess/gods/{{god.photo.file}}" alt="" loading="lazy">
@@ -159,7 +159,7 @@
       <b>{{flag(one.user)}}<span>{{one.user.nickname}}</span></b>
     </span>
     # if one.place
-      <span class="chess-poster-elo" title="Elo"><i>#{{one.place}}</i> {{one.elo|round|int}}</span>
+      <span class="chess-poster-elo" title="Elo">{% if champion and champion.user_db.key == one.user.key %}<img class="gm-king" src="/p/img/chess/wK.svg" alt="{{_('Παγκόσμιος πρωταθλητής')}}"> {% endif %}<i>#{{one.place}}</i> {{one.elo|round|int}}</span>
     # endif
   </{{'a' if href else 'div'}}>
 # endmacro

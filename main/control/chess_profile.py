@@ -15,6 +15,7 @@ import collections
 
 import flask
 from google.appengine.ext import ndb
+import markupsafe
 
 import auth
 import chess_club
@@ -23,6 +24,7 @@ import chess_gods
 import chess_openings
 import chess_profile
 import chess_style
+import chess_tour
 import club_elo
 import clubs
 import flags
@@ -34,6 +36,7 @@ import legends
 import model
 
 from main import app
+from main import player_href
 from .history import chess_running
 from .history import moved_ago
 from .history import viewer
@@ -268,6 +271,13 @@ def chess_url(user_db):
   return flask.url_for('chess_player', username=user_db.username) if user_db.username else None
 
 
+@app.template_global('chess_href')
+def chess_href(user_db):
+  """As player_href(), to the chess profile of whoever has one."""
+  url = chess_url(user_db) if user_db.username else None
+  return markupsafe.Markup(' href="%s"') % url if url else player_href(user_db)
+
+
 ###############################################################################
 # The page of one of us
 ###############################################################################
@@ -312,6 +322,7 @@ def chess_player(username):
     misses=why_text(mine.school.misses),
     crew_text=crew_text,
     ranked=sum(one.place is not None for one in posters),
+    standing=chess_tour.of(user_db),
     tally=chess_profile.tally(seats),
     pace=chess_profile.pace(seats),
     first=seats[0].day if seats else None,

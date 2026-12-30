@@ -113,14 +113,20 @@
     height: 18px;
     margin: 0;
   }
-  > b {
-    margin-right: 4px;
+  > b,
+  > a {
     padding: 2px 8px;
     border-radius: 6px;
     background: var(--lit);
     color: var(--oc-gray-9);
     font-weight: 800;
     text-shadow: none;
+  }
+  > b {
+    margin-right: 4px;
+  }
+  > a {
+    background: var(--oc-white);
   }
 }
 .history-page .chess-hero-tag {
@@ -154,9 +160,18 @@
   list-style: none;
   li {
     flex: 1 1 150px;
-    padding: 15px 10px 14px;
     background: color-mix(in srgb, var(--oc-black) 34%, var(--hall));
     text-align: center;
+    > * {
+      display: block;
+      height: 100%;
+      padding: 15px 10px 14px;
+      color: inherit;
+    }
+    > a:is(:hover, :focus-visible) {
+      background: color-mix(in srgb, var(--oc-white) 8%, transparent);
+      text-decoration: none;
+    }
   }
   b {
     display: block;
@@ -181,7 +196,9 @@
     margin: 0 -16px;
     li {
       flex-basis: 128px;
-      padding: 12px 8px;
+      > * {
+        padding: 12px 8px;
+      }
     }
     b {
       font-size: 22px;
