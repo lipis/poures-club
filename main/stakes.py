@@ -11,6 +11,10 @@ START = 10  # euros, until whoever starts says something else
 LIMIT = bet_places.LIMIT  # nobody puts in more, as with the dinner of a bet
 CLOSE = 5  # closer to 50% than this, and neither of the two is an underdog
 SURE = 5  # with less than this, or as close to 100%, the match is as good as over
+# Until when in a match somebody can still bet, as the owner of Stoixismash says: the middle of
+# the first set, its end, or for as long as is_open() says.
+HALF, SET, MATCH = UNTIL = ('half', 'set', 'match')
+HALF_GAMES = 6  # the middle of a set
 WAIT_DAYS = 14  # a slip on the next match waits for it this long
 SHORTEST = timedelta(minutes=20)  # nobody plays a match and logs it sooner than this
 
@@ -18,6 +22,12 @@ SHORTEST = timedelta(minutes=20)  # nobody plays a match and logs it sooner than
 def is_open(percent):
   """Whether there is still something to bet on."""
   return SURE <= percent <= 100 - SURE
+
+
+def is_in_time(until, sets, games):
+  """Whether a match with so many sets over, and so many games in the one they play, is still
+  early enough for a bet."""
+  return until == MATCH or not sets and (until == SET or games < HALF_GAMES)
 
 
 def against(euros, percent):

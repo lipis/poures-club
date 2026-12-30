@@ -235,8 +235,8 @@ Whoever isn't a member sees no euros, and can't be asked.
 3. **The roster.** Whoever makes an account can sign a contract. When the owner signs it too,
    they get 900 more chips, and their name is on the table of who has the most. The members
    are on it already. It doesn't open the euros to anybody.
-4. **The control room** at `/stoixismash/office/` is for the owner and the admins: who waits
-   for a signature, what is on each match, and everybody who is on the roster or off it.
+4. **The control room** at `/stoixismash/office/` is for the owner and the admins: until
+   when in a match the bets are open, who waits for a signature, what is on each match, and everybody who is on the roster or off it.
    Whoever comes off it plays on like a visitor, a member too.
 
 The way in is under every live match and on Poures TV. The rules are on top of
@@ -244,8 +244,10 @@ The way in is under every live match and on Poures TV. The rules are on top of
 
 **Euros, between members**
 
-1. **The till opens with the match** and closes with it. No live match, no bets. It also
-   shuts once one of the two is almost sure to win, at more than 95%.
+1. **The till opens with the match** and closes with the end of its first set. No live match,
+   no bets. The owner can make that the middle of the first set, or leave it open for as long
+   as neither of the two is almost sure to win, at more than 95%. It's the same for the chips.
+   What nobody has said yes to by then goes no further.
 2. **Say who wins.** On `/stoixismash/` the match is a court from above: tap the half of
    whoever wins, say how many euros, and pick a friend for the other half. It starts at
    10 €.
