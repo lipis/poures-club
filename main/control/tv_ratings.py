@@ -6,9 +6,10 @@ shows and ads, for how many seconds, and nothing about whoever watches. A visito
 as one of us.
 
 tv_ratings() is one section with all of it, for the page of whoever makes the programme. The admins
-have the same one (/admin/tv/), and who watches right now is on their first page too. What is only
-for some of us is in none of these numbers, so there is not even a gap where it was: an admin who
-may watch it has it in a line of its own."""
+have the same one (/admin/tv/), and who watches right now is on their first page too. They see any
+sort of TV there, so the championship of chess as well, for as long as it is on. What is only for
+some of us is in none of these numbers, so there is not even a gap where it was: an admin who may
+watch it has it in a line of its own."""
 
 from collections import namedtuple
 
@@ -29,6 +30,7 @@ import tv_ratings
 from . import live
 from . import poker_tv
 from . import tv_programme
+from .chess_tour import championship_now
 from .tv_shows import SHOWS
 from .tv_spots import KINDS
 
@@ -145,16 +147,25 @@ def lines_now(channels):
   return lines
 
 
+def elsewhere_now():
+  """[(Line, who watches it)]: what else is live, and is on no channel of its own."""
+  found, chess, night = [], championship_now(), poker_tv.on_now()
+  if chess:
+    (url, seen), icon = chess, SHOWS['champion'].icon
+    found.append((Line('', icon, 'World Championship', 'chess', url, len(seen)), seen))
+  if night and not night.demo:
+    seen, url = {'u%s' % user_id for user_id in poker_tv.here(night)}, flask.url_for('tv_home')
+    found.append((Line('', 'suit-spade-fill', 'Poker night', '', url, len(seen)), seen))
+  return found
+
+
 def now_part(is_admin=False):
   """Who watches right now, as HTML (tv/watching.html): how many in all, and what for the admins.
   A channel that somebody can't see is not in their number either."""
   channels = tv_guide.channels_for(in_crew())
   lines, here = lines_now(channels) if is_admin else [], audience.everybody(channels)
-  night = poker_tv.on_now() if is_admin else None
-  if night and not night.demo:
-    seen = {'u%s' % user_id for user_id in poker_tv.here(night)}
-    url = flask.url_for('tv_home')
-    lines.append(Line('', 'suit-spade-fill', 'Poker night', '', url, len(seen)))
+  for line, seen in elsewhere_now() if is_admin else ():
+    lines.append(line)
     here |= seen
   most = max([1, *(line.count for line in lines)])
   return markupsafe.Markup(
