@@ -40104,9 +40104,9 @@ class AppTest(unittest.TestCase):
         'dinner',
         'match',
         'owner',
+        'blackboard',
         'house',
         'band-flyer',
-        'blackboard',
         'stream',
       },
     )
@@ -40126,9 +40126,9 @@ class AppTest(unittest.TestCase):
       'road',
       'road/shop',
       'dinner/%d' % bet_db.key.id(),
+      'blackboard',
       'house/%d' % self.bob.key.id(),
       'band-flyer',
-      'blackboard',
       'stream/%d' % self.bob.key.id(),
       'match/%d' % match_id,
     ]
