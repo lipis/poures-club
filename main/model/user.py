@@ -417,7 +417,7 @@ class User(model.Base):
 
   @classmethod
   def _post_delete_hook(cls, key, future):
-    ndb.Key('UserPhoto', key.id()).delete()
+    ndb.delete_multi([ndb.Key('UserPhoto', key.id()), ndb.Key('SummitShirts', key.id())])
     # Whoever was in a Slam leaves it: out of the sign-ups, or a drop-out.
     import slam_store
 

@@ -1,5 +1,6 @@
 # extends 'base.html'
 # import 'macro/google_photos.html' as google with context
+# import 'macro/summit_shirts.html' as wear with context
 # import 'macro/summits.html' as cards with context
 
 # macro step(row, arrow, label)
@@ -146,6 +147,19 @@
               </li>
             # endfor
           </ol>
+        </section>
+      # endif
+
+      # set shirts = shirts_of(db)
+      # if shirts
+        <section class="story-card" id="shirts">
+          <h2>{{_('Μπλουζάκια')}}</h2>
+          # if shirts.rack.last_day and not shirts.closed
+            <p class="vote-deadline"><span class="bi bi-hourglass-split" aria-hidden="true"></span> {{_('Παραγγελίες μέχρι τις {day}', day=shirts.rack.last_day|date_text('day'))}}</p>
+          # else
+            <p class="muted">{{_('Μόνο για όσους ήταν εκεί.')}}</p>
+          # endif
+          {{wear.rack(shirts, form)}}
         </section>
       # endif
 

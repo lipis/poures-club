@@ -2907,7 +2907,8 @@ class AppTest(unittest.TestCase):
         worlds[url] = re.search(r'id="page-qr" data-world="([^"]*)"', page)[1]
     # A demo or the trip of a club looks like the club, what is behind the channel like the
     # channel, and nobody is brought to the family.
-    like_others = ('/poker/', '/slam/', '/summits/race/', '/tv/', '/family/')
+    like_others = ('/poker/', '/slam/', '/tv/', '/family/')
+    like_others += ('/summits/race/', '/summits/shirts/')
     worlds = {url: world for url, world in worlds.items() if not url.startswith(like_others)}
     self.assertGreater(len(worlds), 12)
     self.assertEqual(len(set(worlds.values())), len(worlds), worlds)
@@ -3412,7 +3413,8 @@ class AppTest(unittest.TestCase):
     self.assertEqual(
       opened,
       {
-        *(('admin', url) for url in (bus, '/summits/', '/summits/race/', '/potato/')),
+        *(('admin', '/summits/' + tail) for tail in ('', 'race/', 'shirts/')),
+        *(('admin', url) for url in (bus, '/potato/')),
         ('admin', '/poker/2026/'),
         ('seeker', '/potato/'),
       },
@@ -4754,7 +4756,7 @@ class AppTest(unittest.TestCase):
       r'class="hidden-page">.*?<b>([^<]+?) *<', self.client.get('/admin/hidden/').text, re.S
     )
     alone = ['Backstage', 'The family', 'The family in space', 'The generations of the family']
-    alone += ['The family tour', 'The houses of the families']
+    alone += ['The family tour', 'The houses of the families', 'The T-shirts to order']
     alone += ['Η Πρωτοχρονιάτικη Πόκα 2026', 'Easter eggs']
     self.assertEqual([name for name in listed if name not in self.sent_links()], alone)
 
@@ -34532,6 +34534,281 @@ class AppTest(unittest.TestCase):
     with mock.patch.object(terrain, 'ground', side_effect=requests.ConnectionError):
       self.assertEqual(self.client.get(path).status_code, 503)
     self.assertEqual(self.client.get(path).status_code, 200)
+
+  def shirts_drawn(self):
+    """What is asked to be drawn from now on: [(kind, style, what it says, lines)]. The ground is
+    flat."""
+    from unittest import mock
+
+    from PIL import Image
+    import terrain
+
+    shirts, asked = sys.modules['control.summit_shirts'], []
+
+    def fake(kind):
+      def draw(style, trip, rows):
+        asked.append((kind, style, trip, rows))
+        return ('%s %s' % (kind, style)).encode()
+
+      return draw
+
+    self.enterContext(mock.patch.dict(shirts.KINDS, {kind: fake(kind) for kind in shirts.KINDS}))
+    flat = Image.new('F', (terrain.CELLS, terrain.CELLS), 100)
+    self.enterContext(mock.patch.object(terrain, 'ground', return_value=flat))
+    return asked
+
+  def shirts_on(self, path):
+    """{style: the address of its photo} of everything that a page has to pick from."""
+    page = self.client.get(path).text
+    found = re.findall(r'"(/summits/[\w-]+/shirts/(\w+)/photo\.jpg\?v=\w+)"', page)
+    return {style: url for url, style in found}
+
+  def test_every_summit_has_its_own_shirts(self):
+    from unittest import mock
+
+    import requests
+    import terrain
+
+    asked = self.shirts_drawn()
+    self.add_summits()
+    self.bob.clubs, self.alice.clubs = ['tennis', 'poker', 'chess'], ['tennis']
+    ndb.put_multi([self.bob, self.alice])
+    for ref, user_dbs in (('vienna', [self.bob, self.alice]), ('davos', [self.alice])):
+      summit_db = self.model.Summit.get_by_id(ref)
+      summit_db.user_keys = [db.key for db in user_dbs]
+      summit_db.put()
+
+    # What there is depends on who was there. What poker is stays in poker.
+    self.login(self.bob)
+    found = self.shirts_on('/summits/vienna/')
+    self.assertEqual(list(found), ['rock', 'lines', 'tennis', 'poker'])
+    self.login(self.alice)
+    self.assertEqual(list(self.shirts_on('/summits/vienna/')), ['rock', 'lines', 'tennis'])
+    self.assertEqual(self.client.get(found['poker']).status_code, 404)
+    # The founding one has one that no other has.
+    self.assertEqual(list(self.shirts_on('/summits/davos/')), ['first'])
+    for wrong in ('davos/shirts/rock', 'vienna/shirts/first', 'vienna/shirts/golf'):
+      self.assertEqual(self.client.get('/summits/%s/photo.jpg' % wrong).status_code, 404, wrong)
+
+    for url in (found['rock'], found['lines']):
+      for _ in range(2):
+        answer = self.client.get(url)
+        self.assertEqual((answer.status_code, answer.mimetype), (200, 'image/jpeg'))
+        self.assertEqual(answer.headers['Cache-Control'], 'private, max-age=31536000')
+    # Each is drawn once, and only one of them needs the mountains.
+    self.assertEqual([one[:2] for one in asked], [('photo', 'rock'), ('photo', 'lines')])
+    trip, rows = asked[0][2:]
+    self.assertEqual((trip.name, trip.when, trip.people), ('Vienna', '2020', 2))
+    self.assertIsNone(rows)
+    self.assertEqual(len(asked[1][3]), terrain.LINES)
+    # What a print shop gets is drawn every time.
+    file = self.client.get('/summits/vienna/shirts/rock/print.png')
+    self.assertEqual((file.mimetype, file.data), ('image/png', b'print rock'))
+    self.assertIn('attachment; filename="poures-vienna-rock.png"', str(file.headers))
+    self.assertIn('private', file.headers['Cache-Control'])
+
+    # With one more there it says something else, so it is another one.
+    vienna = self.model.Summit.get_by_id('vienna')
+    vienna.user_keys = [*vienna.user_keys, self.admin.key]
+    vienna.put()
+    self.assertNotEqual(self.shirts_on('/summits/vienna/')['rock'], found['rock'])
+    self.assertEqual(self.client.get(found['rock']).headers['Cache-Control'], 'private, max-age=60')
+
+    # They are for whoever opens the page, and one apart has none.
+    paths = [
+      '/summits/vienna/shirts/rock/' + name for name in ('photo.jpg', 'close.jpg', 'print.png')
+    ]
+    self.login(self.carol)
+    self.assertEqual({self.client.get(path).status_code for path in paths}, {404})
+    self.client.get('/signout/')
+    for path in paths:
+      self.assertIn('/signin/', self.client.get(path).location)
+    self.login(self.admin)
+    porto = self.model.Summit.get_by_id('porto')
+    porto.apart = True
+    porto.put()
+    self.assertEqual(self.shirts_on('/summits/porto/'), {})
+    self.assertEqual(self.client.get('/summits/porto/shirts/rock/photo.jpg').status_code, 404)
+
+    # Without the ground there is one less, and only for now.
+    with mock.patch.object(terrain, 'ground', side_effect=requests.ConnectionError):
+      self.assertEqual(self.client.get('/summits/malta/shirts/lines/photo.jpg').status_code, 503)
+      self.assertEqual(self.client.get('/summits/malta/shirts/rock/photo.jpg').status_code, 200)
+    self.assertEqual(self.client.get('/summits/malta/shirts/lines/photo.jpg').status_code, 200)
+
+  def test_a_shirt_is_one_tap_away(self):
+    self.shirts_drawn()
+    self.add_summits()
+    for ref, user_db in (('vienna', self.bob), ('madrid', self.alice)):
+      summit_db = self.model.Summit.get_by_id(ref)
+      summit_db.user_keys = [user_db.key]
+      summit_db.put()
+
+    def post(**data):
+      return self.client.post('/summits/vienna/shirts/', data=data)
+
+    def saved():
+      shirts_db = self.model.SummitShirts.get_by_id(self.bob.key.id(), use_cache=False)
+      return (shirts_db.size, shirts_db.wants) if shirts_db else None
+
+    def page():
+      return self.client.get('/summits/vienna/').text
+
+    # The first time it asks for the size, and that is the tap.
+    self.login(self.bob)
+    self.assertIn('data-ask="shirt-size-rock"', page())
+    self.assertIsNone(saved())
+    answer = post(style='rock', size='L')
+    self.assertEqual((answer.status_code, answer.location), (302, '/summits/vienna/#shirts'))
+    self.assertEqual(saved(), ('L', ['vienna/rock']))
+    self.assertIn('Νούμερο L', page())
+    self.assertIn('/summits/vienna/shirts/rock/print.png', page())
+    self.assertNotIn('data-ask="shirt-size-lines"', page())
+    # From then on it doesn't. A tap that arrives twice counts once.
+    post(style='lines')
+    post(style='lines')
+    self.assertEqual(saved(), ('L', ['vienna/rock', 'vienna/lines']))
+    post(style='rock', size='XL')
+    post(style='lines', back='1')
+    post(style='lines', back='1')
+    self.assertEqual(saved(), ('XL', ['vienna/rock']))
+    for wrong in ({}, {'style': 'first'}, {'style': 'rock', 'size': 'XXS'}):
+      self.assertEqual(post(**wrong).status_code, 400, wrong)
+
+    # Whoever wasn't there looks.
+    self.login(self.alice)
+    self.assertEqual(post(style='rock', size='S').status_code, 403)
+    self.assertIn('title="Bob"', page().split('id="shirts"')[1])
+    self.assertNotIn('Το θέλω', page())
+    self.assertNotIn('Νούμερο', page())
+    self.login(self.carol)
+    self.assertEqual(post(style='rock', size='S').status_code, 404)
+
+    # With the summit, or with the member, all of it goes.
+    self.login(self.admin)
+    self.client.post('/admin/summits/vienna/delete/')
+    self.assertEqual(saved(), ('XL', []))
+    self.bob.key.delete()
+    self.assertIsNone(saved())
+
+  def test_the_shirts_of_the_next_summit_are_ordered_in_time(self):
+    from unittest import mock
+
+    import summit_cities
+    import summit_shirts
+
+    asked = self.shirts_drawn()
+    weekends = self.vote_with_a_guest_star()
+    start = date.fromisoformat(weekends[0])
+    ref = 'next-%d' % start.year
+    where = '/summits/%s/shirts/' % ref
+
+    def vote(path='', **data):
+      return self.client.post('/summits/vote/' + path, data=data)
+
+    def wants(user_db):
+      return self.model.SummitShirts.get_by_id(user_db.key.id(), use_cache=False).wants
+
+    def shown():
+      return self.client.get('/summits/vote/').text.split('id="shirts"')[1]
+
+    # There are some to look at before anybody has voted.
+    self.assertEqual(list(self.shirts_on('/summits/vote/')), ['rock', 'tennis'])
+    self.assertNotIn('Παραγγελίες μέχρι', shown())
+    vote(city='vienna')
+    vote('weekend/', weekend=weekends[0])
+    found = self.shirts_on('/summits/vote/')
+    self.assertEqual(list(found), ['rock', 'lines', 'tennis'])
+    self.assertEqual(self.client.get(found['rock']).status_code, 200)
+    trip = asked[-1][2]
+    self.assertEqual((trip.name, trip.year, trip.people), ('Vienna', str(start.year), 2))
+    self.assertIn(str(start.day), trip.when)
+    self.assertIn('Με την πόλη και τις μέρες που είναι μπροστά', shown())
+    self.assertIn('Παραγγελίες μέχρι', shown())
+    self.assertIn('/summits/%s/poster.jpg' % ref, shown())
+
+    # Whoever votes can have one, but nobody prints it before it is final.
+    self.assertEqual(self.client.post(where, data={'style': 'rock', 'size': 'M'}).status_code, 302)
+    self.assertEqual(wants(self.alice), [ref + '/rock'])
+    self.assertEqual(self.client.get(where + 'rock/print.png').status_code, 404)
+    self.assertNotIn('print.png', shown())
+    self.login(self.admin)
+    self.assertEqual(self.client.post(where, data={'style': 'rock', 'size': 'M'}).status_code, 403)
+    self.assertNotIn('Το θέλω', shown())
+    vote('final/', city='vienna')
+    vote('final/', weekend=weekends[0])
+    self.assertEqual(self.client.get(where + 'rock/print.png').data, b'print rock')
+    self.assertNotIn('που είναι μπροστά', shown())
+    # For everybody else there is nothing.
+    self.login(self.carol)
+    for path in ('shirts/rock/photo.jpg', 'shirts/rock/print.png', 'poster.jpg'):
+      self.assertEqual(self.client.get('/summits/%s/%s' % (ref, path)).status_code, 404, path)
+    self.assertEqual(self.client.post(where, data={'style': 'rock', 'size': 'M'}).status_code, 404)
+
+    # After the last day it stays as it is.
+    self.login(self.alice)
+    with mock.patch.object(summit_shirts, 'TO_PRINT', timedelta(days=60)):
+      self.assertIn('Οι παραγγελίες έκλεισαν', shown())
+      self.assertNotIn('name="back"', shown())
+      self.client.post(where, data={'style': 'rock', 'back': '1'})
+    self.assertEqual(wants(self.alice), [ref + '/rock'])
+    self.assertIn('name="back"', shown())
+
+    # Once it is in the list, they are on its own page, with whatever was asked for. Another one
+    # of that year, or one in the same city before, isn't it.
+    self.login(self.admin)
+    city = summit_cities.BY_KEY['vienna']
+    data = {'lat': city.lat, 'lon': city.lon, 'country': city.country}
+    data['user_keys'] = [self.alice.key.id(), self.carol.key.id()]
+    for name, year, more in (
+      ('Before', start.year - 1, {}),
+      ('Elsewhere', start.year, {'lat': 38, 'lon': 23}),
+    ):
+      self.client.post('/admin/summits/new/', data={**data, 'name': name, 'year': year, **more})
+      self.assertEqual(wants(self.alice), [ref + '/rock'])
+    self.client.post('/admin/summits/new/', data={**data, 'name': 'Wien', 'year': start.year})
+    there = 'wien-%d' % start.year
+    self.assertEqual(wants(self.alice), [there + '/rock'])
+    self.assertEqual(self.shirts_on('/summits/vote/'), {})
+    self.assertEqual(self.client.get(where + 'rock/photo.jpg').status_code, 404)
+    page = self.client.get('/summits/%s/' % there).text.split('id="shirts"')[1]
+    self.assertIn('Παραγγελίες μέχρι', page)
+    # Whoever comes along later has the time that is left.
+    self.login(self.carol)
+    self.client.post('/summits/%s/shirts/' % there, data={'style': 'lines', 'size': 'S'})
+    self.assertEqual(wants(self.carol), [there + '/lines'])
+
+  def test_whoever_orders_the_shirts_has_a_list(self):
+    self.shirts_drawn()
+    self.add_summits()
+    davos = self.model.Summit.get_by_id('davos')
+    davos.user_keys = [self.alice.key, self.bob.key, self.carol.key]
+    davos.put()
+    path = '/summits/shirts/'
+    self.login(self.admin)
+    self.assertIn('Κανείς δεν έχει ζητήσει ακόμα', self.client.get(path).text)
+    self.assertNotIn(path, self.client.get('/summits/davos/').text)
+    for user_db, size in ((self.alice, 'M'), (self.bob, 'L'), (self.carol, 'M')):
+      self.login(user_db)
+      self.client.post('/summits/davos/shirts/', data={'style': 'first', 'size': size})
+      # Nobody else sees who wears what.
+      self.assertEqual(self.client.get(path).status_code, 404)
+      self.assertNotIn(path, self.client.get('/summits/davos/').text)
+    self.client.get('/signout/')
+    self.assertIn('/signin/', self.client.get(path).location)
+
+    self.login(self.admin)
+    self.assertIn('href="%s"' % path, self.client.get('/summits/davos/').text)
+    page = self.client.get(path).text
+    self.assertEqual(re.findall(r'<b>(\d+)</b> × (\w+)', page), [('2', 'M'), ('1', 'L')])
+    self.assertEqual(
+      re.findall(r'(\w+) <b>([A-Z]+)</b>', page), [('Alice', 'M'), ('Bob', 'L'), ('Carol', 'M')]
+    )
+    self.assertIn('/summits/davos/shirts/first/print.png', page)
+    # Somebody who left doesn't get one.
+    self.bob.active = False
+    self.bob.put()
+    self.assertNotIn('Bob', self.client.get(path).text)
 
   def test_one_apart_is_only_for_who_was_there(self):
     self.add_summits()
