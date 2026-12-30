@@ -1,16 +1,12 @@
 # extends 'base.html'
 
-# set share_glyph
-<svg class="install-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" /><path d="M8 10.5H6.5A1.5 1.5 0 0 0 5 12v7.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V12a1.5 1.5 0 0 0-1.5-1.5H16" /></svg>
-# endset
-# set add_glyph
-<svg class="install-glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4" /><path d="M12 8.5v7M8.5 12h7" /></svg>
-# endset
 # set dots_glyph
 <svg class="install-glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="10.6" y="3.6" width="2.8" height="2.8" rx="0.8" /><rect x="10.6" y="10.6" width="2.8" height="2.8" rx="0.8" /><rect x="10.6" y="17.6" width="2.8" height="2.8" rx="0.8" /></svg>
 # endset
 
+## On an iPhone the way is all that there is to see (bit/iphone_guide.html).
 # block content
+# include 'bit/iphone_guide.html'
 <div class="row app-install">
   <div class="col-xs-12">
     <header class="app-hero">
@@ -39,12 +35,8 @@
         <span class="app-platform-you" hidden>{{_('Η συσκευή σου')}}</span>
       </div>
       <ol class="install-steps">
-        <li>{{_('Άνοιξε το {url} στο Safari (ή στο Chrome).', url='poures.club')}}</li>
-        <li>{{_('Πάτα')}} <b>{{_('Κοινή χρήση (ή Κοινοποίηση)')}}</b> {{share_glyph}}
-          <span class="install-hint">{{_('Safari: στη γραμμή του, ή στο μενού δίπλα στη διεύθυνση. Chrome: δίπλα στη διεύθυνση, πάνω ή κάτω στην οθόνη.')}}</span></li>
-        <li>{{_('Επίλεξε')}} <b>{{_('Προσθήκη στην οθόνη Αφετηρίας')}}</b> {{add_glyph}}
-          <span class="install-hint">{{_('Αν δεν φαίνεται, πάτα το βελάκι ⌄ ή σύρε τη λίστα.')}}</span></li>
-        <li>{{_('Πάτα')}} <b>{{_('Προσθήκη')}}</b>. {{_('Έτοιμο!')}}</li>
+        <li>{{_('Άνοιξε το {url} στο iPhone σου.', url='poures.club/app')}}</li>
+        <li>{{_('Σου δείχνει ένα ένα τα κουμπιά που πατάς.')}}</li>
       </ol>
     </section>
 

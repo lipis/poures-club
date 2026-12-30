@@ -57,6 +57,13 @@ captain, Stoixismash, the World Championship of chess, the runners of the Academ
 give each one to one member, move it and take it back, in Admin > Branches. While nobody has
 it, they run it.
 
+- **Every club has a back door on its page**, into the room that it is run from. Only
+  whoever runs it and the admins have the key. The founders have theirs on the page of all
+  the clubs, and so do the clubs without a page of their own.
+- **Whoever gets something to run hears it ten minutes later**, and until then one tap takes
+  it back as if nothing had happened. That goes for a captain who hands the club over to
+  another of its members too, and for a poker night that gets another host, who hears it
+  sooner when they are about to play.
 - **Every branch has its rules:** what they can do, what isn't theirs, and what we ask of
   them. They are on top of the page that it is run from, open until whoever has it says that
   they have read them, and open again once one changes.
@@ -737,8 +744,10 @@ at the bottom of every page.
 
 ## The rest
 
-- **An app on your phone**: the site installs from the browser, no store.
-- **Phone notifications**, for whoever turns them on. The site sends no email.
+- **An app on your phone**: the site installs from the browser, no store. On an iPhone
+  poures.club/app shows the buttons to tap, one by one and in the language of the phone.
+- **Phone notifications**, for whoever turns them on. The site sends no email. An iPhone
+  has them only in the app, so the app asks the first time that it opens.
 - **Four languages**: Greek, English, Spanish and Danish.
 - **Year in review**, for the club and for each player, from Christmas Day.
 - **Birthdays**, day and month, for the members.

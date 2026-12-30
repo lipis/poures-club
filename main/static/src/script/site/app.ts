@@ -59,6 +59,7 @@ import {initFamilyStage} from './family-stage';
 import {initFamilyToys} from './family-toys';
 import {initInstagram} from './instagram';
 import {initInstall, installPage} from './install';
+import {initAppGuide, initAppGuideOnce} from './app-guide';
 import {initKidsCountdown} from './kids-countdown';
 import {initImageUpload, initPhotoNudge} from './photo';
 import {initListSearch} from './list-search';
@@ -149,6 +150,7 @@ export const initPage = (): void => {
   if (html.contains('user-list')) initUserList();
   if (html.contains('user-merge')) initUserMerge();
   initAgents();
+  initAppGuide();
   initBig3();
   initPokerDoor();
   initChessClocks();
@@ -241,6 +243,7 @@ export const initApp = (): void => {
   initBootstrap();
   initCommon();
   initInstall();
+  initAppGuideOnce();
   initEggs();
   initSecretPages();
   initSharePage();

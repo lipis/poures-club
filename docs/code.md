@@ -52,6 +52,8 @@ reads an MP3 without a library.
 
 The T-shirt of the tour is in `tour_shirt.py`.
 
+How the app gets on an iPhone is in `iphone.py`.
+
 ## The data model
 
 [Open the drawing in Excalidraw](https://excalidraw.com/#url=https://raw.githubusercontent.com/lipis/poures-club/main/docs/data-model.excalidraw):
@@ -187,10 +189,10 @@ anything that needs a manual step in the Google Cloud console.
   there while the club is in `clubs.LOCKED`. Where somebody who runs a club puts a
   member in directly, `invites.forget()` goes with it.
 - **Whatever somebody runs without being an admin is a branch**: a class with its rules in
-  `branches.py` or next to its pages, and `{{branch.card(key)}}` in the room that it is run
-  from. `branches.runs()` says who may, and the admins give it in Admin > Branches, so it
-  needs no field and no page for that. When the code lets them do more or less than before,
-  their rules change with it.
+  `branches.py` or next to its pages, `{{branch.card(key)}}` in the room that it is run
+  from and `{{branch.door(key)}}` on its page. `branches.runs()` says who may, and the admins
+  give it in Admin > Branches, so it needs no field and no page for that. When the code lets
+  them do more or less than before, their rules change with it.
 - **A new club** needs its line in `clubs.py` and its sign for the back of the cards
   in `card_shapes.py`, and for the badge of a founder its line in `founders.py` and an outfit
   in `macro/potato.html`; one with a page also needs its icon in `club_home.py`, a stop in
