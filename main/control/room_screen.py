@@ -35,7 +35,7 @@ from . import poker_tv as channel
 
 from main import app
 
-LETTERS = '23456789abcdefghjkmnpqrstuvwxyz'  # none that looks like another one
+LETTERS = '23456789abcdefghjknpqrstuvxyz'  # none that looks like another one, or is wide
 LONG = 8  # of them
 
 
