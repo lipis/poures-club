@@ -1,10 +1,11 @@
 # extends 'base.html'
 # import 'macro/club_join.html' as joining
 # import 'macro/casino.html' as casino with context
+# import 'macro/persona.html' as cast with context
 
 ## The address of the Poker club, for everybody who isn't in it (control/history.casino_door()):
-## a closed door and the potato in front of it. Nothing here is about anybody, or about
-## anything that goes on inside.
+## a closed door, the potato in front of it, and the characters who play inside with their
+## Elo. Nothing here says who they are, or anything else of what goes on in there.
 # block content
   <div class="row history-page casino">
     <div class="col-xs-12">
@@ -38,6 +39,14 @@
           _('Καληνύχτα.'),
         ])}}
       </header>
+
+      # if among
+        <section class="persona-hall" id="players">
+          <h2>{{_('Ποιοι παίζουν εδώ μέσα')}}</h2>
+          <p>{{_('Τα ονόματα είναι καλλιτεχνικά. Το Elo είναι αληθινό.')}}</p>
+          {{cast.wall(among, chairman)}}
+        </section>
+      # endif
 
       ## If the club ever takes members again, they ask for it here (clubs.LOCKED).
       # if not is_in

@@ -1,0 +1,56 @@
+## The page of one of the characters of the casino (control/poker_persona.py). Its top is
+## for everybody, and under it whoever is in the club (`inside`) finds who it is and how it
+## goes for them, and the others whoever else plays.
+# extends 'base.html'
+# import 'macro/persona.html' as cast with context
+# import 'macro/tennis.html' as pro
+
+# set one = player.persona
+
+# set chip
+  <span class="history-kicker">
+    # if one == chairman
+      <span class="bi bi-lightning-charge-fill" aria-hidden="true"></span> {{captain_title('poker')}}
+    # else
+      {{_('Καζίνο Πουρές')}}
+    # endif
+  </span>
+# endset
+
+# set numbers
+  <ul class="staff-numbers">
+    # if player.place
+      {{pro.number('#%d'|format(player.place), _('από {n} παίχτες', n=ranked))}}
+      {{pro.number(player.elo|num, 'Elo')}}
+    # else
+      {{pro.number('–', _('Το Elo έρχεται με το πρώτο τουρνουά'))}}
+    # endif
+    <li><b>{% for card in one.cards %}<span class="persona-card" role="img" aria-label="{{card.name}}">{{card.rank}}<span class="bi bi-suit-{{card.suit}}-fill" aria-hidden="true"></span></span> {% endfor %}</b> <span>{{_('Αγαπημένο χέρι')}}</span></li>
+    <li class="persona-idol"><b>{{one.legend}}</b> <span>{{_('Ίνδαλμα')}}</span></li>
+  </ul>
+# endset
+
+# block content
+  <div class="row history-page persona-page">
+    <div class="col-xs-12">
+      {% call cast.hero(one, chip, numbers) %}
+        <div class="tennis-do">
+          # if inside and inside.edit_url
+            <a class="btn" href="{{inside.edit_url}}"><span class="bi bi-arrow-repeat" aria-hidden="true"></span> {{_('Άλλη περσόνα')}}</a>
+          # endif
+          <a class="persona-back" href="{{url_for('club_poker')}}">&larr; {{_('Καζίνο Πουρές')}}</a>
+        </div>
+      {% endcall %}
+
+      # set others = among|reject('eq', player)|list
+      # if inside
+        # include 'poker/persona_club.html'
+      # elif others
+        <section class="persona-hall">
+          <h2>{{_('Οι άλλοι στο τραπέζι')}}</h2>
+          {{cast.wall(others, chairman)}}
+        </section>
+      # endif
+    </div>
+  </div>
+# endblock

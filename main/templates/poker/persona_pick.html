@@ -1,0 +1,55 @@
+## Another persona: a tap on a face, and they are it (control/poker_persona.py). The top of
+## the page is the one of theirs, so what they picked is there when it comes back.
+# extends 'base.html'
+# import 'macro/persona.html' as cast with context
+
+# set one = player.persona
+
+# set chip
+  <span class="history-kicker">{{_('Η περσόνα σου') if is_me else user_db.nickname}}</span>
+# endset
+
+# block content
+  <div class="row history-page persona-page">
+    <div class="col-xs-12">
+      {% call cast.hero(one, chip) %}
+        <div class="tennis-do">
+          <a class="btn" href="{{url_for('persona', key=one.key)}}">{{_('Η σελίδα της')}} <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
+          <a class="persona-back" href="{{url_for('club_poker')}}">&larr; {{_('Καζίνο Πουρές')}}</a>
+        </div>
+      {% endcall %}
+
+      <form class="persona-tables" method="POST" action="{{url_for('persona_save', of=of)}}">
+        {{tap.csrf_token}}
+        <header>
+          <div>
+            <h2>{{_('Διάλεξε περσόνα')}}</h2>
+            <p>{{_('Έτσι ξέρουν τον καθένα έξω από το καζίνο. Ποιος είναι ποιος το βλέπει μόνο το club.')}}</p>
+          </div>
+          # if suggested
+            <button class="btn btn-default btn-loading" name="key" value="{{suggested.key}}"><span class="bi bi-dice-5" aria-hidden="true"></span> {{_('Πρότεινέ μου μία')}}</button>
+          # endif
+        </header>
+        <div class="persona-countries">
+          # for flag, legend, some in tables
+            <section class="story-card">
+              <h3><span class="team-flag fi fi-{{flag}}" aria-hidden="true"></span> <span data-nation="{{flag}}">{{some[0].country}}</span> <small>{{legend}}</small></h3>
+              <div>
+                # for other in some
+                  # set holder = taken.get(other.key)
+                  <button class="persona-option" name="key" value="{{other.key}}" title="{{other.name}}{{' · ' ~ holder.nickname if holder}}" aria-pressed="{{'true' if other == one else 'false'}}" {{'disabled' if holder}}>
+                    {{cast.portrait(other)}}
+                    <b>{{other.first}}</b> <small>“{{other.nick}}”</small>
+                    # if holder
+                      <span class="persona-holder"><img src="{{holder.avatar_url_size(48)}}" alt="" loading="lazy"> {{holder.nickname}}</span>
+                    # endif
+                  </button>
+                # endfor
+              </div>
+            </section>
+          # endfor
+        </div>
+      </form>
+    </div>
+  </div>
+# endblock

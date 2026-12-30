@@ -882,6 +882,12 @@ def year_of(night_db):
   return night_db.year or to_local(night_db.starts_at).year
 
 
+def table_year(nights):
+  """The year that the tables of the club are for, from the closed nights (played()): the one
+  of the last of them, so that on New Year's Day they aren't empty."""
+  return max(map(year_of, nights), default=slam_store.today().year)
+
+
 def place_by(night_db):
   """The day a special night's place is confirmed by, while it has none."""
   if not night_db.special or night_db.place or night_db.status != 'open':

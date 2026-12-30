@@ -25,7 +25,8 @@ cron:
   # The New Year's poker night: its host is asked for the place two days
   # before (poker_store.places_due), quiet otherwise. Nights deleted 30 days
   # ago go for good (poker_store.clear_deleted), and so do the ideas for the
-  # poker rules that were decided two days ago (rule_changes.forget).
+  # poker rules that were decided two days ago (rule_changes.forget). Whoever is
+  # new in the club gets a persona for good (poker_persona.settle).
   - description: poker-place
     url: /admin/cron/poker/
     schedule: every day 10:30

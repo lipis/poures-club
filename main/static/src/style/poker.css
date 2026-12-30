@@ -1435,6 +1435,13 @@
     color: var(--oc-white);
     font-size: 12px;
     font-weight: 800;
+    /* Only its icon, where the time of the night needs all of the line. */
+    @media (max-width: 359px) {
+      font-size: 0;
+      > .bi {
+        font-size: 14px;
+      }
+    }
   }
   .poker-night-when {
     flex: 1;

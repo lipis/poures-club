@@ -25,6 +25,7 @@ import my_runs
 import poker_club
 import poker_house
 import poker_online
+import poker_persona
 import poker_stats
 import poker_store
 import races
@@ -391,9 +392,10 @@ def club_agents():
 # Poker: a closed casino, with a door for everybody who isn't in it (poker_store.py)
 ###############################################################################
 def casino_door():
-  """What everybody else finds at the address of the club, and nothing more: a door, and
-  the potato that says it is closed. Whoever is in can see it too (?view=door)."""
-  me = viewer()
+  """What everybody else finds at the address of the club, and nothing more: a door, the
+  potato that says it is closed, and the characters who play inside, by their Elo
+  (poker_persona.py). Whoever is in can see it too (?view=door)."""
+  me, among = viewer(), poker_persona.players()
   return flask.render_template(
     'casino.html',
     html_class='clubs-page casino-page',
@@ -406,6 +408,8 @@ def casino_door():
     og_image_alt=i18n.gettext('Το πόκερ των Πουρέδων: τσόχα, ένα χέρι Texas Hold’em και μάρκες.'),
     me=me,
     is_in=poker_store.is_member(me),
+    among=poker_persona.masked(among),
+    chairman=poker_persona.chairman(among),
   )
 
 
@@ -439,9 +443,7 @@ def club_poker():
   elo_rows = [
     row for row in poker_stats.elo_table(played, ratings, per_night) if row['user'] in users
   ]
-  # The year of the last nights, so on New Year's Day the table isn't empty: the
-  # night of that morning counts in the year before.
-  year = max((poker_store.year_of(n) for n in played), default=slam_store.today().year)
+  year = poker_store.table_year(played)
   this_year = [n for n in played if poker_store.year_of(n) == year]
   money = {
     'year': year,
@@ -467,6 +469,8 @@ def club_poker():
   # come (Lipis, 2026-12-23).
   peek = None if past or nights['upcoming'] else poker_club.PEEK
   members = poker_club.seats(poker_store.members(), [row['user'] for row in elo_rows])
+  # Who they are for everybody outside (poker_persona.py).
+  personas = {one.user.key.id(): one.persona for one in poker_persona.players(played)}
   return flask.render_template(
     'history_poker.html',
     rule_ideas=rule_changes.waiting(me),
@@ -480,6 +484,7 @@ def club_poker():
     past=past,
     users=users,
     my_id=me.key.id(),
+    personas=personas,
     totals={
       'nights': len(played),
       'tournaments': len([1 for night_db in played if night_db.tournament]),
