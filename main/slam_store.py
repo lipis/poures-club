@@ -26,6 +26,7 @@ import former
 import match_cache
 import model
 import reasons
+import seasons
 import slam_race
 import slams
 
@@ -136,6 +137,16 @@ def until(at, now=None):
   if not at or at <= now:
     return None
   return {'stamp': stamp(at), 'local': to_local(at), 'days': (at - now).days, 'at': at}
+
+
+def look_of(slam_db, surface=None):
+  """What the Slam looks like on Poures TV: seasons.FINALS, or the real one that is its own
+  (seasons.slam_look()). None without a Slam: a match like any other has a normal court."""
+  if not slam_db:
+    return None
+  if slam_db.finals_year:
+    return seasons.FINALS
+  return seasons.slam_look(local_date(slam_db.draw_at or slam_db.created), surface)
 
 
 def finals_name(year):
