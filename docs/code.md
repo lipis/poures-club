@@ -39,7 +39,7 @@ Every feature starts with a comment on top of its file that says how it works
 and why. Read that first: `rating.py`, `live_score.py`, `match_story.py`, `press.py`,
 `slams.py`, `slam_race.py`, `bets.py`, `slips.py`, `chips.py`, `poker.py`, `poker_tour.py`,
 `poker_persona.py`, `poker_career.py`, `clubs.py`, `invites.py`, `tennis_profile.py`, `teams.py`,
-`academy.py`, `push.py`, and `control/tv_spots.py` for the ads of Poures TV.
+`academy.py`, `branches.py`, `push.py`, and `control/tv_spots.py` for the ads of Poures TV.
 
 ## The data model
 
@@ -143,6 +143,11 @@ anything that needs a manual step in the Google Cloud console.
   `teams.applications()`.
 - **The flag next to a name** is `teams.flag_of()`, whoever it is. `User.country` of a member
   is where they live, and not for the pages of tennis.
+- **Whatever somebody runs without being an admin is a branch**: a class with its rules in
+  `branches.py` or next to its pages, and `{{branch.card(key)}}` in the room that it is run
+  from. `branches.runs()` says who may, and the admins give it in Admin > Branches, so it
+  needs no field and no page for that. When the code lets them do more or less than before,
+  their rules change with it.
 - **Nobody gets into a club by themselves**, only through `invites.py`, and not even
   there while the club is in `clubs.LOCKED`. Where somebody who runs a club puts a
   member in directly, `invites.forget()` goes with it.

@@ -1,0 +1,78 @@
+## One branch (control/branch.py): whoever has it, the faces to give it to, and its rules.
+# extends 'admin/admin_base.html'
+# import 'macro/branch.html' as branch with context
+
+# set one = row.branch
+# set holder = row.holder
+
+# block admin_actions
+  # if url
+    <a class="btn btn-default" href="{{url}}"><span class="bi bi-door-open" aria-hidden="true"></span> Open the room</a>
+  # endif
+# endblock
+
+# macro detail_field(value='')
+  <label for="detail">{{one.detail}}</label>
+  <input class="form-control" id="detail" name="detail" value="{{value}}" maxlength="{{longest}}" required autocomplete="off">
+# endmacro
+
+# block admin_content
+  <section class="admin-card branch-holder">
+    <header><h2>{{in_english(one.title)}}</h2></header>
+    # if holder
+      <div class="admin-action">
+        <img class="admin-action-avatar" src="{{holder.avatar_url_size(96)}}" alt="">
+        <div class="what">
+          <a href="{{url_for('user_update', user_id=holder.key.id())}}"><strong>{{holder.nickname or holder.name}}</strong></a>
+          <small class="text-muted">{{'Read the rules on %s.' % row.read|date_text('tiny') if row.read else 'Hasn’t read the rules yet.'}}</small>
+        </div>
+        <form method="POST" action="{{request.path}}">
+          {{undo_form().csrf_token}}
+          <button class="btn btn-default"><span class="bi bi-box-arrow-in-left" aria-hidden="true"></span> Take it back</button>
+        </form>
+      </div>
+      # if one.detail
+        <form class="branch-detail" method="POST" action="{{request.path}}">
+          {{undo_form().csrf_token}}
+          <input type="hidden" name="to" value="{{holder.key.id()}}">
+          {{detail_field(detail)}}
+          <button class="btn btn-default">Save</button>
+        </form>
+      # endif
+    # else
+      <p class="text-muted empty">{{one.nobody}}</p>
+    # endif
+  </section>
+
+  <section class="admin-card">
+    <header class="branch-head">
+      <h2>{{'Give it to somebody else' if holder else 'Give it to'}}</h2>
+      <small class="text-muted">One tap. They hear it on the phone in ten minutes, so there is time to undo it.</small>
+    </header>
+    # if heirs
+      <form method="POST" action="{{request.path}}">
+        {{undo_form().csrf_token}}
+        # if one.detail and not detail
+          ## Enter in the field would be a tap on the first face.
+          <button disabled hidden></button>
+          <div class="branch-detail">{{detail_field()}}</div>
+        # endif
+        <div class="branch-faces">
+          # for db in heirs
+            <button name="to" value="{{db.key.id()}}"><img src="{{db.avatar_url_size(80)}}" alt=""> <span>{{db.nickname or db.name}}</span></button>
+          # endfor
+        </div>
+      </form>
+    # else
+      <p class="text-muted empty">{{one.first}}</p>
+    # endif
+  </section>
+
+  <section class="admin-card">
+    <header>
+      <h2>The rules</h2>
+      <small class="text-muted">The same as in their room</small>
+    </header>
+    {{branch.rules(one, in_english)}}
+  </section>
+# endblock

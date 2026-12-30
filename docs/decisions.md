@@ -66,6 +66,11 @@ The short list. If you want to change something here, talk about it first.
   charge. The same for the Google project that keeps the data.
 - **Captains run their club, founders back them up.** A founder can do all of it
   too, and the site says so whenever they act in somebody else's club.
+- **Whoever runs something gets rules, not settings.** What they can do, what isn't theirs
+  and what we ask of them: a few short lines on their own page, read once, and the same for
+  whoever has it next. Who runs what is given in one place.
+- **"Just a simple thing to talk to me."** Whoever runs something has one box to say what is
+  missing or what happened. Nothing else to fill in, and somebody answers.
 - **Whoever runs a club puts people in it.** Anybody can sign up and look around, and
   nobody gets into a club alone. For now they can't even ask: every club is locked.
 - **"What's your tennis nationality?"** The page of a player is about their tennis, as on
@@ -130,7 +135,8 @@ The short list. If you want to change something here, talk about it first.
   the name, and not the number that the chair was sent to.
 - An ad on Poures TV says why you see it, and nothing that you can't find on the site
   yourself. What you skip or open stays in your browser.
-- A message to members isn't kept anywhere.
+- A message to members isn't kept anywhere. What somebody says from the page of what they
+  run is kept for them and for whoever answers, and the other admins don't read it.
 - No member data in the repository: code, tests, issues, pictures, anything.
 - What is hidden on the site stays hidden in the docs, the issues and the pull
   requests too.

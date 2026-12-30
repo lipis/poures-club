@@ -60,6 +60,7 @@ from .invite import *
 from .team import *
 from .tennis import *
 from .academy import *
+from .branch import *
 from .page_qr import *
 from .rule_change import *
 from .slam import *
