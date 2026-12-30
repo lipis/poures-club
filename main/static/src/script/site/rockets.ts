@@ -76,7 +76,7 @@ export const initRockets = (): void => {
     const [name, text, end] = note.children;
     if (!ends) last = pad;
     else if (last !== pad) return;
-    name.textContent = pad.dataset.name || '';
+    name.textContent = pad.getAttribute('aria-label');
     text.textContent = pad.dataset.text || '';
     end.textContent = ends;
     note.hidden = false;

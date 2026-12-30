@@ -4,7 +4,7 @@
 ## One of them, wherever it stands. A tap sends it off, and what comes back does
 ## (site/rockets.ts). As tall as --metres, by the --metre of the place.
 # macro pad(rocket, class='')
-  <button type="button" class="rocket-pad {{class}}" style="--metres: {{rocket.metres}}" data-rocket="{{rocket.key}}"{{' data-back' if rocket.back}} data-name="{{rocket.name}}, {{rocket.day.year}}" data-text="{{_(rocket.text)}}" aria-label="{{rocket.name}}, {{rocket.day.year}}">
+  <button type="button" class="rocket-pad {{class}}" style="--metres: {{rocket.metres}}" data-rocket="{{rocket.key}}"{{' data-back' if rocket.back}} data-text="{{_(rocket.text)}}" aria-label="{{rocket.name}}, {{rocket.day.year}}">
     <span class="pad-rocket">
       # if rocket.key == 'starship'
         <img src="/p/img/family/rockets/starship-ship.svg" alt=""><img src="/p/img/family/rockets/starship-booster.svg" alt="">
