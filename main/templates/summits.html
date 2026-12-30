@@ -1,4 +1,5 @@
 # extends 'base.html'
+# import 'macro/branch.html' as branch with context
 # import 'macro/summits.html' as cards with context
 
 # block content
@@ -8,14 +9,28 @@
         <div class="hero-art" aria-hidden="true">⛰️</div>
         <div class="history-kicker">The Boys</div>
         <h1>Summits</h1>
-        <p>{{_('Από την Αράχωβα, εκεί που έγινε το Poures Club, μέχρι σήμερα.')}}</p>
+        <p>{{_('Από εκεί που έγινε το Poures Club, μέχρι σήμερα.')}}</p>
         <nav class="history-toc">
+          {{branch.door('summits')}}
+          <a href="{{url_for('summit_omerta')}}"><span class="bi bi-lock-fill" aria-hidden="true"></span> {{_('Η ομερτά')}}</a>
           <a href="{{url_for('history')}}">{{_('Η ιστορία μας')}}</a>
           <span class="summits-privent"><span class="bi bi-github" aria-hidden="true"></span> lipis/privent</span>
         </nav>
       </header>
 
-      # if finds_summit_vote(current_user.user_db)
+      # for row in ahead
+        <section class="story-card summit-ahead" id="{{row.id}}">
+          <a class="summit-ahead-picture" href="{{url_for('summit_view', ref=row.id)}}">{{cards.picture(row)}}<span class="summit-mark">{{cards.left(row)}}</span></a>
+          <div>
+            <h2><a href="{{url_for('summit_view', ref=row.id)}}">{{cards.flag(row)}} {{row.name}}</a></h2>
+            <p>{{row.when}}{{' · ' ~ row.place if row.place}}</p>
+            {{cards.faces(row, 12)}}
+          </div>
+          {{cards.coming(row, me, form, url_for('summit_list'))}}
+        </section>
+      # endfor
+
+      # if asks_where_next(current_user.user_db)
         <a class="vote-door" href="{{url_for('summit_vote')}}">
           <span class="vote-door-art" aria-hidden="true">🗳️</span>
           <span><b>{{_('Πού πάμε;')}}</b> {{_('Ψήφισε για το επόμενο summit') if votes_for_summit(current_user.user_db) else _('Η ψηφοφορία για το επόμενο summit')}}</span>
@@ -29,7 +44,7 @@
             <div class="summits-map" style="--ratio: {{chart.ratio}}">
               <img class="summits-land" src="/p/img/summits/europe.svg" alt="" style="width: {{chart.width}}%; left: {{chart.left}}%; top: {{chart.top}}%">
               # for pin in chart.pins
-                <a class="summit-pin summit-pin-{{pin.side}} {{'summit-pin-founding' if pin.summit.founding}}" href="{{url_for('summit_view', ref=pin.summit.key.id())}}" style="left: {{pin.x}}%; top: {{pin.y}}%" title="{{pin.name}}"><i></i><span>{{pin.name}}</span></a>
+                <a class="summit-pin summit-pin-{{pin.side}} {{'summit-pin-founding' if pin.summit.founding}} {{'summit-pin-next' if pin.summit.key.id() in ahead|map(attribute='id')}}" href="{{url_for('summit_view', ref=pin.summit.key.id())}}" style="left: {{pin.x}}%; top: {{pin.y}}%" title="{{pin.name}}"><i></i><span>{{pin.name}}</span></a>
               # endfor
               # if chart.far
                 <div class="summits-far">

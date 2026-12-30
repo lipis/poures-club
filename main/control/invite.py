@@ -14,6 +14,7 @@ from datetime import datetime
 import flask
 from google.appengine.ext import ndb
 
+import academy
 import auth
 import clubs
 import i18n
@@ -390,6 +391,8 @@ def header_door():
     if not (me.open_clubs or me.admin):
       return None
     for key, count in invites.waiting(me, now).items():
+      if key in academy.CLUBS and academy.manages(me):
+        continue  # with everything else that waits for them there (control/branch_desk.py)
       if invites.keeps(me, key) or not invites.captain(key):
         label = i18n.plural(count, 'Κάποιος περιμένει στην πόρτα', '{n} περιμένουν στην πόρτα')
         return {

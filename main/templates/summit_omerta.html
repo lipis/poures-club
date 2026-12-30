@@ -1,0 +1,74 @@
+## The word that everybody who is in the summits gives once, and their rules (control/summit_camp.py).
+# extends 'base.html'
+
+# set rules = [
+  ('flag-fill', 'Το λέμε summit. Ποτέ ταξίδι.'),
+  ('people-fill', 'Όποιος έχει πάει σε ένα είναι μέσα σε όλα.'),
+  ('door-closed-fill', 'Ποιος μπαίνει το λένε ο σέρπα και οι admin. Κανείς δεν ζητάει να μπει.'),
+  ('check2-square', 'Πού και πότε πάμε το ψηφίζουν οι ιδρυτές και ένας guest star, άλλος κάθε φορά.'),
+  ('star-fill', 'Χωρίς guest star δεν γίνεται summit.'),
+  ('calendar3', 'Φεύγουμε Πέμπτη και γυρνάμε Κυριακή.'),
+  ('suit-spade-fill', 'Το πρώτο χέρι πέφτει την Πέμπτη στις 19:00.'),
+  ('images', 'Οι φωτογραφίες όλων μπαίνουν εδώ, και μόνο εδώ.'),
+]
+
+## Wax, with the potato of the logo pressed in it.
+# macro seal()
+  <svg class="omerta-seal" viewBox="0 0 120 120" aria-hidden="true">
+    <path class="omerta-wax" d="M30 7Q46 2 61 6T92 7Q109 9 112 28T113 60Q119 78 112 94T88 113Q70 118 58 113T28 112Q10 109 8 91T7 59Q1 42 8 26T30 7z"/>
+    <path class="omerta-ring" d="M36 20h48q16 0 16 16v48q0 16-16 16H36q-16 0-16-16V36q0-16 16-16z"/>
+    <g transform="translate(19 16) scale(1.28) rotate(-12 32 33)">
+      <path class="omerta-spud" d="M10.500 34c-1.200-9.500 5-18 15-19.500 6-.9 9.500 2.600 14.500 2.300 8.500-.5 14.500 5 14.500 13.200 0 9.500-8 16.500-18 17.500-6.500.7-10-1.300-15.500-1.500-6.300-.3-9.800-5.500-10.500-12z"/>
+      <g class="omerta-look" transform="rotate(12 32 33)"><path d="M8 25.500l12 2M56 25.500l-12 2M29.500 28.500q2.500-1.500 5 0"/><path class="is-dark" d="M18.500 26h11.500v4.500a4.500 4.500 0 0 1-4.500 4.500h-2.500a4.500 4.500 0 0 1-4.500-4.500zM34 26h11.500v4.500a4.500 4.500 0 0 1-4.500 4.500h-2.500a4.500 4.500 0 0 1-4.500-4.500z"/><path d="M26.500 41.500h11"/></g>
+    </g>
+  </svg>
+# endmacro
+
+# block content
+  <div class="row history-page summits">
+    <div class="col-xs-12">
+      <section class="omerta {{'is-given' if given}}">
+        <div class="omerta-paper">
+          <h1>{{_('Η ομερτά')}}</h1>
+          <ol>
+            <li>{{_('Ό,τι γίνεται στο summit μένει στο summit.')}}</li>
+            <li>{{_('Δεν λες ποιος ήταν, πού ήμασταν, ούτε πότε φεύγουμε.')}}</li>
+            <li>{{_('Αν ρωτήσει κανείς, πήγαμε για πατάτες.')}}</li>
+            <li>{{_('Καμία φωτογραφία δεν βγαίνει έξω: ούτε story, ούτε σε άλλη ομάδα.')}}</li>
+            <li>{{_('Η ομερτά δεν λήγει ποτέ.')}}</li>
+          </ol>
+          # if given
+            <p class="omerta-word">{{seal()}} <span>{{_('Έδωσες τον λόγο σου στις {day}.', day=given|date_text)}}</span></p>
+          # else
+            <form class="omerta-word" method="POST" action="{{url_for('summit_omerta')}}">
+              {{form.csrf_token}}
+              <input type="hidden" name="next" value="{{request.args.get('next', '')}}">
+              <button>{{seal()}} <span>{{_('Δίνω τον λόγο μου')}}</span></button>
+            </form>
+          # endif
+        </div>
+      </section>
+
+      <section class="story-card omerta-rules">
+        <h2>{{_('Οι κανόνες των summit')}}</h2>
+        <ul>
+          # for icon, line in rules
+            <li><span class="bi bi-{{icon}}" aria-hidden="true"></span> <span>{{_(line)}}</span></li>
+          # endfor
+        </ul>
+        # if owner
+          <div class="omerta-sherpa">
+            <img class="avatar" src="{{owner.avatar_url_size(128)}}" alt="">
+            <span><small>{{_('Σέρπα')}}</small> <b>{{owner.nickname or owner.name}}</b> {{_('Για ό,τι έχει να κάνει με τα summit.')}}</span>
+            # if owner.key != current_user.user_db.key and current_user.user_db.sees_phone_of(owner) and owner.whatsapp_url()
+              <a class="btn btn-whatsapp" href="{{owner.whatsapp_url()}}" target="_blank" rel="noopener" aria-label="WhatsApp: {{owner.nickname or owner.name}}"><span class="bi bi-whatsapp" aria-hidden="true"></span> WhatsApp</a>
+            # endif
+          </div>
+        # endif
+        # if given and is_in
+          <a class="clubs-more" href="{{url_for('summit_list')}}">{{_('Όλα τα summit')}} <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
+        # endif
+      </section>
+    </div>
+  </div>
+# endblock

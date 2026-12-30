@@ -1,0 +1,308 @@
+## The back room of whoever runs the summits (control/summit_camp.py): the next one on top, then
+## who is in, a word to all of them and the ones that were.
+# extends 'base.html'
+# import 'macro/branch.html' as branch with context
+# import 'macro/forms.html' as forms with context
+# import 'macro/summits.html' as cards with context
+# from 'bit/summit_vote_macros.html' import weekend_text
+# from 'macro/summit_camp.html' import night
+
+# set next = ahead[0] if ahead else none
+# set city = vote.rows|selectattr('first')|map(attribute='city')|list if vote else []
+# set weekend = vote.weekends|selectattr('first')|list if vote else []
+
+# macro name_of(db)
+  {{-db.nickname or db.name-}}
+# endmacro
+
+## A city or a weekend that is ahead in the vote.
+# macro voted(one)
+  {%- if one.start %}{{weekend_text(one)|trim}}{% else %}<span class="fi fi-{{one.country}}" aria-hidden="true"></span> {{one.name}}{% endif -%}
+# endmacro
+
+# macro face(db, size=80)
+  <img class="avatar" src="{{db.avatar_url_size(size)}}" alt="" loading="lazy">
+# endmacro
+
+# macro chat(db)
+  # if db.key != me.key and db.whatsapp_url()
+    <a class="btn btn-whatsapp" href="{{db.whatsapp_url()}}" target="_blank" rel="noopener" aria-label="WhatsApp: {{name_of(db)}}"><span class="bi bi-whatsapp" aria-hidden="true"></span> WhatsApp</a>
+  # endif
+# endmacro
+
+## A face that opens to what can be done about them. look: a class more.
+# macro who(db, note='', look='')
+  <details class="hut-who {{look}}" name="hut-who">
+    <summary>{{face(db)}} <span><b>{{name_of(db)}}</b>{% if note %} <small>{{note}}</small>{% endif %}</span></summary>
+    <div>{{caller()}}</div>
+  </details>
+# endmacro
+
+## Who wants a T-shirt, for whoever orders them.
+# macro orders(many)
+  # if many
+    <div class="hut-taps">
+      <a class="btn btn-default" href="{{url_for('summit_shirt_orders')}}"><span class="bi bi-list-check" aria-hidden="true"></span> {{_('Μπλουζάκια')}}: {{many}}</a>
+    </div>
+  # endif
+# endmacro
+
+## What somebody told whoever runs them, said for them.
+# macro says(row, db, comes)
+  <form method="POST" action="{{url_for('summit_coming', ref=row.id)}}" hx-swap="show:none">
+    {{form.csrf_token}}
+    <input type="hidden" name="user_id" value="{{db.key.id()}}">
+    <input type="hidden" name="next" value="{{url_for('summit_camp')}}">
+    # if comes
+      <button class="btn btn-default" name="yes" value="1"><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Θα έρθει')}}</button>
+    # else
+      <button class="btn btn-default"><span class="bi bi-x-lg" aria-hidden="true"></span> {{_('Όχι αυτή τη φορά')}}</button>
+    # endif
+  </form>
+# endmacro
+
+# macro group(row, title, dbs, yes=true, no=true)
+  # if dbs
+    <h4>{{title}} <b>{{dbs|length}}</b></h4>
+    <div class="hut-people">
+      # for db in dbs
+        # call who(db)
+          {{says(row, db, true) if yes}}
+          {{says(row, db, false) if no}}
+          {{chat(db)}}
+        # endcall
+      # endfor
+    </div>
+  # endif
+# endmacro
+
+# block content
+  <div class="row history-page summits hut">
+    <div class="col-xs-12">
+      <header class="hut-top">
+        {{night(trail, potato, next.db.country if next else city[0].country if city|length == 1 and vote.cities.final else none, url_for('summit_view', ref=next.id) if next else '')}}
+        <div class="hut-words">
+          <a class="summit-back" href="{{url_for('summit_list')}}"><span class="bi bi-chevron-left" aria-hidden="true"></span> Summits</a>
+          <div class="history-kicker">{{_('Το πίσω δωμάτιο')}}</div>
+          <h1>{{_('Το καταφύγιο')}}</h1>
+          # if next and next.going
+            <p>{{_('{name}: είμαστε εκεί τώρα.', name=next.name)}}</p>
+          # elif next
+            <p class="hut-left"><b>{{next.left|num}}</b> <span>{{plural(next.left, 'μέρα ακόμα', 'μέρες ακόμα')}}<br>{{next.name}}, {{next.when}}</span></p>
+          # elif not vote
+            <p>{{_('Δεν έχει στηθεί το επόμενο ακόμα.')}}</p>
+          # elif vote.over
+            <p>{{_('Αποφασίστηκε. Μένει να το φτιάξεις.')}}</p>
+          # elif vote.missing
+            <p>{{plural(vote.missing|length, 'Ψηφίζουμε για το επόμενο. Λείπει 1 ψήφος.', 'Ψηφίζουμε για το επόμενο. Λείπουν {n} ψήφοι.').format(n=vote.missing|length)}}</p>
+          # else
+            <p>{{_('Ψηφίζουμε για το επόμενο.')}}</p>
+          # endif
+          <nav class="hut-signs">
+            <a href="#crew"><b>{{crew|length}}</b> {{_('μέσα')}}</a>
+            # if next
+              <a href="#{{next.id}}"><b>{{next.people|length}}</b> {{plural(next.people|length, 'έρχεται', 'έρχονται')}}</a>
+            # endif
+            <a href="#past"><b>{{rows|length}}</b> {{_('ως τώρα')}}</a>
+          </nav>
+        </div>
+      </header>
+      {{branch.card('summits')}}
+
+      # for row in ahead
+        <section class="story-card hut-ahead" id="{{row.id}}">
+          <header>
+            <a class="hut-picture" href="{{url_for('summit_view', ref=row.id)}}">{{cards.picture(row)}}</a>
+            <div>
+              <h2><a href="{{url_for('summit_view', ref=row.id)}}">{{cards.flag(row)}} {{row.name}}</a></h2>
+              <p>{{row.when}}{{' · ' ~ row.place if row.place}}</p>
+            </div>
+            <a class="btn btn-default" href="{{url_for('summit_edit', ref=row.id)}}"><span class="bi bi-pencil" aria-hidden="true"></span> {{_('Άλλαξέ το')}}</a>
+          </header>
+          {{group(row, _('Ποιοι έρχονται'), row.people, yes=false)}}
+          {{group(row, _('Δεν έχουν πει'), row.silent)}}
+          # if row.silent
+            <div class="hut-taps">
+              <form method="POST" action="{{url_for('summit_ask', ref=row.id)}}">
+                {{form.csrf_token}}
+                <button class="btn btn-default" {{'disabled' if row.asked}}><span class="bi bi-bell-fill" aria-hidden="true"></span> {{_('Ρωτήθηκαν σήμερα') if row.asked else _('Ρώτα τους')}}</button>
+              </form>
+              <p class="muted">{{_('Στο είπαν αλλιώς; Πάτα το πρόσωπο και πες το εσύ.')}}</p>
+            </div>
+          # endif
+          {{group(row, _('Όχι αυτή τη φορά'), row.out, no=false)}}
+          {{orders(row.shirts)}}
+          <form class="hut-plan" method="POST" action="{{url_for('summit_plan', ref=row.id)}}" hx-swap="show:none">
+            {{form.csrf_token}}
+            <label for="plan-{{row.id}}">{{_('Το πλάνο')}}</label>
+            <textarea class="form-control" id="plan-{{row.id}}" name="plan" rows="3" maxlength="5000" placeholder="{{_('Πτήσεις, πού μένουμε, πού τρώμε το πρώτο βράδυ…')}}">{{row.db.plan or ''}}</textarea>
+            <button class="btn btn-default"><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Αποθήκευση')}}</button>
+            <small class="muted">{{_('Το βλέπουν όλοι όσοι είναι μέσα.')}}</small>
+          </form>
+        </section>
+      # endfor
+
+      ## Where and when the next one is, for as long as they vote for it.
+      # if vote
+        <section class="story-card hut-next" id="next">
+          <h2>{{_('Το μεθεπόμενο') if ahead else _('Το επόμενο')}}</h2>
+          <div class="hut-votes">
+            # for title, icon, count, first, nothing in [
+              (_('Πού'), 'geo-alt-fill', vote.cities, city, _('Καμία ψήφος ακόμα') if vote.rows else _('Καμία πόλη ακόμα')),
+              (_('Πότε'), 'calendar3', vote.dates, weekend, _('Καμία ψήφος ακόμα')),
+            ]
+              <div class="hut-vote {{'is-final' if count.final}}">
+                <small><span class="bi bi-{{icon}}" aria-hidden="true"></span> {{title}}</small>
+                <b>
+                  # for one in first
+                    <span>{{voted(one)}}{{',' if not loop.last}}</span>
+                  # else
+                    {{nothing}}
+                  # endfor
+                </b>
+                # if count.final
+                  <span><span class="bi bi-lock-fill" aria-hidden="true"></span> {{_('Οριστικό')}}</span>
+                # elif vote.rows
+                  <span>{{_('{n} από {all} ψήφισαν', n=vote.voters - count.waiting|length, all=vote.voters)}}</span>
+                # endif
+              </div>
+            # endfor
+            <div class="hut-vote">
+              <small><span class="bi bi-star-fill" aria-hidden="true"></span> Guest star</small>
+              <b>{% if vote.star %}{{face(vote.star)}} {{name_of(vote.star)}}{% else %}{{_('Κανείς ακόμα')}}{% endif %}</b>
+              # if vote.star
+                <span>{{_('Κρατάει το βέτο')}}</span>
+              # endif
+            </div>
+          </div>
+          # if vote.over
+            <form method="POST" action="{{url_for('summit_camp_next')}}">
+              {{form.csrf_token}}
+              <p>{{_('Μέσα μπαίνουν όσοι μπορούν εκείνες τις μέρες: {names}. Τους υπόλοιπους τους ρωτάς μετά.', names=vote.can)}}</p>
+              <button class="btn btn-primary btn-lg"><span class="bi bi-flag-fill" aria-hidden="true"></span> {{_('Φτιάξε το summit')}}</button>
+            </form>
+          # else
+            # if vote.missing
+              <h4>{{_('Λείπουν')}} <b>{{vote.missing|length}}</b></h4>
+              <div class="hut-people">
+                # for db in vote.missing
+                  # call who(db)
+                    # if db.key == me.key
+                      <a class="btn btn-primary" href="{{url_for('summit_vote')}}">{{_('Ψήφισε')}}</a>
+                    # elif db.whatsapp_url()
+                      {{chat(db)}}
+                    # else
+                      <span>{{_('Δεν έχει βάλει κινητό.')}}</span>
+                    # endif
+                  # endcall
+                # endfor
+              </div>
+            # endif
+            <div class="hut-taps">
+              # if vote.missing
+                <form method="POST" action="{{url_for('summit_camp_nudge')}}">
+                  {{form.csrf_token}}
+                  <button class="btn btn-default" {{'disabled' if vote.nudged}}><span class="bi bi-bell-fill" aria-hidden="true"></span> {{_('Το άκουσαν σήμερα') if vote.nudged else _('Θύμισέ τους το')}}</button>
+                </form>
+              # endif
+              <a class="btn btn-primary" href="{{url_for('summit_vote')}}"><span class="bi bi-check2-square" aria-hidden="true"></span> {{_('Στην ψηφοφορία')}}</a>
+            </div>
+          # endif
+          {{orders(vote.shirts)}}
+        </section>
+      # endif
+
+      <section class="story-card" id="crew">
+        <h2>{{_('Ποιοι είναι μέσα')}} <small>{{crew|length}}</small></h2>
+        <p class="muted">{{_('Βλέπουν όλα τα summit. Για όλους τους άλλους δεν υπάρχουν.')}}</p>
+        <div class="hut-people">
+          # for one in crew
+            # set times = _('πήγε σε {n}', n=one.times) if one.times else _('κανένα ακόμα')
+            # call who(one.user, times if one.word else _('χωρίς ομερτά ακόμα'), '' if one.word else 'is-silent')
+              <span>{{_('Ομερτά από τις {day}.', day=one.word|date_text('day')) if one.word else times}}</span>
+              {{chat(one.user)}}
+              # if not one.fixed
+                <form method="POST" action="{{url_for('summit_camp_people')}}">
+                  {{form.csrf_token}}
+                  <button class="btn btn-default" name="user_id" value="{{one.user.key.id()}}"><span class="bi bi-box-arrow-right" aria-hidden="true"></span> {{_('Βγάλε')}}</button>
+                </form>
+              # endif
+            # endcall
+          # endfor
+        </div>
+        # if outside
+          <details class="hut-add">
+            <summary class="btn btn-default"><span class="bi bi-person-plus-fill" aria-hidden="true"></span> {{_('Βάλε κάποιον μέσα')}}</summary>
+            <form class="summit-pick" method="POST" action="{{url_for('summit_camp_people')}}">
+              {{form.csrf_token}}
+              <input type="hidden" name="in" value="1">
+              <p class="muted">{{_('Θα το μάθουν στο κινητό σε δέκα λεπτά, χωρίς να λέει τι είναι.')}}</p>
+              <div class="summit-pick-list">
+                # for db in outside
+                  <label class="summit-person">
+                    <input type="checkbox" name="user_id" value="{{db.key.id()}}">
+                    {{face(db)}}
+                    <span>{{name_of(db)}}</span>
+                  </label>
+                # endfor
+              </div>
+              <button class="btn btn-primary"><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Πρόσθεσε')}}</button>
+            </form>
+          </details>
+        # endif
+      </section>
+
+      # if hear[''] or off_names
+        ## It looks like the notification that it becomes.
+        <section class="story-card" id="send">
+          <h2>{{_('Στείλε σε όλους')}}</h2>
+          # if hear['']
+            <form class="hut-send" method="POST" action="{{url_for('summit_camp_send')}}">
+              {{form.csrf_token}}
+              <div class="hut-note">
+                <img src="{{logo_url()}}" alt="">
+                <div>
+                  <b>{{signature}}</b>
+                  {{message_form.message(class='form-control', rows=2, maxlength=300, required=True, placeholder=_('π.χ. Πέμπτη φεύγουμε. Κανείς δεν ρωτάει πού.'), **{'aria-label': _('Το μήνυμά σου')})}}
+                </div>
+              </div>
+              <div class="hut-taps">
+                <button class="btn btn-primary btn-loading" {{forms.data_loading_text()}}><span class="bi bi-send" aria-hidden="true"></span> {{_('Σε όλους')}} ({{hear['']}})</button>
+                # for row in ahead if hear[row.id]
+                  <button class="btn btn-default" name="to" value="{{row.id}}">{{_('Μόνο σε όσους έρχονται')}} ({{hear[row.id]}}){{': ' ~ row.name if ahead|length > 1}}</button>
+                # endfor
+              </div>
+              <p class="muted">{{_('Χτυπάει στο κινητό και δεν αποθηκεύεται πουθενά. Μη γράψεις πού πάμε.')}}</p>
+            </form>
+          # endif
+          # if off_names
+            <p class="muted">{{_('Δεν έχουν ανοίξει ειδοποιήσεις: {names}.', names=off_names)}}</p>
+          # endif
+        </section>
+      # endif
+
+      <section class="story-card" id="past">
+        <h2>{{_('Ως τώρα')}} <small>{{rows|length}}</small></h2>
+        # if rows
+          <ul class="hut-past">
+            # for row in rows
+              <li>
+                <a href="{{url_for('summit_view', ref=row.id)}}">
+                  <span class="hut-picture">{{cards.picture(row)}}</span>
+                  <span class="hut-name"><b>{{cards.flag(row)}} {{row.name}}</b> <small>{{row.when}}</small></span>
+                  <span class="hut-has {{'is-none' if not row.people}}"><span class="bi bi-people-fill" aria-hidden="true"></span> {{row.people|length}}</span>
+                  <span class="hut-has {{'is-none' if not photos[row.id]}}"><span class="bi bi-images" aria-hidden="true"></span> {{photos[row.id]}}</span>
+                </a>
+                <a class="btn btn-default" href="{{url_for('summit_edit', ref=row.id)}}" aria-label="{{_('Άλλαξέ το')}}: {{row.name}}"><span class="bi bi-pencil" aria-hidden="true"></span></a>
+              </li>
+            # endfor
+          </ul>
+        # else
+          <p class="muted">{{_('Κανένα ακόμα.')}}</p>
+        # endif
+        <a class="btn btn-default" href="{{url_for('summit_new')}}"><span class="bi bi-plus-lg" aria-hidden="true"></span> {{_('Καινούργιο summit')}}</a>
+        <p class="muted">{{_('Παλιό που λείπει, ή το επόμενο αν το ξέρεις ήδη.')}}</p>
+      </section>
+    </div>
+  </div>
+# endblock

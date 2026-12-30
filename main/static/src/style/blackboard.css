@@ -1,0 +1,154 @@
+/* What is on the blackboard of the Academy (macro/blackboard.html): something to say and a photo
+   of the crew. The blackboard itself is in academy.css, and a Polaroid in polaroid.css. */
+.chalkboard {
+  scroll-margin-top: 84px;
+  @media (--tablet-up) {
+    min-height: 260px;
+    padding: 34px 40px;
+  }
+  .chalk-line {
+    max-width: none;
+    font-size: clamp(30px, 4.6vw, 56px);
+    line-height: 1.18;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+    white-space: pre-line;
+    &.is-long {
+      font-size: clamp(24px, 3vw, 38px);
+      line-height: 1.25;
+    }
+  }
+  /* The photo takes its half of it. */
+  &:has(> .chalk-photo) .chalk-line:not(.is-long) {
+    font-size: clamp(28px, 3.7vw, 46px);
+  }
+  .chalk-by {
+    margin-top: 12px;
+    color: var(--oc-yellow-3);
+    font-size: clamp(18px, 1.8vw, 23px);
+  }
+}
+
+/* The photo hangs on it, and a tap opens it as big as it is. */
+.chalk-photo {
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+  width: 100%;
+  margin: 18px 0 4px;
+  container-type: inline-size;
+  @media (--tablet-up) {
+    grid-column: 2;
+    grid-row: 1;
+    width: clamp(270px, 34vw, 430px);
+    margin: 10px 0 0;
+  }
+  > a {
+    color: inherit;
+    text-decoration: none;
+  }
+  &.is-missing .polaroid {
+    --edge: 10px;
+    width: 170px;
+    padding-bottom: 34px;
+    rotate: 2deg;
+  }
+}
+
+/* For whoever writes on it ---------------------------------------------------- */
+.chalkboard :is(.chalk-yes, .chalk-btn) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 700;
+  @media (--phone) {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+}
+.chalkboard .chalk-yes {
+  background: var(--oc-lime-3);
+  color: var(--oc-gray-9);
+  &:hover,
+  &:focus {
+    background: var(--oc-lime-4);
+    color: var(--oc-gray-9);
+  }
+}
+.chalkboard .chalk-btn {
+  border: 1.5px dashed color-mix(in srgb, var(--chalk) 45%, transparent);
+  background: transparent;
+  color: var(--chalk);
+  &:hover,
+  &:focus {
+    border-color: var(--chalk);
+    background: color-mix(in srgb, var(--oc-white) 10%, transparent);
+    color: var(--oc-white);
+  }
+}
+.chalk-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 20px;
+  > form {
+    margin: 0;
+  }
+  /* The field takes the whole of the row, and the other buttons go under it. */
+  > details[open] {
+    flex: 1 0 100%;
+    > summary {
+      display: none;
+    }
+  }
+  &:first-child {
+    margin-top: 0;
+  }
+  + .chalk-form {
+    margin-top: 16px;
+  }
+  .chalk-photo > & {
+    justify-content: center;
+    margin-top: 0;
+  }
+}
+.chalk-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 8px;
+  margin: 0;
+  > textarea {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 12px 16px;
+    border: 1.5px dashed color-mix(in srgb, var(--chalk) 45%, transparent);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--oc-black) 14%, transparent);
+    color: var(--chalk);
+    font-family: var(--font-family-hand);
+    font-size: clamp(24px, 3vw, 34px);
+    line-height: 1.25;
+    resize: none;
+    /* As tall as what is in it, where the browser knows how. */
+    field-sizing: content;
+    min-height: calc(2lh + 28px);
+    &::placeholder {
+      color: color-mix(in srgb, var(--chalk) 45%, transparent);
+    }
+    &:focus {
+      border-color: var(--oc-lime-3);
+      outline: none;
+    }
+  }
+}
+.chalkboard small {
+  color: color-mix(in srgb, var(--chalk) 78%, transparent);
+  font-size: 14px;
+  .chalk-form > & {
+    flex: 1 0 100%;
+  }
+}

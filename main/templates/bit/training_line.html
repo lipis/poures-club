@@ -7,7 +7,7 @@
     <a href="{{url_for('branch_training', key=line.branch.key)}}#step-{{line.next.key}}">
       {{branch.icon(line.branch, 'training-line-icon')}}
       <span>
-        <b>{{_(line.branch.title)}} · {{_(line.branch.name)}}</b>
+        <b>{{_(line.branch.title)}}{{' · ' ~ _(line.branch.name) if not line.branch.secret}}</b>
         <small>{{branch.far(line)}}</small>
       </span>
       <span class="btn btn-primary">{{_('Συνέχισε') if line.did else _('Ξεκίνα')}}</span>

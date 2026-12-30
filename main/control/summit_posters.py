@@ -32,6 +32,7 @@ from .summit import all_summits
 from .summit import can_read
 from .summit import show
 from .summit import users_of
+from .summit import when_of
 from .summit_vote import ahead
 from .summit_vote import can_see
 from .summit_vote import next_year
@@ -47,6 +48,7 @@ KINDS = {
 }
 # A summit that says nowhere where it was is under the home of the gods.
 OLYMPUS = 40.103, 22.502
+SOON = 'Coming soon'
 
 
 def clubs_of(user_dbs):
@@ -67,13 +69,13 @@ def about(row):
   number."""
   db = row['db']
   with i18n.speaking('en'):
-    when = summits.when(db, i18n.gettext)
+    when = when_of(db)
   return summit_posters.About(
     row['id'],
     row['number'],
     row['name'],
     when,
-    row['tagline'],
+    row['tagline'] or (SOON if row['ahead'] else ''),
     len(row['people']),
     clubs_of(row['people']),
     '' if summits.goes_on(db) else summit_posters.season_of(db.period),
@@ -93,7 +95,7 @@ def next_about():
     max(summits.numbers(all_summits()).values(), default=0) + 1,
     city.name,
     when,
-    'Coming soon',
+    SOON,
     len(voters),
     clubs_of(voters),
     'spring',

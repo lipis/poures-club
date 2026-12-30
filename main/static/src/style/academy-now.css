@@ -1,0 +1,188 @@
+/* The first card on the bench of the Academy (macro/academy_now.html): whoever waits for somebody
+   to see to them, and further down the page the lobby, folded. */
+.academy-desk .academy-now.story-card {
+  container-type: inline-size;
+}
+.academy-now {
+  > ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* The face and who it is, and under them what to do. Where there is room it is all one line. */
+  li {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    grid-template-columns: 56px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px 14px;
+    padding: 14px;
+    border-radius: 14px;
+    background: var(--oc-gray-0);
+    &.is-done {
+      background: var(--oc-teal-0);
+    }
+  }
+  .academy-face {
+    width: 56px;
+    height: 56px;
+    border-radius: 15px;
+  }
+  form,
+  .now-request {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  form {
+    grid-column: 1 / -1;
+  }
+  .now-request {
+    flex: 1 0 100%;
+  }
+  .btn {
+    display: inline-flex;
+    flex: 1 1 40%;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    padding-inline: 10px;
+  }
+  .now-quiet,
+  .now-tick {
+    flex: none;
+  }
+  .now-tick {
+    min-width: 52px;
+  }
+  /* The question and the way out of it are one line, and its answers the next. */
+  .now-asks {
+    flex: 1 0 100%;
+    font-weight: 600;
+    &:has(~ .now-later) {
+      flex: 1 0 50%;
+    }
+  }
+  .now-later {
+    min-height: 32px;
+    padding-block: 0;
+  }
+  .now-asks ~ .now-club {
+    order: 1;
+  }
+}
+@container (max-width: 279px) {
+  .now-club > img {
+    display: none;
+  }
+}
+@container (min-width: 860px) {
+  .academy-now {
+    > ul {
+      grid-template-columns: repeat(auto-fit, minmax(860px, 1fr));
+    }
+    li {
+      grid-template-rows: auto;
+      grid-template-columns: 56px minmax(210px, 1fr) minmax(0, max-content);
+    }
+    form {
+      grid-column: auto;
+      justify-content: flex-end;
+    }
+    .now-request {
+      flex: none;
+      margin-left: 14px;
+    }
+    .btn {
+      flex: none;
+      padding-inline: 18px;
+    }
+    .now-asks.now-asks {
+      flex: none;
+    }
+    .now-later {
+      order: 2;
+      min-height: 44px;
+    }
+  }
+}
+.now-count {
+  padding: 1px 9px;
+  border-radius: 8px;
+  background: var(--oc-violet-7);
+  color: var(--oc-white);
+  font-size: 15px;
+  line-height: 1.5;
+  .academy-lobby & {
+    background: var(--oc-gray-2);
+    color: var(--oc-gray-8);
+  }
+}
+.now-text {
+  min-width: 0;
+  > b {
+    display: block;
+    font-size: 17px;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  > small {
+    color: var(--oc-gray-6);
+    font-size: 14px;
+  }
+}
+.now-state,
+.now-record {
+  display: block;
+}
+.now-state {
+  color: var(--oc-teal-9);
+  font-size: 15px;
+  font-weight: 600;
+}
+.now-club > img {
+  width: 22px;
+  height: 22px;
+}
+.academy-ring .account-push {
+  margin: 0;
+}
+.academy-desk .academy-lobby {
+  > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    cursor: pointer;
+    list-style: none;
+    &::-webkit-details-marker {
+      display: none;
+    }
+    > .bi {
+      color: var(--ui-muted);
+      transition: rotate 0.2s;
+      @media (prefers-reduced-motion: reduce) {
+        transition: none;
+      }
+    }
+  }
+  h2 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 10px;
+    margin: 0;
+    font-size: 20px;
+  }
+  &[open] > summary {
+    margin-bottom: 14px;
+    > .bi {
+      rotate: 180deg;
+    }
+  }
+}

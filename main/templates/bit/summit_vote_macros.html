@@ -13,7 +13,7 @@
     <span class="vote-waiting"><span class="bi bi-lock-fill" aria-hidden="true"></span> {{_('Οριστικό')}}</span>
   # elif count.ready
     <b>{{_('Μπροστά: {name}', name=name)}}</b>
-    <span class="vote-waiting">{{_('Μένει το οκ ενός admin')}}</span>
+    <span class="vote-waiting">{{_('Μένει η τελευταία λέξη')}}</span>
   # elif count.first|length > 1 and (vote.days_left < 0 or not count.waiting)
     <b>{{_('Ισοπαλία! Κάποιος πρέπει να αλλάξει γνώμη.')}}</b>
   # elif count.vetoes|length == count.people|length
@@ -51,7 +51,7 @@
     # endfor
   </div>
 # endmacro
-## The buttons: a vote, the guest star's two, and an admin's last word. `field` is what
+## The buttons: a vote, the guest star's two, and the last word. `field` is what
 ## the row is called in the forms, and `yes` what voting for it says.
 # macro buttons(vote, count, row, form, url, field, yes)
   # if vote.can_vote and not count.closed
