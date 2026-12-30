@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-26, xcode-27]
+        runner: [xcode-27]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     env:
@@ -27,8 +27,8 @@ jobs:
       - name: Drive it
         run: |
           mkdir -p $LAB_OUT
-          read UDID IOS < <(python3 lab/make.py "iPhone 17")
-          echo "LAB iPhone 17 iOS $IOS"
+          read UDID IOS NAME ROOT < <(python3 lab/pick.py)
+          echo "LAB $NAME iOS $IOS"
           (brew install xcodegen 2>&1 | tail -1; cd lab && xcodegen generate --quiet && xcodebuild build-for-testing -project Lab.xcodeproj -scheme Lab \
             -destination "id=$UDID" -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO > $LAB_OUT/build.log 2>&1 || tail -40 $LAB_OUT/build.log)
           (python3 lab/server.py $LAB_OUT > /dev/null 2>&1 &)
