@@ -7,13 +7,11 @@ What Stockfish says about every position of the games that are over is in chess/
 """
 
 import collections
-import concurrent.futures
 import json
 import logging
 import math
 import os
 import re
-import time
 from datetime import date
 
 import requests
@@ -406,8 +404,6 @@ def elo_table(players=None, everyone=False):
 
 
 GAMES_API = 'https://api.chess.com/pub/player/%s/games'
-AT_ONCE = 4  # players that chess.com is asked about at the same time
-REFUSED = 429  # that was too many for it: whoever gets this is asked about once more
 # FEN letter -> piece image name in static/img/chess/ (e.g. wN.svg).
 PIECES = {p: ('w' if p.isupper() else 'b') + p.upper() for p in 'KQRBNPkqrbnp'}
 
@@ -433,25 +429,30 @@ def move_number(fen):
   return int(number) if number.isdigit() else None
 
 
-def playing(name, timeout):
-  """What a player has on now, as chess.com gives it, or None when it doesn't answer."""
-  try:
-    for wait in (0, 0.5):
-      time.sleep(wait)
-      response = requests.get(
-        GAMES_API % name, timeout=timeout, headers={'User-Agent': 'poures.club'}
-      )
-      if response.status_code != REFUSED:
+def playing(names, timeout):
+  """{name: what they have on now, as chess.com gives it, or None when it doesn't answer}.
+
+  They are asked about one after the other, because it may refuse whoever wants more at the
+  same time, and all of them on one connection: to open one takes a small server longer than
+  the question. When it isn't there at all, nobody waits for the rest."""
+  said, reason = dict.fromkeys(names), None
+  with requests.Session() as line:
+    line.headers['User-Agent'] = 'poures.club'
+    for name in names:
+      try:
+        response = line.get(GAMES_API % name, timeout=timeout)
+        if response.status_code == 200:
+          said[name] = response.json().get('games', [])
+        elif response.status_code in (404, 410):  # nobody has that name any more
+          said[name] = []
+        else:
+          reason = response.status_code
+      except requests.RequestException as error:
+        reason = type(error).__name__
         break
-    if response.status_code == 200:
-      return response.json().get('games', [])
-    if response.status_code in (404, 410):  # nobody has that name any more
-      return []
-    reason = response.status_code
-  except (requests.RequestException, ValueError) as error:
-    reason = type(error).__name__
-  logging.warning('chess.no_answer reason=%s', reason)
-  return None
+  if reason:
+    logging.warning('chess.no_answer reason=%s', reason)
+  return said
 
 
 def running(names, timeout=5, before=()):
@@ -465,8 +466,7 @@ def running(names, timeout=5, before=()):
   so it is over once chess.com leaves it out for one of them. When it answers for neither,
   the game stays as it was."""
   names = sorted(set(names))
-  with concurrent.futures.ThreadPoolExecutor(AT_ONCE) as pool:
-    said = dict(zip(names, pool.map(lambda name: playing(name, timeout), names)))
+  said = playing(names, timeout)
   found = {
     game['url']: game
     for game in before

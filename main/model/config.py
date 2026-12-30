@@ -27,6 +27,8 @@ class Config(model.Base, model.ConfigAuth):
   # Until when in a live match the till of Stoixismash is open: one of stakes.UNTIL. Its owner
   # says so in their control room (control/smash_office.py).
   smash_until = ndb.StringProperty(default='set', indexed=False)
+  # The branches that look for somebody to run them, by key (hiring.py).
+  jobs = ndb.StringProperty(repeated=True, indexed=False)
   # The pub of the Bulldogs, its name and its street, as whoever runs that club has typed it
   # (bulldogs.pub). It is for the members, so it is in here and not in the code.
   bulldogs_pub = ndb.StringProperty(default='', indexed=False)

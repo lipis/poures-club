@@ -49,6 +49,7 @@ from i18n import gettext as _
 import live_store
 import match_cache
 import model
+from once import once
 import poker_club
 import rating
 import slam_store
@@ -971,6 +972,7 @@ def for_whom(who):
   return _('Στο demo βγαίνουν όλες. Αυτή είναι για {who}.', who=who)
 
 
+@once
 def spot_of(kind, viewer, anyway=False):
   """An ad that is ready to go on, or None. One that breaks is only an ad that nobody
   sees, and one that somebody took out (tv_desk.py) comes only anyway."""

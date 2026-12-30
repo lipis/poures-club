@@ -113,9 +113,9 @@ def is_out(user_db):
 
 
 def owner():
-  """Whose the shop is, or None."""
+  """Whose the shop is, or None. Not before they have signed for it (training.py)."""
   for user_db in model.User.query(model.User.owns_smash == True):  # noqa: E712
-    if user_db.active:
+    if user_db.active and user_db.runs_smash:
       return user_db
   return None
 

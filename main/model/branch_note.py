@@ -4,16 +4,18 @@ import model
 
 
 class BranchNote(model.Base):
-  """What whoever runs a branch told the one who listens, and what they heard back
-  (branch_talk.py)."""
+  """What whoever runs a branch, or would like to, told the one who listens, and what they heard
+  back (branch_talk.py)."""
 
-  branch = ndb.StringProperty(required=True)  # its key in branches.BRANCHES
+  branch = ndb.StringProperty(required=True)  # its key in branches.BRANCHES, or hiring.IDEA
   user_key = ndb.KeyProperty(kind=model.User, required=True)
-  # The step of its training that they didn't get (training.py), and then the text may be empty.
+  # What it is about: the step of its training that they didn't get (training.py), or one of
+  # branch_talk.ABOUT. Then the text may be empty.
   step = ndb.StringProperty(default='', indexed=False)
   text = ndb.TextProperty(required=True)
   answer = ndb.TextProperty(default='')
-  answered = ndb.DateTimeProperty()  # None until then
+  # None until then. Without an answer it was the contract itself (hiring.settle()).
+  answered = ndb.DateTimeProperty()
 
   @classmethod
   def of(cls, user_key):

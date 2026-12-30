@@ -126,12 +126,16 @@ The short list. If you want to change something here, talk about it first.
   Marathon club, in a tag and on Poures TV, for whoever does it, founder or not. The time is
   the one on their watch, like every record there.
 - **Whoever runs something gets rules, not settings.** What they can do, what isn't theirs
-  and what we ask of them: a few short lines on their own page, read once, and the same for
-  whoever has it next. Who runs what is given in one place.
+  and what we ask of them: a few short lines on their contract, and the same for whoever has
+  it next. Who runs what is given in one place.
 - **"You have to read the rules and say accept."** Whoever gets something to run learns it
-  first, in a few steps on one page, and it opens when they say yes. They try it on somebody
-  who doesn't exist. Nobody has a date for it, "I didn't get it" is an answer, and nobody
-  loses what they run already.
+  first, in a few steps on one page, and it opens when they sign at the end. They try it on
+  somebody who doesn't exist. Nobody has a date for it, "I didn't get it" is an answer and so
+  is "No, thanks", and nobody loses what they run already.
+- **"Everybody will have a special contract."** The club plays a company, with a CEO,
+  departments and open positions, and it is a game between friends: a joke in the small print,
+  and never a word about money or the law. There is one yes, and it is the signature. Until
+  then it stays between the two who sign and the admins, so that nobody has to explain a no.
 - **"Just a simple thing to talk to me."** Whoever runs something has one box to say what is
   missing or what happened. Nothing else to fill in, and somebody answers.
 - **One sign for all that waits.** Whoever runs something has it in one place, with one number

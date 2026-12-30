@@ -1,0 +1,29 @@
+## Instead of a contract (hiring.py). scene: 'no' when they said so, and undo is the address that
+## takes it back, 'gone' when it isn't theirs any more, 'other' when it is somebody else's.
+# extends 'base.html'
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+# block content
+  <section class="contract-nothing">
+    <span aria-hidden="true">{{'🤝' if scene == 'no' else '📋'}}</span>
+    # if scene == 'no'
+      <h1>{{_('Χωρίς παρεξήγηση')}}</h1>
+      <p>{{_('Το λέμε παραπέρα σε δέκα λεπτά. Ως τότε μπορείς να αλλάξεις γνώμη.')}}</p>
+      <form method="POST" action="{{undo}}">
+        {{undo_form().csrf_token}}
+        <button class="btn btn-default"><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> {{_('Αναίρεση')}}</button>
+      </form>
+    # elif scene == 'gone'
+      <h1>{{_('Αυτό το συμβόλαιο δεν ισχύει πια')}}</h1>
+      <p>{{_('Η θέση πιάστηκε ή η διοίκηση άλλαξε γνώμη.')}}</p>
+      <a class="btn btn-default" href="{{url_for('welcome')}}">{{config.BRAND_NAME}}</a>
+    # else
+      <h1>{{_('Αυτό το συμβόλαιο γράφει άλλο όνομα')}}</h1>
+      <p>{{_('Ανοίγει μόνο για το όνομα που γράφει. Αν είσαι εσύ, μπες με τον άλλο σου λογαριασμό.')}}</p>
+      <a class="btn btn-default" href="{{url_for('signout', next=request.path)}}" hx-boost="false"><span class="bi bi-box-arrow-right" aria-hidden="true"></span> {{_('Άλλος λογαριασμός')}}</a>
+    # endif
+  </section>
+# endblock

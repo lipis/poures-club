@@ -141,7 +141,7 @@
                 # if user_db.named_poures
                   <span class="ul-badge named" title="Came up with the name"><span class="bi bi-lightbulb"></span> Godfather</span>
                 # endif
-                # for one in branches_of(user_db) if one.key not in user_db.owns
+                # for one in branches_of(user_db) if one.key not in user_db.open_clubs
                   <span class="ul-badge named" title="{{in_english(one.title)}}: {{in_english(one.name)}}">{{branch.icon(one, 'club-svg')}} {{in_english(one.name)}}</span>
                 # endfor
                 # for key, icon, name in user_db.owned_clubs

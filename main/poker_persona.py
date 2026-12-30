@@ -110,7 +110,7 @@ def of(user_db, among=None):
 def owner(among):
   """The persona of the owner of the place, who is the captain of the club. None while there
   is none."""
-  players_of = (player for player in among if clubs.POKER in player.user.owns)
+  players_of = (player for player in among if clubs.POKER in player.user.open_clubs)
   return next((player.persona for player in players_of), None)
 
 
@@ -156,7 +156,7 @@ def across(among, me, coming=()):
   """Who they see at the table: whoever is in for the next night (coming: member ids) and then
   the highest Elo. The owner has a face of his own down there (poker_club.OWNER), so his
   persona isn't one of them."""
-  runs_it = [player for player in among if clubs.POKER in player.user.owns]
+  runs_it = [player for player in among if clubs.POKER in player.user.open_clubs]
   mine = of(me, among)
   owner = 'me' if mine in runs_it else 'there' if runs_it else ''
   others = [player for player in among if player is not mine and player not in runs_it]

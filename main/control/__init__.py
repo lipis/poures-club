@@ -69,6 +69,7 @@ from .secret_page import *
 from .whats_new import *
 from .club import *
 from .club_join import *
+from .hiring import *
 from .branch import *
 from .branch_desk import *
 from .training import *
