@@ -38836,7 +38836,9 @@ class AppTest(unittest.TestCase):
 
     def ticket():
       """What it says on it in small, and the number of the box."""
-      return re.findall(r'<small>(.*?)</small>(?: <b>(\d+)</b>)?', play())
+      found = re.search(r'class="play-ticket.*?class="ticket-stub">.*?</div>', play(), re.S)
+      said = found[0] if found else ''
+      return re.findall(r'<small>(.*?)</small>(?: <b>(\d+)</b>)?', said)
 
     # Only where there is a theatre, for as long as there is that evening to wait for.
     self.login(self.carol)
