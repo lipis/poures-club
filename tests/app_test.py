@@ -17565,8 +17565,8 @@ class AppTest(unittest.TestCase):
         # Greek on the Greek pages, and English for a phone that has no Greek voice.
         visitor.set_cookie('lang', 'el')
         lines = aloud(path, written)
-        self.assertEqual([lang for lang, words in lines], ['el', 'en'], path)
-        self.assertEqual([words['call'] for lang, words in lines], [greek, english], path)
+        said = [(lang, ' '.join([words['call'], words['mash']]).strip()) for lang, words in lines]
+        self.assertEqual(said, [('el', greek), ('en', english)], path)
         for lang in ('en', 'es', 'da'):
           visitor.set_cookie('lang', lang)
           self.assertEqual(aloud(path, written), lines[1:], '%s %s' % (lang, path))
@@ -17575,8 +17575,8 @@ class AppTest(unittest.TestCase):
     self.live_tap(live_db, 'point-0', 'point-0', 'point-0')
     check(
       'Game, Νίκος. Νίκος leads, one game to love, first set.',
-      'Γκέιμ, Νίκος. Προηγείται Νίκος, ένα μηδέν, πρώτο σετ.',
-      'Game, nikos. nikos leads, one game to love, first set.',
+      'Γκέιμ, Νίκος. Προηγείται Νίκος, ένα μηδέν, πρώτο σετ. Πουρές!',
+      'Game, nikos. nikos leads, one game to love, first set. Mashed!',
     )
     # Whoever is in the chair says it themselves.
     for path in ('/live/1/chair/', '/live/1/live/?as=chair'):

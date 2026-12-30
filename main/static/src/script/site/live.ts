@@ -96,7 +96,7 @@ const initWatch = (root: HTMLElement): void => {
     director.again();
     stage.rest();
     if (after === before || !isLoud || isBehind) return;
-    if (after > before) say(fresh, 'call');
+    if (after > before) say(fresh, 'call', 'mash');
     else say(fresh, 'wrong', 'call');
     if (after > before && isPoint) {
       applaud(

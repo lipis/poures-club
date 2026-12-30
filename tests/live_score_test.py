@@ -856,6 +856,36 @@ class UmpireTest(unittest.TestCase):
     court.tap(SERVE, side=1)
     self.assertEqual((court.call(), court.aloud()), ('', ''))
 
+  def test_a_game_to_love_is_a_mash(self):
+    def mash(court):
+      return [live_score.aloud(court.score, NAMES, lang)['mash'] for lang in ('el', 'en')]
+
+    ties = '01' * 6
+    # Any game, the one that wins the set or the match too, and a tie-break.
+    for court in (
+      Court().points('0000'),
+      Court().points('00101111').points('1111'),
+      Court().games('00000').points('0000'),
+      Court().games('0' * 11).points('0000'),
+      Court().games(ties).points('1' * 7),
+    ):
+      self.assertEqual(mash(court), ['Πουρές!', 'Mashed!'], court.call())
+    # Not before it is over, nor when nobody knows its points.
+    for court in (
+      Court(),
+      Court().points('000'),
+      Court().points('00010'),
+      Court().points('0000').points('0'),
+      Court().games('0'),
+      Court().points('00').games('0'),
+      Court().sets('60'),
+      Court().games(ties).points('10' + '1' * 6),
+    ):
+      self.assertEqual(mash(court), ['', ''], court.call())
+    court = Court().points('0000')
+    court.tap(ENDS)
+    self.assertEqual(mash(court), ['', ''])
+
   def test_the_umpire_has_every_word_in_both_languages(self):
     blank = re.compile(r'\{\w+\}')
     english, greek = live_score.UMPIRE['en'], live_score.UMPIRE['el']

@@ -373,6 +373,9 @@ class Score:
       self.event = {'kind': GAME, 'side': side, 'broke': broke}
       if turn:
         self.pause = {'kind': ENDS, 'at': at, 'seconds': CHANGEOVER}
+    # One of them didn't win a point of it, and the voice has a word for that (Lipis,
+    # 2026-12-30).
+    self.event['mash'] = not whole and min(points) == 0
     if turn and self.winner is None:
       self.left, self.turned = other(self.left), True
 
@@ -879,6 +882,7 @@ UMPIRE = {
     'set': 'Game and {nth} set, {name}, {high} games to {low}.',
     'sets-all': ' {number} {sets} all.',
     'match': 'Game, set and match, {name}. {results}.',
+    'mash': 'Mashed!',
     'quiet': 'Quiet, please.',
     'time': 'Time.',
     'wrong': 'Correction.',
@@ -906,6 +910,7 @@ UMPIRE = {
     'set': 'Γκέιμ και {nth} σετ, {name}, {high} {low}.',
     'sets-all': ' {number} όλα στα σετ.',
     'match': 'Γκέιμ, σετ και ματς, {name}. {results}.',
+    'mash': 'Πουρές!',
     'quiet': 'Ησυχία, παρακαλώ.',
     'time': 'Χρόνος.',
     'wrong': 'Διόρθωση.',
@@ -940,9 +945,12 @@ def call(score, names, lang='en'):
 
 def aloud(score, names, lang):
   """All that a voice may have to say now, by what it is for. It reads no dashes."""
-  words = {what: UMPIRE[lang][what] for what in ('quiet', 'time', 'wrong')}
-  is_old = (score.event or {}).get('old')
-  return dict(words, call='' if is_old else call(score, names, lang).replace('–', ' '))
+  says, event = UMPIRE[lang], score.event or {}
+  is_news = not event.get('old')
+  words = {what: says[what] for what in ('quiet', 'time', 'wrong')}
+  words['call'] = call(score, names, lang).replace('–', ' ') if is_news else ''
+  words['mash'] = says['mash'] if is_news and event.get('mash') else ''
+  return words
 
 
 def spoken(number, lang):

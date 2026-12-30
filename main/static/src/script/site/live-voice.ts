@@ -4,7 +4,7 @@
 // a phone that has no voice for that one takes the next. The page of the chair never speaks.
 
 /** What it may have to say, by what it is for. */
-type Words = Record<'call' | 'quiet' | 'time' | 'wrong', string>;
+type Words = Record<'call' | 'mash' | 'quiet' | 'time' | 'wrong', string>;
 
 const PLACES: Record<string, string> = {el: 'el-GR', en: 'en-GB'};
 // The names of the voices that suit an umpire, where there is one of them.
@@ -39,8 +39,11 @@ export const say = (page: HTMLElement, ...what: (keyof Words)[]): void => {
   const line = lines.find(([lang]) => umpire(lang)) ?? lines[0];
   if (!line) return;
   const [lang, words] = line;
-  const text = what.map((one) => words[one]).join(' ');
-  if (!text.trim()) return;
+  const text = what
+    .map((one) => words[one])
+    .join(' ')
+    .trim();
+  if (!text) return;
   const speech = new SpeechSynthesisUtterance(text);
   speech.lang = PLACES[lang];
   speech.voice = umpire(lang) ?? null;
