@@ -1,0 +1,352 @@
+/* The career of a character of the Poker club (macro/poker_career.html): the podium, the
+   table with the hand they hold, and the blackboard with the table of all time. */
+.career-both {
+  display: grid;
+  gap: 24px;
+  margin-bottom: 28px;
+  @media (--laptop-up) {
+    grid-template-columns: minmax(280px, 0.5fr) minmax(0, 1fr);
+  }
+}
+
+/* The podium -------------------------------------------------------------------- */
+.career-steps {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  align-items: center;
+  .history-page &.story-card {
+    margin: 0;
+  }
+  > p {
+    margin: 12px 0 0;
+    color: var(--ui-muted);
+    font-size: 15px;
+    font-weight: 600;
+    text-align: center;
+  }
+}
+.career-podium {
+  display: block;
+  width: 100%;
+  max-width: 350px;
+  margin: 0 auto;
+  text {
+    fill: var(--oc-gray-9);
+    font-family: var(--font-family-display);
+    font-size: 14px;
+    font-weight: 800;
+  }
+  .career-times {
+    font-size: 46px;
+    letter-spacing: -0.03em;
+  }
+}
+
+/* The hand ---------------------------------------------------------------------- */
+.career-felt {
+  --rim: color-mix(in srgb, var(--oc-orange-9) 46%, var(--oc-gray-9));
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  align-items: end;
+  gap: 24px 38px;
+  padding: 28px 34px 26px;
+  border: 12px solid var(--rim);
+  border-radius: 44px;
+  background: radial-gradient(90% 120% at 50% 30%, var(--oc-green-7), var(--oc-green-9) 58%, color-mix(in srgb, var(--oc-green-9) 60%, var(--oc-black)));
+  box-shadow:
+    inset 0 0 0 3px var(--oc-gray-9),
+    0 0 0 3px var(--oc-gray-9);
+  color: var(--oc-white);
+  @media (--phone) {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 18px;
+    padding: 20px 14px 18px;
+    border-width: 9px;
+    border-radius: 34px;
+  }
+}
+.career-says {
+  grid-column: 1 / -1;
+  h2 {
+    margin: 0 0 8px;
+    color: var(--oc-white);
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    text-align: left;
+    text-wrap: balance;
+    @media (--phone) {
+      font-size: 26px;
+      text-align: center;
+    }
+  }
+  p {
+    max-width: 62ch;
+    margin: 0;
+    color: color-mix(in srgb, var(--oc-white) 86%, transparent);
+    font-size: 15px;
+    line-height: 1.5;
+    text-wrap: pretty;
+    + p {
+      margin-top: 6px;
+      color: var(--oc-yellow-3);
+    }
+    @media (--phone) {
+      font-size: 14px;
+      text-align: center;
+    }
+  }
+}
+.career-card {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 6px 6px color-mix(in srgb, var(--oc-black) 40%, transparent));
+  transition: transform 0.18s;
+  text {
+    font-family: var(--font-family-display);
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+  }
+  /* It isn't one of the best five. In the shade and not see-through, because one of the two
+     in the hand lies on top of the other. */
+  &.is-out {
+    filter: brightness(0.72) saturate(0.7);
+  }
+}
+.career-own {
+  display: flex;
+  padding: 0 4px 34px;
+  .career-card {
+    width: 104px;
+    rotate: -8deg;
+    + .career-card {
+      margin-left: -30px;
+      rotate: 7deg;
+      translate: 0 5px;
+    }
+  }
+  @media (--phone) {
+    order: 1;
+    padding-bottom: 6px;
+    .career-card {
+      width: 84px;
+    }
+  }
+}
+.career-board {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 92px));
+  justify-content: end;
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  li {
+    display: grid;
+    gap: 7px;
+    text-align: center;
+  }
+  /* The river has more room before it, and the turn: the flop came out all at once. */
+  li:nth-child(n + 4) {
+    margin-left: 0;
+  }
+  small {
+    min-height: 1.3em;
+    color: color-mix(in srgb, var(--oc-white) 74%, transparent);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: 0.06em;
+    text-align: left;
+    text-transform: uppercase;
+  }
+  b {
+    min-height: 1.3em;
+    font-family: var(--font-family-display);
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1.3;
+  }
+  @media (--phone) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+    small {
+      font-size: 10.5px;
+      letter-spacing: 0.03em;
+    }
+    b {
+      font-size: 15px;
+    }
+  }
+}
+
+/* The table of all time ----------------------------------------------------------- */
+.career-ever {
+  --chalk: color-mix(in srgb, var(--oc-white) 74%, transparent);
+  container: career-ever / inline-size;
+  margin: 0;
+  padding: 20px 24px 14px;
+  border: 10px solid color-mix(in srgb, var(--oc-orange-9) 52%, var(--oc-gray-9));
+  border-radius: 16px;
+  background:
+    radial-gradient(70% 90% at 30% 20%, color-mix(in srgb, var(--oc-white) 7%, transparent), transparent),
+    color-mix(in srgb, var(--oc-teal-9) 26%, var(--oc-gray-9));
+  box-shadow:
+    inset 0 0 0 2px var(--oc-gray-9),
+    0 14px 24px -12px var(--oc-black);
+  color: var(--oc-white);
+  h2 {
+    margin: 0 0 8px;
+    color: var(--oc-white);
+    font-family: var(--font-family-hand);
+    font-size: 34px;
+    font-weight: 400;
+    line-height: 1.2;
+    text-align: left;
+  }
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li + li {
+    border-top: 2px dashed color-mix(in srgb, var(--oc-white) 22%, transparent);
+  }
+  a {
+    display: grid;
+    grid-template-columns: 24px 48px minmax(0, 1fr) repeat(3, 38px);
+    align-items: center;
+    gap: 7px;
+    padding: 10px 0;
+    color: var(--oc-white);
+    text-decoration: none;
+    &:is(:hover, :focus-visible) .career-who > b {
+      color: var(--oc-yellow-4);
+    }
+  }
+  .persona-hall > & {
+    margin-top: 32px;
+  }
+  /* In the columns of the page of the club it is one of the cards. */
+  .page-columns > & {
+    margin-bottom: 20px;
+    break-inside: avoid;
+  }
+  @container career-ever (min-width: 720px) {
+    a {
+      grid-template-columns: 30px 56px minmax(0, 1fr) auto repeat(3, 46px);
+      gap: 8px;
+    }
+  }
+  @container career-ever (max-width: 250px) {
+    a.career-line {
+      grid-template-columns: 15px 34px minmax(0, 1fr) repeat(3, 25px);
+      column-gap: 4px;
+    }
+    .career-who > b {
+      font-size: 15px;
+    }
+  }
+  /* On a phone the numbers go under the name, all the way across. */
+  @media (--phone) {
+    padding: 14px 12px 8px;
+    border-width: 8px;
+    h2 {
+      font-size: 29px;
+    }
+    .persona-hall > & {
+      margin-inline: -6px;
+    }
+    a {
+      grid-template-columns: 18px 40px minmax(0, 1fr) repeat(3, 30px);
+      gap: 3px 6px;
+    }
+    .career-who {
+      display: contents;
+      > b {
+        padding: 0 4px;
+      }
+      > small {
+        grid-column: 2 / -1;
+        order: 1;
+      }
+    }
+  }
+}
+.career-no {
+  color: var(--chalk);
+  font-family: var(--font-family-display);
+  font-size: 18px;
+  font-weight: 800;
+}
+.career-who {
+  min-width: 0;
+  padding: 0 6px;
+  line-height: 1.3;
+  > b {
+    display: block;
+    font-size: 17px;
+    line-height: 1.25;
+  }
+  > small {
+    display: block;
+    color: var(--chalk);
+    font-size: 13px;
+    &.is-best {
+      color: var(--oc-yellow-4);
+      font-weight: 700;
+    }
+  }
+  li.me & > b {
+    text-decoration: underline;
+    text-decoration-color: var(--oc-yellow-4);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+}
+/* The five that make it, where there is room for them. */
+.career-best {
+  display: none;
+  @container career-ever (min-width: 720px) {
+    display: flex;
+    gap: 5px;
+    padding-right: 22px;
+  }
+  .career-card {
+    width: 38px;
+    filter: none;
+  }
+}
+.career-medal {
+  --metal: var(--oc-yellow-5);
+  padding: 6px 0;
+  border-radius: 9px;
+  background: var(--metal);
+  color: var(--oc-gray-9);
+  font-family: var(--font-family-display);
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: center;
+  + .career-medal {
+    --metal: var(--oc-gray-4);
+    + .career-medal {
+      --metal: var(--oc-orange-5);
+    }
+  }
+  &.is-none {
+    background: none;
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--metal) 45%, transparent);
+    color: color-mix(in srgb, var(--metal) 60%, transparent);
+  }
+  @media (--phone) {
+    border-radius: 7px;
+    font-size: 16px;
+  }
+}

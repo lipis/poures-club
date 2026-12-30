@@ -1,0 +1,102 @@
+## The page of the Poures Academy, for everybody (control/academy.py): its logo with the branch
+## that is open, the three sports, whoever runs it, and the rules on the wall.
+# extends 'base.html'
+# import 'macro/academy.html' as art
+# import 'macro/academy_crew.html' as crew
+# import 'macro/academy_desk.html' as parts with context
+# import 'macro/team.html' as team
+
+# macro owner(user_db, area, line)
+  <a class="story-card academy-owner" href="{{url_for('player_profile', username=user_db.username)}}">
+    {{parts.face(user_db, 192)}}
+    <span class="academy-owner-text">
+      <small>{{_(academy_title(user_db))}} · {{area}}</small>
+      <b>{{parts.name(user_db)}}</b>
+      <span>{{line}}</span>
+    </span>
+  </a>
+# endmacro
+
+## The coach of the players, as in the box where they sit (macro/team.html, seat): whoever
+## hasn't signed yet has no page to open, and only the members read who it is.
+# macro coach_card(job)
+  # set who = worker_on(job)
+  <{{'a' if who else 'div'}} class="story-card academy-owner"{% if who %} href="{{url_for('player_profile', username=who.username)}}"{% endif %}>
+    # if who
+      <img class="academy-face" src="{{who.avatar_url_size(256)}}" alt="" loading="lazy">
+    # else
+      <span class="academy-face is-empty"><span class="bi bi-{{job.role.icon}}" aria-hidden="true"></span></span>
+    # endif
+    <span class="academy-owner-text">
+      <small>{{_(job.role.name)}} · {{_('Τένις')}}</small>
+      <b>{{name_on(job)}} {{team.flag(job.worker or job.db)}}</b>
+      <span>{{_('Φωνάζει από την κερκίδα, για το καλό μας.') if job.is_on else _(job.talks)}}</span>
+    </span>
+  </{{'a' if who else 'div'}}>
+# endmacro
+
+# block content
+  <div class="row history-page academy">
+    <div class="col-xs-12">
+      <header class="history-hero academy-hero">
+        <div class="academy-hero-logo">{{art.logo(branch.place, words=false)}}</div>
+        <div class="academy-hero-text">
+          <div class="history-kicker">{{_('Τρέξιμο · Ποδήλατο · Τένις')}}</div>
+          <h1>Poures Academy</h1>
+          <p class="academy-place-name"><span class="bi bi-geo-alt-fill" aria-hidden="true"></span> {{branch.place}}</p>
+          <p class="academy-motto">{{_(motto)}}</p>
+          # if km
+            <div class="history-totals">
+              <div><b>{{km|num}}</b> <span>{{_('χλμ. όλοι μαζί')}}</span></div>
+              # if laps >= 1
+                <div><b>{{laps|num(1)}}</b> <span>{{_('φορές τον γύρο της Γης')}}</span></div>
+              # endif
+            </div>
+          # endif
+          # if desk
+            <a class="btn btn-default academy-hero-desk" href="{{url_for(desk.endpoint)}}"><span class="bi bi-clipboard-check" aria-hidden="true"></span> {{_(desk.whose)}}</a>
+          # endif
+        </div>
+      </header>
+
+      <div class="academy-sports">
+        # for sport in sports
+          <section class="story-card academy-sport is-{{sport.key}}" id="{{sport.key}}">
+            {{crew.scene(sport.key)}}
+            <div class="academy-sport-text">
+              <h2>{{_(sport.name)}}</h2>
+              <p>{{_(sport.line)}}</p>
+              <dl>
+                # for number, what in sport.facts
+                  <div><dt>{{what}}</dt><dd>{{number}}</dd></div>
+                # endfor
+              </dl>
+              <a class="academy-sport-more" href="{{sport.url}}">{{_(sport.more)}} <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
+            </div>
+          </section>
+        # endfor
+      </div>
+
+      <div class="academy-house">
+        <div class="academy-people">
+          {{owner(branch.owner, _('Τρέξιμο και ποδήλατο') if branch.tennis else _('Τρέξιμο, ποδήλατο και τένις'), _('Όποιος τρέχει ή κάνει ποδήλατο έχει ήδη σχέδιο. Μπορεί να μην το ξέρει ακόμα.'))}}
+          # if branch.tennis
+            {{owner(branch.tennis, _('Τένις'), _('Κρατάς ρακέτα; Ψάχνει ήδη με ποιον θα παίξεις.'))}}
+          # endif
+          # if coach
+            {{coach_card(coach)}}
+          # endif
+        </div>
+        <section class="academy-rules">
+          <h2>{{_('Οι κανόνες του σπιτιού')}}</h2>
+          <ol>
+            # for rule in rules
+              <li>{{_(rule)}}</li>
+            # endfor
+          </ol>
+          <p>{{_('Η διοίκηση')}}</p>
+        </section>
+      </div>
+    </div>
+  </div>
+# endblock

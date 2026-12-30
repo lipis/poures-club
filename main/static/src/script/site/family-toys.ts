@@ -145,7 +145,7 @@ const KEYS: Record<string, number> = {
   B: 2,
 };
 /** 'D#5' in hertz. The A of the fourth octave has 440. */
-const hertz = (note: string): number => {
+export const hertz = (note: string): number => {
   const half = KEYS[note[0]] + (note.includes('#') ? 1 : 0);
   return 440 * 2 ** (half / 12 + Number(note.at(-1)) - 4);
 };

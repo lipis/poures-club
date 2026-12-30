@@ -38,9 +38,11 @@ body > .container-fluid {
 .footer-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px 24px;
+  gap: 12px 32px;
   align-items: center;
-  justify-content: space-between;
+}
+.footer-love {
+  margin-left: auto !important;
 }
 
 .footer-brand {
@@ -104,9 +106,12 @@ body > .container-fluid {
     margin-top: 32px;
     padding: 22px 0 24px;
   }
+  /* The brands next to each other, and the rest under them. */
   .footer-row {
-    flex-direction: column;
-    align-items: flex-start;
+    gap: 12px 24px;
+  }
+  .footer-love {
+    width: 100%;
   }
 }
 

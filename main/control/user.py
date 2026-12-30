@@ -5,6 +5,8 @@ import flask
 import flask_wtf
 import wtforms
 
+import academy
+import academy_store
 import admins
 import auth
 import chess_club
@@ -149,6 +151,12 @@ class UserUpdateForm(flask_wtf.FlaskForm):
   founder = wtforms.BooleanField(model.User.founder._verbose_name)
   named_poures = wtforms.BooleanField(model.User.named_poures._verbose_name)
   owns_smash = wtforms.BooleanField(model.User.owns_smash._verbose_name)
+  academy = wtforms.StringField(
+    model.User.academy._verbose_name,
+    [wtforms.validators.Optional()],
+    filters=[academy.clean],
+  )
+  academy_tennis = wtforms.BooleanField(model.User.academy_tennis._verbose_name)
   race = wtforms.SelectField(
     'Warcraft III race',
     choices=races.choices(),
@@ -236,6 +244,12 @@ def holder(user_db, tag):
     if other_db.key != user_db.key:
       return other_db
   return None
+
+
+def academy_place(user_db):
+  """The branch of the Academy that somebody else has now, or ''."""
+  others = [other_db for other_db in academy_store.everybody() if other_db.key != user_db.key]
+  return next((branch.place for branch in academy.branches(others)), '')
 
 
 def take_clubs_off_others(user_db):
@@ -372,10 +386,13 @@ def user_update(user_id=0):
       and not model.User.is_email_available(form.email.data, user_db.key)
     ):
       form.email.errors.append('Another member already has this email.')
+    elif form.academy_tennis.data and not form.academy.data and not academy_place(user_db):
+      form.academy.errors.append('No branch is open yet: give its owner a place first.')
     elif refused := admins_refusal(user_db, form):
       form.admin.errors = [refused]
     else:
       was_player = user_db.is_player
+      had_place = academy.owned_place(user_db)
       old_email = user_db.email
       form.poker_site.data, form.poker_username.data = poker_online.answer(
         user_db, form.poker_site.data, form.poker_username.data
@@ -400,7 +417,9 @@ def user_update(user_id=0):
       if auth.current_user_key() == user_db.key:
         user_db.admin = True
         user_db.active = True
-      user_db.put()
+      partner_dbs = academy.tidy(user_db, had_place, academy_store.everybody())
+      ndb.put_multi([user_db, *partner_dbs])
+      academy_store.forget()
       # The admin put them in: they are at no door of these any more.
       invites.forget([user_db.key.id()], user_db.club_tags_keys())
       for tag in ONLY_ONE:
@@ -439,6 +458,8 @@ def user_update(user_id=0):
     poker_sites=poker_online.SITES,
     name_holder=holder(user_db, 'named_poures'),
     smash_owner=holder(user_db, 'owns_smash'),
+    academy_place=academy_place(user_db),
+    academy_longest=academy.LONGEST,
     club_owners=club_owners(user_db),
     countries=countries.NATIVE,
     today=slam_store.today(),
@@ -532,6 +553,7 @@ def user_merge():
     poker_house.forget([k.id() for k in deprecated_keys], kept=merged_user_db.key.id())
     poker_persona.forget([k.id() for k in deprecated_keys], kept=merged_user_db.key.id())
     merge_user_dbs(merged_user_db, deprecated_keys)
+    academy_store.forget()
     teams.move(merged_user_db.key, deprecated_keys)
     secret_pages.move(merged_user_db.key, deprecated_keys)
     task.task_calculate_rank()
@@ -555,7 +577,7 @@ def user_merge():
 @ndb.transactional(xg=True)
 def merge_user_dbs(user_db, deprecated_keys):
   """Closes the accounts that were merged into user_db. Their clubs, the ones they
-  are captain of and Stoixismash move to the kept member."""
+  are captain of, Stoixismash and the Academy move to the kept member."""
   # TODO: Merge the rest of the user data (matches) too
   user_db = user_db.key.get()
   deprecated_dbs = ndb.get_multi(deprecated_keys)
@@ -565,6 +587,10 @@ def merge_user_dbs(user_db, deprecated_keys):
     deprecated_db.owns = []
     user_db.owns_smash = user_db.owns_smash or deprecated_db.owns_smash
     deprecated_db.owns_smash = False
+    if deprecated_db.academy and not user_db.academy:
+      user_db.academy = deprecated_db.academy
+      user_db.academy_tennis = deprecated_db.academy_tennis
+    deprecated_db.academy, deprecated_db.academy_tennis = '', False
     deprecated_db.clubs = []
     deprecated_db.auth_ids = []
     deprecated_db.active = False

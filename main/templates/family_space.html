@@ -1,0 +1,105 @@
+# extends 'base.html'
+# import 'macro/family.html' as fam with context
+# import 'macro/family_space.html' as space with context
+
+## Space (family_space.py). A film in steps (site/film.ts): its canvas, the numbers over it,
+## and next to it what happens in each step, for whoever only reads too.
+# macro film(key, steps, play, names={})
+  <div class="film" data-film="{{key}}"{{' data-festive' if festive}}{% if names %} data-names="{{names|tojson|forceescape}}"{% endif %}>
+    <div class="film-stage">
+      <canvas aria-hidden="true"></canvas>
+      {{caller()}}
+      <button type="button" class="film-play" data-play="{{play}}" data-pause="{{_('Παύση')}}" aria-label="{{play}}">
+        <span><span class="bi bi-play-fill" aria-hidden="true"></span><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> <b>{{play}}</b></span>
+      </button>
+      <i class="film-line" aria-hidden="true"></i>
+    </div>
+    <ol class="film-steps">
+      # for step in steps
+        <li class="film-step{{' is-on' if loop.first}}" data-step="{{step.key}}" data-lasts="{{step.lasts}}" data-from="{{step.starts}}" data-to="{{step.ends}}"{% if step.word %} data-word="{{_(step.word)}}"{% endif %}>
+          <button type="button"><b>{{_(step.title)}}</b>{% if step.takes %} <small>🚀 {{_(step.takes)}}</small>{% elif step.shows is not none %} <small>{{films.clock(step.shows)}}</small>{% endif %}</button>
+          <div>
+            <p>{{_(step.text)}}</p>
+            # if step.fact
+              <p class="film-fact"><span aria-hidden="true">💡</span> {{_(step.fact)}}</p>
+            # endif
+          </div>
+        </li>
+      # endfor
+    </ol>
+  </div>
+# endmacro
+
+# block content
+  <div class="family-space">
+    <header class="space-top">
+      <a class="room-back" href="{{url_for('family')}}"><span class="bi bi-arrow-left" aria-hidden="true"></span> {{_('Η οικογένεια')}}</a>
+      <h1>{{_('Το διάστημα')}}</h1>
+    </header>
+
+    <section class="space-part" id="far">
+      <h2>{{_('Πόσο μικροί είμαστε')}}</h2>
+      <p>{{_('Βγες από το σπίτι μας και πήγαινε όσο πιο μακριά γίνεται. Το 🚀 λέει πόσο θα έκανε το Starship ως εκεί, αν πήγαινε συνέχεια με 27.000 χιλιόμετρα την ώρα.')}}</p>
+      # call film('far', films.FAR, _('Φύγαμε!'), names)
+        <p class="film-numbers" aria-hidden="true"><b data-number="wide"></b> <span>{{_('από άκρη σε άκρη')}}</span></p>
+        {{fam.front(people)}}
+      # endcall
+    </section>
+
+    <section class="space-part" id="flight">
+      <h2>{{_('Το Starship πήγε και γύρισε')}}</h2>
+      <p>{{_('Έφυγε στις 21 Δεκεμβρίου 2026, στις 23:14, και γύρισε το άλλο βράδυ, στις 21:45. Ως τώρα κάθε πύραυλος πετιόταν μετά το ταξίδι, ολόκληρος ή ο μισός. Σκέψου να κάναμε το ίδιο με τα αεροπλάνα!')}}</p>
+      # call film('flight', films.FLIGHT, _('Δες την πτήση'))
+        <p class="film-numbers" aria-hidden="true"><b data-number="clock">T−00:00:07</b> <span data-number="speed"></span> <span data-number="height"></span> <span data-number="count"></span></p>
+      # endcall
+    </section>
+
+    <section class="space-part" id="steps">
+      <h2>{{_('Βήμα βήμα ως τον Άρη')}}</h2>
+      <p>{{_('Δίπλα δίπλα, όσο ψηλοί είναι στ’ αλήθεια. Πάτα έναν για να φύγει. Από κάτω, πόσων χρονών ήμασταν εμείς σε κάθε βήμα.')}}</p>
+      <div class="rocket-park{{' is-snowy' if festive}}">
+        <i class="park-mars" aria-hidden="true"></i>
+        <span class="park-tower"><img src="/p/img/family/rockets/white-tower.svg" alt=""></span>
+        <p class="park-tower"><b>{{_('Λευκός Πύργος')}}</b> <span>34 m</span></p>
+        # for rocket, ages in steps
+          {{space.pad(rocket)}}
+          <p><b>{{rocket.day.year}}</b> <span>{{rocket.name}}</span> <span>{{rocket.metres|round|int}} m</span></p>
+        # endfor
+      </div>
+      <ol class="rocket-steps">
+        # for rocket, ages in steps
+          <li>
+            <h3>{{rocket.day.year}} <small>{{rocket.name}}</small></h3>
+            <p>{{_(rocket.text)}}</p>
+            # if ages
+              <p class="step-us">
+                # for person, age in ages
+                  <span>{{fam.face(person)}} <b aria-label="{{person.nickname}}: {{age}}">{{age}}</b></span>
+                # endfor
+              </p>
+            # endif
+          </li>
+        # endfor
+        <li class="is-mars">
+          <h3>20?? <small>{{_('Ο Άρης')}}</small></h3>
+          <p>{{_('Ο πρώτος που θα πατήσει εκεί ίσως πηγαίνει ακόμα σχολείο.')}}</p>
+          # if next_ones
+            <p class="step-us">
+              # for person in next_ones
+                <span>{{fam.face(person)}} <b>{{_('Εσύ;') if person.id == me.id else _('{name};', name=person.nickname)}}</b></span>
+              # endfor
+            </p>
+          # endif
+        </li>
+      </ol>
+      ## Whoever has the keeper for an uncle has somebody to ask.
+      # if experts
+        <div class="space-expert">
+          <p>{{_('Έχεις απορίες για το διάστημα; Κάλεσε έναν ειδικό!')}}</p>
+          {{fam.uncles(experts)}}
+        </div>
+      # endif
+    </section>
+  </div>
+  {{space.note()}}
+# endblock
