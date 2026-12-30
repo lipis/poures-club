@@ -19,6 +19,8 @@ The short list. If you want to change something here, talk about it first.
 - **One small question a day, and "later" is an answer.** What somebody could still add to
   a page of theirs, a photo or a word, is asked for one thing at a time. Nobody counts what
   is left, nothing waits for it, and whatever they give finds its own place.
+- **Instagram is one question, once, for everything.** Yes or no, and never again for each
+  club or picture. Nobody is there to be tagged before they say yes.
 - **Undo instead of "are you sure?"** Only what is gone for good asks first.
 - **Ten minutes to change your mind.** Nobody hears that they are invited, that something
   is theirs to run, or that somebody said no, before that. What was sent by a slip was never
@@ -76,6 +78,9 @@ The short list. If you want to change something here, talk about it first.
   they say is true, and they read right whoever the two are.
 - **The ads on Poures TV are ours.** They are news of the clubs, with no advertiser behind
   them. They are picked for whoever watches, and nobody fills in what they like.
+- **Music is of whoever made it.** A song is on Poures TV only once they have said yes to that
+  one song, nobody can say it in their place, and they can take it back. The channel plays 30
+  seconds of it, and only for whoever has tapped it.
 - **Small and quiet decoration.** Seasons and holidays are a touch, not a
   costume. Everything Christmas ends on January 7.
 - **Two admins at least, never more than three.** The club goes on whoever is in
@@ -121,6 +126,8 @@ The short list. If you want to change something here, talk about it first.
   everybody else only by the name.
 - Phone numbers show only to the people who need them: tennis players, founders
   and admins, and a captain for their own club.
+- The Instagram name of a member is here only after their yes, and then everybody sees it.
+  Nothing of the poker club ever goes out with one.
 - Members see the day and month of a birthday, and new users don't. The year, and the
   hour if you gave it, are for you and the admins, unless you open your Panta Rhei page.
 - The notebook of a player is for them, for whoever sits in their box and for the admins.

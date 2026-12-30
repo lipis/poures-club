@@ -50,6 +50,14 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
   tall as the picture and 24% from its right end, over `scene()` in
   `templates/macro/athlete_scene.html`, as WebP pictures (quality 82), stored as they are. Take
   one again when its look changes, and raise `ANIMALS` in `og_cards.py`.
+- `shirt/*`: the T-shirt of the tour (`tour_shirt.py`). `front.png` and `back.png` are what is
+  printed on it, 300 dots to the inch, with nothing where the shirt shows. `worn.png` is where an
+  old print has cracked. `wall.jpg` is the back on a wall with no nights on it yet, `light.jpg`
+  how light a print is on each part of that, and `wall.json` which part of a print goes where.
+  The front on the same wall is `static/img/shirt/front.webp`. They were drawn with Python
+  (`shapely`) and photographed in Blender, by scripts that aren't here. The name of the band is
+  in New Rocker by Pablo Impallari, Brenda Gallo and Rodrigo Fuenzalida, SIL Open Font License
+  1.1 (https://fonts.google.com/specimen/New+Rocker).
 - `flags.zip`: every flag of `flag-icons` (MIT) for the names of the teams, the 4x3
   SVGs as 200x150 WebP pictures (quality 75), stored as they are. After a new version
   of `flag-icons` make it again, with any headless browser that draws an SVG.

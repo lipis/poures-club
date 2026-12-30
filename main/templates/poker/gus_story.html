@@ -85,7 +85,9 @@
             # if loop.last
               <div class="tour-actions">
                 <button type="button" class="tour-open" data-send-link="{{page}}" data-title="{{share_title}}"><span class="bi bi-share" aria-hidden="true"></span> {{_('Κοινοποίηση')}}</button>
-                <button type="button" class="tour-open" data-ask="gus-story" data-picture-open aria-haspopup="dialog"><span class="bi bi-instagram" aria-hidden="true"></span> Story</button>
+                # if has_stories()
+                  <button type="button" class="tour-open" data-ask="gus-story" data-picture-open aria-haspopup="dialog"><span class="bi bi-instagram" aria-hidden="true"></span> Story</button>
+                # endif
                 <button type="button" class="tour-open tour-again" data-tour-again><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> {{_('Ξανά από την αρχή')}}</button>
               </div>
             # endif

@@ -1,0 +1,27 @@
+## What the band says about itself (flyers.py), on paper: a photocopy on a wall, with strips at
+## the bottom to take one with you. A record has its cover on it as it is.
+# import 'macro/gigs.html' as gigs
+# import 'macro/tracks.html' as songs
+<div class="tf-paper ts-box is-{{show.flyer.kind}} {{'is-bare' if not show.picture}}" data-flyer>
+  <i class="tf-tape" aria-hidden="true"></i><i class="tf-tape is-other" aria-hidden="true"></i>
+  <div class="tf-pic" {{'hidden' if not show.picture}}><img src="{{show.picture}}" alt="" data-flyer-picture></div>
+  <div class="ts-say">
+    <p class="tf-name">{{gigs.lettering(show.lettering, show.band)}}</p>
+    # if show.top
+      <p class="ts-top">{{show.top}}</p>
+    # endif
+    <p class="ts-head" data-flyer-head>{{show.head}}</p>
+    <p class="ts-line" data-flyer-line>{{show.line}}</p>
+    # if show.note
+      <p class="ts-note">{{show.note}}</p>
+    # endif
+    # if show.sound
+      <p class="tf-hear">{{songs.listen(show.sound, 'sg-play')}}</p>
+    # endif
+  </div>
+  <div class="tf-strips" aria-hidden="true">
+    # for n in range(11)
+      <i class="{{'is-gone' if n in (3, 8)}}">{{gigs.lettering(show.lettering, show.band)}}</i>
+    # endfor
+  </div>
+</div>
