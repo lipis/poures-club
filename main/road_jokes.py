@@ -301,21 +301,22 @@ def crazy(data, rider_db, friend):
     runs, rides, number = data['runs'], data['rides'], i18n.format_number
     rows = sorted(runs + rides, key=lambda row: row['at'])
     up, nowhere, streak = total(rows, 'up'), road.indoors(rides), my_runs.streak(rows)
+    everests, trainer = up / my_runs.EVEREST, number(total(nowhere, 's') / 3600)
     week, *_when = road.best_week(runs)
     months = collections.Counter()
     for row in rows:
       months[row['at'][:7]] += row['m']
     when = [i18n.format_date(my_runs.day_of(row), 'short') for row in (rows[0], rows[-1])]
     lines = [
-      (len(runs), _('τρεξίματα'), km(total(runs, 'm'))),
-      (len(rides), _('ποδηλατάδες'), km(total(rides, 'm'))),
-      (up / my_runs.EVEREST, _('Έβερεστ'), '%s %s' % (number(up), _('μ.'))),
-      (len(nowhere), _('βόλτες πουθενά'), _('{n} ώρες', n=number(total(nowhere, 's') / 3600))),
-      (7, _('μέρες τρέξιμο'), _('{n} χλμ.', n=number(week))),
-      (streak[0], _('μέρες στη σειρά'), _('χωρίς ρεπό')),
+      (len(runs), _('τρεξίματα', n=len(runs)), km(total(runs, 'm'))),
+      (len(rides), _('ποδηλατάδες', n=len(rides)), km(total(rides, 'm'))),
+      (everests, _('Έβερεστ', n=number(everests)), '%s %s' % (number(up), _('μ.'))),
+      (len(nowhere), _('βόλτες πουθενά', n=len(nowhere)), _('{n} ώρες', n=trainer)),
+      (7, _('μέρες τρέξιμο', n=7), _('{n} χλμ.', n=number(week))),
+      (streak[0], _('μέρες στη σειρά', n=streak[0]), _('χωρίς ρεπό')),
     ]
     if road.calendar(runs) == road.EVERY_DAY:
-      lines.append((road.EVERY_DAY, _('μέρες του χρόνου'), _('όλες')))
+      lines.append((road.EVERY_DAY, _('μέρες του χρόνου', n=road.EVERY_DAY), _('όλες')))
     return road_story.bill_story(
       heading=[_('Ταμείο: Πατάτα'), ' – '.join(when)],
       title=[_('Τον λογαριασμό,'), _('παρακαλώ!')],

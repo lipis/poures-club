@@ -62,6 +62,14 @@
         <li>Puljen er <strong>rigtige penge</strong>. Hvert buy-in, rebuy, add-on og top-up kommer på bordet, i samme øjeblik du trykker. Ingen gældsbeviser.</li>
         <li>Penge og den endelige stilling er strengt. Alt andet er afslappet, og bordet bestemmer.</li>
       </ol>
+      # elif get_lang() == 'ru'
+      <ol class="rule-list">
+        <li>Только <strong>Texas Hold'em</strong>. Ничего другого на вечере {{brand}} не раздают.</li>
+        <li>Места приложение раздаёт случайно. Это лишь предложение: на деле стол садится как хочет.</li>
+        <li>Фишки по 25, 100, 500 и 1000.</li>
+        <li>Банк — это <strong>настоящие деньги</strong>. Каждый бай-ин, ребай, аддон и докупка ложится на стол, как только ты нажимаешь. Никаких долгов.</li>
+        <li>С деньгами и итоговой таблицей всё строго. Всё остальное — свободно, и решает стол.</li>
+      </ol>
       # else
       <ol class="rule-list">
         <li>Μόνο <strong>Texas Hold'em</strong>. Τίποτα άλλο δεν μοιράζεται σε βραδιά των {{brand}}.</li>
@@ -117,6 +125,18 @@
         <li><strong>Add-on</strong> koster det samme som et buy-in og giver flere chips (1500 → 2500, 2000 → 3000). Du tager det i pausen efter rebuys, og næste level lukker for rebuys, add-ons og sen tilmelding. <strong>Max</strong> i den pause er et dobbelt rebuy og add-on på én gang.</li>
         <li>Præmier: op til 4 spillere tager vinderen det hele, 5–6 deler 65/35, 7–9 50/30/20 og 10+ 40/25/20/15. Rundet af til 5 €, og førstepladsen tager resten.</li>
         <li><strong>Deals</strong> er fine. Værten retter præmierne, så de tilsammen giver puljen.</li>
+      </ol>
+      # elif get_lang() == 'ru'
+      <ol class="rule-list">
+        <li><strong>Фризаут</strong> или <strong>ребай</strong>. Стек обычно 1500 (иногда 2000) или 3000 во фризауте.</li>
+        <li>Уровни обычно длятся 15 минут в ребае и 20 во фризауте, самое большее 25. Блайнды начинаются с <strong>25/50</strong>, никогда с 25/25.</li>
+        <li>Одни часы на всех телефонах. Любой, кто играет, может остановить их или поправить минуты. За минуту до конца приходит предупреждение, а потом следующий уровень начинается сам.</li>
+        <li><strong>Перерыв 10 минут</strong> каждые четыре уровня, а потом игра продолжается сама.</li>
+        <li><strong>Ребай — только если фишек у тебя меньше большого блайнда.</strong> Одинарный или двойной, без ограничений, пока идут ребаи. До старта часов — не больше двух бай-инов на каждого (двойной считается за два).</li>
+        <li><strong>Поздняя регистрация</strong> длится первые четыре уровня в ребае, столько же, сколько и сами ребаи, и первые два во фризауте.</li>
+        <li><strong>Аддон</strong> стоит столько же, сколько бай-ин, и даёт больше фишек (1500 → 2500, 2000 → 3000). Его берут в перерыве после ребаев, а следующий уровень закрывает ребаи, аддоны и позднюю регистрацию. <strong>Max</strong> в этом перерыве — это двойной ребай и аддон сразу.</li>
+        <li>Выплаты: до 4 игроков всё забирает победитель, 5–6 делят 65/35, 7–9 — 50/30/20, а 10+ — 40/25/20/15. Округляем до 5 €, остаток забирает первое место.</li>
+        <li><strong>Сделки</strong> разрешены. Хозяин меняет выплаты так, чтобы вместе они давали банк.</li>
       </ol>
       # else
       <ol class="rule-list">
@@ -184,6 +204,20 @@
         <li><strong>7-2-bounty.</strong> Vind en pulje og vis 7-2, så giver alle, der fik kort, dig 1 € i chips.</li>
         <li>Du går ved at tælle dine chips, rundet af til 5 €. Aftenen lukker kun, når puljen er <strong>0</strong>.</li>
       </ol>
+      # elif get_lang() == 'ru'
+      <ol class="rule-list">
+        <li>Блайнды 0,25/0,50 или 0,25/0,25.</li>
+        <li><strong>Стрэддл</strong>: до 4, каждый вдвое больше предыдущего (1, 2, 4, 8 € при большом блайнде 0,50). Ставится до раздачи, и последний стрэддл на префлопе ходит последним.</li>
+        <li>Бай-ин и докупка <strong>десятками</strong>, до максимума стола. Хозяин поднимает максимум, когда стол согласен.</li>
+        <li><strong>Table stakes.</strong> Играют только те фишки, что лежат на столе. Посреди раздачи кошелёк не достают.</li>
+        <li><strong>Докупка между раздачами</strong>, никогда во время раздачи.</li>
+        <li><strong>Никакого ratholing.</strong> Если вернёшься в тот же вечер, садишься как минимум с тем, что было у тебя при уходе.</li>
+        <li><strong>Пропущенные блайнды.</strong> Тебя не было, когда до тебя дошли блайнды? Поставишь их, когда вернёшься.</li>
+        <li><strong>Последний круг.</strong> Говоришь «последний круг» и играешь, пока баттон не пройдёт мимо тебя.</li>
+        <li><strong>Run it до 3 раз</strong>, если согласны все, кто в олл-ине. Каждый run забирает равную часть банка. Нет согласия — один раз.</li>
+        <li><strong>Баунти за 7-2.</strong> Выиграй банк, показав 7-2, и каждый, кому раздали карты, заплатит тебе 1 € фишками.</li>
+        <li>Уходя, считаешь свои фишки, с округлением до 5 €. Вечер закрывается, только когда в банке <strong>0</strong>.</li>
+      </ol>
       # else
       <ol class="rule-list">
         <li>Blinds 0.25/0.50 ή 0.25/0.25.</li>
@@ -246,6 +280,18 @@
         <li><strong>Et kort vendt under givningen? Vi fortsætter.</strong> Spilleren får det kort, der skulle have været brændt, og det vendte brændes i stedet. Der gives kun om, hvis det er et af de to første kort, eller hvis to eller flere vendes.</li>
         <li><strong>Ingen kigger på, hvad der ville være kommet.</strong> Når hånden er slut, forbliver bunken lukket.</li>
       </ol>
+      # elif get_lang() == 'ru'
+      <ol class="rule-list">
+        <li><strong>Ходи в свою очередь</strong>, даже с 7-2 (если только не идёшь за баунти).</li>
+        <li><strong>Сказано — сделано.</strong> Ставка считается, как только ты её назовёшь или двинешь фишки. Никаких string bets.</li>
+        <li><strong>О раздаче говорят только те, кто в банке.</strong> Если карты сброшены или ты просто смотришь, молчишь, пока она не кончится.</li>
+        <li><strong>Show one, show all — в турнирах.</strong> В кэш-игре показываешь кому хочешь.</li>
+        <li><strong>Карты говорят сами.</strong> На вскрытии обе карты открыты, и неверно названная комбинация ничего не меняет.</li>
+        <li><strong>Фишки на виду</strong>, стопками на столе.</li>
+        <li><strong>Ошибки исправляют, а не обсуждают.</strong> Если есть сомнение, решает хозяин.</li>
+        <li><strong>При раздаче открылась карта? Раздаём дальше.</strong> Игрок получает карту, которую сожгли бы, а сжигают ту, что открылась. Пересдаём, только если это была одна из двух первых карт раздачи или если открылись две и больше.</li>
+        <li><strong>Не смотрим, что пришло бы дальше.</strong> Когда раздача кончилась, колода остаётся закрытой.</li>
+      </ol>
       # else
       <ol class="rule-list">
         <li><strong>Μιλάς στη σειρά σου</strong>, ακόμα και με 7-2 (εκτός αν πας για το bounty).</li>
@@ -293,6 +339,14 @@
         <li>En aften, som ingen rører i <strong>24 timer</strong>, lukker af sig selv. De, der stadig spillede, deler det, der er tilbage i puljen, efter hvad de lagde i. Derefter kan kun adminerne ændre den.</li>
         <li><strong>Gæster</strong>: værten tilføjer dem ved navn, eller de bruger bordets link eller QR. De spiller med på aftenen, men kommer aldrig på ranglisterne.</li>
         <li>Penge vises kun for medlemmer af Pokerklubben. Alle andre ser placeringer, hvem der spillede, og Elo.</li>
+      </ol>
+      # elif get_lang() == 'ru'
+      <ol class="rule-list">
+        <li>Свои действия нажимаешь ты. Хозяин нажимает за всех, любой игрок — за гостя, но участники не нажимают за других участников.</li>
+        <li>Своё последнее действие можно отменить в течение минуты. Хозяин может снова открыть закрытый вечер, чтобы исправить ошибку.</li>
+        <li>Вечер, которого никто не касался <strong>24 часа</strong>, закрывается сам. Те, кто ещё играл, делят то, что осталось в банке, по тому, кто сколько внёс. После этого менять его могут только админы.</li>
+        <li><strong>Гости</strong>: хозяин добавляет их по имени, или они заходят по ссылке или QR стола. Они играют вечер, но никогда не попадают в рейтинги.</li>
+        <li>Деньги видят только участники покерного клуба. Остальные видят места, кто играл и Elo.</li>
       </ol>
       # else
       <ol class="rule-list">

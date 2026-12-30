@@ -289,6 +289,7 @@ class JokesTest(unittest.TestCase):
       ('en', 'Νότος', 'Notos'),
       ('es', 'Άνω Κορφή 2', 'Ano Korfi 2'),
       ('da', 'North Top', 'North Top'),
+      ('ru', 'Νότος', 'Notos'),
     ):
       self.assertEqual(greek.shown(name, lang), shown)
 

@@ -31,7 +31,7 @@ import summit_cities
 
 FOODIE = 'geo'
 
-LANGS = ('el', 'en', 'es', 'da')
+LANGS = ('el', 'en', 'es', 'da')  # a file needs these, and may have more
 # ask, title and story are the order at the top. review is what we say about them, by whom,
 # and home a word about what they cook themselves.
 WORDS = ('ask', 'title', 'story', 'review', 'by', 'home')
@@ -228,8 +228,6 @@ def clean(data):
   try:
     whats = {str(key)[:60]: band.in_langs(said, 80) for key, said in data['whats'].items()}
     places = [_place(row, whats) for row in data['places']]
-    if not set(LANGS) <= set(data['words']):
-      raise ValueError('A language is missing')
     found = {
       'at': _day(data['at']),
       'since': _day(data['since']),
@@ -244,9 +242,7 @@ def clean(data):
       'top': [_photo(row, len(places)) for row in data['top']],
       'plates': [_plate(row, len(places)) for row in data['plates']],
       'maps': [_map(row) for row in data['maps']],
-      'words': {
-        lang: {key: band.text_of(data['words'][lang][key], 1000) for key in WORDS} for lang in LANGS
-      },
+      'words': band.said(data['words'], WORDS, LANGS),
     }
     if data.get('towns'):
       found['towns'] = _towns(data['towns'])

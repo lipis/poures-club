@@ -34,11 +34,11 @@
           # endif
           # if launched
             <div class="history-totals">
-              <div><b>{{totals.nights|num}}</b><span>{{_('βραδιές')}}</span></div>
-              <div><b>{{totals.tournaments|num}}</b><span>{{_('τουρνουά')}}</span></div>
-              <div><b>{{totals.players|num}}</b><span>{{_('παίχτες')}}</span></div>
+              <div><b>{{totals.nights|num}}</b><span>{{_('βραδιές', n=totals.nights)}}</span></div>
+              <div><b>{{totals.tournaments|num}}</b><span>{{_('τουρνουά', n=totals.tournaments)}}</span></div>
+              <div><b>{{totals.players|num}}</b><span>{{_('παίχτες', n=totals.players)}}</span></div>
               # if totals.seconds >= 60
-                <div><b>{{totals.seconds|poker_time}}</b><span>{{_('ώρες στο τραπέζι')}}</span></div>
+                <div><b>{{totals.seconds|poker_time}}</b><span>{{_('ώρες στο τραπέζι', n=totals.seconds|poker_time)}}</span></div>
               # endif
             </div>
           # endif
@@ -277,7 +277,7 @@
                       # endif
                       {{_('{n} παίχτες', n=sum.players|length)}}
                       # if sum.seconds >= 60
-                        · {{sum.seconds|poker_time}} {{_('ώρες')}}
+                        · {{sum.seconds|poker_time}} {{_('ώρες', n=sum.seconds|poker_time)}}
                       # endif
                       · Pot {{sum.pot|poker_money}}
                     </small>

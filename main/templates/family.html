@@ -314,7 +314,7 @@
             ## What most of them are, in one tap (site/family.ts). The list has them all.
             <div class="family-picks" data-relations>
               # for key, icon in picks
-                <button type="button" value="{{key}}" aria-pressed="false"><span aria-hidden="true">{{icon}}</span> {{_(relation_name(key))}}</button>
+                <button type="button" value="{{key}}" aria-pressed="false"><span aria-hidden="true">{{icon}}</span> {{_(relation_name(key), sex=me.relation.sex)}}</button>
               # endfor
             </div>
           # endif

@@ -17,6 +17,9 @@ importers:
       '@fontsource/mansalva':
         specifier: 6.0.0
         version: 6.0.0
+      '@fontsource/shantell-sans':
+        specifier: 6.0.1
+        version: 6.0.1
       bootstrap-icons:
         specifier: 1.13.2
         version: 1.13.2
@@ -118,6 +121,9 @@ packages:
 
   '@fontsource/mansalva@6.0.0':
     resolution: {integrity: sha512-sfd3OD3gn4rRPpzDfZmk9+mSmg69yZbDpZ8IJssSxr/fIzqddk5GQbMS8HFdUKLzdRFc83QFNSTtDyc6HtcBRw==}
+
+  '@fontsource/shantell-sans@6.0.1':
+    resolution: {integrity: sha512-PkDmYn/OmSB2RzNj92zqGdAXn4DJhTOmYP8G6QQI2Lj6b62qodKEMh30nfyU3WMYcBmKtfnFlw6AOrc8JcHQwA==}
 
   '@oxc-project/types@0.163.0':
     resolution: {integrity: sha512-qhrnX/CaAe5hmDfzReWpZifJ7hJ7hfR4ChsDF355GjyoQAJjB2wXy5aFvJqpNCu1sEevUO45REl7JgtF1X+y8w==}
@@ -688,6 +694,8 @@ snapshots:
   '@fontsource-variable/manrope@5.3.2': {}
 
   '@fontsource/mansalva@6.0.0': {}
+
+  '@fontsource/shantell-sans@6.0.1': {}
 
   '@oxc-project/types@0.163.0': {}
 

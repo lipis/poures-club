@@ -27,6 +27,7 @@ app.jinja_env.globals.update(
   check_form_fields=util.check_form_fields,
   _=i18n.gettext,
   plural=i18n.plural,
+  counted=i18n.counted,
   get_lang=i18n.get_lang,
   languages=i18n.SWITCH,
   surface_name=i18n.surface_name,

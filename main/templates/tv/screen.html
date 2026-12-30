@@ -39,7 +39,7 @@
 ## many people are actually watching"). It is the real number (audience.py), so whoever is alone
 ## has the place to themselves. count: when the page knows it already.
 # macro watching(count=none)
-  <span class="tv-watching" data-tv-watching title="{{_('Βλέπουν τώρα')}}" data-one="{{_('ιδιωτική προβολή')}}" data-many="{{_('βλέπουν τώρα')}}"><span class="bi bi-eye-fill" aria-hidden="true"></span> <b>{{count if count is not none}}</b> <small>{{(_('ιδιωτική προβολή') if count == 1 else _('βλέπουν τώρα')) if count is not none}}</small></span>
+  <span class="tv-watching" data-tv-watching title="{{_('Βλέπουν τώρα')}}" data-one="{{_('ιδιωτική προβολή')}}" data-words='{{counted('βλέπει τώρα', 'βλέπουν τώρα')|tojson}}'><span class="bi bi-eye-fill" aria-hidden="true"></span> <b>{{count if count is not none}}</b> <small>{{(_('ιδιωτική προβολή') if count == 1 else _('βλέπουν τώρα', n=count)) if count is not none}}</small></span>
 # endmacro
 
 ## What plays the ads (site/tv.ts fills it in): a small TV in a corner, and half of the

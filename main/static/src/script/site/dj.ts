@@ -283,7 +283,10 @@ const initFloor = (root: HTMLElement, data: Data, groove: Groove): void => {
       .catch(() => {}); // the party goes on without it
   }
   const fonts = ["800 20px 'Manrope Variable'", '20px Mansalva'];
-  void Promise.all(fonts.map((font) => document.fonts.load(font, 'Αa'))).then(
+  const letters = document.documentElement.lang === 'ru' ? 'Яa' : 'Αa';
+  void Promise.all(
+    fonts.map((font) => document.fonts.load(font, letters)),
+  ).then(
     () => {
       wall.forget();
       show(still);

@@ -12,6 +12,7 @@ import flask
 import flask_wtf
 from google.appengine.ext import ndb
 
+import band
 import foodie
 import i18n
 import match_cache
@@ -131,8 +132,8 @@ def page_data(foodie_db, file):
     | {
       'number': number,
       'link': foodie.link_to(place),
-      'where': towns.get(place['where'], {}).get(lang) or place['where'],
-      'said': file['whats'][place['what']][lang],
+      'where': band.told(towns.get(place['where']) or {'en': place['where']}, lang),
+      'said': band.told(file['whats'][place['what']], lang),
       'note': notes.get(number),
       'km': round(foodie.km(place['spot'], file['home'])),
     }
@@ -142,7 +143,7 @@ def page_data(foodie_db, file):
   def name_of(stain, sheet):
     many, town = len(stain['places']), foodie.town_of(stain, places, sheet['edges'])
     if 'map' in stain:
-      town = maps[stain['map']]['name'][lang]
+      town = band.told(maps[stain['map']]['name'], lang)
     if town:
       return '%s ×%d' % (town, many)
     name = places[stain['places'][0]]['name']
@@ -152,7 +153,8 @@ def page_data(foodie_db, file):
   told = {*tonight, *(plate['place'] for plate in file['plates'])}  # by the bell and the plates
   return {
     'places': places,
-    'cook': cook and cook | {key: cook[key][lang] for key in ('title', 'more', 'enough')},
+    'cook': cook
+    and cook | {key: band.told(cook[key], lang) for key in ('title', 'more', 'enough')},
     'slips': {number: slip(places[number], file) for number in told},
     'top': [photo | {'day': date.fromisoformat(photo['day'])} for photo in file['top']],
     'tonight': tonight,
@@ -165,7 +167,7 @@ def page_data(foodie_db, file):
     'sure': sum(place['sure'] for place in places),
     'maps': [
       sheet
-      | {'said': sheet['name'][lang], 'ratio': (tall := foodie.ratio(sheet['edges']))}
+      | {'said': band.told(sheet['name'], lang), 'ratio': (tall := foodie.ratio(sheet['edges']))}
       | {'stains': foodie.with_names(stains, [name_of(stain, sheet) for stain in stains], tall)}
       for sheet, stains in zip(maps, sheets)
     ],
@@ -187,7 +189,7 @@ def page_data(foodie_db, file):
 def foodie_page():
   foodie_db, me = foodie_or_404(), viewer()
   file = saved()
-  words = file['words'][i18n.get_lang()] if file else None
+  words = band.told(file['words'], i18n.get_lang()) if file else None
   return hidden(
     flask.render_template(
       'foodie.html',

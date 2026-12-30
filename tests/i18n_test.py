@@ -33,6 +33,14 @@ class LanguagesTest(unittest.TestCase):
           sorted(set(BLANK.findall(said))), sorted(set(BLANK.findall(i18n.EN[text]))), said
         )
 
+  def test_every_text_can_be_filled_in(self):
+    for lang, words in i18n.WORDS.items():
+      for said in words.values():
+        for _name, forms in i18n.FORMS.findall(said):
+          self.assertIn(len(forms.split('|')), (3, 4), said)
+        blanks = {name: 5 for name in BLANK.findall(said)}
+        self.assertNotRegex(i18n.filled(said, blanks), r'[{}]|\w\|\w', lang)
+
   def test_the_switch_has_them_all(self):
     self.assertEqual(tuple(row[0] for row in i18n.SWITCH), i18n.LANGUAGES)
 
@@ -67,6 +75,10 @@ class LanguagesTest(unittest.TestCase):
         'da',
         ['2. maj 2026', 'lørdag 2. maj', '2. maj', '2. maj 26', '2. maj', 'lørdag 2. maj 2026'],
       ),
+      (
+        'ru',
+        ['2 мая 2026', 'суббота, 2 мая', '2 мая', '2 мая 26', '2 мая', 'суббота, 2 мая 2026'],
+      ),
     ):
       with self.subTest(lang):
         self.speak(lang)
@@ -79,11 +91,42 @@ class LanguagesTest(unittest.TestCase):
       ('en', ['1,504', '21,504', '1,234,567', '-21.4']),
       ('es', ['1504', '21.504', '1.234.567', '-21,4']),
       ('da', ['1.504', '21.504', '1.234.567', '-21,4']),
+      ('ru', ['1\xa0504', '21\xa0504', '1\xa0234\xa0567', '-21,4']),
     ):
       with self.subTest(lang):
         self.speak(lang)
         numbers = ((1504, 0), (21504, 0), (1234567, 0), (-21.4, 1))
         self.assertEqual([i18n.format_number(*number) for number in numbers], said)
+
+  def test_a_russian_word_goes_with_its_number(self):
+    for word, numbers in (
+      ('победа', (1, 21, 101, '1', '1\xa0501')),
+      ('победы', (2, 4, 33, 1504, '1\xa0504', '21,4', 21.4, '3½', '+2')),
+      ('побед', (0, 5, 11, 12, 14, 111, 20.0, '1\xa0500', '2–6', '12:30', None)),
+    ):
+      for number in numbers:
+        self.assertEqual(i18n.form_of(number, 'победа|победы|побед'), word, number)
+    self.speak('ru')
+    self.assertEqual(i18n.gettext('{n} νίκες', n=22), '22 победы')
+    self.assertEqual(
+      [i18n.plural(n, 'νίκη', 'νίκες') for n in (1, 21, -3)], ['победа'] * 2 + ['победы']
+    )
+    self.assertEqual(i18n.gettext('μέρες', n=7), 'дней')
+    self.assertEqual(i18n.gettext('μέρες'), 'дни')  # over a column of them
+    self.assertEqual(i18n.counted('μέρα', 'μέρες'), ['день', 'дня', 'дней'])
+    self.speak('da')
+    self.assertEqual(i18n.counted('μέρα', 'μέρες'), ['dag', 'dage'])
+    self.assertEqual(i18n.plural(21, 'νίκη', 'νίκες'), 'sejre')
+
+  def test_russian_in_laws_by_whose_they_are(self):
+    self.speak('ru')
+    for sex, said in (
+      ('m', 'Тёща'),
+      ('f', 'Свекровь'),
+      ('', 'Тёща / свекровь'),
+      (None, 'Тёща / свекровь'),
+    ):
+      self.assertEqual(i18n.gettext('Πεθερά', sex=sex), said)
 
 
 if __name__ == '__main__':

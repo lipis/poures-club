@@ -133,7 +133,7 @@ class FilmsTest(unittest.TestCase):
     told = [*family_space.NAMES.values(), *(rocket.text for rocket in family_space.ROCKETS)]
     for step in family_space.FAR + family_space.FLIGHT:
       told += filter(None, (step.title, step.text, step.fact, step.word, step.takes))
-    for words in (i18n.EN, i18n.WORDS['es'], i18n.WORDS['da']):
+    for words in i18n.WORDS.values():
       self.assertEqual([text for text in told if text not in words], [])
 
 

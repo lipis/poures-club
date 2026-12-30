@@ -12,7 +12,7 @@
   display: grid;
   gap: 14px 44px;
   padding: 20px 14px 22px;
-  @container (min-width: 700px) {
+  @container (min-width: 800px) {
     grid-template-columns: minmax(0, 440px) 340px;
     align-items: center;
     justify-content: center;

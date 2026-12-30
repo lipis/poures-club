@@ -144,7 +144,7 @@ export const boing = voice(
   [0, 0.4, 0.3, 0.2, 0],
 );
 
-const VOWELS = /[αάεέηήιίϊΐοόυύϋΰωώaeiouyæøåáéíóúü]+/gi;
+const VOWELS = /[αάεέηήιίϊΐοόυύϋΰωώaeiouyæøåáéíóúüаеёиоуыэюя]+/gi;
 
 /** Nobody's words, but as many as it takes to say this. low: how deep the voice is, in hertz. */
 export const babble = (said: string, low: number, isFurry: boolean): Heard => {

@@ -884,7 +884,7 @@ at the bottom of every page.
   poures.club/app shows the buttons to tap, one by one and in the language of the phone.
 - **Phone notifications**, for whoever turns them on. The site sends no email. An iPhone
   has them only in the app, so the app asks the first time that it opens.
-- **Four languages**: Greek, English, Spanish and Danish.
+- **Five languages**: Greek, English, Spanish, Danish and Russian.
 - **Year in review**, for the club and for each player, from Christmas Day.
 - **Birthdays**, day and month, for the members.
 - **Panta Rhei**, your own life counted in seconds, weeks and club numbers.

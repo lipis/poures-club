@@ -474,12 +474,12 @@
               # if draw_local
                 <span class="slam-card-kicker">{{_('Κλήρωση σε')}}</span>
                 ## An LED clock (slam.ts): only the days, then hours, minutes and
-                ## seconds on the last day. [one, many] of each, in words.
+                ## seconds on the last day. The words are for each of them.
                 # set units = [
-                  [_('μέρα'), _('μέρες')],
-                  [_('ώρα'), _('ώρες')],
-                  [_('λεπτό'), _('λεπτά')],
-                  [_('δεύτερο'), _('δεύτερα')],
+                  counted('μέρα', 'μέρες'),
+                  counted('ώρα', 'ώρες'),
+                  counted('λεπτό', 'λεπτά'),
+                  counted('δεύτερο', 'δεύτερα'),
                 ]
                 <div class="slam-countdown-clock" data-countdown="{{draw_stamp}}" data-units='{{units|tojson}}'>{{draw_local.date()|date_text}}</div>
                 <p>{{_('{date} στις {time}, ζωντανά σε αυτή τη σελίδα.', date=draw_local.date()|date_text, time=draw_local.strftime('%H:%M'))}}</p>
@@ -1121,8 +1121,7 @@
       'starts_soon': _('Δεν πάτησε κανείς: το site ξεκινά την κλήρωση μόνο του.'),
       'yours_soon': _('Πάτα το τώρα, αλλιώς το site ξεκινά μόνο του.'),
       'short': _('Δεν φτάνουν οι παίχτες για κλήρωση.'),
-      'watching_one': _('1 βλέπει τώρα'),
-      'watching': _('{n} βλέπουν τώρα'),
+      'watching': counted('1 βλέπει τώρα', '{n} βλέπουν τώρα'),
       'line': _('Γραμμή {n}'),
       'bye': _('Περνάει χωρίς αγώνα'),
       'seeds': _('Τα φαβορί στις θέσεις τους'),

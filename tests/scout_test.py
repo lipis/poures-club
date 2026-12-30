@@ -134,14 +134,14 @@ class ForWorkerTest(unittest.TestCase):
 
 
 class WordsTest(unittest.TestCase):
-  def test_every_reason_is_in_the_four_languages(self):
+  def test_every_reason_is_in_every_language(self):
     with open(os.path.join(MAIN, 'scout.py'), encoding='utf-8') as source:
       code = source.read()
     texts = [text for text in i18n.EN if "'%s'" % text in code]
     self.assertGreaterEqual(len(texts), 18)
     for text in texts:
-      self.assertIn(text, i18n.ES)
-      self.assertIn(text, i18n.DA)
+      for words in i18n.WORDS.values():
+        self.assertIn(text, words)
 
 
 if __name__ == '__main__':

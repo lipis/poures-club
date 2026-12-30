@@ -8,6 +8,7 @@
 // - his name, all twenty words of it, with less and less room for the painting.
 import {all} from '../common/dom';
 import {later, whenSeen} from '../common/page';
+import {wordFor} from '../common/plural';
 import {
   type Point,
   paint,
@@ -209,11 +210,10 @@ const initEasel = (box: HTMLElement, picture: Picture): void => {
   const count = (what: string, value: number): void => {
     const number = box.querySelector(`[data-pic-count=${what}]`);
     const word =
-      number?.parentElement?.querySelector<HTMLElement>('[data-one]');
+      number?.parentElement?.querySelector<HTMLElement>('[data-words]');
     if (!number || !word) return;
     number.textContent = String(value);
-    word.textContent =
-      (value === 1 ? word.dataset.one : word.dataset.many) ?? '';
+    word.textContent = wordFor(value, JSON.parse(word.dataset.words ?? '[]'));
   };
 
   // The potato, as soon as somebody looks: the paints, our way, his way.

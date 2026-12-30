@@ -75,7 +75,7 @@
       # if on
         <span><b data-viewers>{{viewers}}</b> {{_('τώρα')}}</span>
       # endif
-      <span><b>{{crowd.views|num}}</b> {{_('προβολές')}}</span>
+      <span><b>{{crowd.views|num}}</b> {{_('προβολές', n=crowd.views)}}</span>
       <span><b>{{crowd.peak|num}}</b> {{_('το πολύ μαζί')}}</span>
     </p>
     ## Who they are is for the members. Everybody else has how many.

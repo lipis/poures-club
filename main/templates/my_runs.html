@@ -513,25 +513,25 @@
             <h2>{{_('Τα πιο τρελά')}}</h2>
             <ul class="run-crazy">
               # if page.fortnight[0] > 1
-                <li><b>{{page.fortnight[0]}}</b> <span>{{_('μαραθώνιοι σε δύο εβδομάδες')}}<small>{{span(page.fortnight[1], page.fortnight[2])}}</small></span></li>
+                <li><b>{{page.fortnight[0]}}</b> <span>{{_('μαραθώνιοι σε δύο εβδομάδες', n=page.fortnight[0])}}<small>{{span(page.fortnight[1], page.fortnight[2])}}</small></span></li>
               # endif
               <li><b>{{page.week[0]|num}}</b> <span>{{_('χλμ. σε εφτά μέρες')}}<small>{{span(page.week[1], page.week[2])}}</small></span></li>
               <li><b>{{page.month[0]|num}}</b> <span>{{_('χλμ. σε τριάντα μέρες')}}<small>{{span(page.month[1], page.month[2])}}</small></span></li>
               # if page.streak[0] > 1
-                <li><b>{{page.streak[0]}}</b> <span>{{_('μέρες στη σειρά')}}<small>{{span(page.streak[1], page.streak[2])}}</small></span></li>
+                <li><b>{{page.streak[0]}}</b> <span>{{_('μέρες στη σειρά', n=page.streak[0])}}<small>{{span(page.streak[1], page.streak[2])}}</small></span></li>
               # endif
               # if page.half_streak[0] > 1
-                <li><b>{{page.half_streak[0]}}</b> <span>{{_('μέρες στη σειρά με half ή παραπάνω')}}<small>{{span(page.half_streak[1], page.half_streak[2])}}</small></span></li>
+                <li><b>{{page.half_streak[0]}}</b> <span>{{_('μέρες στη σειρά με half ή παραπάνω', n=page.half_streak[0])}}<small>{{span(page.half_streak[1], page.half_streak[2])}}</small></span></li>
               # endif
-              <li><b>{{(page.climbed / log.EVEREST)|num(1)}}</b> <span>{{_('φορές το Έβερεστ')}}<small>{{_('{n} μέτρα ανηφόρα', n=page.climbed|num)}}</small></span></li>
+              <li><b>{{(page.climbed / log.EVEREST)|num(1)}}</b> <span>{{_('φορές το Έβερεστ', n=(page.climbed / log.EVEREST)|num(1))}}<small>{{_('{n} μέτρα ανηφόρα', n=page.climbed|num)}}</small></span></li>
               <li><b>{{(100 * total.km / log.EARTH)|num}}%</b> <span>{{_('του γύρου της Γης')}}<small>{{_('{n} βήματα', n=page.steps|num)}}</small></span></li>
               # if page.burned
-                <li><b>{{(page.burned / log.POTATO)|num}}</b> <span>{{_('πατάτες, όλες καμένες')}}<small>{{_('{n} θερμίδες', n=page.burned|num)}}</small></span></li>
+                <li><b>{{(page.burned / log.POTATO)|num}}</b> <span>{{_('πατάτες, όλες καμένες', n=(page.burned / log.POTATO)|num)}}<small>{{_('{n} θερμίδες', n=page.burned|num)}}</small></span></li>
               # endif
               # if page.beats
                 <li><b>{{(page.beats / 1000000)|num(1)}} {{_('εκ.')}}</b> <span>{{_('χτύποι της καρδιάς')}}<small>{{_('{n} το λεπτό', n=page.pulse|num)}}</small></span></li>
               # endif
-              <li><b>{{(total.hours / 24)|num}}</b> <span>{{_('μέρες τρέξιμο, μέρα και νύχτα')}}<small>{{_('{n} ώρες', n=total.hours|num)}}</small></span></li>
+              <li><b>{{(total.hours / 24)|num}}</b> <span>{{_('μέρες τρέξιμο, μέρα και νύχτα', n=(total.hours / 24)|num)}}<small>{{_('{n} ώρες', n=total.hours|num)}}</small></span></li>
             </ul>
           </section>
         </div>

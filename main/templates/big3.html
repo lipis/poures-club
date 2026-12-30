@@ -33,7 +33,7 @@
           <div class="legend-kicker"><span class="bi bi-heart-fill"></span> {{_('Η μεγαλύτερη εποχή του τένις')}}</div>
           <h1>Big 3</h1>
           <p>{{flag('nole')}}Nole, {{flag('rafa')}}Rafa, {{flag('roger')}}Roger.<br>{{_('Είκοσι χρόνια, {count} αγώνες μεταξύ τους.', count=big3.MATCHES|length)}}</p>
-          <div class="legend-score b3-slams"><b>{{big3.SLAMS_WON}}</b><span>{{_('Grand Slam οι τρεις τους')}}</span></div>
+          <div class="legend-score b3-slams"><b>{{big3.SLAMS_WON}}</b><span>{{_('Grand Slam οι τρεις τους', n=big3.SLAMS_WON)}}</span></div>
         </div>
         ## Getty's embed (big3.PHOTO): site/big3.ts turns the link into the photo.
         <div class="b3-photo">
@@ -189,7 +189,7 @@
       <h2>{{_('Και οι τρεις μαζί')}}</h2>
       <dl class="legend-numbers">
         # for value, label in big3.NUMBERS
-          <div><dt>{{_(label)}}</dt><dd>{{value|num}}</dd></div>
+          <div><dt>{{_(label, n=value)}}</dt><dd>{{value|num}}</dd></div>
         # endfor
       </dl>
 
@@ -215,7 +215,7 @@
         <div class="b3-fourth-story">
           <dl class="legend-numbers">
             # for value, label in big3.MURRAY_WHY
-              <div><dt>{{_(label)}}</dt><dd>{{value|num}}</dd></div>
+              <div><dt>{{_(label, n=value)}}</dt><dd>{{value|num}}</dd></div>
             # endfor
           </dl>
           <ol class="legend-moments">
