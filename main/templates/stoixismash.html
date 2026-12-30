@@ -1,6 +1,7 @@
 # extends 'base.html'
 
 # from 'macro/bet.html' import csrf with context
+# import 'macro/branch.html' as branch with context
 # from 'live/board.html' import on_air
 # from 'macro/chips.html' import pile
 # from 'macro/slip.html' import chip, chip_coupon, chip_rules, coupon, guest_face, house_face, name, role, sign, slip_rules, small_face with context
@@ -100,9 +101,6 @@
         <a href="{{url_for('stoixismash')}}">{{_('Το ταμείο')}}</a>
         <a href="#rules">{{_('Οι κανόνες')}}</a>
         <a href="{{url_for('tv_home')}}">Poures TV</a>
-        # if runs_it
-          <a href="{{url_for('smash_office')}}">Control room</a>
-        # endif
       </nav>
       <p class="smash-pays">
         <small>{{_('Τρόποι πληρωμής')}}</small>
@@ -190,6 +188,7 @@
       {{sign()}}
       <h1>{{name()}}</h1>
       <p>{{_('Ένας με έναν όσο ο αγώνας είναι live, κι ο νικητής τα παίρνει όλα.') if not in_chips else _('Πες ποιος κερδίζει όσο ο αγώνας είναι live. Με δωρεάν μάρκες, για όλους.')}}</p>
+      {{branch.door('stoixismash')}}
     </header>
 
     <div class="smash-new" data-till>

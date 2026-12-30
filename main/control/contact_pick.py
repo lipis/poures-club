@@ -129,7 +129,8 @@ def contacts_sheet_ask(name):
   back = util.get_next_url()  # the page with the form
   if allowed() and not flask.request.form.get('other'):
     return flask.redirect(back + SAID_YES)
-  return ask_google(ASKED, [name, back]) or sorry(picker, back)
+  with speaking(picker):
+    return ask_google(ASKED, [name, back]) or sorry(picker, back)
 
 
 def sorry(picker, back):

@@ -49,6 +49,7 @@ import util
 
 from main import app
 from . import gus_hand
+from . import room_screen
 from .contact_pick import Picker
 from .contact_pick import Row
 from .og import drawn
@@ -1023,6 +1024,7 @@ def live_context(night_db, user_db, error=None):
     context.update(house_context(night_db, user_db, views, host))
     context.update(bag_context(night_db, user_db, views))
     context.update(shop_context(night_db, now))
+  context['room'] = room_screen.way_in(user_db, night_db)
   if night_db.tournament:
     context.update(tour_context(night_db, context, now))
   if night_db.private and host:
@@ -1083,6 +1085,7 @@ def invitation_context(night_db, user_db, state, error=None):
     inside = house_context(night_db, user_db, views) | bag_context(night_db, user_db, views)
   if state in ('asked', 'in'):
     inside |= shop_context(night_db, now)
+    inside['room'] = room_screen.way_in(user_db, night_db)
   return {
     **inside,
     'night_db': night_db,
@@ -1554,9 +1557,10 @@ def poker_clock(ref):
 @auth.login_required
 def poker_host(ref):
   """A tap on a name and the night has another host, with an Undo (Lipis, 2026-12-27).
-  The new one hears it a minute later (club_notify.py), and the phones at the table
-  ask for the page again by themselves (stage). An invitation only night is out of the
-  last one's hands from that moment, so there it asks first and has no Undo."""
+  The new one hears it ten minutes later, a minute while it is on (club_notify.py), and
+  the phones at the table ask for the page again by themselves (stage). An invitation only
+  night is out of the last one's hands from that moment, so there it asks first and has no
+  Undo."""
   night_db = get_night(ref)
   user_db = auth.current_user_db()
   over = night_db.status == 'closed' and poker_store.is_host(user_db, night_db)
@@ -1583,15 +1587,14 @@ def poker_host(ref):
     text = _('Νέος οικοδεσπότης: {name}.', name=host_db.nickname or host_db.name)
     if poker_store.place_name(given_db) != was_at:
       text += ' %s.' % poker_store.place_text(given_db)
-    if given_db.secret and host_db.key != user_db.key and not push.has_devices(host_db):
-      text += ' ' + _('Δεν έχει ειδοποιήσεις στο κινητό, οπότε πες το εσύ.')
+    if heard := club_notify.queue_new_host(given_db, user_db):
+      text += ' ' + club_notify.hears(host_db, heard)
     if poker_store.can_host(was_db) and not given_db.secret:
       undo = 'place' if given_db.place != night_db.place else 'host'
       undo_url = flask.url_for('poker_host', ref=ref, user=was_db.key.id(), undo=undo)
       util.flash_undo(text, _('Αναίρεση'), undo_url)
     else:
       flask.flash(text, category='success')
-    club_notify.queue_new_host(given_db, user_db)
     if not poker_store.knows(user_db, given_db):
       return flask.redirect(flask.url_for('club_poker'))  # until they are invited too
   return flask.redirect(night_url(night_db))

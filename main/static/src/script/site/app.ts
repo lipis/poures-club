@@ -45,6 +45,7 @@ import {
   initFamilyRelations,
 } from './family';
 import {initFamilyBell} from './family-bell';
+import {initFamilyBox} from './family-box';
 import {initFamilyCohorts} from './family-cohorts';
 import {initFamilyCrooked} from './family-crooked';
 import {initFamilyDoor} from './family-door';
@@ -58,6 +59,7 @@ import {initFamilyStage} from './family-stage';
 import {initFamilyToys} from './family-toys';
 import {initInstagram} from './instagram';
 import {initInstall, installPage} from './install';
+import {initAppGuide, initAppGuideOnce} from './app-guide';
 import {initKidsCountdown} from './kids-countdown';
 import {initImageUpload, initPhotoNudge} from './photo';
 import {initListSearch} from './list-search';
@@ -147,6 +149,7 @@ export const initPage = (): void => {
   if (html.contains('user-list')) initUserList();
   if (html.contains('user-merge')) initUserMerge();
   initAgents();
+  initAppGuide();
   initBig3();
   initPokerDoor();
   initChessClocks();
@@ -160,6 +163,7 @@ export const initPage = (): void => {
   initHand();
   initEggsPage();
   initFamilyBell();
+  initFamilyBox();
   initFamilyCohorts();
   initFamilyCalls();
   initFamilyClocks();
@@ -237,6 +241,7 @@ export const initApp = (): void => {
   initBootstrap();
   initCommon();
   initInstall();
+  initAppGuideOnce();
   initEggs();
   initSecretPages();
   initSharePage();
