@@ -7598,6 +7598,7 @@ class AppTest(unittest.TestCase):
 
   def test_a_song_leaves_and_comes_back(self):
     self.with_a_band()
+    others = self.model.RunFilmPart.query().count()  # the file of the band
     data = an_mp3(40, 'Mine')
     self.put_songs(data)
     [one] = self.tracks()
@@ -7622,7 +7623,7 @@ class AppTest(unittest.TestCase):
     self.put_songs(an_mp3(40, 'Another', number=1))
     self.assertEqual([row['title'] for row in self.tracks()], ['Another'])
     self.assertEqual(self.model.Track.query().count(), 1)
-    self.assertEqual(self.model.RunFilmPart.query().count(), 1)
+    self.assertEqual(self.model.RunFilmPart.query().count() - others, 1)
     # The same file once more is a new one, all of it, and waits again.
     self.put_songs(data)
     self.assertEqual([(row['title'], row['on']) for row in self.tracks()][0], ('Mine', False))
