@@ -4965,7 +4965,7 @@ DA = {
   'Το Poures Club μεγαλώνει και ψάχνει ανθρώπους.': 'Poures Club vokser og leder efter folk.',
   'Το Poures Club μεγαλώνει και ψάχνει ανθρώπους. Διάλεξε τι θέλεις να τρέχεις εσύ, και αν ταιριάζουμε έρχεται το συμβόλαιό σου.': 'Poures Club vokser og leder efter folk. Vælg, hvad du gerne vil stå for, og hvis vi passer sammen, kommer din kontrakt.',
   'Τι θα κάνεις': 'Hvad du skal lave',
-  'Το θέλω': 'Det vil jeg have',
+  'Τη θέλω': 'Det vil jeg have',
   'Γιατί εσύ; Στέλνεται και άδειο.': 'Hvorfor dig? Du kan også sende den tom.',
   'Κάτι άλλο;': 'Noget andet?',
   'δεν υπάρχει ακόμα': 'findes ikke endnu',

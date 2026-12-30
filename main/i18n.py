@@ -5617,7 +5617,7 @@ EN = {
   'Το Poures Club μεγαλώνει και ψάχνει ανθρώπους.': 'Poures Club is growing, and it is looking for people.',
   'Το Poures Club μεγαλώνει και ψάχνει ανθρώπους. Διάλεξε τι θέλεις να τρέχεις εσύ, και αν ταιριάζουμε έρχεται το συμβόλαιό σου.': 'Poures Club is growing, and it is looking for people. Pick what you would like to run, and if we’re a match your contract is on its way.',
   'Τι θα κάνεις': 'What you’ll do',
-  'Το θέλω': 'I want it',
+  'Τη θέλω': 'I want it',
   'Γιατί εσύ; Στέλνεται και άδειο.': 'Why you? You can send it empty too.',
   'Κάτι άλλο;': 'Something else?',
   'δεν υπάρχει ακόμα': 'doesn’t exist yet',
