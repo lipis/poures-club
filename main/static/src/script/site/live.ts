@@ -25,6 +25,7 @@ import {wakeSound} from './pock';
 import {watchChannel} from './tv';
 
 const EVERY = 3000;
+const ON_HOLD = 9000; // when it has closed by itself: they still have their seat in the stand
 const VIEW = 2500; // of looking, and it counts as a view
 const TIME_IS_UP = 1500; // after a break, before we ask how they stand now
 const LINGER = 4 * 60_000; // on the channel, after the last point
@@ -38,6 +39,7 @@ const initWatch = (root: HTMLElement): void => {
   const visitor = Math.random().toString(36).slice(2, 12);
   let isCounted = false;
   let isAsking = false;
+  let askedAt = 0;
   let isLoud = false;
   let wasSilent = false;
   let turn = 0; // the answers so far: a new one takes the place of what is still on its way
@@ -111,8 +113,12 @@ const initWatch = (root: HTMLElement): void => {
 
   const poll = async (isNew = false): Promise<void> => {
     if (isAsking || pad.isBusy || document.hidden) return;
-    if (live.part.dataset.over !== undefined && !isNew) return;
+    const {over, closed} = live.part.dataset;
+    if (over !== undefined && !isNew) return;
+    const isEarly = Date.now() - askedAt < ON_HOLD - EVERY / 2;
+    if (closed !== undefined && isEarly && !isNew) return;
     isAsking = true;
+    askedAt = Date.now();
     const url = new URL(root.dataset.part || '', window.location.href);
     url.searchParams.set('tag', isNew ? '' : live.part.dataset.tag || '');
     if (isCounted) url.searchParams.set('v', visitor);

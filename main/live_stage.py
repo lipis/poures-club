@@ -175,9 +175,10 @@ def side_seats():
         y -= SIDE_STEP
 
 
-def spots(score):
+def spots(score, is_closed=False):
   """Where the two players stand: [(x, y, what they do)] in meters. The server and
-  the receiver by the rules, on their benches in a break, at the net in the end."""
+  the receiver by the rules, on their benches in a break and when everybody has forgotten
+  the match (is_closed), at the net in the end."""
   near = score.left
   if score.winner is not None:
     # Next to each other on this side of the net, for the photo, and low enough for
@@ -186,7 +187,7 @@ def spots(score):
       (-1.3 if side == near else 1.3, -11.3, 'won' if side == score.winner else 'lost')
       for side in (0, 1)
     ]
-  if score.pause:
+  if score.pause or is_closed:
     # On either side of the umpire. score.left is already where they go from here.
     return [(*((6.45, -4.6) if side == near else (6.2, 5.2)), 'rest') for side in (0, 1)]
   if score.serving is None:

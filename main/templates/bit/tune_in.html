@@ -2,15 +2,21 @@
 ## of the broadcast in two rows, what is at stake on its left, and on its right a piece of the
 ## court, the way in. Whoever keeps the score goes to it, the rest to the stand.
 # set over = live.score.winner is not none
+## It closed by itself (live_store.py), and only its own people still see it here.
+# set hold = not live.on
 # set no_points = not live.score.has_points
 # set word = _('Σκορ') if live.mine else 'Tune in'
 # set sets = live.columns|map(attribute=0)|map('join', '–')|join(', ')
 # set letters = live.names|map('length')|max
 # set tight = letters + 3 * live.columns|length > 12
-<a class="tune-in-box {{'is-demo' if live.live_db.demo}}" href="{{live.url}}" data-ref="{{live.live_db.ref}}" data-tag="{{live.tag}}" data-playing="{{live.playing|join(' ')}}" data-surface="{{live.live_db.surface}}" aria-label="{{'Demo' if live.live_db.demo else 'Live'}}: {{live.names|join(' – ')}}, {{sets}}. {{word}}" title="{{live.names|join(' – ')}}">
+<a class="tune-in-box {{'is-demo' if live.live_db.demo}} {{'is-hold' if hold}}" href="{{live.url}}" data-ref="{{live.live_db.ref}}" data-tag="{{live.tag}}" data-playing="{{live.playing|join(' ')}}" data-surface="{{live.live_db.surface}}" aria-label="{{'On hold' if hold else 'Demo' if live.live_db.demo else 'Live'}}: {{live.names|join(' – ')}}, {{sets}}. {{word}}" title="{{live.names|join(' – ')}}">
   <span class="tune-in-on" aria-hidden="true">
     <span class="tune-in-roll">
-      <span class="tune-in-live"><i></i> {{'DEMO' if live.live_db.demo else 'LIVE'}}</span>
+      # if hold
+        <span class="tune-in-stake"><b>ON</b> <b>HOLD</b></span>
+      # else
+        <span class="tune-in-live"><i></i> {{'DEMO' if live.live_db.demo else 'LIVE'}}</span>
+      # endif
       # if live.stake
         <span class="tune-in-stake is-{{live.stake[0]}}"><b>{{live.stake[1][0]}}</b> <b>{{live.stake[1][1]}}</b></span>
       # endif

@@ -81,7 +81,8 @@
                   # endfor
                 </span>
                 <span class="ll-sets">
-                  # for numbers, small, winner in show.columns if winner is not none
+                  ## The finished sets, or how far they got in the first one.
+                  # for numbers, small, winner in show.columns if winner is not none or not show.score.sets
                     <span>{% for number in numbers %}<b class="{{'is-best' if winner == loop.index0}}">{{number}}</b>{% endfor %}</span>
                   # endfor
                 </span>
