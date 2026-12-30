@@ -95,7 +95,8 @@
   }
 }
 
-/* Admins only: a quiet pencil, there on every member's page (player.html). */
+/* A quiet pencil: for the admins on every member's page (player.html), and for whoever has the
+   athletes of the Academy on theirs. */
 .player-admin-edit {
   justify-content: center;
   min-width: 36px;

@@ -174,6 +174,11 @@ def still_brought(brings, players):
   return {thing: by for thing, by in (brings or {}).items() if find(players, by)}
 
 
+def still_packed(bags, players):
+  """And takes their bag with them (bags.py)."""
+  return {by: bag for by, bag in (bags or {}).items() if find(players, by)}
+
+
 def link_guest(players, actions, deal, guest_id, user_id, brings=None):
   """A guest who later made an account: their place on the night becomes
   the member's (plan point 10). Returns the new player id, or None when it

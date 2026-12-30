@@ -32,6 +32,7 @@ import slam_store
 import util
 
 from main import app
+from . import page_files
 from .academy import BENCH
 from .academy import COURTS
 from .academy import picture_url
@@ -334,6 +335,17 @@ def demos():
   if night_db:
     url, image = night_url(night_db), night_picture(night_db)
     pages.append(Page('Demo poker night', url, 'suit-spade', image))
+  pages.append(
+    Page(
+      'The Bulldogs with potatoes',
+      flask.url_for('bulldogs_demo'),
+      '/p/img/clubs/bulldogs.svg',
+      flask.url_for('og_bulldogs'),
+      who='Only whoever runs the club, and the admins',
+      ways=['the page of the club'],
+      link='',
+    )
+  )
   return pages
 
 
@@ -385,5 +397,10 @@ def admin_hidden():
     longest=LONGEST,
     form=TapForm(),
     picks=picks(viewer()),
+    # What a new file is for, as its page is called here.
+    files=[
+      (key, names_of(key)[0] or ABOUT[key][0], file)
+      for key, file in page_files.waiting(viewer()).items()
+    ],
     ideas=secret_pages.some_words(60),
   )

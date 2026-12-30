@@ -1,0 +1,81 @@
+## The everyday details of somebody who runs or rides, for whoever has them in the Academy
+## (control/athlete_details.py). On their own profile they change the same ones themselves.
+# extends 'base.html'
+# import 'macro/academy_desk.html' as desk with context
+# import 'macro/forms.html' as forms
+
+## The macro without its "(optional)": here everything is.
+# macro field(one, prefix='')
+  <div class="form-group {{'has-error' if one.errors}}">
+    {{one.label(_(one.label.text), class='control-label')}}
+    # if prefix
+      <div class="input-group">
+        <span class="input-group-addon">{{prefix}}</span>
+        {{one(class='form-control', autocomplete='off', **kwargs)}}
+      </div>
+    # else
+      {{one(class='form-control', autocomplete='off', **kwargs)}}
+    # endif
+    {{forms.field_errors(one)}}
+  </div>
+# endmacro
+
+# block content
+  <div class="row history-page academy-desk">
+    <div class="col-xs-12">
+      <header class="academy-board academy-sheet">
+        {{desk.chalk('running')}}
+        <div class="academy-sheet-photo">{{desk.face(member, 384)}}</div>
+        <div class="academy-board-text">
+          <a class="academy-board-home" href="{{back}}">&larr; {{_('Όλοι οι αθλητές') if back == url_for('academy_bench') else member.nickname or member.name}}</a>
+          <h1>{{member.nickname or member.name}}</h1>
+          <p>{{_('Ό,τι ξέρεις το γράφεις. Ό,τι δεν ξέρεις το ρωτάς.')}}</p>
+          # if ask
+            <a class="btn btn-default academy-ask academy-send" href="{{ask}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp" aria-hidden="true"></span> {{_('Ρώτα για όσα λείπουν')}}</a>
+          # endif
+        </div>
+      </header>
+
+      <form class="account-panel academy-details" method="POST" action="{{url_for('athlete_edit', username=member.username)}}" novalidate>
+        {{form.csrf_token}}
+        <input type="hidden" name="next" value="{{back}}">
+        {{field(form.nickname, maxlength=40)}}
+        {{field(form.name, maxlength=80)}}
+        <fieldset class="form-group academy-born {{'has-error' if form.day.errors}}">
+          <span class="control-label" id="born">{{_('Γενέθλια')}}</span>
+          <div role="group" aria-labelledby="born">
+            <select class="form-control" name="day" aria-label="{{_('Μέρα')}}">
+              # if not has_year
+                <option value="">{{_('Μέρα')}}</option>
+              # endif
+              # for one in range(1, 32)
+                <option {{'selected' if form.day.data == one}}>{{one}}</option>
+              # endfor
+            </select>
+            <select class="form-control" name="month" aria-label="{{_('Μήνας')}}">
+              # if not has_year
+                <option value="">{{_('Μήνας')}}</option>
+              # endif
+              # for one in months
+                <option value="{{loop.index}}" {{'selected' if form.month.data == loop.index}}>{{one}}</option>
+              # endfor
+            </select>
+            # if not has_year
+              <input class="form-control" name="year" value="{{form.year.data or ''}}" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="{{_('Χρονιά')}}" aria-label="{{_('Χρονιά')}}">
+            # endif
+          </div>
+          {{forms.field_errors(form.day)}}
+          # if not form.day.errors
+            <p class="help-block"><span class="bi bi-lock" aria-hidden="true"></span> {{_('Τη χρονιά την έχουμε. Μένει κρυφή, και από σένα.') if has_year else _('Τα μέλη βλέπουν τη μέρα και τον μήνα. Τη χρονιά, κανείς.')}}</p>
+          # endif
+        </fieldset>
+        {{field(form.phone, value=form.phone.data|phone, type='tel', inputmode='tel')}}
+        # if form.garmin
+          {{field(form.garmin, 'connect.garmin.com/modern/profile/', autocapitalize='none', spellcheck='false', placeholder='id')}}
+        # endif
+        <button type="submit" class="btn btn-primary btn-lg btn-loading" {{forms.data_loading_text()}}><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Αποθήκευση')}}</button>
+        <p class="academy-small"><span class="bi bi-lock" aria-hidden="true"></span> {{_('Το email, η φωτογραφία και τα club είναι δικά τους. Ό,τι αλλάξεις εδώ, το μαθαίνουν.')}}</p>
+      </form>
+    </div>
+  </div>
+# endblock
