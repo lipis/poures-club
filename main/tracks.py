@@ -183,9 +183,10 @@ def of_show(file, tracks, halftime):
 
 
 def bars(loud, most):
-  """The loudness in so many values from 0 to 1, for a drawing of it."""
+  """The loudness in so many values, the highest of them 1, for a drawing of it."""
   if not loud:
     return [0.3] * most
-  step, top = len(loud) / most, len(LEVELS) - 1
+  step = len(loud) / most
   parts = (loud[int(n * step) : max(int((n + 1) * step), int(n * step) + 1)] for n in range(most))
-  return [round(sum(map(LEVELS.index, part)) / len(part) / top, 2) for part in parts]
+  values = [sum(map(LEVELS.index, part)) / len(part) for part in parts]
+  return [round(value / (max(values) or 1), 2) for value in values]

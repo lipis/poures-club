@@ -15,6 +15,7 @@ import random
 
 import flask
 
+import band
 import chess_club
 import club_elo
 import flyers
@@ -121,9 +122,9 @@ def chess_of(user_db):
   )
 
 
-def room(typed=None, wrong='', flyer_wrong=''):
-  """The page. typed: what they had written when something was `wrong` with it, for a concert
-  or for a flyer of their own."""
+def room(typed=None, wrong='', flyer_typed=None, flyer_wrong=''):
+  """The page. typed: what they had written about a concert when something was `wrong` with
+  it. The other two are the same for a flyer of their own."""
   room_db, file, now = model.Backstage.get_by_id(KEY), band_file(), datetime.utcnow()
   room_db = room_db or model.Backstage(id=KEY)
   person_db = director()
@@ -131,6 +132,9 @@ def room(typed=None, wrong='', flyer_wrong=''):
   line = gigs.chalk(room_db.line, now)
   song = tracks.of_show(file, room_db.tracks, room_db.halftime)
   up = {one.id for one in flyers.up(room_db.flyers, file)}
+  # What a new one looks like before it has any words, or with those that they had written.
+  draft = {key: (flyer_typed or {}).get(key, '') for key in ('head', 'line', 'url', 'picture')}
+  sample = flyers.Flyer('', 'own', draft | {'song': ''}, draft['picture'])
   return flask.render_template(
     'backstage.html',
     html_class='backstage-page',
@@ -163,7 +167,10 @@ def room(typed=None, wrong='', flyer_wrong=''):
     chess=chess_of(person_db),
     typed=typed or {},
     wrong=wrong,
+    sample=flyer_spot(sample, room_db, file),
+    flyer_typed=flyer_typed or {},
     flyer_wrong=flyer_wrong,
+    clock=band.clock,
     today=slam_store.today(),
     rules=gigs,
     track_rules=tracks,
@@ -261,7 +268,7 @@ def backstage_flyer():
     one = flyers.clean(values, pictures, songs) | {'at': stamp()}
     change_flyers(lambda there: flyers.added(there, one))
   except gigs.Wrong as wrong:
-    return room(values, flyer_wrong=_(str(wrong)))
+    return room(flyer_typed=values, flyer_wrong=_(str(wrong)))
   flask.flash(_('Βγήκε στον αέρα: {where}', where=one['head']), category='success')
   return back()
 

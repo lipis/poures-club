@@ -1,0 +1,536 @@
+/* The songs of the band (tracks.py): the button, the drawing of how loud one is and its record
+   (macro/tracks.html), a song on Poures TV (tv/spot/track.html), and the desk that they come
+   in through (backstage.html). --at is how far the song is and --loud how loud it is right
+   now, both from 0 to 1 (site/tv-sound.ts). */
+
+.sg-wave {
+  position: relative;
+  width: 100%;
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0.32;
+    &.is-heard {
+      position: absolute;
+      inset: 0;
+      color: var(--heard, currentcolor);
+      opacity: 1;
+      clip-path: inset(0 calc(100% - 100% * var(--at, 0)) 0 0);
+    }
+  }
+  path {
+    fill: none;
+    stroke: currentcolor;
+    stroke-linecap: round;
+    stroke-width: var(--bar, 3px);
+    vector-effect: non-scaling-stroke;
+  }
+}
+.sg-disc {
+  display: block;
+  animation: sg-turn 1.8s linear infinite paused;
+  .is-playing & {
+    animation-play-state: running;
+  }
+  path {
+    fill: var(--oc-gray-9);
+    stroke: color-mix(in srgb, var(--oc-white) 16%, var(--oc-gray-9));
+    stroke-width: 0.5;
+  }
+  .is-edge {
+    stroke: var(--oc-gray-7);
+    stroke-width: 0.7;
+  }
+  .is-label {
+    fill: var(--oc-lime-4);
+    stroke: none;
+  }
+  .is-hole {
+    stroke: none;
+  }
+  .is-shine {
+    fill: none;
+    stroke: color-mix(in srgb, var(--oc-white) 60%, transparent);
+    stroke-width: 1.4;
+    stroke-linecap: round;
+  }
+}
+@keyframes sg-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sg-disc {
+    animation: none;
+  }
+}
+
+/* On the channel --------------------------------------------------------------- */
+/* The room has the light of the cover. */
+.tv-track {
+  background: linear-gradient(120deg, var(--oc-violet-9), var(--oc-grape-9) 55%, var(--oc-pink-9));
+  .ts-in {
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1fr);
+    gap: 0 5cqw;
+    padding: 6cqh 6cqw 6cqh 5cqw;
+    isolation: isolate;
+  }
+  .ts-say {
+    gap: 0.7em;
+  }
+  .ts-top {
+    padding: 0.22em 0.7em;
+    border-radius: 0.25em;
+    background: var(--oc-lime-4);
+    color: var(--oc-gray-9);
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  .gig-name {
+    width: 74%;
+    opacity: 0.92;
+  }
+  .sg-wave {
+    --heard: var(--oc-lime-4);
+    --bar: 0.42cqw;
+    height: 12cqh;
+    margin: 0.4em 0 0.2em;
+    transform: scaleY(calc(0.86 + 0.24 * var(--loud, 0)));
+  }
+}
+.tk-light {
+  position: absolute;
+  inset: -12%;
+  z-index: -1;
+  width: 124%;
+  height: 124%;
+  object-fit: cover;
+  filter: blur(4cqw) brightness(0.42) saturate(1.5);
+}
+.tk-deck {
+  position: relative;
+  justify-self: center;
+  width: min(74%, 62cqh);
+  min-height: 0;
+  aspect-ratio: 1;
+  margin-right: 16%;
+  .sg-disc {
+    position: absolute;
+    inset: 2%;
+    width: 96%;
+    height: 96%;
+  }
+}
+/* Out of its sleeve as it starts. The one turns, the other moves. */
+.tk-deck .sg-disc {
+  translate: 29% 0;
+  transition: translate 0.7s cubic-bezier(0.3, 0.9, 0.3, 1);
+  .is-playing & {
+    translate: 42% 0;
+  }
+}
+.tk-sleeve {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 1.2cqw;
+  background: linear-gradient(140deg, var(--oc-pink-6), var(--oc-violet-8));
+  box-shadow: 0 1.4cqw 4cqw color-mix(in srgb, var(--oc-black) 46%, transparent);
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .gig-name {
+    width: 78%;
+  }
+}
+.sg-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em 1em;
+}
+.sg-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  min-height: max(40px, 2.4em);
+  padding: 0 1.1em 0 0.8em;
+  border: 0;
+  border-radius: 0.6em;
+  background: var(--oc-lime-4);
+  color: var(--oc-gray-9);
+  font-family: var(--font-family-display);
+  font-size: 1.1em;
+  font-weight: 800;
+  line-height: 1.2;
+  max-width: 100%;
+  .bi {
+    font-size: 1.4em;
+  }
+  span:not(.bi) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  &:hover {
+    background: var(--oc-lime-3);
+  }
+  &:focus-visible {
+    outline: 3px solid var(--oc-white);
+    outline-offset: 2px;
+  }
+}
+@container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+  .tv-track {
+    .gig-name {
+      display: none;
+    }
+    .ts-head {
+      display: -webkit-box;
+      overflow: hidden;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+    }
+    .sg-wave {
+      --bar: 2px;
+      height: 13cqh;
+      margin: 0;
+    }
+  }
+  /* The sign is enough: there is no room for words. */
+  .sg-play {
+    min-height: 34px;
+    padding: 0 0.7em;
+    font-size: 1em;
+    span:not(.bi) {
+      display: none;
+    }
+  }
+}
+@container spot (max-aspect-ratio: 3/2) {
+  .tv-track {
+    .ts-in {
+      grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+      gap: 3cqh 0;
+      padding: 7cqh 7cqw;
+    }
+    .gig-name {
+      width: 56%;
+    }
+    .sg-wave {
+      --bar: 0.6cqw;
+      height: 8cqh;
+    }
+    .sg-row {
+      justify-content: center;
+    }
+  }
+  /* As big as what is left over the words. */
+  .tk-deck {
+    width: auto;
+    height: min(100%, 56cqw);
+    margin-right: 14cqw;
+  }
+}
+/* The screen of a phone that stands: the record next to its name, the rest under them. */
+@container spot (max-aspect-ratio: 3/2) and (min-aspect-ratio: 4/5) {
+  .tv-track {
+    .ts-in {
+      grid-template: 'deck .' minmax(0, 1fr) 'deck top' auto 'deck head' auto 'deck name' auto 'deck .' minmax(0, 1fr) 'wave wave' 13cqh 'row row' auto / 44cqw minmax(0, 1fr);
+      gap: 1.6cqh 0;
+      padding: 7cqh 6cqw 6cqh;
+      text-align: left;
+    }
+    .ts-say {
+      display: contents;
+    }
+    .ts-top {
+      grid-area: top;
+      justify-self: start;
+    }
+    .ts-head {
+      grid-area: head;
+    }
+    .gig-name {
+      grid-area: name;
+      width: 92%;
+    }
+    .sg-wave {
+      grid-area: wave;
+      height: 100%;
+      margin: 1.6cqh 0 0;
+    }
+    .sg-row {
+      grid-area: row;
+      justify-content: flex-start;
+    }
+  }
+  .tk-deck {
+    grid-area: deck;
+    justify-self: start;
+    width: 32cqw;
+    height: auto;
+    margin: 0;
+  }
+}
+
+/* The desk --------------------------------------------------------------------- */
+.sg-drop {
+  position: relative;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 74px;
+  padding: 12px 16px;
+  border: 2px dashed var(--oc-gray-4);
+  border-radius: 14px;
+  background: var(--oc-gray-0);
+  font-size: 17px;
+  cursor: pointer;
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .bi {
+    font-size: 28px;
+    line-height: 1;
+  }
+  &:is(:hover, .is-over) {
+    border-color: var(--oc-lime-6);
+    background: var(--oc-lime-0);
+  }
+  &:has(:focus-visible) {
+    outline: 3px solid var(--oc-blue-5);
+    outline-offset: 2px;
+  }
+}
+.sg-or {
+  color: var(--oc-gray-7);
+  @media (hover: none) {
+    display: none;
+  }
+}
+:is(.sg-coming, .sg-list) {
+  margin-bottom: 0;
+  padding: 0;
+  list-style: none;
+}
+.sg-coming {
+  display: grid;
+  gap: 6px;
+  &:empty {
+    display: none;
+  }
+  li {
+    --share: 0;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: linear-gradient(90deg, var(--oc-lime-3) calc(100% * var(--share)), var(--oc-gray-1) 0);
+    line-height: 1.35;
+    &.is-wrong {
+      background: var(--oc-red-0);
+      color: var(--oc-red-9);
+    }
+  }
+  b {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  span {
+    flex: none;
+    max-width: 60%;
+    font-variant-numeric: tabular-nums;
+  }
+}
+.sg-list {
+  display: grid;
+  gap: 10px;
+}
+.sg-song {
+  display: grid;
+  grid-template: 'play title says' auto 'part part part' 58px 'when when when' auto / auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 14px 10px;
+  border: 1px solid var(--oc-gray-2);
+  border-radius: 14px;
+  background: var(--oc-gray-0);
+  transition: background 0.2s;
+  &.is-on {
+    background: var(--oc-lime-0);
+    border-color: var(--oc-lime-3);
+  }
+  @media (--phone) {
+    grid-template: 'play title' auto 'part part' 58px 'when when' auto 'says says' auto / auto minmax(0, 1fr);
+    padding: 12px;
+  }
+}
+.sg-button {
+  grid-area: play;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--oc-gray-9);
+  color: var(--oc-white);
+  font-size: 24px;
+  /* Its words are for whoever can't see it. */
+  span:not(.bi) {
+    display: none;
+  }
+  &:hover {
+    background: var(--oc-gray-8);
+  }
+  .is-playing > & {
+    background: var(--oc-lime-4);
+    color: var(--oc-gray-9);
+  }
+}
+.sg-title {
+  grid-area: title;
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  font-family: var(--font-family-display);
+  font-size: 20px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  &:is(:hover, :focus) {
+    border-color: var(--oc-gray-4);
+    background: var(--oc-white);
+  }
+}
+.sg-says {
+  grid-area: says;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  form {
+    margin: 0;
+  }
+}
+.sg-yes {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 8px 0 0;
+  border: 0;
+  background: none;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.sg-state {
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--oc-yellow-2);
+  color: var(--oc-gray-9);
+  font-size: 14px;
+  font-weight: 700;
+  .is-on & {
+    background: var(--oc-lime-4);
+  }
+}
+.sg-out {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--oc-gray-7);
+  font-size: 18px;
+  &:hover {
+    background: var(--oc-red-0);
+    color: var(--oc-red-8);
+  }
+}
+/* All of the song, and over it the seconds that the channel has: the knob of the slider is
+   as wide as they are. */
+.sg-part {
+  --bar: calc(100cqw / 330);
+  --heard: var(--oc-pink-6);
+  grid-area: part;
+  container-type: inline-size;
+  position: relative;
+  align-self: stretch;
+  .sg-wave {
+    height: 100%;
+  }
+  .sg-wave .is-heard {
+    clip-path: inset(0 calc(100% - 100% * (var(--from) + var(--part) * var(--at, 1))) 0 calc(100% * var(--from)));
+  }
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    background: none;
+    cursor: pointer;
+    appearance: none;
+    &::-webkit-slider-runnable-track {
+      height: 100%;
+    }
+    &::-webkit-slider-thumb {
+      box-sizing: border-box;
+      width: calc(100cqw * var(--part));
+      height: 100%;
+      border: 3px solid var(--oc-gray-9);
+      border-radius: 10px;
+      background: color-mix(in srgb, var(--oc-pink-4) 18%, transparent);
+      cursor: grab;
+      appearance: none;
+    }
+    &::-moz-range-thumb {
+      box-sizing: border-box;
+      width: calc(100cqw * var(--part));
+      height: 100%;
+      border: 3px solid var(--oc-gray-9);
+      border-radius: 10px;
+      background: color-mix(in srgb, var(--oc-pink-4) 18%, transparent);
+      cursor: grab;
+    }
+    &:focus-visible {
+      outline: 3px solid var(--oc-blue-5);
+      outline-offset: 2px;
+      border-radius: 10px;
+    }
+  }
+}
+.sg-when {
+  grid-area: when;
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  color: var(--oc-gray-7);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  span:first-child {
+    color: var(--oc-gray-9);
+    font-weight: 700;
+  }
+}

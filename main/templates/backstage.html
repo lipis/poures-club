@@ -5,6 +5,8 @@
 # import 'macro/backstage.html' as art
 # import 'macro/branch.html' as branch with context
 # import 'macro/gigs.html' as gigs
+# import 'macro/google_photos.html' as google with context
+# import 'macro/tracks.html' as listen
 
 ## A spot as it is on the channel, only that it stands still.
 # macro still(one)
@@ -40,6 +42,46 @@
       <p class="bk-lead">{{_('Ό,τι κάνεις εδώ βγαίνει αμέσως στην Poures TV.')}} {{_('Το κανάλι λέει και ποιος γράφει στον πίνακα, γιατί η σελίδα της μπάντας είναι δημόσια.') if named else _('Το κανάλι λέει μόνο το όνομα της μπάντας, ποτέ ποιος την έχει.')}} <a href="{{url_for('tv_home')}}">{{_('Άνοιξε την τηλεόραση')}} <span class="bi bi-chevron-right" aria-hidden="true"></span></a></p>
 
       <div class="bk-desks">
+        <section class="bk-desk" id="tracks" data-room-tracks data-url="{{url_for('backstage_track')}}">
+          <h2>{{_('Τα τραγούδια')}}</h2>
+          <label class="sg-drop" data-tracks-drop>
+            <input type="file" accept=".mp3,audio/mpeg" multiple data-tracks-pick>
+            <span class="bi bi-file-earmark-music" aria-hidden="true"></span>
+            <span><b>{{_('Βάλε τα MP3 σου')}}</b> <span class="sg-or">{{_('ή ρίξ’ τα εδώ')}}</span></span>
+          </label>
+          <ul class="sg-coming" data-tracks-coming data-failed="{{_('Δεν ανέβηκε. Δοκίμασε ξανά.')}}" data-heavy="{{_('Είναι πολύ μεγάλο. Μέχρι {n} MB.', n=track_rules.MOST_BYTES // 1000000)}}" data-most="{{track_rules.MOST_BYTES}}" data-listens="{{_('Το ακούω…')}}" aria-live="polite"></ul>
+          <p class="bk-note">{{_('Μόνο μουσική δική σου. Τίποτα δεν ακούγεται στο κανάλι πριν το ανάψεις εσύ, και τότε ακούγονται μόνο τα {n} δεύτερα που διάλεξες.', n=track_rules.PART) if says_yes else _('Μόνο μουσική της μπάντας. Τίποτα δεν ακούγεται στο κανάλι πριν πει το ναι ο μουσικός διευθυντής, και τότε μόνο {n} δεύτερα του.', n=track_rules.PART)}}</p>
+          # if songs
+            <ul class="sg-list">
+              # for one in songs
+                # set track = one.track
+                <li class="sg-song sg-host {{'is-on' if track.on}}" data-track="{{url_for('backstage_track_change', id=track.id)}}" data-part="{{url_for('tv_track_part', id=track.id, second=0)}}">
+                  {{listen.listen(one.sound, 'sg-button', _('Άκουσέ το'))}}
+                  <input class="sg-title" name="title" value="{{track.title}}" maxlength="{{track_rules.TITLE}}" autocomplete="off" aria-label="{{_('Τίτλος')}}">
+                  <div class="sg-says">
+                    # if says_yes
+                      <button type="button" class="sg-yes" role="switch" aria-checked="{{'true' if track.on else 'false'}}" data-track-on><span>{{_('Στην Poures TV')}}</span> <span class="switch" aria-hidden="true"></span></button>
+                    # else
+                      <span class="sg-state">{{_('Στην Poures TV') if track.on else _('Περιμένει το ναι')}}</span>
+                    # endif
+                    <form method="POST" action="{{url_for('backstage_track_down', id=track.id)}}">
+                      {{form.csrf_token}}
+                      <button class="sg-out btn-loading" title="{{_('Βγάλε το')}}" aria-label="{{_('Βγάλε το: {title}', title=track.title)}}"><span class="bi bi-trash3" aria-hidden="true"></span></button>
+                    </form>
+                  </div>
+                  <div class="sg-part" style="--part: {{(one.length / track.s)|round(4)}}; --from: {{(track.from / track.s)|round(4)}}">
+                    {{listen.wave(one.bars)}}
+                    # if one.last
+                      <input type="range" min="0" max="{{one.last}}" value="{{track.from}}" data-track-from aria-label="{{_('Από ποιο δευτερόλεπτο ακούγεται')}}">
+                    # endif
+                  </div>
+                  <p class="sg-when"><span data-track-when data-length="{{one.length}}">{{clock(track.from)}} – {{clock(track.from + one.length)}}</span> <span>{{clock(track.s)}}</span></p>
+                </li>
+              # endfor
+            </ul>
+          # endif
+        </section>
+
         <section class="bk-desk" id="gigs">
           <h2>{{_('Συναυλίες')}}</h2>
           <form class="bk-gig" method="POST" action="{{url_for('backstage_gig')}}" data-room-gig>
@@ -79,6 +121,57 @@
           # endif
         </section>
 
+        <section class="bk-desk" id="flyers">
+          <h2>{{_('Διαφημίσεις')}}</h2>
+          <form class="bk-ad" method="POST" action="{{url_for('backstage_flyer')}}" data-room-flyer>
+            {{form.csrf_token}}
+            # if flyer_wrong
+              <p class="bk-wrong" role="alert"><span class="bi bi-exclamation-triangle-fill" aria-hidden="true"></span> {{flyer_wrong}}</p>
+            # endif
+            <div class="bk-ad-look">{{still(sample)}}</div>
+            <div class="bk-ad-says">
+              <label><span>{{_('Με μεγάλα γράμματα')}}</span> <input class="form-control" name="head" maxlength="{{flyer_rules.HEAD}}" required autocomplete="off" value="{{flyer_typed.head}}" placeholder="{{_('Νέος δίσκος το 2027')}}"></label>
+              <label><span>{{_('Και από κάτω')}}</span> <input class="form-control" name="line" maxlength="{{flyer_rules.LINE}}" autocomplete="off" value="{{flyer_typed.line}}"></label>
+              <label><span>{{_('Link, αν έχει')}}</span> <input class="form-control" name="url" inputmode="url" autocomplete="off" placeholder="https://" value="{{flyer_typed.url}}"></label>
+              # if flyer_songs
+                <label><span>{{_('Και το τραγούδι που ακούγεται')}}</span>
+                  <select class="form-control" name="song">
+                    <option value="">{{_('Κανένα')}}</option>
+                    # for one in flyer_songs
+                      <option value="{{one.id}}" {{'selected' if flyer_typed.song == one.id}}>{{one.title}}</option>
+                    # endfor
+                  </select>
+                </label>
+              # endif
+              <div class="bk-pictures" role="radiogroup" aria-label="{{_('Εικόνα')}}">
+                # for name, url in [('', '')] + pictures
+                  <label>
+                    <input type="radio" name="picture" value="{{name}}" data-url="{{url}}" {{'checked' if flyer_typed.picture == name or (not flyer_typed.picture and loop.first)}}>
+                    # if url
+                      <img src="{{url}}" alt="" loading="lazy">
+                    # else
+                      <span>{{_('Μόνο λόγια')}}</span>
+                    # endif
+                  </label>
+                # endfor
+              </div>
+              <button class="btn btn-primary btn-loading"><span class="bi bi-broadcast" aria-hidden="true"></span> {{_('Στον αέρα')}}</button>
+            </div>
+          </form>
+          {{google.button('band-flyer', _('Άλλη εικόνα'), look='btn-default')}}
+          <ul class="bk-ready">
+            # for one, spot, is_up in flyers if spot
+              <li class="{{'is-up' if is_up}}">
+                {{still(spot)}}
+                <form method="POST" action="{{url_for('backstage_flyer_turn', id=one.id)}}">
+                  {{form.csrf_token}}
+                  <button class="bk-switch btn-loading" role="switch" aria-checked="{{'true' if is_up else 'false'}}"><span>{{spot.show.head}}</span> <span class="switch" aria-hidden="true"></span></button>
+                </form>
+              </li>
+            # endfor
+          </ul>
+        </section>
+
         <div class="bk-more">
           <section class="bk-desk" id="halftime">
             <h2>{{_('Ημίχρονο')}}</h2>
@@ -92,21 +185,21 @@
               {{form.csrf_token}}
               <label><span>{{_('Το τραγούδι')}}</span>
                 <select class="form-control" name="song">
-                  # for record, tracks in songs
-                    # if tracks|length > 1
-                      <optgroup label="{{record}}">
+                  # for record, choices in show_songs
+                    # if choices|length > 1
+                      <optgroup label="{{record or _('Σε κανέναν δίσκο')}}">
                     # endif
-                    # for one in tracks
-                      <option value="{{one.video}}" {{'selected' if one.video == song.video}}>{{one.title}}</option>
+                    # for one in choices
+                      <option value="{{one.id}}" {{'selected' if one.id == song.id}}>{{one.title}}</option>
                     # endfor
-                    # if tracks|length > 1
+                    # if choices|length > 1
                       </optgroup>
                     # endif
                   # endfor
                 </select>
               </label>
             </form>
-            <button type="button" class="btn btn-default" data-tv-song="{{song.video}}" data-seconds="{{song.s}}"><span class="bi bi-play-fill" aria-hidden="true"></span> {{_('Άκουσέ το')}}</button>
+            <div class="sg-host">{{listen.listen(song_sound, 'btn btn-default', _('Άκουσέ το'))}}</div>
             <p class="bk-note">{{_('Στο show ακούγεται μόνο αν το πατήσει όποιος βλέπει.')}}</p>
           </section>
 
