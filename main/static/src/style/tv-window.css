@@ -188,6 +188,17 @@
   &:hover .live-screen .lb-strip {
     opacity: 0;
   }
+  /* An ad isn't live, and its words begin on top: only how long they wait, and under them. */
+  .live-screen:has(.tv-half.is-on) {
+    :is(.live-corner, .lb-tag) {
+      display: none;
+    }
+    .lb-strip {
+      position: absolute;
+      top: auto;
+      bottom: calc(100% + 8px);
+    }
+  }
   /* There is no room for both next to each other. */
   @media (max-width: 360px) {
     &:is(:hover, :has(.lb-strip > *)) .live-on {
