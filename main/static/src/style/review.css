@@ -505,7 +505,7 @@
     div {
       display: flex;
       flex-direction: column;
-      padding: 8px 6px;
+      padding: 8px 2px;
       border-radius: 10px;
       background: var(--oc-gray-0);
       text-align: center;

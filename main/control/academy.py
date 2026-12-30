@@ -571,7 +571,8 @@ def sports(squad_now, today):
     return [(record_text(one, value), _(coach.NAMES[one])) for one, value in found if value]
 
   def people(count, one, many):
-    return [(i18n.format_number(count), plural(count, one, many))] if count else []
+    # The word stands before its number here, so it is a plain one.
+    return [(i18n.format_number(count), _(one if count == 1 else many))] if count else []
 
   runners, riders = (len(squad_now.members[club]) for club in (runs, rides))
   return [

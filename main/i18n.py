@@ -120,6 +120,10 @@ WEEKDAYS = {  # Monday first, as date.weekday()
   'da': ['mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag', 'søndag'],
   'ru': ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'],
 }
+WEEKDAYS_SHORT = {
+  **{lang: [day[:3] for day in days] for lang, days in WEEKDAYS.items()},
+  'ru': ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'],
+}
 
 
 def _user_lang():
