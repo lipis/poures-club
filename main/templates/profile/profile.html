@@ -29,6 +29,7 @@
     {{forms.text_field(form.username, autocomplete='off', autocapitalize='none', spellcheck='false', prefix=request.host + '/', **{'data-preview-input': 'username'})}}
     <div class="account-pair">
       {{forms.date_field(form.birthday, autocomplete='bday', max=today.isoformat(), min='%d-01-01' % (today.year - 110))}}
+      {{forms.text_field(form.instagram, autocomplete='off', autocapitalize='none', autocorrect='off', spellcheck='false', prefix='@')}}
     </div>
 
     <fieldset class="form-group account-country {{'has-error' if form.country.errors}}">

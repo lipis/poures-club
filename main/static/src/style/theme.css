@@ -307,6 +307,7 @@ textarea.form-control {
   }
   input:checked + &,
   form:not(.htmx-request) > [aria-checked='true'] > &,
+  :not(form) > [aria-checked='true'] > &,
   form.htmx-request > [aria-checked='false'] > & {
     background: var(--oc-teal-7);
     &::after {
