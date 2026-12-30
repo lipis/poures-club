@@ -86,11 +86,14 @@ img.support-face {
   margin: 0;
   font-size: 15px;
   white-space: nowrap;
-  /* Then the flags take its place. */
-  @media (max-width: 359px) {
-    b:not(:last-child) {
-      display: none;
-    }
+  /* As many flags as there are: where they need the whole line the name goes under it. */
+  &:has(.support-langs) {
+    flex-wrap: wrap-reverse;
+    align-content: flex-end;
+    height: 44px;
+    margin: -4px 0;
+    padding: 4px 0;
+    overflow-y: clip;
   }
 }
 .support-light {
@@ -399,7 +402,13 @@ img.support-face {
   }
 }
 .support-keys.is-langs {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  @media (--tablet-down) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @media (--phone) {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .support-key {
     flex-direction: row;
     justify-content: flex-start;
