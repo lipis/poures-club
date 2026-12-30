@@ -186,14 +186,8 @@ def hours_left(line, now):
 
 
 def songs(file):
-  """Every song of the band's file that the show may have."""
+  """Every song of the band's file."""
   return [song for record in file['records'] for song in record['songs']]
-
-
-def song_of(file, halftime):
-  """The one that was picked for the show, or the first."""
-  found = songs(file)
-  return next((song for song in found if song['video'] == halftime.get('song')), found[0])
 
 
 def is_half_time(score):

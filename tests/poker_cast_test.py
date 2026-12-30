@@ -1,16 +1,13 @@
-"""Tests for main/poker_cast.py: the characters of the Poker club, their drawings
-(macro/persona.html) and the pictures of them for the links (og/personas.zip)."""
+"""Tests for main/poker_cast.py: the characters of the Poker club and their drawings
+(macro/persona.html)."""
 
 from collections import Counter
-import io
 import os
 import re
 import sys
 import unittest
-import zipfile
 
 import jinja2
-from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 sys.path.insert(0, os.path.join(ROOT, 'main'))
@@ -85,14 +82,6 @@ class PokerCastTest(unittest.TestCase):
           self.assertNotEqual(str(face(odd)), drawn[persona.key], (persona.short, name))
     for key, svg in drawn.items():
       self.assertNotRegex(svg, '<circle|None', key)
-
-  def test_the_pictures_for_their_links(self):
-    path = os.path.join(ROOT, 'main', 'og', 'personas.zip')
-    with zipfile.ZipFile(path) as pictures:
-      self.assertEqual(set(pictures.namelist()), {persona.key + '.webp' for persona in CAST})
-      for name in pictures.namelist():
-        self.assertEqual(Image.open(io.BytesIO(pictures.read(name))).size, (400, 400), name)
-    self.assertLess(os.path.getsize(path), 1000 * 1000)
 
   def test_a_name_is_as_it_is_in_every_language(self):
     for persona in CAST:

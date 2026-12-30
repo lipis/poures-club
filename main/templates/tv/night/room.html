@@ -2,6 +2,7 @@
 ## the table, the back door with everybody who keeps watch, the street, the board with the
 ## odds and the file of each of the old gang. The pictures are as in tv/night/art.html, and
 ## which of them show at which moment is up to site/poker-tv.ts.
+# from 'macro/chips.html' import INKS
 # import 'macro/persona.html' as cast
 # import 'tv/night/art.html' as art
 # from 'macro/poker_boss.html' import boss
@@ -75,9 +76,10 @@
     </g>
     ## Whatever is in the middle: nobody at home knows how much, and nobody asks.
     <g stroke="{{INK}}" stroke-width="4" stroke-linejoin="round">
-      # for x, y, fill in [(700, 822, '#e03131'), (736, 838, '#1c7ed6'), (664, 844, '#f8f9fa'), (890, 826, '#212529'), (926, 846, '#e03131'), (858, 846, '#fcc419')]
+      # for x, y, value in [(700, 822, 25), (736, 838, 100), (664, 844, 500), (890, 826, 1000), (926, 846, 25), (858, 846, 100)]
+        # set fill, mark = INKS[value]
         # for n in range(3 + loop.index0 % 3)
-          <path d="M{{x - 20}} {{y - n * 8}}v7Q{{x}} {{y + 16 - n * 8}} {{x + 20}} {{y + 7 - n * 8}}v-7" fill="{{fill}}"/><ellipse cx="{{x}}" cy="{{y - n * 8}}" rx="20" ry="8.500" fill="{{fill}}"/><path d="M{{x - 9}} {{y - n * 8}}h18" stroke="{{'#495057' if fill == '#f8f9fa' else '#fff'}}" stroke-width="3" stroke-dasharray="4 5"/>
+          <path d="M{{x - 20}} {{y - n * 8}}v7Q{{x}} {{y + 16 - n * 8}} {{x + 20}} {{y + 7 - n * 8}}v-7" fill="{{fill}}"/><ellipse cx="{{x}}" cy="{{y - n * 8}}" rx="20" ry="8.500" fill="{{fill}}"/><path d="M{{x - 9}} {{y - n * 8}}h18" stroke="{{mark}}" stroke-width="3" stroke-dasharray="4 5"/>
         # endfor
       # endfor
       # for n in range(5)
@@ -99,7 +101,7 @@
 # endmacro
 
 # macro bullets(row)
-  <span class="nt-bullets" aria-hidden="true">{% for n in range([row.bullets, 7]|min) %}<i class="is-{{(row.n + loop.index0) % 4}}"></i>{% endfor %}</span>
+  <span class="nt-bullets" aria-hidden="true">{% for n in range([row.bullets, 7]|min) %}<i class="chip-{{[25, 100, 1000, 500][(row.n + loop.index0) % 4]}}"></i>{% endfor %}</span>
 # endmacro
 
 ## Everybody at the table. cookie: where the owner is right now, if anywhere.

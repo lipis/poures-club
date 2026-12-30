@@ -40,12 +40,13 @@ KEYS = [key for key, _, _ in CLUBS]
 
 # What goes on in these stays in them (Lipis, 2026-12-30: "very private, only for those
 # who play"). Who is in, what they call them there and how they do is only for whoever is
-# in too, and everybody else finds a door (poker_store.py).
+# in too, and the rest of us find a door (poker_store.py). A visitor doesn't even hear that
+# there is one ("nothing public"): no page, no list, no picture, no word.
 CLOSED = (POKER,)
 
 
 def in_public(keys):
-  """What of somebody's clubs everybody may know: all but the closed ones."""
+  """What of these everybody may know: all but the closed ones."""
   return [key for key in keys if key not in CLOSED]
 
 

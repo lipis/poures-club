@@ -89,9 +89,11 @@
       <a class="btn btn-default mp-whatsapp" href="https://wa.me/?text={{(title + ' ' + share_url)|urlencode}}" target="_blank" rel="noopener">
         <span class="bi bi-whatsapp"></span> WhatsApp
       </a>
-      <button type="button" class="btn btn-default mp-story" data-ask="match-story" data-picture-open aria-haspopup="dialog">
-        <span class="bi bi-instagram"></span> Story
-      </button>
+      # if has_stories()
+        <button type="button" class="btn btn-default mp-story" data-ask="match-story" data-picture-open aria-haspopup="dialog">
+          <span class="bi bi-instagram"></span> Story
+        </button>
+      # endif
       # if current_user.user_db and can_edit_match(match_db)
         <a class="btn btn-default mp-edit" href="{{url_for('match_submit', match_id=match_db.key.id())}}">
           <span class="bi bi-pencil"></span> {{_('Διόρθωση')}}
@@ -110,7 +112,7 @@
     ## The story picture (control/match.py): Share hands it to the phone's share menu and
     ## copies the match's link at the same tap (common/share.ts). Instagram takes a story's
     ## link only by its own Link sticker, so it is ready to paste there.
-    {{stories.story_box('match-story', story, title, share_url, _('Για story και για post'), _('Η Κοινοποίηση αντιγράφει και τον σύνδεσμο του αγώνα. Στο Instagram βάλε το αυτοκόλλητο Link και κάνε επικόλληση.'))}}
+    {{stories.story_box('match-story', story, title, share_url, _('Για story και για post'), _('Η Κοινοποίηση αντιγράφει και τον σύνδεσμο του αγώνα. Στο Instagram βάλε το αυτοκόλλητο Link και κάνε επικόλληση.'), instagram_tags([player1_db, player2_db]))}}
 
     # if match_dbs
       <section class="mp-day">

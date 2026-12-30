@@ -1,0 +1,28 @@
+## The poster of the World Championship of chess: who plays whom now, or who comes for the title.
+# macro corner(people, side)
+  <div class="ts-corner is-{{side}} is-{{[people|length, 4]|min}}">
+    # for user_db in people[:4]
+      <figure><img src="{{user_db.avatar_url_size(320)}}" alt=""><figcaption>{{user_db.nickname}}</figcaption></figure>
+    # endfor
+  </div>
+# endmacro
+{{corner(show.sides[0], 'white')}}
+{{corner(show.sides[1], 'black')}}
+<p class="ts-versus">
+  # if show.score
+    <b>{{show.score[0]}}</b><i>–</i><b>{{show.score[1]}}</b>
+  # else
+    <b>VS</b>
+  # endif
+</p>
+<div class="ts-say">
+  <p class="ts-top">{% if show.is_live %}<span class="chess-on-air">LIVE</span> {% endif %}{{show.name}}</p>
+  <p class="ts-head">
+    {{- show.stage or _('Ποιος θα πάρει τον τίτλο;') -}}
+  </p>
+  # if show.games
+    <p class="ts-line">{{_('Παρτίδα {n} από {count}', n=show.games[0], count=show.games[1])}}</p>
+  # elif show.starts
+    <p class="ts-line">{{_('Κλήρωση στις {time}', time=show.starts.strftime('%H:%M'))}}</p>
+  # endif
+</div>

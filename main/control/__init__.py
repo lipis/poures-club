@@ -43,6 +43,7 @@ from .rally import *
 from .records import *
 from .lang import *
 from .photo import *
+from .instagram import *
 from .review import *
 from .my_year import *
 from .my_runs import *
@@ -73,8 +74,13 @@ from .rule_change import *
 from .slam import *
 from .race import *
 from .live import *
+from .chess_tour import *
+from .chess_arbiter import *
 from .tv import *
 from .gigs import *
+from .music import *
+from .tracks import *
+from .flyers import *
 from .backstage import *
 from .poker import *
 from .poures_chips import *
