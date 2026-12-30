@@ -38,11 +38,15 @@ few members, put them in Tennis and log some matches. Your data is in
 Every feature starts with a comment on top of its file that says how it works and why.
 Read that first: `branches.py`, `rating.py`, `live_score.py`, `match_story.py`, `press.py`,
 `slams.py`, `slam_race.py`, `bets.py`, `slips.py`, `chips.py`, `poker.py`, `poker_tour.py`,
-`poker_persona.py`, `poker_career.py`, `clubs.py`, `invites.py`, `tennis_profile.py`, `camps.py`,
-`teams.py`, `academy.py`, `animals.py`, `push.py`, `announcer.py`, and `control/tv_spots.py` for the
-ads of Poures TV.
+`poker_persona.py`, `poker_career.py`, `clubs.py`, `invites.py`, `tennis_profile.py`,
+`chess_profile.py`, `chess_tour.py`, `chess_title.py`, `camps.py`, `teams.py`, `academy.py`,
+`animals.py`, `instagram.py`, `push.py`, `announcer.py`, and `control/tv_spots.py` for the ads of
+Poures TV.
 
-The music of Poures TV is in `gigs.py`.
+The music of Poures TV is in `gigs.py`, `tracks.py` and `flyers.py`, and `mp3.py` reads an MP3
+without a library.
+
+The T-shirt of the tour is in `tour_shirt.py`.
 
 ## The data model
 
@@ -106,11 +110,14 @@ anything that needs a manual step in the Google Cloud console.
 - **Ask before you show.** Use the check that exists: `sees_phone_of` for phones,
   `poker_store.is_member` for everything of the poker club, which is a closed one
   (`clubs.CLOSED`: where others see the clubs of a member, `User.public_club_keys`, and
-  where they see who plays, `poker_persona.masked()`),
+  where they see who plays, `poker_persona.masked()`). A visitor doesn't even hear of a
+  closed one: `poker_store.known_clubs()` for a list of the clubs, `unheard_clubs()` in a
+  template. Then `auth.crew_required` for a page of the crew,
   `show_slips()` for the money on a match (the free chips are for everybody), `show_poker_rules()` for the poker rules,
+  `has_stories()` for a button to Instagram and `instagram_tags()` for whom to tag in a picture,
   `can_see`, `can_read` or `knows` for private pages. Whoever signed in may still be
-  new: `User.in_lobby`, and they see what a visitor does. Then make sure the sitemap,
-  the share pictures and What's new don't give it away.
+  new: `User.in_lobby`, and they see what a visitor does. The others are `User.in_crew`.
+  Then make sure the sitemap, the share pictures and What's new don't give it away.
 - **A share picture has the same door as its page**, and with it goes
   `jpg(..., private=True)`, so that nothing on the way keeps it. They are drawn in
   `og_image.py`, `og_cards.py` and `og_live.py`, 1200x630 and under 600 KB, or
@@ -126,17 +133,24 @@ anything that needs a manual step in the Google Cloud console.
 - **So can the taps of a live match, and from two phones.** Each says which score it saw
   (`seen`) and has a mark of its own (`live_store.tap()`), and one that says again what
   somebody else has just said waits for a second tap (`live_score.already()`). Nothing
-  about the score is saved but the taps: `live_score.replay()` works out the rest.
+  about the score is saved but the taps: `live_score.replay()` works out the rest. What
+  happens to the match besides them goes in its log (`live_store.happened()`).
 - **Nothing in the browser is called an ad**, or a blocker hides it. On Poures TV they are
   spots, in the addresses and the classes too. A new one is a function in
   `control/tv_spots.py`, a template in `tv/spot/` and its look in `tv-spots.css`, and it
   asks the same check as the page that it opens.
+- **The court of a live match has a look**, once it is of a Slam: that of the real one, from
+  `seasons.LOOKS`. Everything that shows a match says its `data-surface` and its `data-look`,
+  and has the colours of `courts.css`. The pictures have the same ones in `og_courts.py`, and
+  a test says when the two aren't the same any more. What only the court of a Slam has is
+  drawn in `live/looks.html`.
 - **A changed rule on the poker rules page** adds one to `rule_changes.EDITION`.
   The rules of a member's own place are another thing: `house_rules.py`. A new one needs
-  its drawing in `img/house/`, and its spot in the house: `macro/poker_home.html`. The gang
-  of a place is saved by its name, so a changed one in `poker_turf.py` is lost to whoever
-  had it. The links to order a deck, chips or a mat go to the page with the endpoint
-  `poures_chips`, and without one they aren't there.
+  its drawing in `img/house/`, and its spot in the house: `macro/poker_home.html`. The ones
+  that matter most come first, as the first five of a place are on its cards. The gang of a
+  place is saved by its name, so a changed one in `poker_turf.py` is lost to whoever had it.
+  The links to order a deck, chips or a mat go to the page with the endpoint `poures_chips`,
+  and without one they aren't there.
 - **The bottles that people bring to a poker night, their shop and its hours** are all in
   `bags.py`. A day on which the shops close early goes in its `LAST_HOURS`, and without one
   the page has only the hours of any week.
@@ -167,7 +181,8 @@ anything that needs a manual step in the Google Cloud console.
   needs no field and no page for that. When the code lets them do more or less than before,
   their rules change with it.
 - **A new club** needs its line in `clubs.py` and its sign for the back of the cards
-  in `card_shapes.py`; one with a page also needs its icon in `club_home.py`, a stop in
+  in `card_shapes.py`, and for the badge of a founder its line in `founders.py` and an outfit
+  in `macro/potato.html`; one with a page also needs its icon in `club_home.py`, a stop in
   `tour.py`, a world in `worlds.py` and a scene in `og_scenes.py`. The tests tell you
   what is missing.
 - **A form that adds somebody new takes them from Google Contacts too**: a `Picker` next

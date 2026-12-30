@@ -153,7 +153,7 @@ def night_picture(night_db):
   """The share picture of its page."""
   if night_db.special in poker_store.SPECIALS:
     return flask.url_for('og_night', ref=night_db.ref)
-  return og_page_url('poker-night-page')
+  return og_page_url('default')
 
 
 def wears_lights():

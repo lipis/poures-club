@@ -882,11 +882,13 @@ TILES = {
 
 # Another middle for a square tile, where the wide one would cut the summit.
 SQUARE_X = {'cycling': 1045}
+# And closer for a wide one, where there is a lot of nothing next to it.
+WIDE = {'tennis': (940, 300, 270)}
 
 
 def tile(key, wide, tall):
   """The club's scene as a picture wide by tall pixels."""
-  x, y, height = TILES[key]
+  x, y, height = WIDE.get(key, TILES[key]) if wide > tall * 1.5 else TILES[key]
   if wide == tall:
     x = SQUARE_X.get(key, x)
   width = height * wide / tall

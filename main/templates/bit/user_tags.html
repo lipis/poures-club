@@ -4,8 +4,8 @@
   # endif
 # endmacro
 ## A tennis player's page (tennis_profile) leaves out what the rest of it says already, and
-## what's about the Poures themselves: Founder and Godfather. That somebody is in a closed
-## club shows only to whoever is in too.
+## Godfather. Founder is always there, on every page and with the badge turned off too
+## (founders.py). That somebody is in a closed club shows only to whoever is in too.
 # set unsaid = closed_clubs()|list + (['tennis'] if tennis_profile else [])
 # set club_tags = user_db.club_tags|rejectattr(0, 'in', unsaid)|list
 # set owned_clubs = user_db.owned_clubs|rejectattr(0, 'in', closed_clubs())|list
@@ -13,7 +13,7 @@
 # set race = user_db.wc3_race
 ## The member's Elo in the clubs that keep one (club_elo.py), next to the club.
 # set elos = club_elos(user_db)
-# set founder_tag = user_db.founder and not tennis_profile
+# set founder_tag = user_db.founder
 # set godfather_tag = user_db.named_poures and not tennis_profile
 ## The mentor of the Poures, for life (mentors.py): on every page of theirs.
 # set mentor_tag = user_db.mentor
@@ -30,7 +30,7 @@
 # set fan_tag = user_db.fan and not user_db.is_player
 # if fan_tag or egg_tag or founder_tag or mentor_tag or academy_tag or director_tag or godfather_tag or club_tags or owned_clubs
   # set history_url = url_for('history')
-  # set club_links = {'tennis': history_url + '#tennis', 'chess': url_for('club_chess'), 'agents': url_for('club_agents'), 'warcraft3': url_for('club_warcraft'), 'marathon': url_for('club_marathon'), 'cycling': url_for('club_cycling'), 'poker': persona_url(user_db) or url_for('club_poker')}
+  # set club_links = {'tennis': history_url + '#tennis', 'chess': chess_url(user_db) or url_for('club_chess'), 'agents': url_for('club_agents'), 'warcraft3': url_for('club_warcraft'), 'marathon': url_for('club_marathon'), 'cycling': url_for('club_cycling'), 'poker': persona_url(user_db) or url_for('club_poker')}
   <ul class="user-tags {{tags_class}}">
     # if founder_tag
       <li class="tag-founder"><a href="{{history_url}}#founders"><img class="club-svg" src="/p/img/clubs/everything.svg" alt=""> {{_('Ιδρυτής')}}</a></li>

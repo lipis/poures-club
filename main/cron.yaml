@@ -42,6 +42,11 @@ cron:
   - description: live-forgotten
     url: /admin/cron/live-forgotten/
     schedule: every 1 hours
+  # The games of the chess championship that ended while nobody was watching
+  # (chess_store.hourly). Quiet unless somebody plays for the title.
+  - description: chess
+    url: /admin/cron/chess/
+    schedule: every 1 hours
   # The numbers a member's life comes to today, as their clubs count it, to
   # themselves only (worlds.due). Quiet on most days.
   - description: panta-rhei
@@ -53,6 +58,11 @@ cron:
   - description: dinners
     url: /admin/cron/dinners/
     schedule: every day 11:00
+    timezone: Europe/Athens
+  # Good morning to the small ones who have tapped the bell for it (family_morning.py).
+  - description: family
+    url: /admin/cron/family/
+    schedule: every day 10:00
     timezone: Europe/Athens
   # New personal records of runners and riders go to their teams, and the contracts
   # that came to nothing go for good (teams.daily). Quiet on most days.

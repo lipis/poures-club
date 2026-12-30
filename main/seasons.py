@@ -124,3 +124,32 @@ def slam_name(day):
   """The name of a Slam drawn on that day, with its year: December already
   belongs to the winter, and the Slam, of the year after."""
   return '%s %d' % (SLAM_NAMES[season(day)], day.year + (day.month == 12))
+
+
+# What a Slam looks like on Poures TV: the real one of its season (Lipis, 2026-12-30:
+# "similar to other slams depending on the season"), by the city that has it.
+LOOKS = {'winter': 'melbourne', 'spring': 'paris', 'summer': 'london', 'autumn': 'new-york'}
+# And the Poures Finals: a dark arena with its lights, like the ATP Finals.
+FINALS = 'finals'
+
+
+def slam_look(day):
+  """The look of a Slam that is drawn on that day."""
+  return LOOKS[season(day)]
+
+
+def name_of(look):
+  """What the Slam of that look is called, without its year."""
+  return next(SLAM_NAMES[when] for when, one in LOOKS.items() if one == look)
+
+
+def look_on(look, surface):
+  """The same on the surface that they play on, for the real ones have only one each: clay is
+  always Paris (Lipis: "whenever it's like a clay court, of course, it's a Roland Garros
+  thing") and grass is London. The hard courts have two, and it is the one that comes sooner:
+  Melbourne from the winter on, New York from the summer on. The Finals stay as they are."""
+  if look == FINALS:
+    return look
+  if surface == HARD:
+    return 'melbourne' if look in ('melbourne', 'paris') else 'new-york'
+  return {CLAY: 'paris', GRASS: 'london'}.get(surface, look)

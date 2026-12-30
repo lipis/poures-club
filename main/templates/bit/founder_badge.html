@@ -1,0 +1,21 @@
+## The badge of a founder (founders.py): their potato, who they were in 2002 and what they are
+## now. Of one that is turned off this is what the founder still sees.
+# from 'macro/potato.html' import potato
+# set founder = founder_badge(user_db)
+# if founder
+  <section class="founder-line {{'is-off' if founder.off}}" aria-label="{{_('Ιδρυτής')}}">
+    <span class="founder-line-potato" aria-hidden="true">{{potato(founder.wears, 'founder', founder.race)}}</span>
+    <dl>
+      # for year, text in founder.lines
+        <div><dt>{{year}}</dt> <dd>{{text}}</dd></div>
+      # endfor
+    </dl>
+    # set switch = founder_switch(user_db)
+    # if switch
+      <form method="POST" action="{{url_for('founder_badge_save')}}" hx-swap="innerHTML show:none" hx-push-url="false">
+        {{switch.csrf_token}}
+        <button id="founder-switch" name="show" value="{{1 if founder.off else 0}}" role="switch" aria-checked="{{'false' if founder.off else 'true'}}">{{_('Το βλέπουν και οι άλλοι')}} <span class="switch" aria-hidden="true"></span></button>
+      </form>
+    # endif
+  </section>
+# endif

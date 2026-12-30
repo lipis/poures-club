@@ -1273,6 +1273,81 @@
   }
   .bet-late {
     margin-top: 14px;
+    summary small {
+      margin-left: 6px;
+      color: var(--ui-muted);
+      font-size: 15px;
+      font-weight: 600;
+    }
+    &[open] summary small {
+      display: none;
+    }
+  }
+
+  /* The paparazzi, out there in the dark: what they ask, and what comes of the answers. */
+  .bet-press {
+    display: grid;
+    grid-template-columns: clamp(76px, 24%, 130px) minmax(0, 1fr);
+    gap: 12px 14px;
+    align-items: center;
+    margin: 0;
+    padding: 14px;
+    border-radius: 18px;
+    background: linear-gradient(150deg, var(--oc-violet-8), var(--oc-indigo-9) 60%, var(--oc-gray-9));
+    color: var(--oc-white);
+    /* He stands behind the buttons. */
+    > img {
+      align-self: end;
+      width: 100%;
+      height: auto;
+      margin-bottom: -14px;
+      border-radius: 0;
+      background: none;
+    }
+    p {
+      margin: 0;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+    a {
+      display: block;
+      width: fit-content;
+      padding: 7px 0;
+      color: var(--oc-yellow-4);
+    }
+    > div {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .btn {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      align-items: center;
+      padding: 9px 4px;
+      border-color: transparent;
+      line-height: 1.2;
+      @media (--phone) {
+        font-size: 15px;
+      }
+      .bi {
+        font-size: 22px;
+      }
+      &[aria-pressed='true'] {
+        border-color: var(--oc-yellow-4);
+        background: var(--oc-yellow-4);
+        box-shadow: none;
+        color: var(--oc-gray-9);
+      }
+    }
+    /* Once one of them is picked, the other is only the way back. */
+    &:has([aria-pressed='true']) [aria-pressed='false'] {
+      border-color: color-mix(in srgb, var(--oc-white) 45%, transparent);
+      background: none;
+      color: var(--oc-white);
+    }
   }
 
   /* How many of each: what somebody drinks, and the dishes for the two. */

@@ -75,6 +75,7 @@ Everything is under **Admin** in the account menu.
 | Notify | a message to the phones of whoever you pick, if they have notifications on |
 | Players | who is on the tennis ranking |
 | Slams & Finals | every tournament, and a new one |
+| Forgotten matches | the live tennis matches that closed by themselves: what happened, and how they went |
 | Poker | every night: fix the date and place, delete it, bring it back |
 | Summits | the crew's trips: who was there, the photos |
 | Sign-in | the Google keys |
@@ -102,6 +103,10 @@ Everything is under **Admin** in the account menu.
 - **Two players agreed on a bet.** It waits on your homepage until you or the Tennis
   captain sets it.
 - **A match is wrong.** Open it and press Edit. The ranking follows by itself.
+- **Everybody forgot a live match.** It waits on the Admin home, with the time of the last
+  tap and of everything after it. Ask the two on WhatsApp, then write down how it went, put
+  the saved result right, or say **All good**. One that never started stays there for 30
+  days.
 - **A poker night was deleted.** It can come back for 30 days, from Admin > Poker.
 - **The Elo looks odd.** Look at Admin > Elo check, then run the recalibration from
   the Admin home. It takes a while and changes nothing that was right.
@@ -126,6 +131,7 @@ look but don't touch.
 | When | What |
 | --- | --- |
 | Every day | ranking, reminders, clean-ups (`main/cron.yaml`) |
+| Every hour | the games of the World Championship of chess, while nobody has its page open |
 | Every Monday | new chess games, through a pull request that merges itself |
 | By hand | Garmin records: the steps are on top of `bin/garmin_snapshot.py`. Those of an Apple Watch or of Strava come from the members themselves |
 

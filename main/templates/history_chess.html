@@ -61,6 +61,8 @@
         </nav>
       </header>
 
+      # include 'chess/door.html'
+
       # set me = current_user.user_db
       # set my_chess = (me.chess or '').lower() if me and 'chess' in me.club_tags_keys() else ''
       # set joined = me and 'chess' in me.club_tags_keys()
@@ -105,6 +107,21 @@
         </section>
       # endif
 
+      # set gods = chess_roster()
+      # if gods
+        <section class="chess-stage" id="gods">
+          <header class="chess-stage-head">
+            <h2>{{_('Οι θεοί του σκακιού')}}</h2>
+            <p>{{_('Ποιος είναι ποιος το λένε οι παρτίδες μας.')}}</p>
+          </header>
+          <div class="chess-posters">
+            # for one in gods
+              {{tour.poster(one)}}
+            # endfor
+          </div>
+        </section>
+      # endif
+
       ## Laptops and up: the ranking next to the boards (history.css).
       <div class="chess-top">
       # if elo_rows
@@ -115,8 +132,8 @@
               <li class="{{'me' if row.username == my_chess}}">
                 <span class="chess-elo-rank">{{loop.index if row.games else '–'}}</span>
                 <span class="chess-elo-who">
-                  # if row.member
-                    <a href="{{url_for('player_profile', username=row.member.username)}}">{{tour.flag(row.member)}}{{founder_name(row.member, chess_name(row.name, row.member))}}</a>
+                  # if chess_url(row.member)
+                    <a href="{{chess_url(row.member)}}">{{tour.flag(row.member)}}{{founder_name(row.member, chess_name(row.name, row.member))}}</a>
                   # else
                     <a href="https://www.chess.com/member/{{row.handle}}" target="_blank" rel="noopener">{{chess_name(row.name, row.member)}}</a>
                   # endif
@@ -176,8 +193,8 @@
               # for row in rows
                 <tr>
                   <th class="chess-row">
-                    # if row.member
-                    <a href="{{url_for('player_profile', username=row.member.username)}}">
+                    # if chess_url(row.member)
+                    <a href="{{chess_url(row.member)}}">
                     # else
                     <a href="https://www.chess.com/member/{{row.handle}}" target="_blank" rel="noopener">
                     # endif
@@ -212,25 +229,23 @@
           # endif
           {{_('Νίκες–ήττες του παίχτη της γραμμής απέναντι στον παίχτη της στήλης. ½ είναι οι ισοπαλίες, που μετράνε μισή νίκη στο ποσοστό.')}}
           {{_('Μέχρι την παρτίδα της {date}.', date=last_game|date_text)}}</p>
-        <h3 class="club-group">{{_('Τα προφίλ μας στο chess.com')}}</h3>
-        <div class="chess-profiles">
-          # for handle, member in profiles
-            <a class="chess-profile" href="https://www.chess.com/member/{{handle}}" target="_blank" rel="noopener">
-              <span class="chess-profile-photo">
-                # if member
-                  {% call founder_avatar(member) %}<img class="chess-avatar" src="{{member.avatar_url_size(80)}}" alt="" loading="lazy">{% endcall %}
-                # endif
-              </span>
-              <span class="chess-profile-text">
-                <span class="chess-profile-name">{{tour.flag(member)}}{{founder_name(member, member.nickname)}}</span>
-                <span class="chess-profile-handle">{{handle}}</span>
-              </span>
-              <span class="bi bi-box-arrow-up-right" aria-hidden="true"></span>
-            </a>
-          # endfor
-        </div>
         <a class="chess-pgn" href="{{url_for('club_chess_pgn')}}" download="poures.pgn" hx-boost="false"><span class="bi bi-download"></span> {{_('Όλες οι παρτίδες σε PGN')}}</a>
       </section>
+
+      <section class="story-card">
+        <h2>{{_('Αυτούς βλέπουμε')}}</h2>
+        <ul class="chess-stars">
+          # for star in chess_stars
+            <li>
+              <a href="{{star.url}}" target="_blank" rel="noopener">
+                <img src="/p/img/chess/stars/{{star.photo.file}}" alt="{{_(star.photo.alt)}}" loading="lazy">
+                <span><b>{{star.name}}</b> <small>{{star.role}}</small> <span>{{_(star.line)}}</span></span>
+              </a>
+            </li>
+          # endfor
+        </ul>
+      </section>
+      {{tour.credits(chess_photos(*chess_stars))}}
     </div>
   </div>
 # endblock

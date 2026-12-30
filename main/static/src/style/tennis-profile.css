@@ -5,20 +5,16 @@
 .tennis-hero {
   /* The nation, the hand and the backhand, one under the other next to a small photo. */
   @media (--phone) {
+    /* Next to its flag, however long it is. */
+    p > :nth-child(2) {
+      flex: 1 1 0;
+      min-width: 0;
+    }
     .history-page & p > :nth-child(n + 3) {
       flex-basis: 100%;
       &::before {
         content: none;
       }
-    }
-  }
-  .player-chip {
-    background: color-mix(in srgb, var(--oc-white) 15%, transparent);
-    color: var(--oc-white);
-    &:hover,
-    &:focus {
-      background: color-mix(in srgb, var(--oc-white) 26%, transparent);
-      color: var(--oc-white);
     }
   }
   .history-kicker {
@@ -52,6 +48,10 @@
   gap: 8px;
   &:not(:has(> *)) {
     display: none;
+  }
+  /* Next to the flag, not over it. */
+  @media (--laptop-up) {
+    max-width: calc(100% - 256px);
   }
   @media (--phone) {
     grid-column: 1 / -1;

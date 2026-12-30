@@ -201,9 +201,9 @@
         # endif
       </span>
       <b>{{finals_db.name}}</b>
-      <small>
+      <small class="dotted">
         # if finals_db.status == 'open'
-          {{_('Κλήρωση')}}: {{card.draw_local.date()|date_text}}, {{card.draw_local.strftime('%H:%M')}} · {{_('{a} από {b} επιβεβαίωσαν', a=card.confirmed, b=card.places)}}
+          <span>{{_('Κλήρωση')}}: {{card.draw_local.date()|date_text}}, {{card.draw_local.strftime('%H:%M')}}</span> <span>{{_('{a} από {b} επιβεβαίωσαν', a=card.confirmed, b=card.places)}}</span>
         # elif card.champion_db
           {{_('Πρωταθλητής')}}: {{card.champion_db.nickname or card.champion_db.name}}
         # else

@@ -229,13 +229,19 @@ export class Director {
 
   /** The boards behind the court have the name of the ad that is on. */
   private writeBoards(): void {
-    const board = this.root.querySelector('#ct-board:not(.is-big)');
+    const board = this.root.querySelector<SVGGElement>(
+      '#ct-board:not(.is-big)',
+    );
     const texts = board ? all('text', board) : [];
     if (texts.length !== 3) return;
     const spot = this.half?.spot ?? this.set?.spot;
-    const sign = spot?.dataset.sign || 'POURES CLUB';
+    const sign = spot?.dataset.sign || board?.dataset.sign || '';
     for (const text of [texts[0], texts[2]])
-      if (text.textContent !== sign) text.textContent = sign;
+      if (text.textContent !== sign) {
+        text.textContent = sign;
+        // As in the template: many letters are smaller ones.
+        text.style.fontSize = sign.length > 15 ? `${360 / sign.length}px` : '';
+      }
   }
 
   /** "We'll be back in 0:08." */
@@ -273,9 +279,11 @@ export class Director {
     const song = target.closest<HTMLElement>('[data-tv-song]');
     if (song) {
       event.preventDefault();
+      const seconds = sing(song);
       const left = this.breakLeft() ?? Number.POSITIVE_INFINITY;
-      const seconds = Math.min(sing(song), left - LAST_SECONDS);
-      this.until = Date.now() + seconds * 1000;
+      if (song.closest('#tv-half'))
+        this.until = Date.now() + Math.min(seconds, left - LAST_SECONDS) * 1000;
+      else this.setAt = Date.now() + seconds * 1000;
       return;
     }
     const spot = target.closest<HTMLElement>('.tv-spot');

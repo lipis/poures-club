@@ -13,13 +13,13 @@
   }
 }
 .tune-in-box {
-  --court: var(--oc-blue-7);
+  --court: var(--ct-rim, var(--ct-in));
   --high: 44px;
   display: flex;
   height: var(--high);
   overflow: hidden;
   border-radius: 11px;
-  background: var(--oc-gray-9);
+  background: var(--tv-paper);
   color: var(--oc-white);
   font-family: var(--font-family-display);
   font-size: 13px;
@@ -27,12 +27,6 @@
   font-weight: 800;
   line-height: 1.1;
   transition: box-shadow 0.2s;
-  &[data-surface='clay'] {
-    --court: var(--oc-orange-8);
-  }
-  &[data-surface='grass'] {
-    --court: var(--oc-green-8);
-  }
   &:hover,
   &:focus {
     box-shadow: 0 5px 16px color-mix(in srgb, var(--oc-gray-9) 32%, transparent);
@@ -266,21 +260,21 @@
   }
   .is-games &.is-now {
     width: 28px;
-    background: var(--oc-lime-4);
+    background: var(--lit);
     color: var(--oc-gray-9);
   }
 }
 .tune-in-points {
   width: var(--points);
   margin-left: calc(-1 * var(--gap));
-  background: var(--oc-lime-4);
+  background: var(--lit);
   color: var(--oc-gray-9);
   .has-big & {
-    background: var(--oc-yellow-4);
+    background: var(--big);
   }
   &.is-end {
     background: none;
-    color: var(--oc-lime-4);
+    color: var(--lit);
   }
 }
 
