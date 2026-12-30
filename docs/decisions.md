@@ -53,7 +53,9 @@ The short list. If you want to change something here, talk about it first.
 - **A live match that everybody forgot closes, and doesn't end.** The site can't know if they
   still play, so for three hours it saves nothing and says nothing to the rest. To go on
   takes one tap, and nobody has to ask for it: the two put their own match on again, and
-  whoever runs Tennis any.
+  whoever runs Tennis any. When it ends with nobody there, the site saves the sets that were
+  counted and guesses nothing more: whatever somebody says later about it stands, and an
+  admin sees whom to ask.
 - **Nobody has to learn how to be an umpire.** It takes somebody who knows the rules of
   tennis and has never seen the page. They are in the chair at once, the next thing to tap
   is always there in words, nothing on the page moves, and every tap can be taken back.
@@ -98,6 +100,10 @@ The short list. If you want to change something here, talk about it first.
   charge. The same for the Google project that keeps the data.
 - **Captains run their club, founders back them up.** A founder can do all of it
   too, and the site says so whenever they act in somebody else's club.
+- **"We always sign with the founder."** The tag of a founder never goes away, so nobody
+  wonders who came into their club and why. Everything else about founders is quiet, because
+  everybody knows already: one small badge, not the same for any two, and it is up to each of
+  them to keep it.
 - **Whoever runs something gets rules, not settings.** What they can do, what isn't theirs
   and what we ask of them: a few short lines on their own page, read once, and the same for
   whoever has it next. Who runs what is given in one place.
