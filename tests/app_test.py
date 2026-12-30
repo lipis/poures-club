@@ -14960,6 +14960,10 @@ class AppTest(unittest.TestCase):
 
   OUT = '/academy/out/'
 
+  OUT = '/academy/out/'
+
+  OUT = '/academy/out/'
+
   def goes_out(self, days=3, clock='09:00', at=None, to='', **said):
     """Whoever is signed in calls everybody out in so many days, or changes that (to: its
     address). Returns what is kept of it."""
@@ -15106,6 +15110,11 @@ class AppTest(unittest.TestCase):
 
   def test_the_form_starts_with_the_last_one_a_week_later(self):
     import outings
+    import slam_store
+
+    def suggested(now):
+      out = outings.suggested(now)
+      return out.kind, slam_store.to_local(out.starts_at).replace(tzinfo=None), out.where
 
     mia = self.runs_the_athletes()
     # The first one is for a Sunday morning, the next one that there is.
@@ -15114,22 +15123,37 @@ class AppTest(unittest.TestCase):
       (datetime(2027, 2, 7, 6, 59), 7),
       (datetime(2027, 2, 7, 7), 14),
     ):
-      self.assertEqual(outings.suggested(now), ('run', datetime(2027, 2, day, 9), ''), now)
+      self.assertEqual(suggested(now), ('run', datetime(2027, 2, day, 9), ''), now)
     # The clocks go forward on 28 March, and it stays at the same time.
     before = datetime(2027, 3, 20, 12)
     outings.call(mia, 'ride', datetime(2027, 3, 21, 7, 30), 'At the bridge', '', before)
-    kind, at, where = outings.suggested(before)
-    self.assertEqual((kind, at, where), ('ride', datetime(2027, 3, 28, 9, 30), 'At the bridge'))
-    self.assertEqual(outings.suggested(datetime(2027, 4, 14))[1], datetime(2027, 4, 18, 9, 30))
-    # In the form, to send as it is.
+    self.assertEqual(suggested(before), ('ride', datetime(2027, 3, 28, 9, 30), 'At the bridge'))
+    self.assertEqual(suggested(datetime(2027, 4, 14))[1], datetime(2027, 4, 18, 9, 30))
+
+  def test_the_usual_outing_takes_one_tap(self):
+    mia = self.runs_the_athletes()
+    again = 'Όπως την άλλη φορά;'
     self.login(mia)
-    self.model.Outing.query().get().key.delete()
-    out = self.goes_out(2, '18:30', kind='ride')
-    fields = self.page(self.BENCH).split('outing-more')[1]
+    card = lambda: self.page(self.BENCH).split(' id="out">')[1].split('</section>')[0]
+    # The very first one needs a place, so there is only the form.
+    self.assertEqual((again in card(), card().count('name="where"')), (False, 1))
+    out = self.goes_out(2, '18:30', kind='ride', line='10 easy ones')
+    self.assertNotIn(again, card())
     day = day_in_greece() + timedelta(9)
     for text in ('value="%sT18:30"' % day, 'value="At the bridge"', 'value="ride" checked'):
-      self.assertIn(text, fields)
-    self.assertEqual(self.stored(out).kind, 'ride')
+      self.assertIn(text, card().split('outing-more')[1])
+    # Once it's over the next one is ready, as it was.
+    out.starts_at -= timedelta(7)
+    out.put()
+    self.assertIn(again, card())
+    form = card().split(again)[1].split('</form>')[0]
+    data = dict(re.findall(r'<input type="hidden" name="(\w+)" value="([^"]+)">', form))
+    self.assertEqual(
+      data, {'kind': 'ride', 'at': '%sT18:30' % (day - timedelta(7)), 'where': 'At the bridge'}
+    )
+    self.client.post(self.BENCH + 'out/', data=data)
+    self.assertNotIn(again, card())
+    self.assertEqual(self.model.Outing.query().count(), 2)
 
   def test_the_phones_hear_of_an_outing_once(self):
     mia = self.runs_the_athletes()
@@ -15415,6 +15439,11 @@ class AppTest(unittest.TestCase):
     self.login(mia)
     pages = self.OUT, self.BENCH, '/academy/', '/clubs/marathon/', '/clubs/cycling/'
     self.assert_in_every_language(self.OUT, self.BENCH)
+    old = self.goes_out()
+    old.starts_at -= timedelta(7)
+    old.put()
+    self.assertIn('Βγαίνουμε!', self.page(self.BENCH))
+    self.assert_in_every_language(self.BENCH)
     run, _ride, hike, over = (
       self.goes_out(days, kind=kind, line='Coffee')
       for days, kind in ((1, 'run'), (4, 'ride'), (5, 'hike'), (6, 'run'))

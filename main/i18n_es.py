@@ -6506,6 +6506,7 @@ ES = {
   'Κάτι ακόμα': 'Algo más',
   'π.χ. 10 χλμ. χαλαρά, και μετά καφές': 'p. ej. 10 km suaves y luego café',
   'Πες το στην παρέα': 'Díselo a la pandilla',
+  'Όπως την άλλη φορά;': '¿Como la última vez?',
   'Κι άλλη μία': 'Una más',
   'Βγαίνουμε! Σε δέκα λεπτά το μαθαίνουν.': '¡Salimos! En diez minutos se enteran.',
   'Άλλαξε. Σε δέκα λεπτά το μαθαίνει όποιος είναι μέσα.': 'Cambiado. En diez minutos se entera quien se ha apuntado.',

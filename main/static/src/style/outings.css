@@ -35,6 +35,11 @@
     font-size: 17px;
     line-height: 1.4;
   }
+  > .outing-asks {
+    margin-bottom: 4px;
+    color: var(--oc-teal-8);
+    font-weight: 700;
+  }
   > .outing-what {
     display: flex;
     align-items: center;
@@ -234,6 +239,28 @@
   margin: 0 0 14px;
   border-radius: 14px;
   background: var(--oc-gray-0);
+}
+.outing.is-again {
+  grid-template-columns: minmax(0, 1fr);
+  > .outing-words > form {
+    margin-top: 12px;
+    > .btn {
+      width: 100%;
+      min-height: 44px;
+    }
+    @media (--phone) {
+      align-self: stretch;
+    }
+  }
+  /* One or the other: with the form open this isn't what they mean any more. */
+  &:has(> [open]) {
+    > .outing-words {
+      display: none;
+    }
+    > .outing-change {
+      border-top: 0;
+    }
+  }
 }
 .outing-desk summary {
   display: flex;

@@ -6506,6 +6506,7 @@ DA = {
   'Κάτι ακόμα': 'Noget mere',
   'π.χ. 10 χλμ. χαλαρά, και μετά καφές': 'f.eks. 10 rolige km og så kaffe',
   'Πες το στην παρέα': 'Sig det til flokken',
+  'Όπως την άλλη φορά;': 'Som sidste gang?',
   'Κι άλλη μία': 'En til',
   'Βγαίνουμε! Σε δέκα λεπτά το μαθαίνουν.': 'Vi tager ud! De hører det om ti minutter.',
   'Άλλαξε. Σε δέκα λεπτά το μαθαίνει όποιος είναι μέσα.': 'Ændret. De, der er med, hører det om ti minutter.',

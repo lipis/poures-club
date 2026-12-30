@@ -49,7 +49,7 @@ def shown(outing_dbs, me, now):
       'id': outing_db.key.id(),
       'kind': outing_db.kind,
       'about': outings.KINDS[outing_db.kind],
-      'when': APART.sub('\N{NO-BREAK SPACE}', outings.when_text(outing_db, now)),
+      'when': when(outing_db, now),
       'where': outing_db.where,
       'line': outing_db.line,
       'who': [(db, animals.get(db.key)) for db in outings.those_in(outing_db)],
@@ -60,6 +60,10 @@ def shown(outing_dbs, me, now):
     }
     for outing_db in outing_dbs
   ]
+
+
+def when(outing_db, now):
+  return APART.sub('\N{NO-BREAK SPACE}', outings.when_text(outing_db, now))
 
 
 @app.template_global('outings_for')
@@ -160,14 +164,18 @@ def desk_of(me):
   now = datetime.utcnow()
   coming = [db for db in outings.coming(now) if not db.off]
   over_db = outings.just_over(now)
-  kind, at, where = outings.suggested(now)
+  new_db = outings.suggested(now)
   return {
     'coming': [
       {**one, 'share': share(db), 'saved': None if one['is_on'] else values_of(db)}
       for one, db in zip(shown(coming, me, now), coming, strict=True)
     ],
     'over': over_db and {**shown([over_db], me, now)[0], 'bravo': good_word(over_db)},
-    'new': {'kind': kind, 'at': at.strftime(TIME), 'where': where, 'line': ''},
+    'new': {
+      **values_of(new_db),
+      'about': outings.KINDS[new_db.kind],
+      'when': when(new_db, now),
+    },
     'kinds': outings.KINDS.items(),
     'longest': {'where': outings.WHERE, 'line': outings.LINE},
   }

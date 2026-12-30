@@ -18,8 +18,11 @@
   </ul>
 # endmacro
 
-# macro words(one)
+# macro words(one, asks='')
   <div class="outing-words">
+    # if asks
+      <p class="outing-asks">{{asks}}</p>
+    # endif
     <p class="outing-what"><img src="{{one.about.icon}}" alt=""> {{_(one.about.name)}}</p>
     <h3>{{one.when}}</h3>
     <p class="outing-where"><span class="bi bi-geo-alt-fill" aria-hidden="true"></span> {{one.where}}</p>
@@ -125,12 +128,30 @@
         {{start_line(desk.over)}}
       </article>
     # endif
-    # set new = form(desk, desk.new, url_for('outing_call'), _('Πες το στην παρέα'))
+    # set says = _('Πες το στην παρέα')
+    # set new = form(desk, desk.new, url_for('outing_call'), says)
     # if desk.coming
       <details class="outing-more">
         <summary><span class="bi bi-plus-lg" aria-hidden="true"></span> {{_('Κι άλλη μία')}}</summary>
         {{new}}
       </details>
+    # elif desk.new.where
+      ## The usual one, for one tap. The form is there for whatever else.
+      <article class="outing is-again">
+        {% call words(desk.new, _('Όπως την άλλη φορά;')) %}
+          <form method="POST" action="{{url_for('outing_call')}}" hx-swap="innerHTML show:#out:top">
+            {{outing_tap().csrf_token}}
+            # for name in ('kind', 'at', 'where')
+              <input type="hidden" name="{{name}}" value="{{desk.new[name]}}">
+            # endfor
+            <button class="btn btn-primary">{{says}}</button>
+          </form>
+        {% endcall %}
+        <details class="outing-change">
+          <summary>{{_('Αλλαγή')}}</summary>
+          {{new}}
+        </details>
+      </article>
     # else
       {{new}}
     # endif

@@ -6827,6 +6827,7 @@ EN = {
   'Κάτι ακόμα': 'Anything else',
   'π.χ. 10 χλμ. χαλαρά, και μετά καφές': 'e.g. an easy 10 km, then coffee',
   'Πες το στην παρέα': 'Tell the crew',
+  'Όπως την άλλη φορά;': 'Same as last time?',
   'Κι άλλη μία': 'One more',
   'Βγαίνουμε! Σε δέκα λεπτά το μαθαίνουν.': 'We’re going out! They hear of it in ten minutes.',
   'Άλλαξε. Σε δέκα λεπτά το μαθαίνει όποιος είναι μέσα.': 'Changed. Whoever is in hears of it in ten minutes.',

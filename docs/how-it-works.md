@@ -677,10 +677,10 @@ at the bottom of every page.
   says yes there with their Google account is in. It can be taken back, and a no needs no
   reason.
 - **It gets everybody out.** The owner says what it is (a run, a ride or a hike), when and from
-  where, and the form starts with the last one, a week later. The clubs it is for hear of it
-  after ten minutes, and there is a message for WhatsApp too. "I'm in" is one tap, for anybody
-  in the crew, and whoever is in stands at the start line as their animal. If it moves or it is
-  off, only they hear of it, and they get a reminder the evening before.
+  where. The same one a week later takes one tap. The clubs it is for hear of it after ten
+  minutes, and there is a message for WhatsApp too. "I'm in" is one tap, for anybody in the
+  crew, and whoever is in stands at the start line as their animal. If it moves or it is off,
+  only they hear of it, and they get a reminder the evening before.
 - **Somebody else can co-own it and have the tennis,** and until then the admins have it. Both
   have the badge of the Academy next to their other titles, whatever else they are in the
   clubs.

@@ -2,7 +2,7 @@
 2026-12-30: "get off your phones, let's go for a run or a hike").
 
 1. Whoever has the runners and the riders of the Academy says what, when and from where. The
-   form starts with the last one, a week later, so most of the time it takes one tap.
+   last one, a week later, is ready to go for one tap, and the form is there for the rest.
 2. Where we are and when is for the crew: the others find a door (academy/out.html), which says
    nothing about it. It is on a page of its own, on that of the Academy, on those of its clubs
    and on the homepage of whoever is in one of them.
@@ -116,7 +116,7 @@ def just_over(now):
 
 
 def suggested(now):
-  """What the form starts with: (kind, start in Greek time, where)."""
+  """The last one, a week later. It isn't saved."""
   here = slam_store.to_local(now).replace(tzinfo=None)
   last_db = model.Outing.query().order(-model.Outing.starts_at).get()
   if last_db:
@@ -128,7 +128,7 @@ def suggested(now):
     at = datetime.combine(here.date() + timedelta((weekday - here.weekday()) % 7), hour)
   while at <= here:
     at += WEEK
-  return kind, at, where
+  return model.Outing(kind=kind, starts_at=slam_store.to_utc(at), where=where)
 
 
 ###############################################################################
