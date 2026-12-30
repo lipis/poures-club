@@ -109,3 +109,54 @@
     </g>
   </svg>
 # endmacro
+
+## The back door from the inside, with its key in it. open: whether anything has got out by it,
+## and then the alley behind the pub is there too.
+# macro backdoor(open)
+  <svg class="pdoor-scene office-back" viewBox="0 0 336 398" aria-hidden="true">
+    <defs>
+      <clipPath id="oback-way"><path d="M66 84H254V394H66z"/></clipPath>
+      <radialGradient id="oback-red" gradientUnits="userSpaceOnUse" cx="160" cy="46" r="150"><stop offset="0" stop-color="#ff6b6b" stop-opacity=".5"/><stop offset="1" stop-color="#ff6b6b" stop-opacity="0"/></radialGradient>
+    </defs>
+    <path d="M0 -110H320V200H0z" fill="url(#oback-red)"/>
+    <g stroke="#212529" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+      # for high, long in [(-900, true), (0, false)]
+        <g class="{{'office-chains' if long}}"><path d="M116 {{high}}V18M204 {{high}}V18" stroke-width="7"/><path d="M116 {{high}}V18M204 {{high}}V18" stroke="#868e96" stroke-width="2.600" stroke-dasharray="7 5"/></g>
+      # endfor
+      <rect x="98" y="16" width="124" height="44" rx="6" fill="#212529" stroke="#868e96" stroke-width="4"/>
+      <path d="M48 394V78Q48 68 58 68H262Q272 68 272 78V394z" fill="#495057"/><path d="M66 394V84H254V394z" fill="#212529"/>
+      # if open
+        <g clip-path="url(#oback-way)">
+          ## The alley: the house behind with its stairs for a fire, somebody who can't sleep, and the bins.
+          <path d="M66 84H254V394H66z" fill="var(--night)" stroke="none"/><path d="M96 98h.1M118 112h.1M88 130h.1M136 96h.1" stroke="#fff" stroke-width="3.600" opacity=".8"/>
+          <path d="M150 394V108H262V394z" fill="var(--house)" stroke-width="2.600"/><path d="M150 132h110M150 156h110M150 180h110M150 204h110M150 228h110M150 252h110M150 276h110M150 300h110" stroke="var(--mortar)" stroke-width="2" opacity=".7"/>
+          <rect x="196" y="124" width="26" height="34" fill="#ffe066" stroke-width="2.600"/><path d="M196 141h26M209 124v34" stroke-width="2"/><rect x="196" y="204" width="26" height="34" fill="#495057" stroke-width="2.600"/><path d="M196 221h26M209 204v34" stroke-width="2"/>
+          <path d="M176 168h78M176 248h78M182 150v18M194 150v18M206 150v18M218 150v18M230 150v18M242 150v18M176 150h78M182 230v18M194 230v18M206 230v18M218 230v18M230 230v18M242 230v18M176 230h78M238 168L190 248M250 168L202 248" fill="none" stroke-width="3.400"/>
+          <path d="M66 346H254V394H66z" fill="#343a40" stroke-width="2.600"/><path d="M66 394L100 346H190L254 394z" fill="#ffe066" stroke="none" opacity=".3"/>
+          <path d="M206 312h36l-3 48h-30z" fill="#868e96"/><path d="M216 318l1 36M224 318v36M232 318l-1 36" stroke-width="2"/><path d="M202 306h44v8h-44z" fill="#adb5bd"/><path d="M218 306v-5h12v5" fill="none"/>
+          ## A cat that saw nothing.
+          <path d="M213 304q-2-14 6-18l-3-11 8 5h7l7-6-1 12q9 5 7 18z" fill="#212529" stroke="none"/><path d="M223 285h.1M231 285h.1" stroke="#ffd43b" stroke-width="3.600"/><path d="M242 303q10 0 8-14" fill="none" stroke-width="4.500"/>
+          ## And the paper, on its way.
+          <g transform="rotate(-9 152 372)"><rect x="124" y="360" width="56" height="26" rx="2" fill="#fff9db" stroke-width="2.600"/><path d="M130 366h44" stroke-width="3.600"/><path d="M130 373h17M130 378.500h17M153 373h21v7h-21z" stroke-width="2"/></g>
+        </g>
+        <path d="M66 84L116 104V416L66 394z" fill="#868e96"/><path d="M66 186L116 200V216L66 201z" fill="#5c636a" stroke-width="2.400"/><path d="M72 240L110 252V268L72 255z" fill="#ced4da" stroke-width="2.400"/><path d="M78 112L104 122V170L78 161z" fill="none" stroke="#adb5bd" stroke-width="2.400"/>
+      # else
+        <path d="M66 84H254V394H66z" fill="#868e96"/><path d="M66 120H254V136H66zM66 340H254V356H66z" fill="#5c636a"/><path d="M80 128h.1M112 128h.1M144 128h.1M176 128h.1M208 128h.1M240 128h.1M80 348h.1M112 348h.1M144 348h.1M176 348h.1M208 348h.1M240 348h.1" stroke="#ced4da" stroke-width="6" stroke-linecap="square"/>
+        <path d="M76 94V112M76 144V332M76 364V386M244 94V112M244 144V214M244 300V332M244 364V386" stroke="#adb5bd" stroke-width="3" opacity=".7"/>
+        ## Two bolts, and the bar across it.
+        <path d="M206 158h66v18h-66z" fill="#495057"/><path d="M212 167h70" stroke-width="12"/><path d="M212 167h70" stroke="#ced4da" stroke-width="5"/><path d="M228 167v12" stroke-width="8"/>
+        <path d="M52 268H268V290H52z" fill="#5c636a"/><path d="M58 273H262" stroke="#adb5bd" stroke-width="3"/><path d="M42 260h22v38H42zM256 260h22v38h-22z" fill="#495057"/>
+        <g transform="rotate(-2 160 206)"><rect x="98" y="186" width="124" height="46" rx="3" fill="#fff9db"/><text class="office-sign" x="160" y="205" text-anchor="middle">THIS DOOR<tspan x="160" dy="17">WAS NEVER HERE</tspan></text></g>
+      # endif
+      ## The key, on a nail next to it, with a potato on its ring.
+      <g transform="translate(296 190) rotate(4)">
+        <path d="M0 0v7" stroke-width="7"/>
+        <path d="M0 9q-13 0-13 12t13 12 13-12-13-12z" fill="none" stroke-width="8"/><path d="M0 9q-13 0-13 12t13 12 13-12-13-12z" fill="none" stroke="#fcc419" stroke-width="3.400"/>
+        <path d="M-9 31q-9 0-9 9 0 7 6 9v30h-9v7h9v6h8V49q6-2 6-9 0-9-11-9zM-9 37q4 0 4 4t-4 4-4-4 4-4z" fill="#fcc419" fill-rule="evenodd" stroke-width="2.600"/>
+        <path d="M8 31l4 10" stroke-width="3"/><path d="M12 41q15-2 16 14 0 17-13 17T3 57Q3 43 12 41z" fill="#ffa94d" stroke-width="2.600"/><path d="M9 53h6M18 54h6" stroke-width="5"/><path d="M12 62q4 3 8 0" fill="none" stroke-width="2.400"/>
+      </g>
+      <path d="M4 394H332" stroke="#868e96" stroke-width="5"/>
+    </g>
+    <text class="office-exit" x="160" y="49" text-anchor="middle">EXIT</text>
+  </svg>
+# endmacro

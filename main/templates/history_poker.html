@@ -52,6 +52,9 @@
         {{room(table, url_for('poker_office'), url_for('poker_cameras') if watches else '')}}
       </header>
 
+      ## The big nights, on the bar upstairs (control/poker_news.py).
+      {{bar(papers, held, held and poker_name(held), held and poker_when(held))}}
+
       ## Where they play online: its members are asked until they answer (poker_online.py).
       # set answer = connect_answer('poker') if joined else {}
       # if asks_online or answer.done

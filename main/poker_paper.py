@@ -108,8 +108,8 @@ def _paper(n, night_db, before, elo, changes, personas, inside):
   if not inside:
     # Not the day it was: that is for whoever was there.
     day = '%s %d' % (_(summits.MONTHS[over.month - 1]), over.year)
-  who = [one for one in story.star + story.who if one in personas]
-  faces = [personas[one] for one in dict.fromkeys(who)]
+  who = [one for one in dict.fromkeys(story.star + story.who) if one in personas]
+  faces = [personas[one] for one in who]
   # Whoever is on the photo with no name to them is behind all the others.
   strangers = len(story.who) - len(faces)
   return Paper(

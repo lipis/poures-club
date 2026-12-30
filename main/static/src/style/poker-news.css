@@ -78,6 +78,11 @@
     letter-spacing: 0.02em;
     text-align: right;
   }
+  .peel:not(.is-big) > & span {
+    @container bar (width < 420px) {
+      display: none;
+    }
+  }
   .is-big > & {
     flex-wrap: wrap;
     font-size: clamp(12px, 1.7cqi, 18px);
@@ -184,6 +189,13 @@
   &:not(:last-child) {
     --size: min(30cqw, 122cqw / var(--faces));
     bottom: 24cqw;
+    &:has(+ .is-star) {
+      --size: min(27cqw, 106cqw / var(--faces));
+    }
+  }
+  i {
+    flex: none;
+    width: 19cqw;
   }
   &.is-star {
     --size: 47cqw;
@@ -415,10 +427,15 @@
     width: 48px;
     height: 48px;
   }
-  /* Many of them have a line of their own. */
+  /* Many of them have a line of their own, and on a phone two are many. */
   li:has(.persona-face:nth-child(3)) & {
     grid-column: 2 / -1;
     flex-wrap: wrap;
+  }
+  li:has(.persona-face:nth-child(2)) & {
+    @media (--phone) {
+      grid-column: 2 / -1;
+    }
   }
 }
 .peel-table {

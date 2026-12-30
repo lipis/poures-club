@@ -13,7 +13,8 @@
     # if paper.date
       # for row in [back, front]
         # if row
-          <span class="peel-row {{'is-star' if paper.star and loop.last}}" style="--faces: {{row|length}}">{% for persona in row %}{{cast.face(persona)}}{% endfor %}</span>
+          ## The ones at the back leave some space for whoever stands in front of them.
+          <span class="peel-row {{'is-star' if paper.star and loop.last}}" style="--faces: {{row|length}}">{% for persona in row %}{{cast.face(persona)}}{% if paper.star and loop.index == (row|length + 1) // 2 and row|length > 1 %}<i></i>{% endif %}{% endfor %}</span>
         # endif
       # endfor
       # if not paper.faces
@@ -90,7 +91,7 @@
     # else
       {{sheet(papers[0], url_for('poker_edition', ref=papers[0].ref), big=true)}}
     # endif
-    # set rest = papers if coming else papers[1:]
+    # set rest = papers[:papers|length - 1] if coming and papers|length > 3 else papers if coming else papers[1:]
     # if rest
       <div class="peel-rest">
         # for paper in rest

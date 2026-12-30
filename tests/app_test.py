@@ -18562,7 +18562,7 @@ class AppTest(unittest.TestCase):
     for kind, ads in found.items():
       for one in ads:
         self.assertRegex(one.why, r'\.$', kind)
-        self.assertRegex(one.sign, r'^[A-Za-z0-9 .!]+$', kind)  # the boards write in English
+        self.assertRegex(one.sign, r'^[A-Za-z0-9 .!’]+$', kind)  # the boards write in English
         for lang in i18n.LANGUAGES:
           page = self.ad(one, lang)
           self.assertIn('tv-%s"' % kind, page)
@@ -18579,7 +18579,7 @@ class AppTest(unittest.TestCase):
     poker, runner, founder = self.news_of_every_club()
     kenji, _contract = self.in_team(self.alice)
     neo = self.member_of('neo')  # signed in, and in no club
-    everybody = {'news', 'movie', 'weather', 'wanted', 'watch', 'perfume', 'archive', 'potatoes'}
+    everybody = {'news', 'movie', 'weather', 'wanted', 'watch', 'perfume', 'archive', 'pub'}
     everybody |= {'chess', 'run', 'ride', 'vhs', 'agents', 'winner', 'poures'}
     crew = everybody | {'birthday'}
     for user_db, wanted in (
@@ -18624,8 +18624,8 @@ class AppTest(unittest.TestCase):
     signs = set()
     for user_db in (None, self.bob, poker, self.admin):
       ads = self.ads_for(user_db)
-      self.assertEqual([one.kind for one in ads.values() if one.club == 'poker'], ['potatoes'])
-      signs.add(self.ad(ads['potatoes']) + ads['potatoes'].why + ads['potatoes'].news)
+      self.assertEqual([one.kind for one in ads.values() if one.club == 'poker'], ['pub'])
+      signs.add(self.ad(ads['pub']) + ads['pub'].why + ads['pub'].news)
       for one in ads.values():
         self.assertNotIn('Kitchen', self.ad(one), one.kind)
     [sign] = signs
@@ -18684,9 +18684,7 @@ class AppTest(unittest.TestCase):
       user_db.key.delete()
     self.bob.elo = float(self.config.START_ELO)
     self.bob.put()
-    self.assertEqual(
-      set(self.ads_for()), {'watch', 'vhs', 'agents', 'potatoes', 'winner', 'poures'}
-    )
+    self.assertEqual(set(self.ads_for()), {'watch', 'vhs', 'agents', 'pub', 'winner', 'poures'})
     self.assertEqual(self.on_the_channel(self.app.test_client()), '')
 
   # Slam ------------------------------------------------------------------------
