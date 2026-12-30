@@ -1462,6 +1462,7 @@ class AppTest(unittest.TestCase):
 
     import chess_club
     import club_elo
+    import i18n
     import og_image
     import poker_store
 
@@ -1503,8 +1504,7 @@ class AppTest(unittest.TestCase):
       with self.app.test_request_context('/'):
         self.assertEqual(club_elo.of(fresh(self.bob))['poker'], 1500)
       with self.app.test_request_context('/'):
-        number = self.app.jinja_env.filters['num']
-        shown = ['1.516', '1.532', number(chess[self.alice.key])]
+        shown = ['1.516', '1.532', i18n.format_number(chess[self.alice.key])]
       # Each club's tag carries its Elo, in the clubs' order. Her page has that of tennis
       # on top, in the large numbers. That she plays poker is for the club only.
       self.client.get('/signout/')
@@ -1718,6 +1718,26 @@ class AppTest(unittest.TestCase):
     memcache.flush_all()
     self.assertEqual(self.client.get('/_ah/warmup').status_code, 200)
     self.assertEqual(len(match_cache.matches()), 1)
+
+  def test_every_template_can_be_made_before_anybody_looks(self):
+    # The deploy makes them all (bin/ready.py). What depends on who is looking has to wait for
+    # them, or it is the same for everybody.
+    from unittest import mock
+
+    import ready_made
+
+    with tempfile.TemporaryDirectory() as here:
+      with self.app.test_request_context('/'), mock.patch('i18n.get_lang') as get_lang:
+        count = ready_made.make(self.app.jinja_env, here)
+      self.assertEqual(count, sum(len(files) for _, _, files in os.walk(here)))
+    self.assertGreater(count, 400)
+    get_lang.assert_not_called()
+
+  def test_a_number_that_never_changes_is_written_the_way_of_whoever_looks(self):
+    # Two of the records on the tour are 21,40 and 17,80, for whoever has none of their own.
+    for lang, number in (('el', '21,40'), ('en', '21.40'), ('ru', '21,40'), ('en', '21.40')):
+      self.client.set_cookie('lang', lang)
+      self.assertIn(number, self.client.get('/tour/').get_data(as_text=True), lang)
 
   # Permissions ---------------------------------------------------------------
   def test_other_players_cannot_delete_or_edit(self):

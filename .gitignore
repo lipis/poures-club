@@ -8,6 +8,7 @@ main/libdev
 main/static/dist
 main/vite-manifest.json
 main/deployed.txt
+main/ready
 node_modules
 npm-debug.log
 temp/

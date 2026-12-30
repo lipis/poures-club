@@ -14,9 +14,11 @@ by a number is counted().
 """
 
 import contextlib
+import functools
 import re
 
 import flask
+import jinja2
 
 from i18n_da import DA
 from i18n_es import ES
@@ -293,6 +295,19 @@ def format_number(value, decimals=0):
 def format_euros(cents):
   """9850 -> 98,50 €, and 9800 -> 98 €."""
   return format_number(cents / 100, 2 if cents % 100 else 0) + '\u00a0€'
+
+
+def as_filter(say):
+  """One of these, for the templates. When all that a filter gets is a constant, as in
+  {{21.4|num}}, Jinja asks it only once, while it makes the template, and everybody would see
+  the number the way of one language. It never does that to a filter that asks for the context."""
+
+  @jinja2.pass_context
+  @functools.wraps(say)
+  def filter_(context, *args, **kwargs):
+    return say(*args, **kwargs)
+
+  return filter_
 
 
 EN = {
