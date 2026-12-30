@@ -16,6 +16,9 @@ The short list. If you want to change something here, talk about it first.
   a court or a table.
 - **Photos come from Google Photos, or not at all.** Nobody uploads them. The
   one exception is a profile picture taken with the phone there and then.
+- **One small question a day, and "later" is an answer.** What somebody could still add to
+  a page of theirs, a photo or a word, is asked for one thing at a time. Nobody counts what
+  is left, nothing waits for it, and whatever they give finds its own place.
 - **Undo instead of "are you sure?"** Only what is gone for good asks first.
 - **Ten minutes to change your mind.** Nobody hears that they are invited, or that
   somebody said no, before that. What was sent by a slip was never sent.
@@ -75,6 +78,10 @@ The short list. If you want to change something here, talk about it first.
 - **"What's your tennis nationality?"** The page of a player is about their tennis, as on
   the ATP's site, and what they say about it is for fun: any flag, one tap for everything,
   and nobody types. It changes on a page of its own that changes nothing else.
+- **Everybody is on the tour, wherever they are.** Before the Finals each of them is
+  somewhere, with a picture of the place and a joke: six places, one tap, and nobody types.
+  What nobody has said is always written as a rumour, and only a player can say that they
+  have retired. The coach is a voice on the phone and never a face.
 - **In a team a member is a member first.** They are the first ones to pick from, and what
   they do for another member is their second job: nothing else changes for them. Whoever is
   in one from outside only watches, and touches nothing but their own profile, their own
@@ -109,7 +116,8 @@ The short list. If you want to change something here, talk about it first.
   for its members and the admins, and nobody else hears a word of it, on no page, picture,
   ad or link. Only the game comes out, once it is over: the Elo and how they finished, next
   to the character that each of them is out there, never to their name or to the night it
-  was. A founder who isn't in it can put people in, and no more.
+  was. A founder who isn't in it can put people in, and watch what the club puts on for
+  them, with the characters and without a name, an amount or a place.
 - What somebody puts on a bet, wins or owes is for signed-in tennis people, and what they
   put on a live match is for every signed-in member. The bill of
   a dinner is for whoever is at the table, and a guest sees only their own part.

@@ -1,0 +1,541 @@
+// A poker night on Poures TV (control/poker_tv.py), for whoever watches it from home. All
+// of it goes by the clock of the server, so that everybody sees the same at the same
+// moment, also whoever comes in the middle: the square and its countdown, the change of the
+// year, the programme until the first hand, the room and the end. In between it asks for
+// what is new. There is nothing here that anybody at the table could notice.
+import {all} from '../common/dom';
+import {morph, parse} from '../common/morph';
+import {refresh} from '../common/nav';
+import {every, pageSignal} from '../common/page';
+import {showClock} from './clock24';
+import * as sound from './poker-tv-sound';
+import {Sparks} from './poker-tv-sparks';
+import {isStill, Tube} from './tv';
+
+const TICK = 200;
+const ASK = 3500; // for what is new, in the room
+const ASK_SLOW = 9000; // and before it
+const MORE = 70_000; // left of the programme, and it is time to ask for more
+const WORD = 5200; // that something at the table stays big on the screen
+const LOOK = 6500; // at the back door, when somebody whistles
+const WHISTLE = 2500; // that they are seen to do it
+const CRUMBS = 7000;
+const COLD = 'nt-cold'; // sessionStorage: they have seen how it begins
+
+type Shot = [name: string, seconds: number];
+
+// The minute of the change, from midnight on.
+const CHANGE: [from: number, shot: string][] = [
+  [0, 'pole'],
+  [2.4, 'dark'],
+  [6.6, 'switch'],
+  [10, 'neon'],
+  [19, 'chorus'],
+];
+const LIT = 16.6;
+const BOW = 66;
+// The way into the room, for whoever sees it for the first time.
+const OPENING: Shot[] = [
+  ['says', 5],
+  ['street', 8],
+  ['door', 7],
+];
+// The room, again and again. The last of them only every third time: a word from those
+// who pay for all of this.
+const ROOM: Shot[] = [
+  ['table', 20],
+  ['table-file', 14],
+  ['five', 16],
+  ['table', 16],
+  ['table-door', 15],
+  ['file', 9],
+  ['table-board', 15],
+  ['table', 18],
+  ['five', 15],
+  ['door', 9],
+  ['table-file', 14],
+  ['street', 7],
+];
+const BREAK: Shot = ['spots', 30];
+const FILES = ['table-file', 'five', 'file']; // the ones with somebody's file in them
+
+interface Settings {
+  now: number;
+  midnight: number;
+  starts: number;
+  close: number;
+  minute: number;
+  clock: [number, number][];
+  demo: boolean;
+  act: string;
+  ref: string;
+  whys: Record<string, string>; // the line under some of the pictures
+}
+
+interface Slot {
+  at: number;
+  until: number;
+  spot: HTMLElement;
+}
+
+/** The programme of these minutes, as a list that fills itself. */
+class Programme {
+  private slots: Slot[] = [];
+  private readonly url: string;
+  private isAsking = false;
+  private askAt = 0;
+
+  constructor(url: string) {
+    this.url = url;
+  }
+
+  at(now: number): Slot | null {
+    this.slots = this.slots.filter((slot) => slot.until > now - 1000);
+    return this.slots.find(({at, until}) => at <= now && now < until) ?? null;
+  }
+
+  async fill(now: number): Promise<void> {
+    const end = this.slots.at(-1)?.until ?? 0;
+    if (this.isAsking || end > now + MORE || Date.now() < this.askAt) return;
+    this.isAsking = true;
+    this.askAt = Date.now() + 8000;
+    try {
+      const response = await fetch(this.url, {
+        credentials: 'same-origin',
+        signal: pageSignal(),
+      });
+      if (!response.ok) return;
+      const template = document.createElement('template');
+      template.innerHTML = await response.text();
+      for (const spot of all('.tv-spot', template.content)) {
+        const at = Number(spot.dataset.at);
+        const until = at + Number(spot.dataset.seconds) * 1000;
+        if (at >= end - 500) this.slots.push({at, until, spot});
+      }
+    } catch {
+      // No signal: what is on stays on.
+    } finally {
+      this.isAsking = false;
+    }
+  }
+}
+
+const wasHere = (ref: string): boolean => {
+  try {
+    if (sessionStorage.getItem(COLD) === ref) return true;
+    sessionStorage.setItem(COLD, ref);
+  } catch {
+    return true; // private mode: it would begin again on every page
+  }
+  return false;
+};
+
+const initNight = (root: HTMLElement): void => {
+  const settings: Settings = JSON.parse(root.dataset.tvNight || '{}');
+  const stage = root.querySelector('[data-nt-stage]') as HTMLElement;
+  const screen = root.querySelector('.tv-screen') as HTMLElement;
+  const count = root.querySelector('[data-nt-count]') as HTMLElement;
+  const says = root.querySelector('[data-nt-says]') as HTMLElement;
+  const zap = root.querySelector('[data-nt-zap]') as HTMLElement;
+  const why = root.querySelector('[data-tv-why]') as HTMLElement;
+  const programme = new Programme(root.dataset.spots || '');
+  const tube = new Tube(screen);
+  const sparks = new Sparks(
+    root.querySelector('[data-nt-sparks]') as HTMLCanvasElement,
+  );
+  const token =
+    root.querySelector<HTMLInputElement>('[name=csrf_token]')?.value || '';
+  let {act, clock} = settings;
+  let ahead = settings.now - Date.now(); // of the clock of this device
+  let tag = root.dataset.tag || '';
+  let shot = '';
+  let second = -1;
+  let word = 0; // the last thing at the table that they have seen
+  let wordUntil = 0;
+  let doorUntil = 0;
+  let openedAt = 0; // when the way into the room began, 0 for never
+  let fileAt = 0;
+  let isAsking = false;
+  let askedAt = Date.now();
+  let crumbs = '';
+  let crumbsUntil = 0;
+  let asking = ''; // which question is open
+  const heard = new Map<string, number>();
+
+  const now = (): number => Date.now() + ahead;
+
+  /** Seconds of the day in the room, whatever day and whatever speed it has. */
+  const roomClock = (at: number): number => {
+    const from = clock.filter(([start]) => start <= at).at(-1) ?? clock[0];
+    return (from[1] + Math.max(0, at - from[0]) / 1000) % 86_400;
+  };
+
+  /** What the big clock says, and what it is about. */
+  const mainClock = (at: number): [number, string] => {
+    if (act === 'square' || act === 'change')
+      return [Math.ceil((settings.midnight - at) / 1000), ''];
+    if (act !== 'spots') return [roomClock(at), ''];
+    const left = (settings.starts - at) / 1000;
+    return left > 0 ? [Math.ceil(left), 'CARDS IN'] : [-left, 'LATE BY'];
+  };
+
+  const show = (name: string): void => {
+    if (name === shot) return;
+    const old = shot;
+    shot = name;
+    if (old && !isStill() && [name, old].includes('spots')) {
+      zap.classList.remove('is-on');
+      void zap.offsetWidth;
+      zap.classList.add('is-on');
+    }
+    says.classList.toggle('is-on', name === 'says');
+    stage.dataset.shot = name;
+    if (name !== 'spots') tube.play(null);
+    sparks.play(
+      name === 'chorus'
+        ? 'party'
+        : name === 'square' && act === 'spots'
+          ? 'fireworks'
+          : '',
+    );
+    sound.scene(name, act);
+  };
+
+  /** What of a picture depends on this page alone. Whatever comes from the server knows
+   * nothing of it, so it is put back every time. */
+  const dress = (): void => {
+    const files = all('[data-nt-file]', stage);
+    files.forEach((file, at) => {
+      file.classList.toggle('is-on', at === fileAt % files.length);
+    });
+    stage.classList.toggle('is-new', act !== 'square' && act !== 'change');
+    for (const one of all('[data-whistle]', stage)) {
+      const at = heard.get(`${one.id}.${one.dataset.whistle}`) ?? 0;
+      one.classList.toggle('is-whistling', now() - at < WHISTLE);
+    }
+    const form = stage.querySelector<HTMLElement>('[data-nt-asks]');
+    if (form) form.hidden = !asking || asking !== form.parentElement?.dataset.n;
+    const crumb = stage.querySelector<HTMLElement>('[data-nt-crumbs]');
+    if (crumb) crumb.hidden = now() >= crumbsUntil;
+  };
+
+  const line = (text: string): void => {
+    if (why.textContent !== text) why.textContent = text;
+  };
+
+  /** The programme, or the picture that it asks for. */
+  const playProgramme = (at: number): void => {
+    void programme.fill(at);
+    const slot = programme.at(at);
+    if (!slot) {
+      if (!shot || shot === 'spots')
+        show(act === 'square' ? 'square' : 'split');
+      return;
+    }
+    const {kind = ''} = slot.spot.dataset;
+    if (kind === 'square' || kind === 'split') show(kind);
+    else {
+      show('spots');
+      if (tube.spot !== slot.spot) tube.play(slot.spot);
+    }
+    line(slot.spot.dataset.why || '');
+  };
+
+  const panel = (name: string): HTMLElement | null =>
+    stage.querySelector(`.nt-panel.is-${name}`);
+
+  const playSquare = (at: number): void => {
+    const left = (settings.midnight - at) / 1000;
+    if (left > settings.close) {
+      playProgramme(at);
+      return;
+    }
+    show('pole');
+    line('');
+    const fall = panel('pole')?.querySelector<HTMLElement>('.nt-fall');
+    fall?.style.setProperty(
+      '--fallen',
+      String(1 - Math.max(0, left - 1) / settings.close),
+    );
+    const digit = Math.ceil(left);
+    count.classList.toggle('is-on', digit <= 10 && digit > 0);
+    count.classList.toggle('is-ten', digit === 10);
+    if (count.textContent !== String(digit)) {
+      count.textContent = String(digit);
+      if (digit <= 10 && !isStill())
+        count.animate(
+          [
+            {transform: 'translate(-50%, -50%) scale(1.5)', opacity: 0.2},
+            {transform: 'translate(-50%, -50%)', opacity: 1},
+          ],
+          {duration: 320, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)'},
+        );
+    }
+  };
+
+  const playChange = (at: number): void => {
+    const gone = (at - settings.midnight) / 1000;
+    count.classList.remove('is-on');
+    const name = CHANGE.filter(([from]) => from <= gone).at(-1)?.[1] ?? 'pole';
+    show(name);
+    line('');
+    panel('pole')?.classList.toggle('is-splat', name === 'pole');
+    panel('switch')?.classList.toggle('is-in', gone > 7.3);
+    const pulled = panel('switch');
+    if (pulled && gone > 8.6 && !pulled.classList.contains('is-on')) {
+      pulled.classList.add('is-on');
+      if (name === 'switch') sound.play('switch');
+    }
+    // The whole sign is lit, and only then they let the rest go.
+    if (name === 'neon' && gone > LIT) sparks.play('party');
+    panel('chorus')?.classList.toggle('is-bow', gone > BOW);
+  };
+
+  const cycle = ROOM.reduce((sum, [, seconds]) => sum + seconds, 0);
+
+  /** Which picture of the room is on, and how many files they have shown so far: the same
+   * for everybody. */
+  const roomShot = (at: number): [name: string, files: number] => {
+    const gone = Math.max(0, at - settings.starts) / 1000;
+    const whole = 3 * cycle + BREAK[1];
+    let left = gone % whole;
+    if (left >= 3 * cycle) return [BREAK[0], 0];
+    const files = ROOM.filter(([name]) => FILES.includes(name)).length;
+    let shown =
+      files * (3 * Math.floor(gone / whole) + Math.floor(left / cycle));
+    left %= cycle;
+    for (const [name, seconds] of ROOM) {
+      if (left < seconds) return [name, shown];
+      left -= seconds;
+      if (FILES.includes(name)) shown += 1;
+    }
+    return ['table', shown];
+  };
+
+  const playRoom = (at: number): void => {
+    if (openedAt) {
+      let gone = (at - openedAt) / 1000;
+      for (const [name, seconds] of OPENING) {
+        if (gone < seconds) {
+          show(name);
+          return;
+        }
+        gone -= seconds;
+      }
+      openedAt = 0;
+    }
+    stage.classList.toggle('has-word', at < wordUntil);
+    const [name, files] = roomShot(at);
+    fileAt = files;
+    if (at < wordUntil) show('table');
+    else if (at < doorUntil) show('door');
+    else if (name === 'spots') {
+      playProgramme(at);
+      return;
+    } else show(name);
+  };
+
+  /** Everything of this moment. */
+  const play = (): void => {
+    const at = now();
+    // Midnight doesn't wait for the answer of a server.
+    if (act === 'square' && at >= settings.midnight) act = 'change';
+    if (act === 'change' && at >= settings.midnight + settings.minute * 1000)
+      void ask();
+    if (act === 'square') playSquare(at);
+    else if (act === 'change') playChange(at);
+    else if (act === 'spots') playProgramme(at);
+    else if (act === 'room') playRoom(at);
+    else show('credits');
+    if (settings.whys[shot]) line(settings.whys[shot]);
+    dress();
+
+    const [left, about] = mainClock(at);
+    for (const face of all('[data-nt-clock]', stage)) {
+      const {ntClock} = face.dataset;
+      if (ntClock === 'text') {
+        const text = new Date(roomClock(at) * 1000).toISOString().slice(11, 19);
+        if (face.textContent !== text) face.textContent = text;
+      } else
+        showClock(
+          face,
+          ntClock === 'midnight'
+            ? Math.ceil((settings.midnight - at) / 1000)
+            : left,
+        );
+    }
+    for (const about_ of all('[data-nt-clock-says]', stage))
+      if (about_.textContent !== about) about_.textContent = about;
+    if (Math.floor(left) !== second) {
+      second = Math.floor(left);
+      sound.tick(shot, left);
+    }
+  };
+
+  /** Puts what the server says in its place. */
+  const take = (html: string): void => {
+    const fresh = parse(html.trim());
+    if (!fresh?.dataset.tag) {
+      void refresh(true); // there is nothing of it any more
+      return;
+    }
+    tag = fresh.dataset.tag;
+    ahead = Number(fresh.dataset.now) - Date.now();
+    clock = JSON.parse(fresh.dataset.clock || '[]');
+    const was = act;
+    act = fresh.dataset.act || act;
+    stage.dataset.act = act;
+    for (const id of ['nt-panels', 'nt-ask', 'nt-ticker', 'nt-side']) {
+      const part = fresh.querySelector(`#${id}`);
+      const old = document.getElementById(id);
+      if (!part || !old) continue;
+      if (id === 'nt-panels' && was !== act) old.replaceWith(part);
+      else morph(old, part);
+    }
+    if (was !== act) {
+      shot = '';
+      wordUntil = 0;
+      stage.classList.remove('has-word');
+      if (act === 'room') open();
+    }
+    notice();
+    play();
+  };
+
+  /** What of it is news: something at the table, somebody who whistles, an answer. */
+  const notice = (isFirst = false): void => {
+    const last = Number(
+      stage.querySelector<HTMLElement>('#nt-word')?.dataset.n || 0,
+    );
+    if (last > word && !isFirst && !openedAt) {
+      wordUntil = now() + WORD;
+      sound.play('word');
+    }
+    word = Math.max(word, last);
+    for (const one of all('[data-whistle]', stage)) {
+      const mark = `${one.id}.${one.dataset.whistle}`;
+      if (heard.has(mark)) continue;
+      heard.set(mark, isFirst ? 0 : now());
+      if (isFirst) continue;
+      sound.play('whistle');
+      doorUntil = now() + LOOK;
+    }
+    const crumb = stage.querySelector<HTMLElement>('[data-nt-crumbs]');
+    const mark = crumb?.dataset.ntCrumbs || '';
+    if (mark && mark !== crumbs && !isFirst) crumbsUntil = now() + CRUMBS;
+    crumbs = mark;
+  };
+
+  const open = (): void => {
+    if (wasHere(settings.ref)) return;
+    openedAt = now();
+  };
+
+  const ask = async (post?: string, body?: Record<string, string>) => {
+    if (isAsking && !post) return;
+    isAsking = true;
+    askedAt = Date.now();
+    try {
+      const url = new URL(post || root.dataset.url || '', location.href);
+      url.searchParams.set('tag', tag);
+      // The change of the year is on the same stage as the square.
+      url.searchParams.set(
+        'act',
+        act === 'change' && now() < settings.midnight + settings.minute * 1000
+          ? 'change'
+          : stage.dataset.act || '',
+      );
+      const response = await fetch(url, {
+        credentials: 'same-origin',
+        signal: pageSignal(),
+        ...(post && {
+          method: 'POST',
+          body: new URLSearchParams({...body, csrf_token: token}),
+        }),
+      });
+      if (response.status === 200) take(await response.text());
+    } catch {
+      // No signal: the clock goes on by itself.
+    } finally {
+      isAsking = false;
+    }
+  };
+
+  root.addEventListener('click', (event) => {
+    const target = event.target as Element;
+    const button = target.closest<HTMLElement>('[data-nt-post]');
+    if (button) {
+      const {ntSounds, ntPost} = button.dataset;
+      if (ntSounds) sound.wake();
+      void ask(ntPost);
+    }
+    if (target.closest('[data-nt-owner]')) {
+      const {n = ''} = document.getElementById('nt-ask')?.dataset ?? {};
+      asking = asking === n ? '' : n;
+      dress();
+    }
+    const speaker = target.closest<HTMLElement>('[data-nt-sound]');
+    if (speaker) {
+      const isOn = sound.toggle(shot, act);
+      speaker.setAttribute('aria-pressed', String(isOn));
+      const icon = speaker.querySelector('.bi');
+      icon?.classList.toggle('bi-volume-up-fill', isOn);
+      icon?.classList.toggle('bi-volume-mute-fill', !isOn);
+    }
+  });
+  root.addEventListener('submit', (event) => {
+    const form = event.target as HTMLFormElement;
+    if (!form.matches('[data-nt-asks], [data-nt-jump]')) return;
+    event.preventDefault();
+    const {name = '', value = ''} = (event as SubmitEvent)
+      .submitter as HTMLButtonElement;
+    if (form.matches('[data-nt-asks]')) {
+      asking = '';
+      dress();
+      void ask(form.action, {[name]: value});
+      return;
+    }
+    // The demo starts again at another act: a new page, with a clock of its own.
+    const hidden = document.createElement('input');
+    hidden.type = 'hidden';
+    hidden.name = name;
+    hidden.value = value;
+    const csrf = document.createElement('input');
+    csrf.type = 'hidden';
+    csrf.name = 'csrf_token';
+    csrf.value = token;
+    form.append(hidden, csrf);
+    form.submit();
+  });
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      if (document.hidden) {
+        sound.quiet();
+        return;
+      }
+      sound.back();
+      void ask();
+    },
+    {signal: pageSignal()},
+  );
+  pageSignal().addEventListener('abort', () => {
+    sound.stop();
+    sparks.stop();
+  });
+
+  if (act === 'room') open();
+  notice(true);
+  play();
+  every(play, TICK);
+  every(() => {
+    if (document.hidden) return;
+    const wait = act === 'room' ? ASK : ASK_SLOW;
+    if (Date.now() - askedAt >= wait) void ask();
+  }, 500);
+};
+
+export const initPokerTv = (): void => {
+  const root = document.querySelector<HTMLElement>('[data-tv-night]');
+  if (root) initNight(root);
+};

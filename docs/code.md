@@ -38,9 +38,8 @@ few members, put them in Tennis and log some matches. Your data is in
 Every feature starts with a comment on top of its file that says how it works
 and why. Read that first: `rating.py`, `live_score.py`, `match_story.py`, `press.py`,
 `slams.py`, `slam_race.py`, `bets.py`, `slips.py`, `chips.py`, `poker.py`, `poker_tour.py`,
-`poker_persona.py`, `poker_career.py`, `clubs.py`, `invites.py`, `tennis_profile.py`,
-`chess_profile.py`, `teams.py`, `academy.py`, `animals.py`, `push.py`, and
-`control/tv_spots.py` for the ads of Poures TV.
+`poker_persona.py`, `poker_career.py`, `clubs.py`, `invites.py`, `tennis_profile.py`, `camps.py`,
+`teams.py`, `academy.py`, `animals.py`, `push.py`, and `control/tv_spots.py` for the ads of Poures TV.
 
 ## The data model
 

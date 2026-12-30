@@ -63,6 +63,7 @@ import {initPicasso} from './picasso';
 import {initPicks} from './picks';
 import {initPoker, initPokerForm, initPokerNames} from './poker';
 import {initPokerDoor} from './poker-door';
+import {initPokerTv} from './poker-tv';
 import {initProfile} from './profile';
 import {initPush, initPushOnce} from './push';
 import {initRuleChanges} from './rule-changes';
@@ -206,6 +207,7 @@ export const initPage = (): void => {
   initTour();
   initTuneIn();
   initTv();
+  initPokerTv();
   initWatch();
 };
 

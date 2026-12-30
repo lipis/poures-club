@@ -79,6 +79,11 @@ class PicksTest(unittest.TestCase):
     for name in names:
       self.assertTrue(os.path.isfile(os.path.join(icons, name + '.svg')), name)
 
+  def test_every_place_has_its_picture(self):
+    for folder, end in (('static/img/camps', '.svg'), ('og/camps', '.jpg')):
+      there = set(os.listdir(os.path.join(MAIN, folder)))
+      self.assertEqual(there, {camp.key + end for camp in tennis_profile.CAMPS})
+
   def test_the_first_flags_are_there(self):
     self.assertEqual(tennis_profile.FIRST[0], flags.OURS)
     self.assertEqual(len(set(tennis_profile.FIRST)), len(tennis_profile.FIRST))

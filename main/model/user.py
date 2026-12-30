@@ -142,6 +142,7 @@ class User(model.Base):
   tennis_hand = ndb.StringProperty(default='', indexed=False)
   tennis_backhand = ndb.StringProperty(default='', indexed=False)
   tennis_shot = ndb.StringProperty(default='', indexed=False)
+  tennis_camp = ndb.StringProperty(default='', indexed=False)
   # chess.com username of a chess club member, as they typed it; matched in
   # lower case with the games on /clubs/chess/ (chess_club.py).
   chess = ndb.StringProperty(default='', verbose_name='Όνομα στο chess.com')
