@@ -2,10 +2,10 @@
 # import 'macro/family.html' as fam with context
 
 ## The desk (control/family.py): somebody's letter as they will read it, with room for
-## a line, and the two ways it goes. The line is kept as it is written
-## (site/family-letter.ts). On top is whoever hasn't come in yet, for the keeper to go
-## through one after the other, the small ones last: a pen on those with a line in
-## their letter, a tick on those who have been sent theirs. A parent has their kids.
+## a line, and the two ways it goes: in WhatsApp, or its link anywhere else. The line is
+## kept as it is written (site/family-letter.ts). On top is whoever hasn't come in yet, for
+## the keeper to go through one after the other, the small ones last: a pen on those with a
+## line in their letter, a tick on those who have been sent theirs. A parent has their kids.
 
 # block content
   <div class="family-room family-desk" data-look="{{look}}">
@@ -47,15 +47,18 @@
       # endcall
       <div class="desk-send">
         ## Whose hands it goes to, when that isn't what the letter says.
-        # set mails = receivers|map(attribute='email')|select|join(', ')
-        # if mails or receivers[0].id != person.id
-          <p>📬 {{mails or receivers|map(attribute='nickname')|join(', ')}}</p>
+        # if receivers[0].id != person.id
+          <p>📬 {{receivers|map(attribute='nickname')|join(', ')}}</p>
         # endif
         # if me.guest
           <p>💌 {{_('Την πρόσκληση τη στέλνει: {name}', name=sender.nickname)}}</p>
         # else
-          <a class="btn btn-lg btn-primary" href="{{ways.mail}}" data-gmail="{{ways.gmail}}" data-letter-send><span class="bi bi-envelope-fill" aria-hidden="true"></span> Email</a>
-          <a class="btn btn-lg desk-chat" href="{{ways.chat}}" target="_blank" rel="noopener" data-letter-send><span class="bi bi-whatsapp" aria-hidden="true"></span> WhatsApp</a>
+          <a class="btn btn-lg desk-chat" href="{{ways.chat}}" target="_blank" rel="noopener" data-letter-chat><span class="bi bi-whatsapp" aria-hidden="true"></span> WhatsApp</a>
+          ## A phone shows the apps it has. On a computer the link is copied.
+          <button type="button" class="btn btn-lg btn-primary" data-letter-link="{{ways.link}}" data-text="{{ways.text}}" data-done="{{_('Αντιγράφηκε ✓')}}">
+            <span class="link-share"><span class="bi bi-share" aria-hidden="true"></span> {{_('Κοινοποίηση')}}</span>
+            <span class="link-copy"><span class="bi bi-link-45deg" aria-hidden="true"></span> {{_('Αντιγραφή συνδέσμου')}}</span>
+          </button>
         # endif
       </div>
     </form>

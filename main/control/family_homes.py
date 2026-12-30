@@ -229,7 +229,7 @@ def family_homes_letter(me, person_id):
     return to_list()
   # A name is all that the head has of a member of the club.
   if not family_homes.opens(me):
-    keeper.email = keeper.chat_url = ''
+    keeper.chat_url = ''
   return private(
     'family_letter.html',
     'letter-page',
@@ -239,7 +239,7 @@ def family_homes_letter(me, person_id):
     small=set(),
     next_one=None,
     receivers=[keeper],
-    ways=ways(keeper, me, [keeper]),
+    ways=ways(keeper, [keeper]),
     invitation_url=invitation_url(keeper),
     form=LetterForm(obj=keeper.db),
     me=me,

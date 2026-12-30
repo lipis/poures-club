@@ -434,9 +434,9 @@ def letters(people, today):
 
 
 def goes_to(person, me, people, today):
-  """Who gets somebody's letter from me: they do, and the parents of a small one without
-  an address of their own. A parent sends it to the other one."""
-  if person.email or not younger(person, family_clock.GROWN, today):
+  """Who gets somebody's letter from me: they do, and the parents of a small one with no
+  number and no account of their own. A parent sends it to the other one."""
+  if person.chat_url or person.email or not younger(person, family_clock.GROWN, today):
     return [person]
   parents = kin.parents_of(person, people)
   return [one for one in parents if one.id != me.id] or parents or [person]

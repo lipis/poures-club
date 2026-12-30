@@ -6213,7 +6213,7 @@ EN = {
   'Δες πώς ανοίγει': 'See how it opens',
   'Στάλθηκε': 'Sent',
   'Έφυγαν όλες!': 'They’re all on their way!',
-  'Εκεί πάει η πρόσκληση.': 'This is where the invitation goes.',
+  'Ο λογαριασμός Google με τον οποίο θα μπει.': 'The Google account they will come in with.',
   'Μετά τους στέλνεις την πρόσκλησή τους από την κάρτα τους. Μπαίνουν με το Google τους και βλέπουν μόνο την οικογένεια.': 'Then you send them their invitation from their card. They come in with their Google account and see only the family.',
   'Ο λογαριασμός Google με τον οποίο μπαίνει. Αν τον σβήσεις, θέλει νέα πρόσκληση.': 'The Google account they come in with. Delete it, and they need a new invitation.',
   'Αυτή η πρόσκληση άνοιξε ήδη με άλλον λογαριασμό Google. Μπες με εκείνον.': 'This invitation has already been opened with another Google account. Sign in with that one.',

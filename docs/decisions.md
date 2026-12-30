@@ -263,6 +263,7 @@ The short list. If you want to change something here, talk about it first.
 - Pages from the server, swapped in place with htmx. No big front-end framework.
 - Whoever signs in stays in on that device: there is no box to tick for it.
 - Google is the only sign-in, and phone notifications are the only messages. No
-  passwords, no email.
+  passwords, no email: not even a button that writes one. An invitation goes by WhatsApp or
+  as a link.
 - The CSS base and the scripts are our own and small. No jQuery, no Bootstrap.
 - Every merge goes live by itself, with no manual step.
