@@ -42,7 +42,8 @@ Read that first: `branches.py`, `rating.py`, `live_score.py`, `match_story.py`, 
 `chess_profile.py`, `chess_tour.py`, `chess_title.py`, `camps.py`, `teams.py`, `academy.py`,
 `animals.py`, `push.py`, and `control/tv_spots.py` for the ads of Poures TV.
 
-The music of Poures TV is in `gigs.py`.
+The music of Poures TV is in `gigs.py`, `tracks.py` and `flyers.py`, and `mp3.py` reads an MP3
+without a library.
 
 ## The data model
 

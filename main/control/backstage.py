@@ -278,7 +278,7 @@ def backstage_flyer():
 @director_only
 def backstage_halftime():
   """The switch of the show, or its song: whichever they have touched."""
-  values, file = flask.request.form, band_file()
+  values, file, mine = flask.request.form, band_file(), is_director()
 
   def set_it(room_db):
     touched = {'at': stamp()}
@@ -286,7 +286,7 @@ def backstage_halftime():
       touched['on'] = values['on'] == '1'
     found = tracks.for_show(file, room_db.tracks)
     if any(song['id'] == values.get('song') for _record, songs in found for song in songs):
-      touched.update(song=values['song'], own=is_director())
+      touched.update(song=values['song'], own=mine)
     room_db.halftime = room_db.halftime | touched
 
   change(set_it)

@@ -37,6 +37,7 @@ from fake_google_contacts import GoogleContacts  # noqa: E402
 from fake_google_contacts import person  # noqa: E402
 from fake_google_photos import VIDEO  # noqa: E402
 from fake_google_photos import GooglePhotos  # noqa: E402
+from mp3_test import an_mp3  # noqa: E402
 
 
 def base64_decode(value):
@@ -6720,6 +6721,17 @@ class AppTest(unittest.TestCase):
     picture = base64.b64encode(self.png()).decode()
     return data | {'pictures': dict.fromkeys(band.pictures(data), picture)}
 
+  def band_story(self, **more):
+    """Something true about it, for a flyer."""
+    return {
+      'year': 2016,
+      'title': {'el': 'Το <στούντιο>', 'en': 'The <studio>'},
+      'text': {'el': 'Κάτω από μια pub.', 'en': 'Under a pub.'},
+      'picture': 'cover0',
+      'source': 'A <magazine>',
+      'url': 'https://example.com/story',
+    } | more
+
   def put_band(self, file):
     import io
 
@@ -7077,6 +7089,8 @@ class AppTest(unittest.TestCase):
     self.login(self.make_user(my_runs.OWNER, admin=True))
     good = self.band_file()
     song = good['records'][0]['songs'][0]
+    story = self.band_story()
+    self.assertNotIn('This is not a file', self.put_band(good | {'stories': [story]}).text)
     bad = (
       b'',
       b'{',
@@ -7091,6 +7105,11 @@ class AppTest(unittest.TestCase):
       dict(good, lettering=dict(good['lettering'], path='M0 0"><script>')),
       dict(good, show=dict(good['show'], acts=[''])),
       dict(good, photos=1),  # and no picture of it
+      dict(good, stories=[story | {'picture': 'cover1'}]),  # nor of that record
+      dict(good, stories=[story | {'picture': 'photo0'}]),  # those are only for the page
+      dict(good, stories=[story | {'url': 'javascript:alert(1)'}]),
+      dict(good, stories=[story | {'title': {'en': 'Only English'}}]),
+      dict(good, stories=[{'title': story['title']}]),
     )
     for file in bad:
       self.assertIn('This is not a file', self.put_band(file).get_data(as_text=True))
@@ -7133,7 +7152,11 @@ class AppTest(unittest.TestCase):
     from unittest import mock
 
     room, chess = '/tv/backstage/', '/tv/backstage/chess/'
-    taps = ('gig/', 'gig/1/', 'gig/1/undo/', 'halftime/', 'line/', 'line/undo/')
+    taps = (
+      *('gig/', 'gig/1/', 'gig/1/undo/', 'halftime/', 'line/', 'line/undo/'),
+      *('track/', 'track/1/', 'track/1/down/', 'track/1/undo/'),
+      *('flyer/', 'flyer/all/', 'flyer/1/', 'flyer/1/undo/'),
+    )
     html = lambda path: self.client.get(path).text
     maker, singer = self.with_a_band()
     self.assertIn('href="%s"' % room, html('/'))  # in their account menu
@@ -7385,6 +7408,286 @@ class AppTest(unittest.TestCase):
       self.login(user_db)
       show = self.client.get('/tv/halftime/?live=%s' % ref).text
       self.assertEqual('HALF-TIME SHOW' in show, sees, user_db.username)
+
+  def put_songs(self, *songs, file_name='song.mp3', loud=''):
+    """MP3s that whoever is signed in puts in the room, and what is said about the last one."""
+    import io
+
+    for data in songs:
+      form = {'mp3': (io.BytesIO(data), file_name), 'loud': loud}
+      response = self.client.post('/tv/backstage/track/', data=form)
+      self.assertEqual(response.status_code, 200)
+    return response.json
+
+  def tracks(self):
+    room_db = self.model.Backstage.get_by_id('band', use_cache=False)
+    return room_db.tracks if room_db else []
+
+  def hears(self, user_db, path):
+    """Whether somebody gets a file of the band, or a visitor when it is None."""
+    self.client.get('/signout/')
+    if user_db:
+      self.login(user_db)
+    status = self.client.get(path).status_code
+    self.assertIn(status, (200, 404))
+    return status == 200
+
+  def test_a_song_waits_for_the_yes_of_whoever_made_it(self):
+    maker, singer = self.with_a_band()
+    self.login(maker)
+    self.assertEqual(self.put_songs(an_mp3(60, 'La la')), {'done': True})
+    self.assertEqual(self.put_songs(an_mp3(50), file_name='02 - New one.mp3'), {'done': True})
+    page = self.client.get('/tv/backstage/').text
+    self.assertEqual(page.count('Περιμένει το ναι<'), 2)
+    self.assertNotIn('data-track-on', page)
+    new, one = self.tracks()
+    self.assertEqual((new['title'], one['title']), ('New one', 'La <la>'))  # as the band writes it
+    self.assertEqual((one['from'], one['on']), (15, False))
+    change, part = '/tv/backstage/track/%s/' % one['id'], '/tv/track/%s/%%d.mp3' % one['id']
+
+    # It is not for whoever put it there to say so, and until then nobody else can hear it.
+    self.assertEqual(self.client.post(change, data={'on': '1'}).status_code, 403)
+    self.assertNotIn('track', self.ads_for())
+    for user_db in (None, self.alice, self.admin):
+      self.assertFalse(self.hears(user_db, part % 15))
+    for user_db in (maker, singer):
+      self.assertTrue(self.hears(user_db, part % 15))
+      self.assertTrue(self.hears(user_db, part % 3))
+      self.assertTrue(self.hears(user_db, '/tv/track/%s.mp3' % one['id']))
+
+    # Whoever has to say it hears about both of them at once.
+    self.run_tasks()
+    [heard] = self.heard
+    self.assertEqual((heard.to, heard.body), ('phoebe', 'New one και άλλα 1'))
+    self.assertTrue(heard.url.endswith('/tv/backstage/#tracks'))
+
+    self.login(singer)
+    self.assertEqual(self.client.get('/tv/backstage/').text.count('data-track-on'), 2)
+    for values in ({'title': '  La  '}, {'title': ' '}, {'from': '99'}, {'from': '7'}, {'on': '1'}):
+      self.assertEqual(self.client.post(change, data=values).json, {'done': True})
+    one = self.tracks()[1]
+    self.assertEqual((one['title'], one['from'], one['on']), ('La', 7, True))
+    spot = self.ads_for()['track']
+    self.assertEqual((spot.news, spot.url), ('The Band: La', ''))
+    shown = self.ad(spot)
+    self.assertIn('data-src="%s"' % (part % 7), shown)
+    for name in ('hoebe', 'οίβη', self.at('band')):
+      self.assertNotIn(name, shown)
+
+    # Now it is for everybody, and of all of it only the part.
+    for user_db in (None, self.alice):
+      self.assertTrue(self.hears(user_db, part % 7))
+      for path in (part % 15, part % 8, '/tv/track/%s.mp3' % one['id']):
+        self.assertFalse(self.hears(user_db, path), path)
+    response = self.client.get(part % 7)
+    self.assertEqual(response.mimetype, 'audio/mpeg')
+    self.assertIn('noindex', response.headers['X-Robots-Tag'])
+    song = importlib.import_module('mp3').read(response.data)
+    self.assertAlmostEqual(song.seconds, 30, delta=0.1)
+    some = self.client.get(part % 7, headers={'Range': 'bytes=100-199'})
+    self.assertEqual((some.status_code, some.data), (206, response.data[100:200]))
+
+    # They change their mind, and it is as it was before.
+    self.login(singer)
+    self.client.post(change, data={'on': '0'})
+    self.assertNotIn('track', self.ads_for())
+    self.assertFalse(self.hears(None, part % 7))
+    self.run_tasks()
+    self.assertEqual(len(self.heard), 1)
+
+  def test_a_song_leaves_and_comes_back(self):
+    self.with_a_band()
+    data = an_mp3(40, 'Mine')
+    self.put_songs(data)
+    [one] = self.tracks()
+    url, part = '/tv/backstage/track/%s/' % one['id'], '/tv/track/%s/10.mp3' % one['id']
+    self.client.post(url, data={'on': '1'})
+    page = self.backstage('track/%s/down/' % one['id'])
+    self.assertIn('Έφυγε: Mine', page)
+    self.assertIn(url + 'undo/', page)
+    for path in (url, url + 'down/'):
+      self.assertEqual(self.client.post(path, data={'on': '1'}).status_code, 404)
+    self.assertEqual(self.client.get(part).status_code, 404)
+    self.assertNotIn('track', self.ads_for())
+    self.client.post(url + 'undo/')
+    self.assertIn('track', self.ads_for())  # with the yes that it had
+    self.assertEqual(self.client.get(part).status_code, 200)
+
+    # An hour after it has left, whatever comes in takes the last of it away.
+    self.backstage('track/%s/down/' % one['id'])
+    room_db = self.model.Backstage.get_by_id('band')
+    room_db.tracks[0]['gone'] = (datetime.utcnow() - timedelta(hours=2)).isoformat()
+    room_db.put()
+    self.put_songs(an_mp3(40, 'Another', number=1))
+    self.assertEqual([row['title'] for row in self.tracks()], ['Another'])
+    self.assertEqual(self.model.Track.query().count(), 1)
+    self.assertEqual(self.model.RunFilmPart.query().count(), 1)
+    # The same file once more is a new one, all of it, and waits again.
+    self.put_songs(data)
+    self.assertEqual([(row['title'], row['on']) for row in self.tracks()][0], ('Mine', False))
+    self.assertEqual(self.client.get(part).status_code, 200)
+
+  def test_what_is_wrong_with_a_song(self):
+    from unittest import mock
+    import tracks
+
+    self.with_a_band()
+    wrong = lambda *songs, **how: self.put_songs(*songs, **how).get('error')
+    self.assertEqual(wrong(b'this is a text' * 100), 'Αυτό δεν είναι MP3.')
+    self.assertEqual(wrong(b''), 'Αυτό δεν είναι MP3.')
+    self.assertEqual(
+      self.client.post('/tv/backstage/track/').json, {'error': 'Αυτό δεν είναι MP3.'}
+    )
+    self.assertIsNone(wrong(an_mp3(20), file_name='<b>.mp3', loud='Z"><script>'))
+    self.assertEqual(wrong(an_mp3(20)), 'Αυτό το τραγούδι είναι ήδη εδώ.')
+    with mock.patch.object(tracks, 'MOST_BYTES', 3000):
+      self.assertIn('Είναι πολύ μεγάλο.', wrong(an_mp3(20, number=1)))
+    with mock.patch.object(tracks, 'MOST', 1):
+      self.assertIn('Δεν χωράει άλλο τραγούδι.', wrong(an_mp3(20, number=1)))
+    self.assertEqual(len(self.tracks()), 1)
+    self.assertEqual(self.model.Track.query().count(), 1)
+    page = self.client.get('/tv/backstage/').text
+    self.assertIn('value="&lt;b&gt;"', page)
+    self.assertNotIn('<script>"', page)
+
+  def test_the_show_has_all_of_a_song_only_from_whoever_made_it(self):
+    maker, singer = self.with_a_band()
+    self.put_songs(an_mp3(60, 'The encore'), an_mp3(45, 'Loose', number=1))
+    loose, encore = self.tracks()
+    whole = '/tv/track/%s.mp3'
+    for one in (loose, encore):
+      self.client.post('/tv/backstage/track/%s/' % one['id'], data={'on': '1'})
+    show = lambda: self.ad(self.ads_for()['halftime'])
+
+    # Somebody else has picked it: then from YouTube, or only the part.
+    self.login(maker)
+    self.backstage('halftime/', on='1')
+    self.backstage('halftime/', song='xyz_EFG-456')
+    self.assertIn('data-tv-song="xyz_EFG-456" data-src=""', show())
+    self.assertFalse(self.hears(None, whole % encore['id']))
+    self.login(maker)
+    self.backstage('halftime/', song=loose['id'])
+    self.assertIn('data-src="/tv/track/%s/%d.mp3"' % (loose['id'], loose['from']), show())
+    self.assertFalse(self.hears(None, whole % loose['id']))
+
+    self.login(singer)
+    page = self.backstage('halftime/', song='xyz_EFG-456')
+    self.assertIn('value="xyz_EFG-456" selected', page)
+    self.assertIn('data-src="%s"' % (whole % encore['id']), show())
+    self.assertTrue(self.hears(None, whole % encore['id']))
+    self.assertFalse(self.hears(None, whole % loose['id']))
+    self.login(singer)
+    self.backstage('halftime/', on='0')
+    self.assertFalse(self.hears(None, whole % encore['id']))
+    self.login(singer)
+    self.backstage('halftime/', on='1')
+    self.client.post('/tv/backstage/track/%s/' % encore['id'], data={'on': '0'})
+    self.assertFalse(self.hears(None, whole % encore['id']))
+    self.assertIn('data-src=""', show())
+
+  def test_the_flyers_of_the_band(self):
+    maker, singer = self.with_a_band()
+    self.login(maker)
+    file = self.band_file(2) | {'stories': [self.band_story(), self.band_story(year=None)]}
+    file['stories'][1]['title'] = {'el': 'Χωρίς χρονιά', 'en': 'No year'}
+    self.put_band(file)
+    self.login(singer)
+    page = self.client.get('/tv/backstage/').text
+    self.assertNotIn('flyer', self.ads_for())
+    ready = re.findall(r'action="/tv/backstage/flyer/((?:record|story)-\w+)/"', page)
+    self.assertEqual(len(ready), 4)
+
+    # A story has whoever tells it on it, and is in the language of whoever watches.
+    self.backstage('flyer/%s/' % ready[2])
+    one = self.ads_for()['flyer']
+    self.assertEqual((one.url, one.news), ('https://example.com/story', 'The Band: Το <στούντιο>'))
+    shown = self.ad(one)
+    for text in ('2016', 'Το &lt;στούντιο&gt;', 'Κάτω από μια pub.', 'A &lt;magazine&gt;'):
+      self.assertIn(text, shown)
+    for name in ('hoebe', 'οίβη', self.at('band')):
+      self.assertNotIn(name, shown)
+    self.backstage('flyer/%s/' % ready[2])
+    self.assertNotIn('flyer', self.ads_for())
+
+    # All of them with one tap, and none with another.
+    self.assertEqual(self.backstage('flyer/all/').count('class="is-up"'), 4)
+    self.assertEqual(self.backstage('flyer/all/').count('class="is-up"'), 0)
+    self.assertEqual(self.client.post('/tv/backstage/flyer/nope/').status_code, 404)
+
+    # One of their own, and what they had typed when something is wrong with it.
+    page = self.backstage('flyer/', head='A <gig>?', line='In "May"', url='no', picture='live')
+    self.assertIn('Το link δεν είναι σωστό', page)
+    self.assertIn('value="A &lt;gig&gt;?"', page)
+    self.assertIn('value="In &#34;May&#34;"', page)
+    page = self.backstage('flyer/', head='A <gig>?', line='In "May"', picture='live')
+    self.assertIn('Βγήκε στον αέρα: A &lt;gig&gt;?', page)
+    shown = self.ad(self.ads_for()['flyer'])
+    self.assertIn('A &lt;gig&gt;?', shown)
+    [mine] = self.model.Backstage.get_by_id('band', use_cache=False).flyers[-1:]
+    page = self.backstage('flyer/%s/' % mine['id'])
+    self.assertIn('Κατέβηκε: A &lt;gig&gt;?', page)
+    self.assertNotIn('flyer', self.ads_for())
+    self.client.post('/tv/backstage/flyer/%s/undo/' % mine['id'])
+    self.assertIn('flyer', self.ads_for())
+
+  def test_the_pictures_of_the_band_on_poures_tv(self):
+    maker, singer = self.with_a_band()
+    page = self.client.get('/tv/backstage/').text
+    pictures = dict(re.findall(r'"(/tv/band/([\w-]+)-\w{12}\.jpg)"', page))
+    pictures = {name: url for url, name in pictures.items()}
+    self.assertEqual(set(pictures), {'live', 'hero', 'people', 'cover0', 'cover1'})
+    # Only what is on the channel is for everybody.
+    for name, url in pictures.items():
+      self.assertTrue(self.hears(singer, url), name)
+      for user_db in (None, self.alice, self.admin):
+        self.assertFalse(self.hears(user_db, url), name)
+    self.login(singer)
+    self.backstage('flyer/', head='Us', picture='people')
+    self.put_songs(an_mp3(30, 'The encore'))
+    self.client.post('/tv/backstage/track/%s/' % self.tracks()[0]['id'], data={'on': '1'})
+    self.client.get('/signout/')
+    opened = [name for name, url in pictures.items() if self.client.get(url).status_code == 200]
+    self.assertEqual(sorted(opened), ['cover1', 'people'])
+    # The other ones of its page are for no screen at all, and an old address is over.
+    self.login(singer)
+    version = pictures['live'][-16:]
+    for url in (
+      '/tv/band/share' + version,
+      '/tv/band/off' + version,
+      '/tv/band/live-abcdef123456.jpg',
+    ):
+      self.assertEqual(self.client.get(url).status_code, 404, url)
+
+  def test_a_picture_of_theirs_on_a_flyer(self):
+    from unittest import mock
+    import flyers
+
+    maker, singer = self.with_a_band()
+    google = GooglePhotos(self)
+    for user_db in (None, self.alice, self.admin):
+      self.client.get('/signout/')
+      if user_db:
+        self.login(user_db)
+      self.assertEqual(google.ask('band-flyer').status_code, 404 if user_db else 302)
+    self.login(singer)
+    names = lambda: [
+      one['name'] for one in self.model.Backstage.get_by_id('band', use_cache=False).pictures
+    ]
+    google.pick('band-flyer', {'a': self.jpeg()})
+    [first] = names()
+    page = self.client.get('/tv/backstage/').text
+    url = re.search(r'"(/tv/band/%s-\w+\.jpg)"' % first, page)[1]
+    self.assertFalse(self.hears(None, url))
+    self.login(singer)
+    self.backstage('flyer/', head='Us', picture=first)
+    self.assertTrue(self.hears(None, url))
+    # Many later the ones that nothing needs are gone, and this one is not.
+    self.login(singer)
+    with mock.patch.object(flyers, 'PICTURES', 2):
+      google.pick('band-flyer', {name: self.jpeg() for name in 'bcd'})
+    self.assertEqual(len(names()), 3)
+    self.assertEqual(names()[-1], first)
+    self.assertTrue(self.hears(None, url))
 
   def test_the_chess_of_the_music_director(self):
     from unittest import mock
@@ -21309,6 +21612,16 @@ class AppTest(unittest.TestCase):
       self.backstage('gig/', stage=stage, where='The cellar', day=day)
       found['gig'].append(self.ads_for()['gig'])
       self.backstage('gig/%s/' % self.wall()[-1]['id'])
+    self.put_songs(an_mp3(60, 'New one'))
+    self.client.post('/tv/backstage/track/%s/' % self.tracks()[0]['id'], data={'on': '1'})
+    found['track'], found['flyer'] = [self.ads_for()['track']], []
+    ready = r'"/tv/backstage/flyer/(record-\w+)/"'
+    for id in re.findall(ready, self.client.get('/tv/backstage/').text):
+      self.backstage('flyer/%s/' % id)
+      found['flyer'].append(self.ads_for()['flyer'])
+      self.backstage('flyer/%s/' % id)
+    self.backstage('flyer/', head='We need a drummer', song=self.tracks()[0]['id'])
+    found['flyer'].append(self.ads_for()['flyer'])
     self.assertEqual(set(found), {kind.name for kind in tv_spots.KINDS})
     for kind, ads in found.items():
       for one in ads:
@@ -33308,6 +33621,7 @@ class AppTest(unittest.TestCase):
         'match',
         'owner',
         'house',
+        'band-flyer',
       },
     )
     self.poker_players()
@@ -33327,6 +33641,7 @@ class AppTest(unittest.TestCase):
       'road/shop',
       'dinner/%d' % bet_db.key.id(),
       'house/%d' % self.bob.key.id(),
+      'band-flyer',
       'match/%d' % match_id,
     ]
     for where in names:
