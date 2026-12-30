@@ -104,11 +104,11 @@
   overflow-x: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--oc-gray-6) var(--oc-gray-9);
-  /* The stars. */
+  /* The stars, from under the names of the areas. */
   background:
-    radial-gradient(1.6px 1.6px at 31px 42px, var(--oc-white) 60%, transparent) 0 0 / 211px 167px,
-    radial-gradient(1.2px 1.2px at 97px 113px, var(--oc-white) 60%, transparent) 0 0 / 163px 139px,
-    radial-gradient(1.4px 1.4px at 143px 71px, var(--oc-indigo-1) 60%, transparent) 0 0 / 257px 191px;
+    radial-gradient(1.6px 1.6px at 31px 18px, var(--oc-white) 60%, transparent) 0 54px / 211px 90px repeat-x,
+    radial-gradient(1.2px 1.2px at 97px 74px, var(--oc-white) 60%, transparent) 0 54px / 163px 90px repeat-x,
+    radial-gradient(1.4px 1.4px at 143px 42px, var(--oc-indigo-1) 60%, transparent) 0 54px / 257px 90px repeat-x;
   &:focus-visible {
     outline: 3px solid var(--oc-yellow-5);
     outline-offset: -3px;

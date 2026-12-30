@@ -448,7 +448,8 @@
 /* The part of the city, one of the three. */
 .house-kit.house-where {
   span {
-    padding: 5px 14px 5px 8px;
+    gap: 6px;
+    padding: 5px 11px 5px 5px;
   }
   img {
     width: 40px;
@@ -656,9 +657,6 @@
     flex: none;
     width: 26px;
     height: 26px;
-  }
-  input[type='radio'] + span {
-    padding-inline: 16px;
   }
   @media (--tablet-up) {
     display: grid;

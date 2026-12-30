@@ -2791,7 +2791,7 @@ EN = {
   'Πού είναι': 'Where it is',
   'Προάστια': 'Suburbs',
   'Κέντρο': 'Downtown',
-  'Γειτονιά': 'Neighbourhood',
+  'Γειτονιά': 'Neighbour\xadhood',  # breaks there on a small phone
   'Συμμορίες της Νέας Υόρκης': 'Gangs of New York',
   'Παίζουμε από πριν το online και τα WhatsApp. Κάθε γιάφκα έχει τη γειτονιά της και τη συμμορία της, κι όπου έρχεται βραδιά ανάβουν τα φώτα.': 'We played before there was online poker or WhatsApp. Every Yavka has its own corner and its own gang, and the lights are on where a night is coming.',
   'Επόμενη στάση': 'Next stop',
