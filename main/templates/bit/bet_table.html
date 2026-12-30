@@ -3,7 +3,7 @@
 ## something (control/bet.py, dinner.ts).
 # import 'macro/google_contacts.html' as contacts
 # from 'macro/bet.html' import csrf, polaroid with context
-# from 'macro/dinner.html' import glasses, maitre, picks, picture, receipt, seats, why with context
+# from 'macro/dinner.html' import glasses, maitre, paparazzi, picks, picture, receipt, seats, to_press, why with context
 # set players = shown.players
 # set won, going = shown.stage == 'over', bets.is_going(shown)
 # set two = stands == bet_order.TWO
@@ -137,6 +137,20 @@
   <button type="button" class="btn btn-primary btn-lg bet-qr" data-ask="bet-order" aria-haspopup="dialog"><span class="bi bi-qr-code"></span> {{_('QR για τον σερβιτόρο')}}</button>
 # endmacro
 
+## The paparazzi, outside the plan: open until whoever they ask has answered, and from then on
+## a line with what they said. A guest who isn't on the site only hears about them.
+# macro press_line()
+  # set said = bets.said_to_press(shown, who)
+  # if bets.meets_press(shown, who)
+    <details class="bet-late" id="bet-press" data-stay {{'open data-open' if said is none and not bill}}>
+      <summary>{{_('Παπαράτσι;')}} {% if said is not none %}<small>{{to_press(said, two)}}</small>{% endif %}</summary>
+      {{paparazzi(shown, ref, who, two)}}
+    </details>
+  # elif seat and bets.has_press(shown) and bets.is_on_tv(shown)
+    <p>{{_('Το λέει και το Poures TV. Εκεί είσαι «άγνωστο πρόσωπο με μαύρα γυαλιά».')}}</p>
+  # endif
+# endmacro
+
 ## One of the few things that the two do (bets.steps). Only the next one is open, and the ones
 ## behind it say in a word what they said. news: something in it waits for them.
 # macro step(name, title, said='', news=false)
@@ -194,10 +208,12 @@
           # if two
             {{bill_form()}}
           # endif
+          {{press_line()}}
         # endif
 
       # elif two and phase == bets.ON
         {{qr_button()}}
+        {{press_line()}}
         <h3>{{_('Τι πίνεις;')}}</h3>
         {{picks(ref, place, who, bet_order.drinks(order, who))}}
         {{bill_form()}}
@@ -209,7 +225,7 @@
         # endif
 
       # elif two
-        ## Five things, a tap or two for each.
+        ## Six things, a tap or two for each.
         # set mine = bet_order.glass(order, who)
         # set booked = bets.booking(shown)
         <ol class="bet-plan">
@@ -253,6 +269,9 @@
               # endif
             </div>
           # endcall
+          # call step(bets.PRESS, _('Παπαράτσι;'), to_press(bets.said_to_press(shown, who), two) if steps[bets.PRESS])
+            {{paparazzi(shown, ref, who, two)}}
+          # endcall
           # call step(bets.WAITER, _('Στο τραπέζι'))
             {{qr_button()}}
           # endcall
@@ -262,12 +281,14 @@
         # endif
 
       # elif seat and phase == bets.ON
+        {{press_line()}}
         <h3>{{_('Τι πίνεις;')}}</h3>
         {{picks(ref, place, who, bet_order.drinks(order, who))}}
         <p class="bet-mine">{{_('Το δικό σου, περίπου {euros}.', euros=bets.puts(shown, who)|euros)}}</p>
 
       # elif stands or may_ask
         # if stands != bet_guests.NO
+          {{press_line()}}
           <h3>{{_('Τι πίνεις;')}}</h3>
           {{glasses(ref, place, bet_order.glass(order, who) if stands != bet_guests.CANT, costs=bets.costs(shown, who))}}
           <p>{{_('Ο καθένας πληρώνει το δικό του. Το φαγητό έρχεται για όλους στη μέση.')}}</p>
