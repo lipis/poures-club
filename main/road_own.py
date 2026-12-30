@@ -10,7 +10,8 @@ words (Lipis, 2026-12-30: "simple options", and none of them in a hurry).
    that they were asked about.
 3. A line of theirs takes the place of the one that came with the file, the same in every
    language, because it is what they said.
-4. At the end of the page they find all of it, and can take it back.
+4. At the end of the page they find all of it, each photo with the way to its place, and can
+   take it back.
 
 It is kept apart from the file of the page (road_own_store.py), so that a new file leaves it as
 it is. put_together() is where the two meet: the rest of the page doesn't know which is which.

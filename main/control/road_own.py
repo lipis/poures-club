@@ -126,6 +126,7 @@ class RoadPhotos(Place, name='road'):
         'height': height,
         'at': road_own.minute_of(picked.taken(), is_sure, self.ref, slam_store.today()),
         'for': self.ref,
+        'added': slam_store.today().isoformat(),
       }
       road_own_store.add_photo(one, jpeg)
     if is_rider(auth.current_user_db()):

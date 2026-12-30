@@ -895,16 +895,29 @@
 
   /* What they added themselves, for their eyes only (road_own.py) -------------- */
   .road-own {
-    > p {
+    p {
       margin: 10px 0 0;
       color: var(--oc-gray-7);
     }
     details {
-      margin-top: 18px;
+      margin-top: 8px;
     }
     summary {
-      color: var(--oc-gray-7);
+      width: fit-content;
+      padding: 10px 0;
+      font-weight: 600;
       cursor: pointer;
+      .bi {
+        display: inline-block;
+        margin-left: 2px;
+        font-size: 13px;
+      }
+    }
+    [open] > summary .bi {
+      rotate: 180deg;
+    }
+    details > p {
+      margin-top: 0;
     }
     ul {
       margin: 14px 0 0;
