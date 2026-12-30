@@ -4,9 +4,11 @@
   # endif
 # endmacro
 ## A tennis player's page (tennis_profile) leaves out what the rest of it says already, and
-## what's about the Poures themselves: Founder and Godfather.
-# set club_tags = user_db.club_tags|rejectattr(0, 'equalto', 'tennis')|list if tennis_profile else user_db.club_tags
-# set owned_clubs = user_db.owned_clubs
+## what's about the Poures themselves: Founder and Godfather. That somebody is in a closed
+## club shows only to whoever is in too.
+# set unsaid = closed_clubs()|list + (['tennis'] if tennis_profile else [])
+# set club_tags = user_db.club_tags|rejectattr(0, 'in', unsaid)|list
+# set owned_clubs = user_db.owned_clubs|rejectattr(0, 'in', closed_clubs())|list
 # set owned_keys = owned_clubs|map(attribute=0)|list
 # set race = user_db.wc3_race
 ## The member's Elo in the clubs that keep one (club_elo.py), next to the club.

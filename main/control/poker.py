@@ -115,6 +115,17 @@ def get_night(ref):
   return night_db
 
 
+def closed_door(user_db, night_db):
+  """What a night answers to whoever may not see it. Who only watched it with the link of
+  its table finds the door of the club once it ends. For any other member it isn't there,
+  and a visitor may be one of the club, so they sign in first."""
+  if poker_store.holds_link(night_db):
+    return flask.redirect(flask.url_for('club_poker'))
+  if user_db:
+    flask.abort(404)
+  return flask.redirect(flask.url_for('signin', next=flask.request.path))
+
+
 def night_url(night_db, **kwargs):
   return flask.url_for('poker_night', ref=night_db.ref, **kwargs)
 
@@ -1194,9 +1205,7 @@ def poker_night(ref):
     return flask.redirect(night_url(night_db))
   user_db = me_db()
   if not poker_store.can_view(user_db, night_db):
-    if not user_db:
-      return flask.redirect(flask.url_for('signin', next=flask.request.path))
-    flask.abort(403)
+    return closed_door(user_db, night_db)
   state = reads_invitation(user_db, night_db)
   if state:
     return invitation_page(night_db, user_db, state)
@@ -1272,7 +1281,7 @@ def poker_live(ref):
   night_db = get_night(ref)
   user_db = me_db()
   if not poker_store.can_view(user_db, night_db):
-    flask.abort(403)
+    flask.abort(404)
   step = flask.request.args.get('step')
   big = flask.request.args.get('view') == 'clock' and night_db.tournament
   if step == step_of(night_db, datetime.utcnow()):
@@ -1403,13 +1412,11 @@ def poker_clock(ref):
   the table, for anyone who can see the night."""
   night_db = get_night(ref)
   user_db = me_db()
+  if not poker_store.can_view(user_db, night_db):
+    return closed_door(user_db, night_db)
   if not night_db.tournament:
     # A cash game has none. The screen may still show the demo before this one.
     return flask.redirect(night_url(night_db))
-  if not poker_store.can_view(user_db, night_db):
-    if not user_db:
-      return flask.redirect(flask.url_for('signin', next=flask.request.path))
-    flask.abort(403)
   context = live_context(night_db, user_db)
   context['live_url'] = flask.url_for('poker_live', ref=night_db.ref, view='clock')
   return flask.render_template(
@@ -1567,7 +1574,7 @@ def poker_act(ref):
   if not NightActionForm().validate_on_submit():
     flask.abort(400)
   if not poker_store.can_view(user_db, night_db):
-    flask.abort(403)
+    flask.abort(404)
   form = flask.request.form
   what = form.get('do', '')
   now = datetime.utcnow()

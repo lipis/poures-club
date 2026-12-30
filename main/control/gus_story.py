@@ -1,10 +1,11 @@
 """The hand against Gus Hansen as a story to pass around (/poker/<ref>/gus/): the slides of
 the tour (site/tour.ts), from the table in Melbourne to the two moves, what the crew
 shouted, the cards that come one by one and what came of it. It opens for whoever may see
-the night, once the move is made, and it has no place and no money in it, only chips.
+the night, once the move is made, so for the club and for whoever was at its table, and it
+has no place and no money in it, only chips.
 
-Its link says who sat down and asks what they should do. How it went is on the page, and
-on the picture for an Instagram story."""
+Its link asks what they should do, and says who sat down only to whoever may see it. How
+it went is on the page, and on the picture for an Instagram story."""
 
 import re
 
@@ -23,6 +24,7 @@ from .my_runs import story_lang
 from .og import brand
 from .og import drawn
 from .og import jpg
+from .poker import closed_door
 from .poker import get_night
 from .poker import me_db
 from .poker import player_view
@@ -82,6 +84,9 @@ def slides(gus):
 
 @app.route('/poker/<ref>/gus/')
 def gus_story(ref):
+  night_db, user_db = get_night(ref), me_db()
+  if not poker_store.can_view(user_db, night_db):
+    return closed_door(user_db, night_db)
   night_db, hand, gus = with_hand(ref)
   # The face, and in a demo the hand, may change.
   user_db = gus['player']['user_db']

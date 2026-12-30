@@ -33,6 +33,8 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
   each comes from. An SVG next to a PNG is its source: 660px wide for the teapot,
   500 for the TV, 400 for the egg and the padlock, 104 for the small eggs, 440 for the clipboard of
   the teams. The envelope and the lights say how they are taken in their own SVG.
+  `casino.png` is a browser screenshot of `front()` in `templates/macro/casino.html`, 640px
+  wide with some room around it and no background.
 - `road/*.png`: the potato and its things on the stories of `road_story.py`. Each SVG is next
   to its PNG but for `top` and `rider`, which are on the page too and so in
   `static/img/road/`. `bicycle` is the one of Bootstrap Icons (MIT) in white at 160px, the

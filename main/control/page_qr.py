@@ -82,7 +82,7 @@ def first_words():
 def page_club(member=None):
   """The key of the club this page is about, or ''. member: whose page it is."""
   if flask.request.endpoint == 'player_profile':
-    return next(iter(member.club_tags_keys()), '') if member else ''
+    return next(iter(member.public_club_keys), '') if member else ''
   if flask.request.endpoint == 'h2h':
     return clubs.TENNIS
   if key := key_of(flask.request.endpoint):

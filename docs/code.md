@@ -101,7 +101,8 @@ anything that needs a manual step in the Google Cloud console.
   `later()` and `pageSignal()` so they stop, and open pages with `visit()`.
   Sign-in, downloads and live tables need `hx-boost="false"`.
 - **Ask before you show.** Use the check that exists: `sees_phone_of` for phones,
-  `poker_store.is_member` for poker money and the names they play with online,
+  `poker_store.is_member` for everything of the poker club, which is a closed one
+  (`clubs.CLOSED`: where others see the clubs of a member, `User.public_club_keys`),
   `show_slips()` for the money on a match, `show_poker_rules()` for the poker rules,
   `can_see`, `can_read` or `knows` for private pages. Whoever signed in may still be
   new: `User.in_lobby`, and they see what a visitor does. Then make sure the sitemap,

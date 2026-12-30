@@ -1,20 +1,22 @@
 # extends 'base.html'
 # import 'macro/club_join.html' as joining
+# import 'macro/casino.html' as casino with context
 
 # block content
   <div class="row history-page poker-page">
     <div class="col-xs-12">
-      <header class="history-hero poker-hero">
+      <header class="history-hero poker-hero casino-night">
         ## An invitation comes before anything else, for whoever is asked.
         # set letter = poker_letter()
         # if letter
           # include 'poker/letter.html'
         # endif
         <div class="hero-art" aria-hidden="true"><img src="/p/img/clubs/poker.svg" alt=""></div>
+        {{casino.sign()}}
         <div class="poker-hero-words">
           # if launched
             <div class="history-kicker">{{_('Home games από το {year}', year=first_year)}}</div>
-            <h1>{{_('Πόκερ')}}</h1>
+            <h1>{{_('Καζίνο Πουρές')}}</h1>
             <p>{{_('Τα home games μας, κάθε βραδιά ζωντανά από το κινητό του καθενός. Εδώ μένουν το Elo, οι θέσεις και οι βραδιές που παίχτηκαν.')}}</p>
             <div class="history-totals">
               <div><b>{{totals.nights|num}}</b><span>{{_('βραδιές')}}</span></div>
@@ -26,24 +28,16 @@
             </div>
           # else
             <div class="history-kicker">{{_('Έρχεται σύντομα')}}</div>
-            <h1>{{_('Πόκερ')}}</h1>
+            <h1>{{_('Καζίνο Πουρές')}}</h1>
             <p>{{_('Τα home games μας μπαίνουν στο site. Κάθε βραδιά ζωντανά, από το κινητό του καθενός.')}}</p>
           # endif
           <nav class="history-toc">
             <a href="{{url_for('clubs')}}">&larr; {{_('Τα club μας')}}</a>
-            # if show_poker_rules()
-              <a href="{{url_for('rules_poker')}}"><span class="bi bi-list-ol"></span> {{_('Κανόνες')}}</a>
-            # endif
+            <a href="{{url_for('rules_poker')}}"><span class="bi bi-list-ol"></span> {{_('Κανόνες')}}</a>
+            <a href="{{url_for('club_poker', view='door')}}"><span class="bi bi-door-closed"></span> {{_('Τι βλέπουν οι άλλοι')}}</a>
           </nav>
         </div>
       </header>
-
-      # if not joined
-        {% call joining.door_card('poker', 'poker', current_user.user_db) %}
-          <h2>{{_('Παίζεις πόκερ; Κάτσε στο τραπέζι!')}}</h2>
-          <p>{{_('Οι βραδιές που έρχονται και τα λεφτά είναι μόνο για τα μέλη.')}}</p>
-        {% endcall %}
-      # endif
 
       ## Where they play online: its members are asked until they answer (poker_online.py).
       # set answer = connect_answer('poker') if joined else {}
@@ -88,7 +82,6 @@
 
       ## Dealt into as many columns as fit the window (layout.css).
       <div class="page-columns poker-columns">
-      # if nights
         <section class="story-card poker-nights" id="nights">
           <h2>{{_('Οι επόμενες βραδιές')}}</h2>
           # if nights.upcoming
@@ -119,9 +112,7 @@
               <button type="submit" class="btn btn-danger btn-lg btn-block"><span class="bi bi-stars" aria-hidden="true"></span> {{_('Άνοιξε την Πρωτοχρονιάτικη Πόκα {year}', year=nights.new_year)}}</button>
             </form>
           # endif
-          # if nights.can_host
-            <a class="btn btn-primary poker-new" href="{{url_for('poker_new')}}"><span class="bi bi-plus-lg"></span> {{_('Νέα βραδιά')}}</a>
-          # endif
+          <a class="btn btn-primary poker-new" href="{{url_for('poker_new')}}"><span class="bi bi-plus-lg"></span> {{_('Νέα βραδιά')}}</a>
           ## Always one demo, for whoever runs the club: the one there is, or a new one.
           # if nights.demo
             <a class="btn btn-default poker-new" href="{{url_for('poker_night', ref=nights.demo.ref)}}"><span class="bi bi-cone-striped"></span> Demo</a>
@@ -129,11 +120,8 @@
             <a class="btn btn-default poker-new" href="{{url_for('poker_new', demo=1)}}"><span class="bi bi-cone-striped"></span> Demo</a>
           # endif
         </section>
-      # endif
 
-      # if my_house
-        # include 'poker/houses.html'
-      # endif
+      # include 'poker/houses.html'
 
       # if elo_rows
         <section class="story-card poker-elo" id="elo">
@@ -156,11 +144,10 @@
             # endfor
           </ol>
           <p class="poker-rank-note">{{_('Κάθε τουρνουά μετράει σαν μία παρτίδα απέναντι σε όλο το τραπέζι. Τα cash games και τα λεφτά δεν μετράνε.')}}</p>
-          <a class="elo-rules-link" href="{{url_for('rules_poker') + '#elo' if show_poker_rules() else url_for('rules') + '#elo-poker'}}"><span class="bi bi-info-circle"></span> {{_('Πώς κινείται το Elo')}}</a>
+          <a class="elo-rules-link" href="{{url_for('rules_poker')}}#elo"><span class="bi bi-info-circle"></span> {{_('Πώς κινείται το Elo')}}</a>
         </section>
       # endif
 
-      # if money
         <section class="story-card poker-money" id="money">
           <h2>{{_('Τα λεφτά')}}</h2>
           <p class="poker-rank-note"><span class="bi bi-lock"></span> {{_('Μόνο για τα μέλη του club. Η σειρά είναι με το καθαρό αποτέλεσμα.')}}</p>
@@ -193,7 +180,6 @@
             </div>
           # endfor
         </section>
-      # endif
 
       # if records
         <section class="story-card poker-records" id="records">
@@ -264,9 +250,7 @@
                       # if sum.seconds >= 60
                         · {{sum.seconds|poker_time}} {{_('ώρες')}}
                       # endif
-                      # if money
-                        · Pot {{sum.pot|poker_money}}
-                      # endif
+                      · Pot {{sum.pot|poker_money}}
                     </small>
                     <small class="poker-past-who">{{sum.names|join(', ')}}</small>
                   </span>
@@ -277,7 +261,7 @@
         </section>
       # endif
 
-      ## For who isn't in the club; its members have it only until there are nights.
+      ## What a night is like, until there are nights.
       # if peek
       <section class="poker-board" id="peek">
         <h2>{{_('Μια πρώτη ματιά')}}</h2>
@@ -292,26 +276,13 @@
             </li>
           # endfor
         </ol>
-        # if not launched
-          <p class="poker-note">{{_('Τίποτα δεν έχει παιχτεί ακόμα. Το Elo και οι βραδιές θα φαίνονται εδώ μετά την πρώτη.')}}</p>
-        # endif
+        <p class="poker-note">{{_('Τίποτα δεν έχει παιχτεί ακόμα. Το Elo και οι βραδιές θα φαίνονται εδώ μετά την πρώτη.')}}</p>
       </section>
       # endif
 
       <section class="story-card poker-members" id="members">
         <h2>{{_('Ποιοι είναι μέσα')}}</h2>
-        # if not show_members
-          ## Everyone else sees the seats, face down: how many, not who.
-          <ul class="poker-seats poker-seats-hidden" aria-label="{{members|length}} {{_('μέλη στο club')}}">
-            # for member in members
-              <li><span><span class="poker-avatar poker-back" aria-hidden="true"><span class="bi bi-suit-spade-fill"></span></span><span class="poker-name">&#8226;&#8226;&#8226;&#8226;&#8226;</span></span></li>
-            # endfor
-          </ul>
-          <p class="poker-hidden-note"><span class="bi bi-eye-slash"></span> {{_('Ποιοι είναι μέσα το βλέπουν μόνο τα μέλη του club.')}}</p>
-          # if not signed_in and not current_outsider_db()
-            <a class="btn btn-default poker-join" href="{{url_for('signin', next=request.path)}}"><span class="bi bi-box-arrow-in-right"></span> {{_('Μπες για να δεις αν είσαι μέσα')}}</a>
-          # endif
-        # elif members
+        # if members
           <ul class="poker-seats">
             # for member in members
               <li>
