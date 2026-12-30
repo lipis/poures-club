@@ -773,6 +773,71 @@ def academy_card(name, place, line, brand):
 
 
 ###############################################################################
+# The animals of whoever runs or rides (animals.py). og/animals.zip has each of them where it
+# lives, by its key: 1200x630 with the animal on the right.
+###############################################################################
+ANIMALS = 1  # goes up when the look of these changes
+PLATE = 540  # how wide the white one with the words is, from the left
+
+
+def _animal(key):
+  with zipfile.ZipFile(os.path.join(og_image.ASSETS, 'animals.zip')) as zoo:
+    return Image.open(io.BytesIO(zoo.read(key + '.webp'))).convert('RGBA')
+
+
+def _with_plate(img, tall, line):
+  """A white plate over the land, so tall and with a few words in handwriting at the end of
+  it. Returns where the rest goes: (its left, its top, its width)."""
+  left, wide, big = PAD + 40, PLATE - 80, 4
+  size = 42
+  while True:
+    font = og_image._font('hand', size)
+    rows = og_image._wrap(ImageDraw.Draw(img), line, font, wide)
+    if len(rows) <= 3 or size <= 30:
+      break
+    size -= 2
+  step = round(size * 1.2)
+  words = tall + step * len(rows) + 34
+  mask = Image.new('L', (PLATE * big, words * big), 0)
+  ImageDraw.Draw(mask).rounded_rectangle((0, 0, PLATE * big - 1, words * big - 1), 34 * big, 255)
+  plate = Image.new('RGBA', (PLATE, words), (*WHITE, 255))
+  plate.putalpha(mask.resize(plate.size, Image.LANCZOS))
+  top = (HEIGHT - words) // 2
+  _put(img, plate, PAD, top, shade=90)
+  draw = ImageDraw.Draw(img)
+  for n, row in enumerate(rows):
+    draw.text((left, top + tall + step * n + step // 2), row, font=font, fill=GRAY_8, anchor='lm')
+  return left, top, wide
+
+
+def animal_card(key, animal, line, name, photo):
+  """Somebody, and the animal that they are."""
+  img = _animal(key)
+  left, top, wide = _with_plate(img, 332, line)
+  draw = ImageDraw.Draw(img)
+  img.alpha_composite(og_image.avatar(140, photo, name), (left, top + 40))
+  img.alpha_composite(og_image._logo(48), (left + wide - 48, top + 40))
+  name, font = og_image._fit(draw, name, 'bold', 76, wide)
+  draw.text((left, top + 236), name, font=font, fill=GRAY_9, anchor='lm')
+  animal, font = og_image._fit(draw, animal, 'bold', 40, wide)
+  draw.text((left, top + 298), animal, font=font, fill=TEAL_7, anchor='lm')
+  return og_image.jpeg(img)
+
+
+def herd_card(title, line, brand):
+  """Some of them, on the same grass."""
+  img = _animal('herd')
+  left, top, wide = _with_plate(img, 226, line)
+  draw = ImageDraw.Draw(img)
+  img.alpha_composite(og_image._logo(56), (left, top + 40))
+  font = og_image._font('bold', 30)
+  draw.text((left + 72, top + 68), brand, font=font, fill=GRAY_6, anchor='lm')
+  title, font = og_image._fit(draw, title, 'bold', 84, wide)
+  draw.text((left, top + 166), title, font=font, fill=GRAY_9, anchor='lm')
+  return og_image.jpeg(img)
+
+
+###############################################################################
 # One brush, two ways: the canvas of picasso.html, a screenshot of it 500px wide the way
 # he would paint the potato and one of 300px the way we do. New ones when OURS or HIS
 # change in picasso.py.

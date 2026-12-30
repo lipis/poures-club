@@ -8,7 +8,8 @@
 ## The family (family.py): a house with a floor for each generation, what is
 ## coming to them (family_clock.py), and their photos by year. Only its keeper
 ## sees the forms. The way to change somebody and the one to invite them are for whoever
-## runs their card (family.runs): the keeper, and of a small one the parents.
+## runs their card (family.runs): the keeper, and of a small one the parents. Whoever is
+## in here with a key (family_homes.py) sees it all as the keeper does.
 
 ## Somebody at the year they were born. The whole of their card leads to their
 ## life, if the birthday is known. One of the small has a toy on it too: their
@@ -110,6 +111,9 @@
     # endif
     <h1>{{_('Η οικογένεια')}}</h1>
     <p><span class="bi bi-lock-fill" aria-hidden="true"></span> {{_('Μόνο όσοι είναι εδώ βλέπουν αυτή τη σελίδα.')}}</p>
+    # if keys
+      <p class="hero-keys"><span class="bi bi-key-fill" aria-hidden="true"></span> {{_('Κλειδί, για να βοηθάει, έχει και: {names}', names=keys|map(attribute='nickname')|join(', '))}}</p>
+    # endif
     # if santa
       {{space.santa(santa, floors|map(attribute='people')|sum(start=[]) + small|map(attribute='person')|list)}}
     # endif
@@ -127,6 +131,9 @@
       # endif
       <a class="ways-page" href="{{url_for('family_space_view')}}"><span aria-hidden="true">🪐</span> <b>{{_('Το διάστημα')}}&nbsp;<span class="bi bi-arrow-right" aria-hidden="true"></span></b></a>
       <a class="ways-page" href="{{url_for('family_cohorts_view')}}"><span aria-hidden="true">🪆</span> <b>{{_('Οι γενιές μας')}}&nbsp;<span class="bi bi-arrow-right" aria-hidden="true"></span></b></a>
+      # if keeps_the_list
+        <a class="ways-page" href="{{url_for('family_homes_view')}}"><span aria-hidden="true">🏘️</span> <b>{{_('Οι οικογένειες')}}&nbsp;<span class="bi bi-arrow-right" aria-hidden="true"></span></b></a>
+      # endif
       # if me.is_keeper
         <a class="ways-add" href="#add" hx-boost="false" title="{{_('Βάλε κάποιον στην οικογένεια')}}" aria-label="{{_('Βάλε κάποιον στην οικογένεια')}}"><span class="bi bi-person-plus-fill" aria-hidden="true"></span></a>
       # endif
@@ -182,7 +189,7 @@
     </a>
   # endif
 
-  <div class="{{'page-aside' if me.is_keeper or timeline}} family-home">
+  <div class="{{'page-aside' if me.is_keeper or timeline}} family-home{{' is-moving-in' if moves_in}}">
     <div class="page-main">
       <div class="family-house" data-lift="{{today.year}}">
         ## The lift goes down through the years, and everyone comes out at theirs
@@ -234,14 +241,34 @@
 
     # if me.is_keeper
       <section class="account-panel family-form" id="add">
+        # if birthday_form
+          <form class="family-own" method="POST" action="{{url_for('family_birthday')}}" hx-swap="innerHTML show:none">
+            {{birthday_form.csrf_token}}
+            <label for="own-birthday">🎂 {{_('Πότε έχει γενέθλια: {name};', name=me.nickname) if me.guest else _('Πότε έχεις γενέθλια;')}}</label>
+            <input class="form-control" type="date" name="birthday" id="own-birthday" required>
+            <button class="btn btn-default">{{_('Αποθήκευση')}}</button>
+          </form>
+        # endif
+        # if added
+          <p class="family-added" role="status">{{fam.face(added)}} <span><b>{{_('Στην οικογένεια: {name}.', name=added.nickname)}}</b> {{_('Ποιος άλλος;')}}</span></p>
+        # endif
         <h2>{{_('Βάλε κάποιον στην οικογένεια')}}</h2>
-        # if config.CONFIG_DB.has_google
+        # if config.CONFIG_DB.has_google and current_user.id
           <div class="family-from-google">
             {{contacts.button(_('Από τις επαφές σου στο Google'), look='btn-primary', to='family_contacts_ask')}}
             <p class="help-block">{{_('Διάλεξε όσους θέλεις μαζί. Μετά λες τι σου είναι ο καθένας.')}}</p>
           </div>
         # endif
-        <form method="POST" action="{{url_for('family_add')}}">
+        ## Whoever comes in is on top of it, and it is there for the next one.
+        <form method="POST" action="{{url_for('family_add')}}" hx-swap="innerHTML show:#add:top">
+          # if picks
+            ## What most of them are, in one tap (site/family.ts). The list has them all.
+            <div class="family-picks" data-relations>
+              # for key, icon in picks
+                <button type="button" value="{{key}}" aria-pressed="false"><span aria-hidden="true">{{icon}}</span> {{_(relation_name(key))}}</button>
+              # endfor
+            </div>
+          # endif
           {{fam.fields(form, contacts=contacts.pick('family'))}}
           <button class="btn btn-primary btn-loading"><span class="bi bi-house-heart" aria-hidden="true"></span> {{_('Πρόσθεσε')}}</button>
         </form>
@@ -255,6 +282,16 @@
           </form>
           <p class="help-block">{{_('Βλέπει κι αυτή τη σελίδα. Στα club δεν αλλάζει τίποτα.')}}</p>
         </details>
+        # if heads
+          ## The head of the families comes in where they have been given a key.
+          <form method="POST" action="{{url_for('family_homes_key')}}" hx-swap="innerHTML show:none">
+            {{tap.csrf_token}}
+            <button class="family-key" aria-pressed="{{'true' if me.db.lets_in else 'false'}}">
+              <span class="bi bi-{{'check-square-fill' if me.db.lets_in else 'square'}}" aria-hidden="true"></span>
+              <span><b>🔑 {{_('Να έχει κλειδί και: {names}', names=heads|map(attribute='nickname')|join(', '))}}</b> <small>{{_('Μπαίνει και βοηθάει στο στήσιμο. Το βλέπετε όλοι, πάνω πάνω.')}}</small></span>
+            </button>
+          </form>
+        # endif
       </section>
     # endif
   </div>

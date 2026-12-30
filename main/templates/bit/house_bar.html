@@ -1,0 +1,12 @@
+## In which house whoever is in more than one is now, and the way to another
+## (control/family.py, HOUSE).
+<div class="house-bar">
+  <span class="bi bi-{{'key-fill' if family_person().guest else 'house-heart-fill'}}" aria-hidden="true"></span>
+  <p>{{_('Βλέπεις το σπίτι: {name}', name=in_house.nickname)}}</p>
+  # for keeper in other_houses
+    <form method="POST" action="{{url_for('family_homes_enter')}}">
+      {{undo_form().csrf_token}}
+      <button name="home" value="{{keeper.home}}">{{_('Πίσω στο δικό μου') if family_person().guest else _('Πήγαινε στο σπίτι: {name}', name=keeper.nickname)}}</button>
+    </form>
+  # endfor
+</div>

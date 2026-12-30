@@ -1,0 +1,36 @@
+## What the page of a member who doesn't play tennis has after what they do: their team, the
+## pages made for them, and what they are among the Poures.
+# include 'bit/team.html'
+
+# include 'bit/own_pages.html'
+
+# if user_db.founder
+  <section class="founder-card">
+    <span class="founder-card-art" aria-hidden="true">🥔</span>
+    <div class="founder-card-text">
+      <span class="founder-card-kicker">{{_('{n} χρόνια', n=founder_years)}}</span>
+      <h2>{{_('Ιδρυτής των Πουρέδων')}}</h2>
+      <p>{{_('Ένας από την παρέα που τα ξεκίνησε όλα στο Dec, στη Ναυαρίνου, όταν μόλις είχε βγει το Warcraft III.')}}</p>
+      # set race = user_db.wc3_race
+      # if race
+        <p class="founder-card-race race-{{race[0]}}"><span class="bi bi-{{race[1]}}"></span> {{_('Στο Warcraft III: {race}', race=race[2])}}</p>
+      # endif
+      <a href="{{url_for('history')}}#founders">{{_('Η ιστορία μας')}} <span class="bi bi-chevron-right"></span></a>
+    </div>
+  </section>
+# endif
+
+# if poker_badges
+  <section class="badges-card">
+    <h2>{{_('Διακρίσεις')}}</h2>
+    # set badges = poker_badges
+    # include 'bit/badges.html'
+  </section>
+# endif
+
+## Whoever is in no club has the lobby for all of this (lobby.html).
+# set is_me = current_user.id == user_db.key.id()
+# if is_me and not user_db.founder and not user_db.in_lobby
+  # set plays = false
+  # include 'bit/club_steps.html'
+# endif

@@ -230,12 +230,15 @@ def player_profile(username):
   secret_page = importlib.import_module('control.secret_page')
   own = own_pages.on_profile(user_db, viewer_db, secret_page.is_public)
 
+  # Whoever runs or rides has the page of an athlete (control/athletes.py) in the place of the
+  # plain one. A tennis player has a card for it.
+  athlete = None
   if tennis:
     more = importlib.import_module('control.tennis').page_of(user_db, viewer_db)
   else:
+    athlete = importlib.import_module('control.athletes').page_of(user_db, viewer_db)
     more = {'team': team_module.team(user_db)}
-  return flask.render_template(
-    'player/tennis.html' if tennis else 'player/player.html',
+  page = dict(
     title=user_db.name,
     founder_years=founder_years(today),
     html_class='player-view',
@@ -271,7 +274,10 @@ def player_profile(username):
       if secret_page.may_open(page, viewer_db)
     ],
     today=today,
-    **more,
+  )
+  template = 'athletes/athlete.html' if athlete else 'player/player.html'
+  return flask.render_template(
+    'player/tennis.html' if tennis else template, **page | more | (athlete or {})
   )
 
 
