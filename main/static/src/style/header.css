@@ -3,7 +3,13 @@
 
 :root {
   --topbar-height: 60px;
-  --tabbar-height: 62px;
+  --tabs-height: 62px;
+  /* What floats at the bottom of a phone stands on this: the tabs, and what plays on top of
+     them (site/dj-player.ts). */
+  --tabbar-height: var(--tabs-height);
+  @media (--phone) {
+    --tabbar-height: calc(var(--tabs-height) + var(--set-height, 0px));
+  }
 }
 body {
   padding-top: calc(var(--topbar-height) + env(safe-area-inset-top));
@@ -794,7 +800,7 @@ html {
     padding: 0;
     border: 0;
     background: none;
-    height: calc(var(--tabbar-height) - 10px);
+    height: calc(var(--tabs-height) - 10px);
     color: var(--oc-gray-6);
     -webkit-tap-highlight-color: transparent;
     &:hover,
@@ -845,13 +851,9 @@ html {
 
 /* The match form has its own sticky Save bar: keep the screen for it. */
 .match-register {
+  --tabs-height: 0px;
   .tabbar {
     display: none;
-  }
-  @media (--phone) {
-    body {
-      padding-bottom: env(safe-area-inset-bottom);
-    }
   }
 }
 

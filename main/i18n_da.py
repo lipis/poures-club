@@ -6882,6 +6882,7 @@ DA = {
   'Η βελόνα': 'Nålen',
   'Βάλ’ το να παίζει': 'Sæt det på',
   'Σήκωσε τη βελόνα': 'Løft nålen',
+  'Πίσω στα sets': 'Tilbage til sættene',
   'Άνοιξέ το στο': 'Åbn det på',
   'Πού παίζει': 'Her bliver der spillet',
   'Στην πίστα δεν βγάζουμε φωτογραφίες. Ό,τι έγινε, το λένε τα φωτάκια.': 'Vi tager ikke billeder på dansegulvet. Hvad der skete, fortæller lamperne.',

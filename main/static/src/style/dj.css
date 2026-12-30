@@ -1,14 +1,18 @@
 /* The hidden page of dj.py: a dance floor in the dark, whose only light is a wall of lamps,
    then a turntable with its records, bracelets of paper for the nights, and the desk. What is
-   on the floor is drawn by site/dj-floor.ts, but for the booth and the pad. */
+   on the floor is drawn by site/dj-floor.ts, but for the booth and the pad. At the end, what
+   plays, which is on every page. */
 
-.dj {
+.dj,
+.dj-set {
   --night: color-mix(in srgb, var(--oc-orange-9) 5%, var(--oc-black));
   --case: color-mix(in srgb, var(--oc-orange-9) 9%, var(--oc-gray-9));
   --hot: var(--oc-orange-6);
   --sun: var(--oc-yellow-4);
   --thin: color-mix(in srgb, var(--oc-white) 16%, transparent);
   --quiet: color-mix(in srgb, var(--oc-white) 68%, transparent);
+}
+.dj {
   --edge: 20px;
   position: relative;
   overflow: clip;
@@ -382,8 +386,10 @@
     transform: rotate(21deg);
   }
   .dj-turntable .dj-vinyl {
-    /* 33 and a third times a minute. */
-    animation: dj-turn 1.8s linear infinite;
+    @media (prefers-reduced-motion: no-preference) {
+      /* 33 and a third times a minute. */
+      animation: dj-turn 1.8s linear infinite;
+    }
   }
 }
 @keyframes dj-turn {
@@ -419,24 +425,6 @@
   }
   &:hover {
     background: var(--sun);
-  }
-}
-.dj-player {
-  margin: 20px 0 0;
-  iframe {
-    display: block;
-    width: 100%;
-    height: 166px;
-    border: 0;
-    border-radius: 12px;
-    background: var(--case);
-  }
-  [data-site='mixcloud'] {
-    height: 120px;
-  }
-  [data-site='youtube'] {
-    height: auto;
-    aspect-ratio: 16 / 9;
   }
 }
 .dj-there {
@@ -831,4 +819,184 @@
     background: color-mix(in srgb, var(--oc-black) 66%, transparent);
     color: var(--oc-white);
   }
+}
+
+/* What plays (site/dj-player.ts) -------------------------------------------------- */
+
+/* On the tabs of a phone, and in the corner of anything bigger. The player is of the site that
+   has the set, as small as that site makes it: Mixcloud 60 pixels, SoundCloud 20, and YouTube,
+   which wants 200 each way and nothing over it. */
+.dj-set {
+  position: fixed;
+  z-index: 1029; /* under the tabs, the menus and whatever takes all of the screen */
+  right: 0;
+  /* The tabs end a little lower than what floats over them starts. */
+  bottom: calc(max(var(--tabs-height) - 4px, 0px) + env(safe-area-inset-bottom));
+  left: 0;
+  display: grid;
+  grid-template: 26px auto / 44px minmax(0, 1fr) 44px;
+  gap: 0 8px;
+  align-items: center;
+  padding: 8px max(8px, env(safe-area-inset-right)) 8px max(8px, env(safe-area-inset-left));
+  background: var(--night);
+  color: var(--oc-white);
+  font-family: var(--font-family-base);
+  view-transition-name: dj-set;
+  @media (--tablet-up) {
+    right: auto;
+    bottom: env(safe-area-inset-bottom);
+    left: max(18px, env(safe-area-inset-left));
+    width: 420px;
+    margin-bottom: 18px;
+    padding-inline: 8px;
+    border-radius: 16px;
+    box-shadow: 0 0 0 1px var(--thin), 0 14px 40px -8px color-mix(in srgb, var(--oc-black) 60%, transparent);
+  }
+  @media print {
+    display: none;
+  }
+  :focus-visible {
+    outline: 3px solid var(--sun);
+    outline-offset: -3px;
+  }
+  /* The record, and what it is next to it. */
+  > a {
+    display: grid;
+    grid-area: 1 / 1 / 3 / 3;
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 8px;
+    align-self: stretch;
+    color: inherit;
+    text-decoration: none;
+    svg {
+      width: 44px;
+      height: 44px;
+      align-self: center;
+      border-radius: 50%;
+      box-shadow: 0 0 0 1px var(--thin);
+      @media (prefers-reduced-motion: no-preference) {
+        animation: dj-turn 1.8s linear infinite;
+      }
+    }
+    /* The link goes on behind the player: only the record says that it has the keyboard. */
+    &:focus-visible {
+      outline: none;
+      svg {
+        outline: 3px solid var(--sun);
+      }
+    }
+    span {
+      overflow: hidden;
+      font-family: var(--font-family-hand);
+      font-size: 19px;
+      line-height: 24px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+  > div {
+    z-index: 1;
+    grid-area: 2 / 2;
+  }
+  > button {
+    grid-area: 1 / 3 / 3 / 4;
+    display: grid;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    place-items: center;
+    border: 0;
+    background: none;
+    color: var(--quiet);
+    font-size: 20px;
+    &:hover {
+      color: var(--oc-white);
+    }
+  }
+  iframe {
+    display: block;
+    width: 100%;
+    height: 20px;
+    border: 0;
+    background: var(--case);
+  }
+  /* These two write the title themselves. */
+  &:not([data-site='soundcloud']) > a {
+    grid-template-columns: 44px;
+    span {
+      display: none;
+    }
+  }
+  &[data-site='mixcloud'] {
+    grid-template-rows: 0 auto;
+    > a {
+      grid-area: 1 / 1 / 3 / 2;
+    }
+    iframe {
+      height: 60px;
+    }
+  }
+  /* The way out over the way back, next to the picture. */
+  &[data-site='youtube'] {
+    grid-template: 44px minmax(0, 1fr) / minmax(0, 1fr) 44px;
+    > a {
+      grid-area: 2 / 2;
+      align-self: end;
+    }
+    > div {
+      grid-area: 1 / 1 / 3 / 2;
+    }
+    > button {
+      grid-area: 1 / 2;
+    }
+    iframe {
+      height: 200px;
+    }
+    /* A phone held sideways has some of the page next to it. */
+    @media (max-height: 500px) {
+      right: auto;
+      width: calc(268px + env(safe-area-inset-left));
+    }
+  }
+}
+
+/* On the page of the DJ it is where that page has kept a place for it. */
+.dj-player {
+  height: 60px;
+  margin: 20px 0 0;
+  scroll-margin-block: 14px;
+  &[data-site='soundcloud'] {
+    height: 166px;
+  }
+  &[data-site='youtube'] {
+    /* All of it in sight, also on a phone held sideways. */
+    width: min(100%, max(356px, (100svh - 160px) * 16 / 9));
+    height: auto;
+    min-height: 200px;
+    aspect-ratio: 16 / 9;
+  }
+}
+.dj-set.is-home {
+  position: absolute;
+  z-index: 1;
+  inset: var(--top) auto auto var(--left);
+  display: block;
+  width: var(--width);
+  height: var(--height);
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: none;
+  box-shadow: none;
+  > :is(a, button) {
+    display: none;
+  }
+  :is(div, iframe) {
+    height: 100%;
+  }
+}
+/* As short as the page takes to change (nav.css). */
+::view-transition-group(dj-set) {
+  animation-duration: 120ms;
 }

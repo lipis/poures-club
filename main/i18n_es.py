@@ -6882,6 +6882,7 @@ ES = {
   'Η βελόνα': 'La aguja',
   'Βάλ’ το να παίζει': 'Ponlo',
   'Σήκωσε τη βελόνα': 'Levanta la aguja',
+  'Πίσω στα sets': 'Volver a los sets',
   'Άνοιξέ το στο': 'Ábrelo en',
   'Πού παίζει': 'Dónde pincha',
   'Στην πίστα δεν βγάζουμε φωτογραφίες. Ό,τι έγινε, το λένε τα φωτάκια.': 'En la pista no se hacen fotos. Lo que pasó lo cuentan las luces.',

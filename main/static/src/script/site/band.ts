@@ -6,6 +6,7 @@
 import {all} from '../common/dom';
 import {visit} from '../common/nav';
 import {later, pageSignal} from '../common/page';
+import {stopSet} from './dj-player';
 import {calm} from './my-runs';
 
 const DRIVE_MS = 1900; // from the edge of the road to the stop, and away again
@@ -131,6 +132,7 @@ const initRecords = (records: HTMLElement[]): void => {
         if (event.metaKey || event.ctrlKey || event.shiftKey) return;
         event.preventDefault();
         stop();
+        stopSet();
         const player = document.createElement('iframe');
         player.src = `https://www.youtube-nocookie.com/embed/${link.dataset.bandVideo}?autoplay=1&playsinline=1&rel=0`;
         player.title = link.querySelector('b')?.textContent || '';

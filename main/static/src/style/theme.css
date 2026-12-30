@@ -1857,7 +1857,7 @@ textarea.form-control {
     .log-submit {
       order: 4;
       position: sticky;
-      bottom: 0;
+      bottom: var(--tabbar-height);
       z-index: 3;
       margin: 0 -15px;
       padding: 18px 15px calc(10px + env(safe-area-inset-bottom));

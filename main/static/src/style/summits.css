@@ -779,7 +779,7 @@
     /* Always in reach under a long list. */
     .btn {
       position: sticky;
-      bottom: 12px;
+      bottom: calc(12px + var(--set-height, 0px));
       @media (--phone) {
         bottom: calc(var(--tabbar-height, 62px) + 12px + env(safe-area-inset-bottom));
       }

@@ -6,6 +6,7 @@
 // goes to the numbers of the channel (tv-tally.ts).
 import {all} from '../common/dom';
 import {every, later, pageSignal} from '../common/page';
+import {stopSet} from './dj-player';
 import {hush, toggle} from './tv-sound';
 import {tap} from './tv-tally';
 
@@ -243,6 +244,7 @@ export class Tube {
 export const sing = (button: HTMLElement): number => {
   const {src, tvSong, seconds} = button.dataset;
   if (src) return toggle(button) || STAY;
+  stopSet();
   const player = document.createElement('iframe');
   player.className = 'th-song';
   player.src = `https://www.youtube-nocookie.com/embed/${tvSong}?autoplay=1&playsinline=1&rel=0`;

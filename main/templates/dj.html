@@ -70,7 +70,7 @@
       # set first = sets[0]
       <section class="dj-sets" id="sets" data-dj-sets>
         <h2>{{_('Τα sets')}}</h2>
-        <div class="dj-deck" data-dj-deck>
+        <div class="dj-deck" id="deck" data-dj-deck>
           <button type="button" class="dj-plate" data-dj-plate aria-label="{{_('Η βελόνα')}}">{{art.turntable(name, sets|length)}}</button>
           <div class="dj-now">
             <p data-dj-title>{{first.title}}</p>
@@ -85,6 +85,17 @@
             <li><a href="{{one.url}}" target="_blank" rel="noopener" data-dj-set="{{player(one)}}" data-site="{{one.site}}" data-number="{{loop.revindex}}" {{'aria-current="true"'|safe if loop.first}} aria-label="{{one.title}}">{{art.sleeve(one.title, sites[one.site].name, loop.revindex, name)}}</a></li>
           # endfor
         </ul>
+        ## What plays goes along to every other page (site/dj-player.ts).
+        <template data-dj-bar>
+          <aside class="dj-set" aria-label="{{_('Παίζει τώρα')}}">
+            <a href="{{url_for('dj_page')}}#deck" aria-label="{{_('Πίσω στα sets')}}">
+              <svg viewBox="10 10 300 300" aria-hidden="true">{{art.record(name)}}</svg>
+              <span data-dj-title></span>
+            </a>
+            <div></div>
+            <button type="button" title="{{_('Σήκωσε τη βελόνα')}}" aria-label="{{_('Σήκωσε τη βελόνα')}}"><span class="bi bi-x-lg" aria-hidden="true"></span></button>
+          </aside>
+        </template>
       </section>
     # endif
 
