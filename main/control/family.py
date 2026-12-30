@@ -26,6 +26,7 @@ import family
 import family_box
 import family_card
 import family_clock
+import family_deep
 import family_cohorts
 import family_contacts
 import family_crooked
@@ -626,6 +627,7 @@ def page(form=None, link=None):
   kids = [one for one in cast if family.has_room(one, today)]
   box = family_notes.box(me, people, now)
   ideas = family_notes.ideas(me, cast, now, has_box=bool(box))
+  years = family_years.history(photo_dbs, people, now, day_dbs)
   bell = family_phones.bell(me, people, now)
   asks = bool(bell or (ideas and ideas.bell))
   mission = family_missions.mission(me, cast, now, bell=not asks)
@@ -649,8 +651,11 @@ def page(form=None, link=None):
     birthday_form=BirthdayForm(formdata=None) if me.is_keeper and not me.birthday else None,
     picks=picks_for(me) if me.is_keeper and me.home != family.KEEPER else (),
     relation_name=lambda key: kin.BY_KEY[key].name,
-    years=family_years.history(photo_dbs, people, now, day_dbs),
+    years=years,
     family_years=family_years,
+    deep=family_deep,
+    oldest=min((one.year for one in years if one.year), default=None),
+    my_age=family_clock.age_on(me.birthday, today) if me.birthday else None,
     adds_photos=family.adds_photos(me, today),
     may_change={db.key.id() for db in photo_dbs if family.may_change(me, db, today)},
     cast=cast,
