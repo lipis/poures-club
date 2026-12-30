@@ -117,6 +117,26 @@ def masked(among):
   return [player._replace(user=None, stats=None) for player in among]
 
 
+# The card room as one of the club sees it (macro/poker_room.html). owner: 'there' when he
+# sits across from them, 'me' when it is them, '' while there is none. seats: the personas
+# of the others. me: their own, None for an admin who doesn't play.
+Table = namedtuple('Table', 'owner seats me')
+SEATS = 5  # across the table, the owner too
+
+
+def across(among, me, coming=()):
+  """Who they see at the table: whoever is in for the next night (coming: member ids) and then
+  the highest Elo. The owner has a face of his own down there (poker_club.OWNER), so his
+  persona isn't one of them."""
+  runs_it = [player for player in among if clubs.POKER in player.user.owns]
+  mine = of(me, among)
+  owner = 'me' if mine in runs_it else 'there' if runs_it else ''
+  others = [player for player in among if player is not mine and player not in runs_it]
+  others.sort(key=lambda player: player.user.key.id() not in coming)
+  seats = [player.persona for player in others[: SEATS - (owner == 'there')]]
+  return Table(owner, seats, mine.persona if mine else None)
+
+
 ###############################################################################
 # Changing them
 ###############################################################################
