@@ -286,8 +286,8 @@ def dinner_open(shown, user_db):
 
 
 def dinner_today(shown, user_db):
-  """On the morning of the day. To the two also when nobody has booked a table, and to
-  whoever hasn't answered yet."""
+  """On the morning of the day, and to whoever hasn't answered yet. With one question at most:
+  whether they come, whether the two have booked a table, or the one of the paparazzi."""
   _ = i18n.gettext
   who = bets.id_of(user_db)
   with in_lang(user_db):
@@ -296,17 +296,23 @@ def dinner_today(shown, user_db):
       title, body = _('Σε καλούν για δείπνο!'), '%s. %s' % (body, _('Πες μου μόνο τι πίνεις.'))
     elif bets.runs_dinner(shown, user_db) and not bets.booking(shown):
       body += '. ' + _('Κλείσατε τραπέζι;')
+    elif bets.press_waits(shown, who):
+      body += '. ' + bets.press_asks(shown, who)
     return _dinner(shown, user_db, title, body, _when(shown))
 
 
 def dinner_starts(shown, user_db):
-  """To the two, when it does: a tap opens the code for the waiter."""
+  """To the two, when it does: a tap opens the code for the waiter. The paparazzi are under
+  it, for whoever hasn't answered them."""
   _ = i18n.gettext
+  who = bets.id_of(user_db)
   with in_lang(user_db):
     title, body = (
       _('Καλή όρεξη!'),
       _('Η παραγγελία είναι έτοιμη. Δείξτε αυτό το QR στον σερβιτόρο.'),
     )
+    if bets.press_waits(shown, who):
+      body += ' ' + bets.press_asks(shown, who)
     return _dinner(shown, user_db, title, body, _when(shown), anchor='bet-order')
 
 

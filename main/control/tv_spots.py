@@ -71,8 +71,8 @@ CHESS_MOVES = 6
 COUPONS = 3  # of a match in one ad, the biggest ones
 MOST = 16  # ads in one go; then the page asks for more
 
-# Whose news it is, in the order that they take turns.
-ME, MINE, COURT, REST = 'me', 'mine', 'court', 'rest'
+# Whose news it is, in the order that they take turns. LIVE is everybody's: it's happening.
+LIVE, ME, MINE, COURT, REST = 'live', 'me', 'mine', 'court', 'rest'
 
 # sign: what the boards behind the court write, in English as everything on them.
 # title: how the programme calls it. seconds: how long it takes to read.
@@ -458,6 +458,8 @@ def bet(viewer):
   owed = shown.stage == 'over'
   if owed and mine:
     return None  # they get the one of debt()
+  if owed and (bets.comment(shown) is False or bets.is_on_tv(shown) and bets.news_of(shown.table)):
+    return None  # the paparazzi have it, or nobody does (dinner_news.py)
   if owed:
     why = _('Το βλέπεις γιατί τα χρέη τιμής λέγονται στην τηλεόραση.')
     line = _('Χρωστάει δείπνο: {name}', name=bets.owes(shown).nickname)
@@ -518,7 +520,8 @@ def bet_to_show(viewer, mine=False):
   by them, and without it the one on top of the tennis homepage."""
   if not bets.can_see(viewer.member_db):
     return None
-  every = bets.everything()
+  # With the bill in they have had it, and only its picture is missing.
+  every = [shown for shown in bets.everything() if bets.phase(shown) != bets.PAID]
   if not mine:
     return bets.on_top([shown for shown in every if not shown.dinner])
   if not viewer.is_player:
@@ -869,11 +872,11 @@ def spot_of(kind, viewer):
 
 
 def spots(viewer, dice=random):
-  """The ads for a viewer in the order that they go on: one about them, one from their
-  clubs, one about the two on the court and one of the rest, and again from the start. So
-  the first ones are the ones that matter to them, and no two of the same club come one
-  after the other when it can be helped."""
-  piles = {near: [] for near in (ME, MINE, COURT, REST)}
+  """The ads for a viewer in the order that they go on: what everybody has to see, one about
+  them, one from their clubs, one about the two on the court and one of the rest, and again
+  from the start. So the first ones are the ones that matter to them, and no two of the same
+  club come one after the other when it can be helped."""
+  piles = {near: [] for near in (LIVE, ME, MINE, COURT, REST)}
   for kind in KINDS:
     ready = spot_of(kind, viewer)
     if ready:

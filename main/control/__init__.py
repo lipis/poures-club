@@ -73,6 +73,7 @@ from .slam import *
 from .race import *
 from .live import *
 from .tv import *
+from .dinner_news import *
 from .gigs import *
 from .backstage import *
 from .poker import *
