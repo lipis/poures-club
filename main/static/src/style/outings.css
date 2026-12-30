@@ -112,6 +112,7 @@
   --sky: var(--oc-orange-1);
   --ground: var(--oc-orange-7);
   --edge: var(--oc-white);
+  --big: 100px;
   position: relative;
   isolation: isolate;
   display: flex;
@@ -123,6 +124,19 @@
   padding: 18px 20px 0 4px;
   background: linear-gradient(to top, var(--sky), var(--oc-white));
   list-style: none;
+  /* While they are few there is room for bigger ones. */
+  &:not(:has(> :nth-child(5))) {
+    --big: 138px;
+  }
+  @media (--phone) {
+    &,
+    &:not(:has(> :nth-child(5))) {
+      --big: 78px;
+    }
+    &:not(:has(> :nth-child(4))) {
+      --big: 104px;
+    }
+  }
   /* The line itself, from the ground to the sky. */
   &::after {
     position: absolute;
@@ -143,13 +157,10 @@
   }
   > li {
     position: relative;
-    flex: 0 1 100px;
+    flex: 0 1 var(--big);
     min-width: 0;
     padding-bottom: 9px;
     text-align: center;
-    @media (--phone) {
-      flex-basis: 78px;
-    }
     &::before {
       position: absolute;
       z-index: -1;
