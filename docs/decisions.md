@@ -42,6 +42,10 @@ The short list. If you want to change something here, talk about it first.
   them.
 - **A live match needs nobody extra.** Two players and one phone by the net are enough.
   An umpire, a crowd or a big screen make it better, and nothing waits for them.
+- **A live match that everybody forgot closes, and doesn't end.** The site can't know if they
+  still play, so for three hours it saves nothing and says nothing to the rest. To go on
+  takes one tap, and nobody has to ask for it: the two put their own match on again, and
+  whoever runs Tennis any.
 - **Nobody has to learn how to be an umpire.** It takes somebody who knows the rules of
   tennis and has never seen the page. They are in the chair at once, the next thing to tap
   is always there in words, nothing on the page moves, and every tap can be taken back.
@@ -141,6 +145,8 @@ The short list. If you want to change something here, talk about it first.
 - Nothing but a match changes the tennis Elo: no bonuses, no decay.
 - Nobody disappears from the past. A member who leaves keeps their results; a
   deleted one shows as "Former member".
+- A face in a ranking opens the page of that member here, not on Garmin. We are a club:
+  the same numbers may be elsewhere, but we stay in here.
 - Everybody's running and cycling records come from one place, never two: Garmin,
   unless they pick an Apple Watch or Strava. Those two let no site show somebody's
   numbers to the others, so there the members bring their own file.
