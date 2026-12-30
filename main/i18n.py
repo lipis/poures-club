@@ -3759,7 +3759,7 @@ EN = {
   'Δεν έχουν μπει ακόμα.': 'Not filled in yet.',
   'Δες τα summit': 'See the summits',
   'Από εκεί που έγινε το Poures Club, μέχρι σήμερα.': 'From where the Poures Club was established, to today.',
-  '{n} summit στον χάρτη. Ανάμεσά τους και εκείνο που έγινε το Poures Club.': '{n} summits on the map. One of them is where the Poures Club was established.',
+  '{n} summit στον χάρτη. Ανάμεσά τους και εκείνο όπου έγινε το Poures Club.': '{n} summits on the map. One of them is where the Poures Club was established.',
   'Τις βλέπουν, τις βάζουν και τις βγάζουν όσοι είναι μέσα στα summit.': 'Whoever is in the summits sees, adds and removes them.',
   'Όλα τα summit στον χάρτη, με τις φωτογραφίες τους και ποιοι ήταν εκεί. Τα βλέπουν μόνο όσοι είναι μέσα.': 'All the summits on the map, with their photos and who was there. Only whoever is in sees them.',
   'Όχι αυτή τη φορά': 'Not this time',

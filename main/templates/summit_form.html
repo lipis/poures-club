@@ -29,7 +29,7 @@
 
           <fieldset class="summit-pick">
             <legend>{{_('Ποιοι ήταν εκεί, ή ποιοι έρχονται')}}</legend>
-            <p class="help-block">{{_('Όποιος μπει εδώ βλέπει όλα τα summit.')}}</p>
+            <p class="help-block">{{_('Τη σελίδα τη βλέπει μόνο όποιος μπει εδώ.') if summit_db and summit_db.apart else _('Όποιος μπει εδώ βλέπει όλα τα summit.')}}</p>
             <div class="summit-pick-list">
               # for db in user_dbs
                 <label class="summit-person">

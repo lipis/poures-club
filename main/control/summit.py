@@ -47,10 +47,16 @@ can_read = summit_crew.may_read
 
 
 def can_open(user_db, summit_db):
-  """This one: like all the others, or, apart, only who was there."""
+  """This one: like all the others, or, apart, only who was there. Until it is over that is also
+  whoever said that they aren't coming, who may change their mind."""
   if not summit_db or not summit_db.apart:
     return can_read(user_db)
-  return bool(user_db and user_db.active and (user_db.admin or user_db.key in summit_db.user_keys))
+  if not user_db or not user_db.active:
+    return False
+  keys = list(summit_db.user_keys)
+  if summits.is_ahead(summit_db, slam_store.today()):
+    keys += summit_db.out_keys
+  return user_db.admin or user_db.key in keys
 
 
 def may_fix(user_db, summit_db):
@@ -290,8 +296,8 @@ def og_summit(ref):
 ###############################################################################
 def may_be_in(summit_db, user_dbs):
   """Whoever was put out may have been to an old one. To come to one that is ahead of us they
-  have to be let in again first (summit_camp.py)."""
-  if not summits.is_ahead(summit_db, slam_store.today()):
+  have to be let in again first (summit_camp.py). One apart has nothing to do with that."""
+  if summit_db.apart or not summits.is_ahead(summit_db, slam_store.today()):
     return user_dbs
   return [db for db in user_dbs if db.summits != summit_crew.OUT]
 

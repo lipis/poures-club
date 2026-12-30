@@ -35228,6 +35228,35 @@ class AppTest(unittest.TestCase):
     self.assertEqual((status('/summits/'), status('/summits/porto/')), (404, 404))
     self.assertEqual(self.client.post(drop).status_code, 204)
 
+  def test_whoever_is_not_coming_to_one_apart_may_change_their_mind(self):
+    from unittest import mock
+
+    import slam_store
+
+    self.add_summits()
+    self.bob.summits = 'out'  # of the summits, and this isn't one
+    self.bob.put()
+    self.login(self.admin)
+    starts = slam_store.today() + timedelta(days=30)
+    data = {'name': 'Race', 'starts': str(starts), 'apart': 'y'}
+    data['user_keys'] = str(self.bob.key.id())
+    page = self.client.post('/summits/new/', data=data).location
+    race = lambda: self.summit('race-%d' % starts.year)
+    self.assertEqual(race().user_keys, [self.bob.key])
+    self.assertIn('Τη σελίδα τη βλέπει μόνο όποιος μπει εδώ.', self.page(page + 'edit/'))
+
+    self.login(self.bob)
+    self.assertEqual(self.client.get('/summits/').status_code, 404)
+    says = lambda **said: self.client.post(page + 'coming/', data=said, follow_redirects=True)
+    self.assertEqual(says().status_code, 200)
+    self.assertEqual((race().user_keys, race().out_keys), ([], [self.bob.key]))
+    self.assertEqual(says(yes='1').status_code, 200)
+    self.assertEqual((race().user_keys, race().out_keys), ([self.bob.key], []))
+    says()
+    # Once it is over it is only for who was there.
+    with mock.patch('slam_store.today', return_value=race().ends + timedelta(days=1)):
+      self.assertEqual(self.client.get(page).status_code, 404)
+
   def test_summits_are_written_by_whoever_runs_them_and_the_admins(self):
     model = self.model
     self.add_summits()
@@ -35872,6 +35901,7 @@ class AppTest(unittest.TestCase):
     import html
 
     import clubs
+    import flask
     import i18n
 
     from control.hidden_page import tributes
@@ -35905,7 +35935,15 @@ class AppTest(unittest.TestCase):
 
     with self.app.test_request_context('/'):
       apart = {page.url for page in tributes()}
-    pages = ['/alice/', '/bob/', *(url for url in self.plain_pages() if url not in apart)]
+      # Everything about whoever runs them.
+      about = [
+        flask.url_for(rule.endpoint, username='carol')
+        for rule in self.app.url_map.iter_rules()
+        if rule.arguments == {'username'} and 'GET' in rule.methods and rule.rule.endswith('/')
+      ]
+    self.assertIn('/carol/', about)
+    pages = ['/alice/', '/bob/', '/alice/carol/', *about]
+    pages += [url for url in self.plain_pages() if url not in apart]
     for user_db in (None, newcomer, self.alice, self.bob):
       self.client.get('/signout/')
       if user_db:

@@ -3454,7 +3454,7 @@ DA = {
   'Δεν έχουν μπει ακόμα.': 'Ikke udfyldt endnu.',
   'Δες τα summit': 'Se topmøderne',
   'Από εκεί που έγινε το Poures Club, μέχρι σήμερα.': 'Fra dér, hvor Poures Club blev grundlagt, til i dag.',
-  '{n} summit στον χάρτη. Ανάμεσά τους και εκείνο που έγινε το Poures Club.': '{n} topmøder på kortet. På et af dem blev Poures Club grundlagt.',
+  '{n} summit στον χάρτη. Ανάμεσά τους και εκείνο όπου έγινε το Poures Club.': '{n} topmøder på kortet. På et af dem blev Poures Club grundlagt.',
   'Τις βλέπουν, τις βάζουν και τις βγάζουν όσοι είναι μέσα στα summit.': 'De, der er med i topmøderne, ser, tilføjer og fjerner dem.',
   'Όλα τα summit στον χάρτη, με τις φωτογραφίες τους και ποιοι ήταν εκεί. Τα βλέπουν μόνο όσοι είναι μέσα.': 'Alle topmøder på kortet, med billeder og hvem der var med. Kun de, der er med, ser dem.',
   'Όχι αυτή τη φορά': 'Ikke denne gang',

@@ -3454,7 +3454,7 @@ ES = {
   'Δεν έχουν μπει ακόμα.': 'Aún sin rellenar.',
   'Δες τα summit': 'Ver las cumbres',
   'Από εκεί που έγινε το Poures Club, μέχρι σήμερα.': 'De donde se fundó el Poures Club, a hoy.',
-  '{n} summit στον χάρτη. Ανάμεσά τους και εκείνο που έγινε το Poures Club.': '{n} cumbres en el mapa. En una de ellas se fundó el Poures Club.',
+  '{n} summit στον χάρτη. Ανάμεσά τους και εκείνο όπου έγινε το Poures Club.': '{n} cumbres en el mapa. En una de ellas se fundó el Poures Club.',
   'Τις βλέπουν, τις βάζουν και τις βγάζουν όσοι είναι μέσα στα summit.': 'Quien está dentro de las cumbres las ve, las añade y las quita.',
   'Όλα τα summit στον χάρτη, με τις φωτογραφίες τους και ποιοι ήταν εκεί. Τα βλέπουν μόνο όσοι είναι μέσα.': 'Todas las cumbres en el mapa, con sus fotos y quiénes estuvieron. Solo las ve quien está dentro.',
   'Όχι αυτή τη φορά': 'Esta vez no',
