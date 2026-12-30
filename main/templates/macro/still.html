@@ -1,0 +1,10 @@
+## A spot of Poures TV as it is on the channel (tv/spots.html), only that it stands still: a small
+## screen with one thing on it. site/stills.ts makes its words fit.
+# macro still(one)
+  # set show = one.show
+  <div class="bk-screen"><div class="tv-spot tv-{{one.kind}} is-on" data-kind="{{one.kind}}">
+    <div class="ts-in">
+      # include 'tv/spot/' ~ one.kind ~ '.html'
+    </div>
+  </div></div>
+# endmacro

@@ -83,6 +83,7 @@ import {initSecretPages} from './secret';
 import {initSharePage} from './share-page';
 import {initSlam, initSlamForm} from './slam';
 import {initSmash} from './smash';
+import {initStills} from './stills';
 import {initStreams} from './streams';
 import {initSummits} from './summits';
 import {initTeams} from './teams';
@@ -243,6 +244,7 @@ export const initPage = (): void => {
   initTv();
   initWatching();
   initBackstage();
+  initStills();
   initPokerTv();
   initWatch();
 };

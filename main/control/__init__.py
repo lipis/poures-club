@@ -97,6 +97,8 @@ from .gigs import *
 from .music import *
 from .tracks import *
 from .flyers import *
+from .band_story import *
+from .band_tour import *
 from .backstage import *
 from .poker import *
 from .room_screen import *

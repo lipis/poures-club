@@ -7313,7 +7313,9 @@ class AppTest(unittest.TestCase):
     good = self.band_file()
     song = good['records'][0]['songs'][0]
     story = self.band_story()
-    self.assertNotIn('This is not a file', self.put_band(good | {'stories': [story]}).text)
+    gig = {'stage': 'pub', 'where': 'The garage', 'day': '2015-06-20'}
+    more = {'stories': [story], 'gigs': [gig]}
+    self.assertNotIn('This is not a file', self.put_band(good | more).text)
     bad = (
       b'',
       b'{',
@@ -7333,6 +7335,11 @@ class AppTest(unittest.TestCase):
       dict(good, stories=[story | {'url': 'javascript:alert(1)'}]),
       dict(good, stories=[story | {'title': {'en': 'Only English'}}]),
       dict(good, stories=[{'title': story['title']}]),
+      dict(good, gigs=[gig | {'stage': 'garage'}]),
+      dict(good, gigs=[gig | {'day': 'tomorrow'}]),
+      dict(good, gigs=[gig | {'day': ''}]),
+      dict(good, gigs=[gig | {'where': ' '}]),
+      dict(good, gigs=['The garage']),
     )
     for file in bad:
       self.assertIn('This is not a file', self.put_band(file).get_data(as_text=True))
@@ -7476,7 +7483,7 @@ class AppTest(unittest.TestCase):
 
     room, chess = '/tv/backstage/', '/tv/backstage/chess/'
     taps = (
-      *('gig/', 'gig/1/', 'gig/1/undo/', 'halftime/', 'line/', 'line/undo/'),
+      *('gig/', 'gig/1/', 'gig/1/undo/', 'halftime/', 'line/', 'line/undo/', 'instagram/'),
       *('track/', 'track/1/', 'track/1/down/', 'track/1/undo/'),
       *('flyer/', 'flyer/all/', 'flyer/1/', 'flyer/1/undo/'),
     )
@@ -7502,7 +7509,7 @@ class AppTest(unittest.TestCase):
         if user_db:
           self.login(user_db)
         with self.subTest(opened=opened, who=user_db and user_db.username):
-          for path in (room, chess):
+          for path in (room, chess, room + 'story/show.jpg'):
             self.assertEqual(self.client.get(path).status_code, 404)
           for path in taps:
             self.assertEqual(self.client.post(room + path, data={'on': '1'}).status_code, 404)
@@ -7581,7 +7588,9 @@ class AppTest(unittest.TestCase):
       self.assertIn('Βγήκε στον αέρα: The &lt;beach&gt;', page)
       self.assertEqual(page.count('class="bk-screen"><div class="tv-spot tv-gig'), 1)
       one = self.ads_for()['gig']
-      self.assertEqual((one.near, one.url), ('rest', 'https://tickets.example.com'))
+      # It leads to the tour: there they say that they are coming, and there are the tickets.
+      self.assertEqual((one.near, one.url), ('rest', '/tv/tour/#gig-' + self.wall()[0]['id']))
+      self.assertIn('href="https://tickets.example.com"', self.client.get('/tv/tour/').text)
       self.assertIn('σε 122 μέρες', one.why)
       self.assertEqual(one.news, 'The Band: The <beach>, Σάββατο 10 Ιουλίου')
       shown = self.ad(one)
@@ -7623,13 +7632,20 @@ class AppTest(unittest.TestCase):
     with on((7, 11)):
       self.assertNotIn('gig', self.ads_for())
 
-    # The page of the band is where it leads, once that is for everybody.
+    # Nobody can go to one of another universe. That leads to the page of the band, once that is
+    # for everybody.
     with on((3, 10)):
       self.backstage('gig/%s/' % self.wall()[0]['id'])
       self.backstage('gig/', stage='pub', where='The cellar', day='2027-03-10')
-      self.assertEqual(self.ads_for()['gig'].url, '')
+      real = self.wall()[-1]['id']
+      self.assertEqual(self.ads_for()['gig'].url, '/tv/tour/#gig-' + real)
       self.open_the_band()
+      self.assertEqual(self.ads_for()['gig'].url, '/tv/tour/#gig-' + real)
+      self.backstage('gig/%s/' % real)
+      self.backstage('gig/', stage='pub', where='The moon')
       self.assertEqual(self.ads_for()['gig'].url, self.at('band') + '#tour')
+      self.open_the_band(False)
+      self.assertEqual(self.ads_for()['gig'].url, '')
 
   def test_the_t_shirt_of_the_tour(self):
     from unittest import mock
@@ -7653,6 +7669,291 @@ class AppTest(unittest.TestCase):
         self.assertIn(text, page)
       self.assertLess(page.index('The beach'), page.index('The moon'))
       self.assertIn('10 Ιουλ · The beach', html(profile))
+
+  # Its tour, and the T-shirts of whoever was there (control/band_tour.py) ---------
+  def on_tour(self, month, day):
+    """That it is this day of 2027."""
+    from unittest import mock
+    import slam_store
+
+    return mock.patch.object(slam_store, 'today', lambda: date(2027, month, day))
+
+  def signed_in(self, user_db):
+    """Whoever it is, or a visitor when it is None."""
+    self.client.get('/signout/')
+    if user_db and user_db.outsider:
+      self.as_outsider(user_db)
+    elif user_db:
+      self.login(user_db)
+    return self.client
+
+  def tour(self, user_db):
+    """The page of the tour as they see it, without the bar over it, which has their name."""
+    page = self.signed_in(user_db).get('/tv/tour/').text
+    return page[page.index('<div class="ot">') :].partition('<footer')[0]
+
+  def goes(self, user_db, id, there=1):
+    """They tap on one of the concerts."""
+    return self.signed_in(user_db).post('/tv/tour/%s/' % id, data={'there': there})
+
+  def a_concert(self, singer, where, day, **more):
+    """One that the band has written down, and its id."""
+    self.signed_in(singer)
+    self.backstage('gig/', **{'stage': 'pub', 'where': where, 'day': day, **more})
+    return self.wall()[-1]['id']
+
+  def test_the_tour_is_there_once_a_band_plays(self):
+    _maker, singer = self.with_a_band()
+    ways_in = '/tv/', '/whats-new/', self.at('band')
+    with self.on_tour(3, 10):
+      self.a_concert(singer, 'The moon', '')
+      for user_db in (singer, self.alice, None):
+        self.assertEqual(self.signed_in(user_db).get('/tv/tour/').status_code, 404)
+      self.login(singer)
+      for path in ways_in:
+        self.assertNotIn('href="/tv/tour/"', self.client.get(path).text, path)
+      id = self.a_concert(singer, 'The <cellar>', '2027-07-10', url='tickets.example.com')
+      for path in ways_in:
+        self.assertIn('href="/tv/tour/"', self.client.get(path).text, path)
+      page = self.tour(self.alice)
+      for text in ('The &lt;cellar&gt;', 'Σάββατο 10 Ιουλίου', 'https://tickets.example.com'):
+        self.assertIn(text, page)
+      self.assertNotIn('The moon', page)
+      # It says no more about the band than the channel does.
+      for name in ('hoebe', 'οίβη', self.at('band'), 'Backstage'):
+        self.assertNotIn(name, page)
+      # Whoever gets the link sees the T-shirt before they open it.
+      page = self.signed_in(None).get('/tv/tour/').text
+      self.assertIn('og:image" content="http://localhost/tv/tour/link.jpg"', page)
+      picture = self.client.get('/tv/tour/link.jpg')
+      self.assertEqual(picture.mimetype, 'image/jpeg')
+      self.assertLess(len(picture.data), 300_000)
+      self.assertEqual(self.client.get('/tv/tour/%s/' % id).status_code, 405)
+      self.signed_in(singer)
+      self.backstage('gig/%s/' % id)
+      self.assertEqual(self.client.get('/tv/tour/').status_code, 404)
+
+  def test_who_goes_to_a_concert_stays_between_us(self):
+    _maker, singer = self.with_a_band()
+    dan, away = self.member_of('dan'), self.member_of('away', outsider=True)
+    self.assertTrue(dan.in_lobby)
+    ids = self.alice.key.id(), self.bob.key.id()
+    with self.on_tour(3, 10):
+      id = self.a_concert(singer, 'The cellar', '2027-07-10')
+      self.assertNotIn('από εμάς', self.tour(None))
+      self.assertEqual(self.goes(self.alice, id).location, '/tv/tour/')
+      self.assertIn('Έρχεται 1 από εμάς', self.tour(None))
+      self.goes(self.bob, id)
+      self.goes(self.bob, id)
+      self.assertEqual(self.wall()[0]['fans'], list(ids))
+      for user_db, pressed in ((self.alice, 1), (self.bob, 1), (self.carol, 0), (singer, 0)):
+        page = self.tour(user_db)
+        self.assertIn(' Alice</li>', page)
+        self.assertIn(' Bob</li>', page)
+        self.assertEqual(page.count('aria-pressed="true"'), pressed)
+      self.assertNotIn('<form', page)  # whoever plays doesn't have to say that they come
+      self.assertIn('Έρχονται 2 από εμάς', self.signed_in(singer).get('/tv/backstage/').text)
+      # Everybody else hears how many, and can't say anything.
+      for user_db, status in ((None, 302), (dan, 404), (away, 302)):
+        page = self.tour(user_db)
+        self.assertIn('Έρχονται 2 από εμάς', page)
+        for text in ('Alice', 'Bob', '<form', '<img class="avatar"'):
+          self.assertNotIn(text, page)
+        self.assertEqual('/signin/?next=' in page, user_db is None)
+        self.assertEqual(self.goes(user_db, id).status_code, status)
+      self.assertEqual(self.wall()[0]['fans'], list(ids))
+      # The same tap takes it back.
+      self.goes(self.alice, id, there=0)
+      self.assertEqual(self.wall()[0]['fans'], [self.bob.key.id()])
+      # Somebody who isn't with us any more is on no list.
+      bob = self.fresh(self.bob)
+      bob.active = False
+      bob.put()
+      self.assertNotIn('Bob', self.tour(self.alice))
+      self.assertNotIn('από εμάς', self.tour(None))
+
+  def test_the_nights_on_a_t_shirt(self):
+    from unittest import mock
+
+    import tour_shirt
+
+    _maker, singer = self.with_a_band()
+    drawn, back = [], tour_shirt.back
+
+    def on_the_back(user_db):
+      """The name and the places, or None when they have no T-shirt."""
+      drawn.clear()
+      has = 'id="tour-print"' in self.tour(user_db)
+      response = self.client.get('/tv/tour/back.png')
+      self.assertEqual(response.status_code, 200 if has else 404)
+      return (drawn[0][0], [where for _day, where in drawn[0][1]]) if has else None
+
+    def drawing(name, nights):
+      drawn.append((name, nights))
+      return back(name, nights[:1])
+
+    memcache = mock.patch('control.og.memcache')
+    with memcache as kept, mock.patch.object(tour_shirt, 'back', drawing):
+      kept.get.return_value = None
+      with self.on_tour(3, 10):
+        cellar = self.a_concert(singer, 'The cellar', '2027-07-10')
+        self.goes(self.alice, cellar)
+        for user_db in (self.alice, self.bob, singer):
+          self.assertIsNone(on_the_back(user_db))  # nobody has been anywhere yet
+        self.assertIn('Η δική σου είναι ακόμα άδεια', self.tour(self.alice))
+        self.assertNotIn('Η δική σου', self.tour(None))
+        # One from before, that the band writes down now.
+        self.signed_in(singer)
+        page = self.backstage('gig/', stage='festival', where='The <garage>', day='2015-06-20')
+        self.assertIn('Έγραψε ιστορία: The &lt;garage&gt;', page)
+        garage = self.wall()[-1]['id']
+        self.assertEqual(self.ads_for()['gig'].news.partition(',')[0], 'The Band: The cellar')
+        self.goes(self.bob, garage)
+        self.assertEqual(on_the_back(self.bob), ('Bob', ['The <garage>']))
+        self.assertIsNone(on_the_back(self.alice))
+        self.assertEqual(on_the_back(singer), ('Phoebe', ['The <garage>']))
+      with self.on_tour(7, 11):
+        self.assertNotIn('gig', self.ads_for())
+        self.assertEqual(on_the_back(self.alice), ('Alice', ['The cellar']))
+        self.goes(self.bob, cellar)  # and only now they say that they were there
+        self.assertEqual(on_the_back(self.bob), ('Bob', ['The cellar', 'The <garage>']))
+        self.assertEqual(on_the_back(singer)[1], ['The cellar', 'The <garage>'])
+        self.assertIsNone(on_the_back(self.carol))
+        page = self.tour(self.bob)
+        self.assertLess(page.index('10.07.27'), page.index('20.06.15'))
+        self.assertEqual(page.count('aria-pressed="true"'), 2)
+        # It wasn't Bob after all.
+        self.goes(self.bob, garage, there=0)
+        self.assertEqual(on_the_back(self.bob), ('Bob', ['The cellar']))
+        # The band takes one out of history, and puts it back.
+        self.signed_in(singer)
+        page = self.backstage('gig/%s/' % cellar)
+        self.assertIn('Βγήκε από την ιστορία: The cellar', page)
+        self.assertIsNone(on_the_back(self.alice))
+        self.signed_in(singer).post('/tv/backstage/gig/%s/undo/' % cellar)
+        self.assertEqual(on_the_back(self.alice), ('Alice', ['The cellar']))
+
+  def test_a_t_shirt_is_for_whoever_wears_it(self):
+    import io
+
+    from PIL import Image
+
+    _maker, singer = self.with_a_band()
+    alice = self.fresh(self.alice)
+    alice.nickname = 'Αλίκη'
+    alice.put()
+    id = self.a_concert(singer, 'The garage', '2015-06-20')
+    self.goes(alice, id)
+    files = {
+      'shirt.jpg': ('image/jpeg', None),
+      'front.png': ('image/png', 'tour-t-shirt-aliki-front.png'),
+      'back.png': ('image/png', 'tour-t-shirt-aliki-back.png'),
+      'shirt.pdf': ('application/pdf', 'tour-t-shirt-aliki.pdf'),
+      'story.jpg': ('image/jpeg', 'tour-t-shirt-aliki-story.jpg'),
+    }
+    page = self.tour(alice)
+    self.assertIn('data-ask="tour-story"', page)
+    self.assertNotIn('data-story-tags', page)
+    sizes = {}
+    for file, (kind, name) in files.items():
+      with self.subTest(file):
+        self.assertIn('/tv/tour/' + file, page)
+        response = self.client.get('/tv/tour/%s?v=1&download=1' % file)
+        self.assertEqual((response.status_code, response.mimetype), (200, kind))
+        self.assertIn('private', response.headers['Cache-Control'])
+        if name:
+          self.assertIn('filename="%s"' % name, response.headers['Content-Disposition'])
+          self.assertIn('download="%s"' % name, page)
+        else:
+          self.assertNotIn('Content-Disposition', response.headers)
+        if kind.startswith('image/'):
+          sizes[file] = Image.open(io.BytesIO(response.data)).size
+        else:
+          self.assertTrue(response.data.startswith(b'%PDF'))
+        self.assertEqual(self.signed_in(self.bob).get('/tv/tour/' + file).status_code, 404)
+        self.assertIn('/signin/', self.signed_in(None).get('/tv/tour/' + file).location)
+        self.login(alice)
+    self.assertEqual(sizes['shirt.jpg'], (1200, 1500))
+    self.assertEqual(sizes['story.jpg'], (1080, 1920))
+    # The story says whom to follow, once the band is on Instagram, and it isn't there for
+    # somebody who wants nothing of that.
+    before = self.client.get('/tv/tour/story.jpg').data
+    self.signed_in(singer)
+    self.backstage('instagram/', name='the.band')
+    page = self.tour(alice)
+    self.assertIn('data-story-tags="@the.band"', page)
+    self.assertNotEqual(self.client.get('/tv/tour/story.jpg').data, before)
+    alice = self.fresh(alice)
+    alice.instagram_no = True
+    alice.put()
+    page = self.tour(alice)
+    self.assertNotIn('tour-story', page)
+    self.assertIn('id="tour-print"', page)
+
+  def test_a_concert_that_is_taken_down_keeps_whoever_was_coming(self):
+    _maker, singer = self.with_a_band()
+    with self.on_tour(3, 10):
+      id = self.a_concert(singer, 'The celar', '2027-07-10')
+      self.goes(self.alice, id)
+      self.signed_in(singer)
+      self.backstage('gig/%s/' % id)
+      # Somebody still has the page open.
+      response = self.goes(self.bob, id)
+      self.assertEqual(response.location, '/tv/')
+      self.assertIn('Αυτή η συναυλία κατέβηκε.', self.client.get('/tv/').text)
+      # It is up again, with the name of the place as it should be.
+      again = self.a_concert(singer, 'The cellar', '2027-07-10')
+      page = self.tour(self.alice)
+      self.assertIn('id="gig-%s"' % again, page)
+      self.assertEqual(page.count('aria-pressed="true"'), 1)
+      # The wrong one is only there for as long as somebody can put it back.
+      self.assertEqual([bool(one.get('gone')) for one in self.wall()], [True, False])
+
+  def test_the_concerts_that_the_file_of_a_band_knows(self):
+    maker, singer = self.with_a_band()
+    row = lambda where, day: {'stage': 'pub', 'where': where, 'day': day}
+    known = [row('The "garage"', '2015-06-20'), row('The cellar', '2021-07-23')]
+    self.login(maker)
+    self.put_band(self.band_file(2) | {'name': 'Φοίβη Νότα', 'gigs': known})
+    self.login(singer)
+    page = self.client.get('/tv/backstage/').text
+    self.assertEqual(page.count('Ναι, παίξαμε'), 2)
+    self.assertLess(page.index('23.07.21'), page.index('20.06.15'))
+    self.assertEqual(self.client.get('/tv/tour/').status_code, 404)  # nobody has said yes yet
+    self.assertIn('name="where" value="The &#34;garage&#34;"', page)
+    page = self.backstage('gig/', **known[0])
+    self.assertEqual(page.count('Ναι, παίξαμε'), 1)
+    self.assertEqual(self.backstage('gig/', **known[0]).count('Ναι, παίξαμε'), 1)
+    self.assertEqual([one['where'] for one in self.wall()], ['The "garage"'])
+    self.assertIn('The &#34;garage&#34;', self.tour(self.alice))
+    # They know better when it was somewhere else.
+    self.a_concert(singer, 'Next to the cellar', '2021-07-23')
+    self.assertNotIn('Ναι, παίξαμε', self.client.get('/tv/backstage/').text)
+
+  def test_deleted_and_merged_accounts_on_tour(self):
+    from api.v1.user import delete_user_dbs
+
+    _maker, singer = self.with_a_band()
+    ids = [
+      self.a_concert(singer, 'The garage', '2015-06-20'),
+      self.a_concert(singer, 'The cellar', '2021-07-23'),
+    ]
+    for user_db, id in ((self.bob, ids[0]), (self.bob, ids[1]), (self.alice, ids[1])):
+      self.goes(user_db, id)
+    self.goes(self.carol, ids[0])
+    self.login(self.admin)
+    data = {
+      'user_keys': ','.join(u.key.urlsafe().decode() for u in (self.alice, self.bob)),
+      'user_key': self.alice.key.urlsafe().decode(),
+      'name': 'Alice',
+      'username': 'alice',
+      'email': 'alice@example.com',
+    }
+    self.assertEqual(self.client.post('/admin/user/merge/', data=data).status_code, 302)
+    alice, carol = self.alice.key.id(), self.carol.key.id()
+    self.assertEqual([one['fans'] for one in self.wall()], [[alice, carol], [alice]])
+    delete_user_dbs([self.alice.key])
+    self.assertEqual([one['fans'] for one in self.wall()], [[carol], []])
 
   def test_the_title_of_the_music_director(self):
     maker, singer = self.with_a_band()
@@ -8054,6 +8355,109 @@ class AppTest(unittest.TestCase):
     self.assertEqual(len(names()), 3)
     self.assertEqual(names()[-1], first)
     self.assertTrue(self.hears(None, url))
+
+  def stories_of_the_band(self):
+    """{which: its address} of every story that the room has for Instagram."""
+    import html
+
+    page = self.client.get('/tv/backstage/').text
+    urls = [html.unescape(url) for url in re.findall(r'data-picture="([^"]+)"', page)]
+    return {re.search(r'/story/([\w-]+)\.jpg', url)[1]: url for url in urls}
+
+  def test_the_band_on_instagram(self):
+    maker, singer = self.with_a_band()
+    save, name = '/tv/backstage/instagram/', 'Δεν μοιάζει με όνομα του Instagram'
+    self.backstage('line/', text='E = mc²')
+    self.backstage('flyer/', head='Us')
+    # Its page may know what it is called there. That is for them to say, though.
+    page = self.client.get('/tv/backstage/').text
+    self.assertIn('Η μπάντα στο Instagram', page)
+    self.assertNotIn('Ναι, αυτό είναι', page)
+    self.login(maker)
+    link = {'name': 'Instagram', 'icon': 'instagram', 'url': 'https://instagram.com/The_Band/'}
+    self.put_band(self.band_file(2) | {'links': [link]})
+    self.login(singer)
+    page = self.client.get('/tv/backstage/').text
+    self.assertIn('Ναι, αυτό είναι', page)
+    self.assertIn('value="the_band"', page)
+    self.assertEqual(self.stories_of_the_band(), {})
+    self.assertNotIn('@the_band', self.ad(self.ads_for()['flyer']))
+
+    self.assertIn(name, self.backstage('instagram/', name='the band'))
+    self.assertEqual(self.stories_of_the_band(), {})
+    page = self.backstage('instagram/', name='https://www.instagram.com/The.Band/?hl=el')
+    self.assertIn('Έτοιμο, @the.band. Ό,τι έχεις στον αέρα έχει τώρα και Story.', page)
+    self.assertIn('href="https://www.instagram.com/the.band/"', page)
+    self.assertEqual(len(self.stories_of_the_band()), 2)
+    # On the channel it is on the strips of what they say about themselves.
+    shown = self.ad(self.ads_for()['flyer'])
+    strips = shown[shown.index('tf-strips') :]
+    self.assertEqual(strips.count('@the.band'), 4)
+    self.assertNotIn('#name', strips)
+
+    self.assertTrue(self.client.post(save, data={'name': ' '}).location.endswith('#instagram'))
+    self.assertEqual(self.stories_of_the_band(), {})
+    self.assertNotIn('@the.band', self.ad(self.ads_for()['flyer']))
+
+  def test_a_story_of_everything_that_the_band_has_on(self):
+    import io
+    import zlib
+
+    from PIL import Image
+
+    maker, singer = self.with_a_band()
+    self.backstage('instagram/', name='the.band')
+    self.assertEqual(self.stories_of_the_band(), {})
+    today = self.tv_viewer().today
+    self.backstage('line/', text='E = mc²')
+    self.backstage('halftime/', on='1')
+    self.backstage('gig/', stage='pub', where='The cellar', day=str(today))
+    self.backstage('gig/', stage='stadium', where='The moon')
+    self.put_songs(an_mp3(60, 'The encore'), an_mp3(70, 'On no record'))
+    for track in self.tracks():
+      self.client.post('/tv/backstage/track/%s/' % track['id'], data={'on': '1'})
+    self.backstage('flyer/', head='Us', picture='live')
+    self.backstage('flyer/', head='Words only')
+    page = self.client.get('/tv/backstage/').text
+    for id in re.findall(r'"/tv/backstage/flyer/(record-\w+)/"', page):
+      self.backstage('flyer/%s/' % id)
+
+    found = self.stories_of_the_band()
+    kinds = sorted(id.partition('-')[0] for id in found)
+    self.assertEqual(kinds, ['board', *['flyer'] * 4, *['gig'] * 2, 'show', *['track'] * 2])
+    drawn = set()
+    for id, url in found.items():
+      response = self.client.get(url)
+      self.assertEqual(response.mimetype, 'image/jpeg', id)
+      self.assertIn('private', response.headers['Cache-Control'])
+      self.assertEqual(Image.open(io.BytesIO(response.data)).size, (1080, 1920), id)
+      drawn.add(zlib.crc32(response.data))
+    self.assertEqual(len(drawn), len(found))
+    response = self.client.get(url + '&download=1')
+    self.assertRegex(response.headers['Content-Disposition'], r'filename="the-band-\w+\.jpg"')
+    # Nobody else gets one, whatever is on the channel. Somebody who wants nothing of Instagram
+    # for themselves still shares what is of the band.
+    for user_db in (None, self.alice, self.admin):
+      self.assertFalse(self.hears(user_db, url))
+    singer = self.fresh(singer)
+    singer.instagram_no = True
+    singer.put()
+    for user_db in (singer, maker):
+      self.assertTrue(self.hears(user_db, url))
+    self.login(singer)
+    self.assertEqual(self.stories_of_the_band(), found)
+
+    # It is in the language of whoever shares it, and gone with what it is about.
+    self.client.get('/lang/en/', follow_redirects=True)
+    other = self.stories_of_the_band()
+    self.assertEqual(set(other), set(found))
+    self.assertNotEqual(other['show'], found['show'])
+    self.backstage('line/', text='')
+    self.assertNotIn('board', self.stories_of_the_band())
+    for id in ('board', 'nope', 'gig-nope'):
+      self.assertEqual(self.client.get('/tv/backstage/story/%s.jpg' % id).status_code, 404)
+    self.backstage('instagram/', name='')
+    self.assertEqual(self.client.get(found['show']).status_code, 404)
 
   def test_the_chess_of_the_music_director(self):
     from unittest import mock

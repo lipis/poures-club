@@ -19,9 +19,10 @@
 # endmacro
 
 ## page is the address that Share copies, for the Link sticker of Instagram. heading and note:
-## other words than the usual ones.
-# macro story_box(id, story, title, page, heading='', note='', tags=())
-# if has_stories()
+## other words than the usual ones. always: also for whoever has said no to Instagram, for the
+## stories of somebody else that they take care of.
+# macro story_box(id, story, title, page, heading='', note='', tags=(), always=false)
+# if always or has_stories()
 <dialog class="ask picture-box story-box" id="{{id}}" aria-labelledby="{{id}}-title">
   <p id="{{id}}-title">{{heading or _('Story για το Instagram')}}</p>
   <a class="picture-view" href="{{story.url}}" target="_blank" rel="noopener" hx-boost="false" title="{{_('Άνοιγμα σε πλήρες μέγεθος')}}">
@@ -33,7 +34,7 @@
     <button type="button" class="btn btn-primary" autofocus data-picture-share data-copy data-url="{{story.url}}" data-file="{{story.file}}" data-title="{{title}}" data-page="{{page}}" data-copied="{{_('Ο σύνδεσμος αντιγράφηκε')}}">
       <span class="bi bi-share"></span> <span data-picture-share-label>{{_('Κοινοποίηση')}}</span>
     </button>
-    <a class="btn btn-default" href="{{story.download}}" download="{{story.file}}" hx-boost="false"><span class="bi bi-download"></span> {{_('Λήψη')}}</a>
+    <a class="btn btn-default" href="{{story.download or story.url ~ '&download=1'}}" download="{{story.file}}" hx-boost="false"><span class="bi bi-download"></span> {{_('Λήψη')}}</a>
   </div>
   <button type="button" class="btn btn-link picture-close" data-ask-close>{{_('Κλείσιμο')}}</button>
 </dialog>

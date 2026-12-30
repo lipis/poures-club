@@ -751,7 +751,7 @@
       align-items: center;
     }
     .btn {
-      margin-top: 16px;
+      margin: 16px 8px 0 0;
       background: var(--oc-gray-9);
       color: var(--oc-white);
     }

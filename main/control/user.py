@@ -496,6 +496,7 @@ def user_merge():
     bulldogs.move(merged_user_db.key, deprecated_keys)
     secret_pages.move(merged_user_db.key, deprecated_keys)
     branch_talk.forget(deprecated_keys, kept=merged_user_db.key)
+    model.Backstage.forget(deprecated_keys, kept=merged_user_db.key)
     stream_store.forget([k.id() for k in deprecated_keys], kept=merged_user_db.key.id())
     task.task_calculate_rank()
     return flask.redirect(

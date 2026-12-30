@@ -107,6 +107,8 @@ The short list. If you want to change something here, talk about it first.
 - **Music is of whoever made it.** A song is on Poures TV only once they have said yes to that
   one song, nobody can say it in their place, and they can take it back. The channel plays 30
   seconds of it, and only for whoever has tapped it.
+- **The T-shirt of the tour is not for sale.** The only way to have a night on it is to have
+  been there. Nobody checks: we know each other.
 - **Small and quiet decoration.** Seasons and holidays are a touch, not a
   costume. Everything Christmas ends on January 7.
 - **Two admins at least, never more than three.** The club goes on whoever is in
@@ -225,6 +227,8 @@ The short list. If you want to change something here, talk about it first.
   members see who is watching, the rest only how many, and whoever is signed in reads there
   that the members see them. On the kids' channel everybody is only a number. What the site
   keeps of a day of Poures TV is how many watched, for how long and what, and never who.
+- And for a concert: the members see who is coming and who was there, the rest only how many.
+  A T-shirt of the tour is only for whoever wears it.
 - Whoever follows something on Poures TV is a phone or a computer. The site keeps what it takes
   to ring it, nobody sees whose it is, and with its last bell off there is nothing left of it.
 - Everybody gets the same shows on Poures TV, and they are made as for somebody without an

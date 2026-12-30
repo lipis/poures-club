@@ -52,9 +52,9 @@ def saved():
 
 
 def concerts():
-  """What the band has coming (gigs.py), the real ones first."""
+  """All the ones of the band (gigs.py), the ones that are over too."""
   room_db = model.Backstage.get_by_id('band')
-  return gigs.coming(room_db.gigs, slam_store.today()) if room_db else []
+  return room_db.gigs if room_db else []
 
 
 def band_stage():
@@ -63,7 +63,8 @@ def band_stage():
   data = saved()
   if not data:
     return None
-  real = next((one for one in concerts() if one['day']), None)
+  coming = gigs.coming(concerts(), slam_store.today())
+  real = next((one for one in coming if one['day']), None)
   return {
     'data': data,
     'words': band.told(data['words'], i18n.get_lang()),
