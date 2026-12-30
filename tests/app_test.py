@@ -39206,6 +39206,26 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.get('/family/').status_code, 200)
     self.assertIn('href="/family/"', self.page('/clubs/'))
 
+  def test_the_site_opens_at_home_for_whoever_is_in_no_club(self):
+    self.start_family()
+    house = self.open_house(self.carol, came=False)
+
+    def opens_at(*clubs):
+      self.carol.clubs = list(clubs)
+      self.carol.put()
+      return self.client.get('/').location
+
+    self.login(self.carol)
+    # The lobby, as for everybody who is new, until she has been in.
+    self.assertIsNone(opens_at())
+    self.assertTrue(self.carol.in_lobby)
+    self.client.post('/family/homes/enter/', data={'home': house.home})
+    self.assertEqual(opens_at(), '/family/')
+    # With a club it is where all the others of it land.
+    self.assertEqual(opens_at('chess'), '/clubs/chess/')
+    self.login(self.bob)
+    self.assertNotEqual(self.client.get('/').location, '/family/')
+
   def test_what_another_keeper_sees_of_a_member(self):
     """Their name. The rest is on their profile, until they come in."""
     self.start_family()
