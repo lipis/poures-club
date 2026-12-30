@@ -1,0 +1,156 @@
+## Where the Poker club plays, as the rest of the world finds it (Lipis, 2026-12-30): New York
+## in the first years of the century, a shop with potatoes on Avenue P, and a steel door in the
+## cellar under it that stays shut. The looks are in poker-door.css.
+# from 'macro/potato.html' import dressed
+
+## The street over the cellar: the skyline, the shop and whatever passes in front of it.
+# macro street()
+  ## The windows that are still lit, as x, y and how many next to each other.
+  # set lit = [(-50, 134, 2), (-24, 122, 1), (-30, 146, 2), (10, 112, 2), (30, 124, 1), (12, 138, 3), (52, 118, 2), (64, 132, 1), (50, 146, 2), (400, 122, 2), (416, 134, 1), (402, 148, 3), (444, 120, 3), (460, 134, 2), (446, 148, 3), (478, 122, 1), (506, 110, 2), (520, 124, 2), (506, 138, 1), (524, 150, 1), (358, 104, 2), (366, 120, 2), (358, 136, 1), (372, 150, 1), (452, 90, 3), (460, 102, 1), (572, 138, 1), (600, 126, 3), (612, 142, 2), (580, 154, 2)]
+  <g class="pdoor-city">
+    <path d="M-60 170V126H-34V112H-6V170zM-8 170V104H20V96H44V170zM44 170V110H78V100H92V170zM340 170V124H352V92H390V170zM392 170V112H434V170zM436 170V112H446V80H454V54H482V80H490V112H500V170zM500 170V98H540V108H562V170zM560 170V130H590V118H640V170z" fill="var(--far)"/>
+    ## The Chrysler and the Empire State.
+    <path d="M352 93Q356 68 371 44 386 68 390 93z" fill="var(--far)"/><path d="M371 46V24M468 54V14" stroke="var(--far)" stroke-width="3"/>
+    <path d="M371 56l4 9h-8zM362 76l3-7 4 7zM373 76l4-7 3 7zM357 90l3-8 4 8zM367 90l4-9 4 9zM378 90l4-8 3 8z" fill="#ffd43b"/>
+    <path d="M456 56h24v5h-24zM448 82h40v4h-40z" fill="var(--glow-top)"/>
+    ## A tank of water on a roof.
+    <path d="M510 98V86M530 98V86M506 88V72L520 62L534 72V88z" fill="var(--near)" stroke="var(--near)" stroke-width="3"/>
+    # for x, y, many in lit
+      # for n in range(many)
+        <rect x="{{x + 9 * n}}" y="{{y}}" width="4" height="6" fill="#ffd43b" opacity="{{'.9' if loop.index is odd else '.55'}}"/>
+      # endfor
+    # endfor
+  </g>
+  <g stroke="#212529" stroke-width="3" stroke-linejoin="round">
+    ## The shop: bricks, an awning, and potatoes in the window.
+    <rect x="96" y="62" width="238" height="108" fill="var(--brick-light)"/><path d="M96 74h238M96 86h238M112 62v12M148 62v12M184 62v12M220 62v12M256 62v12M292 62v12M130 74v12M166 74v12M202 74v12M238 74v12M274 74v12M310 74v12" stroke-width="1.6" opacity=".5"/>
+    <rect x="88" y="52" width="254" height="12" rx="3" fill="#868e96"/>
+    <rect x="110" y="104" width="132" height="58" fill="#ffe066"/><path d="M110 150h132" fill="none"/>
+    # for x, y in [(122, 144), (138, 145), (154, 144), (170, 145), (186, 144), (202, 145), (130, 134), (147, 135), (163, 134), (179, 135), (195, 134), (139, 125), (155, 125), (171, 125), (187, 125)]
+      <rect x="{{x - 8}}" y="{{y - 5}}" width="17" height="11" rx="5.500" fill="{{'#ffa94d' if loop.index is odd else '#fd7e14'}}" stroke-width="2" transform="rotate({{(loop.index * 37) % 40 - 20}} {{x}} {{y}})"/>
+    # endfor
+    <rect x="258" y="104" width="56" height="66" fill="#2b8a3e"/><rect x="266" y="110" width="40" height="38" fill="#ffe066"/><path d="M286 118v6" stroke-width="2"/><rect x="268.500" y="124" width="35" height="15" rx="2" fill="#fff" stroke-width="2"/><path d="M300 153v8" stroke="#ffd43b" stroke-width="4"/>
+    # for n in range(8)
+      <path d="M{{102 + 28 * n}} 88h28v18q-14 9-28 0z" fill="{{'#f8f9fa' if n is odd else '#e03131'}}" stroke-width="2.400"/>
+    # endfor
+    ## The lamp of the street, and what the street is called.
+    <path d="M352 170V84Q352 74 362 74h16" fill="none" stroke-width="7"/><path d="M352 170V84Q352 74 362 74h16" fill="none" stroke="#868e96" stroke-width="2.600"/><rect x="368" y="72" width="22" height="9" rx="4" fill="#fff3bf"/>
+    <rect x="338" y="96" width="86" height="20" rx="3" fill="#2b8a3e"/>
+    <path d="M-80 170H660V178H-80z" fill="#adb5bd"/><path d="M-80 178H660V194H-80z" fill="#495057"/>
+    ## The hatch in the pavement, open.
+    <path d="M28 170h62v8H28z" fill="#212529"/><path d="M28 176L16 140h7L36 176zM90 176L102 140h-7L82 176z" fill="#ced4da" stroke-width="2.400"/>
+  </g>
+  <text class="pdoor-avenue" x="381" y="110.500" text-anchor="middle">AVENUE P</text>
+  <text class="pdoor-open" x="286" y="135.400" text-anchor="middle">OPEN</text>
+  <g class="pdoor-taxi">
+    <path d="M100 26L176 18V44L100 34z" fill="#ffe066" opacity=".34"/>
+    <g stroke="#212529" stroke-width="2.800" stroke-linejoin="round">
+      <rect x="43" y="-5" width="20" height="9" rx="3" fill="#fff3bf"/>
+      <path d="M2 35V27Q3 20 12 19L25 17L36 5Q38 3 42 3H67Q71 3 74 6L84 17L94 19Q102 21 102 29V35z" fill="#fcc419"/>
+      <path d="M32 17L40 8H51V17zM56 17V8H66Q69 8 71 10L77 17z" fill="#d0ebff" stroke-width="2"/>
+      <path d="M14 23H90" stroke-width="5" stroke-dasharray="5 5"/><path d="M19 28H92" stroke-width="5" stroke-dasharray="5 5"/>
+      <rect x="15" y="27" width="17" height="17" rx="6.500" fill="#343a40"/><rect x="73" y="27" width="17" height="17" rx="6.500" fill="#343a40"/><path d="M21 35.500h5M79 35.500h5" stroke="#ced4da" stroke-width="5"/>
+    </g>
+  </g>
+# endmacro
+
+## Everything around the door: the street, and under it the cellar with the stairs. id: another
+## one for each of them on a page.
+# macro scene(id='pdoor')
+  <svg class="pdoor-scene" viewBox="-56 0 672 500" aria-hidden="true">
+    <defs>
+      <pattern id="{{id}}-brick" width="48" height="28" patternUnits="userSpaceOnUse" patternTransform="translate(6 194)"><rect width="48" height="28" fill="var(--brick)"/><path d="M0 1.500H48M0 15.500H48M2 1.500V15.500M26 15.500V28" stroke="var(--mortar)" stroke-width="3"/></pattern>
+      <radialGradient id="{{id}}-light" gradientUnits="userSpaceOnUse" cx="218" cy="212" r="250"><stop offset="0" stop-color="#ffe066" stop-opacity=".75"/><stop offset=".45" stop-color="#ffd43b" stop-opacity=".3"/><stop offset="1" stop-color="#ffd43b" stop-opacity="0"/></radialGradient>
+      <linearGradient id="{{id}}-down" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd43b" stop-opacity=".55"/><stop offset="1" stop-color="#ffd43b" stop-opacity="0"/></linearGradient>
+    </defs>
+    {{street()}}
+    <path d="M-80 194H660V510H-80z" fill="url(#{{id}}-brick)"/>
+    <path d="M-80 194H660V206H-80z" fill="#868e96" stroke="#212529" stroke-width="3"/>
+    ## The stairs up to the street, with its light on them.
+    <path d="M14 500V206H104V500z" fill="#212529"/>
+    # for y, high, inset in [(236, 18, 24), (254, 21, 21), (275, 24, 18), (299, 27, 15), (326, 31, 12), (357, 36, 8), (393, 42, 4), (435, 65, 0)]
+      <path d="M{{14 + inset}} {{y}}H{{104 - inset}}L{{106 - inset}} {{y + 9}}H{{12 + inset}}z" fill="#adb5bd" stroke="#212529" stroke-width="2"/><path d="M{{12 + inset}} {{y + 9}}H{{106 - inset}}V{{y + high}}H{{12 + inset}}z" fill="#868e96" stroke="#212529" stroke-width="2"/>
+    # endfor
+    <path d="M38 206H80L104 420H14z" fill="url(#{{id}}-down)"/>
+    <path d="M14 206V500M104 206V500" stroke="#495057" stroke-width="7"/><path d="M14 206V500M104 206V500" stroke="#212529" stroke-width="2"/>
+    ## A pipe along the ceiling, and the bulb over the door.
+    <path d="M330 222H660" stroke="#212529" stroke-width="15"/><path d="M330 222H660" stroke="#868e96" stroke-width="9"/><path d="M340 219.500H660" stroke="#ced4da" stroke-width="2" opacity=".7"/><path d="M356 211v22M466 211v22" stroke="#212529" stroke-width="12"/><path d="M356 213v18M466 213v18" stroke="#adb5bd" stroke-width="6"/>
+    <path d="M108 206H500V494H108z" fill="url(#{{id}}-light)"/>
+    <path d="M-80 494H660V510H-80z" fill="#343a40" stroke="#212529" stroke-width="3"/>
+  </svg>
+# endmacro
+
+## The door itself. The slot at the height of the eyes opens when somebody knocks.
+# macro leaf()
+  <svg class="pdoor-leaf" viewBox="-2 -14 204 302" aria-hidden="true">
+    <g stroke="#212529" stroke-width="3" stroke-linejoin="round">
+      <path d="M78 -12h44l-7 12h-30z" fill="#495057"/><rect x="88" y="-3" width="24" height="9" rx="4" fill="#fff3bf"/>
+      <path d="M1 290V14Q1 5 10 5H190Q199 5 199 14V290z" fill="#495057"/>
+      <path d="M17 290V21H183V290z" fill="#868e96"/>
+      <path d="M17 52H183V66H17zM17 196H183V210H17z" fill="#5c636a"/>
+      <path d="M17 116H36V136H17zM17 238H36V258H17z" fill="#495057"/>
+    </g>
+    <path d="M26 30V48M26 72V108M26 144V190M26 216V232M174 30V48M174 72V190M174 216V280" stroke="#adb5bd" stroke-width="3" opacity=".7"/>
+    ## Rivets, a little rust, and what is behind it if anybody asks.
+    <path d="M30 59h.1M58 59h.1M86 59h.1M114 59h.1M142 59h.1M170 59h.1M30 203h.1M58 203h.1M86 203h.1M114 203h.1M142 203h.1M170 203h.1M100 32h.1M58 32h.1M142 32h.1" stroke="#ced4da" stroke-width="6" stroke-linecap="square"/>
+    <path d="M44 210q3 18 1 30M128 210q-2 12 0 22M150 66q2 10 0 18" fill="none" stroke="#d9480f" stroke-width="4" opacity=".4" stroke-linecap="round"/>
+    <g transform="rotate(1.500 100 247)"><rect x="54" y="225" width="92" height="44" rx="3" fill="#f8f9fa" stroke="#212529" stroke-width="3"/><path d="M60 231h.1M140 231h.1M60 263h.1M140 263h.1" stroke="#868e96" stroke-width="4" stroke-linecap="square"/><path d="M64 236q3 6 0 12M138 254q-4 4-3 9" fill="none" stroke="#d9480f" stroke-width="3" opacity=".35" stroke-linecap="round"/><text class="pdoor-plate" x="100" y="244" text-anchor="middle">POTATO<tspan x="100" dy="16">STORAGE</tspan></text></g>
+    <g class="pdoor-slot">
+      <rect x="60" y="76" width="80" height="32" rx="5" fill="#212529" stroke="#212529" stroke-width="3"/>
+      <rect x="74" y="84" width="19" height="16" rx="5" fill="#fff"/><rect x="107" y="84" width="19" height="16" rx="5" fill="#fff"/>
+      <rect class="pdoor-pupil" x="80" y="87" width="7" height="9" rx="2.500" fill="#212529"/><rect class="pdoor-pupil" x="113" y="87" width="7" height="9" rx="2.500" fill="#212529"/>
+      <rect class="pdoor-shutter" x="63" y="79" width="74" height="26" rx="3" fill="#5c636a" stroke="#adb5bd" stroke-width="2"/>
+      <rect x="60" y="76" width="80" height="32" rx="5" fill="none" stroke="#212529" stroke-width="3"/>
+    </g>
+    <g stroke="#212529" stroke-width="3"><rect x="148" y="136" width="22" height="46" rx="4" fill="#ced4da"/><path d="M159 146v14" stroke-width="5" stroke-linecap="round"/><path d="M152 170H132" stroke-width="11" stroke-linecap="round"/><path d="M152 170H132" stroke="#ced4da" stroke-width="5" stroke-linecap="round"/></g>
+  </svg>
+# endmacro
+
+## The bouncer, from the head to the knees: the potato of the logo has shades on already.
+# macro bouncer(id='bouncer')
+  <span class="pdoor-bouncer" aria-hidden="true">
+    <svg class="pdoor-body" viewBox="0 0 120 104">
+      <g stroke="#212529" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M34 30Q14 32 9 54L3 104H117L111 54Q106 32 86 30Q60 20 34 30z" fill="#495057"/>
+        ## The shirt of a sailor, and gold over it.
+        <path d="M42 28L60 74L78 28Q60 22 42 28z" fill="#f8f9fa"/><path d="M46 36Q60 42 74 36M49 45Q60 50 71 45M53 54Q60 58 67 54" fill="none" stroke="#1c7ed6" stroke-width="4" stroke-linecap="butt"/>
+        <path d="M45 31Q60 70 75 31" fill="none" stroke-width="7.500"/><path d="M45 31Q60 70 75 31" fill="none" stroke="#fcc419" stroke-width="4" stroke-dasharray="5 2.200" stroke-linecap="butt"/>
+        <path d="M42 28L60 74L52 88L24 52L36 48L30 34zM78 28L60 74L68 88L96 52L84 48L90 34z" fill="#343a40"/>
+        <path d="M22 62L18 80M98 62L102 80" fill="none" stroke-width="2.400"/>
+        ## The arms, crossed.
+        <path d="M100 58Q112 66 108 78Q104 86 92 86L40 92Q32 92 32 84Q32 78 40 77L82 70z" fill="#495057"/>
+        <path d="M20 58Q8 66 12 78Q16 87 28 86L82 94Q90 94 90 86Q90 80 82 78L38 70z" fill="#495057"/>
+        <path d="M34 77.500Q26 76 24 82Q23 89 30 91Q36 92 40 91.500L41 77z" fill="#ffa94d"/>
+        <path d="M84 78.500Q94 77 97 82Q99 89 92 92.500Q87 94.500 81 93.800z" fill="#ffa94d"/>
+        <path d="M46 75.500L70 79.500M52 89L74 86" fill="none" stroke="#868e96" stroke-width="2.200"/>
+      </g>
+    </svg>
+    <span class="pdoor-head">{{dressed('bouncer', id)}}</span>
+  </span>
+# endmacro
+
+## What the shop has over its window.
+# macro sign()
+  <div class="pdoor-sign" aria-hidden="true"><span>Poures</span><b>Potatoes</b></div>
+# endmacro
+
+## All of it, with what the bouncer says. says: his answers, one for every knock
+## (site/poker-door.ts); the first one is there from the start.
+# macro front(says)
+  <div class="pdoor-front" data-pdoor>
+    {{scene()}}
+    {{sign()}}
+    <button type="button" class="pdoor-door" data-pdoor-door aria-label="{{_('Χτύπα την πόρτα')}}">
+      {{leaf()}}
+      <span class="pdoor-shut">{{_('Κλειστό')}}</span>
+    </button>
+    <div class="pdoor-guard">
+      <p class="pdoor-says" role="status">
+        # for line in says
+          <span data-pdoor-says {{'hidden' if not loop.first}}>{{line}}</span>
+        # endfor
+      </p>
+      {{bouncer()}}
+    </div>
+  </div>
+# endmacro

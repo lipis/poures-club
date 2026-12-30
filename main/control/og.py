@@ -40,7 +40,7 @@ PAGES = {
   'slam-list': ('Slam', 'Τένις', 'Τα τουρνουά τένις της παρέας και οι πρωταθλητές τους.'),
   'slam-view': ('Slam', 'Τένις', 'Κλήρωση, ταμπλό και αποτελέσματα.'),
   'race-page': ('Race', 'Τένις · Slam', 'Ο δρόμος για τα Poures Finals.'),
-  'poker-night-page': ('Βραδιά πόκερ', 'Καζίνο', 'Μόνο για όσους παίζουν.'),
+  'poker-night-page': ('Βραδιά πόκερ', 'Underground Poker', 'Μόνο για όσους παίζουν.'),
   'history-page': (
     'Ιστορία',
     'Από το {year}',
@@ -514,11 +514,12 @@ def og_agents():
   )
 
 
-@app.route('/og/casino.jpg')
-def og_casino():
+@app.route('/og/poker-door.jpg')
+def og_poker_door():
   """Its door. Anyone can see this picture, so there is nobody on it and no number."""
-  line = 'Τι γίνεται μέσα μένει μέσα. Έξω βγαίνει μόνο το Elo.'
-  return jpg(drawn(og_cards.casino_card, 'Καζίνο Πουρές', 'Κλειστή λέσχη', line, brand()), 86400)
+  line = 'Τι γίνεται κάτω μένει κάτω. Έξω βγαίνει μόνο το Elo.'
+  words = 'Πόκερ', 'Κάπου κάτω από τη Νέα Υόρκη', line
+  return jpg(drawn(og_cards.poker_door_card, *words, brand()), 86400)
 
 
 @app.route('/og/warcraft3.png')

@@ -1,4 +1,4 @@
-## The office of the chairman of the casino (control/poker_chairman.py): their portrait on the
+## The office of the owner of the Poker club (control/poker_office.py): their portrait on the
 ## wall, between the flag of the club and the one of their persona, the desk in front of it, and
 ## for whoever runs the club whatever they can do from there.
 # extends 'base.html'
@@ -9,9 +9,9 @@
 
 ## What is on the desk: a lamp, the gavel, and what they won with.
 # macro desk()
-  <svg class="chair-desk" viewBox="0 0 560 150" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+  <svg class="office-desk" viewBox="0 0 560 150" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
     ## How a flag falls when nobody waves it.
-    <clipPath id="chair-fold" clipPathUnits="objectBoundingBox"><path d="M0 0C.2 .01 .5 .06 .72 .17 .92 .27 1 .38 .98 .5 .95 .64 1 .8 .96 .93 .9 1 .8 .98 .74 .95 .66 .91 .6 .93 .54 .97 .46 1.010 .38 .98 .33 .93 .27 .88 .2 .9 .15 .93 .09 .96 .03 .94 0 .9z"/></clipPath>
+    <clipPath id="office-fold" clipPathUnits="objectBoundingBox"><path d="M0 0C.2 .01 .5 .06 .72 .17 .92 .27 1 .38 .98 .5 .95 .64 1 .8 .96 .93 .9 1 .8 .98 .74 .95 .66 .91 .6 .93 .54 .97 .46 1.010 .38 .98 .33 .93 .27 .88 .2 .9 .15 .93 .09 .96 .03 .94 0 .9z"/></clipPath>
     <g stroke="#212529" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
       <path d="M-20 74H580V92H-20z" fill="var(--wood-light)"/><path d="M-20 92H580V170H-20z" fill="var(--wood-dark)"/>
       # for x in (24, 208, 392)
@@ -36,24 +36,24 @@
 # endmacro
 
 # block content
-  <div class="row history-page casino chair-page">
+  <div class="row history-page office-page">
     <div class="col-xs-12">
-      <header class="history-hero poker-hero casino-night casino-hero chair-hero">
-        <div class="casino-words">
+      <header class="history-hero poker-hero pdoor-night pdoor-hero office-hero">
+        <div class="pdoor-words">
           <div class="history-kicker"><span class="bi bi-lock-fill" aria-hidden="true"></span> {{_('Μόνο για το club')}}</div>
-          <h1>{{_('Το προεδρικό γραφείο')}}</h1>
+          <h1>{{_('Το γραφείο του ιδιοκτήτη')}}</h1>
           <p>{{_('Το πορτρέτο βλέπει όλο το τραπέζι. Μπλόφα από εδώ δεν περνάει.')}}</p>
           # if persona
-            <a class="chair-persona" href="{{url_for('persona', key=persona.key)}}">
+            <a class="office-persona" href="{{url_for('persona', key=persona.key)}}">
               {{cast.portrait(persona)}}
-              <span><small>{{_('Έξω από το καζίνο')}}</small> <b>{{persona.short}}</b>
+              <span><small>{{_('Εκεί έξω')}}</small> <b>{{persona.short}}</b>
                 <small>{{'#%d · Elo '|format(player.place) ~ player.elo|num if player.place else persona.country}}</small>
               </span>
             </a>
           # endif
           # if can_hang
-            <div class="chair-hang">
-              {{google.button('chairman', _('Άλλη φωτογραφία'), look='btn-default')}}
+            <div class="office-hang">
+              {{google.button('owner', _('Άλλη φωτογραφία'), look='btn-default')}}
               # if portrait
                 <form method="POST" action="{{url_for('poker_portrait_down')}}">
                   {{tap.csrf_token}}
@@ -63,20 +63,20 @@
             </div>
           # endif
           <nav class="history-toc">
-            <a href="{{url_for('club_poker')}}">&larr; {{_('Καζίνο Πουρές')}}</a>
+            <a href="{{url_for('club_poker')}}">&larr; {{_('Πόκερ')}}</a>
           </nav>
         </div>
-        <div class="chair-office">
+        <div class="office-office">
           # for flag in ('poures', persona.flag if persona else 'poures')
-            <span class="chair-flag" aria-hidden="true"><span class="fi fi-{{flag}}"></span></span>
+            <span class="office-flag" aria-hidden="true"><span class="fi fi-{{flag}}"></span></span>
           # endfor
-          <figure class="chair-portrait">
+          <figure class="office-portrait">
             # if portrait
               <img src="{{url_for('poker_portrait', version=portrait.version)}}" width="{{portrait.width}}" height="{{portrait.height}}" alt="">
             # else
-              <img src="{{chairman_db.avatar_url_size(640)}}" width="336" height="336" alt="">
+              <img src="{{owner_db.avatar_url_size(640)}}" width="336" height="336" alt="">
             # endif
-            <figcaption><b>{{chairman_db.nickname or chairman_db.name}}</b> {{captain_title('poker')}}</figcaption>
+            <figcaption><b>{{owner_db.nickname or owner_db.name}}</b> {{captain_title('poker')}}</figcaption>
           </figure>
           {{desk()}}
         </div>
@@ -91,7 +91,7 @@
           ('incognito', _('Οι περσόνες'), _('Πάτα έναν παίχτη και δώσε του άλλη.'), url_for('club_poker') ~ '#members'),
           ('list-ol', _('Κανόνες'), _('Οι κανόνες του τραπεζιού και οι ιδέες που περιμένουν ψήφο.'), url_for('rules_poker')),
         ]
-        <section class="chair-tools">
+        <section class="office-tools">
           <h2>{{_('Πάνω στο γραφείο')}}</h2>
           <ul>
             # for icon, name, what, url in tools

@@ -15,7 +15,7 @@
       {% call cast.hero(one, chip) %}
         <div class="tennis-do">
           <a class="btn" href="{{url_for('persona', key=one.key)}}">{{_('Η σελίδα της')}} <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
-          <a class="persona-back" href="{{url_for('club_poker')}}">&larr; {{_('Καζίνο Πουρές')}}</a>
+          <a class="persona-back" href="{{url_for('club_poker')}}">&larr; {{_('Πόκερ')}}</a>
         </div>
       {% endcall %}
 
@@ -24,7 +24,7 @@
         <header>
           <div>
             <h2>{{_('Διάλεξε περσόνα')}}</h2>
-            <p>{{_('Έτσι ξέρουν τον καθένα έξω από το καζίνο. Ποιος είναι ποιος το βλέπει μόνο το club.')}}</p>
+            <p>{{_('Έτσι ξέρουν τον καθένα εκεί έξω. Ποιος είναι ποιος το βλέπει μόνο το club.')}}</p>
           </div>
           # if suggested
             <button class="btn btn-default btn-loading" name="key" value="{{suggested.key}}"><span class="bi bi-dice-5" aria-hidden="true"></span> {{_('Πρότεινέ μου μία')}}</button>

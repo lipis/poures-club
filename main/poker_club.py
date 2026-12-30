@@ -1,8 +1,10 @@
-"""Poker club: what its members find at /clubs/poker/ before their first night, five cards
-that say what one is like, and the order they are listed in.
+"""Poker club: where it plays, what its members find at /clubs/poker/ before their first
+night, five cards that say what one is like, and the order they are listed in.
 
-Nobody else gets either: the club is a closed casino (poker_store.py has who is in, and
-the nights themselves), and all that the others see is its door.
+It is New York in the first years of the century, everybody has just learned Texas Hold'em,
+and the old gang is back at a table in the basement of a shop with potatoes (Lipis,
+2026-12-30). The club is a closed one: poker_store.py has who is in, and the nights
+themselves, and all that the others see is its door (templates/poker/door.html).
 
 Plain module: no App Engine imports.
 """
