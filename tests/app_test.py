@@ -34524,6 +34524,13 @@ class AppTest(unittest.TestCase):
       self.assert_in_every_language(self.BENCH)
     with self.on_day(day + timedelta(days=60)):
       self.assertNotIn('bench-now', card())
+      # They put it off, and then add a photo from the end of their page all the same.
+      send('later/shop/')
+      self.assertIsNone(card())
+      self.assertIn('bench-bubble', page())
+      google.pick('road', {'two': self.a_shot(2)})
+      self.assertIn('#photo-', card())
+      self.assertNotIn('bench-bubble', page())
 
     # Without a photo a potato does what they did that day.
     scene_of = sys.modules['control.academy_own'].scene_of

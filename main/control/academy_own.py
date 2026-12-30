@@ -81,7 +81,7 @@ def page_of(me):
   return {
     'given': done,
     'asked': None if done else asked(me),
-    'later': is_put_off(me),
+    'later': not done and is_put_off(me),
     'athlete': athlete,
     'profile': profile,
     # As their profile has them (bit/own_pages.html).
