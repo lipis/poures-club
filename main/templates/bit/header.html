@@ -199,6 +199,9 @@
             # if family_person()
               <a class="account-item {{'active' if in_family}}" href="{{url_for('family')}}"><span class="bi bi-fw bi-house-heart"></span> {{_('Η οικογένεια')}}</a>
             # endif
+            # if has_streams()
+              <a class="account-item {{'active' if page == 'streams-page'}}" href="{{url_for('stream_wall')}}"><span class="bi bi-fw bi-images"></span> Google Photos</a>
+            # endif
             ## For some it is the only thing they are in, so it can't be only in History.
             # set my_summits = account_summits(me)
             # if my_summits.all
