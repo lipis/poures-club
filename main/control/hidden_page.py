@@ -35,7 +35,7 @@ from main import app
 from .academy import BENCH
 from .academy import COURTS
 from .academy import picture_url
-from .backstage import door as backstage_door
+from .music import door as backstage_door
 from .band import band_share
 from .band import saved as band_file
 from .champ import champ_share

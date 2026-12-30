@@ -264,6 +264,24 @@
     }
   }
 }
+/* Whom to tag, like the buttons over it. */
+.my-year .story-tags {
+  width: fit-content;
+  margin: 12px 0 0;
+  padding: 9px 16px;
+  border-color: var(--tour-line);
+  background: color-mix(in srgb, var(--oc-white) 14%, transparent);
+  color: var(--oc-white);
+  text-align: left;
+  &:hover,
+  &:focus-visible {
+    border-color: var(--oc-white);
+  }
+  .story-tags-copy,
+  .story-tags-copied {
+    color: var(--oc-lime-2);
+  }
+}
 .my-year .my-share {
   border-color: var(--oc-lime-4);
   background: var(--oc-lime-4);

@@ -150,9 +150,9 @@
           </div>
         </header>
         # if not secret_private()
-          {{stories.story_box('story', page.share, '%s: %s %s. %s %s' % (rider.name, (page.run_km + page.ride_km)|num, _('χλμ.')|trim('.'), warm_up, ready), url_for('road_page', _external=True))}}
+          {{stories.story_box('story', page.share, '%s: %s %s. %s %s' % (rider.name, (page.run_km + page.ride_km)|num, _('χλμ.')|trim('.'), warm_up, ready), url_for('road_page', _external=True), tags=instagram_tags([rider]))}}
           # for story in page.stories.values()|unique(attribute='id')
-            {{stories.story_box(story.id, story, story.title, url_for('road_page', _external=True) + '#' + story.spot)}}
+            {{stories.story_box(story.id, story, story.title, url_for('road_page', _external=True) + '#' + story.spot, tags=instagram_tags([rider] + story.who))}}
           # endfor
         # endif
 
