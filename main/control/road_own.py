@@ -5,7 +5,6 @@ The page itself asks nothing. question() is for a page of theirs where they look
 peace, with a form for each of its answers: a photo with the button of macro/google_photos.html
 for 'road/<key>', and road_say or road_later with the key, which go back to where they were."""
 
-from datetime import datetime
 import uuid
 
 import flask
@@ -125,7 +124,7 @@ class RoadPhotos(Place, name='road'):
         'look': look,
         'width': width,
         'height': height,
-        'at': road_own.minute_of(picked.taken(), is_sure, self.ref, datetime.now()),
+        'at': road_own.minute_of(picked.taken(), is_sure, self.ref, slam_store.today()),
         'for': self.ref,
       }
       road_own_store.add_photo(one, jpeg)

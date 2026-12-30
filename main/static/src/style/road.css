@@ -838,6 +838,11 @@
     height: auto;
     border-radius: 16px;
   }
+  /* The one that they just added, when they come to see it. */
+  .road-photo:target {
+    scroll-margin-top: 120px;
+    animation: road-new 4s ease-out;
+  }
   /* As many as fit in a row, all of them as tall and none of them cut: each one
      asks for and gets as much room as it is wide. */
   .road-album {
@@ -1153,6 +1158,13 @@
         }
       }
     }
+  }
+}
+
+@keyframes road-new {
+  0%,
+  60% {
+    box-shadow: 0 0 0 6px var(--oc-yellow-4);
   }
 }
 

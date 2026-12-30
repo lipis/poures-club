@@ -29313,7 +29313,7 @@ class AppTest(unittest.TestCase):
     places = sys.modules['control.google_photos'].PLACES
     self.assertEqual(
       set(places),
-      {'summit', 'cover', 'family', 'photo', 'gus', 'duo', 'dinner', 'match', 'owner'},
+      {'summit', 'cover', 'family', 'photo', 'gus', 'duo', 'road', 'dinner', 'match', 'owner'},
     )
     bet_db = self.bet_on(self.bob, self.carol)
     self.submit(self.bob, self.bob, self.carol, 3, 0)
@@ -29327,6 +29327,8 @@ class AppTest(unittest.TestCase):
       'gus',
       'owner',
       'duo',
+      'road',
+      'road/shop',
       'dinner/%d' % bet_db.key.id(),
       'match/%d' % match_id,
     ]
@@ -29338,6 +29340,7 @@ class AppTest(unittest.TestCase):
     odd += ['dinner', 'dinner/x', 'dinner/0', 'dinner/' + '9' * 30, 'dinner/first']
     odd += ['dinner/0%d' % bet_db.key.id()]
     odd += ['match', 'match/x', 'match/0', 'match/' + '9' * 30, 'match/0%d' % match_id]
+    odd += ['road/x', 'road/day-', 'road/says-steps']
     for where in names[:-1] + odd:
       self.assertEqual(google.ask(where).status_code, 404, where)
       self.assertEqual(google.add(where).status_code, 404, where)

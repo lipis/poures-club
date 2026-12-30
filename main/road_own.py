@@ -1,10 +1,10 @@
 """What whoever rides adds to the page of road.py by themselves: photos, and lines in their own
-words (Lipis, 2026-12-30: "simple options", and nothing that "has to be done now").
+words (Lipis, 2026-12-30: "simple options", and none of them in a hurry).
 
 1. They are asked for one thing at a time and for one a day at most: a photo of a big day that
    has none, or what they would say about a part of the page (asks()). Whatever they answer,
-   "later" too, that was it for the day (due()). What they put off comes back after a while.
-   Nobody counts what is left and nothing waits for it.
+   "later" too, that was it for the day (due()). What they put off comes back after two weeks,
+   then after two months, and so on. Nobody counts what is left and nothing waits for it.
 2. A photo comes from Google Photos and nobody says where it goes: it finds its day by itself,
    and that is its place on the page. One that doesn't say when it was taken goes to the day
    that they were asked about.
@@ -30,7 +30,7 @@ import summits
 
 from i18n import gettext as _
 
-REST = timedelta(days=14)  # until what they put off comes back
+REST = timedelta(days=14)  # until what they put off comes back, four times as long every time
 LATELY = timedelta(days=60)  # what they did since then is news
 LONG_WAY = 100000  # metres: a big day on wheels. On foot it is half a marathon
 SCANNED = timedelta(days=30)  # as in control/family.py: it only says when it was saved
@@ -253,8 +253,11 @@ def due(questions, own, today):
   """The one to ask today, or None. questions: dicts with a key."""
   if is_over(own, today):
     return None
-  later = own.get('later', {})
-  rests = lambda key: key in later and today - day_of(later[key]) < REST
+
+  def rests(key):
+    day, times = own.get('later', {}).get(key, (None, 0))
+    return times and today - day_of(day) < REST * 4 ** (times - 1)
+
   return next((one for one in questions if not rests(one['key'])), None)
 
 
@@ -268,10 +271,11 @@ def answered(own, today, kind=None, spot=None):
 
 
 def put_off(own, key, today):
-  """Later. What has come back already needs no place in there any more."""
-  later = {name: day for name, day in own.get('later', {}).items() if today - day_of(day) < REST}
+  """Later: {key: [the day, how many times]}."""
+  later = own.get('later', {})
+  times = later.get(key, [None, 0])[1] + 1
   kind = 'photo' if takes_photo(key) else 'words'
-  return answered(own | {'later': later | {key: today.isoformat()}}, today, kind)
+  return answered(own | {'later': later | {key: [today.isoformat(), times]}}, today, kind)
 
 
 def say(own, key, text, today, new_id):
@@ -285,10 +289,10 @@ def say(own, key, text, today, new_id):
   return answered(own, today, 'words', spot)
 
 
-def minute_of(taken, is_sure, key, now):
+def minute_of(taken, is_sure, key, today):
   """The `at` of a photo, '' for one that nobody knows the day of. taken: when, and whether the
   hour is known too. is_sure: whether the photo itself says so (google_photos.Photo). key: the
-  question that it answers, or ''. now: the time it is."""
+  question that it answers, or ''."""
   if key == SHOP:  # that is its place, whenever it was
     return ''
   at, has_hour = taken
@@ -296,7 +300,7 @@ def minute_of(taken, is_sure, key, now):
   if at and not is_sure:
     # Google only knows when it was saved. That may have been on the day too.
     near = not asked or timedelta() <= at.date() - asked <= SCANNED
-    at = at if near and at < now - SCANNED else None
+    at = at if near and at.date() < today - SCANNED else None
   if at and has_hour:
     return at.strftime('%Y-%m-%d %H:%M')
   day = at.date() if at else asked

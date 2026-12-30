@@ -127,8 +127,10 @@ class QuestionsTest(unittest.TestCase):
     self.assertIsNone(one())
     today += DAY
     self.assertEqual(one()['key'], 'shop')
-    # What came back was forgotten there.
-    self.assertNotIn('shop', road_own.put_off(own, 'says-crazy', today)['later'])
+    # The second time it comes back a lot later.
+    again = road_own.put_off(own, 'shop', today)
+    for rest, comes in ((road_own.REST, False), (4 * road_own.REST, True)):
+      self.assertEqual(bool(road_own.due([{'key': 'shop'}], again, today + rest)), comes)
 
   def test_after_a_photo_comes_a_line(self):
     data = self.file()
@@ -210,7 +212,7 @@ class OnThePageTest(unittest.TestCase):
     self.assertEqual(road_own.take_back({}, 'a'), {'lines': [], 'said': {}, 'photos': []})
 
   def test_when_a_photo_was_taken(self):
-    now, asked = datetime(2027, 3, 1, 12), 'day-2021-05-02'
+    asked = 'day-2021-05-02'
     at = lambda *args: datetime(*args)
     for taken, is_sure, key, minute in (
       # The camera knows, or an app that only wrote the day.
@@ -230,7 +232,7 @@ class OnThePageTest(unittest.TestCase):
       ((None, False), False, '', ''),
       ((at(2021, 5, 2, 9, 30), True), True, 'shop', ''),
     ):
-      self.assertEqual(road_own.minute_of(taken, is_sure, key, now), minute, (taken, key))
+      self.assertEqual(road_own.minute_of(taken, is_sure, key, TODAY), minute, (taken, key))
 
 
 if __name__ == '__main__':
