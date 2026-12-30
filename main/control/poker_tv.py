@@ -22,6 +22,7 @@ import flask
 from google.appengine.api import memcache
 from google.appengine.ext import ndb
 
+import announcer
 import clubs
 from i18n import gettext as _
 import model
@@ -47,6 +48,7 @@ CAST_KEPT = 5 * 60  # seconds: a character can change hands
 LOUD = 12  # seconds from one whistle of somebody to their next
 HEARD = 20  # seconds that a whistle is news
 WINDOW = timedelta(minutes=4)  # of the programme, in one go
+DEALT = timedelta(minutes=15)  # that the header says that the game has just begun
 HATS = ('party', 'santa', 'tophat', 'crown', 'beanie', 'fedora', 'cowboy', 'cap')
 
 
@@ -68,6 +70,13 @@ class Show(
   def began(self):
     events = self.events
     return events[0].at if events else None
+
+  @property
+  def opened(self):
+    """When its host pressed the button, with nobody at the table yet."""
+    if self.act != poker_tv.ROOM:
+      return None
+    return self.times.starts if self.demo else self.night_db.began
 
   @property
   def close(self):
@@ -160,7 +169,8 @@ def on_now():
 
 def in_header():
   """For the header of every page: what its clock counts, until the last one has left the
-  table. Nobody at the table needs it while they play."""
+  table. The game itself comes in as something new, with the words that it began with
+  (dealt). Nobody at the table needs it while they play."""
   show = on_now()
   if not show or show.act == poker_tv.OVER or live.seen_here() == HERE:
     return None
@@ -168,8 +178,10 @@ def in_header():
     return None
   until = {poker_tv.SQUARE: show.times.midnight, poker_tv.SPOTS: show.times.starts}.get(show.act)
   until = until if until and until > show.now else None
+  dealt = bool(show.opened) and show.now - show.opened < DEALT
+  ref = 'night-%s%s' % (show.ref, '-on' if show.act == poker_tv.ROOM else '')
   return dict(
-    ref='night-%s' % show.ref, tag='night-%s-%s-%d' % (show.ref, show.act, bool(until)),
+    ref=ref, tag='%s-%s-%d%d' % (ref, show.act, bool(until), dealt), dealt=dealt,
     until=until and until.isoformat() + 'Z', demo=show.demo,
   )  # fmt: skip
 
@@ -487,12 +499,17 @@ def wishes(show):
   return [_('Καλή χρονιά, {name}', name=name) for name in names[:9]] + [_('Και του χρόνου')]
 
 
-def settings_of(show, whys):
-  """What the script of the page needs to know (site/poker-tv.ts)."""
+def opened_of(show):
+  return epoch(show.opened) if show.opened else None
+
+
+def settings_of(show, whys, deal=None):
+  """What the script of the page needs to know (site/poker-tv.ts). deal: the announcer who
+  comes before the table (announcer.py), None for a screen that is in the room with it."""
   return dict(
     now=epoch(show.now), midnight=epoch(show.times.midnight), starts=epoch(show.times.starts),
     close=show.close, minute=int(poker_tv.MINUTE.total_seconds()), clock=clock_of(show),
-    demo=show.demo, act=show.act, ref=show.ref, whys=whys,
+    demo=show.demo, act=show.act, ref=show.ref, whys=whys, deal=deal, opened=opened_of(show),
   )  # fmt: skip
 
 
@@ -511,7 +528,8 @@ def page(show, user_db):
     og_image=flask.url_for('og_tv'),
     show=view,
     tag=tag_of(show, seen, values, view['cookie']),
-    settings=settings_of(show, captions()),
+    settings=settings_of(show, captions(), announcer.settings()),
+    announcer=announcer,
     rows=rows(show),
     wishes=wishes(view),
     form=live.LiveForm(),
@@ -533,7 +551,7 @@ def news(show, view, tag, **more):
   return live.no_store(
     flask.render_template(
       'tv/night/part.html', show=view, tag=tag, now=epoch(show.now), clock=clock_of(show),
-      wishes=wishes(view),
+      opened=opened_of(show), wishes=wishes(view),
       # The square is big and never changes: once is enough.
       has_stage=not is_same or show.act in (poker_tv.ROOM, poker_tv.OVER),
       **more,

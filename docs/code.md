@@ -38,7 +38,7 @@ few members, put them in Tennis and log some matches. Your data is in
 Every feature starts with a comment on top of its file that says how it works and why.
 Read that first: `branches.py`, `rating.py`, `live_score.py`, `match_story.py`, `press.py`,
 `slams.py`, `slam_race.py`, `bets.py`, `slips.py`, `chips.py`, `poker.py`, `poker_tour.py`,
-`poker_persona.py`, `poker_career.py`, `clubs.py`, `invites.py`, `tennis_profile.py`,
+`poker_persona.py`, `poker_career.py`, `announcer.py`, `clubs.py`, `invites.py`, `tennis_profile.py`,
 `chess_profile.py`, `chess_tour.py`, `chess_title.py`, `camps.py`, `teams.py`, `academy.py`,
 `animals.py`, `bulldogs.py`, `instagram.py` and `push.py`.
 
@@ -46,8 +46,9 @@ Poures TV is many small files. `tv_guide.py` has the channels and what is on at 
 `control/tv_shows.py` the shows, `control/tv_kids.py` the ones for the kids, `replays.py` and
 `control/tv_replay.py` the matches that are played again, and `control/tv_spots.py` the ads.
 `control/tv_programme.py` puts all of it on a page, and `tv_desk.py` is what somebody has
-changed by hand. The music is in `gigs.py`, `tracks.py` and `flyers.py`, `band_story.py` draws it
-for Instagram, and `mp3.py` reads an MP3 without a library.
+changed by hand. `audience.py` counts who is watching now, and `tv_ratings.py` keeps how many
+they were on each day. The music is in `gigs.py`, `tracks.py` and `flyers.py`, `band_story.py`
+draws it for Instagram, and `mp3.py` reads an MP3 without a library.
 
 Who comes to its concerts is in `control/band_tour.py`, and the T-shirt of whoever was there in
 `tour_shirt.py`.
@@ -185,9 +186,9 @@ anything that needs a manual step in the Google Cloud console.
 - **The flag next to a name** is `teams.flag_of()`, whoever it is, and on the pages of chess
   `chess_profile.flag_of()`. `User.country` of a member is where they live, and nobody else
   sees it.
-- **Nobody gets into a club by themselves**, only through `invites.py`, and not even
-  there while the club is in `clubs.LOCKED`. Where somebody who runs a club puts a
-  member in directly, `invites.forget()` goes with it.
+- **Nobody gets into a club by themselves, and nobody is put in one.** Both go through
+  `invites.py`: whoever wants in says yes, and so does whoever `keeps()` the club. Where an
+  admin puts right by hand who is in which club, `invites.forget()` goes with it.
 - **Whatever somebody runs without being an admin is a branch**: a class with its rules in
   `branches.py` or next to its pages, `{{branch.card(key)}}` in the room that it is run
   from and `{{branch.door(key)}}` on its page. `branches.runs()` says who may, and the admins

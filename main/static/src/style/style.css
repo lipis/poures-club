@@ -87,6 +87,7 @@
 @import './tv-spots.css';
 @import './tv-shows.css';
 @import './tv-replay.css';
+@import './tv-ratings.css';
 @import './dinner-news.css';
 @import './gigs.css';
 @import './tracks.css';
@@ -96,11 +97,13 @@
 @import './poker-tv.css';
 @import './poker-tv-spots.css';
 @import './poker-tv-page.css';
+@import './poker-tv-final.css';
 @import './kids-countdown.css';
 @import './tune-in.css';
 @import './poker.css';
 @import './poker-invite.css';
 @import './poker-bags.css';
+@import './deal-show.css';
 @import './poker-letter.css';
 @import './poures-chips.css';
 @import './poker-house.css';

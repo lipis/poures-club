@@ -96,24 +96,25 @@ const initGlasses = (tour: HTMLElement): void => {
   }
 };
 
-// The end of the tour: the clubs are buttons, a tap knocks at the door of one and
-// another takes it back (/profile/auto/). Whoever is in is offered the page that asks
-// for the rest, and whoever waits for a Garmin club the one their Garmin opens.
+// The end of the tour: the clubs are buttons, a tap knocks at the door of one or says yes
+// to whoever called them there, and another takes it back (/profile/auto/). Whoever is in
+// is offered the page that asks for the rest.
 const initPicks = (tour: HTMLElement): void => {
   const box = tour.querySelector<HTMLElement>('[data-tour-picks]');
   if (!box) return;
   const failed = box.querySelector<HTMLElement>('[data-tour-failed]');
   const token = box.querySelector<HTMLInputElement>('[name=csrf_token]');
   const tiles = all('[data-tour-club]', tour);
+  const outside = (stand: string): boolean =>
+    stand === 'out' || stand === 'called';
   const settle = (tile: HTMLElement, stand: string): void => {
     tile.dataset.stand = stand;
-    tile.setAttribute('aria-pressed', String(stand !== 'out'));
+    tile.setAttribute('aria-pressed', String(!outside(stand)));
     for (const link of all<HTMLAnchorElement>('[data-tour-needs]', box)) {
-      const {tourNeeds = '', tourAt = ''} = link.dataset;
       const needs = tiles.find(
         ({dataset}) =>
-          tourNeeds.split(' ').includes(dataset.tourClub || '') &&
-          tourAt.split(' ').includes(dataset.stand || ''),
+          dataset.stand === 'in' &&
+          link.dataset.tourNeeds?.split(' ').includes(dataset.tourClub || ''),
       );
       link.hidden = !needs;
       if (needs) link.href = `/clubs/${needs.dataset.tourClub}/`;
@@ -121,7 +122,7 @@ const initPicks = (tour: HTMLElement): void => {
   };
   const save = async (tile: HTMLElement): Promise<void> => {
     const was = tile.dataset.stand || '';
-    const on = was === 'out';
+    const on = outside(was);
     settle(
       tile,
       !on ? 'out' : tile.dataset.opens === undefined ? 'waits' : 'in',
