@@ -189,6 +189,7 @@ ES = {
   'ανενεργός': 'inactivo',
   'Εξέλιξη Elo ανά παίχτη': 'Evolución del Elo por jugador',
   'Γήπεδο': 'Pista',
+  'Κανονικό': 'Normal',
   'Διόρθωση': 'Editar',
   'Τηλέφωνο': 'Teléfono',
   'Σχόλια': 'Comentarios',

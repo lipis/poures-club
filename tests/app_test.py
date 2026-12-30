@@ -20732,6 +20732,116 @@ class AppTest(unittest.TestCase):
     self.run_tasks()
     self.assertEqual(self.slam_slots(slam_db)[1]['0-0']['winner'], one.key.id())
 
+  def live_courts(self, live_db):
+    """{(surface, look)} of everything that shows a live match: its page with the box to share
+    it, that of whoever is in the chair, the homepage with the header, and Poures TV."""
+    paths = ('/live/%s/' % live_db.ref, '/live/%s/chair/' % live_db.ref, '/', '/tv/')
+    found = [
+      re.findall(r'data-surface="([a-z]*)"\s+data-look="([a-z-]*)"', self.page(path))
+      for path in paths
+    ]
+    for path, courts in zip(paths, found):
+      self.assertTrue(courts, path)
+    return {court for courts in found for court in courts}
+
+  def test_a_live_match_of_a_slam_looks_like_the_real_one(self):
+    """Of its season, and of the ground that they play on (Lipis, 2026-12-30)."""
+    from datetime import datetime
+
+    slam_db, _players = self.playing_slam(4)
+    one, two = self.slam_pair(slam_db, '0-0')
+    pictures = []
+
+    def seen(live_db):
+      """What its boards say, and everything that has the colours of the court with it."""
+      page, says = self.page('/live/%s/' % live_db.ref), re.compile(r'data-sign="([^"]*)"')
+      sign = says.search(page).group(1)
+      self.assertIn('<div class="lt-card-top"><span>%s</span>' % sign, page)
+      pictures.append(self.live_image('/live/%s/share.jpg' % live_db.ref, (1200, 630)))
+      pictures.append(self.live_image('/live/%s/story.jpg' % live_db.ref, (1080, 1920)))
+      pictures.append(self.client.get('/live/%s/code.svg' % live_db.ref).data)
+      [court] = self.live_courts(live_db)
+      return (*court, sign)
+
+    # Without a Slam it is the normal court.
+    live_db = self.open_live(surface='hard')
+    self.assertEqual((live_db.look, live_db.court), ('', 'hard'))
+    self.assertEqual(seen(live_db), ('hard', '', 'POURES CLUB'))
+    self.live_tap(live_db, 'serve-0', 'game-0')
+    self.client.post('/live/1/act/', data={'do': 'save'})
+    for month, surface, look in (
+      (5, 'clay', 'paris'),
+      (6, 'grass', 'london'),
+      (12, 'hard', 'melbourne'),
+      (9, 'hard', 'new-york'),
+      (9, 'clay', 'paris'),
+    ):
+      slam_db = slam_db.key.get(use_cache=False)
+      slam_db.draw_at = datetime(2026, month, 10, 12)
+      slam_db.put()
+      live_db = self.open_live(players=(one, two), surface=surface)
+      self.assertEqual((live_db.look, live_db.court), (look, look))
+      self.assertEqual(seen(live_db), (surface, look, 'POURES OPEN'))
+      live_db.key.delete()
+    # All of them are different, but for the two in Paris.
+    self.assertEqual(len(set(pictures)), len(pictures) - 3)
+
+  def test_somebody_got_the_ground_of_a_slam_wrong(self):
+    slam_db, _players = self.playing_slam(4)
+    one, two = self.slam_pair(slam_db, '0-0')
+    live_db = self.open_live(players=(one, two), surface='clay')
+    self.assertEqual(self.live_courts(live_db), {('clay', 'paris')})
+    self.live_tap(live_db, 'surface-grass')
+    self.assertEqual(self.live_courts(live_db), {('grass', 'london')})
+    # One that was opened before the courts of the Slams were drawn has the normal one.
+    live_db = self.fresh(live_db)
+    live_db.slam = {key: value for key, value in live_db.slam.items() if key != 'look'}
+    live_db.put()
+    self.assertEqual(self.live_courts(live_db), {('grass', '')})
+    self.assertIn('data-sign="POURES CLUB"', self.page('/live/1/'))
+
+  def test_the_finals_have_an_arena_and_a_crown(self):
+    from unittest import mock
+    import og_live
+
+    players = self.slam_players(4)
+    self.fix_race(2024, players)
+    with self.on_day(date(2024, 12, 2)):
+      finals_db = self.make_finals(4, confirm=players)
+    finals_db = self.draw_slam(finals_db)
+    self.run_tasks()
+    _finals_db, slots = self.slam_slots(finals_db)
+    key = next(key for key, slot in slots.items() if slot['state'] == 'pending' and slot['b'])
+    one, two = self.slam_pair(finals_db, key)
+    # Whatever they play on, it is the arena.
+    live_db = self.open_live(players=(one, two), surface='clay')
+    self.assertEqual(self.live_courts(live_db), {('clay', 'finals')})
+    self.assertIn('data-sign="POURES FINALS"', self.page('/live/1/'))
+
+    def crown():
+      """Where it is: '' up in the lights."""
+      crowns = re.findall(r'<g class="ct-crown" id="ct-crown" ?([^>]*)>', self.page('/live/1/'))
+      self.assertEqual(len(crowns), 1)
+      return crowns[0]
+
+    def is_drawn():
+      """Whether the winner has it on the picture of the link too."""
+      with mock.patch.object(og_live, 'final_score', wraps=og_live.final_score) as drawn:
+        drawn.__name__ = 'final_score'
+        self.live_image('/live/1/share.jpg', (1200, 630))
+      return drawn.call_args.args[-1]
+
+    self.live_tap(live_db, 'serve-0', *['game-0'] * 12)
+    self.assertEqual((crown(), is_drawn()), ('', False))
+    # Only the final has a winner to put it on, until somebody takes that point back.
+    live_db = self.fresh(live_db)
+    live_db.slam = {**live_db.slam, 'round': ['Final', {}], 'final': True}
+    live_db.put()
+    self.assertRegex(crown(), r'^style="transform: translate\(\d+px, \d+px\) scale\(\d\.\d\d\)"$')
+    self.assertTrue(is_drawn())
+    self.live_tap(live_db, 'undo')
+    self.assertEqual(crown(), '')
+
   def test_live_matches_nobody_closes(self):
     path, cron = '/admin/cron/live-forgotten/', {'X-Appengine-Cron': 'true'}
     self.login(self.alice)
@@ -21624,6 +21734,45 @@ class AppTest(unittest.TestCase):
     live_db = self.open_live()
     self.live_tap(live_db, 'serve-0', 'game-0', 'alone', **watch)
     self.assertEqual(len(self.fresh(live_db).actions), 2)
+
+  def test_a_match_that_plays_itself_goes_from_court_to_court(self):
+    import live_demo
+    import seasons
+    import slam_store
+
+    self.login(self.admin)
+    path, watch = self.client.post('/live/demo/').location, {'as': 'watch'}
+    found = lambda: self.model.LiveMatch.query().get()
+    # It starts as the final of the Slam of the season.
+    live_db = found()
+    self.assertEqual(live_db.look, seasons.slam_look(slam_store.today()))
+    self.assertTrue(live_db.slam['final'])
+    self.live_ago(live_db, minutes=1)
+    taps = len(self.fresh(live_db).actions)
+    for look, surface in live_demo.COURTS.items():
+      self.assertIn('value="court-%s"' % (look or 'normal'), self.page(path))
+      page = self.live_tap(live_db, 'court-%s' % (look or 'normal'), **watch).text
+      self.assertIn('data-look="%s" data-state' % look, page)
+      live_db = found()
+      self.assertEqual((live_db.look, live_db.surface), (look, surface or live_db.surface))
+    # It has gone on by itself all along.
+    self.assertEqual(len(self.fresh(live_db).actions), taps)
+    self.assertIn('Παίζει μόνο του.', page)
+    # The next one is where whoever tries it has been last, also on the normal court.
+    for name, look in (('london', 'london'), ('normal', '')):
+      self.live_tap(live_db, 'court-' + name, **watch)
+      self.client.post('/live/demo/')
+      self.assertNotEqual(found().key, live_db.key)
+      live_db = found()
+      self.assertEqual((live_db.look, live_db.surface), (look, 'grass'))
+    self.live_tap(live_db, 'court-nowhere', **watch)
+    self.assertEqual(found().look, '')
+    # A real match is where they play it.
+    live_db = self.open_live()
+    self.live_tap(live_db, 'court-paris', **watch)
+    self.live_tap(live_db, 'court-paris')
+    self.assertEqual((self.fresh(live_db).look, self.fresh(live_db).step), ('', live_db.step))
+    self.assertNotIn('strip-court', self.page('/live/%s/' % live_db.ref))
 
   def test_a_match_that_plays_itself_is_forgotten_sooner(self):
     self.login(self.admin)
