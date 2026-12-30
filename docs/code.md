@@ -149,6 +149,8 @@ anything that needs a manual step in the Google Cloud console.
   and has the colours of `courts.css`. The pictures have the same ones in `og_courts.py`, and
   a test says when the two aren't the same any more. What only the court of a Slam has is
   drawn in `live/looks.html`.
+- **`:is(b, span)` weighs as much as a class** once it is built, because of the copy for older
+  browsers. A rule for `span` alone that comes after it loses.
 - **A changed rule on the poker rules page** adds one to `rule_changes.EDITION`.
   The rules of a member's own place are another thing: `house_rules.py`. A new one needs
   its drawing in `img/house/`, and its spot in the house: `macro/poker_home.html`. The ones

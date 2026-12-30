@@ -456,7 +456,7 @@
   }
 }
 /* From one channel to another: for a moment there is only snow, as on every old TV, and the
-   number stays a little longer. */
+   number stays a little longer, in a corner that is dark enough to read it. */
 .tv-zap {
   position: absolute;
   inset: 0;
@@ -484,21 +484,29 @@
       tv-snow 0.18s steps(3) infinite,
       tv-gone 0.12s 0.38s both;
   }
-  :is(b, span) {
+  p {
     position: absolute;
-    top: 0.32em;
-    left: 0.5em;
+    inset: 0;
+    z-index: 1;
+    margin: 0;
+    padding: clamp(14px, 3vw, 36px) clamp(18px, 4vw, 48px);
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--oc-black) 92%, transparent) 18%,
+      transparent 50%
+    );
     color: var(--oc-green-4);
     font-family: var(--font-family-display);
-    font-size: clamp(44px, 9vw, 110px);
+    font-size: clamp(20px, 2.6vw, 34px);
     font-weight: 800;
     line-height: 1;
-    text-shadow: 0 0 0.12em var(--oc-black), 0 0.03em 0 var(--oc-black);
+    text-shadow: 0 0 0.3em var(--oc-black);
   }
-  span {
-    top: 3.9em;
-    left: 1.05em;
-    font-size: clamp(20px, 2.6vw, 34px);
+  b {
+    display: block;
+    margin-bottom: 0.12em;
+    font-size: clamp(56px, 9vw, 118px);
+    line-height: 0.9;
   }
 }
 @keyframes tv-snow {
