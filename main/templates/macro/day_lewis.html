@@ -1,0 +1,488 @@
+## The drawings of the hidden /day-lewis/ (day_lewis.py), cut out of paper: straight lines,
+## flat colours (day-lewis.css) and no face but his. The picture is 900 by 600.
+##
+## - him_*: the five that he became. Each stands on 0,0, and nothing about him changes
+##   when the camera stops: it is the same drawing in both worlds.
+## - set_*: what the camera saw, painted, with nobody in it.
+## - hall, lamps, frame, camera, boom: the studio, the same for all of them.
+## - behind_* and front_*: who else was there, on the far side of him and on the near one.
+
+## The checks of the butcher's trousers.
+# macro check()
+  <pattern id="dl-check" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M0 0h18v18H0z" fill="var(--oc-gray-4)"/><path d="M0 4h18M0 13h18M4 0v18M13 0v18" stroke="var(--oc-gray-7)" stroke-width="3.4"/></pattern>
+# endmacro
+
+## Where each of him stands in the picture, always on the same floor, and where his face is.
+# set PLACES = {'foot': 340, 'mohicans': 430, 'gangs': 440, 'blood': 390, 'lincoln': 430}
+# set FACES = {'foot': '-94 -400 180 225', 'mohicans': '-90 -372 180 225', 'gangs': '-90 -452 180 225', 'blood': '-90 -400 180 225', 'lincoln': '-90 -470 180 225'}
+
+# macro him_foot()
+  <g>
+    ## The easel, and on it his mother, half done.
+    <path d="M276-386L284-386 300 6 290 6zM240-160L250-160 226 8 214 8zM330-164L340-164 366 8 354 8z" fill="var(--wood-2)"/>
+    <path d="M216-362L344-390 350-156 222-164z" fill="var(--oc-gray-3)"/><path d="M222-356L338-381 343-164 228-171z" fill="var(--oc-orange-0)"/>
+    <path d="M250-172L256-226 282-246 312-244 332-222 336-166z" fill="var(--oc-blue-7)"/><path d="M270-250L306-252 296-226 282-226z" fill="var(--skin)"/>
+    <path d="M260-312L288-330 314-316 312-270 290-250 266-268z" fill="var(--skin)"/><path d="M252-262L250-314 270-342 306-346 328-318 326-270 314-280 312-310 288-322 264-304 264-268z" fill="var(--oc-orange-8)"/>
+    <path d="M274-296h9M294-298h9M280-272q8 5 16-1" fill="none" stroke="var(--hair)" stroke-width="3"/><path d="M234-206L250-226M233-190L252-206M236-340L250-346" stroke="var(--oc-gray-4)" stroke-width="3"/>
+    <path d="M212-166L356-158 356-148 212-156z" fill="var(--wood)"/>
+    ## The back of the wheelchair, and the far leg, straight at the canvas: the left foot.
+    <path d="M-104-262L-92-264 -78-130 -90-128z" fill="var(--oc-gray-6)"/>
+    <path d="M-128-266L-92-270 -92-258 -126-254z" fill="var(--ink)"/>
+    <path d="M-62-156L-8-164 96-174 98-146 -10-122 -72-114z" fill="var(--trousers-2)"/>
+    <path d="M94-176L128-188 134-164 98-145z" fill="var(--trousers-2)"/>
+    <path d="M124-187L148-198 168-212 178-206 170-190 158-172 132-163z" fill="var(--skin)"/>
+    <path d="M166-214L206-240 209-235 172-206z" fill="var(--wood)"/><path d="M204-243L228-256 216-234 208-232z" fill="var(--oc-red-7)"/>
+    ## Him: jacket, shirt, the arm that does as it likes.
+    <path d="M-66-262L-6-272 24-240 26-134 -80-128 -84-200z" fill="var(--tweed)"/>
+    <path d="M-20-272L10-268 22-236 16-134 -2-134 -4-210z" fill="var(--oc-gray-1)"/>
+    <path d="M-20-272L-34-236 -14-216 -6-134 2-134 2-206z" fill="var(--tweed-2)"/>
+    ## The near leg, which stays where it is.
+    <path d="M-62-148L0-152 52-148 64-134 62-46 34-46 32-112 -10-110 -72-112z" fill="var(--trousers)"/>
+    <path d="M32-50L62-50 64-40 92-34 94-24 32-24z" fill="var(--ink)"/>
+    <path d="M-52-252L-26-244 -20-186 24-196 40-216 50-206 34-172 -30-154 -50-170z" fill="var(--tweed-3)"/>
+    <path d="M38-222L56-232 66-222 62-212 50-202 36-206z" fill="var(--skin)"/>
+    ## The head, leaning on his shoulder.
+    <g transform="rotate(-9 -4 -290)">
+      <path d="M-30-338L26-342 32-300 16-264 -12-262 -28-290z" fill="var(--skin)"/>
+      <path d="M-30-312L-20-312 -14-294 8-294 24-302 33-302 26-268 6-248 -16-254 -30-280z" fill="var(--hair)"/>
+      <path d="M-2-298Q6-304 14-300L24-294 14-291 -4-290z" fill="var(--hair)"/><path d="M4-290h14v3h-14z" fill="var(--lips)"/>
+      <path d="M-34-300L-42-330 -30-358 0-368 28-360 36-338 22-342 10-334 -8-340 -20-326 -20-306z" fill="var(--hair)"/>
+      <path d="M12-326L26-328 26-323 12-321z" fill="var(--hair)"/>
+    </g>
+    ## The wheelchair in front.
+    <path d="M-88-140L36-140 40-128 -86-126z" fill="var(--ink)"/>
+    <path d="M-84-196L10-196 12-186 -84-186z" fill="var(--wood)"/><path d="M2-188h8v52h-8z" fill="var(--oc-gray-6)"/>
+    <path d="M30-132L40-132 66-34 104-22 102-14 58-24z" fill="var(--oc-gray-6)"/>
+    <g fill="none" stroke="var(--ink)"><circle cx="-58" cy="-66" r="60" stroke-width="10"/><circle cx="48" cy="-18" r="13" stroke-width="9"/></g>
+    <path d="M-58-122V-10M-114-66H-2M-98-106L-18-26M-18-106L-98-26" stroke="var(--oc-gray-6)" stroke-width="2.500"/><path d="M-66-74h16v16h-16z" fill="var(--oc-gray-6)"/>
+  </g>
+# endmacro
+
+# macro him_mohicans()
+  <g>
+    ## The rifle, as tall as he is.
+    <path d="M104-398L112-398 113-196 103-196z" fill="var(--oc-gray-6)"/>
+    <path d="M102-250L114-250 116-120 124-4 96 0 100-120z" fill="var(--wood)"/>
+    <path d="M100-140l-8 6 2 12 8-2z" fill="var(--oc-gray-6)"/>
+    ## Leggings and moccasins.
+    <path d="M-48-150L2-150 -10-20 -44-20z" fill="var(--hide-2)"/>
+    <path d="M0-150L50-150 50-20 16-20z" fill="var(--hide-2)"/>
+    <path d="M-48-28L-8-30 -8-4 -6 0 -76 0 -70-12 -48-18z" fill="var(--hide-3)"/>
+    <path d="M14-30L54-28 56-16 78-10 82 0 12 0z" fill="var(--hide-3)"/>
+    <path d="M-46-96L-6-96 -6-88 -46-88zM8-96L50-96 50-88 9-88z" fill="var(--oc-red-8)"/>
+    ## The hair behind, in the wind.
+    <path d="M-30-330L20-334 34-300 34-244 -30-226 -58-232 -84-222 -66-240 -92-244 -62-258 -80-274 -46-286z" fill="var(--hair)"/>
+    ## The shirt, its fringe and what hangs from it.
+    <path d="M-24-242L24-242 60-226 54-150 66-112 58-104 52-112 44-102 36-112 28-102 20-112 12-102 4-112 -4-102 -12-112 -20-102 -28-112 -36-102 -44-112 -52-102 -60-112 -66-104 -54-150 -58-226z" fill="var(--linen)"/>
+    <path d="M-12-242L14-242 2-196z" fill="var(--skin)"/><path d="M-12-244L-26-240 -18-214 0-194zM14-244L28-240 20-214 4-194z" fill="var(--linen-2)"/>
+    <path d="M-56-168L56-168 56-154 -56-154z" fill="var(--hide-3)"/><path d="M-8-171h16v20h-16z" fill="var(--oc-yellow-6)"/>
+    <path d="M-44-232L-32-238 46-170 38-160z" fill="var(--hide-2)"/>
+    <path d="M30-162Q60-158 62-128 48-142 26-146z" fill="var(--oc-orange-0)"/>
+    ## Arms: one on the hip, one on the rifle.
+    <path d="M-40-238L-60-226 -98-170 -62-134 -46-148 -66-172 -38-206z" fill="var(--linen-2)"/>
+    <path d="M-62-150L-44-162 -32-148 -48-134z" fill="var(--skin)"/>
+    <path d="M38-238L60-228 88-206 104-240 124-230 100-176 78-174 44-194z" fill="var(--linen-2)"/>
+    <path d="M98-260L120-262 124-240 118-228 100-232z" fill="var(--skin)"/>
+    ## The head.
+    <path d="M-26-318L26-320 26-272 10-240 -8-240 -24-270z" fill="var(--skin)"/>
+    <path d="M-18-298L-3-296 -4-290 -17-293zM22-300L8-297 9-291 21-294z" fill="var(--hair)"/><path d="M-6-262h15v3.500h-15z" fill="var(--lips)"/>
+    <path d="M-34-336L0-350 30-338 36-300 34-252 24-262 24-306 4-324 -18-310 -22-262 -38-244 -46-256z" fill="var(--hair)"/>
+  </g>
+# endmacro
+
+# macro him_gangs()
+  <g>
+    ## A wide stance, in checked trousers.
+    <path d="M-60-150L4-150 -14-26 -62-24z" fill="url(#dl-check)"/>
+    <path d="M-4-150L62-150 64-24 16-26z" fill="url(#dl-check)"/>
+    <path d="M-64-34L-12-36 -12-6 -8 0 -88 0 -86-10 -66-18z" fill="var(--ink)"/>
+    <path d="M14-36L66-34 68-18 88-10 90 0 10 0 14-6z" fill="var(--ink)"/>
+    ## The coat, open in front.
+    <path d="M-26-246L-68-232 -74-160 -104-74 -34-86 -8-170 8-170 36-86 106-74 74-160 68-232 26-246z" fill="var(--coat)"/>
+    <path d="M-22-244L22-244 20-146 8-132 -8-132 -20-146z" fill="var(--oc-yellow-6)"/>
+    <path d="M-24-248L-42-214 -26-196 -34-182 -10-134 0-160z" fill="var(--coat-2)"/>
+    <path d="M24-248L42-214 26-196 34-182 10-134 0-160z" fill="var(--coat-2)"/>
+    <path d="M-3-190h7v7h-7zM-3-172h7v7h-7z" fill="var(--ink)"/>
+    ## Arms, and what he has in his hands.
+    <path d="M92-100L104-108 116-86 120-8 104-24 98-84z" fill="var(--steel)"/><path d="M116-86L120-8 112-16 108-86z" fill="var(--steel-2)"/>
+    <path d="M84-122L98-126 108-96 95-90z" fill="var(--wood)"/>
+    <path d="M52-236L74-230 108-164 106-110 78-112 78-156 50-196z" fill="var(--coat-3)"/>
+    <path d="M78-114L106-112 104-94 90-88 80-96z" fill="var(--skin)"/>
+    <path d="M-86-92L-124-92 -128-38 -90-36z" fill="var(--steel)"/><path d="M-124-92L-128-38 -118-37.500 -114-92z" fill="var(--steel-2)"/>
+    <path d="M-82-118L-96-122 -104-88 -90-84z" fill="var(--wood)"/>
+    <path d="M-52-236L-74-230 -108-164 -106-110 -78-112 -78-156 -50-196z" fill="var(--coat-3)"/>
+    <path d="M-78-114L-106-112 -104-94 -90-88 -80-96z" fill="var(--skin)"/>
+    ## The scarf, the head, the moustache and the hat.
+    <path d="M-26-250L26-252 30-236 8-228 16-196 -4-206 -20-194 -8-228 -30-236z" fill="var(--oc-red-8)"/>
+    <path d="M-32-322L34-326 32-262 14-242 -12-242 -30-262z" fill="var(--skin)"/>
+    <path d="M-36-324L-24-324 -24-286 -34-272zM38-328L26-326 26-288 36-274z" fill="var(--ink)"/>
+    <path d="M2-282Q-14-290 -26-276 -36-268 -42-280 -42-262 -26-260 -8-260 2-270 12-260 30-260 46-262 46-280 40-268 30-276 18-290 2-282z" fill="var(--ink)"/>
+    <path d="M9-304L23-306 22-297 11-296z" fill="var(--oc-white)"/><path d="M15-304h5v7h-5z" fill="var(--oc-blue-6)"/>
+    <path d="M-22-303L-8-302 -10-296 -20-297z" fill="var(--ink)"/>
+    <path d="M-66-318L70-330 72-320 -64-308z" fill="var(--ink)"/>
+    <path d="M-40-436L42-444 38-326 -34-320z" fill="var(--ink)"/>
+    <path d="M-36-350L39-356 38-338 -35-332z" fill="var(--oc-gray-7)"/>
+  </g>
+# endmacro
+
+# macro him_blood()
+  <g>
+    <path d="M-52-160L4-160 -12-22 -50-22z" fill="var(--suit-2)"/>
+    <path d="M-4-160L54-160 58-22 18-22z" fill="var(--suit-2)"/>
+    <path d="M-54-30L-10-32 -10-6 -6 0 -78 0 -74-12 -54-18z" fill="var(--ink)"/>
+    <path d="M16-32L60-30 62-18 82-12 86 0 12 0 16-6z" fill="var(--ink)"/>
+    ## Jacket, waistcoat, shirt and tie.
+    <path d="M-24-252L-66-238 -66-170 -74-104 -20-112 -6-150 8-150 22-112 78-104 68-170 66-238 24-252z" fill="var(--suit)"/>
+    <path d="M-18-250L20-250 20-150 2-138 -18-150z" fill="var(--suit-3)"/>
+    <path d="M-16-252L18-252 1-206z" fill="var(--oc-gray-1)"/>
+    <path d="M-5-244L7-244 9-206 1-196 -7-206z" fill="var(--ink)"/>
+    <path d="M-22-254L-38-222 -26-208 -8-158 -4-190z" fill="var(--suit-2)"/>
+    <path d="M24-254L40-222 28-208 10-158 6-190z" fill="var(--suit-2)"/>
+    <path d="M-16-176Q0-164 18-176" fill="none" stroke="var(--oc-yellow-6)" stroke-width="2.500"/>
+    ## Hands on the hips.
+    <path d="M-46-242L-66-236 -112-182 -72-136 -52-150 -78-182 -50-210z" fill="var(--suit-4)"/>
+    <path d="M48-242L68-236 114-182 74-136 54-150 80-182 52-210z" fill="var(--suit-4)"/>
+    <path d="M-72-150L-54-164 -40-150 -58-134z" fill="var(--skin)"/>
+    <path d="M74-150L56-164 42-150 60-134z" fill="var(--skin)"/>
+    ## Oil.
+    <path d="M-46-96L-30-104 -26-84 -34-60 -40-78z" fill="var(--ink)"/><path d="M30-88L48-80 44-50 38-62z" fill="var(--ink)"/>
+    ## The head.
+    <path d="M-28-316L32-318 32-272 16-246 -10-246 -28-270z" fill="var(--skin)"/>
+    <path d="M-32-316L-22-316 -22-292 -31-280zM36-318L26-318 26-294 35-282z" fill="var(--hair)"/>
+    <path d="M2-288Q-10-292 -20-282L-26-262 -10-268 2-272 14-268 30-262 24-282Q14-292 2-288z" fill="var(--hair)"/>
+    <path d="M-20-304L-6-300 -7-295 -20-298zM24-305L10-301 11-296 24-299z" fill="var(--hair)"/>
+    <path d="M12-262L20-266 22-256 16-250z" fill="var(--ink)"/>
+    <path d="M-84-314Q-40-330 2-328 44-330 90-318L88-308Q40-314 2-312 -40-312 -82-304z" fill="var(--ink)"/>
+    <path d="M-42-322L-34-376 -14-384 4-374 22-386 38-378 46-324Q2-332 -42-322z" fill="var(--ink)"/>
+    <path d="M-42-324Q2-334 46-326L44-340Q2-346 -40-338z" fill="var(--oc-gray-7)"/>
+  </g>
+# endmacro
+
+# macro him_lincoln()
+  <g>
+    <path d="M-36-150L2-150 -8-22 -36-22z" fill="var(--oc-gray-8)"/>
+    <path d="M0-150L38-150 40-22 12-22z" fill="var(--oc-gray-8)"/>
+    <path d="M-40-30L-8-32 -8-6 -4 0 -66 0 -62-12 -40-18z" fill="var(--ink)"/>
+    <path d="M10-32L42-30 44-18 64-12 68 0 6 0 10-6z" fill="var(--ink)"/>
+    ## A long black coat.
+    <path d="M-20-282L-50-268 -52-180 -62-60 -12-70 0-160 14-70 64-60 54-180 52-268 22-282z" fill="var(--ink)"/>
+    <path d="M-14-282L16-282 1-230z" fill="var(--oc-white)"/>
+    <path d="M1-262L-14-270 -14-254zM1-262L16-270 16-254z" fill="var(--ink)"/>
+    <path d="M-2-226L4-226 3-164 -1-164z" fill="var(--oc-gray-7)"/>
+    ## The shawl.
+    <path d="M-22-288L-58-270 -70-196 -44-176 -26-190 -8-226z" fill="var(--oc-gray-6)"/>
+    <path d="M24-288L60-270 70-196 46-178 28-190 10-226z" fill="var(--oc-gray-6)"/>
+    <path d="M-22-288L-8-226 -26-190 -30-230zM24-288L10-226 28-190 32-230z" fill="var(--oc-gray-5)"/>
+    <path d="M-70-196l-3 14 8-3 1 12 8-5 2 12 7-6 4 10 1-14zM70-196l3 14-8-3-1 12-8-5-2 12-7-6-4 10 1-14z" fill="var(--oc-gray-6)"/>
+    ## One hand behind him, the other with a paper.
+    <path d="M-66-200L-44-178 -44-140 -66-146z" fill="var(--oc-gray-8)"/>
+    <path d="M66-206L48-180 28-164 34-146 60-150 76-180z" fill="var(--oc-gray-8)"/>
+    <path d="M8-186L38-198 48-158 18-146z" fill="var(--oc-white)"/><path d="M15-180l20-8M17-172l20-8M20-164l14-5" stroke="var(--oc-gray-5)" stroke-width="2.200"/>
+    <path d="M30-168L46-172 48-154 34-148z" fill="var(--skin)"/>
+    ## The head: a beard with no moustache.
+    <path d="M-24-352L28-354 28-304 14-280 -8-280 -24-304z" fill="var(--skin)"/>
+    <path d="M-30-352L-20-352 -18-316 -6-300 10-300 22-318 24-354 34-354 32-304 18-268 2-256 -14-268 -28-302z" fill="var(--hair)"/>
+    <path d="M-6-310h16v3.500h-16z" fill="var(--lips)"/>
+    <path d="M-18-336L-4-334 -5-329 -18-331zM22-338L8-336 9-331 22-333z" fill="var(--hair)"/>
+    <path d="M-54-348L58-354 60-344 -52-338z" fill="var(--ink)"/>
+    <path d="M-34-458L38-462 34-350 -28-346z" fill="var(--ink)"/>
+    <path d="M-30-374L35-378 34-362 -29-358z" fill="var(--oc-gray-8)"/>
+  </g>
+# endmacro
+
+# macro set_foot()
+  <path d="M0 0H900V600H0z" fill="var(--oc-teal-8)"/>
+  <path d="M0 0H60V452H0zM120 0H180V452H120zM240 0H300V452H240zM360 0H420V452H360zM480 0H540V452H480zM600 0H660V452H600zM720 0H780V452H720zM840 0H900V452H840z" fill="var(--teal-mid)"/>
+  <path d="M0 372H900V452H0z" fill="var(--oc-teal-9)"/><path d="M0 366H900V376H0z" fill="var(--oc-teal-7)"/>
+  ## The street behind the glass.
+  <path d="M54 58L286 50 290 330 50 334z" fill="var(--oc-gray-1)"/>
+  <path d="M68 72L274 64 277 318 64 321z" fill="var(--oc-blue-2)"/>
+  <path d="M66 214L104 184 142 212 142 190 156 190 156 214 178 184 216 210 216 182 230 182 230 208 250 182 276 200 277 318 65 321z" fill="var(--brick)"/>
+  <path d="M82 236h18v26H82zM116 235h18v26h-18zM164 234h18v26h-18zM198 233h18v26h-18zM240 232h18v26h-18zM82 280h18v40H82zM164 278h18v40h-18zM240 277h18v40h-18z" fill="var(--oc-yellow-2)"/>
+  <path d="M166 66L176 66 178 320 168 320zM64 190L277 184 277 194 64 200z" fill="var(--oc-gray-1)"/>
+  <path d="M40 332L302 328 306 346 36 350z" fill="var(--oc-gray-3)"/>
+  ## The record player.
+  <path d="M722 318L872 312 876 334 720 338z" fill="var(--wood-2)"/><path d="M736 336L748 336 742 470 732 470zM850 334L862 334 868 470 858 470z" fill="var(--wood-2)"/>
+  <path d="M740 268L852 264 856 314 738 318z" fill="var(--oc-red-8)"/><path d="M746 256L844 252 850 266 742 270z" fill="var(--ink)"/>
+  <path d="M832 252L838 224 786 246 790 252 824 238 822 252z" fill="var(--oc-gray-4)"/>
+  <path d="M752 284h52v5h-52zM752 296h52v5h-52z" fill="var(--oc-red-9)"/><path d="M822 282h16v16h-16z" fill="var(--oc-yellow-4)"/>
+  ## A picture, and the floor with the word on it.
+  <path d="M396 78L486 72 490 170 400 176z" fill="var(--wood-2)"/><path d="M406 88L477 83 480 161 409 166z" fill="var(--oc-orange-1)"/><path d="M418 164L424 142 438 134 452 133 466 140 472 161z" fill="var(--oc-gray-8)"/><path d="M433 104L455 103 456 122 446 134 435 124z" fill="var(--skin)"/><path d="M430 116L430 100 444 94 458 99 459 114 452 106 438 107z" fill="var(--oc-gray-6)"/>
+  <path d="M0 452H900V600H0z" fill="var(--floor)"/><path d="M0 482H900V487H0zM0 526H900V532H0zM0 578H900V585H0zM130 452L96 482H102L136 452zM420 487L398 526H406L428 487zM700 452L724 482H730L706 452zM250 532L220 578H229L259 532zM620 532L642 578H651L629 532z" fill="var(--floor-2)"/>
+  <text transform="translate(26 592) skewX(-24)" class="dl-hand" font-size="50" letter-spacing="6" fill="var(--oc-gray-0)">MOTHER</text>
+# endmacro
+
+# macro set_mohicans()
+  <path d="M0 0H900V600H0z" fill="var(--oc-yellow-2)"/>
+  <path d="M0 0H900V96L690 118 420 92 180 124 0 104z" fill="var(--oc-orange-3)"/>
+  <path d="M628 92L668 74 706 90 716 130 692 164 650 166 620 138z" fill="var(--oc-orange-6)"/>
+  <path d="M0 216L90 170 168 204 262 142 352 196 440 156 540 206 640 168 742 210 830 176 900 200V600H0z" fill="var(--oc-teal-2)"/>
+  <path d="M0 282L110 226 208 276 300 214 404 274 500 236 612 290 724 238 812 280 900 246V600H0z" fill="var(--oc-teal-4)"/>
+  <path d="M0 330L96 300 220 344 330 296 460 350 560 318 690 356 790 312 900 340V600H0z" fill="var(--oc-teal-7)"/>
+  ## The falls.
+  <path d="M724 330L806 312 828 420 846 600H700L716 430z" fill="var(--oc-teal-9)"/>
+  <path d="M746 330L784 322 794 430 806 600H734L742 440z" fill="var(--oc-white)"/><path d="M758 336L768 333 772 440 770 600H756L760 440z" fill="var(--oc-cyan-1)"/>
+  <path d="M0 404L140 372 290 418 450 388 600 420 716 396 720 600H0zM900 388L812 410 838 600H900z" fill="var(--oc-teal-9)"/>
+  ## The pines.
+  # for x, y, s in [(40, 470, 1.25), (118, 452, 0.9), (196, 474, 1.1), (270, 452, 0.72), (612, 462, 0.82), (672, 478, 1.05), (868, 474, 1.3)]
+    <path transform="translate({{x}} {{y}}) scale({{s}})" d="M0-176L26-118 14-120 40-66 22-68 52-6 8-10V24H-8V-10L-52-6 -22-68 -40-66 -14-120 -26-118z" fill="var(--pine)"/>
+  # endfor
+  <path d="M0 470L150 454 330 486 560 478 720 492 900 462V600H0z" fill="var(--pine)"/>
+  <path d="M196 600L236 540 330 520 520 516 640 534 694 600z" fill="var(--rock)"/><path d="M236 540L330 520 520 516 640 534 560 548 330 552z" fill="var(--rock-2)"/>
+# endmacro
+
+# macro set_gangs()
+  <path d="M0 0H900V600H0z" fill="var(--oc-gray-4)"/>
+  <path d="M0 0H900V140L640 190 380 150 0 210z" fill="var(--oc-gray-5)"/>
+  ## The houses of the Five Points, none of them straight.
+  <path d="M250 150L330 96 410 142 414 470H246zM470 186L548 120 640 176 636 470H474z" fill="var(--oc-gray-6)"/>
+  <path d="M242 156L330 92 418 148 410 158 330 108 250 168zM462 194L548 114 650 182 642 192 548 132 470 206z" fill="var(--oc-white)"/>
+  <path d="M286 196h24v38h-24zM346 192h24v38h-24zM506 226h24v38h-24zM580 222h24v38h-24zM286 284h24v38h-24zM580 306h24v38h-24z" fill="var(--oc-yellow-4)"/>
+  <path d="M346 282h24v38h-24zM506 310h24v38h-24z" fill="var(--oc-gray-7)"/>
+  <path d="M-20 90L74 26 168 96 190 520H-20z" fill="var(--oc-gray-8)"/><path d="M-20 80L74 14 182 94 174 108 74 34 -20 98z" fill="var(--oc-white)"/>
+  <path d="M34 146l32-3 2 50-32 3zM104 140l32-2 3 50-32 3zM40 252l32-2 2 50-31 3z" fill="var(--oc-yellow-4)"/><path d="M110 246l32-2 3 50-32 3z" fill="var(--oc-gray-7)"/>
+  <path d="M720 116L818 48 920 110V520H706z" fill="var(--oc-gray-8)"/><path d="M706 122L818 40 920 98V114L818 58 716 134z" fill="var(--oc-white)"/>
+  <path d="M752 168l32 2-2 50-32-2zM828 172l32 2-2 50-32-2z" fill="var(--oc-yellow-4)"/>
+  ## The poster of the president, and what Bill thinks of him.
+  <path d="M738 272L850 278 844 430 732 424z" fill="var(--oc-yellow-1)"/>
+  <path d="M770 300L816 302 814 344 826 346 825 352 758 349 758 343 769 343z" fill="var(--ink)"/><path d="M774 350L812 352 810 378 800 392 784 391 774 376z" fill="var(--oc-orange-3)"/><path d="M771 350L778 350 780 376 804 377 807 352 814 352 812 380 798 400 782 399 770 380z" fill="var(--ink)"/><path d="M752 424L762 402 782 396 800 397 822 406 830 428z" fill="var(--ink)"/>
+  <path d="M790 362L840 334 846 342 796 370z" fill="var(--steel-2)"/><path d="M836 332L870 312 878 324 844 346z" fill="var(--wood)"/>
+  ## A flag, and the snow.
+  <path d="M196 236L214 232 226 480 210 480z" fill="var(--wood-2)"/><path d="M212 240L300 226 286 262 306 294 216 304z" fill="var(--oc-red-8)"/>
+  <path d="M0 452L160 436 340 458 560 444 740 460 900 440V600H0z" fill="var(--oc-gray-1)"/><path d="M0 520L230 500 460 526 690 506 900 524V600H0z" fill="var(--oc-white)"/>
+  <g fill="var(--oc-white)">
+    # for x, y, s in [(232, 40, 9), (318, 60, 7), (440, 36, 10), (520, 84, 7), (610, 40, 9), (690, 70, 7), (206, 124, 7), (444, 110, 8), (672, 150, 9), (442, 240, 8), (224, 200, 6), (660, 260, 7), (452, 330, 6), (664, 372, 8), (232, 350, 7), (700, 210, 6), (54, 330, 7), (120, 370, 6), (870, 250, 7), (384, 60, 6)]
+      <path transform="translate({{x}} {{y}}) rotate({{x % 45}})" d="M0 0h{{s}}v{{s}}h-{{s}}z"/>
+    # endfor
+  </g>
+# endmacro
+
+# macro set_blood()
+  <path d="M0 0H900V600H0z" fill="var(--night)"/>
+  <path d="M0 330L160 296 330 340 520 306 700 344 900 300V600H0z" fill="var(--night-2)"/>
+  <path d="M900 60L820 40 660 60 560 130 500 240 520 330 560 440H900z" fill="var(--glow)"/>
+  ## The smoke, the fire and the derrick.
+  <path d="M660 250L590 206 604 150 548 100 584 40 552 0H900V230L826 280z" fill="var(--ink)"/>
+  <path d="M612 250L596 190 640 208 628 128 676 160 684 72 724 130 756 48 772 132 822 96 812 176 856 168 826 236 848 292 760 340 676 330z" fill="var(--oc-red-8)"/>
+  <path d="M634 262L630 214 664 226 660 160 696 188 712 116 738 172 766 118 776 190 808 172 800 238 818 276 752 322 684 316z" fill="var(--oc-orange-6)"/>
+  <path d="M664 282L668 238 692 250 700 194 722 226 740 180 756 232 780 222 776 272 748 306 696 304z" fill="var(--oc-yellow-4)"/>
+  <path d="M704 232L716 232 678 476 660 476zM740 232L752 232 800 476 782 476z" fill="var(--timber)"/><path d="M700 252H756V262H700zM692 306H766V317H692zM682 368H778V380H682zM672 430H790V443H672z" fill="var(--timber)"/>
+  <path d="M700 258L772 312 766 322 694 268zM756 258L684 312 690 322 762 268zM690 314L784 372 778 384 684 326zM768 314L674 372 680 384 774 326zM680 376L796 434 790 446 674 388zM780 376L664 434 670 446 786 388z" fill="var(--timber)"/>
+  ## The land, red with it, and a church a long way off.
+  <path d="M0 440L200 424 430 446 660 430 900 446V600H0z" fill="var(--earth)"/><path d="M430 600L560 470 700 452 860 470 900 500V600z" fill="var(--earth-2)"/>
+  <path d="M60 424V376L84 354 108 376V424zM80 356V328H76V322H80V314H87V322H91V328H87V356z" fill="var(--oc-gray-3)"/><path d="M79 392h11v32H79z" fill="var(--ink)"/>
+  <path d="M150 424L158 372 164 372 172 424zM250 430L256 392 262 392 268 430z" fill="var(--ink)"/>
+  <path d="M560 540L640 516 790 520 880 546 820 580 640 584z" fill="var(--ink)"/><path d="M640 534L720 528 760 536 690 544z" fill="var(--oc-gray-7)"/>
+# endmacro
+
+# macro set_lincoln()
+  <path d="M0 0H900V600H0z" fill="var(--room)"/>
+  <path d="M0 0H900V26H0zM0 380H900V452H0z" fill="var(--room-2)"/><path d="M0 372H900V382H0z" fill="var(--room-3)"/>
+  ## Two tall windows, with the night and the snow.
+  # for x in (70, 628)
+    <g transform="translate({{x}} 0)">
+      <path d="M0 52H170V404H0z" fill="var(--room-3)"/><path d="M14 66H156V390H14z" fill="var(--oc-blue-2)"/>
+      <path d="M14 300L70 270 156 306V390H14z" fill="var(--oc-blue-0)"/><path d="M80 270V206L96 190 112 206V270zM94 190V170h4v20z" fill="var(--oc-blue-4)"/>
+      <path d="M80 66H90V390H80zM14 166H156V174H14zM14 276H156V284H14z" fill="var(--room-3)"/>
+      <path d="M-34 40H44L24 220 -8 420H-40zM204 40H126L146 220 178 420H210z" fill="var(--oc-red-9)"/><path d="M-6 40H10L0 220 -20 420H-30zM176 40H160L170 220 190 420H200z" fill="var(--velvet)"/>
+      <path d="M-44 30H214V46H-44z" fill="var(--oc-yellow-7)"/>
+    </g>
+  # endfor
+  ## The map with the war on it.
+  <path d="M322 74L566 70 570 236 324 240z" fill="var(--wood-2)"/><path d="M332 84L557 80 560 226 334 230z" fill="var(--oc-yellow-1)"/>
+  <path d="M352 104L420 100 446 126 506 112 540 100 536 150 500 164 470 210 420 212 396 190 356 188z" fill="var(--oc-blue-3)"/><path d="M398 158L440 152 500 164 470 210 420 212 396 190z" fill="var(--oc-gray-5)"/><path d="M398 158L440 152 500 164" fill="none" stroke="var(--oc-red-8)" stroke-width="4"/>
+  ## The desk, its papers and the lamp.
+  <path d="M0 452H900V600H0z" fill="var(--carpet)"/><path d="M0 560H900V572H0zM0 470H900V476H0z" fill="var(--oc-yellow-7)"/>
+  <path d="M530 390L842 384 850 404 526 410z" fill="var(--wood)"/><path d="M546 408L832 403 828 520 556 524z" fill="var(--wood-2)"/><path d="M566 424h110v36H566zM700 422h108v36H700zM566 470h110v36H566zM700 468h108v36H700z" fill="var(--wood)"/>
+  <path d="M632 440h14v6h-14zM748 438h14v6h-14zM632 486h14v6h-14zM748 484h14v6h-14z" fill="var(--oc-yellow-5)"/>
+  <path d="M560 380L622 374 630 390 564 394zM640 372L690 376 684 388 636 386z" fill="var(--oc-white)"/><path d="M700 340h34v46h-34zM706 330h34v12h-34z" fill="var(--oc-red-9)"/>
+  <path d="M768 384L772 350H790L794 384zM774 350L764 318 772 300H790L798 318 788 350z" fill="var(--oc-yellow-7)"/><path d="M771 316L781 296 791 316 787 344H775z" fill="var(--oc-yellow-1)"/>
+# endmacro
+
+# macro legs(fill, shoes='var(--oc-gray-1)')
+  <path d="M-34-152L2-152 -5-14 -31-14zM-2-152L34-152 31-14 7-14z" fill="{{fill}}"/>
+  <path d="M-33-18L-5-18 -3 0 -52 0 -50-9zM7-18L33-18 50-9 52 0 5 0z" fill="{{shoes}}"/>
+# endmacro
+
+# macro head(skin, hair)
+  <path d="M-23-308L23-310 23-264 9-242 -9-242 -23-264z" fill="{{skin}}"/>
+  <path d="M-28-268L-31-306 -17-325 15-327 31-309 27-268 21-294 -19-292z" fill="{{hair}}"/>
+# endmacro
+
+# macro body(fill)
+  <path d="M-20-248L-50-234 -46-140 46-140 50-234 20-248z" fill="{{fill}}"/>
+# endmacro
+
+# macro puffer(fill, line)
+  <g fill="{{fill}}" stroke="{{line}}" stroke-width="3">
+    <rect x="-58" y="-250" width="116" height="36" rx="16"/><rect x="-62" y="-220" width="124" height="36" rx="16"/><rect x="-62" y="-190" width="124" height="36" rx="16"/><rect x="-58" y="-160" width="116" height="34" rx="15"/>
+  </g>
+# endmacro
+
+## Behind everything: the wall, the lamps and their light.
+# macro hall()
+  <path d="M0 0H900V600H0z" fill="var(--oc-gray-8)"/>
+  <path d="M0 0H900V40H0z" fill="var(--ink)"/>
+  <path d="M0 462H900V600H0z" fill="var(--oc-gray-7)"/><path d="M0 462H900V469H0z" fill="var(--ink)"/>
+  <path d="M176 600L276 486 640 480 752 600z" fill="var(--oc-gray-6)"/>
+  <g fill="var(--oc-yellow-1)" opacity=".1"><path d="M150 84L206 72 470 560 90 600z"/><path d="M430 86H494L700 600H250z"/><path d="M718 72L774 84 860 600 440 560z"/></g>
+# endmacro
+
+# macro lamps()
+  <path d="M0 18H900V30H0z" fill="var(--oc-gray-6)"/>
+  <g fill="var(--ink)" stroke="var(--oc-gray-6)" stroke-width="2.500"><path d="M172 30h10v18h-10zM457 30h10v18h-10zM742 30h10v18h-10z"/><path d="M148 52L190 42 212 70 144 86z"/><path d="M436 48H488L500 84H424z"/><path d="M776 52L734 42 712 70 780 86z"/></g>
+  <path d="M146 86L211 71 214 80 150 96zM424 84H500V94H424zM778 86L713 71 710 80 774 96z" fill="var(--oc-yellow-2)"/>
+# endmacro
+
+## What holds the painted set up: it is only seen when the set is small.
+# macro frame()
+  <path d="M-22-22H922V622H-22z" fill="var(--timber-2)"/>
+  <path d="M40 616L72 616 60 690 18 690zM828 616L860 616 882 690 840 690z" fill="var(--timber-2)"/>
+  <path d="M0 690h84v26h-84zM816 690h84v26h-84z" fill="var(--oc-gray-9)"/>
+# endmacro
+
+## The camera with whoever is behind it, and the microphone above him.
+# macro camera()
+  <g transform="translate(56 566)">
+    {{legs('var(--denim)')}}{{body('var(--oc-teal-7)')}}{{head('var(--skin-b)', 'var(--ink)')}}
+    <path d="M-30-300Q-28-338 4-338 34-336 33-304L52-300 52-294 -30-292z" fill="var(--oc-orange-6)"/>
+    <path d="M36-238L52-226 92-200 84-184 34-200z" fill="var(--oc-teal-8)"/>
+  </g>
+  <path d="M136 372L148 372 108 566 96 566zM140 372L152 372 158 566 146 566zM144 372L156 372 204 566 192 566z" fill="var(--ink)"/>
+  <path d="M92 306H190V372H92z" fill="var(--ink)"/><path d="M190 318L228 306V370L190 358z" fill="var(--ink)"/><path d="M222 310h10v58h-10z" fill="var(--oc-blue-3)"/>
+  <rect x="86" y="246" width="56" height="58" rx="16" fill="var(--ink)"/><rect x="144" y="252" width="50" height="52" rx="15" fill="var(--ink)"/><rect x="104" y="265" width="20" height="20" rx="7" fill="var(--oc-gray-6)"/><rect x="160" y="269" width="18" height="18" rx="6" fill="var(--oc-gray-6)"/>
+  <path d="M104 322h40v28h-40z" fill="var(--oc-gray-7)"/><path d="M168 322h10v10h-10z" fill="var(--oc-red-6)"/>
+# endmacro
+
+# macro boom(x=520)
+  <path d="M{{x + 60}} 118L904 60V70L{{x + 60}} 126z" fill="var(--oc-gray-5)"/><rect x="{{x - 26}}" y="104" width="96" height="30" rx="13" fill="var(--oc-gray-6)" transform="rotate(-8 {{x + 20}} 118)"/><path d="M{{x - 10}} 112l3 20M{{x + 8}} 110l3 20M{{x + 26}} 107l3 20M{{x + 44}} 105l3 20" stroke="var(--oc-gray-5)" stroke-width="3"/>
+# endmacro
+
+## My Left Foot: lunch, and a way over the cables.
+# macro behind_foot()
+  ## Whoever plays his mother feeds him, with her cue at the ready.
+  <g transform="translate(490 560)">
+    <path d="M58-20L64-20 70-388 66-388z" fill="var(--wood)"/><path d="M65-398H71V-386H65z" fill="var(--oc-blue-3)"/><path d="M57-90L65-90 63-14 57-14z" fill="var(--ink)"/>
+    <path d="M-24-60L-6-60 -8-14 -22-14zM6-60L24-60 22-14 8-14z" fill="var(--skin)"/><path d="M-24-18L-6-18 -4 0 -44 0 -42-8zM6-18L24-18 42-8 44 0 4 0z" fill="var(--ink)"/>
+    <path d="M-20-248L-50-234 -40-160 -64-46 64-46 40-160 50-234 20-248z" fill="var(--oc-blue-7)"/><path d="M-16-250L16-250 0-222z" fill="var(--skin)"/>
+    <path d="M-24-206L24-206 26-160 46-58 -46-58 -26-160z" fill="var(--oc-orange-0)"/><path d="M-40-166H40V-156H-40z" fill="var(--oc-orange-1)"/>
+    {{head('var(--skin)', 'var(--oc-orange-8)')}}<path d="M-16-322L-10-344 8-348 20-338 16-322z" fill="var(--oc-orange-8)"/>
+    <path d="M38-240L54-228 74-186 58-170 38-196z" fill="var(--oc-blue-8)"/><path d="M56-188L72-190 74-170 58-168z" fill="var(--skin)"/>
+  </g>
+# endmacro
+# macro front_foot()
+  ## Her arm, and the spoon.
+  <g transform="translate(490 560)">
+    <path d="M-104-292L-124-302 -126-297 -106-286z" fill="var(--oc-gray-5)"/><path d="M-120-307L-136-309 -142-300 -136-293 -121-294z" fill="var(--oc-gray-3)"/>
+    <path d="M-34-246L-22-238 -34-200 -54-206 -94-268 -78-282z" fill="var(--oc-blue-8)"/>
+    <path d="M-78-284L-95-267 -110-280 -106-294 -90-300z" fill="var(--skin)"/>
+  </g>
+  <path d="M0 566Q120 540 210 572T420 566 610 580 760 556 900 574M0 584Q150 560 260 590T520 578 700 592 900 556M250 600Q300 552 380 584T560 556 900 590" fill="none" stroke="var(--ink)" stroke-width="7"/>
+  <g transform="translate(176 588)">
+    <path d="M-30-96L40-92 44-54 20-50 10 0 -40 0 -44-14 -12-20 -10-52 -40-56z" fill="var(--denim)"/>
+    <path d="M-46-14L14-16 16 0 -52 0z" fill="var(--oc-gray-1)"/>
+    <path d="M-34-184L18-192 42-150 36-88 -34-88z" fill="var(--oc-pink-6)"/>
+    <path d="M14-190L38-178 74-120 92-116 90-100 60-100 20-142z" fill="var(--oc-pink-7)"/><path d="M88-118L106-112 104-96 88-98z" fill="var(--skin-c)"/>
+    <g transform="translate(-6 66) rotate(6)">{{head('var(--skin-c)', 'var(--ink)')}}</g>
+  </g>
+# endmacro
+
+## The Last of the Mohicans: Christmas dinner.
+# macro guest(x, y, jacket, skin, hair, crown)
+  <g transform="translate({{x}} {{y}})">{{body(jacket)}}{{head(skin, hair)}}<path d="M-28-306L-34-346 -18-328 -4-350 8-328 26-348 30-308z" fill="{{crown}}"/>{{caller() if caller}}</g>
+# endmacro
+# macro behind_mohicans()
+  <path d="M812 180L846 246 832 244 868 322 846 318 892 420H732L778 318 756 322 792 244 778 246z" fill="var(--oc-green-8)"/><path d="M804 420h18v60h-18z" fill="var(--wood-2)"/><path d="M812 156l7 15 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2z" fill="var(--oc-yellow-4)"/>
+  <g fill="var(--oc-red-6)"><rect x="794" y="262" width="13" height="13" rx="5"/><rect x="830" y="300" width="13" height="13" rx="5"/><rect x="784" y="340" width="13" height="13" rx="5"/><rect x="848" y="376" width="13" height="13" rx="5"/></g><g fill="var(--oc-yellow-4)"><rect x="818" y="232" width="12" height="12" rx="5"/><rect x="806" y="304" width="12" height="12" rx="5"/><rect x="770" y="386" width="12" height="12" rx="5"/><rect x="818" y="352" width="12" height="12" rx="5"/></g>
+# endmacro
+# macro front_mohicans()
+  # call guest(268, 640, 'var(--oc-violet-6)', 'var(--skin-b)', 'var(--ink)', 'var(--oc-yellow-4)')
+    <path d="M36-240L54-228 78-190 70-172 34-190z" fill="var(--oc-violet-7)"/>
+  # endcall
+  {{guest(630, 640, 'var(--oc-red-7)', 'var(--skin)', 'var(--oc-gray-3)', 'var(--oc-lime-5)')}}
+  # call guest(738, 648, 'var(--oc-cyan-7)', 'var(--skin-c)', 'var(--hair)', 'var(--oc-pink-5)')
+    <path d="M-38-240L-54-228 -70-186 -58-172 -34-190z" fill="var(--oc-cyan-8)"/>
+  # endcall
+  <path d="M168 452L812 446 850 494 842 600H134L126 500z" fill="var(--oc-white)"/><path d="M168 452L812 446 850 494 126 500z" fill="var(--oc-gray-1)"/><path d="M126 500L850 494 849 506 127 512z" fill="var(--oc-red-7)"/>
+  <path d="M190 512L176 600M330 511L322 600M480 510L482 600M640 508L650 600M780 507L800 600" stroke="var(--oc-gray-3)" stroke-width="3"/>
+  ## The turkey, the candles, the glasses and a cracker.
+  <path d="M330 470L560 466 536 488 352 490z" fill="var(--oc-gray-5)"/><path d="M368 470L380 424 420 398 474 398 510 424 522 468z" fill="var(--oc-orange-8)"/><path d="M380 424L420 398 474 398 440 424 404 440z" fill="var(--oc-orange-6)"/><path d="M364 462L348 430 362 418 392 440 396 470zM526 460L548 428 534 416 502 440 496 470z" fill="var(--wood)"/><path d="M346 432L332 416 344 406 358 420zM550 430L562 412 550 404 538 418z" fill="var(--oc-gray-0)"/>
+  <path d="M300 430h12v52h-12zM586 428h12v52h-12z" fill="var(--oc-red-6)"/><path d="M306 402L314 420 306 430 298 420zM592 400L600 418 592 428 584 418z" fill="var(--oc-yellow-4)"/>
+  <path d="M214 446h30l-4 26h-22zM227 472h4v14h-4zM218 486h22v5h-22zM650 442h30l-4 26h-22zM663 468h4v14h-4zM654 482h22v5h-22z" fill="var(--oc-gray-4)"/><path d="M216 456h26l-3 14h-20zM652 452h26l-3 14h-20z" fill="var(--oc-red-9)"/>
+  <path d="M706 474L722 480 762 474 778 466 780 482 764 488 724 492 708 490z" fill="var(--oc-lime-6)"/>
+# endmacro
+
+## Gangs of New York: everybody else has a coat.
+# macro behind_gangs()
+  <g transform="translate(842 566) scale(.96)">
+    {{legs('var(--oc-gray-9)', 'var(--oc-orange-8)')}}{{puffer('var(--oc-cyan-5)', 'var(--oc-cyan-8)')}}{{head('var(--skin)', 'var(--oc-gray-7)')}}
+    <path d="M-30-296Q-30-346 0-346 32-346 31-298z" fill="var(--oc-pink-5)"/><rect x="-33" y="-306" width="67" height="17" rx="7" fill="var(--oc-pink-3)"/><rect x="-10" y="-364" width="21" height="21" rx="9" fill="var(--oc-pink-3)"/>
+    <path d="M-28-256H28V-240H-28z" fill="var(--oc-yellow-4)"/>
+    <g fill="var(--oc-cyan-6)" stroke="var(--oc-cyan-8)" stroke-width="3"><rect x="-70" y="-240" width="32" height="76" rx="15" transform="rotate(12 -54 -200)"/><rect x="-66" y="-184" width="64" height="30" rx="14" transform="rotate(-14 -34 -170)"/></g>
+    <path d="M-14-208h24l-3 34h-18z" fill="var(--oc-white)"/><path d="M-13-196h22l-1 10h-20z" fill="var(--oc-teal-7)"/><path d="M-8-218q-6-8 0-16t0-16M4-218q-6-8 0-16t0-16" fill="none" stroke="var(--oc-gray-4)" stroke-width="3"/>
+  </g>
+# endmacro
+# macro front_gangs()
+  ## The heater.
+  <g transform="translate(250 590)"><path d="M-58-10L-50-84 50-84 58-10z" fill="var(--oc-gray-9)"/><path d="M-44-74H44V-64H-44zM-46-56H46V-46H-46zM-48-38H48V-28H-48z" fill="var(--oc-orange-5)"/><path d="M-62-12H62V0H-62z" fill="var(--oc-gray-5)"/></g>
+  <g transform="translate(728 584)">
+    {{legs('var(--denim)', 'var(--oc-yellow-7)')}}{{puffer('var(--oc-lime-5)', 'var(--oc-lime-8)')}}{{head('var(--skin-b)', 'var(--ink)')}}
+    <path d="M-30-294Q-31-342 0-342 32-342 31-296z" fill="var(--oc-blue-7)"/><rect x="-33" y="-304" width="67" height="17" rx="7" fill="var(--oc-blue-5)"/>
+    ## And this one is for him.
+    <g transform="translate(-116 -96)">
+      <path d="M-6-168Q-6-182 4-182 14-180 12-170L8-164" fill="none" stroke="var(--oc-gray-4)" stroke-width="4"/>
+      <g fill="var(--oc-orange-6)" stroke="var(--oc-orange-9)" stroke-width="3"><rect x="-76" y="-148" width="34" height="104" rx="16" transform="rotate(14 -58 -96)"/><rect x="44" y="-148" width="34" height="104" rx="16" transform="rotate(-14 60 -96)"/><rect x="-48" y="-160" width="98" height="36" rx="16"/><rect x="-52" y="-130" width="106" height="36" rx="16"/><rect x="-52" y="-100" width="106" height="36" rx="16"/><rect x="-52" y="-70" width="106" height="36" rx="16"/></g>
+      <path d="M-1-158h5v122h-5z" fill="var(--oc-orange-9)"/><rect x="-26" y="-172" width="56" height="20" rx="9" fill="var(--oc-orange-1)"/>
+    </g>
+    <g fill="var(--oc-lime-6)" stroke="var(--oc-lime-8)" stroke-width="3"><rect x="-118" y="-240" width="84" height="32" rx="15" transform="rotate(-14 -70 -224)"/></g><path d="M-128-220L-112-228 -104-212 -120-202z" fill="var(--skin-b)"/>
+  </g>
+# endmacro
+
+## There Will Be Blood: a mother, a goat and a milkshake.
+# macro behind_blood()
+  <g transform="translate(792 566)">
+    {{legs('var(--khaki-2)', 'var(--ink)')}}{{body('var(--khaki)')}}{{head('var(--skin)', 'var(--oc-yellow-7)')}}
+    <path d="M-26-296H26V-284H4L0-280 -4-284H-26z" fill="var(--ink)"/>
+    <path d="M-62-314Q0-330 64-316L62-306Q0-316 -60-304z" fill="var(--khaki-2)"/><path d="M-32-316L-26-354 -8-362 0-354 10-362 28-354 34-318z" fill="var(--khaki)"/><path d="M-32-318Q0-326 34-320V-328Q0-334 -31-326z" fill="var(--ink)"/>
+    <path d="M-4-246L4-246 7-202 0-190 -7-202z" fill="var(--ink)"/><path d="M-48-152H48V-138H-48z" fill="var(--ink)"/><path d="M-8-155h16v19H-8z" fill="var(--oc-yellow-5)"/><path d="M22-226l5 10 11 1-8 8 2 11-10-5-10 5 2-11-8-8 11-1z" fill="var(--oc-yellow-4)"/>
+    <path d="M-44-238L-60-224 -62-184 0-166 44-186 38-200 0-188 -40-200z" fill="var(--khaki-3)"/><path d="M44-238L60-224 62-184 10-160 -38-176 -34-190 10-180 42-200z" fill="var(--khaki-3)"/>
+    <g transform="translate(-52 -196) rotate(-10)"><path d="M-24-34H20V30H-24z" fill="var(--oc-red-8)"/><path d="M-12 16V-14H-8L-10-28H8L6-14H10V-10H-14V-14" fill="var(--ink)"/><path d="M-16 6Q-8 0-2 6 6 0 13 6 8 16-2 11-11 16-16 6z" fill="var(--oc-gray-0)"/></g><path d="M-46-184L-30-188 -26-172 -42-168z" fill="var(--skin)"/>
+  </g>
+# endmacro
+# macro front_blood()
+  ## The goat of the ranch, with a page of the script.
+  <g transform="translate(206 590)">
+    <path d="M-66-70L-52-70 -54 0 -68 0zM-44-70L-30-70 -34 0 -46 0zM20-70L34-70 34 0 22 0zM40-74L54-74 58 0 46 0z" fill="var(--oc-gray-2)"/><path d="M-68-12h15V0h-15zM-47-12h14V0h-14zM21-12h14V0H21zM45-12h14V0H45z" fill="var(--ink)"/>
+    <path d="M-74-124L-20-132 40-130 62-112 56-66 -10-58 -70-64z" fill="var(--oc-white)"/><path d="M-74-124L-92-140 -86-108z" fill="var(--oc-white)"/><path d="M-70-64L-10-58 56-66 58-82 -8-72 -72-82z" fill="var(--oc-gray-3)"/>
+    <path d="M30-128L52-178 82-182 78-120 58-104z" fill="var(--oc-white)"/><path d="M50-186L84-196 120-168 122-150 104-146 62-154z" fill="var(--oc-white)"/><path d="M118-168L124-150 108-146z" fill="var(--lips)"/>
+    <path d="M58-190Q48-228 20-236 46-222 48-188zM74-194Q70-232 46-246 66-226 64-192z" fill="var(--oc-gray-7)"/><path d="M52-184L28-178 34-168 56-172z" fill="var(--oc-gray-3)"/><path d="M84-182h9v8h-9z" fill="var(--ink)"/><path d="M98-146L104-118 112-146z" fill="var(--oc-gray-3)"/>
+    <path d="M112-160L150-172 164-134 128-122z" fill="var(--oc-yellow-0)"/><path d="M124-158l22-7M127-149l24-8M131-140l20-6" stroke="var(--oc-gray-5)" stroke-width="2.500"/>
+  </g>
+  ## What the oil was made of.
+  <path d="M500 566L600 548 720 552 770 572 700 594 540 594z" fill="var(--ink)"/><path d="M560 566L640 560 680 566 610 574z" fill="var(--oc-gray-7)"/>
+  <g transform="translate(640 584)">
+    <path d="M24-226L58-262 82-258 81-248 62-251 36-222 30-120 20-120z" fill="var(--oc-red-6)"/><path d="M-52-178L54-178 38-4 -36-4z" fill="var(--oc-white)"/><path d="M-50-156L52-156 47-104 -45-104z" fill="var(--choc)"/><path d="M-60-192L62-192 58-172 -56-172z" fill="var(--oc-gray-3)"/><path d="M-48-192Q-40-232 0-234 42-232 50-192z" fill="var(--choc-2)"/><path d="M-24-214Q-10-226 4-222" fill="none" stroke="var(--oc-orange-1)" stroke-width="5"/>
+    <path d="M-26-62Q-28-88-4-90 24-90 26-66 24-42 0-40 -24-40 -26-62z" fill="var(--oc-orange-4)"/><path d="M-17-75H-2V-68Q-4-61-10-61 -17-61-17-68zM4-75H19V-68Q17-61 11-61 4-61 4-68zM-4-74h10v4h-10z" fill="var(--ink)"/>
+  </g>
+# endmacro
+
+## Lincoln: messages from 1865, and nobody sits down.
+# macro behind_lincoln()
+  <g transform="translate(262 566)">
+    {{legs('var(--denim)')}}{{body('var(--oc-gray-3)')}}{{head('var(--skin-c)', 'var(--hair)')}}
+    <path d="M-42-240L-58-228 -70-150 -52-146 -40-196z" fill="var(--oc-gray-4)"/><path d="M42-240L58-226 60-186 12-190 10-206 40-206z" fill="var(--oc-gray-4)"/><path d="M-4-210L14-208 14-188 -4-192z" fill="var(--skin-c)"/>
+    <path d="M-29-290Q-34-340 0-342 34-340 30-290" fill="none" stroke="var(--ink)" stroke-width="8"/><rect x="-38" y="-302" width="16" height="30" rx="7" fill="var(--ink)"/><rect x="23" y="-302" width="16" height="30" rx="7" fill="var(--ink)"/>
+  </g>
+# endmacro
+# macro front_lincoln()
+  <g transform="translate(756 586)">
+    <path d="M-30-170L30-170 92-92 118 0H-118L-92-92z" fill="var(--oc-grape-8)"/><path d="M-10-170L10-170 44 0H-44z" fill="var(--oc-grape-7)"/><path d="M-118 0L-112-26 -84-10 -56-28 -28-10 0-28 28-10 56-28 84-10 112-26 118 0z" fill="var(--oc-grape-3)"/>
+    <path d="M-18-250L-46-236 -32-168 32-168 46-236 18-250z" fill="var(--oc-grape-8)"/><path d="M-18-250L18-250 0-224z" fill="var(--oc-white)"/>
+    <path d="M-23-310L23-312 23-266 9-244 -9-244 -23-266z" fill="var(--skin)"/><path d="M-30-256L-32-306 -16-328 16-330 32-308 30-258 20-272 22-298 0-312 -20-296 -20-272z" fill="var(--hair)"/><path d="M-16-326L-8-346 10-347 18-328z" fill="var(--hair)"/>
+    <path d="M-40-238L-54-226 -76-184 -62-168 -38-196z" fill="var(--oc-grape-9)"/><path d="M42-238L56-224 48-182 -34-176 -36-190 32-204z" fill="var(--oc-grape-9)"/>
+    <path d="M-60-184L-40-196 -30-178 -52-166z" fill="var(--skin)"/><rect x="-74" y="-226" width="28" height="50" rx="6" transform="rotate(-12 -60 -200)" fill="var(--ink)"/><rect x="-70" y="-221" width="20" height="40" rx="3" transform="rotate(-12 -60 -200)" fill="var(--oc-blue-3)"/>
+  </g>
+  ## What he sends her, and what she answers.
+  <path d="M508 176H706V262H552L514 292 524 262H508z" fill="var(--oc-blue-6)"/><path d="M526 193h150v8H526zM526 210h96v8h-96z" fill="var(--oc-blue-2)"/><text x="690" y="250" text-anchor="end" font-size="31" fill="var(--oc-white)" class="dl-hand">Yours, A.</text>
+  <path d="M596 302H696V346H686L698 370 664 346H596z" fill="var(--oc-gray-2)"/><g fill="var(--oc-gray-6)"><rect x="620" y="318" width="11" height="11" rx="4"/><rect x="641" y="318" width="11" height="11" rx="4"/><rect x="662" y="318" width="11" height="11" rx="4"/></g>
+# endmacro

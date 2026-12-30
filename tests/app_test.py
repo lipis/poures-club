@@ -3019,6 +3019,29 @@ class AppTest(unittest.TestCase):
     self.assertTrue(self.client.get('/pablo/').headers['Location'].endswith('/picasso/'))
     self.assertEqual(self.client.get('/og/legend/picasso.jpg').mimetype, 'image/jpeg')
 
+  def test_day_lewis(self):
+    import day_lewis
+
+    keys = [film.key for film in day_lewis.FILMS]
+    for lang in ('el', 'en', 'es', 'da'):
+      self.client.get('/lang/%s/' % lang)
+      response = self.client.get('/day-lewis/')
+      self.assertEqual(response.status_code, 200)
+      page = response.get_data(as_text=True)
+      self.assertIn('/og/legend/day-lewis.jpg', page)
+      # Every film twice, before the "Cut!" and after it, and he has a place in all of them.
+      steps = re.findall('data-dl-step="([^"]+)"', page)
+      self.assertEqual(steps, [key for key in keys for _ in range(2)])
+      self.assertEqual(re.findall(r'<use href="#dl-([^"]+)" x="\d+"', page), keys)
+      self.assertEqual(page.count('data-dl-lure='), len(day_lewis.TEMPTATIONS))
+      for photo in day_lewis.PHOTOS:  # its licence asks for it
+        self.assertIn(photo.author, page)
+      main = page[page.index('class="row legend') : page.index('class="footer"')]
+      if lang != 'el':
+        self.assertNotRegex(main, '[α-ωά-ώ]')  # all of it is translated
+    self.assertTrue(self.client.get('/ddl/').headers['Location'].endswith('/day-lewis/'))
+    self.assertEqual(self.client.get('/og/legend/day-lewis.jpg').mimetype, 'image/jpeg')
+
   def assert_old_picture(self, address):
     """It is a photo now, and the links that are already in a chat find it too."""
     shown = self.client.get(address + '.jpg')
@@ -3241,7 +3264,7 @@ class AppTest(unittest.TestCase):
     self.assertNotEqual(self.client.get('/admin/hidden/').status_code, 200)
     self.login(self.admin)
     page = self.client.get('/admin/hidden/').get_data(as_text=True)
-    for key in (*legends.ALL, 'crossover', 'big3', 'picasso'):
+    for key in (*legends.ALL, 'crossover', 'big3', 'picasso', 'day-lewis'):
       self.assertIn('href="/%s/"' % key, page)
       self.assertIn('/og/legend/%s.jpg' % key, page)
     self.assertIn('href="/42195/"', page)
@@ -6929,8 +6952,8 @@ class AppTest(unittest.TestCase):
     """Nothing on the site links to them. Search engines find them (Lipis, 2026-12-28)."""
     import legends
 
-    pages = (*legends.ALL, 'crossover', 'big3', 'picasso')
-    others = ('novak', 'carlsen', 'garry', 'hansen', 'eliud', 'big-3', 'pablo')
+    pages = (*legends.ALL, 'crossover', 'big3', 'picasso', 'day-lewis')
+    others = ('novak', 'carlsen', 'garry', 'hansen', 'eliud', 'big-3', 'pablo', 'ddl')
     for path in ('/', '/whats-new/', '/history/', '/clubs/', '/clubs/chess/', '/rules/', '/rafa/'):
       page = self.client.get(path).get_data(as_text=True)
       for key in pages + others:

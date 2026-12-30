@@ -762,3 +762,17 @@ def picasso_card(name, shout, brand):
     draw.text((PAD, 226 + n * 96), word, font=og_image._font('bold', 96), fill=WHITE, anchor='lm')
   draw.text((PAD, 470), shout, font=og_image._font('bold', 112), fill=og_image.SHOUT, anchor='lm')
   return og_image.jpeg(img)
+
+
+###############################################################################
+# A strip of film with the five that he became: a screenshot of the one on day_lewis.html,
+# made bigger and taken across the picture.
+###############################################################################
+def day_lewis_card(name, shout, brand):
+  img = _open('day-lewis.jpg')
+  draw = ImageDraw.Draw(img)
+  _header(img, brand, WHITE)
+  draw.text((PAD, 182), name, font=og_image._font('bold', 88), fill=WHITE, anchor='lm')
+  font = og_image._font('bold', 112)
+  draw.text((WIDTH - PAD, 166), shout, font=font, fill=og_image.SHOUT, anchor='rm')
+  return og_image.jpeg(img)
