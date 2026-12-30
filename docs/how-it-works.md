@@ -67,13 +67,13 @@ only calls.
 ## Who runs what
 
 A branch is a part of the site that somebody runs without being an admin: a club and its
-captain, Stoixismash, the World Championship of chess, the runners of the Academy. The admins
-give each one to one member, move it and take it back, in Admin > Branches. While nobody has
-it, they run it.
+captain, Poures TV and its director, Stoixismash, the World Championship of chess, the runners
+of the Academy. The admins give each one to one member, move it and take it back, in
+Admin > Branches. While nobody has it, they run it.
 
-- **Every club has a back door on its page**, into the room that it is run from. Only
-  whoever runs it and the admins have the key. The founders have theirs on the page of all
-  the clubs, and so do the clubs without a page of their own.
+- **Every club has a back door on its page**, into the room that it is run from, and so has
+  Poures TV. Only whoever runs it and the admins have the key. The founders have theirs on the
+  page of all the clubs, and so do the clubs without a page of their own.
 - **Whoever gets something to run hears it ten minutes later**, and until then one tap takes
   it back as if nothing had happened. That goes for a captain who hands the club over to
   another of its members too, and for a poker night that gets another host, who hears it
@@ -273,6 +273,13 @@ thing on the front page for whoever visits.
     hour, and which channel, show and ad. A viewer is somebody who stayed for five seconds,
     once a day. It is how many and never who: a day is a handful of numbers. The admins have
     them on a page, with how many are watching each channel now.
+12. **It runs by itself, and it has a director,** who decides what goes in and what stays out.
+    In the control room every show and every ad has a small screen, a switch and how many
+    watched it in the last seven days, and all the ratings are there too. A tap on the screen
+    opens it big, and from there a show goes on the air at once, for everybody together.
+    The director also picks what the first channel is dressed for, and which old match it plays.
+    One tap leaves all of it to itself again. What a show says is news, so nobody writes it, and
+    a match on court comes before the director too.
 
 ### Its ads
 

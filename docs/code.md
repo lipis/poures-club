@@ -45,12 +45,12 @@ Read that first: `branches.py`, `training.py`, `rating.py`, `live_score.py`, `ma
 Poures TV is many small files. `tv_guide.py` has the channels and what is on at every hour,
 `control/tv_shows.py` the shows, `control/tv_kids.py` the ones for the kids, `replays.py` and
 `control/tv_replay.py` the matches that are played again, and `control/tv_spots.py` the ads.
-`control/tv_programme.py` puts all of it on a page, and `tv_desk.py` is what somebody has
-changed by hand. `site/tv-window.ts` takes it out of the browser. `tv_follows.py` is who follows
-what, and `control/tv_bells.py` is what their phones say. `audience.py` counts who is watching
-now, and `tv_ratings.py` keeps how many they were on each day. The music is in `gigs.py`,
-`tracks.py` and `flyers.py`, `band_story.py` draws it for Instagram, and `mp3.py` reads an MP3
-without a library.
+`control/tv_programme.py` puts all of it on a page, `tv_desk.py` is what somebody has changed
+by hand, and `control/tv_owner.py` the control room that they do it from. `site/tv-window.ts`
+takes the picture out of the browser. `tv_follows.py` is who follows what, and
+`control/tv_bells.py` is what their phones say. `audience.py` counts who is watching now, and
+`tv_ratings.py` keeps how many they were on each day. The music is in `gigs.py`, `tracks.py` and
+`flyers.py`, `band_story.py` draws it for Instagram, and `mp3.py` reads an MP3 without a library.
 
 Who comes to its concerts is in `control/band_tour.py`, and the T-shirt of whoever was there in
 `tour_shirt.py`.

@@ -28,7 +28,8 @@
     opacity: 1;
     transform: none;
   }
-  p {
+  /* Not what is written on a TV in there (tv/look.html). */
+  p:where(:not(.tv-tube p)) {
     margin: 0 0 18px;
     font-size: 18px;
     font-weight: 700;

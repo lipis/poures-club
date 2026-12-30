@@ -88,6 +88,10 @@ The short list. If you want to change something here, talk about it first.
 - **The TV is on all day and has no remote.** Skip the ads, see more of them, or turn to
   another channel: that is all there is to press. What is on comes from the hour, from the
   season and from what has happened, so nobody has to fill it in.
+- **Poures TV has a director, and runs without one too.** They take a show or an ad off the
+  air, let it in again, or put it on now. There is no form to write one, and no list to keep
+  full: whatever they leave alone goes on by itself. It gives them the switches and nothing
+  else, so what each of us may see stays as it was.
 - **It is on while they do something else.** On a computer one tap takes it out of the
   browser, on top of whatever they work on. In there is the picture and nothing else, and what
   one can press shows only with the mouse.
