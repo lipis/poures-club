@@ -27,6 +27,7 @@ import member_views
 import model
 import my_year
 import outings
+import pacts
 import poker_house
 import poker_online
 import poker_persona
@@ -510,6 +511,7 @@ def user_merge():
     branch_talk.forget(deprecated_keys, kept=merged_user_db.key)
     support.forget(deprecated_keys, kept=merged_user_db.key)
     thoughts.forget(deprecated_keys, kept=merged_user_db.key)
+    pacts.forget(deprecated_keys, kept=merged_user_db.key)
     model.Backstage.forget(deprecated_keys, kept=merged_user_db.key)
     stream_store.forget([k.id() for k in deprecated_keys], kept=merged_user_db.key.id())
     task.task_calculate_rank()

@@ -309,7 +309,7 @@ def summit_camp_send():
   on = push.on_keys()
   to_dbs = [db for db in user_dbs if db.key in on and db.key != me.key]
   url = flask.url_for('summit_view', ref=ref) if ref else flask.url_for('summit_list')
-  phones(*push.send_all(to_dbs, lambda: (signature(me), form.message.data, url)))
+  phones(*push.send_all(to_dbs, lambda: (signature(me), form.message.data, url), by=me.key))
   return back_to()
 
 

@@ -27,6 +27,7 @@ from .academy_call import AcademyCall
 from .support_talk import SupportDevice
 from .support_talk import SupportTalk
 from .thoughts import Thoughts
+from .pact import Pact
 from .contract import Contract
 from .contract import Period
 from .push_subscription import PushSubscription

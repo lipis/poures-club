@@ -130,7 +130,7 @@ class AppTest(unittest.TestCase):
     real_send = push.send
 
     def send(user_db, title, body='', url='/', **how):
-      if user_db and user_db.active:
+      if user_db and user_db.active and not push.is_held(user_db, how.get('by')):
         self.heard.append(Heard(user_db.username, title, body, url))
       return real_send(user_db, title, body, url, **how)
 
@@ -4693,7 +4693,8 @@ class AppTest(unittest.TestCase):
     )
     alone = ['Backstage', 'The family', 'The family in space', 'The generations of the family']
     alone += ['The family tour', 'The houses of the families']
-    alone += ['Google Photos', 'The omertà of the summits', 'The back room of the summits']
+    alone += ['Google Photos', 'The word']
+    alone += ['The omertà of the summits', 'The back room of the summits']
     alone += ['The T-shirts to order']
     alone += ['Η Πρωτοχρονιάτικη Πόκα 2026', 'The Bulldogs with potatoes', 'Easter eggs']
     self.assertEqual([name for name in listed if name not in self.sent_links()], alone)
@@ -53666,6 +53667,365 @@ class AppTest(unittest.TestCase):
     self.client.delete('/api/v1/admin/user/?user_keys=%s' % self.bob.key.urlsafe().decode())
     self.assertIsNone(self.thoughts_of(self.bob))
     self.assertNotIn('of 10', self.page(self.THOUGHTS))
+
+  ###############################################################################
+  # A word for two (pacts.py)
+  ###############################################################################
+  WORD = 'Μπλε πόρτα'
+
+  def tap_pact(self, user_db, step, word='', other_db=None):
+    self.login(user_db)
+    data = {'word': word, 'with': other_db.key.id() if other_db else ''}
+    return self.client.post('/pact/%s/' % step, data=data)
+
+  def pact_clock(self):
+    """Nothing about a word rings by itself from now on. Returns whoever can begin one."""
+    import pacts
+
+    self.stop_the_clock(pacts, 'control.pact')
+    return self.the_listener()
+
+  def a_pact(self):
+    """alice and whoever began it have both signed. Returns that one."""
+    boss = self.pact_clock()
+    self.tap_pact(boss, 'sign', self.WORD, self.alice)
+    self.tap_pact(self.alice, 'sign', self.WORD)
+    self.later(minutes=2)
+    return boss
+
+  def pact_stages(self, *user_dbs):
+    """What there is to do on the page of each."""
+    pages = [self.as_seen_by(user_db, '/pact/') for user_db in user_dbs]
+    return [re.search(r'data-pact-stage="(\w+)"', page)[1] for page in pages]
+
+  def saved_pacts(self):
+    ndb.get_context().clear_cache()
+    return self.model.Pact.query().fetch()
+
+  def test_two_members_sign_with_a_word(self):
+    boss = self.pact_clock()
+    self.closed_to('/pact/', self.alice)
+    page = self.as_seen_by(boss, '/pact/')
+    self.assertIn('href="/pact/?with=%d"' % self.alice.key.id(), page)
+    self.assertNotIn('href="/pact/?with=%d"' % boss.key.id(), page)
+    self.tap_pact(boss, 'sign', 'Όχι!', self.alice)
+    self.assertIn('Θέλει τουλάχιστον 4 γράμματα', self.page('/pact/'))
+    self.assertEqual(self.saved_pacts(), [])
+    # Taken back before it rings, there has never been one.
+    self.tap_pact(boss, 'sign', self.WORD, self.alice)
+    self.assertEqual(self.pact_stages(boss), ['waits'])
+    self.tap_pact(boss, 'back')
+    self.assertEqual((self.later(minutes=2), self.saved_pacts()), ([], []))
+    self.closed_to('/pact/', self.alice)
+
+    self.tap_pact(boss, 'sign', self.WORD, self.alice)
+    self.assertEqual(self.later(minutes=2), [('alice', '%s υπέγραψε' % boss.nickname)])
+    self.assertEqual(self.heard[0].url, '/pact/')
+    self.assertEqual(self.pact_stages(boss, self.alice), ['waits', 'sign'])
+    self.tap_pact(self.alice, 'sign', 'Πράσινη πόρτα')
+    self.assertEqual(self.later(), [(boss.username, 'Δεν γράψατε την ίδια λέξη')])
+    self.assertEqual(self.pact_stages(boss, self.alice), ['differs', 'differs'])
+    self.assertEqual(self.tap_pact(boss, 'say', self.WORD).status_code, 404)  # not yet
+    # The same word, as she spells it.
+    self.tap_pact(self.alice, 'sign', 'mple porta')
+    self.assertEqual(self.later(), [(boss.username, 'Υπογράφηκε')])
+    self.assertEqual(self.pact_stages(boss, self.alice), ['calm', 'calm'])
+    # There is no way out of it, nor another one next to it.
+    for user_db in (boss, self.alice):
+      self.tap_pact(user_db, 'back')
+      self.tap_pact(user_db, 'sign', self.WORD, self.bob)
+    self.assertEqual(self.pact_stages(boss, self.alice), ['calm', 'calm'])
+    self.assertEqual(len(self.saved_pacts()), 1)
+    self.assertEqual(self.later(minutes=2), [])
+
+  def test_the_word_of_two_is_for_nobody_else(self):
+    import greek
+    import pacts
+
+    boss = self.a_pact()
+    self.bob.founder = True
+    self.bob.put()
+    others = (self.bob, self.carol, self.admin)
+    alice = self.alice.key.id()
+    said = []
+    for step in ('sign', 'say'):  # before it is said, and after
+      self.tap_pact(boss, step, self.WORD)
+      self.later()
+      said += [heard.title + heard.body for heard in self.heard]
+      for path in ('/pact/', '/pact/now/', '/pact/?with=%d' % alice):
+        self.closed_to(path, *others)
+      for user_db in others:
+        for tap in ('sign', 'back', 'say', 'heard', 'on'):
+          answer = self.tap_pact(user_db, tap, self.WORD, self.alice)
+          self.assertEqual(answer.status_code, 404, (user_db.username, tap))
+        for path in ('/', '/alice/', '/%s/' % boss.username, '/profile/', '/clubs/tennis/'):
+          self.assertNotRegex(self.page(path), r'(?<![a-z])pact', (user_db.username, path))
+      for path in ('/admin/', '/admin/hidden/', '/admin/user/%d/update/' % alice):
+        self.assertNotRegex(self.as_seen_by(self.admin, path), r'(?<![a-z])pact', path)
+    self.assertIn('/pact/', self.as_seen_by(boss, '/admin/hidden/'))
+
+    # The site itself doesn't know it: it is on none of their pages, on no phone and nowhere in
+    # what is kept.
+    [pact_db] = self.saved_pacts()
+    pages = [
+      self.as_seen_by(user_db, path) for user_db in (boss, self.alice) for path in ('/', '/pact/')
+    ]
+    for text in (*pages, *said, json.dumps(pact_db.to_dict(), default=str)):
+      self.assertNotIn(pacts.letters(self.WORD), pacts.letters(text))
+      self.assertNotIn(greek.latin(self.WORD).replace(' ', ''), pacts.letters(text))
+
+  def test_the_word_stops_everything_between_them(self):
+    boss = self.a_pact()
+    # From any page, and only the word itself.
+    self.tap_pact(self.alice, 'say', 'Πόρτα')
+    self.assertIn('Δεν είναι αυτή.', self.page('/pact/'))
+    self.assertEqual(self.later(), [])
+    self.assertEqual(self.tap_pact(self.alice, 'say', ' ΜΠΛΕ ΠΟΡΤΑ!').location, '/pact/')
+    self.assertEqual(self.later(), [(boss.username, 'Alice είπε τη λέξη')])
+    self.tap_pact(self.alice, 'say', self.WORD)  # the same tap again
+    self.assertEqual(self.later(), [])
+    self.assertEqual(self.pact_stages(boss, self.alice), ['told', 'said'])
+    self.assertIn('%s δεν το έχει ακούσει ακόμα.' % boss.nickname, self.page('/pact/'))
+    for _tap in range(2):
+      self.tap_pact(boss, 'heard')
+    self.assertEqual(self.later(), [('alice', '%s το άκουσε' % boss.nickname)])
+    self.assertIn('%s το άκουσε' % boss.nickname, self.as_seen_by(self.alice, '/pact/'))
+    # It is over when the one who said it says so.
+    self.tap_pact(boss, 'on')
+    self.assertEqual((self.later(), self.pact_stages(boss)), ([], ['told']))
+    self.tap_pact(self.alice, 'on')
+    self.assertEqual(self.later(), [(boss.username, 'Alice: συνεχίζουμε')])
+    self.assertEqual(self.pact_stages(boss, self.alice), ['calm', 'calm'])
+    # And nothing is left of it.
+    [pact_db] = self.saved_pacts()
+    self.assertEqual((pact_db.said, pact_db.heard), ({}, []))
+
+  def test_both_of_them_say_the_word(self):
+    boss = self.a_pact()
+    for user_db in (boss, self.alice):
+      self.tap_pact(user_db, 'say', self.WORD)
+    said = [('alice', '%s είπε τη λέξη' % boss.nickname), (boss.username, 'Alice είπε τη λέξη')]
+    self.assertEqual(self.later(), said)
+    self.assertEqual(self.pact_stages(boss, self.alice), ['both', 'both'])
+    self.tap_pact(boss, 'on')
+    self.assertEqual(self.pact_stages(boss, self.alice), ['told', 'said'])
+    self.assertEqual(self.later(), [('alice', '%s: συνεχίζουμε' % boss.nickname)])
+    self.assertEqual(self.heard[0].body, 'Μένει να το πεις κι εσύ, όποτε θες.')
+    # Nobody asks whoever has just said it too whether they have heard it.
+    self.assertNotIn('action="/pact/heard/"', self.as_seen_by(boss, '/pact/'))
+    self.assertIn('%s το άκουσε' % boss.nickname, self.as_seen_by(self.alice, '/pact/'))
+    self.tap_pact(self.alice, 'on')
+    self.assertEqual(self.pact_stages(boss, self.alice), ['calm', 'calm'])
+
+  def test_nothing_rings_between_two_while_their_word_is_out(self):
+    import thoughts
+
+    boss = self.a_pact()
+    self.stop_the_clock(thoughts, 'control.thoughts')
+    self.mock_webpush()
+    self.subscribe(boss, self.alice, self.bob, self.carol)
+
+    def rings(user_db, act, *people):
+      """Whether they hear of what one of these people did."""
+      self.run_tasks()
+      self.later(minutes=2)
+      self.heard.clear()
+      act(*people)
+      self.run_tasks()
+      heard = {heard.to for heard in self.heard}
+      return user_db.username in heard | {to for to, _title in self.later(minutes=2)}
+
+    def notify(by_db, user_db):
+      self.login(by_db)
+      data = {'user_ids': [user_db.key.id()], 'message': 'Court at 8?'}
+      self.client.post('/admin/notify/', data=data)
+
+    def write_to_the_club(by_db, _user_db):
+      self.login(by_db)
+      self.client.post('/clubs/tennis/manage/', data={'action': 'send', 'message': 'Hey'})
+
+    def ask(by_db, user_db):
+      self.login(by_db)
+      self.ask_thoughts(user_db)
+
+    def think(by_db, _user_db):
+      self.think(by_db, 'Beers')
+
+    def beat(by_db, user_db):
+      self.submit(by_db, by_db, user_db, 2, 1)
+
+    def call_support(by_db, _user_db):
+      self.member_calls(by_db)
+
+    from_boss = (self.offer, beat, notify, write_to_the_club, ask)
+    from_her = (self.offer, beat, think, call_support)
+    self.tap_pact(self.alice, 'say', self.WORD)
+    ask(boss, self.carol)
+    for act in from_boss:
+      with self.subTest(act.__name__):
+        self.assertFalse(rings(self.alice, act, boss, self.alice))
+        self.assertTrue(rings(self.bob, act, boss, self.bob))
+    for act in from_her:
+      with self.subTest(act.__name__):
+        self.assertFalse(rings(boss, act, self.alice, boss))
+        self.assertTrue(rings(boss, act, self.carol, boss))
+    # Nothing on top of the pages reminds her of what the other one has asked for either.
+    self.assertIsNone(self.sign_of(self.alice))
+    self.assertIsNotNone(self.sign_of(self.bob))
+    # The club goes on: her phone rings for the others, and for what they two do in it.
+    self.assertTrue(rings(self.alice, beat, self.bob, self.alice))
+    self.assertTrue(rings(self.carol, beat, boss, self.alice))
+    self.tap_pact(self.alice, 'on')
+    self.assertTrue(rings(self.alice, beat, boss, self.alice))
+    self.assertTrue(rings(boss, beat, self.alice, boss))
+    self.assertIsNotNone(self.sign_of(self.alice))
+
+  def test_what_the_other_pages_have_of_a_word(self):
+    boss = self.a_pact()
+    self.alice.photo = 5
+    self.alice.put()
+    here, theirs = 'img[src^="/photo/%d/"]' % self.alice.key.id(), '//gravatar.com/avatar/'
+
+    def on_top(user_db, path='/'):
+      """(whether they can say it there, the button of the line on top, who is pale)."""
+      page = self.as_seen_by(user_db, path)
+      line = re.search(r'<div class="pact-line">.*?<button[^>]*>([^<]*)<', page, re.S)
+      pale = re.search(r'<style>(img\[src\^="[^"]*"\])', page)
+      return ' data-pact="' in page, line and line[1], pale and pale[1]
+
+    # Whoever hasn't signed has nothing to say, and until it is said there is nothing to see.
+    self.assertEqual(on_top(boss), (True, None, None))
+    self.assertEqual(on_top(self.alice, '/clubs/'), (True, None, None))
+    self.assertEqual(on_top(self.bob), (False, None, None))
+    page = self.as_seen_by(boss, '/pact/')
+    self.assertEqual(self.page('/pact/now/'), re.search(r'data-annex="([^"]*)"', page)[1])
+
+    before = self.page('/pact/now/')
+    self.tap_pact(boss, 'say', self.WORD)
+    self.assertNotEqual(self.page('/pact/now/'), before)
+    self.assertEqual(on_top(boss), (False, 'Συνεχίζουμε', here))
+    can_say, button, pale = on_top(self.alice)
+    self.assertEqual((can_say, button), (True, 'Το άκουσα'))  # she may say it too
+    self.assertIn(theirs, pale)
+    # Not on its own page, nor where there is something else to look at.
+    self.assertIsNone(on_top(boss, '/pact/')[1])
+    self.assertEqual(on_top(self.alice, '/tour/')[:2], (True, None))
+    self.assertNotIn(' data-annex="', self.page('/tour/'))
+    # Nobody else would get anywhere with its address, so there is no Share for it.
+    self.assertIn('data-share-page', self.as_seen_by(boss, '/'))
+    self.assertNotRegex(self.page('/pact/'), 'data-share-page|id="page-qr"')
+    # A tap on the line leaves them where they are.
+    self.login(self.alice)
+    back = self.client.post('/pact/heard/', data={'next': '/clubs/'})
+    self.assertEqual(back.location, 'http://localhost/clubs/')
+    self.assertEqual(on_top(self.alice)[1], None)
+    self.login(boss)
+    back = self.client.post('/pact/on/', data={'next': '/slams/'})
+    self.assertEqual(back.location, 'http://localhost/slams/')
+    for user_db in (boss, self.alice):
+      self.assertEqual(on_top(user_db), (True, None, None))
+
+  def test_two_members_change_their_word(self):
+    boss, other = self.a_pact(), 'Πράσινη πόρτα'
+
+    def works(word):
+      self.tap_pact(self.alice, 'say', word)
+      if self.pact_stages(self.alice) != ['said']:
+        return False
+      self.tap_pact(self.alice, 'on')
+      return True
+
+    self.tap_pact(self.alice, 'sign', self.WORD)
+    self.assertIn('Αυτή είναι ήδη η λέξη σας.', self.page('/pact/'))
+    self.tap_pact(self.alice, 'sign', other)
+    self.assertEqual(self.later(minutes=2), [(boss.username, 'Alice θέλει άλλη λέξη')])
+    self.assertIn('Alice έγραψε καινούρια λέξη.', self.as_seen_by(boss, '/pact/'))
+    # Until both have typed it the old one holds, and it can still be taken back.
+    self.assertEqual((works(self.WORD), works(other)), (True, False))
+    self.tap_pact(self.alice, 'back')
+    self.assertNotIn('Alice έγραψε καινούρια λέξη.', self.as_seen_by(boss, '/pact/'))
+    self.tap_pact(self.alice, 'sign', other)
+    self.tap_pact(boss, 'sign', 'Κίτρινη πόρτα')
+    self.assertEqual((works(self.WORD), works(other)), (True, False))
+    self.later(minutes=2)
+    since = self.saved_pacts()[0].signed
+    self.tap_pact(boss, 'sign', other)
+    self.assertEqual(self.later(), [('alice', 'Η καινούρια λέξη ισχύει.')])
+    self.assertEqual((works(self.WORD), works(other)), (False, True))
+    self.assertEqual(self.saved_pacts()[0].signed, since)
+
+  def test_the_word_of_whoever_leaves(self):
+    import pacts
+
+    boss = self.a_pact()
+    self.tap_pact(self.alice, 'say', self.WORD)
+    # Two members who are one from now on have what either of them had.
+    pacts.forget([self.alice.key], kept=self.bob.key)
+    self.closed_to('/pact/', self.alice)
+    self.assertEqual(self.pact_stages(boss, self.bob), ['told', 'said'])
+    self.tap_pact(self.bob, 'on')
+    self.tap_pact(self.bob, 'say', self.WORD)
+    self.assertEqual(self.pact_stages(boss, self.bob), ['told', 'said'])
+    # Nobody has one with themselves.
+    pacts.forget([boss.key], kept=self.bob.key)
+    self.closed_to('/pact/', self.bob)
+    self.assertEqual(self.saved_pacts(), [])
+
+    self.tap_pact(boss, 'sign', self.WORD, self.carol)
+    self.login(self.admin)
+    self.client.delete('/api/v1/admin/user/?user_keys=%s' % self.carol.key.urlsafe().decode())
+    self.assertEqual(self.saved_pacts(), [])
+    self.assertIn('href="/pact/?with=%d"' % self.bob.key.id(), self.as_seen_by(boss, '/pact/'))
+
+  def test_the_word_of_two_speaks_every_language(self):
+    import i18n
+
+    word, other = 'blue door', 'green door'
+    steps = (
+      ('boss', 'sign', word),
+      ('her', 'sign', other),
+      ('her', 'sign', word),
+      ('boss', 'sign', other),
+      ('her', 'sign', 'red door'),
+      ('her', 'sign', other),
+      ('boss', 'sign', other),
+      ('boss', 'sign', 'no'),
+      ('boss', 'say', word),
+      ('boss', 'say', other),
+      ('her', 'heard', ''),
+      ('her', 'say', other),
+      ('boss', 'on', ''),
+      ('her', 'on', ''),
+    )
+    boss = self.pact_clock()
+    boss.lang_picked = True
+    for lang in i18n.LANGUAGES[1:]:
+      with self.subTest(lang):
+        her = self.member_of('of-' + lang, 'tennis', lang=lang, lang_picked=True)
+        boss.lang = lang
+        boss.put()
+        self.login(boss)
+        self.assertNotRegex(self.pact_words('/pact/'), '[α-ωά-ώ]')
+        self.assertNotRegex(self.pact_words('/pact/?with=%d' % her.key.id()), '[α-ωά-ώ]')
+        for who, step, says in steps:
+          self.tap_pact(boss if who == 'boss' else her, step, says, her)
+          self.later(minutes=2)
+          for heard in self.heard:
+            self.assertNotRegex(heard.title + heard.body, '[α-ωά-ώ]', (step, says))
+          for user_db in (boss, her):
+            self.login(user_db)
+            for path in ('/pact/', '/clubs/'):
+              self.assertNotRegex(self.pact_words(path), '[α-ωά-ώ]', (step, says, path))
+        self.login(self.admin)
+        self.client.delete('/api/v1/admin/user/?user_keys=%s' % her.key.urlsafe().decode())
+
+  def pact_words(self, path):
+    """All that there is of a word on a page: in the menu, and from the top to the footer."""
+    page = self.page(path)
+    in_menu = re.search(r'<a class="account-item[^>]*href="/pact/">.*?</a>', page, re.S)
+    self.assertTrue(in_menu, path)
+    here = page.split('</header>', 1)[1].split('<footer')[0]
+    return in_menu[0] + (here if path.startswith('/pact/') else here.split('</form>')[0])
 
   def test_the_way_to_the_support(self):
     self.support_clock()

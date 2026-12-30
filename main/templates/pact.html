@@ -1,0 +1,177 @@
+## The word of two members (pacts.py), with one thing to do at a time: whom with, the paper to sign,
+## the box to say it in, and once it is out only that they go on. For what is new since the page
+## that they were on, site/pact.ts moves the two halves.
+# extends 'base.html'
+# import 'macro/branch.html' as branch with context
+# import 'macro/pact.html' as pact with context
+
+# set my_name = me_db.nickname or me_db.name
+# set is_out = at is not none
+# set signs = stage in ('sign', 'differs')
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+## The two of them with the potato in between: whoever is looking on the left.
+# macro pair(mine, theirs)
+  <div class="pact-pair">
+    <figure><img src="{{me_db.avatar_url_size(192)}}" alt=""><figcaption>{{my_name}}</figcaption></figure>
+    {{pact.halves('spud', mine, theirs)}}
+    <figure><img src="{{other_db.avatar_url_size(192)}}" alt=""><figcaption>{{they}}</figcaption></figure>
+  </div>
+# endmacro
+
+## kind: what it is typed for, say, sign or new.
+# macro word_box(kind, url, button, label)
+  <form class="pact-word is-{{kind}}" method="POST" action="{{url}}">
+    {{undo_form().csrf_token}}
+    # if not side
+      <input type="hidden" name="with" value="{{other_db.key.id()}}">
+    # endif
+    <label for="word-{{kind}}">{{label}}</label>
+    <div>
+      <input class="form-control" id="word-{{kind}}" name="word" maxlength="{{longest}}" minlength="4" required autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+      <button class="btn btn-primary btn-lg btn-loading">{{button}}</button>
+    </div>
+  </form>
+# endmacro
+
+# macro just_us()
+  <p class="pact-secret"><span class="bi bi-lock-fill" aria-hidden="true"></span> {{_('Το βλέπετε μόνο οι δύο σας.')}}</p>
+# endmacro
+
+## A chat with whoever doesn't take our notifications.
+# macro way(text)
+  # if chat
+    <a class="btn btn-success btn-lg" href="{{chat}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp" aria-hidden="true"></span> {{text}}</a>
+  # endif
+# endmacro
+
+# macro bell()
+  # with off_text = _('Να χτυπάει εδώ, όταν ειπωθεί η λέξη;')
+    # include 'bit/push_box.html'
+  # endwith
+# endmacro
+
+# block content
+  # if stage == 'pick'
+    <div class="pact-pick">
+      {{pact.halves('spud')}}
+      <div>
+        <h1>{{_('Safe word')}}</h1>
+        <p class="lead">{{_('Μία λέξη για δύο. Όποιος την πει, όλα ανάμεσά σας σταματάνε.')}}</p>
+      </div>
+    </div>
+    <h2 class="pact-whom">{{_('Εσύ και…')}}</h2>
+    <div class="branch-faces">
+      # for db in free
+        <a href="{{url_for('pact', with=db.key.id())}}"><img src="{{db.avatar_url_size(80)}}" alt="" loading="lazy"> <span>{{db.nickname or db.name}}</span></a>
+      # endfor
+    </div>
+
+  # elif is_out
+    <section class="pact-out" data-pact-stage="{{stage}}" data-annex="{{side.mark}}" data-url="{{url_for('pact_now')}}">
+      {{pair(true, true)}}
+      # if stage == 'told'
+        <h1>{{_('{name} είπε τη λέξη', name=they)}}</h1>
+        <p>{{_('Το άκουσες. Συνεχίζετε όταν το πει.') if side.heard else _('Δεν ρωτάς γιατί. Συνεχίζετε όταν το πει.')}}</p>
+        # if not side.heard
+          <form method="POST" action="{{url_for('pact_heard')}}">
+            {{undo_form().csrf_token}}
+            <button class="btn btn-lg btn-loading">{{_('Το άκουσα')}}</button>
+          </form>
+        # endif
+      # else
+        <h1>{{_('Σταματήσατε')}}</h1>
+        <p>
+          # if stage == 'both'
+            {{_('Την είπατε και οι δύο. Συνεχίζετε όταν το πείτε και οι δύο.')}}
+          # elif side.they_heard
+            {{_('{name} το άκουσε', name=they)}}. {{_('Με την ησυχία σου.')}}
+          # else
+            {{_('{name} δεν το έχει ακούσει ακόμα.', name=they)}}
+          # endif
+        </p>
+        <div class="pact-taps">
+          {{way(_('Στείλ’ το')) if not side.they_heard}}
+          <form method="POST" action="{{url_for('pact_on')}}">
+            {{undo_form().csrf_token}}
+            <button class="btn btn-lg btn-loading">{{_('Συνεχίζουμε')}}</button>
+          </form>
+        </div>
+      # endif
+      <ul>
+        <li><span class="bi bi-bell-slash" aria-hidden="true"></span> {{_('Τίποτα από τον έναν δεν χτυπάει στο κινητό του άλλου.')}}</li>
+        <li><span class="bi bi-person-bounding-box" aria-hidden="true"></span> {{_('Οι φάτσες σας ξεθωριάζουν ο ένας για τον άλλον.')}}</li>
+        <li><span class="bi bi-people" aria-hidden="true"></span> {{_('Το club συνεχίζει κανονικά.')}}</li>
+      </ul>
+      <small>{{at|date_text('day')}}, {{at.strftime('%H:%M')}}</small>
+    </section>
+
+  # else
+    <div class="pact" data-pact-stage="{{stage}}" {% if side %}data-annex="{{side.mark}}" data-url="{{url_for('pact_now')}}"{% endif %}>
+      <section class="pact-now">
+        {{pair(side and side.signed, side and side.they_signed)}}
+        # if stage == 'calm'
+          <h1>{{_('Ανάμεσά σας όλα καλά')}}</h1>
+          <p>{{_('Ισχύει από τις {date}, για πάντα.', date=side.since|date_text)}}</p>
+          {{word_box('say', url_for('pact_say'), _('Τη λέω'), _('Πες τη λέξη'))}}
+          <p class="pact-hint">{{_('Πιάνει σε κάθε σελίδα: γράψε τη μόνη της σε όποιο κουτί και στείλε την. Στον υπολογιστή δεν θέλει ούτε κουτί, απλώς την πληκτρολογείς.')}}</p>
+          {{bell()}}
+        # elif stage == 'waits'
+          <h1>{{_('Μένει μία υπογραφή')}}</h1>
+          <p>{{_('{name} πρέπει να γράψει την ίδια λέξη. Μετά ισχύει, για πάντα.', name=they)}}</p>
+          {{way(_('Στείλε το link'))}}
+          <form method="POST" action="{{url_for('pact_back')}}">
+            {{undo_form().csrf_token}}
+            <button class="btn btn-default">{{_('Παίρνω πίσω την υπογραφή μου')}}</button>
+          </form>
+          {{bell()}}
+        # elif stage == 'differs'
+          <h1>{{_('Δεν γράψατε την ίδια λέξη')}}</h1>
+          <p>{{_('Πείτε την ξανά μεταξύ σας, και γράψε την πάλι στο χαρτί.')}}</p>
+        # elif side
+          <h1>{{_('Μένει η δική σου υπογραφή')}}</h1>
+          <p>{{_('Υπογράφεις γράφοντας στο χαρτί τη λέξη που συμφωνήσατε. Αν δεν θες, μην υπογράψεις: κανείς δεν θα ρωτήσει γιατί.')}}</p>
+        # else
+          <h1>{{_('Safe word')}}</h1>
+          <p>{{_('Συμφωνήστε μία λέξη μεταξύ σας, έξω από εδώ. Μετά γράψε τη στο χαρτί: αυτή είναι η υπογραφή σου.')}}</p>
+        # endif
+        {{just_us()}}
+      </section>
+
+      <div class="pact-side">
+        # set mine = (me_db, my_name, side.signed if side and stage != 'differs')
+        # set theirs = (other_db, they, side.they_signed if side)
+        # call pact.paper(mine, theirs, side.began if side else true, side and side.holds)
+          {{word_box('sign', url_for('pact_sign'), _('Υπογράφω'), _('Η λέξη σας')) if signs}}
+        # endcall
+        # if stage == 'calm'
+          <details class="pact-new" {{'open' if side.typed or side.they_typed}}>
+            <summary>{{_('Αλλάζουμε λέξη')}}</summary>
+            <p>
+              # if side.typed and side.they_typed
+                {{_('Δεν γράψατε την ίδια λέξη')}}. {{_('Πείτε την ξανά μεταξύ σας.')}}
+              # elif side.typed
+                {{_('{name} πρέπει να γράψει την ίδια. Μέχρι τότε πιάνει η παλιά.', name=they)}}
+              # elif side.they_typed
+                {{_('{name} έγραψε καινούρια λέξη. Μόλις τη γράψεις κι εσύ, ισχύει.', name=they)}}
+              # else
+                {{_('Γράφετε και οι δύο την καινούρια. Μέχρι τότε πιάνει η παλιά.')}}
+              # endif
+            </p>
+            # if side.typed and not side.they_typed
+              <form method="POST" action="{{url_for('pact_back')}}">
+                {{undo_form().csrf_token}}
+                <button class="btn btn-default">{{_('Μένουμε στην παλιά')}}</button>
+              </form>
+            # else
+              {{word_box('new', url_for('pact_sign'), _('Υπογράφω'), _('Η καινούρια λέξη'))}}
+            # endif
+          </details>
+        # endif
+      </div>
+    </div>
+  # endif
+# endblock

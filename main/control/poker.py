@@ -1608,7 +1608,7 @@ def poker_host(ref):
     if poker_store.place_name(given_db) != was_at:
       text += ' %s.' % poker_store.place_text(given_db)
     if heard := club_notify.queue_new_host(given_db, user_db):
-      text += ' ' + club_notify.hears(host_db, heard)
+      text += ' ' + club_notify.hears(host_db, heard, user_db)
     if poker_store.can_host(was_db) and not given_db.secret:
       undo = 'place' if given_db.place != night_db.place else 'host'
       undo_url = flask.url_for('poker_host', ref=ref, user=was_db.key.id(), undo=undo)

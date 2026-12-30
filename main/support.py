@@ -556,7 +556,7 @@ def ring(talk_key, line_id, desk):
     with push.in_lang(ear_db):
       title = '%s · %s' % (name_of(talk_db, user_db), i18n.gettext(topic(talk_db.about).name))
       url = flask.url_for('support_answer', number=talk_db.number)
-    push.send(ear_db, title, text, url, tag=_tag(talk_db), again=True)
+    push.send(ear_db, title, text, url, tag=_tag(talk_db), again=True, by=talk_db.user_key)
 
 
 def _tag(talk_db):
@@ -567,13 +567,15 @@ def _ring_them(talk_db, by_id, text):
   """On every phone of whoever asked: those of a member, and those that rang for this before
   they were one."""
   user_db = talk_db.user_key.get() if talk_db.user_key else None
+  by_db = model.User.get_by_id(by_id) if by_id else None
+  if user_db and by_db and push.is_held(user_db, by_db.key):
+    return
   device_dbs = model.SupportDevice.of(talk_db.number)
   phones = [(device_db, [device_db]) for device_db in device_dbs]
   if user_db and user_db.active:
     here = {device_db.key.id() for device_db in device_dbs}
     sub_dbs = model.PushSubscription.of(user_db.key)
     phones.append((user_db, [db for db in sub_dbs if db.key.id() not in here]))
-  by_db = model.User.get_by_id(by_id) if by_id else None
   for speaks, some in phones:
     with push.in_lang(speaks):
       title = '%s · Support' % branch_talk.name_of(by_db) if by_db and shows(user_db) else ''

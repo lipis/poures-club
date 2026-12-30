@@ -17,6 +17,7 @@ import branch_talk
 import branches
 import i18n
 import model
+import pacts
 import push
 import thoughts
 import util
@@ -57,6 +58,13 @@ class ThoughtForm(TeamTapForm):
 ###############################################################################
 # On the other pages
 ###############################################################################
+def is_quiet(me):
+  """Nothing reminds them of what the one who listens has asked for while the word is out between
+  the two (pacts.py). The box is still there."""
+  boss_db = branches.listener()
+  return bool(boss_db) and pacts.is_quiet(me.key.id(), boss_db.key.id())
+
+
 @app.template_global('thoughts_sign')
 def sign():
   """How many are left to say, or for the one who listens to read. None for everybody else and
@@ -69,7 +77,7 @@ def sign():
     if branches.listens(me):
       label = i18n.plural(new, '1 νέα σκέψη', '{n} νέες σκέψεις').format(n=new)
       return Sign(flask.url_for('admin_thoughts'), label, new) if new else None
-    if left.get(me.key.id()):
+    if left.get(me.key.id()) and not is_quiet(me):
       week = thoughts.week_of(me.key.id(), datetime.utcnow())
       label = '%s: %s' % (_('Δέκα σκέψεις'), thoughts.left_text(week))
       return Sign(flask.url_for('thoughts_box'), label, week.left) if week.left else None
@@ -87,7 +95,7 @@ def line_on(page):
     if not me or flask.request.endpoint == 'thoughts_box' or (page or '').split(' ')[0] in BUSY:
       return None
     now = datetime.utcnow()
-    if not thoughts.signs(now)[0].get(me.key.id()):
+    if not thoughts.signs(now)[0].get(me.key.id()) or is_quiet(me):
       return None
     week = thoughts.week_of(me.key.id(), now)
     if week.is_waiting and week.db.hidden != week.today:

@@ -308,7 +308,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: 8px;
-  button {
+  :is(button, a) {
     display: flex;
     align-items: center;
     gap: 10px;
