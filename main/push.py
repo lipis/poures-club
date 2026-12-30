@@ -32,6 +32,7 @@ import former
 import garmin_club
 import i18n
 import model
+import tv_guide
 import watches
 
 TTL = 24 * 3600  # a notification nobody got within a day is stale
@@ -82,7 +83,10 @@ def read(data):
     p256dh, auth = data['keys']['p256dh'], data['keys']['auth']
   except KeyError, TypeError:
     return None
-  if not isinstance(endpoint, str) or not endpoint.startswith('https://') or len(endpoint) > 1000:
+  parts = [endpoint, p256dh, auth]
+  if not all(isinstance(part, str) and len(part) <= 1000 for part in parts):
+    return None
+  if not endpoint.startswith('https://'):
     return None
   return {'id': subscription_id(endpoint), 'endpoint': endpoint, 'p256dh': p256dh, 'auth': auth}
 
@@ -101,6 +105,26 @@ def unsubscribe(user_db, endpoint):
   sub_db = model.PushSubscription.get_by_id(subscription_id(endpoint or ''))
   if sub_db and sub_db.user_key == user_db.key:
     sub_db.key.delete()
+
+
+def rings_for(endpoint):
+  """What a device rings for: 'club', 'family' (family_phones.py) and 'tv' (tv_follows.py). Each
+  has a model of its own, so that turning one on turns on nothing else. The browser holds on to
+  the device while there is one of them."""
+  kinds = {'club': model.PushSubscription, 'family': model.FamilyDevice, 'tv': model.TvFollower}
+  phone = subscription_id(endpoint or '')
+  found = ndb.get_multi([ndb.Key(kind, phone) for kind in kinds.values()])
+  return {name for name, db in zip(kinds, found) if db}
+
+
+def is_for_others(user_db, data):
+  """Whether somebody has turned a device on for something else, and not for their clubs. data:
+  its subscription."""
+  device = read(data)
+  if not device or not rings_for(device['endpoint']) - {'club'}:
+    return False
+  sub_db = model.PushSubscription.get_by_id(device['id'])
+  return not sub_db or sub_db.user_key != user_db.key
 
 
 def has_devices(user_db):
@@ -126,14 +150,15 @@ def reachable():
   return sorted(user_dbs, key=lambda db: (db.nickname or db.name).lower())
 
 
-def send(user_db, title, body='', url='/', tag='', ttl=TTL, again=False, session=None):
+def send(user_db, title, body='', url='/', tag='', ttl=TTL, again=False, session=None, but=()):
   """Sends to every device of user_db. True if at least one took it: the push
   service, that is, which keeps it for ttl seconds until the phone does. A newer
   notification takes the place of the one with the same tag without a sound;
-  with again the phone rings for it too. session: see send_all()."""
+  with again the phone rings for it too. session: see send_all(). but: the ids of the
+  devices that have heard it from somewhere else."""
   if not user_db or not user_db.active:
     return False
-  sub_dbs = model.PushSubscription.of(user_db.key)
+  sub_dbs = [db for db in model.PushSubscription.of(user_db.key) if db.key.id() not in but]
   return deliver(sub_dbs, user_db.key.id(), title, body, url, tag, ttl, again, session)
 
 
@@ -670,6 +695,7 @@ def fans_of(player_keys, but=()):
 
 def club_match(match_key):
   import club_notify
+  import tv_follows
 
   club_notify.ensure_config()
   _ = i18n.gettext
@@ -687,6 +713,7 @@ def club_match(match_key):
   a, b = (player1_db, player2_db) if winner_first else (player2_db, player1_db)
   sets_a, sets_b = sorted([match_db.player1_sets, match_db.player2_sets], reverse=True)
   diff = (match_db.elo1_diff if winner_first else match_db.elo2_diff) or 0
+  heard = tv_follows.who_heard_the_end(match_db)
   for user_db in fans:
     with in_lang(user_db):
       title = '%s %s-%s %s' % (a.nickname, sets_a, sets_b, b.nickname)
@@ -698,7 +725,7 @@ def club_match(match_key):
           i18n.format_number(round(diff, 1)),
         )
       url = flask.url_for('match_view', match_id=match_db.key.id())
-    send(user_db, title, body, url, tag='club-match-%s' % match_db.key.id())
+    send(user_db, title, body, url, tag='club-match-%s' % match_db.key.id(), but=heard)
 
 
 def tell_of_live(live_key, find, text, url, again=False):
@@ -825,36 +852,103 @@ def live_closed(live_key):
 
 def live_match(live_key):
   """A match is being played right now, or its last set starts (live_store.tell_if_on()):
-  everybody who hears how it ends (club_match) can go and watch it. Those who are in it know,
-  and so does whoever is watching."""
-  import club_notify
+  everybody who hears how it ends (club_match) can go and watch it, and so can whoever follows it
+  on Poures TV (tv_follows.py). Those who are in it know, and so does whoever is watching."""
   import live_score
   import live_store
+  import tv_follows
 
-  club_notify.ensure_config()
-  live_db = live_key.get()
+  live_db, score, player_dbs = _live_now(live_key)
   if not live_db or live_db.status != 'on':
     return
   here = live_store.here(live_db)
   fans = fans_of(live_db.player_keys, but=(live_db.user_key, live_db.umpire_key))
   fans = [user_db for user_db in fans if 'u%d' % user_db.key.id() not in here]
-  player_dbs = ndb.get_multi(live_db.player_keys)
-  if not fans or not all(player_dbs):
-    return
-  score = live_score.replay(live_db.actions)
   sets = [numbers for numbers, _one, _side in live_score.shown_sets(score)] + [score.games]
   is_last = score.winner is None and score.sets_won == [score.to_win - 1] * 2
   if is_last and not any(score.games):
     sets.pop()
+
+  def says():
+    title = 'LIVE: %s – %s' % tuple(player_db.nickname for player_db in player_dbs)
+    body = '%s · %s' % (
+      ', '.join('%d–%d' % tuple(games) for games in sets),
+      i18n.gettext('Παίζουν το τελευταίο σετ' if is_last else 'Μπες στην κερκίδα'),
+    )
+    return title, body, flask.url_for('live_watch', ref=live_db.ref)
+
   for user_db in fans:
     with in_lang(user_db):
-      title = 'LIVE: %s – %s' % tuple(player_db.nickname for player_db in player_dbs)
-      body = '%s · %s' % (
-        ', '.join('%d–%d' % tuple(games) for games in sets),
-        i18n.gettext('Παίζουν το τελευταίο σετ' if is_last else 'Μπες στην κερκίδα'),
-      )
-      url = flask.url_for('live_watch', ref=live_db.ref)
+      title, body, url = says()
     send(user_db, title, body, url, tag='live-%s' % live_db.ref, ttl=1800)
+  members = {user_db.key for user_db in fans}
+  names = tv_guide.LIVE, tv_follows.MATCH % live_db.ref
+  tv_follows.tell_of_match(live_db, says, *names, members=members)
+
+
+def _live_now(live_key):
+  """(a live match, its score, the two who play it), or Nones when one of them is gone."""
+  import club_notify
+  import live_store
+
+  club_notify.ensure_config()
+  live_db = live_key.get(use_cache=False)
+  player_dbs = ndb.get_multi(live_db.player_keys) if live_db else []
+  if not player_dbs or not all(player_dbs):
+    return None, None, []
+  return live_db, live_store.score_of(live_db, datetime.utcnow()), player_dbs
+
+
+def live_set(live_key, number):
+  """A set is over and there is another one: for whoever follows this match on Poures TV. When
+  that is the last one they hear it from live_match(). number: of the set, from 1. If it isn't the
+  last one that is over, somebody has taken something back."""
+  import live_score
+  import tv_follows
+
+  live_db, score, player_dbs = _live_now(live_key)
+  if not live_db or live_db.status != 'on' or score.winner is not None:
+    return
+  if len(score.sets) != number:
+    return
+
+  def says():
+    title = 'LIVE: %s – %s' % tuple(player_db.nickname for player_db in player_dbs)
+    sets = ', '.join('%d–%d' % tuple(games) for games, _one, _side in live_score.shown_sets(score))
+    winner_db = player_dbs[score.sets[-1]['winner']]
+    body = '%s · %s' % (sets, i18n.gettext('Το σετ το πήρε: {name}', name=winner_db.nickname))
+    return title, body, flask.url_for('live_watch', ref=live_db.ref)
+
+  tv_follows.tell_of_match(live_db, says, tv_follows.MATCH % live_db.ref)
+
+
+def live_over(live_key):
+  """How it ended, to the same, and nobody follows it any more."""
+  import live_score
+  import tv_follows
+
+  live_db, score, player_dbs = _live_now(live_key)
+  is_won = bool(live_db) and score.winner is not None
+  # Somebody has taken back the last point, or put it on again.
+  if not live_db or not (is_won or live_db.status == 'over'):
+    return
+  name, mine = tv_follows.MATCH % live_db.ref, score.sets_won
+  first = int(mine[1] > mine[0])
+
+  def says():
+    a, b = player_dbs[first], player_dbs[1 - first]
+    title = '%s %d–%d %s' % (a.nickname, mine[first], mine[1 - first], b.nickname)
+    sets = ', '.join(
+      '%d–%d' % (games[first], games[1 - first])
+      for games, _one, _side in live_score.shown_sets(score)
+    )
+    body = '%s · Game, set & match' % sets if is_won else sets
+    return title, body, flask.url_for('live_watch', ref=live_db.ref)
+
+  if any(mine):
+    heard = tv_follows.tell_of_match(live_db, says, name)
+    tv_follows.heard_the_end(live_db, heard)
+  tv_follows.forget(name)
 
 
 ###############################################################################

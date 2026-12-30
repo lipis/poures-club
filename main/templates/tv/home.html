@@ -1,5 +1,6 @@
 # extends 'base.html'
 # import 'live/board.html' as board
+# import 'tv/bell.html' as bells
 ## A channel of Poures TV (control/tv.py): the match that is on, or its programme, and under it
 ## what it has all day. Under the first one is every other match as well.
 
@@ -12,6 +13,7 @@
 # block content
   <header class="tv-head">
     <h1><img src="/p/img/tv/logo.svg" alt="" width="54" height="54"> <span data-tv-name>{{_(tv.channel.name)}}</span></h1>
+    {{bells.of_channel(tv.channel, tv.bells)}}
     # if can_open or can_demo_night() or backstage_door()
       <nav>
         # if backstage_door()
@@ -45,9 +47,10 @@
       <h3>{{_('Και μέσα στη βδομάδα')}}</h3>
       <ol></ol>
     </div>
-    <p class="tv-day-note">{{_('Μόλις ξεκινήσει ένας αγώνας, το κανάλι γυρίζει εκεί μόνο του.')}}</p>
+    <p class="tv-day-note">{{_('Μόλις ξεκινήσει ένας αγώνας, το κανάλι γυρίζει εκεί μόνο του.')}} {{bells.live()}}</p>
   </section>
 
+  {{bells.words()}}
   <div class="tv-rest">
   # if shows
     <h2>{{_('Παίζονται τώρα')}}</h2>

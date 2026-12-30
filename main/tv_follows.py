@@ -1,0 +1,199 @@
+"""Who follows what on Poures TV, and for whom it rings (Lipis, 2026-12-30: "depending on the
+schedule, maybe some people can get notifications, subscribe to a channel or subscribe to a live
+match and stuff like that"). The bells and what they say are in control/tv_bells.py.
+
+It takes one tap, also for somebody without an account, and it is about the phone or the computer
+that they tap on (model.TvFollower). They can follow:
+- a show with an hour of its own (tv_guide.Zone.bell). It rings at that hour by their own clock,
+  and only when there is something that they haven't heard.
+- tv_guide.LIVE, every match that is played, when it starts and when one set is left.
+- one match, MATCH: the same, and after every set, and at the end. Then it is forgotten.
+
+Nobody hears the same thing twice, and nobody hears anything that they didn't ask for:
+- The members have notifications of their own (push.py), and those say that a match is on. A
+  device that has them hears it from there.
+- Whoever watches has seen it, and whoever plays knows.
+- Following something here turns on nothing else."""
+
+from datetime import timedelta
+from datetime import UTC
+from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo
+
+from google.appengine.api import memcache
+from google.appengine.ext import ndb
+import requests
+
+import audience
+import live_store
+import model
+import push
+import slam_store
+import tv_guide
+
+MATCH = 'match:%s'  # with its ref
+MOST = 1000  # devices. There is no account in front of this door, so somebody may send robots.
+MARKS = 60  # of each thing, the last ones that a device has heard
+LASTS = 1800  # seconds that the news of a match are worth waiting for
+ENDED = timedelta(hours=1)  # after it a match has nothing more to say
+# Where the browsers have their notifications. We knock on no other door, whatever a visitor
+# says that their browser is.
+SERVICES = (
+  'fcm.googleapis.com',
+  'jmt17.google.com',
+  'push.services.mozilla.com',
+  'push.apple.com',
+  'notify.windows.com',
+)
+
+
+###############################################################################
+# What a device follows
+###############################################################################
+def read(data):
+  """What to save of a browser's subscription (push.read()), or None."""
+  device = push.read(data)
+  try:
+    host = '.%s' % urlsplit(device['endpoint']).hostname if device else ''
+  except ValueError:
+    return None
+  return device if any(host.endswith('.' + one) for one in SERVICES) else None
+
+
+def match_of(name):
+  """The live match that this is about, if it can still ring, or None."""
+  kind, _colon, ref = name.partition(':')
+  live_db = live_store.by_ref(ref) if kind == 'match' else None
+  return live_db if live_db and live_db.is_open else None
+
+
+def can_follow(name):
+  return name == tv_guide.LIVE or name in tv_guide.bells() or bool(match_of(name))
+
+
+def is_full():
+  return model.TvFollower.query().count(MOST) >= MOST
+
+
+@ndb.transactional()
+def change(device, on=(), off=(), **about):
+  """This device follows more, or less. about: what else we know of it now. Returns it, or None
+  when it follows nothing, and then nothing is left of it."""
+  key = ndb.Key(model.TvFollower, device['id'])
+  old_db = key.get(use_cache=False)
+  follows = [name for name in (old_db.follows if old_db else []) if name not in off]
+  follows += [name for name in on if name not in follows]
+  if not follows:
+    if old_db:
+      key.delete()
+    return None
+  saved = {name: device[name] for name in ('endpoint', 'p256dh', 'auth')}
+  values = dict(about, follows=follows, **saved)
+  if old_db and all(getattr(old_db, name) == value for name, value in values.items()):
+    return old_db
+  follower_db = old_db or model.TvFollower(key=key)
+  follower_db.populate(**values)
+  follower_db.put()
+  return follower_db
+
+
+@ndb.transactional()
+def has_heard(follower_key, name, marks):
+  """It has heard these news, and doesn't again."""
+  follower_db = follower_key.get(use_cache=False)
+  if follower_db:
+    before = [mark for mark in follower_db.told.get(name, []) if mark not in marks]
+    follower_db.told = {**follower_db.told, name: [*before, *marks][-MARKS:]}
+    follower_db.put()
+
+
+def forget(name):
+  """There is nothing more to hear about it."""
+  for follower_db in followers(name):
+    change({'id': follower_db.key.id(), **sub_of(follower_db)}, off=[name])
+
+
+def sub_of(follower_db):
+  return {name: getattr(follower_db, name) for name in ('endpoint', 'p256dh', 'auth')}
+
+
+def sweep(follower_dbs, now):
+  """Every hour: the matches that are gone without an end, because nobody had played a set."""
+  names = {name for follower_db in follower_dbs for name in follower_db.follows}
+  for name in names - {tv_guide.LIVE} - {*tv_guide.bells()}:
+    live_db = live_store.by_ref(name.partition(':')[2])
+    is_new = live_db and live_db.ended and now - live_db.ended < ENDED
+    if not live_db or not (live_db.is_open or is_new):
+      forget(name)
+
+
+###############################################################################
+# Who hears it
+###############################################################################
+def followers(*names):
+  return model.TvFollower.query(model.TvFollower.follows.IN(names)).fetch()
+
+
+def clock_of(follower_db, now):
+  """The time where they are."""
+  try:
+    zone = ZoneInfo(follower_db.zone)
+  except KeyError, ValueError, OSError:  # none, or one that nobody has heard of
+    zone = slam_store.ATHENS
+  return now.replace(tzinfo=UTC).astimezone(zone)
+
+
+def hears_the_club(phone):
+  """Whether a device hears from the club that a match is on. phone: its id. Somebody from a
+  player's team (teams.py) hears only of that player."""
+  sub_db = model.PushSubscription.get_by_id(phone)
+  user_db = sub_db.user_key.get() if sub_db else None
+  return bool(user_db and user_db.active and not user_db.outsider)
+
+
+def ring(follower_db, says, tag, ttl=LASTS, session=None):
+  """On one device. says(): the title, the text and the address, in its language. Returns
+  whether it took it."""
+  with push.in_lang(follower_db):
+    title, body, url = says()
+  who = 'tv-%s' % follower_db.key.id()[:8]
+  return push.deliver([follower_db], who, title, body, url, tag, ttl, again=True, session=session)
+
+
+def in_it(live_db):
+  """The keys of the two who play, whoever opened the match and the umpire: they are there."""
+  return {*live_db.player_keys, live_db.user_key, live_db.umpire_key} - {None}
+
+
+def tell_of_match(live_db, says, *names, members=()):
+  """Whoever follows one of these hears something about a match, unless they watch it. members:
+  the keys of those who hear it from the club, on every device that they have there. Returns the
+  ids of the devices that took it."""
+  follower_dbs = followers(*names)
+  if not follower_dbs:
+    return []
+  keys = [ndb.Key(model.PushSubscription, db.key.id()) for db in follower_dbs if members]
+  told = {db.key.id() for db in ndb.get_multi(keys) if db and db.user_key in members}
+  here, asked, heard = audience.of_match(live_db), MATCH % live_db.ref, []
+  with requests.Session() as session:
+    for follower_db in follower_dbs:
+      # They know that it is on, unless they have asked to hear of this one.
+      knows = follower_db.user_key in in_it(live_db) and asked not in follower_db.follows
+      if follower_db.key.id() in told or follower_db.seat in here or knows:
+        continue
+      if ring(follower_db, says, 'live-%s' % live_db.ref, session=session):
+        heard.append(follower_db.key.id())
+  return heard
+
+
+###############################################################################
+# How a match ended is told once
+###############################################################################
+def heard_the_end(live_db, phones):
+  """These devices know it. The club tells it as well, some minutes later (push.club_match())."""
+  if phones:
+    memcache.set('tv:end:%s' % live_db.key.id(), phones, time=24 * 3600)
+
+
+def who_heard_the_end(match_db):
+  return memcache.get('tv:end:%s' % match_db.live_key.id()) or [] if match_db.live_key else []

@@ -48,8 +48,9 @@ def family_mornings():
     device_db = model.FamilyDevice.get_by_id(phone)
     if device_db and device_db.person == me.db.key:
       device_db.key.delete()
-    # A member's may still ring for their clubs.
-    return flask.jsonify(on=False, keeps=bool(model.PushSubscription.get_by_id(phone)))
+    # It may still ring for their clubs, or for something on the TV.
+    keeps = bool(push.rings_for(data.get('endpoint')) - {'family'})
+    return flask.jsonify(on=False, keeps=keeps)
   return flask.jsonify(on=True)
 
 

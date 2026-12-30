@@ -85,6 +85,7 @@ import {initSummits} from './summits';
 import {initTeams} from './teams';
 import {initTour} from './tour';
 import {initTuneIn} from './tune-in';
+import {initTvBells, initTvBellsOnce} from './tv-bells';
 import {initTv} from './tv-programme';
 import {initWatching} from './tv-watching';
 import {initTvWindow, initTvWindowOnce} from './tv-window';
@@ -228,6 +229,7 @@ export const initPage = (): void => {
   initSummits();
   initTour();
   initTuneIn();
+  initTvBells();
   initTv();
   initWatching();
   initBackstage();
@@ -247,5 +249,6 @@ export const initApp = (): void => {
   initBets();
   initPushOnce();
   initTvWindowOnce();
+  initTvBellsOnce();
   initPage();
 };
