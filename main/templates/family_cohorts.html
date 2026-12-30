@@ -1,0 +1,100 @@
+# extends 'base.html'
+# import 'macro/family.html' as fam with context
+# import 'macro/family_cohorts.html' as things
+
+## The generations by their names (family_cohorts.py). First all of them from the oldest down,
+## with the faces of whoever of us is in each, and then a card for each one: a wall of its
+## time with their photos, and on the shelf a thing that plays (site/family-cohorts.ts).
+
+# macro message(cohort)
+  <blockquote class="is-{{cohort.how}}">
+    # if cohort.how == 'voice'
+      <button type="button" class="voice-play" aria-label="{{_('Παίξε')}}: {{_(cohort.writes)}}"><span class="bi bi-play-fill" aria-hidden="true"></span></button>
+      <span class="voice-waves" aria-hidden="true">{% for tall in (4, 9, 15, 8, 3, 3, 12, 18, 10, 4, 3, 13, 20, 14, 7, 3) %}<i style="height: {{tall}}px"></i>{% endfor %}</span>
+      <span>{{_(cohort.writes)}}</span>
+    # else
+      <span>{{_(cohort.writes)}}</span>
+    # endif
+    <time>{{cohort.at}}{% if cohort.how != 'letter' %} <span class="bi bi-check-all" aria-hidden="true"></span>{% endif %}</time>
+  </blockquote>
+# endmacro
+
+# macro card(cohort, ours)
+  # set young, old = cohorts.ages(cohort, today)
+  <article class="cohort" id="{{cohort.key}}" data-cohort="{{cohort.key}}">
+    <div class="cohort-wall" data-look="{{cohort.look}}">
+      # if cohort == mine
+        <b class="cohort-mine">{{_('Η γενιά σου')}}</b>
+      # endif
+      # for person in ours
+        <a class="cohort-person" href="{{url_for('family_life', username=person.username)}}">
+          {{fam.face(person)}}
+          <b>{{_('Εσύ') if person.id == me.id else person.nickname}}</b>
+          <span>{{person.birthday.year}}</span>
+        </a>
+      # endfor
+      <button type="button" class="cohort-thing" data-says="{{_(cohort.says)}}" aria-label="{{_('Παίξε')}}: {{_(cohort.grew[0][1])}}">
+        {{things[cohort.key]()}}
+        <span class="thing-play bi bi-play-fill" aria-hidden="true"></span>
+      </button>
+    </div>
+    <div class="cohort-head">
+      <h2>{{_(cohort.name)}}</h2>
+      <p class="cohort-years"><b>{{cohort.first}}–{{cohort.last}}</b> <span>{{_('Γεννιούνται τώρα') if cohorts.is_being_born(cohort, today) else _('{young} έως {old} χρονών', young=young, old=old)}}</span></p>
+      <p>{{_(cohort.why)}}</p>
+    </div>
+    <div class="cohort-grew">
+      <h3>{{_(cohorts.grew(cohort, today))}}</h3>
+      <ul>
+        # for icon, what in cohort.grew
+          <li><span aria-hidden="true">{{icon}}</span> {{_(what)}}</li>
+        # endfor
+      </ul>
+    </div>
+    <div class="cohort-writes">
+      <h3>{{_('Έτσι γράφουν')}}</h3>
+      {{message(cohort)}}
+      <p><b>{{_('Μετάφραση')}}</b> {{_(cohort.means)}}</p>
+    </div>
+    <dl class="cohort-facts">
+      # for icon, name, what in (('🦸', 'Υπερδύναμη', cohort.power), ('🙈', 'Αδύναμο σημείο', cohort.weak), ('💛', 'Πώς τους κερδίζεις', cohort.win))
+        <div>
+          <dt><span aria-hidden="true">{{icon}}</span> {{_(name)}}</dt>
+          <dd>{{_(what)}}</dd>
+        </div>
+      # endfor
+    </dl>
+  </article>
+# endmacro
+
+# block content
+  <div class="family-cohorts">
+    <header class="cohorts-top">
+      <a class="room-back" href="{{url_for('family')}}"><span class="bi bi-arrow-left" aria-hidden="true"></span> {{_('Η οικογένεια')}}</a>
+      <h1>{{_('Οι γενιές μας')}}</h1>
+      <p>{{_('Καθένας μεγάλωσε με άλλα πράγματα. Μάθε με τι έχεις να κάνεις!')}}</p>
+      <ol>
+        # for cohort, ours in found
+          <li>
+            <a {{'class="is-mine"'|safe if cohort == mine}} href="#{{cohort.key}}" hx-boost="false">
+              <span class="top-year">{{cohort.first}}</span>
+              <span class="top-who">
+                <b><span aria-hidden="true">{{cohort.icon}}</span> {{_(cohort.name)}}</b>
+                # if ours
+                  <span class="top-faces" role="img" aria-label="{{ours|map(attribute='nickname')|join(', ')}}">
+                    # for person in ours
+                      {{fam.face(person)}}
+                    # endfor
+                  </span>
+                # endif
+              </span>
+            </a>
+          </li>
+        # endfor
+      </ol>
+    </header>
+    # for cohort, ours in found
+      {{card(cohort, ours)}}
+    # endfor
+  </div>
+# endblock

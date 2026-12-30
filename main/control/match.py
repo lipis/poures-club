@@ -135,6 +135,8 @@ def sets_of(match_db):
     match_db.player2_sets,
   ):
     return []  # it was put right by hand since
+  if any(one['bare'] for one in score.sets):
+    return []  # and nobody knows the games of them all
   return [live_score.set_result(one, side) for one in score.sets]
 
 

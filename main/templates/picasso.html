@@ -52,15 +52,15 @@
         </div>
       </header>
 
-      <section class="pic-story" data-pic-story>
-        <div class="pic-intro">
+      <section class="legend-walk" data-pic-story>
+        <div class="legend-walk-intro">
           <h2>{{_('Μια ζωή με το ίδιο πινέλο')}}</h2>
           <p>{{_('Σε κάθε εικόνα είναι οι ίδιες {count} πινελιές. Κάθε εποχή του τις βάζει αλλού και τις βάφει αλλιώς.', count=picasso.STROKES)}}</p>
         </div>
-        <div class="pic-stay">
+        <div class="legend-walk-stay">
           <div class="pic-canvas">{{canvas(_('Η ζωή του σε οχτώ εικόνες, όλες με τις ίδιες πινελιές'))}}</div>
         </div>
-        <ol class="pic-steps">
+        <ol class="legend-walk-steps">
           # for step in picasso.STORY
             <li data-pic-step="{{step.pictures|join(' ')}}" style="--paint: {{picasso.PAINTS[step.paint]}}">
               <b>{{step.year}}</b>
