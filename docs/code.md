@@ -40,10 +40,14 @@ Read that first: `branches.py`, `rating.py`, `live_score.py`, `match_story.py`, 
 `slams.py`, `slam_race.py`, `bets.py`, `slips.py`, `chips.py`, `poker.py`, `poker_tour.py`,
 `poker_persona.py`, `poker_career.py`, `clubs.py`, `invites.py`, `tennis_profile.py`,
 `chess_profile.py`, `chess_tour.py`, `chess_title.py`, `camps.py`, `teams.py`, `academy.py`,
-`animals.py`, `instagram.py`, `push.py`, and `control/tv_spots.py` for the ads of Poures TV.
+`animals.py`, `instagram.py` and `push.py`.
 
-The music of Poures TV is in `gigs.py`, `tracks.py` and `flyers.py`, and `mp3.py` reads an MP3
-without a library.
+Poures TV is many small files. `tv_guide.py` has the channels and what is on at every hour,
+`control/tv_shows.py` the shows, `control/tv_kids.py` the ones for the kids, `replays.py` and
+`control/tv_replay.py` the matches that are played again, and `control/tv_spots.py` the ads.
+`control/tv_programme.py` puts all of it on a page, and `tv_desk.py` is what somebody has
+changed by hand. The music is in `gigs.py`, `tracks.py` and `flyers.py`, and `mp3.py` reads an
+MP3 without a library.
 
 ## The data model
 
@@ -131,16 +135,22 @@ anything that needs a manual step in the Google Cloud console.
   (`seen`) and has a mark of its own (`live_store.tap()`), and one that says again what
   somebody else has just said waits for a second tap (`live_score.already()`). Nothing
   about the score is saved but the taps: `live_score.replay()` works out the rest.
+- **A show of Poures TV is made once, for everybody**, as for somebody without an account, and
+  kept for some minutes. So it never asks who is signed in: what it may know is in its
+  `viewer`. What can't wait goes into `tv_programme.pulse()`. A new one is a function with
+  `@show` in `control/tv_shows.py`, a template for each kind of picture in `tv/show/`, and its
+  name in a zone of `tv_guide.py`.
 - **Nothing in the browser is called an ad**, or a blocker hides it. On Poures TV they are
   spots, in the addresses and the classes too. A new one is a function in
   `control/tv_spots.py`, a template in `tv/spot/` and its look in `tv-spots.css`, and it
   asks the same check as the page that it opens.
 - **A changed rule on the poker rules page** adds one to `rule_changes.EDITION`.
   The rules of a member's own place are another thing: `house_rules.py`. A new one needs
-  its drawing in `img/house/`, and its spot in the house: `macro/poker_home.html`. The gang
-  of a place is saved by its name, so a changed one in `poker_turf.py` is lost to whoever
-  had it. The links to order a deck, chips or a mat go to the page with the endpoint
-  `poures_chips`, and without one they aren't there.
+  its drawing in `img/house/`, and its spot in the house: `macro/poker_home.html`. The ones
+  that matter most come first, as the first five of a place are on its cards. The gang of a
+  place is saved by its name, so a changed one in `poker_turf.py` is lost to whoever had it.
+  The links to order a deck, chips or a mat go to the page with the endpoint `poures_chips`,
+  and without one they aren't there.
 - **Club keys and usernames are addresses.** Never rename a key in `clubs.py`.
 - **Whoever comes from outside for a team has an account too** (`User.outsider`), but is no
   member. Whatever goes through everybody asks `User.members()`, never all the users, and
