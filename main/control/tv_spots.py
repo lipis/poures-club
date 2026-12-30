@@ -3,7 +3,7 @@ somebody plays (control/tv.py).
 
 There are no advertisers. An ad is the crew's own news dressed up as something from TV: a
 medicine for whoever just lost Elo, the place above yours as a flat for sale, the last
-game of chess, the winner of the last poker tournament. Everything one of them says is
+game of chess, the neon of a casino that never opens. Everything one of them says is
 true.
 
 They are targeted. Each kind has a function here that takes a Viewer and answers with what
@@ -17,8 +17,9 @@ blocks ads would block these as well.
 
 An ad only says what its viewer finds on the site too, so it asks the same function as
 the page that it opens. Mind that a TV can hang on a wall: nothing that is a secret, no
-money and nobody's address, whoever is watching. Only what is on the match that they watch
-has its euros (coupons()), for the ones who see them on the site too.
+money and nobody's address, whoever is watching, and of a closed club (clubs.CLOSED) only
+its door. Only what is on the match that they watch has its euros (coupons()), for the
+ones who see them on the site too.
 
 The words are in templates/tv/spot/<kind>.html, the looks in tv-spots.css.
 """
@@ -29,7 +30,6 @@ import logging
 import random
 
 import flask
-from google.appengine.ext import ndb
 
 import auth
 import bet_places
@@ -45,8 +45,6 @@ from i18n import gettext as _
 import live_store
 import match_cache
 import model
-import poker_stats
-import poker_store
 import rating
 import slam_store
 import slips
@@ -57,7 +55,6 @@ from .club_home import birthday_rows
 from .club_home import url_of
 from .h2h import h2h_record
 from .history import garmin_members
-from .history import player_name
 from .progress import elo_history
 from .watch import linked
 
@@ -541,62 +538,15 @@ def food_of_place(key):
 ###############################################################################
 # The other clubs
 ###############################################################################
-@spot('poker', clubs.POKER, 'ALL IN', 'Νυχτερινή ζώνη')
-def poker(viewer):
-  """Who won the last tournament: a name, how many they were and the day. No money, and no
-  name of the night or of its place."""
-  for night_db in reversed(poker_store.played()):
-    first = poker_stats.winners(night_db)
-    if first:
-      break
-  else:
-    return None
-  people = {player['id']: player for player in night_db.players or []}
-  keys = [ndb.Key(model.User, player['user']) for player in people.values() if player['user']]
-  users = {user_db.key.id(): user_db for user_db in ndb.get_multi(keys) if user_db}
-  winners = [people[pid] for pid in first if pid in people]
-  names = [player_name(player, users) for player in winners]
-  user_dbs = [users.get(player['user']) for player in winners]
-  mine = any(viewer.is_me(user_db) for user_db in user_dbs)
-  if mine:
-    why = _('Το βλέπεις γιατί τα chips τα πήρες εσύ. Χαμογέλα.')
-  elif clubs.POKER in viewer.clubs:
-    why = _('Το βλέπεις γιατί έχεις θέση στο ίδιο τραπέζι.')
-  else:
-    why = _('Το βλέπεις γιατί έχεις καλό poker face. Σχεδόν.')
-  day = slam_store.local_date(night_db.starts_at)
+@spot('casino', clubs.POKER, 'CASINO POURES', 'Νυχτερινή ζώνη')
+def casino(viewer):
+  """The sign of a closed club: the same for everybody, whoever is in it too, who may not
+  be watching alone."""
   return dict(
-    near=ME if mine else viewer.near(*user_dbs, club=clubs.POKER),
+    near=REST,
     url=flask.url_for('club_poker'),
-    why=why,
-    news=_('Poker: κέρδισε {name}', name=' + '.join(names)),
-    names=names,
-    db=user_dbs[0] if user_dbs else None,
-    count=len(poker_stats.summary(night_db)['players']),
-    day=day,
-  )
-
-
-@spot('night', clubs.POKER, 'POKER NIGHT', 'Απόψε')
-def night(viewer):
-  """The next night of the Poker club, for the club. One that is by invitation stays out
-  of here, also for whoever is invited: they may not be watching alone."""
-  if clubs.POKER not in viewer.clubs or not poker_store.is_member(viewer.member_db):
-    return None
-  coming = [db for db in poker_store.upcoming_for(viewer.member_db) if not db.secret]
-  coming = [db for db in coming if not db.private and not db.special]
-  if not coming:
-    return None
-  night_db = min(coming, key=lambda db: db.starts_at)
-  # One that started last night and goes on is still of tonight.
-  days = max(0, (slam_store.local_date(night_db.starts_at) - viewer.today).days)
-  return dict(
-    near=ME,
-    url=flask.url_for('club_poker'),
-    why=_('Το βλέπεις γιατί είσαι στο Poker club, και οι καρέκλες μετριούνται.'),
-    news='Poker: %s' % poker_store.when_text(night_db),
-    when=poker_store.when_text(night_db),
-    days=days,
+    why=_('Το βλέπεις γιατί από εκεί μέσα στην TV βγαίνει μόνο η ταμπέλα.'),
+    news='Casino Poures: %s' % _('Απόψε έχουμε κλειστά.'),
   )
 
 

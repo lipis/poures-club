@@ -25,6 +25,7 @@ import my_runs
 import poker_club
 import poker_house
 import poker_online
+import poker_persona
 import poker_stats
 import poker_store
 import races
@@ -44,11 +45,10 @@ from . import watch as watch_pages
 # source text with English in i18n.EN. Clubs without an anchor have no story
 # on the page yet, so they are shown faded. The same order as clubs.CLUBS
 # (open_clubs() sorts by it), with no headings.
-# Icons are main/static/img/clubs/<icon>.svg. Poker's page is its coming soon
-# page until the first real poker night closes.
+# Icons are main/static/img/clubs/<icon>.svg.
 CLUBS = [
   ('tennis', 'Τένις', 'Από το 2021, με βαθμολογία Elo', '#tennis'),
-  ('poker', 'Πόκερ', 'Home games, online και σε όλο τον κόσμο', '/clubs/poker/'),
+  ('poker', 'Καζίνο', 'Κλειστή λέσχη. Τι γίνεται εκεί μέσα μένει εκεί μέσα.', '/clubs/poker/'),
   ('chess', 'Σκάκι', 'Στο chess.com από το 2012', '/clubs/chess/'),
   ('agents', 'Agents', 'Πληρώνεις για AI agent; Μπαίνεις μόνο με πρόσκληση.', '/clubs/agents/'),
   ('marathon', 'Μαραθώνιος', 'Τα ρεκόρ μας στο τρέξιμο, από τα ρολόγια μας', '/clubs/marathon/'),
@@ -129,7 +129,7 @@ def clubs():
     og_image_alt=i18n.gettext('Ένα κομμάτι από κάθε club των Πουρέδων, με το τένις πιο μεγάλο.'),
     founded=config.FOUNDED_YEAR,
     clubs=open_clubs(viewer(), tennis=ranking_url()),
-    owners=club_owners(),
+    owners=club_owners(but=poker_store.closed_clubs(viewer())),
     captain_titles={icon: captains.title(key) for key, icon, _ in club_keys.CLUBS},
     manage=manageable(viewer()),
     at_door=invites.waiting(viewer(), datetime.utcnow()) if viewer() else {},
@@ -204,11 +204,12 @@ def manageable(user_db):
   return [c for c in club_keys.CLUBS if user_db.admin or club_keys.runs(user_db, c[0])]
 
 
-def club_owners():
-  """{History card icon: active member} for the clubs that have an owner."""
+def club_owners(but=()):
+  """{History card icon: active member} for the clubs that have an owner. but: the keys of
+  those that whoever is looking doesn't get to know it of (poker_store.closed_clubs())."""
   owner_dbs = [db for db in model.User.query(model.User.owns > '') if db.active]
   by_key = club_keys.owners(owner_dbs)
-  return {icon: by_key[key] for key, icon, _ in club_keys.CLUBS if key in by_key}
+  return {icon: by_key[key] for key, icon, _ in club_keys.CLUBS if key in by_key and key not in but}
 
 
 chess_members = club_elo.chess_members
@@ -388,35 +389,50 @@ def club_agents():
 
 
 ###############################################################################
-# Poker: the coming soon page, open to all; who is in shows to the club (poker_club.py)
+# Poker: a closed casino, with a door for everybody who isn't in it (poker_store.py)
 ###############################################################################
+def casino_door():
+  """What everybody else finds at the address of the club, and nothing more: a door, the
+  potato that says it is closed, and the characters who play inside, by their Elo
+  (poker_persona.py). Whoever is in can see it too (?view=door)."""
+  me, among = viewer(), poker_persona.players()
+  return flask.render_template(
+    'casino.html',
+    html_class='clubs-page casino-page',
+    title='Καζίνο Πουρές',
+    share_title=i18n.gettext('Καζίνο Πουρές | {brand}', brand=config.BRAND_NAME),
+    description=i18n.gettext(
+      'Κλειστή λέσχη. Ό,τι γίνεται εδώ μέσα μένει εδώ μέσα, και έξω βγαίνει μόνο το Elo.'
+    ),
+    og_image=flask.url_for('og_casino', v=1),
+    og_image_alt=i18n.gettext('Το πόκερ των Πουρέδων: τσόχα, ένα χέρι Texas Hold’em και μάρκες.'),
+    me=me,
+    is_in=poker_store.is_member(me),
+    among=poker_persona.masked(among),
+    chairman=poker_persona.chairman(among),
+  )
+
+
 @app.route('/clubs/poker/')
 def club_poker():
-  """The Poker page (step 3 of the poker plan). Everyone sees the Elo ranking
-  and the past nights (who played, the places); the club's members also see the
-  nights to come, the money tables and the names the others play with online.
-  Until the first real night closes it stays the coming soon page, with who is in
-  shown only to the club's members and admins (Lipis, 2026-12-20: "for public until
-  we launch it show the current intro but show the members hidden")."""
+  """The page of the casino, for whoever is in it: the nights to come, the Elo, the
+  money, the records, the nights that were played, who is in and the names the others
+  play with online. Everybody else gets its door."""
   me = viewer()
+  if not poker_store.is_member(me) or flask.request.args.get('view') == 'door':
+    return casino_door()
   owner = club_owners().get('poker')
   played = poker_store.played()
-  # The nights to come: for the club's members.
-  nights = None
-  if poker_store.is_member(me):
-    can_demo = poker_store.can_demo(me)
-    new_year = poker_store.new_year_start(me)
-    nights = {
-      'upcoming': poker_store.rehearsals(me) + poker_store.upcoming_for(me),
-      'demo': poker_store.demo() if can_demo else None,
-      'can_demo': can_demo,
-      'can_host': poker_store.can_host(me),
-      # The year that is ending, as in the night's name.
-      'new_year': poker_store.to_local(new_year).year - 1 if new_year else None,
-      'form': flask_wtf.FlaskForm(),
-    }
-  # The places with their rules and their hands: for whoever can have one.
-  has_house = poker_store.can_host(me)
+  can_demo = poker_store.can_demo(me)
+  new_year = poker_store.new_year_start(me)
+  nights = {
+    'upcoming': poker_store.rehearsals(me) + poker_store.upcoming_for(me),
+    'demo': poker_store.demo() if can_demo else None,
+    'can_demo': can_demo,
+    # The year that is ending, as in the night's name.
+    'new_year': poker_store.to_local(new_year).year - 1 if new_year else None,
+    'form': flask_wtf.FlaskForm(),
+  }
   ratings, per_night = poker_store.elo(played)
   user_ids = set(p['user'] for night_db in played for p in night_db.players or [] if p['user'])
   users = dict(
@@ -427,21 +443,16 @@ def club_poker():
   elo_rows = [
     row for row in poker_stats.elo_table(played, ratings, per_night) if row['user'] in users
   ]
-  money = None
-  if poker_store.is_member(me):
-    # The year of the last nights, so on New Year's Day the table isn't empty: the
-    # night of that morning counts in the year before.
-    year = max((poker_store.year_of(n) for n in played), default=slam_store.today().year)
-    this_year = [n for n in played if poker_store.year_of(n) == year]
-    money = {
-      'year': year,
-      'this_year': [r for r in poker_stats.money_table(this_year) if r['user'] in users],
-      'all_time': [r for r in poker_stats.money_table(played) if r['user'] in users],
-    }
+  year = poker_store.table_year(played)
+  this_year = [n for n in played if poker_store.year_of(n) == year]
+  money = {
+    'year': year,
+    'this_year': [r for r in poker_stats.money_table(this_year) if r['user'] in users],
+    'all_time': [r for r in poker_stats.money_table(played) if r['user'] in users],
+  }
   found = poker_stats.records(played, per_night)
   records = [r for r in found['open'] if r['user'] in users]
-  if money:
-    records += [r for r in found['money'] if r['user'] is None or r['user'] in users]
+  records += [r for r in found['money'] if r['user'] is None or r['user'] in users]
   past = []
   for night_db in reversed(played[-PAST:]):
     summary = poker_stats.summary(night_db)
@@ -454,18 +465,18 @@ def club_poker():
     summary['names'] = [player_name(player, users) for player in summary['players']]
     past.append((night_db, summary))
   launched = bool(played)
-  # The sneak peek is for whoever is not in the club; its members (and the
-  # admins) have it only until the first night they know of, played or to
+  # The sneak peek is there only until the first night they know of, played or to
   # come (Lipis, 2026-12-23).
-  peek = None if nights and (past or nights['upcoming']) else poker_club.PEEK
+  peek = None if past or nights['upcoming'] else poker_club.PEEK
   members = poker_club.seats(poker_store.members(), [row['user'] for row in elo_rows])
-  brand = config.BRAND_NAME
+  # Who they are for everybody outside (poker_persona.py).
+  personas = {one.user.key.id(): one.persona for one in poker_persona.players(played)}
   return flask.render_template(
     'history_poker.html',
     rule_ideas=rule_changes.waiting(me),
     nights=nights,
-    houses=poker_house.everyone() if has_house else None,
-    my_house=poker_house.of(me) if has_house else None,
+    houses=poker_house.everyone(),
+    my_house=poker_house.of(me),
     # Whoever runs the club sets up everybody else's too.
     houses_missing=[db for db in poker_house.missing() if db.key != me.key]
     if poker_store.runs_club(me)
@@ -477,7 +488,8 @@ def club_poker():
     records=records,
     past=past,
     users=users,
-    my_id=me.key.id() if me and me.key else None,
+    my_id=me.key.id(),
+    personas=personas,
     totals={
       'nights': len(played),
       'tournaments': len([1 for night_db in played if night_db.tournament]),
@@ -490,31 +502,17 @@ def club_poker():
     poker_name=poker_store.name_text,
     poker_place=poker_store.place_text,
     html_class='clubs-page',
-    title='Πόκερ',
-    share_title=i18n.gettext('Πόκερ | {brand}', brand=brand)
-    if launched
-    else i18n.gettext('Πόκερ: έρχεται σύντομα | {brand}', brand=brand),
-    description=i18n.gettext(
-      'Τα home games του πόκερ στο {brand}: το Elo, οι βραδιές και οι θέσεις.', brand=brand
-    )
-    if launched
-    else i18n.gettext(
-      'Το πόκερ έρχεται στο {brand}: μια πρώτη ματιά για τα μέλη του club.', brand=brand
-    ),
-    og_image=flask.url_for('og_poker', v='table-%d' % len(played)),
-    og_image_alt=i18n.gettext('Το πόκερ των Πουρέδων: τσόχα, ένα χέρι Texas Hold’em και μάρκες.'),
+    title='Καζίνο Πουρές',
     peek=peek,
     suit=poker_club.SUIT,
     members=members,
     owner=owner,
-    show_members=poker_club.can_see(me),
-    signed_in=bool(me),
-    joined=bool(me) and club_keys.POKER in me.club_tags_keys(),
+    joined=club_keys.POKER in me.club_tags_keys(),
     # Where they play online: asked for here, and shown to whoever sees the money.
     asks_online=poker_online.asks(me),
     poker_sites=poker_online.SITES,
     poker_site_name=poker_online.site_name,
-    online=poker_online.by_site(members) if money else [],
+    online=poker_online.by_site(members),
   )
 
 

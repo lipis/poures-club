@@ -1,8 +1,8 @@
-"""Poker club: the sneak peek at /clubs/poker/, and who is in.
+"""Poker club: what its members find at /clubs/poker/ before their first night, five cards
+that say what one is like, and the order they are listed in.
 
-Whoever isn't in the club gets five cards that say what a poker night is like. Who
-is in the club shows only to its members and the admins (Lipis, 2026-12-20). The
-nights themselves are in poker_store.py.
+Nobody else gets either: the club is a closed casino (poker_store.py has who is in, and
+the nights themselves), and all that the others see is its door.
 
 Plain module: no App Engine imports.
 """
@@ -31,13 +31,6 @@ PEEK = [
   ),
   ('10', 'Poker Elo', 'Τα τουρνουά μετράνε για Elo. Τα cash games όχι.'),
 ]
-
-
-def can_see(user_db):
-  """Who sees who is in the club: its active members, and admins."""
-  if not user_db or not getattr(user_db, 'active', False):
-    return False
-  return bool(user_db.admin or clubs.POKER in user_db.club_tags_keys())
 
 
 def seats(member_dbs, ranked=()):

@@ -95,8 +95,12 @@ The short list. If you want to change something here, talk about it first.
   hour if you gave it, are for you and the admins, unless you open your Panta Rhei page.
 - The notebook of a player is for them, for whoever sits in their box and for the admins.
   That somebody asked them for a seat, and what they said, stays between the two.
-- Poker amounts stay in the poker club. So do the names its members play with online,
-  because a name is enough to look up somebody's results.
+- **What goes on in the casino stays in the casino.** The poker club is a closed one: who is
+  in it, its nights, the money, the places and the names its members play with online are
+  for its members and the admins, and nobody else hears a word of it, on no page, picture,
+  ad or link. Only the Elo comes out, once a game is over, next to the character that each
+  of them is out there and never to their name. A founder who isn't in it can put people
+  in, and no more.
 - What somebody puts on a bet, wins or owes is for signed-in tennis people, and what they
   put on a live match is for every signed-in member. The bill of
   a dinner is for whoever is at the table, and a guest sees only their own part.
@@ -144,7 +148,8 @@ The short list. If you want to change something here, talk about it first.
 - One palette (Open Color), one icon set (Bootstrap Icons), no circles.
 - A flag next to a name is that of whoever comes from outside for a team, or the tennis
   nationality of a member, in tennis and in the teams. The club has a flag too, a potato,
-  for whoever hasn't picked one. Where a member lives shows only in the chess club.
+  for whoever hasn't picked one. In the casino it is the one of their character. Where a
+  member lives shows only in the chess club.
 - The logo is a potato. It belongs to all the clubs, so it carries nothing of
   any one of them.
 

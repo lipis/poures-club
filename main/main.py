@@ -138,9 +138,17 @@ def club_elos(user_db):
   return club_elo.of(user_db)
 
 
+def closed_clubs():
+  """The clubs of which whoever is looking only knows the door (bit/user_tags.html)."""
+  import poker_store
+
+  return poker_store.closed_clubs(auth.current_user_db())
+
+
 app.jinja_env.globals['asset'] = assets.asset
 app.jinja_env.globals['captain_title'] = captains.title
 app.jinja_env.globals['captain_words'] = captains.words
+app.jinja_env.globals['closed_clubs'] = closed_clubs
 app.jinja_env.globals['club_elos'] = club_elos
 app.jinja_env.globals['founder_name'] = founder_name
 app.jinja_env.globals['member'] = member

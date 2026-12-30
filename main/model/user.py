@@ -249,6 +249,11 @@ class User(model.Base):
     return clubs.clean(self.clubs, owns=self.owns)
 
   @property
+  def public_club_keys(self):
+    """Those of them that everybody may know (clubs.CLOSED)."""
+    return clubs.in_public(self.club_tags_keys())
+
+  @property
   def club_tags(self):
     """[(key, icon, name)] of the clubs this member is in."""
     keys = self.club_tags_keys()

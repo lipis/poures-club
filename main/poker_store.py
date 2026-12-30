@@ -2,19 +2,24 @@
 changing one safely while every phone at the table taps at once. The rules
 are in poker.py, the pages in control/poker.py.
 
+The club is a closed casino: whatever happens in it is for those who play (Lipis,
+2026-12-30). Inside are its members and the admins (is_member()), and nobody else: a
+founder who isn't in the club sees what every visitor does, its door
+(templates/casino.html).
+
 Who is who on a night:
 - Poker members (and admins) see the nights that are coming or on, and any
   of them can set one up and host it. Whoever runs the club (its owner, the
-  founders and the admins) acts as host on every night, the demo too: they
-  tap for anyone and have all of the host's buttons.
+  founders who are in it and the admins) acts as host on every night, the demo
+  too: they tap for anyone and have all of the host's buttons.
 - Until a night closes, all of them can do with it what an admin can (Lipis,
   2026-12-27): give it to another host, link a guest to the account they made,
   delete it with the money in it (in_charge()).
 - Whoever has the table's link (or scanned its QR code) sees that night and
   can sit down: a member of the site, or a guest with no account.
-- Everyone sees a closed night: who played and the places. Its money is for
-  the Poker club only: whoever is outside it, a guest or a player of that
-  night too, saw the money while it was on (Lipis, 2026-12-23).
+- Once it closes, the link opens nothing any more: the night is for the club, and for
+  whoever sat at its table. Its money and its place are for the club only: a guest or
+  a player from outside saw them while it was on (Lipis, 2026-12-23).
 - An invitation only night (`private`) exists only for its host and the members
   the host invited, until it ends (PokerNight.secret). The captain and the founders
   find nothing either (Lipis, 2026-12-27). An admin has every night and does with it
@@ -24,8 +29,8 @@ Who is who on a night:
   in Admin > Poker (shows_to()). Its link asks who you are, and for whoever
   isn't on the list its address is a 404. Until they answer, all that they have of it
   is the invitation, on the Poker page too (control/poker.letter). After a yes they
-  can always read it again. Once the night ends it is a night like any other: on the
-  Poker page, in the tables and in the records.
+  can always read it again. Once the night ends it is a night like any other: for the
+  club, on the Poker page, in the tables and in the records.
 - Until then its host can give it to somebody else (can_hand_over()), and is on its
   list from there on like everybody else (Lipis, 2026-12-29).
 - A special night starts as a rehearsal: until its host switches it to the real
@@ -228,7 +233,7 @@ def on_list(user_db, night_db):
   if not night_db.special or is_own(user_db, night_db):
     return True
   told = (night_db.told or {}).get('people') or {}
-  return str(user_db.key.id()) in told or _holds_link(night_db)
+  return str(user_db.key.id()) in told or holds_link(night_db)
 
 
 def invitation_state(user_db, night_db):
@@ -264,10 +269,15 @@ def is_member(user_db):
   )
 
 
+def closed_clubs(user_db):
+  """The clubs of which this visitor only knows the door (clubs.CLOSED): who is in, who
+  runs it and how they do shows nowhere to them. There is one."""
+  return () if is_member(user_db) else clubs.CLOSED
+
+
 def can_host(user_db):
-  """Any Poker member can set a night up and host it, and whoever runs the
-  club."""
-  return is_member(user_db) or runs_club(user_db)
+  """Any Poker member can set a night up and host it."""
+  return is_member(user_db)
 
 
 def can_demo(user_db):
@@ -277,24 +287,22 @@ def can_demo(user_db):
 
 
 def runs_club(user_db):
-  """The captain, the founders, in the club or not, and the admins."""
-  if not user_db or not user_db.key or not user_db.active:
-    return False
-  return bool(user_db.admin or clubs.runs(user_db, clubs.POKER))
+  """The captain, the founders who are in the club, and the admins. A founder from
+  outside only puts people in it, themselves too (control/club.py)."""
+  return is_member(user_db) and bool(user_db.admin or clubs.runs(user_db, clubs.POKER))
 
 
 def is_host(user_db, night_db):
-  """The night's host, whoever runs the club (its owner, the founders) and
-  the admins. A demo: whoever may set one up, so a founder at the table takes
-  over everything there too (Lipis, 2026-12-24). An invitation only night, until
-  it ends: its host and the admins (Lipis, 2026-12-29)."""
+  """The night's host and whoever runs the club. A demo: whoever may set one up, so
+  a founder at the table takes over everything there too (Lipis, 2026-12-24). An
+  invitation only night, until it ends: its host and the admins (Lipis, 2026-12-29)."""
   if not user_db or not user_db.key or not user_db.active:
     return False
   if night_db.demo:
     return can_demo(user_db)
   if user_db.admin or is_own(user_db, night_db):
     return True
-  return not night_db.secret and clubs.runs(user_db, clubs.POKER)
+  return not night_db.secret and runs_club(user_db)
 
 
 def in_charge(user_db, night_db):
@@ -323,7 +331,7 @@ def remember(night_db):
   flask.session[SESSION] = dict(list(seen.items())[-10:])
 
 
-def _holds_link(night_db):
+def holds_link(night_db):
   entry = (flask.session.get(SESSION) or {}).get(str(night_db.key.id())) or {}
   return bool(entry.get('key'))
 
@@ -333,22 +341,21 @@ def has_link(night_db):
   night opens nothing by itself."""
   if night_db.demo:
     return True  # the demo's address is its link
-  return not night_db.private and _holds_link(night_db)
+  return not night_db.private and holds_link(night_db)
 
 
 def can_view(user_db, night_db):
+  """The club, whoever is at the table and, for as long as the night is coming or on,
+  whoever holds its link."""
   if night_db.demo:
     return True
   if night_db.secret:
     return knows(user_db, night_db)
-  if night_db.status == 'closed':
+  if is_member(user_db) or is_host(user_db, night_db) or at_table(user_db, night_db):
     return True
-  return (
-    is_member(user_db)
-    or is_host(user_db, night_db)
-    or has_link(night_db)
-    or at_table(user_db, night_db)
-  )
+  if night_db.status == 'closed':
+    return guest_me(night_db) is not None
+  return has_link(night_db)
 
 
 def reads_rules(user_db, night_db):
@@ -369,7 +376,7 @@ def at_table(user_db, night_db):
 def sees_money(user_db, night_db):
   """While a night is on, everyone who sees it sees the money: it is on the
   table. A closed night's money shows to nobody outside the Poker club, not
-  even to its guests."""
+  even to whoever played."""
   return can_view(user_db, night_db) and (night_db.status != 'closed' or is_member(user_db))
 
 
@@ -873,6 +880,12 @@ def set_max(night_db, euros, now=None):
 def year_of(night_db):
   """The year a night counts in."""
   return night_db.year or to_local(night_db.starts_at).year
+
+
+def table_year(nights):
+  """The year that the tables of the club are for, from the closed nights (played()): the one
+  of the last of them, so that on New Year's Day they aren't empty."""
+  return max(map(year_of, nights), default=slam_store.today().year)
 
 
 def place_by(night_db):

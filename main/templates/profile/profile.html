@@ -76,7 +76,7 @@
           # if key == tennis
           # elif key == poker
           <div class="account-poker club-box" id="poker-box" data-box-of="{{poker}}" data-box-at="in" {{'hidden' if stand.how != 'in'}}>
-            <b class="club-box-head"><img class="club-svg" src="/p/img/clubs/poker.svg" alt=""> {{_('Πόκερ')}}</b>
+            <b class="club-box-head"><img class="club-svg" src="/p/img/clubs/poker.svg" alt=""> {{_('Καζίνο')}}</b>
             {% call picks.one_of('poker_site', _(form.poker_site.label.text), poker_sites, form.poker_site.data, waits=poker_sites|map(attribute=0)|list) %}
               <div class="one-of-box">
                 {{forms.text_field(form.poker_username, autocomplete='off', autocapitalize='none', autocorrect='off', spellcheck='false')}}
