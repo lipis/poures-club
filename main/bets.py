@@ -176,13 +176,8 @@ def _no_phones(dinner_db):
 
 def first(dinner_dbs=None):
   """The first bet of all, or None without one of its two."""
-  usernames = [side.username for side in bet.SIDES]
-  found = model.User.query(model.User.username.IN(usernames)).fetch()
-  player_dbs = sorted(
-    (player_db for player_db in found if player_db.active),
-    key=lambda player_db: usernames.index(player_db.username),
-  )
-  if len(player_dbs) < len(usernames):
+  player_dbs = [model.User.known(side.username) for side in bet.SIDES]
+  if not all(player_db and player_db.active for player_db in player_dbs):
     return None
   goals = [side.goal for side in bet.SIDES]
   now = bet.standing(rows_between(*(player_db.key for player_db in player_dbs)), goals)
@@ -209,7 +204,7 @@ def one(bet_db, player_dbs=None, dinner_dbs=None):
     retired = turn, slam_store.local_date(bet_db.answered)
   now = bet.standing(rows, goals, retired)
   stage = 'over' if now['winner'] is not None else bet_db.status
-  legends = bet.legends([player_db.username for player_db in player_dbs])
+  legends = bet.legends([player_db.known_as for player_db in player_dbs])
   started = slam_store.local_date(bet_db.put_on)
   shown = One(
     bet_db, player_dbs, player_dbs[turn], goals, now, bet_db.place, stage, legends, started
@@ -458,7 +453,7 @@ def _on(keys, at, day):
     and bet_db.put_on < at
     and (bet_db.status != 'retired' or at < bet_db.answered)
   ]
-  found = {db.username: db.key for db in ndb.get_multi(keys) if db and db.active}
+  found = {db.known_as: db.key for db in ndb.get_multi(keys) if db and db.active}
   if day >= bet.STARTED and set(found) == {side.username for side in bet.SIDES}:
     sides = [found[side.username] for side in bet.SIDES]
     had.append((sides, [side.goal for side in bet.SIDES], bet.PLACE))

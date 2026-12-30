@@ -31,7 +31,6 @@ from auth.google import heads_up
 from auth.google import said_yes
 import config
 import google_contacts
-import greek
 import i18n
 import member_views
 import model
@@ -229,17 +228,15 @@ def fill_in(user_key, news):
 
 def come_in(contact, members, news, club_keys):
   """A new member, like the ones an admin types in."""
-  nickname = members.nickname_for(contact)
   user_db = model.User(
     name=contact.name,
-    nickname=nickname,
-    username=model.User.free_username(greek.latin(nickname)),
     country=contact.country,
     clubs=club_keys,
     elo=float(config.START_ELO),
     verified=bool(news.get('email')),
     **{name: value for name, value in news.items() if value},
   )
+  user_db.rename(model.User.free_name(members.nickname_for(contact)))
   user_db.put()
   members.add(user_db)
   return user_db

@@ -28,11 +28,7 @@
         {{art.photo(data, data.name)}}
         <div class="band-hero-text">
           <div class="history-kicker">{{words.kicker}}</div>
-          # if username
-            <h1><a href="{{url_for('player_profile', username=username)}}">{{data.name}}</a></h1>
-          # else
-            <h1>{{data.name}}</h1>
-          # endif
+          <h1>{% if member %}<a{{player_href(member)}}>{{data.name}}</a>{% else %}{{data.name}}{% endif %}</h1>
           <h2>{{data.band}}</h2>
           <p>{{words.line}}</p>
           <blockquote class="band-love"><span class="bi bi-heart-fill" aria-hidden="true"></span> <p>{{words.love}}</p><cite>{{words.fan}}</cite></blockquote>

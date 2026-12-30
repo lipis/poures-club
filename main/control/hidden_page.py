@@ -103,13 +103,12 @@ def share_image(key):
 def personal(me):
   """The pages about one of us, the inside of the bus and The Bet."""
   whose = {eggs.RUNS: my_runs.OWNER, **secret_pages.members()}
-  usernames = [username for username in whose.values() if username]
-  user_dbs = model.User.query(model.User.username.IN(usernames)).fetch()
-  people = {db.username: db for db in user_dbs if db.active}
+  found = map(model.User.known, {name for name in whose.values() if name})
+  people = {db.known_as: db for db in found if db and db.active}
   pages = []
-  for key, username in whose.items():
-    endpoint, user_db = endpoint_of(key), people.get(username)
-    if (username and not user_db) or not may_open(endpoint, me):
+  for key, theirs in whose.items():
+    endpoint, user_db = endpoint_of(key), people.get(theirs)
+    if (theirs and not user_db) or not may_open(endpoint, me):
       continue
     name, icon, way = ABOUT.get(key, (key.capitalize(), '', ''))
     title, person = names_of(key)
@@ -117,8 +116,8 @@ def personal(me):
     public = has_switch and is_open(key)
     ways = [way] if way else []
     if user_db:
-      theirs = 'three taps on the photo of %s' if public or not has_switch else 'the profile of %s'
-      ways.insert(0, theirs % user_db.nickname)
+      way_in = 'three taps on the photo of %s' if public or not has_switch else 'the profile of %s'
+      ways.insert(0, way_in % user_db.nickname)
     who = who_sees(key, public, user_db, people.get(my_runs.OWNER), me) if has_switch else ''
     pages.append(
       Page(
@@ -142,7 +141,7 @@ def personal(me):
     url, image, link = flask.url_for('band_bus'), flask.url_for('og_bus'), link_to('band_bus', me)
     pages.append(Page('Inside the bus', url, 'bus-front', image, who=who, ways=ways, link=link))
   if backstage_door():
-    runs = (people.get(username) for username in (secret_pages.member_of('band'), my_runs.OWNER))
+    runs = (people.get(name) for name in (secret_pages.member_of('band'), my_runs.OWNER))
     who = 'Only %s' % ' and '.join(
       [*(db.nickname for db in runs if db and db.key != me.key), 'you']
     )
@@ -182,8 +181,7 @@ def picks(me):
   for key in secret_pages.PAGES:
     if secret_pages.picks_member(key, me):
       user_dbs = sorted(model.User.members(), key=lambda db: db.nickname.lower())
-      username = secret_pages.member_of(key)
-      picked = next((db for db in user_dbs if username and db.username == username), None)
+      picked = next((db for db in user_dbs if secret_pages.is_about(key, db)), None)
       likely = picked or secret_pages.namesake(names_of(key)[1], user_dbs)
       found[key] = user_dbs, likely, bool(picked)
   return found

@@ -174,6 +174,10 @@ anything that needs a manual step in the Google Cloud console.
   no `gap` in there, and a test looks. It takes nothing from the rest of the site, so a change
   to the styles doesn't reach it either.
 - **Club keys and usernames are addresses.** Never rename a key in `clubs.py`.
+- **A member has one username, in two fields.** `User.nickname` is how they wrote it, and
+  what everybody sees. `User.username` is the address that comes out of it. Only
+  `User.rename()` changes them, both at once. A member that the code calls by name, such as
+  the mentor, comes from `User.known()`, because they can pick another username too.
 - **Whoever comes from outside for a team has an account too** (`User.outsider`), but is no
   member. Whatever goes through everybody asks `User.members()`, never all the users, and
   `auth.login_required` doesn't let them in. What is theirs as well asks for

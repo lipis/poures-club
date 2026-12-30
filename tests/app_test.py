@@ -508,7 +508,7 @@ class AppTest(unittest.TestCase):
     # Nor by a merge of the two.
     keys = [u.key.urlsafe().decode() for u in (self.admin, self.bob)]
     data = {'user_keys': ','.join(keys), 'user_key': keys[0], 'name': 'Admin'}
-    data.update(username='admin', email='admin@example.com')
+    data.update(email='admin@example.com')
     self.assertIn('view=admins', self.client.post('/admin/user/merge/', data=data).location)
     bob = self.stored(self.bob)
     self.assertTrue(bob.admin and bob.active)
@@ -534,7 +534,7 @@ class AppTest(unittest.TestCase):
     page = self.save_member(self.alice, admin='y').get_data(as_text=True)
     self.assertIn(admins.TOO_MANY, page)
     self.assertFalse(self.stored(self.alice).admin)
-    new = {'name': 'Dan', 'nickname': 'Dan', 'username': 'dan', 'active': 'y', 'admin': 'y'}
+    new = {'name': 'Dan', 'nickname': 'Dan', 'active': 'y', 'admin': 'y'}
     page = self.client.post('/admin/user/create/', data=new).get_data(as_text=True)
     self.assertIn(admins.TOO_MANY, page)
     # A site that already has four keeps them until somebody decides.
@@ -730,12 +730,15 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('erified', page)
     page = self.client.get('/admin/user/?view=founders').get_data(as_text=True)
     self.assertIn('1 member', page)
-    self.assertIn('@bob', page)
-    self.assertNotIn('@alice', page)
+    self.assertEqual(self.listed(page), {'bob'})
     # Old links still land on the right view.
     page = self.client.get('/admin/user/?active=False').get_data(as_text=True)
-    self.assertIn('@carol', page)
-    self.assertNotIn('@alice', page)
+    self.assertEqual(self.listed(page), {'carol'})
+
+  def listed(self, page):
+    """Who is in the list of a page of the admin, by username."""
+    ids = set(map(int, re.findall(r'href="/admin/user/(\d+)/update/', page)))
+    return {db.username for db in self.model.User.query() if db.key.id() in ids}
 
   def make_chess_members(self, skip=()):
     """The six who play each other on chess.com, as chess club members."""
@@ -2019,9 +2022,7 @@ class AppTest(unittest.TestCase):
     import auth
 
     with self.app.test_request_context('/'):
-      user_db = auth.create_user_db(
-        'google_123', 'Dave', 'dave@example.com', 'dave@example.com', True
-      )
+      user_db = auth.create_user_db('google_123', 'Dave', 'dave@example.com', True)
     self.assertFalse(user_db.is_player)
     self.assertEqual(user_db.elo, self.config.START_ELO)
     self.assertNotIn(user_db.key, [u.key for u in self.model.User.players()])
@@ -2057,8 +2058,7 @@ class AppTest(unittest.TestCase):
     self.login(self.admin)
     page = self.client.get('/admin/user/?view=no-google').get_data(as_text=True)
     self.assertIn('No Google sign-in', page)
-    self.assertIn('@bob', page)
-    self.assertNotIn('@carol', page)
+    self.assertEqual(self.listed(page), {'bob'})
     self.assertIn('Facebook: no longer signs in', page)
     page = self.client.get('/admin/auth/').get_data(as_text=True)
     self.assertIn('google_client_id', page)
@@ -2148,7 +2148,7 @@ class AppTest(unittest.TestCase):
       'https://lh3.googleusercontent.com/a/x',
     )
     with self.app.test_request_context('/'):
-      user_db = auth.create_user_db('google_321', 'Gus', 'gus@example.com', 'gus@example.com', True)
+      user_db = auth.create_user_db('google_321', 'Gus', 'gus@example.com', True)
     self.assertIn('gravatar.com', user_db.avatar_url)
     self.assertFalse(user_db.has_photo())
     user_db.google_photo = pic
@@ -2164,9 +2164,7 @@ class AppTest(unittest.TestCase):
     import auth
 
     with self.app.test_request_context('/'):
-      user_db = auth.create_user_db(
-        'google_456', 'Erin', 'erin@example.com', 'erin@example.com', True
-      )
+      user_db = auth.create_user_db('google_456', 'Erin', 'erin@example.com', True)
       # The tour of the clubs first, and closing it goes to the homepage.
       response = auth.signin_user_db(user_db)
       tour_url = response.headers['Location']
@@ -2189,7 +2187,7 @@ class AppTest(unittest.TestCase):
     self.model.User(name='Gina', nickname='Gina', username='gina', email='gina@example.com').put()
     for auth_id, first in (('google_g1', True), ('google_g2', False)):
       with self.app.test_request_context('/'):
-        user_db = auth.create_user_db(auth_id, 'Gina', 'gina@example.com', 'gina@example.com', True)
+        user_db = auth.create_user_db(auth_id, 'Gina', 'gina@example.com', True)
         self.assertEqual(user_db.username, 'gina')
         response = auth.signin_user_db(user_db)
         self.assertEqual('/tour/?first=1' in response.headers['Location'], first)
@@ -2319,9 +2317,10 @@ class AppTest(unittest.TestCase):
     self.login(self.admin)
     page = self.client.get('/admin/').get_data(as_text=True)
     rows = page[page.index('id="activity"') : page.index('id="activity-none"')]
+    self.assertEqual(self.listed(rows), {'alice'})  # nobody who never signed in
     for text in (
       'Match logged by Alice',
-      'Joined · @alice',
+      'Joined',
       'New tournament by Alice · 1 signed up',
       'Won by Bob',
       'Kitchen',
@@ -2331,8 +2330,8 @@ class AppTest(unittest.TestCase):
       'Chicken',
     ):
       self.assertIn(text, rows)
-    # No admin changes, no demos, and nobody who never signed in.
-    for text in ('Config', 'Pretend Slam', 'Nowhere', '@bob', '@admin'):
+    # No admin changes and no demos.
+    for text in ('Config', 'Pretend Slam', 'Nowhere'):
       self.assertNotIn(text, rows)
 
   def test_admin_home_is_about_the_whole_club(self):
@@ -3020,8 +3019,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(badge(), 2)
     page = self.client.get('/admin/user/?view=new&order=-created').get_data(as_text=True)
     self.assertIn('data-total="2"', page)
-    self.assertIn('@signed-up', page)
-    self.assertIn('@added-then-in', page)
+    self.assertEqual(self.listed(page), {'signed-up', 'added-then-in'})
 
     # Only the admins see it.
     self.login(self.bob)
@@ -4326,7 +4324,6 @@ class AppTest(unittest.TestCase):
   def test_secret_words(self):
     import control.secret_page
     import secret_pages
-    import util
 
     words = secret_pages.all_words(b'one')
     self.assertEqual(words, secret_pages.all_words(b'one'))
@@ -4352,8 +4349,8 @@ class AppTest(unittest.TestCase):
       seals.add(seal)
     self.assertEqual(len(seals), 4)
     # Nobody takes the address of a page as their username.
-    self.assertFalse(util.is_valid_username(self.at('road').strip('/')))
-    self.assertEqual(util.to_username('some-potato@example.com'.split('@')[0]), 'some.potato')
+    self.assertIn('-', self.at('road'))
+    self.assertNotIn('-', self.model.User.link_of(self.at('road')))
     self.assertIsNone(control.secret_page.key_of('welcome'))
 
   def test_a_member_makes_their_page_public(self):
@@ -5729,7 +5726,9 @@ class AppTest(unittest.TestCase):
         self.login(user_db)
       self.assertEqual(self.client.get(ask).status_code, 404)
 
-    # Whose runs come from Garmin, and since when.
+    # Whose runs come from Garmin, whatever username they have today, and since when.
+    rider.rename('Somebody Fast')
+    rider.put()
     self.put_road([self.a_run(1, '2026-05-01', 5000)])
     self.login(owner)
     asked = self.client.get(ask)
@@ -10298,9 +10297,7 @@ class AppTest(unittest.TestCase):
 
     with self.app.test_request_context('/?next=/app/'):
       auth.save_request_params()
-      user_db = auth.create_user_db(
-        'google_h1', 'Hugo', 'hugo@example.com', 'hugo@example.com', True
-      )
+      user_db = auth.create_user_db('google_h1', 'Hugo', 'hugo@example.com', True)
       self.assertEqual(urlsplit(auth.signin_user_db(user_db).headers['Location']).path, '/app/')
     # The tour of the clubs is still there for them on the homepage.
     self.login(user_db)
@@ -10475,7 +10472,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(answer('maybe').status_code, 404)
 
   def test_instagram_on_the_profile(self):
-    data = {'nickname': 'Ali', 'name': 'Alice', 'username': 'alice', 'phone': ''}
+    data = {'nickname': 'Ali', 'name': 'Alice', 'phone': ''}
 
     def save(name):
       return self.client.post('/profile/', data=data | {'instagram': name})
@@ -10749,12 +10746,11 @@ class AppTest(unittest.TestCase):
         'name': 'Alice A',
         'email': 'alice@example.com',
         'phone': '',
-        'username': 'alice.a',
       },
     )
     self.assertEqual(response.status_code, 302)
-    self.assertTrue(response.headers['Location'].endswith('/alice.a/'))
-    self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).nickname, 'Ali')
+    self.assertTrue(response.headers['Location'].endswith('/ali/'))
+    self.assertEqual(self.stored(self.alice).nickname, 'Ali')
 
   def test_club_tags_on_profile(self):
     self.login(self.alice)
@@ -10776,7 +10772,6 @@ class AppTest(unittest.TestCase):
         'name': 'Alice',
         'email': 'alice@example.com',
         'phone': '',
-        'username': 'alice',
         'clubs': ['padel', 'chess', 'nope'],
       },
     )
@@ -10969,7 +10964,6 @@ class AppTest(unittest.TestCase):
       'name': 'Alice',
       'email': 'alice@example.com',
       'phone': '',
-      'username': 'alice',
     }
     # Nobody puts themselves in (invites.py).
     self.client.post('/profile/', data=dict(data, clubs=['agents']))
@@ -11518,8 +11512,8 @@ class AppTest(unittest.TestCase):
     self.assertIn('<b><a href="/ksymeon/">Oracle</a></b>', page)
     self.assertNotIn('github.com/ksymeon', page)
     self.assertNotIn('agents-group-mentor', page)
-    # The mentor of the Poures, for life: a tag on his page and his profile,
-    # set in code by his username. Nobody else has it, and nothing stores it.
+    # The mentor of the Poures, for life: a tag on his page and his profile, set in
+    # code. Nobody else has it, and nothing stores it.
     self.assertTrue(mentor.mentor)
     self.assertFalse(self.alice.mentor)
     self.assertNotIn('mentor', mentor.to_dict())
@@ -12457,7 +12451,6 @@ class AppTest(unittest.TestCase):
       'name': 'Alice',
       'email': 'alice@example.com',
       'phone': '',
-      'username': 'alice',
     }
     self.assertIn('garmin-steps', self.client.get('/profile/').get_data(as_text=True))
     # So are members outside the club, and they ask like for any other. The records are for
@@ -12572,7 +12565,7 @@ class AppTest(unittest.TestCase):
     add('known')
     self.assertEqual(news(), [])
     # The profile too, but only when it's a new one.
-    form = {'nickname': 'Neo', 'name': 'Neo', 'username': 'neo'}
+    form = {'nickname': 'Neo', 'name': 'Neo'}
     for _ in range(2):
       self.client.post('/profile/', data=dict(form, garmin='neo-bikes'))
     self.assertEqual(news(), ['Neo added their Garmin'])
@@ -13022,7 +13015,7 @@ class AppTest(unittest.TestCase):
     self.tap_glass(self.fido, '2027-01-08')
     self.login(self.admin)
     keys = [user_db.key.urlsafe().decode() for user_db in (self.laika, self.fido)]
-    data = dict(user_keys=','.join(keys), user_key=keys[0], name='Laika', username='laika')
+    data = dict(user_keys=','.join(keys), user_key=keys[0], name='Laika')
     data['email'] = self.laika.email
     self.assertEqual(self.client.post('/admin/user/merge/', data=data).status_code, 302)
     self.assertEqual(self.evening().going_keys, [self.laika.key])
@@ -13289,9 +13282,7 @@ class AppTest(unittest.TestCase):
     )
 
     def save(**data):
-      return self.client.post(
-        '/profile/', data={'name': 'Neo', 'nickname': 'Neo', 'username': 'neo', **data}
-      )
+      return self.client.post('/profile/', data={'name': 'Neo', 'nickname': 'Neo', **data})
 
     def picks():
       """What is picked, and what can't be picked with a tap yet."""
@@ -13552,7 +13543,6 @@ class AppTest(unittest.TestCase):
       'name': 'Alice',
       'email': 'alice@example.com',
       'phone': '',
-      'username': 'alice',
     }
     # A date in the future is refused.
     future = day_in_greece() + timedelta(days=3)
@@ -13605,7 +13595,6 @@ class AppTest(unittest.TestCase):
       'name': 'Alice',
       'email': 'alice@example.com',
       'phone': '',
-      'username': 'alice',
     }
     response = self.client.post('/profile/', data=dict(data, country='dk'))
     self.assertEqual(response.status_code, 302)
@@ -14626,7 +14615,6 @@ class AppTest(unittest.TestCase):
       'name': 'Alice',
       'email': 'alice@example.com',
       'phone': '',
-      'username': 'alice',
     }
     self.assertIn('name="chess"', self.client.get('/profile/').get_data(as_text=True))
     # A chess member is asked for it on the chess page.
@@ -14662,7 +14650,6 @@ class AppTest(unittest.TestCase):
       'name': 'Bob',
       'email': 'bob@example.com',
       'phone': '',
-      'username': 'bob',
     }
     # And names chess.com doesn't know.
     for typed in ('trooper8', 'no spaces!', 'nobody_here'):
@@ -15209,12 +15196,9 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/admin/user/?view=no-birthday').get_data(as_text=True)
     self.assertIn('No birthday', page)
     self.assertIn('No phone', page)
-    self.assertIn('@carol', page)
-    self.assertNotIn('@alice', page)
-    self.assertNotIn('@bob', page)
+    self.assertEqual(self.listed(page), {'admin', 'carol'})
     page = self.client.get('/admin/user/?view=no-phone').get_data(as_text=True)
-    self.assertIn('@bob', page)
-    self.assertNotIn('@alice', page)
+    self.assertEqual(self.listed(page), {'admin', 'bob', 'carol'})
 
   def test_players_cannot_make_themselves_founders(self):
     self.login(self.alice)
@@ -15225,7 +15209,6 @@ class AppTest(unittest.TestCase):
         'name': 'Alice',
         'email': 'alice@example.com',
         'phone': '',
-        'username': 'alice',
         'founder': 'y',
       },
     )
@@ -15239,7 +15222,6 @@ class AppTest(unittest.TestCase):
       data = {
         'name': 'Bob',
         'nickname': 'Bob',
-        'username': 'bob',
         'email': 'bob@example.com',
         'phone': '',
         'active': 'y',
@@ -15272,7 +15254,6 @@ class AppTest(unittest.TestCase):
       data={
         'name': 'Bob',
         'nickname': 'Bob',
-        'username': 'bob',
         'email': 'bob@example.com',
         'phone': '',
         'active': 'y',
@@ -15300,8 +15281,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('href="/bob/">Cancel', page)
     data = {
       'name': 'Bob',
-      'nickname': 'Bob',
-      'username': 'bobby',
+      'nickname': 'Bobby',
       'email': 'bob@example.com',
       'phone': '',
       'active': 'y',
@@ -15320,7 +15300,6 @@ class AppTest(unittest.TestCase):
     data = {
       'name': 'Bob',
       'nickname': 'Bob',
-      'username': 'bob',
       'email': 'bob@example.com',
       'phone': '',
       'active': 'y',
@@ -15351,7 +15330,6 @@ class AppTest(unittest.TestCase):
       'name': 'Bob',
       'email': 'bob@example.com',
       'phone': '',
-      'username': 'bob',
       'race': 'undead',
     }
     page = self.client.get('/profile/').get_data(as_text=True)
@@ -15372,7 +15350,6 @@ class AppTest(unittest.TestCase):
         'name': 'Alice',
         'email': 'alice@example.com',
         'phone': '',
-        'username': 'alice',
         'named_poures': 'y',
       },
     )
@@ -15387,7 +15364,6 @@ class AppTest(unittest.TestCase):
         data={
           'name': name,
           'nickname': name,
-          'username': name.lower(),
           'email': '%s@example.com' % name.lower(),
           'phone': '',
           'active': 'y',
@@ -15863,7 +15839,6 @@ class AppTest(unittest.TestCase):
       'user_keys': ','.join(u.key.urlsafe().decode() for u in (self.carol, self.alice)),
       'user_key': self.carol.key.urlsafe().decode(),
       'name': 'Carol',
-      'username': 'carol',
       'email': 'carol@example.com',
     }
     self.assertEqual(self.client.post('/admin/user/merge/', data=data).status_code, 302)
@@ -16366,7 +16341,6 @@ class AppTest(unittest.TestCase):
         data={
           'name': 'Bob',
           'nickname': 'Bob',
-          'username': 'bob',
           'email': 'bob@example.com',
           'phone': '',
           'active': 'y',
@@ -16414,7 +16388,6 @@ class AppTest(unittest.TestCase):
         'name': 'Alice',
         'email': 'alice@example.com',
         'phone': '',
-        'username': 'alice',
         'owns': ['tennis'],
       },
     )
@@ -16424,9 +16397,7 @@ class AppTest(unittest.TestCase):
     import auth
 
     with self.app.test_request_context('/'):
-      eve = auth.create_user_db(
-        'google_eve', 'Eve', 'eve@example.com', 'eve@example.com', verified=True
-      )
+      eve = auth.create_user_db('google_eve', 'Eve', 'eve@example.com', verified=True)
     self.assertTrue(eve.in_lobby)
     # Anything of these and they are one of us.
     for values in (
@@ -16720,38 +16691,242 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.config.founded_years(date(2026, 6, 30)), 23)
     self.assertEqual(self.config.founded_years(date(2026, 7, 1)), 24)
 
-  def test_page_address_cannot_be_a_site_page(self):
+  # The one username of each member (User.rename) ------------------------------
+  TAKEN = 'Αυτό το username είναι πιασμένο. Διάλεξε άλλο.'
+  NO_LETTER = 'Θέλει τουλάχιστον ένα γράμμα.'
+
+  def called(self, user_db):
+    """What everybody sees, and the address that comes out of it."""
+    user_db = self.stored(user_db)
+    return user_db.nickname, user_db.username
+
+  def pick_username(self, name):
+    """Whoever is signed in saves their profile with it."""
+    return self.client.post('/profile/', data={'nickname': name, 'name': 'Somebody'})
+
+  def test_the_address_of_a_page_comes_out_of_the_username(self):
+    link_of = self.model.User.link_of
+    for name, link in (
+      ('Alice', 'alice'),
+      ('Dr. Potato', 'dr.potato'),
+      ('  the_big--Fry ', 'the.big.fry'),
+      ('Νίκος Π.', 'nikos.p'),
+      ('Ευτυχία Μπάμπη', 'eftychia.bampi'),
+      ('Søren 7', 'soren.7'),
+      ('Spud 🥔', 'spud'),
+      # Without a letter there is none.
+      *((name, '') for name in ('🥔', '...', '2024', '1 2 3', '', None)),
+    ):
+      self.assertEqual(link_of(name), link, name)
+      self.assertEqual(link_of(link), link)
+
     self.login(self.alice)
-    for username in ('history', 'admin', 'old', 'p', 'h2h', 'whats-new', 'sw.js', '2024', '123'):
-      response = self.client.post(
-        '/profile/',
-        data={
-          'nickname': 'Alice',
-          'name': 'Alice',
-          'email': 'alice@example.com',
-          'phone': '',
-          'username': username,
-        },
-      )
-      self.assertEqual(response.status_code, 200, username)
-      self.assertEqual(
-        self.alice.key.get(use_cache=False, use_memcache=False).username, 'alice', username
-      )
-    self.assertTrue(self.model.User.is_username_available('history.buff'))
+    form = self.page('/profile/')
+    self.assertIn('name="nickname"', form)
+    self.assertNotIn('name="username"', form)  # there is nothing else to fill in
+    self.assertIn('localhost/<span data-username-link>alice</span>', form)
+    self.assertEqual(self.pick_username('Νίκος Π.').location, '/nikos.p/')
+    self.assertEqual(self.called(self.alice), ('Νίκος Π.', 'nikos.p'))
+    self.assertIn('Νίκος Π.', self.page('/nikos.p/'))
+    self.assertIn('href="/nikos.p/"', self.page('/'))
+    # Nothing is left where it was, and somebody else can have it.
+    self.assertEqual(self.client.get('/alice/').status_code, 404)
+    self.assertNotIn('"/alice/', self.page('/'))
+    self.login(self.bob)
+    self.assertEqual(self.pick_username('ALICE!').location, '/alice/')
+    self.assertEqual(self.called(self.bob), ('ALICE!', 'alice'))
+    # The admin has the same field.
     self.login(self.admin)
-    response = self.client.post(
-      '/admin/user/%d/update/' % self.bob.key.id(),
-      data={
-        'name': 'Bob',
-        'nickname': 'Bob',
-        'username': 'records',
-        'email': 'bob@example.com',
-        'phone': '',
-        'active': 'y',
-        'clubs': ['tennis'],
-      },
+    form = self.page('/admin/user/%d/update/' % self.bob.key.id())
+    self.assertIn('value="ALICE!"', form)
+    self.assertNotIn('name="username"', form)
+    self.save_member(self.bob, nickname='Bob the 2nd')
+    self.assertEqual(self.called(self.bob), ('Bob the 2nd', 'bob.the.2nd'))
+
+  def test_a_username_is_of_one_member(self):
+    self.login(self.alice)
+    for problem, names in (
+      # Bob has it, however it is written.
+      (self.TAKEN, ('Bob', 'bob', 'BOB!', '"Bób"')),
+      # The site has a page there.
+      (self.TAKEN, ('History', 'admin', 'Old', 'P', 'h2h', 'sw.js')),
+      (self.NO_LETTER, ('2024', '1 2 3', '🥔', '?!')),
+    ):
+      for name in names:
+        page = self.pick_username(name)
+        self.assertEqual(page.status_code, 200, name)
+        self.assertIn(problem, page.text, name)
+        self.assertEqual(self.called(self.alice), ('Alice', 'alice'), name)
+    # Their own is theirs, and they can write it in another way.
+    self.assertEqual(self.pick_username('aLiCe').location, '/alice/')
+    self.assertEqual(self.called(self.alice), ('aLiCe', 'alice'))
+    # A page with a dash in its address takes nobody's.
+    self.assertEqual(self.pick_username("What's new").location, '/what.s.new/')
+    # The admin hears it in English.
+    self.login(self.admin)
+    page = self.save_member(self.bob, nickname='CAROL').text
+    self.assertIn('This username is taken. Pick another one.', page)
+    self.assertEqual(self.called(self.bob), ('Bob', 'bob'))
+
+  def test_the_site_says_the_address_while_they_type(self):
+    def said(name, **more):
+      response = self.client.get('/profile/username/', query_string={'name': name, **more})
+      self.assertEqual(response.headers['Cache-Control'], 'private, no-store')
+      return tuple(response.get_json()[key] for key in ('link', 'problem'))
+
+    self.assertIn('/signin/', self.client.get('/profile/username/?name=Bob').location)
+    self.login(self.alice)
+    self.assertEqual(said('Νίκος Π. '), ('nikos.p', ''))
+    self.assertEqual(said(' '), ('', ''))
+    self.assertEqual(said('2024'), ('', self.NO_LETTER))
+    self.assertEqual(said('Alice'), ('alice', ''))
+    self.assertEqual(said('Bob'), ('bob', self.TAKEN))
+    # Whoever they say that they ask for, it is about them.
+    self.assertEqual(said('Bob', user=self.bob.key.id()), ('bob', self.TAKEN))
+    # The page of the admin is in English, and about somebody else, or somebody new.
+    self.login(self.admin)
+    taken = 'This username is taken. Pick another one.'
+    for name, user_id, problem in (
+      ('Bob', self.bob.key.id(), ''),
+      ('Alice', self.bob.key.id(), taken),
+      ('Bob', 0, taken),
+      ('Admin', 0, taken),
+      ('Dora', 0, ''),
+    ):
+      self.assertEqual(said(name, user=user_id, l='en'), (name.lower(), problem), name)
+    # Whoever has the athletes hears it about them, and about nobody else.
+    self.login(self.runs_the_athletes())
+    ann, tom = (self.model.User.get_by('username', name) for name in ('ann', 'tom'))
+    self.assertIn('?user=%d"' % ann.key.id(), self.page(self.BENCH + 'ann/details/'))
+    self.assertEqual(said('Ann', user=ann.key.id()), ('ann', ''))
+    self.assertEqual(said('Tom', user=ann.key.id()), ('tom', self.TAKEN))
+    self.assertEqual(said('Tom', user=tom.key.id()), ('tom', self.TAKEN))
+    self.assertEqual(said('Ann', user=0), ('ann', self.TAKEN))
+
+  def test_a_username_for_whoever_has_not_picked_one(self):
+    import auth
+
+    def joins(name, email):
+      with self.app.test_request_context():
+        return self.called(auth.create_user_db('google_%s' % email, name, email))
+
+    # Their name, and nothing out of their email.
+    self.assertEqual(
+      joins('Νίκος Πατάτας', 'potato@example.com'), ('Νίκος Πατάτας', 'nikos.patatas')
     )
-    self.assertIn('This is the address of a site page.', response.get_data(as_text=True))
+    # Somebody has it, or the site does.
+    self.assertEqual(joins('Alice', 'a2@example.com'), ('Alice 2', 'alice.2'))
+    self.assertEqual(joins('ALICE', 'a3@example.com'), ('ALICE 3', 'alice.3'))
+    self.assertEqual(joins('History', 'history@example.com'), ('History 2', 'history.2'))
+    self.assertEqual(joins('2001', 'n@example.com'), ('Player 2001', 'player.2001'))
+    self.assertEqual(joins('🥔', 'spud@example.com'), ('Player 🥔', 'player'))
+    # And the same for somebody from outside, in a team.
+    self.login(self.alice)
+    self.assertEqual(self.pick_username('Kenji Drop').location, '/kenji.drop/')
+    kenji, _ = self.in_team(self.bob)
+    self.assertEqual(self.called(kenji), ('Kenji Drop 2', 'kenji.drop.2'))
+
+  def test_whoever_the_code_calls_by_name_can_change_it(self):
+    import mentors
+    import own_pages
+
+    User = self.model.User
+    self.assertIn(mentors.USERNAME, own_pages.NAMES)
+    for name in own_pages.NAMES:
+      user_db = User.known(name) or self.make_user(name)
+      pages, is_mentor = own_pages.pages_of(user_db), user_db.mentor
+      self.assertTrue(pages or is_mentor, name)
+      for typed in ('Sir %s' % name, 'Potato'):  # once, and once more
+        user_db.rename(typed)
+        user_db.put()
+        self.assertEqual(User.known(name).key, user_db.key)
+        self.assertEqual(own_pages.pages_of(user_db), pages)
+        self.assertEqual(user_db.mentor, is_mentor)
+        self.assertEqual(self.client.get('/%s/' % name).status_code, 404)
+        # Nobody else can be them.
+        with self.app.test_request_context():
+          self.assertEqual(User.name_problem(name.upper(), self.alice.key), self.TAKEN)
+          self.assertEqual(User.free_name(name), name + ' 2')
+          self.assertIsNone(User.name_problem(name, user_db.key))
+      # Back to where they were.
+      user_db.rename(name)
+      user_db.put()
+      self.assertEqual(self.client.get('/%s/' % name).status_code, 200)
+    # Of the rest nothing stays behind.
+    self.login(self.alice)
+    self.pick_username('Allie')
+    self.assertFalse(self.stored(self.alice).code_name)
+    self.assertIsNone(User.known('alice'))
+    self.assertIsNone(User.known(''))
+
+  def test_two_accounts_become_one_with_one_username(self):
+    import mentors
+
+    mentor = self.make_user(mentors.USERNAME)
+    mentor.rename('Oracle')
+    mentor.put()
+    self.login(self.admin)
+    keys = [user_db.key.urlsafe().decode() for user_db in (self.alice, mentor)]
+    data = {'user_keys': ','.join(keys), 'user_key': keys[0], 'name': 'Alice'}
+    page = self.client.get('/admin/user/merge/', query_string=data).text
+    self.assertNotIn('name="username"', page)
+    data['email'] = 'alice@example.com'
+    self.assertEqual(self.client.post('/admin/user/merge/', data=data).status_code, 302)
+    # Hers, with what was of the other one, whose username is free again.
+    alice = self.stored(self.alice)
+    self.assertEqual((alice.username, alice.mentor), ('alice', True))
+    self.assertFalse(self.stored(mentor).mentor)
+    with self.app.test_request_context():
+      self.assertIsNone(self.model.User.name_problem('Oracle'))
+      self.assertEqual(self.model.User.name_problem(mentors.USERNAME), self.TAKEN)
+
+  def test_the_old_addresses_are_cleaned_up_once(self):
+    import mentors
+    import migrate
+
+    def was(username, nickname, days=1, **values):
+      """An account from before, this many days old."""
+      user_db = self.member_of(username, **values)
+      user_db.nickname = nickname
+      user_db.created = datetime.utcnow() - timedelta(days=days)
+      user_db.put()
+      return user_db
+
+    mentor = was(mentors.USERNAME, 'Oracle')
+    fan = mentors.USERNAME.title()
+    expected = [
+      # What everybody saw stays, and the address follows.
+      (mentor, 'Oracle', 'oracle'),
+      (was('bigfry', 'Big Fry'), 'Big Fry', 'big.fry'),
+      (was('some.email77', 'Φανή'), 'Φανή', 'fani'),
+      (was('gone', 'Been Here', active=False), 'Been Here', 'been.here'),
+      (was('coach1', 'The Coach', outsider=True), 'The Coach', 'the.coach'),
+      # Two of the same: it stays with who has the address, or else goes to who came first.
+      (was('iris', 'Iris', 1), 'Iris', 'iris'),
+      (was('first.iris', 'Ίρις', 9), 'Ίρις 2', 'iris.2'),
+      (was('spud.new', 'Spud', 1), 'Spud 2', 'spud.2'),
+      (was('spud.old', 'SPUD', 9), 'SPUD', 'spud'),
+      # The site has a page there, and the code somebody else.
+      (was('h', 'History'), 'History 2', 'history.2'),
+      (was('fan', fan, 9), fan + ' 2', mentors.USERNAME + '.2'),
+      (self.alice, 'Alice', 'alice'),
+      # Merged into another one: nobody's any more, and in nobody's way.
+      (was('_twin', 'Twin', active=False), 'Twin', '_twin'),
+      (was('twin1', 'Twin'), 'Twin', 'twin'),
+    ]
+    config_db = self.model.Config.get_master_db()
+    self.assertTrue(config_db.one_username_done)  # on the site's first day
+    config_db.one_username_done = False
+    migrate.one_username(config_db)
+    for user_db, *names in expected:
+      self.assertEqual(self.called(user_db), tuple(names))
+    self.assertTrue(self.stored(mentor).mentor)
+    self.assertEqual(self.client.get('/bigfry/').status_code, 404)
+    self.assertEqual(self.client.get('/big.fry/').status_code, 200)
+    # Only once.
+    late = was('late', 'Too Late')
+    migrate.one_username(config_db)
+    self.assertEqual(self.called(late), ('Too Late', 'late'))
 
   def test_google_contacts_new_members(self):
     google = GoogleContacts(
@@ -16841,11 +17016,11 @@ class AppTest(unittest.TestCase):
 
     page = google.page()
     missing = page[page.index('Members with something missing') : page.index('Not members yet')]
-    self.assertIn('@alice', missing)
+    self.assertIn('@Alice', missing)
     # c2 has Carol's email too, so that is who Google says they are.
-    self.assertNotIn('@bob', page)
+    self.assertNotIn('@Bob', page)
     google.people['people/c2'] = person('c2', 'Μπάμπης Κερασιάς', emails=['b@example.com'])
-    self.assertIn('@bob', google.page())
+    self.assertIn('@Bob', google.page())
 
     google.add('c1', 'c2', 'c3', **{'year-people/c1': '1981'})
     alice, bob, carol = fresh(self.alice), fresh(self.bob), fresh(self.carol)
@@ -16913,7 +17088,6 @@ class AppTest(unittest.TestCase):
     fields = {
       'nickname': 'Γιώργος',
       'name': 'Γιώργος Πλάτανος',
-      'username': 'giorgos',
       'country': 'dk',
       'email': 'platanos@example.com',
       'phone': '+306940000001',
@@ -16922,7 +17096,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(found['c1'], (fields, '', ''))
     # The page asks for the year.
     self.assertEqual(found['c2'][0]['birthday'], '--02-29')
-    self.assertNotEqual(found['c2'][0]['username'], 'bob')
+    self.assertEqual(found['c2'][0]['nickname'], 'Bob Other')  # there is a Bob
     # A member already: what is missing, on their own page.
     news, who, url = found['c3']
     self.assertEqual(news['birthday'], '1980-01-02')
@@ -17000,7 +17174,7 @@ class AppTest(unittest.TestCase):
         'c4': {'name': 'Somebody'},
       },
     )
-    self.assertEqual(google.page().count('>@bob<'), 1)
+    self.assertEqual(google.page().count('>@Bob<'), 1)
     self.client.get('/signout/')
     self.login(self.alice)
     _, rows = self.sheet(*people, name='team', path='/teams/')
@@ -17008,11 +17182,11 @@ class AppTest(unittest.TestCase):
     self.assertEqual(found['c1'][0], {'name': 'Σταύρος Αστεριάδης', 'country': 'pt'})
     self.assertEqual(found['c2'][0], {'name': 'Nikos Potamos', 'email': 'nikos@example.com'})
     # A member is a member there too: only which one goes in the name.
-    self.assertEqual(found['c3'][0], {'name': '@bob'})
+    self.assertEqual(found['c3'][0], {'name': '@Bob'})
     self.assertEqual(found['c4'][0], {'name': 'Somebody Else', 'email': 'bob@example.com'})
     data = {'sport': 'tennis', 'role': 'main', 'country': 'gr'}
     hire = lambda **who: self.client.post('/teams/hire/', data=data | who).location
-    self.assertEqual(hire(name='@bob'), '/teams/?sport=tennis#box')
+    self.assertEqual(hire(name='@Bob'), '/teams/?sport=tennis#box')
     self.assertEqual(self.contract_at(self.asked_by(self.alice)).worker_key, self.bob.key)
     self.member_of('neo')  # who is only in the lobby
     for nobody in ('@nobody', '@neo'):
@@ -17043,15 +17217,6 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.get('/admin/user/contacts/').status_code, 404)
     self.assertNotIn('Google Contacts', self.client.get('/admin/user/create/').text)
 
-  def test_new_usernames_avoid_site_pages(self):
-    import auth
-
-    with self.app.test_request_context():
-      self.assertEqual(
-        auth.create_user_db('x1', 'History', 'history@example.com').username, 'history1'
-      )
-      self.assertEqual(auth.create_user_db('x2', 'N', '2001@example.com').username, 'player.2001')
-
   def test_members_cannot_put_themselves_on_the_ranking(self):
     dan = self.member_of('dan')
     self.login(dan)
@@ -17062,7 +17227,6 @@ class AppTest(unittest.TestCase):
         'name': 'Dan',
         'email': 'dan@example.com',
         'phone': '',
-        'username': 'dan',
         'clubs': ['tennis', 'chess'],
       },
     )
@@ -17181,8 +17345,7 @@ class AppTest(unittest.TestCase):
     self.login(self.admin)
     page = self.page('/admin/user/?view=bad-phone')
     self.assertIn('Phone to fix', page)
-    self.assertIn('@bob', page)
-    self.assertNotIn('@alice', page)
+    self.assertEqual(self.listed(page), {'bob'})
     page = self.page('/admin/user/%d/update/' % self.alice.key.id())
     self.assertIn('value="+306900000000"', page)
     self.login(self.alice)
@@ -17198,7 +17361,6 @@ class AppTest(unittest.TestCase):
       data={
         'name': 'Bob',
         'nickname': 'Bob',
-        'username': 'bob',
         'email': 'bob@example.com',
         'phone': '',
         'active': 'y',
@@ -17222,7 +17384,7 @@ class AppTest(unittest.TestCase):
     sent = self.mock_webpush()
     self.turn_on_push(self.admin, quiet=True)
     with self.app.test_request_context('/'):
-      user_db = auth.create_user_db('google_77', 'Zoe', 'zoe', 'zoe@example.com', verified=True)
+      user_db = auth.create_user_db('google_77', 'Zoe', 'zoe@example.com', verified=True)
     self.run_tasks()
     [(_, payload, _)] = sent
     self.assertEqual(payload['title'], 'Zoe joined')
@@ -17237,19 +17399,20 @@ class AppTest(unittest.TestCase):
       name='Gina', nickname='Gina', username='gina', email='gina@example.com'
     ).put()
     self.login(self.admin)
-    self.assertNotIn('@gina', self.client.get('/admin/').get_data(as_text=True))
+    activity = lambda: re.findall(
+      r'<b>Gina</b></span>\s*<span class="ul-sub">(.*?)</span>', self.page('/admin/')
+    )
+    self.assertEqual(activity(), [])
     with self.app.test_request_context('/'):
-      auth.create_user_db('google_g1', 'Gina', 'gina', 'gina@example.com', verified=True)
+      auth.create_user_db('google_g1', 'Gina', 'gina@example.com', verified=True)
     self.run_tasks()
     self.assertEqual(sent[0][1]['title'], 'Gina signed in for the first time')
     first = gina.get().connected
     self.assertIsNotNone(first)
-    page = self.client.get('/admin/').get_data(as_text=True)
-    self.assertIn('Signed in for the first time · @gina', page)
-    self.assertNotIn('Joined · @gina', page)
+    self.assertEqual(activity(), ['Signed in for the first time'])
     # Another Google account later isn't a first time.
     with self.app.test_request_context('/'):
-      auth.create_user_db('google_g2', 'Gina', 'gina', 'gina@example.com', verified=True)
+      auth.create_user_db('google_g2', 'Gina', 'gina@example.com', verified=True)
     self.assertEqual(gina.get().connected, first)
 
   def test_admins_hear_about_every_sign_in_but_their_own(self):
@@ -20113,7 +20276,6 @@ class AppTest(unittest.TestCase):
         'name': 'Carol',
         'email': 'carol@example.com',
         'phone': '',
-        'username': 'carol',
         'owns_smash': 'y',
       },
     )
@@ -20690,7 +20852,7 @@ class AppTest(unittest.TestCase):
     self.login(neo)
 
     def save(**data):
-      form = {'name': 'Neo', 'nickname': 'Neo', 'username': 'neo'}
+      form = {'name': 'Neo', 'nickname': 'Neo'}
       return self.client.post('/profile/', data=dict(form, **data))
 
     box = lambda page: re.search(r'<div class="account-poker[^>]*>', page).group()
@@ -20732,7 +20894,7 @@ class AppTest(unittest.TestCase):
     # A captain is in without having the club among theirs.
     neo = self.member_of('neo', owns=['poker'])
     self.login(neo)
-    data = {'name': 'Neo', 'nickname': 'Neo', 'username': 'neo', 'poker_site': 'pokerstars'}
+    data = {'name': 'Neo', 'nickname': 'Neo', 'poker_site': 'pokerstars'}
     page = self.client.post('/profile/', data=dict(data, poker_username='neo@example.com'))
     self.assertRegex(page.get_data(as_text=True), r'id="poker-box"[^>]*data-box-of="poker" *>')
     self.assertIn('Αυτό είναι email.', page.get_data(as_text=True))
@@ -20749,7 +20911,6 @@ class AppTest(unittest.TestCase):
         data={
           'name': 'Bob',
           'nickname': 'Bob',
-          'username': 'bob',
           'email': 'bob@example.com',
           'phone': '',
           'active': 'y',
@@ -21004,7 +21165,7 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('/clubs/marathon/connect/', self.page('/clubs/marathon/'))
     self.client.post('/clubs/marathon/connect/', data={'value': 'bobruns'})
     self.assertEqual(self.stored(self.bob).garmin, '')
-    form = {'name': 'Bob', 'nickname': 'Bob', 'username': 'bob', 'garmin': 'bobruns'}
+    form = {'name': 'Bob', 'nickname': 'Bob', 'garmin': 'bobruns'}
     self.client.post('/profile/', data=form)
     bob = self.stored(self.bob)
     self.assertEqual((bob.clubs, bob.garmin), (['tennis'], 'bobruns'))
@@ -21759,7 +21920,7 @@ class AppTest(unittest.TestCase):
 
   def save_member(self, user_db, **data):
     """The admin's edit form, saved."""
-    form = {'name': user_db.name, 'nickname': user_db.nickname, 'username': user_db.username}
+    form = {'name': user_db.name, 'nickname': user_db.nickname}
     form.update({'active': 'y', 'clubs': ['tennis']}, **data)
     return self.client.post('/admin/user/%d/update/' % user_db.key.id(), data=form)
 
@@ -21776,7 +21937,7 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('name="email"', page)
     self.client.post(
       '/profile/',
-      data={'nickname': 'Ali', 'name': 'Alice', 'email': 'new@example.com', 'username': 'alice'},
+      data={'nickname': 'Ali', 'name': 'Alice', 'email': 'new@example.com'},
     )
     alice = self.stored(self.alice)
     self.assertEqual((alice.nickname, alice.email), ('Ali', 'alice@example.com'))
@@ -21852,7 +22013,6 @@ class AppTest(unittest.TestCase):
       'user_keys': ','.join(u.key.urlsafe().decode() for u in (self.alice, self.bob)),
       'user_key': self.alice.key.urlsafe().decode(),
       'name': 'Alice',
-      'username': 'alice',
       'email': 'alice@example.com',
     }
     self.assertEqual(self.client.post('/admin/user/merge/', data=data).status_code, 302)
@@ -21872,7 +22032,6 @@ class AppTest(unittest.TestCase):
       'user_keys': ','.join(u.key.urlsafe().decode() for u in (self.alice, self.bob)),
       'user_key': self.alice.key.urlsafe().decode(),
       'name': 'Alice',
-      'username': 'alice',
       'email': 'alice@example.com',
     }
     self.assertEqual(self.client.post('/admin/user/merge/', data=data).status_code, 302)
@@ -21888,7 +22047,7 @@ class AppTest(unittest.TestCase):
     data = {'user_keys': ','.join(keys), 'user_key': keys[0]}
     page = self.client.get('/admin/user/merge/', query_string=data).get_data(as_text=True)
     self.assertIn('From their Google sign-in.', page)
-    data.update(name='Bob', username='bob', email='x@example.com')
+    data.update(name='Bob', email='x@example.com')
     self.assertEqual(self.client.post('/admin/user/merge/', data=data).status_code, 302)
     bob = self.stored(self.bob)
     self.assertEqual((bob.email, bob.auth_ids), ('carol@example.com', ['google_9']))
@@ -21920,7 +22079,7 @@ class AppTest(unittest.TestCase):
 
   def test_admins_have_no_emails_to_send_by_hand(self):
     self.login(self.admin)
-    form = {'name': 'Eve', 'nickname': 'Eve', 'username': 'eve', 'email': 'eve@example.com'}
+    form = {'name': 'Eve', 'nickname': 'Eve', 'email': 'eve@example.com'}
     form.update({'active': 'y', 'clubs': ['poker'], 'send_welcome': 'y'})
     self.assertEqual(self.client.post('/admin/user/create/', data=form).status_code, 302)
     self.run_tasks()
@@ -34080,7 +34239,7 @@ class AppTest(unittest.TestCase):
     # Two accounts of the same person: the one that is kept gets it.
     self.login(self.admin)
     keys = [user_db.key.urlsafe().decode() for user_db in (self.alice, self.bob)]
-    data = {'user_keys': ','.join(keys), 'user_key': keys[0], 'name': 'A', 'username': 'alice'}
+    data = {'user_keys': ','.join(keys), 'user_key': keys[0], 'name': 'A'}
     self.assertEqual(
       self.client.post('/admin/user/merge/', data=dict(data, email='a@example.com')).status_code,
       302,
@@ -34393,7 +34552,7 @@ class AppTest(unittest.TestCase):
     # Two accounts of the same person: the one that is kept keeps its own.
     self.login(self.admin)
     keys = [user_db.key.urlsafe().decode() for user_db in (self.alice, self.bob)]
-    data = {'user_keys': ','.join(keys), 'user_key': keys[0], 'name': 'A', 'username': 'alice'}
+    data = {'user_keys': ','.join(keys), 'user_key': keys[0], 'name': 'A'}
     self.client.post('/admin/user/merge/', data=dict(data, email='a@example.com'))
     self.client.delete(
       '/api/v1/admin/user/', query_string={'user_keys': dan.key.urlsafe().decode()}
@@ -39463,7 +39622,7 @@ class AppTest(unittest.TestCase):
     # Two that turn out to be one: what there is of both, without what both have.
     keys = [user_db.key.urlsafe().decode() for user_db in (self.alice, self.bob)]
     data = {'user_keys': ','.join(keys), 'user_key': keys[0], 'name': 'Alice'}
-    data.update(username='alice', email='alice@example.com')
+    data['email'] = 'alice@example.com'
     self.assertEqual(self.client.post('/admin/user/merge/', data=data).status_code, 302)
     stream_db = self.model.Stream.get_by_id(self.alice.key.id())
     self.assertEqual(stream_db.name, 'Bobby')
@@ -40561,24 +40720,24 @@ class AppTest(unittest.TestCase):
     theirs = tuple(data.values())
     data |= {'sport': 'tennis', 'role-tennis': 'main'}
     more = {'username': 'bob', 'admin': 'y', 'outsider': '', 'clubs': ['tennis'], 'elo': 3000}
-    self.assertEqual(self.client.post('/teams/details/', data=data | more).location, '/kenji.drop/')
+    self.assertEqual(self.client.post('/teams/details/', data=data | more).location, '/lobster/')
     kenji = self.stored(kenji)
     self.assertEqual((kenji.name, kenji.nickname, kenji.country), theirs)
     self.assertEqual(
       (kenji.username, kenji.admin, kenji.outsider, kenji.clubs, kenji.elo),
-      ('kenji.drop', False, True, [], 0),
+      ('lobster', False, True, [], 0),
     )
     self.assertIn('fi-gb-sct', self.page('/bob/'))
     self.client.post('/teams/details/', data=data | {'country': 'xx'})
     self.assertEqual(self.stored(kenji).country, 'gb-sct')
     # Their Instagram, if they like, on their own page. Nobody asks them for it.
-    self.assertNotIn('player-instagram', self.page('/kenji.drop/'))
+    self.assertNotIn('player-instagram', self.page('/lobster/'))
     self.assertNotIn('data-instagram-ask', self.page('/'))
     wrong = self.client.post('/teams/details/', data=data | {'instagram': 'kenji drop'})
     self.assertIn('Δεν μοιάζει με όνομα του Instagram.', wrong.text)
     self.client.post('/teams/details/', data=data | {'instagram': '@Kenji.Drop'})
     self.assertEqual(self.instagram_of(kenji), ('kenji.drop', False))
-    self.assertIn('href="https://www.instagram.com/kenji.drop/"', self.page('/kenji.drop/'))
+    self.assertIn('href="https://www.instagram.com/kenji.drop/"', self.page('/lobster/'))
     # Their photo too, and nobody else's.
     photo = {'photo': (self._image((300, 200)), 'me.jpg')}
     self.assertEqual(self.client.post('/profile/photo/', data=photo).status_code, 302)
@@ -40603,7 +40762,7 @@ class AppTest(unittest.TestCase):
     self.assertRegex(self.page('/teams/details/'), 'value="main" checked')
     self.assertIn('<b class="">%d</b>' % today.year, self.page('/kenji.drop/'))
     self.assertNotIn('Μεγάλες στιγμές', self.page('/kenji.drop/'))
-    who = {'name': 'Kenji Drop', 'nickname': 'Kenji', 'country': 'jp'}
+    who = {'name': 'Kenji Drop', 'nickname': 'Kenji Drop', 'country': 'jp'}
     does = {'sport': 'cycling', 'role-tennis': 'main', 'role-cycling': 'mechanic'}
     moments = ' Beat a <b>wall</b>. \r\n\r\n  Twice.'
 
@@ -41128,7 +41287,6 @@ class AppTest(unittest.TestCase):
       'user_keys': ','.join(u.key.urlsafe().decode() for u in (self.alice, self.bob)),
       'user_key': self.alice.key.urlsafe().decode(),
       'name': 'Alice',
-      'username': 'alice',
       'email': 'alice@example.com',
     }
     self.assertEqual(self.client.post('/admin/user/merge/', data=data).status_code, 302)
@@ -42273,7 +42431,7 @@ class AppTest(unittest.TestCase):
     likely = page[page.index('Μάλλον δικοί σου') : page.index('Οι υπόλοιποι')]
     self.assertEqual(likely.count('Μέλος χωρίς club'), 3)
     self.assertNotIn('people/c4', likely)
-    self.assertIn('@bob', page)
+    self.assertIn('@Bob', page)
     google.add('c1', 'c2', 'c3', 'c4')
     person_of = lambda username: self.model.FamilyPerson.get_by('username', username)
     self.assertEqual(person_of('telis').user_key, telis.key)
@@ -45654,7 +45812,7 @@ class AppTest(unittest.TestCase):
   def test_a_member_says_nothing_about_the_academy(self):
     self.login(self.bob)
     self.assertNotIn('name="academy"', self.page('/profile/'))
-    self.client.post('/profile/', data={'name': 'Bob', 'username': 'bob', 'academy': 'Mine'})
+    self.client.post('/profile/', data={'name': 'Bob', 'nickname': 'Bob', 'academy': 'Mine'})
     self.save_member(self.bob, academy='Mine')
     self.assertEqual(self.has_of_academy(self.bob), [('', False)])
 
@@ -45664,7 +45822,6 @@ class AppTest(unittest.TestCase):
       'user_keys': ','.join(u.key.urlsafe().decode() for u in (self.carol, self.alice)),
       'user_key': self.carol.key.urlsafe().decode(),
       'name': 'Carol',
-      'username': 'carol',
       'email': 'carol@example.com',
     }
     self.assertEqual(self.client.post('/admin/user/merge/', data=data).status_code, 302)
@@ -45873,9 +46030,9 @@ class AppTest(unittest.TestCase):
       self.login(user_db) if user_db else self.sign_out()
       self.assertEqual([self.client.get(path).status_code for path in paths], codes, user_db)
       self.assertEqual(
-        self.fill_details('ann', nickname='Annie').status_code, 302 if 200 in codes else 404
+        self.fill_details('ann', nickname='ANN').status_code, 302 if 200 in codes else 404
       )
-      self.assertEqual(self.stored(ann).nickname, 'Annie' if 200 in codes else 'Ann', user_db)
+      self.assertEqual(self.stored(ann).nickname, 'ANN' if 200 in codes else 'Ann', user_db)
     self.login(mia)
     self.assertEqual(self.client.get('%smia/details/' % self.BENCH).location, '/profile/')
     self.login(self.admin)
@@ -45886,11 +46043,11 @@ class AppTest(unittest.TestCase):
     mia = self.runs_the_athletes()
     self.login(mia)
     ann = self.model.User.get_by('username', 'ann')
-    kept = ('username', 'email', 'auth_ids', 'clubs', 'owns', 'admin', 'founder', 'elo', 'active')
+    kept = ('email', 'auth_ids', 'clubs', 'owns', 'admin', 'founder', 'elo', 'active')
     before = [getattr(ann, name) for name in kept]
     answer = self.fill_details(
       'ann',
-      nickname=' Annie ',
+      nickname=' Annie H. ',
       name='Ann Hill',
       day=12,
       month=5,
@@ -45903,27 +46060,31 @@ class AppTest(unittest.TestCase):
       clubs='poker',
       admin='y',
       elo='2000',
-      next='/ann/',
+      next=self.BENCH + 'ann/',
     )
-    self.assertEqual(answer.location, '/ann/')
+    # The page that she came from is at the new address, and so is the athlete's own.
+    self.assertEqual(answer.location, self.BENCH + 'annie.h/')
+    self.assertEqual(self.called(ann), ('Annie H.', 'annie.h'))
+    self.assertIn('Annie H.', self.page('/annie.h/'))
     ann = self.stored(ann)
-    self.assertEqual(
-      (ann.nickname, ann.name, ann.birthday), ('Annie', 'Ann Hill', date(1985, 5, 12))
-    )
+    self.assertEqual((ann.name, ann.birthday), ('Ann Hill', date(1985, 5, 12)))
     self.assertEqual((ann.phone, ann.garmin), ('+306941234567', 'ann-new'))
     self.assertEqual([getattr(ann, name) for name in kept], before)
     # Back to the bench from anywhere else.
-    self.assertEqual(self.fill_details('ann', next='//evil.com/').location, self.BENCH)
+    self.assertEqual(self.fill_details('annie.h', next='//evil.com/').location, self.BENCH)
+    self.assertEqual(self.fill_details('annie.h', next='/annie.h/').location, '/annie.h/')
 
     for wrong, says in (
       ({'nickname': ' '}, 'form-group has-error'),
+      ({'nickname': 'ROB'}, self.TAKEN),
+      ({'nickname': '2024'}, self.NO_LETTER),
       ({'phone': '12'}, 'Δεν μοιάζει με κινητό.'),
       ({'garmin': 'not an id!'}, 'Δεν μοιάζει με σύνδεσμο προφίλ του Garmin Connect.'),
       ({'garmin': 'rob-g'}, 'Αυτό το προφίλ το έχει βάλει ήδη άλλο μέλος.'),
       ({'day': 31, 'month': 2}, 'Έλεγξε την ημερομηνία.'),
       ({'day': 'x'}, 'has-error'),
     ):
-      answer = self.fill_details('ann', **wrong)
+      answer = self.fill_details('annie.h', **wrong)
       self.assertEqual(answer.status_code, 200, wrong)
       self.assertIn(says, answer.text)
     self.assertEqual(self.stored(ann).name, 'Ann Hill')
@@ -45983,17 +46144,17 @@ class AppTest(unittest.TestCase):
     sent.clear()
     self.testbed.init_memcache_stub()  # ten minutes later
     self.fill_details('ann', nickname='Annie')
-    self.fill_details('ann', nickname='Annie', garmin='ann-2')
+    self.fill_details('annie', garmin='ann-2')
     self.run_tasks()
     self.assertEqual(
-      [push['body'].partition('.')[0] for push in self.pushes(sent, 'ann')], ['Παρατσούκλι, Garmin']
+      [push['body'].partition('.')[0] for push in self.pushes(sent, 'ann')], ['Username, Garmin']
     )
     # What is back to what it was is no news, and neither is a save with nothing new in it.
     sent.clear()
     self.testbed.init_memcache_stub()  # ten minutes later
-    self.fill_details('ann', nickname='Ann the Great')
-    self.fill_details('ann', nickname='Annie')
-    self.fill_details('ann')
+    self.fill_details('annie', nickname='Ann the Great')
+    self.fill_details('ann.the.great', nickname='Annie')
+    self.fill_details('annie')
     self.run_tasks()
     self.assertEqual(self.pushes(sent, 'ann'), [])
 
