@@ -437,6 +437,64 @@
   }
 }
 
+/* One that is over: what the button says, and the list of them. */
+.bk-to-past,
+.bk-gig.is-over .bk-to-air {
+  display: none;
+}
+.bk-gig.is-over .bk-to-past {
+  display: inline;
+}
+.bk-past {
+  scroll-margin-top: 80px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--oc-gray-2);
+  h3 {
+    margin: 0 0 6px;
+    font-size: 17px;
+  }
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    min-height: 44px;
+    padding: 5px 0;
+    border-bottom: 1px solid var(--oc-gray-1);
+  }
+  .bk-when {
+    color: var(--oc-orange-8);
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+  }
+  b {
+    flex: 1 1 140px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  form {
+    margin: 0;
+  }
+  .is-known :is(.bk-when, b) {
+    opacity: 0.6;
+  }
+}
+.bk-fans {
+  margin-right: auto;
+  color: var(--oc-gray-7);
+  font-size: 14px;
+  font-weight: 600;
+  .bk-past & {
+    margin: 0;
+  }
+}
+
 /* What goes to their Instagram (control/band_story.py). */
 .bk-story {
   flex: none;

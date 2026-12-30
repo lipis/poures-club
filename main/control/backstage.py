@@ -156,6 +156,8 @@ def room(typed=None, wrong='', flyer_typed=None, flyer_wrong=''):
     songs=track_rows(room_db),
     says_yes=is_director(),
     wall=wall,
+    past=gigs.past(room_db.gigs, slam_store.today()),
+    known=gigs.known(file, room_db.gigs),
     stages=gigs.STAGES.values(),
     flyers=[
       (one, flyer_spot(one, room_db, file), one.id in up)
@@ -242,18 +244,19 @@ def backstage_story(id):
 @app.route('/tv/backstage/gig/', methods=['POST'])
 @director_only
 def backstage_gig():
-  values = flask.request.form
+  values, today = flask.request.form, slam_store.today()
 
   def put_up(room_db):
-    today = slam_store.today()
-    there = gigs.swept(room_db.gigs, today, datetime.utcnow())
-    room_db.gigs = gigs.added(there, gigs.clean(values, today) | {'at': stamp()})
+    there = gigs.swept(room_db.gigs, datetime.utcnow())
+    room_db.gigs = gigs.added(there, one, today)
 
   try:
+    one = gigs.clean(values, today) | {'at': stamp()}
     change(put_up)
   except gigs.Wrong as wrong:
     return room(values, _(str(wrong)))
-  flask.flash(_('Βγήκε στον αέρα: {where}', where=values['where'].strip()), category='success')
+  says = 'Έγραψε ιστορία: {where}' if gigs.is_over(one, today) else 'Βγήκε στον αέρα: {where}'
+  flask.flash(_(says, where=one['where']), category='success')
   return back()
 
 
@@ -262,13 +265,15 @@ def backstage_gig():
 def backstage_gig_down(id):
   def take_down(room_db):
     room_db.gigs = gigs.taken_down(room_db.gigs, id, datetime.utcnow())
-    where.extend(one['where'] for one in room_db.gigs if one['id'] == id)
+    found.extend(one for one in room_db.gigs if one['id'] == id)
 
-  where = []
+  found = []
   change(take_down)
-  if not where:
+  if not found:
     flask.abort(404)
-  text = _('Κατέβηκε η αφίσα: {where}', where=where[-1])
+  is_over = gigs.is_over(found[-1], slam_store.today())
+  says = 'Βγήκε από την ιστορία: {where}' if is_over else 'Κατέβηκε η αφίσα: {where}'
+  text = _(says, where=found[-1]['where'])
   util.flash_undo(text, _('Αναίρεση'), flask.url_for('backstage_gig_up', id=id))
   return back()
 

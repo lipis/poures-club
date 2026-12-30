@@ -2,6 +2,7 @@
 with long ones, in a language that needs its accents, and with the name of the band painted or
 not."""
 
+from datetime import date
 import io
 import os
 import sys
@@ -90,6 +91,28 @@ class BandStoryTest(unittest.TestCase):
         one, other = (opened(draw(BAND | {'at': at}, 'Ω', None)) for at in ('one', 'xylophone'))
         self.assertGreater(differs(one, other, (0, 1000, 1080, 1700)), 0.05)
         self.assertLess(differs(one, other, (0, 0, 1080, 1000)), 0.05)
+
+  def test_the_t_shirt_of_the_tour(self):
+    """Of whoever was there, on a wall that says who played and whom to follow."""
+    nights = [(date(2027, 7, 10), 'The cellar')]
+    drawn = {}
+    for name, band in (
+      ('painted', BAND),
+      ('written', CURVED),
+      ('long', BAND | {'band': LONG, 'lettering': PAINTED | {'path': ''}, 'at': 'a' * 30}),
+      ('nobody', BAND | {'at': ''}),
+    ):
+      with self.subTest(name):
+        data = story.shirt(band, 'Αλίκη', nights)
+        drawn[name] = opened(data)
+        self.assertEqual((drawn[name].format, drawn[name].size), ('JPEG', (1080, 1920)))
+        self.assertLess(len(data), 900_000)
+    # Without a name on Instagram the brick next to the hanger is a brick, and nothing else is
+    # another one.
+    one, other = drawn['painted'], drawn['nobody']
+    self.assertGreater(differs(one, other, (700, 480, 1060, 580)), 5)
+    for box in ((0, 0, 1080, 460), (0, 460, 680, 1920), (680, 600, 1080, 1920)):
+      self.assertLess(differs(one, other, box), 0.05)
 
   def test_the_name_of_the_band(self):
     """As they paint it, with its holes, or in the letters of a headline when its outline has

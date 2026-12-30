@@ -8,16 +8,7 @@
 # import 'macro/google_photos.html' as google with context
 # import 'macro/story.html' as boxes
 # import 'macro/tracks.html' as listen
-
-## A spot as it is on the channel, only that it stands still.
-# macro still(one)
-  # set show = one.show
-  <div class="bk-screen"><div class="tv-spot tv-{{one.kind}} is-on" data-kind="{{one.kind}}">
-    <div class="ts-in">
-      # include 'tv/spot/' ~ one.kind ~ '.html'
-    </div>
-  </div></div>
-# endmacro
+# from 'macro/still.html' import still
 
 ## The story of something that is on the channel, once the band has a name on Instagram. All of
 ## them open the same box (common/share.ts).
@@ -119,7 +110,7 @@
 
         <section class="bk-desk" id="gigs">
           <h2>{{_('Συναυλίες')}}</h2>
-          <form class="bk-gig" method="POST" action="{{url_for('backstage_gig')}}" data-room-gig>
+          <form class="bk-gig" method="POST" action="{{url_for('backstage_gig')}}" data-room-gig data-today="{{today}}">
             {{form.csrf_token}}
             # if wrong
               <p class="bk-wrong" role="alert"><span class="bi bi-exclamation-triangle-fill" aria-hidden="true"></span> {{wrong}}</p>
@@ -135,11 +126,11 @@
             </div>
             <div class="bk-fields">
               <label class="is-where"><span>{{_('Πού')}}</span> <input class="form-control" name="where" maxlength="{{rules.WHERE}}" required autocomplete="off" value="{{typed.where}}"></label>
-              <label><span>{{_('Πότε')}}</span> <input class="form-control" type="date" name="day" min="{{today}}" value="{{typed.day}}"></label>
+              <label><span>{{_('Πότε')}}</span> <input class="form-control" type="date" name="day" min="{{rules.FIRST}}" value="{{typed.day}}"></label>
               <label data-room-tickets {{'hidden' if not typed.day}}><span>{{_('Link για τα εισιτήρια')}}</span> <input class="form-control" name="url" inputmode="url" autocomplete="off" placeholder="https://" value="{{typed.url}}"></label>
-              <button class="btn btn-primary btn-loading"><span class="bi bi-broadcast" aria-hidden="true"></span> {{_('Στον αέρα')}}</button>
+              <button class="btn btn-primary btn-loading"><span class="bk-to-air"><span class="bi bi-broadcast" aria-hidden="true"></span> {{_('Στον αέρα')}}</span><span class="bk-to-past"><span class="bi bi-journal-check" aria-hidden="true"></span> {{_('Στην ιστορία')}}</span></button>
             </div>
-            <p class="bk-note">{{_('Με μέρα η συναυλία είναι αληθινή, και η αφίσα κατεβαίνει μόνη της μόλις περάσει. Χωρίς μέρα παίζετε σε άλλο σύμπαν, και το λέει.')}}</p>
+            <p class="bk-note">{{_('Με μέρα η συναυλία είναι αληθινή, και μόλις περάσει μένει στην ιστορία. Εκεί πάνε και όσες έχουν ήδη γίνει. Χωρίς μέρα παίζετε σε άλλο σύμπαν, και το λέει.')}}</p>
           </form>
           # if wall
             <ul class="bk-posters">
@@ -147,6 +138,9 @@
                 <li>
                   {{still(spot)}}
                   <div class="bk-under">
+                    # if one.fans
+                      <a class="bk-fans" href="{{url_for('band_tour', _anchor='gig-' ~ one.id)}}">{{plural(one.fans|length, 'Έρχεται 1 από εμάς', 'Έρχονται {n} από εμάς').format(n=one.fans|length)}}</a>
+                    # endif
                     {{share('gig-' ~ one.id)}}
                     <form method="POST" action="{{url_for('backstage_gig_down', id=one.id)}}">
                       {{form.csrf_token}}
@@ -156,6 +150,39 @@
                 </li>
               # endfor
             </ul>
+          # endif
+          ## Those that have been: on the page of the tour and on the T-shirts, never on the channel.
+          # if past or known
+            <div class="bk-past" id="past">
+              <h3>{{_('Έγραψαν ιστορία')}}</h3>
+              <ul>
+                # for one in past
+                  <li>
+                    <span class="bk-when">{{rules.day_of(one).strftime('%d.%m.%y')}}</span> <b>{{one.where}}</b>
+                    # if one.fans
+                      <span class="bk-fans">{{plural(one.fans|length, 'Ήταν εκεί 1 από εμάς', 'Ήταν εκεί {n} από εμάς').format(n=one.fans|length)}}</span>
+                    # endif
+                    <form method="POST" action="{{url_for('backstage_gig_down', id=one.id)}}" hx-swap="innerHTML show:none">
+                      {{form.csrf_token}}
+                      <button class="btn btn-default btn-sm btn-loading" title="{{_('Βγάλε την')}}" aria-label="{{_('Βγάλε την: {where}', where=one.where)}}"><span class="bi bi-x-lg" aria-hidden="true"></span></button>
+                    </form>
+                  </li>
+                # endfor
+                ## The file of the band knows them. They need only a yes.
+                # for one in known
+                  <li class="is-known">
+                    <span class="bk-when">{{rules.day_of(one).strftime('%d.%m.%y')}}</span> <b>{{one.where}}</b>
+                    <form method="POST" action="{{url_for('backstage_gig')}}" hx-swap="innerHTML show:none">
+                      {{form.csrf_token}}
+                      # for name in ('stage', 'where', 'day')
+                        <input type="hidden" name="{{name}}" value="{{one[name]}}">
+                      # endfor
+                      <button class="btn btn-default btn-sm btn-loading"><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Ναι, παίξαμε')}}</button>
+                    </form>
+                  </li>
+                # endfor
+              </ul>
+            </div>
           # endif
         </section>
 

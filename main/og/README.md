@@ -62,6 +62,7 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
   printed on it, 300 dots to the inch, with nothing where the shirt shows. `worn.png` is where an
   old print has cracked. `wall.jpg` is the back on a wall with no nights on it yet, `light.jpg`
   how light a print is on each part of that, and `wall.json` which part of a print goes where.
+  For a story `over.jpg` is the wall over that one, and `card.webp` what a shop would have there.
   The front on the same wall is `static/img/shirt/front.webp`. They were drawn with Python
   (`shapely`) and photographed in Blender, by scripts that aren't here. The name of the band is
   in New Rocker by Pablo Impallari, Brenda Gallo and Rodrigo Fuenzalida, SIL Open Font License

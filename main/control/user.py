@@ -501,6 +501,7 @@ def user_merge():
     teams.move(merged_user_db.key, deprecated_keys)
     secret_pages.move(merged_user_db.key, deprecated_keys)
     branch_talk.forget(deprecated_keys, kept=merged_user_db.key)
+    model.Backstage.forget(deprecated_keys, kept=merged_user_db.key)
     task.task_calculate_rank()
     return flask.redirect(
       flask.url_for('user_update', user_id=merged_user_db.key.id()),

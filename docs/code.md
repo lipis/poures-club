@@ -45,7 +45,8 @@ Read that first: `branches.py`, `rating.py`, `live_score.py`, `match_story.py`, 
 The music of Poures TV is in `gigs.py`, `tracks.py` and `flyers.py`, `band_story.py` draws it for
 Instagram, and `mp3.py` reads an MP3 without a library.
 
-The T-shirt of the tour is in `tour_shirt.py`.
+Who comes to its concerts is in `control/band_tour.py`, and the T-shirt of whoever was there in
+`tour_shirt.py`.
 
 ## The data model
 

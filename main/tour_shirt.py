@@ -10,7 +10,9 @@ With more of them (FEW) they become a list, and the letters get smaller until al
 front() and back() are for a print shop: as big as on the shirt, with nothing where the shirt
 shows, because black is never printed, and with hard edges, because ink is there or it isn't.
 What is worn is worn in the file too, so that a new shirt looks old, and not two of them in the
-same places. picture() is how the back looks on a wall.
+same places. pdf() has both of them, a page each and as big as on the shirt: a chat makes a
+smaller picture out of a picture that somebody sends, and leaves a PDF alone. picture() is how
+the back looks on a wall, and tall() is the same on one as tall as a phone, for a story.
 
 Names and places come in as plain values, and who may see a shirt is up to its page. What was
 drawn once is in og/shirt/, and og/README.md says how."""
@@ -21,10 +23,12 @@ import io
 import json
 import os
 import random
+import struct
 
-from PIL import Image, ImageChops, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageOps
 
 import og_image
+from og_live import put
 
 HERE = os.path.join(og_image.ASSETS, 'shirt')
 
@@ -37,6 +41,10 @@ SIDE = 60  # free on both sides of it
 AISLE = 150  # between two columns
 AIR = 120  # between the list and what is written by hand
 HAND, HAND_WIDE, STROKE = 400, 2140, 5  # that one: how big, how wide at most, and how thick
+
+ROW = 1458  # of the picture of the wall: the middle of its last bricks
+CARD = 16, 440  # where that one is, on a story
+LINK = 250  # where a link's picture begins, also of that one
 
 FEW = 5  # nights that are a poster
 COLUMNS = (13, 44)  # nights that fit in one column, and in two
@@ -240,6 +248,80 @@ def back(name, nights):
   return file.getvalue()
 
 
+def _chunks(png):
+  """What is in a PNG: {kind: bytes}, with the picture itself in one piece."""
+  found, at = collections.defaultdict(bytes), 8
+  while at < len(png):
+    size, kind = struct.unpack_from('>I4s', png, at)
+    found[kind] += png[at + 8 : at + 8 + size]
+    at += size + 12
+  return found
+
+
+def _object(about, stream=None):
+  about = '<< %s >>' % about
+  if stream is None:
+    return about.encode()
+  return b'%s\nstream\n%s\nendstream' % (about.encode(), stream)
+
+
+def _page(png, first):
+  """The three objects of a page with one of these files on all of it: the page, its picture and
+  where that goes. first: the number of the first one. A PDF keeps a picture packed in the same
+  way as a PNG, so nothing of it is drawn again. Its first colour, which is none, stays none."""
+  parts = _chunks(png)
+  wide, tall, bits = struct.unpack_from('>IIB', parts[b'IHDR'])
+  inks, points = parts[b'PLTE'], 72 / DPI
+  size = '%.2f %.2f' % (wide * points, tall * points)
+  image = (
+    '/Type /XObject /Subtype /Image /Width {wide} /Height {tall} /BitsPerComponent {bits} '
+    '/ColorSpace [/Indexed /DeviceRGB {last} <{inks}>] /Mask [0 0] /Filter /FlateDecode '
+    '/DecodeParms << /Predictor 15 /Colors 1 /BitsPerComponent {bits} /Columns {wide} >> '
+    '/Length {length}'
+  )
+  data, place = parts[b'IDAT'], ('q %s 0 0 %s 0 0 cm /Print Do Q' % tuple(size.split())).encode()
+  return [
+    _object(
+      '/Type /Page /Parent 2 0 R /MediaBox [0 0 %s] /Contents %d 0 R '
+      '/Resources << /XObject << /Print %d 0 R >> >>' % (size, first + 2, first + 1)
+    ),
+    _object(
+      image.format(
+        wide=wide,
+        tall=tall,
+        bits=bits,
+        last=len(inks) // 3 - 1,
+        inks=inks.hex(),
+        length=len(data),
+      ),
+      data,
+    ),
+    _object('/Length %d' % len(place), place),
+  ]
+
+
+def pdf(*files):
+  """One file with these, each on a page of its own."""
+  pages = [3 + 3 * index for index in range(len(files))]
+  objects = [
+    _object('/Type /Catalog /Pages 2 0 R'),
+    _object(
+      '/Type /Pages /Count %d /Kids [%s]' % (len(pages), ' '.join('%d 0 R' % n for n in pages))
+    ),
+  ]
+  for file, first in zip(files, pages):
+    objects += _page(file, first)
+  data, starts = bytearray(b'%PDF-1.4\n%\xe2\xe3\xcf\xd3\n'), []
+  for number, one in enumerate(objects, 1):
+    starts.append(len(data))
+    data += b'%d 0 obj\n%s\nendobj\n' % (number, one)
+  table, size = len(data), len(objects) + 1
+  data += b'xref\n0 %d\n0000000000 65535 f \n' % size
+  data += b''.join(b'%010d 00000 n \n' % start for start in starts)
+  data += b'trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n' % (size, table)
+  return bytes(data)
+
+
 def _wall():
   """The back on the wall with no nights on it yet, how light a print on it would be, and which
   part of the print is where: og/shirt/wall.json."""
@@ -251,17 +333,16 @@ def _wall():
   return shirt, light, where
 
 
-def picture(name, nights):
-  """How somebody's back looks, on the wall of a basement: a JPEG."""
+def _hung(name, nights):
+  """Somebody's back, on the wall of a basement."""
   shirt, light, where = _wall()
   dot = where['dot']
   pieces, _ = _under(name, nights, dot)
   size = round(WIDE * dot), round((TALL - START) * dot)
   stays = ImageChops.invert(_gone(name, nights, size))
-  img = shirt.copy()
   left, top = where['at']
   room = light.size
-  under = img.crop((left, top, left + room[0], top + room[1]))
+  under = shirt.crop((left, top, left + room[0], top + room[1]))
   for ink, shade in SHADES.items():
     print_ = Image.new('L', size)
     for its, mask, x, y in pieces:
@@ -272,7 +353,34 @@ def picture(name, nights):
     )
     inked = ImageChops.multiply(light, Image.new('RGB', room, shade))
     under = Image.composite(inked, under, print_)
-  img.paste(under, (left, top))
+  shirt.paste(under, (left, top))
+  return shirt
+
+
+def picture(name, nights):
+  """How somebody's back looks: a JPEG."""
   file = io.BytesIO()
-  img.save(file, 'JPEG', quality=88, optimize=True, progressive=True)
+  _hung(name, nights).save(file, 'JPEG', quality=88, optimize=True, progressive=True)
   return file.getvalue()
+
+
+def link():
+  """What is on every back, for the link to the page of the tour: a JPEG."""
+  wall = Image.open(os.path.join(HERE, 'wall.jpg'))
+  return og_image.jpeg(wall.crop((0, LINK, wall.width, LINK + og_image.HEIGHT)))
+
+
+def tall(name, nights, size):
+  """The same as an image of that size, which is a lot taller. The wall goes on over it, with
+  what a shop would have next to it, and under it both are mirrored."""
+  shirt = _hung(name, nights)
+  over = Image.open(os.path.join(HERE, 'over.jpg')).convert('RGB')
+  wall = Image.new('RGB', (shirt.width, round(shirt.width * size[1] / size[0])))
+  wall.paste(over)
+  wall.paste(shirt, (0, over.height))
+  low = over.height + ROW
+  wall.paste(ImageOps.flip(shirt.crop((0, ROW - (wall.height - low), shirt.width, ROW))), (0, low))
+  wall = wall.resize(size, Image.LANCZOS)
+  card = Image.open(os.path.join(HERE, 'card.webp')).convert('RGBA')
+  put(wall, card, *CARD, shade=150, drop=10, blur=14)
+  return wall

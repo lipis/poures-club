@@ -55,7 +55,8 @@ def drawing(spot, file):
       '' if plan else when(show['day'], show['left']),
       _('Εκεί έγινε sold out. Εδώ δεν το έχουμε κλείσει ακόμα.') if plan else '',
     )
-    return Drawing('gig-' + show['gig']['id'], band_story.concert, said, None, spot.url)
+    page = '' if plan else show['gig']['url'] or flask.url_for('band_tour', _external=True)
+    return Drawing('gig-' + show['gig']['id'], band_story.concert, said, None, page)
   if spot.kind == 'track':
     n, record = tracks.record_of(show['title'], file) or (None, None)
     said = show['title'], 'NOW PLAYING', _('Στην Poures TV'), show['bars']
