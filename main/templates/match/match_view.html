@@ -4,6 +4,7 @@
 # import 'macro/slam.html' as sl with context
 # import 'macro/story.html' as stories with context
 # import 'macro/team.html' as box
+# import 'live/switch.html' as switches
 # from 'macro/rally.html' import rally_mark with context
 
 # macro board_row(player_db, sets, result, elo, diff)
@@ -95,6 +96,14 @@
         <a class="btn btn-default mp-edit" href="{{url_for('match_submit', match_id=match_db.key.id())}}">
           <span class="bi bi-pencil"></span> {{_('Διόρθωση')}}
         </a>
+      # endif
+      ## They still play: it goes on live from here (control/live.live_match()).
+      # set turn = live_switch_of(match_db)
+      # set token = turn.form.csrf_token(id=False) if turn and turn.form.csrf_token else ''
+      # if turn and turn.text
+        {{switches.again(turn.live, turn.text, token)}}
+      # elif turn
+        {{switches.switch(turn.live, turn.end, turn.on, turn.over, token)}}
       # endif
     </div>
 

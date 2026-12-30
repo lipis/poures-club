@@ -138,7 +138,7 @@ def _matches(players):
 
 def _waits(slip_db, live_db):
   """The stage of one that nobody has said yes to."""
-  if not slip_db.asked_key or not live_db or live_db.status != 'on':
+  if not slip_db.asked_key or not live_db or not live_db.is_open:
     return 'gone'
   return 'no' if slip_db.refused else 'asked'
 
@@ -146,7 +146,7 @@ def _waits(slip_db, live_db):
 def on_live(go, live_db, players):
   """(stage, ends, match, score, winner) of one on a live match, which is a normal one too as
   soon as it's over."""
-  if live_db and live_db.status == 'on':
+  if live_db and live_db.is_open:
     return 'on', None, None, None, None
   match_db = live_db.match_key.get() if live_db and live_db.match_key else None
   keys = [player_db.key for player_db in players]
@@ -322,7 +322,8 @@ Side = collections.namedtuple('Side', 'player other percent')
 
 def sides(live_db, players=None):
   """The two of a live match with their chances as it stands, or None while the till is shut:
-  it's over, or as good as. players: the two, in the order that they are wanted."""
+  it's over, or as good as, or nobody counts any more. players: the two, in the order that
+  they are wanted."""
   if not live_db or live_db.status != 'on' or live_db.demo:
     return None
   players = players or ndb.get_multi(live_db.player_keys)
