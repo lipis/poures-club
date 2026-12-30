@@ -39,6 +39,7 @@ from .google_photos import *
 from .summit import *
 from .summit_posters import *
 from .summit_vote import *
+from .summit_shirts import *
 from .world import *
 from .legend import *
 from .egg import *

@@ -24,6 +24,7 @@ import model
 import og_cards
 import photo
 import slam_store
+import summit_shirt_store
 import summits
 import util
 
@@ -103,6 +104,15 @@ def people(user_dbs):
   """Whoever was there and still has an account; an account that was merged
   into another one is hidden behind a '_'."""
   return [db for db in user_dbs if db and not (db.username or '').startswith('_')]
+
+
+def span(first, last):
+  """'22–25 April 2027', or '29 April – 2 May 2027'."""
+  if first == last:
+    return i18n.format_date(last)
+  if first.month == last.month:
+    return '%d–%s' % (first.day, i18n.format_date(last))
+  return '%s – %s' % (i18n.format_date(first, 'day'), i18n.format_date(last))
 
 
 def show(summit_db, user_dbs=None, numbers=None):
@@ -428,6 +438,7 @@ def summit_form(summit_db=None):
     picked = [ndb.Key(model.User, user_id) for user_id in form.user_keys.data]
     summit_db.user_keys = [key for key in picked if key in known]
     summit_db.put()
+    summit_shirt_store.settle(summit_db)
     flask.flash('%s is saved.' % summit_db.name, category='success')
     return flask.redirect(flask.url_for('admin_summit_list'))
   return flask.render_template(
@@ -480,6 +491,7 @@ def admin_summit_delete(ref):
     flask.abort(400)
   for photo_db in photos_of(summit_db):
     drop_photo(photo_db)
+  summit_shirt_store.forget(ref)
   summit_db.key.delete()
   flask.flash('%s is deleted.' % summit_db.name, category='success')
   return flask.redirect(flask.url_for('admin_summit_list'))
