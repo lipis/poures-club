@@ -115,10 +115,12 @@ ranking whoever is on court has a ball on their face.
    points, which deuce it is, the statistics and the chances of each from their Elo. In
    a break the screens change by themselves, and on a TV they fill it. When nobody is
    in the chair, the club's potato is.
-8. **The stands.** Whoever watches takes a seat. If they aren't in the Tennis club they
-   are a **tennis fan**: a ticket with a number of their own, in the order they came,
-   which stays theirs if they sign in. It makes nobody a member of anything. The team of
-   a player hears that they are on court, and has their box.
+8. **The stands.** Whoever watches takes a seat. Members see the names, on the
+   picture under the eye and in the list below it, and everybody else only how many they
+   are. If they aren't in the Tennis club they are a **tennis fan**: a ticket with a number
+   of their own, in the order they came, which stays theirs if they sign in. It makes
+   nobody a member of anything. The team of a player hears that they are on court, and has
+   their box.
 9. **The end.** The finished sets become a normal match, for the ranking, a bet or a
    Slam like any other. The broadcast stays, as it was counted. If it ended too early,
    one tap and it goes on. A match that everybody forgot ends by itself, three hours
@@ -437,6 +439,23 @@ member, with a second job, or somebody from outside.
     full support. When somebody goes, "We part as friends" stays up for a week.
 
 `/teams/` has all of it.
+
+## The Poures Academy
+
+Running, cycling and tennis under one roof, with a page at `/academy/` and a small link to it
+at the bottom of every page.
+
+- **It has branches, and a branch is a place.** An admin writes the place on the page of the
+  member who owns it, in Admin > Members, and that is what opens it. The logo draws itself:
+  a potato that has come up, with a leaf for every letter. Without a branch there is no
+  Academy anywhere.
+- **The owner has the runners and the riders.** Somebody else can co-own it and have the
+  tennis. Both have a badge next to their other titles, whatever else they are in the clubs,
+  and it lets them change nothing on the site.
+- **The coach of the players** is whoever has the first seat in the box of the one who runs
+  the tennis (Teams). Nobody picks them again.
+- **The page** has the three of them by name, and the rules of the house. Everybody else is a
+  number there: how many they are, how far they have been, and the best that they have done.
 
 ## The rest
 

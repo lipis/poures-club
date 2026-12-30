@@ -313,6 +313,21 @@
       font-weight: 700;
     }
   }
+  /* A branch of the Poures Academy, in the green of its mark (academy.py). */
+  .tag-academy {
+    background: var(--oc-teal-0);
+    &:hover {
+      background: var(--oc-teal-1);
+    }
+    a {
+      color: var(--oc-teal-9);
+      font-weight: 700;
+    }
+    .tag-owner-word {
+      color: var(--oc-teal-8);
+      font-weight: 600;
+    }
+  }
   .tag-owner {
     background: var(--oc-violet-0);
     &:hover {
@@ -357,6 +372,10 @@
   .tag-mentor {
     border-color: var(--oc-cyan-2);
     background: var(--oc-cyan-0);
+  }
+  .tag-academy {
+    border-color: var(--oc-teal-2);
+    background: var(--oc-teal-0);
   }
   .tag-owner {
     border-color: var(--oc-violet-2);

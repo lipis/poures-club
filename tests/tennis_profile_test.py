@@ -203,5 +203,58 @@ class NotebookTest(unittest.TestCase):
           self.assertTrue(words[note.text].format(name='x', **note.values))
 
 
+Person = namedtuple('Person', 'key elo')
+
+
+class CourtsTest(unittest.TestCase):
+  """What whoever runs the tennis of the Academy sees (control/academy.py)."""
+
+  def kinds(self, played):
+    return [kind.key for kind in tennis_profile.kinds(played)]
+
+  def test_a_player_in_a_word_or_two(self):
+    loss, win = one('0-2', day=9), one('2-0', day=9)
+    many = [loss, win] * 6
+    self.assertEqual(self.kinds([]), ['new'])
+    self.assertEqual(self.kinds(many), ['all'])
+    self.assertEqual(self.kinds([win] * 8 + many), ['hot', 'all'])
+    # Half of those against somebody better than them is a lot.
+    self.assertEqual(self.kinds([one('2-0', gap=80), one('0-2', gap=80)] * 6), ['giants'])
+    self.assertEqual(self.kinds([one('2-1'), one('2-1'), one('1-2'), one('0-2')] * 4), ['steel'])
+    # Where they win, once there are enough of both to tell.
+    clay = [loss, win, win] * 4
+    grass = [one(score, 'grass', day=9) for score in ('0-2', '0-2', '2-0')] * 4
+    self.assertEqual(self.kinds(clay + grass), ['clay'])
+    self.assertEqual(self.kinds(clay + grass[:2]), ['all'])
+
+  def test_every_kind_has_its_words(self):
+    for kind in tennis_profile.KINDS.values():
+      for words in (i18n.EN, i18n.ES, i18n.DA):
+        self.assertIn(kind.name, words)
+
+  def test_who_should_play_next(self):
+    ann, _ben, _cid, dan = people = [
+      Person(key, elo) for key, elo in (('ann', 1600), ('ben', 1590), ('cid', 1500), ('dan', 1495))
+    ]
+
+    def next_two(ranked=people, **played_by):
+      found = tennis_profile.overdue(ranked, played_by, TODAY)
+      return found and (found.one.key, found.two.key, found.gap, found.days)
+
+    # The closest two who have never met, or not for a month.
+    lately = {name: [one('2-0', rival='somebody', day=3)] for name in ('ann', 'ben', 'cid', 'dan')}
+    self.assertEqual(next_two(**lately), ('cid', 'dan', 5, None))
+    self.assertIsNone(next_two([ann], **lately))
+    self.assertIsNone(next_two([]))
+    met = {'cid': [one('2-0', rival='dan', day=3)], 'dan': [one('0-2', rival='cid', day=3)]}
+    self.assertEqual(next_two(**{**lately, **met}), ('ann', 'ben', 10, None))
+    met = {
+      'cid': [one('2-0', day=3), one('2-0', rival='dan', day=31)],
+      'dan': [one('0-2', rival='cid', day=31)],
+    }
+    self.assertEqual(next_two(**{**lately, **met}), ('cid', 'dan', 5, 31))
+    self.assertEqual(next_two([ann, dan], **lately), ('ann', 'dan', 105, None))
+
+
 if __name__ == '__main__':
   unittest.main()

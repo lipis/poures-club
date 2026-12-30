@@ -38,6 +38,13 @@
   --shine: var(--oc-lime-4);
   --pattern: var(--tv-bars) 0 0 / 100% 14px no-repeat, var(--tv-bars) 0 100% / 100% 8vh no-repeat;
 }
+.page-qr[data-world='academy'] {
+  /* As green as its page, with the lanes of a track. */
+  --from: var(--oc-teal-9);
+  --to: color-mix(in srgb, var(--oc-green-9) 74%, var(--oc-black));
+  --shine: var(--oc-lime-3);
+  --pattern: repeating-linear-gradient(118deg, var(--thread) 0 3px, transparent 3px 58px);
+}
 .page-qr[data-world='rafa'] {
   /* The lines of the court, on clay. */
   --from: var(--oc-orange-9);

@@ -29,11 +29,13 @@ from og_scenes import BLUE_7
 from og_scenes import GRAY_6
 from og_scenes import GRAY_8
 from og_scenes import GRAY_9
+from og_scenes import GREEN_9
 from og_scenes import LIME_4
 from og_scenes import RED_7
 from og_scenes import RED_9
 from og_scenes import TEAL_1
 from og_scenes import TEAL_7
+from og_scenes import TEAL_9
 from og_scenes import WHITE
 from og_scenes import INDIGO_9
 from og_scenes import YELLOW_4
@@ -810,6 +812,24 @@ def foodie_card(name, line, brand):
     _shapes((long + 110, 88), ((0, 0, long + 110, 88), 22, WHITE)), (PAD - 18, 36)
   )
   _header(img, brand, GRAY_9)
+  return og_image.jpeg(img)
+
+
+###############################################################################
+# The Poures Academy: its logo, as it is in macro/academy.html without a place.
+###############################################################################
+ACADEMY = 1  # goes up when the look of this one changes
+
+
+def academy_card(name, place, line, brand):
+  """The logo of the Academy as big as it goes, and where it is."""
+  img = _slope(TEAL_9, GREEN_9)
+  glow = Image.new('L', SIZE, 0)
+  ImageDraw.Draw(glow).ellipse((620, 40, 1240, 660), fill=96)
+  img.paste(LIME_4, (0, 0), glow.filter(ImageFilter.GaussianBlur(110)))
+  _put(img, _open('academy.png', 520), 636, 118)
+  palette = Palette(LIME_3, GRAY_9, WHITE, mix(TEAL_9, WHITE, 0.84))
+  _words(img, name, place, line, palette, brand, size=88, width=540)
   return og_image.jpeg(img)
 
 

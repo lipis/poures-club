@@ -15,6 +15,7 @@ from .family import *
 from .family_bell import *
 from .family_contacts import *
 from .family_room import *
+from .family_space import *
 from .match_my import *
 from .player import *
 from .h2h import *
@@ -56,6 +57,7 @@ from .meeting import *
 from .invite import *
 from .team import *
 from .tennis import *
+from .academy import *
 from .page_qr import *
 from .rule_change import *
 from .slam import *

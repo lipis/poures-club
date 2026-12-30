@@ -2,11 +2,17 @@
 
 import os
 import re
+import sys
 import unittest
 
+import jinja2
 from PIL import Image
 
 MAIN = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'main')
+sys.path.insert(0, MAIN)
+
+import og_image
+
 IMG = os.path.join(MAIN, 'static', 'img')
 LIME = (169, 227, 75)  # oc-lime-4, the tile
 
@@ -73,3 +79,54 @@ class LogoTest(unittest.TestCase):
 
 if __name__ == '__main__':
   unittest.main()
+
+
+class AcademyLogoTest(unittest.TestCase):
+  """The branch of a place is a branch, with a leaf for every letter (macro/academy.html)."""
+
+  def draw(self, place=''):
+    env = jinja2.Environment(
+      loader=jinja2.FileSystemLoader(os.path.join(MAIN, 'templates')),
+      line_statement_prefix='#',
+      line_comment_prefix='##',
+      undefined=jinja2.StrictUndefined,
+    )
+    env.filters['capitals'] = og_image._caps
+    return env.get_template('macro/academy.html').module.logo(place)
+
+  def letters(self, svg):
+    return ''.join(re.findall(r'stroke="none">(.)</text>', svg))
+
+  def test_a_leaf_for_every_letter_without_accents(self):
+    svg = self.draw('Κάπου')
+    self.assertEqual(self.letters(svg), 'ΚΑΠΟΥ')
+    self.assertEqual(svg.count(' 130 172) translate('), 5)
+    self.assertIn('aria-label="Poures Academy Κάπου"', svg)
+
+  def test_the_leaves_are_balanced_over_the_potato(self):
+    for place in ('Ab', 'Somewhere', 'A very long name of a place'):
+      turns = [
+        float(turn) for turn in re.findall(r'<g transform="rotate\(([-.\d]+) 130', self.draw(place))
+      ]
+      self.assertAlmostEqual(turns[0], -turns[-1], 1, place)
+      self.assertLessEqual(turns[-1], 56.1, place)  # they stay on the picture
+
+  def test_no_leaf_for_what_is_between_two_words(self):
+    svg = self.draw('Two words')
+    self.assertEqual(self.letters(svg), 'TWOWORDS')
+
+  def test_without_a_place_it_is_a_sprout(self):
+    svg = self.draw()
+    self.assertEqual(self.letters(svg), '')
+    self.assertIn('aria-label="Poures Academy"', svg)
+
+  def test_the_pictures_are_made_of_the_same_colours(self):
+    known = set()
+    with open(os.path.join(MAIN, 'static', 'src', 'style', 'open-color.css')) as colours:
+      known |= set(re.findall(r'#[0-9a-f]{3,6}\b', colours.read()))
+    for name in ('mark.svg', 'logo.svg'):
+      with open(os.path.join(IMG, 'academy', name)) as source:
+        svg = source.read()
+      self.assertNotIn('<circle', svg, name)
+      self.assertNotIn('<text', svg, name)  # a picture has no fonts
+      self.assertLessEqual(set(re.findall(r'#[0-9a-f]{3,6}\b', svg)), known | {'#fff'}, name)

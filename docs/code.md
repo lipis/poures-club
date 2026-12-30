@@ -39,7 +39,8 @@ Every feature starts with a comment on top of its file that says how it works
 and why. Read that first: `rating.py`, `live_score.py`, `match_story.py`, `press.py`,
 `slams.py`, `slam_race.py`, `bets.py`, `slips.py`, `poker.py`, `poker_tour.py`,
 `poker_persona.py`, `poker_career.py`, `poker_news.py`, `clubs.py`, `invites.py`,
-`tennis_profile.py`, `teams.py`, `push.py`, and `control/tv_spots.py` for the ads of Poures TV.
+`tennis_profile.py`, `teams.py`, `academy.py`, `push.py`, and `control/tv_spots.py` for the ads
+of Poures TV.
 
 ## The data model
 

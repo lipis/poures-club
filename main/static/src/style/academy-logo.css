@@ -1,0 +1,9 @@
+/* The logo of the Poures Academy (macro/academy.html), as wide as the place it is in. */
+.academy-logo {
+  display: block;
+  width: 100%;
+  height: auto;
+  text {
+    font-family: var(--font-family-display);
+  }
+}

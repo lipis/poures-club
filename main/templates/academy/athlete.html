@@ -1,0 +1,96 @@
+## The sheet of somebody who runs or rides, for whoever trains them (control/academy.py): what to
+## go for, the week, what the numbers say, and the numbers.
+# extends 'base.html'
+# import 'macro/academy_crew.html' as crew
+# import 'macro/academy_desk.html' as desk with context
+
+# block content
+  <div class="row history-page academy-desk">
+    <div class="col-xs-12">
+      <header class="academy-board academy-sheet">
+        {{desk.chalk('running')}}
+        <div class="academy-sheet-photo">{{desk.face(member, 384)}}</div>
+        <div class="academy-board-text">
+          <a class="academy-board-home" href="{{url_for('academy_bench')}}">&larr; {{_('Όλοι οι αθλητές')}}</a>
+          <h1>{{member.nickname or member.name}}</h1>
+          {{desk.chips(kinds)}}
+          <p>{{why}}{{' ' ~ _('Ποιος προπονεί τον προπονητή;') if is_me}}</p>
+          # if km
+            <ul class="academy-counts"><li><b>{{km|num}}</b> {{_('χλμ. στο κοντέρ')}}</li></ul>
+          # endif
+        </div>
+        ## From one to the other with one tap.
+        <nav class="academy-faces" aria-label="{{_('Όλοι οι αθλητές')}}">
+          # for one, here in everybody
+            <a href="{{url_for('academy_athlete', username=one.username)}}" title="{{one.nickname or one.name}}"{% if here %} aria-current="page"{% endif %}><img src="{{one.avatar_url_size(96)}}" alt="{{one.nickname or one.name}}"></a>
+          # endfor
+        </nav>
+      </header>
+
+      <div class="academy-row">
+        # if goal
+          <section class="story-card academy-goal">
+            <h2><span class="bi bi-bullseye" aria-hidden="true"></span> {{_('Ο στόχος')}}</h2>
+            <p class="academy-goal-title">{{goal.title}}</p>
+            <p>{{goal.now}}</p>
+            <q>{{goal.advice}}</q>
+            <div class="academy-way is-{{goal.scene}}" style="--way: {{goal.way}}%" aria-hidden="true">
+              <span class="academy-way-potato">{{crew.alone(goal.scene)}}</span>
+              <span class="academy-way-flag"></span>
+            </div>
+          </section>
+        # endif
+        <section class="story-card academy-week">
+          <h2><span class="bi bi-calendar-week" aria-hidden="true"></span> {{_('Η βδομάδα')}}</h2>
+          <ol>
+            # for day in week
+              <li><span class="bi bi-{{day.icon}}" aria-hidden="true"></span> <span><b>{{day.day}} <small>{{day.name}}</small></b> {{day.text}}</span></li>
+            # endfor
+          </ol>
+          <p class="academy-small">{{_('Τις άλλες μέρες ξεκούραση. Κι αυτή προπόνηση είναι.')}}</p>
+          {{desk.send(week_url, _('Στείλε τη βδομάδα'), 'btn-primary')}}
+        </section>
+      </div>
+
+      # if notes
+        <section class="tennis-notebook academy-notebook" id="notebook">
+          <h2>{{_('Σημειωματάριο')}} <small><span class="bi bi-lock" aria-hidden="true"></span> {{_('Μένει στον πάγκο.')}}</small></h2>
+          <ul>
+            # for icon, text, advice in notes
+              <li><span class="bi bi-{{icon}}" aria-hidden="true"></span> {{text}} <q>{{advice}}</q></li>
+            # endfor
+          </ul>
+        </section>
+      # endif
+
+      <section class="story-card academy-records">
+        <h2><span class="bi bi-list-ol" aria-hidden="true"></span> {{_('Τα ρεκόρ')}}</h2>
+        <ul>
+          # for row in rows
+            <li>
+              <span class="academy-record-name"><span class="bi bi-{{row.icon}}" aria-hidden="true"></span> {{row.name}} <small>{{row.date|date_text if row.date}}{{' · ' ~ _('Κούρσα') if row.race}}</small></span>
+              <b class="academy-number">{{row.shown}}</b>
+              <span class="academy-place {{'is-first' if row.place == 1}}">{{_('#{place} από {n}', place=row.place, n=row.of)}}</span>
+              # if has_form
+                <span class="academy-today">{% if row.today %}<small>{{_('σήμερα')}}</small> {{row.today}}{% endif %}</span>
+              # endif
+            </li>
+          # endfor
+        </ul>
+        # if has_form
+          <p class="academy-small">{{_('Το «σήμερα» βγαίνει από το πιο δυνατό ρεκόρ των δύο τελευταίων χρόνων.')}}</p>
+        # endif
+      </section>
+
+      # if following
+        <nav class="clubs-next">
+          <a href="{{url_for('academy_athlete', username=following.username)}}">
+            {{desk.face(following)}}
+            <span class="clubs-next-text"><b>{{following.nickname or following.name}}</b> <small>{{_('Η επόμενη καρτέλα')}}</small></span>
+            <span class="bi bi-chevron-right"></span>
+          </a>
+        </nav>
+      # endif
+    </div>
+  </div>
+# endblock
