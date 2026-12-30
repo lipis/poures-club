@@ -5,6 +5,11 @@
 .tennis-hero {
   /* The nation, the hand and the backhand, one under the other next to a small photo. */
   @media (--phone) {
+    /* Next to its flag, however long it is. */
+    p > :nth-child(2) {
+      flex: 1 1 0;
+      min-width: 0;
+    }
     .history-page & p > :nth-child(n + 3) {
       flex-basis: 100%;
       &::before {

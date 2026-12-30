@@ -623,6 +623,40 @@ textarea.form-control {
       width: 56px;
     }
   }
+  /* On a small phone everything comes closer, so that the flag has room next to the name. */
+  @media (max-width: 379px) {
+    > tbody > tr > td,
+    > thead > tr > th {
+      padding-left: 4px;
+      padding-right: 4px;
+      &:last-child {
+        padding-right: 7px;
+      }
+    }
+    .col-rank,
+    .rank {
+      width: 38px;
+    }
+    .col-move,
+    .move {
+      width: 24px;
+    }
+    .col-streak,
+    .streak-cell {
+      width: 44px;
+    }
+  }
+  /* And on the smallest one the name comes before the bars. */
+  @media (max-width: 339px) {
+    .recency {
+      display: none;
+    }
+    tr:not(.inactive) > .name img {
+      width: 28px;
+      height: 28px;
+      margin-right: 4px;
+    }
+  }
 }
 
 /* Match list ---------------------------------------------------------------- */
