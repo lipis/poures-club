@@ -25,6 +25,16 @@
     </div>
   # endif
 
+  ## From whoever runs something, for the one they talk to (branches.py).
+  # set told = branches_waiting()
+  # if told
+    <div class="admin-note">
+      <span class="bi bi-chat-left-heart"></span>
+      <span><strong>{{'1 message' if told == 1 else '%d messages' % told}}</strong> {{'waits' if told == 1 else 'wait'}} for your answer.</span>
+      <a href="{{url_for('admin_branches')}}">Read</a>
+    </div>
+  # endif
+
   ## Only shows while this device is off (site/push.ts, admin.css).
   <div class="account-push admin-push" id="push" data-key="{{push_key}}" data-state="on" hidden>
     <div class="push-row">
@@ -253,6 +263,7 @@
       {{admin_link('Members', 'people', url_for('user_list'), '%d members' % stats.users)}}
       {{admin_link('Players', 'person-check', url_for('user_list', clubs='tennis'), '%d on the ranking' % stats.players)}}
       {{admin_link('New member', 'person-plus', url_for('user_update'), 'Add someone by hand')}}
+      {{admin_link('Branches', 'signpost-split', url_for('admin_branches'), 'Who runs what, and the rules')}}
       {{admin_link('Send a notification', 'bell', url_for('admin_notify'), 'To the members you pick')}}
     </section>
     <section class="admin-group">

@@ -37,7 +37,7 @@
   ## Not even how many live in the first one, without a key to it.
   # set counted = opens or keeper.id in keys or not is_first
   <li class="street-house{{' is-waiting' if home.state != 'in'}}" id="house-{{keeper.id}}">
-    <div class="street-front">{{fam.front([], lit=[[home.people, 2]|max, 12]|min, on=home.came) if counted else fam.front([])}}</div>
+    <div class="street-front {{home.look.class_name}}">{{fam.front([], lit=[[home.people, 2]|max, 12]|min, on=home.came, look=home.look) if counted else fam.front([], look=home.look)}}</div>
     <div class="street-who">
       {{fam.face(keeper)}}
       <h3>{{keeper.nickname}}</h3>
@@ -64,6 +64,12 @@
       </form>
     # endif
     # if not is_first
+      <form class="street-looks" method="POST" action="{{url_for('family_homes_look', person_id=keeper.id)}}" hx-swap="innerHTML show:none">
+        {{tap.csrf_token}}
+        # for look in looks
+          <button name="look" value="{{look.key}}" aria-pressed="{{'true' if look == home.look else 'false'}}"><span aria-hidden="true">{{look.icon}}</span> {{_(look.name)}}</button>
+        # endfor
+      </form>
       # if opens
         {{button(url_for('family_homes_head', person_id=keeper.id), _('Αρχηγός των οικογενειών'), icon='check-square-fill' if keeper.db.heads else 'square', class='street-more')}}
       # endif

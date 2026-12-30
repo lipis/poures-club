@@ -3,9 +3,9 @@
 order they are listed in.
 
 It is New York in the first years of the century, everybody has just learned Texas Hold'em,
-and the old gang is back at a table in the basement of a shop with potatoes (Lipis,
-2026-12-30). The club is a closed one: poker_store.py has who is in, and the nights
-themselves, and all that the others see is its door (templates/poker/door.html).
+and the old gang is back at a table in the basement of the local pub (Lipis, 2026-12-30). The
+club is a closed one: poker_store.py has who is in, and the nights themselves, and all that
+the others see is its door (templates/poker/door.html).
 
 Plain module: no App Engine imports.
 """

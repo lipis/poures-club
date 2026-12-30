@@ -1,12 +1,13 @@
 """The Poures Academy (Lipis, 2026-12-30): running, riding and tennis under one roof, with a
 page of its own and somebody who runs it.
 
-1. It has branches, and a branch is a place. An admin types the place on the page of the member
-   who owns it (Admin > Members), and that is all it takes to open one: the logo draws itself
-   from its name (macro/academy.html). It is one spelling for all the languages, and it is
-   nowhere in the code.
+1. It has branches, and a branch is a place. An admin types the place when they give it to its
+   owner (Admin > Branches, branches.py), and that is all it takes to open one: the logo draws
+   itself from its name (macro/academy.html). It is one spelling for all the languages, and it
+   is nowhere in the code.
 2. The owner has everybody who runs and rides. A branch may have a co-owner too, who has the
-   tennis. Both have a badge next to their other titles, whatever else they are in the clubs.
+   tennis, and until then the admins have it. Both have a badge next to their other titles,
+   whatever else they are in the clubs.
 3. The page of the Academy is for everybody (control/academy.py). It says who the two of them
    are, and of the others only how many they are and how far they have been: their names are
    on the pages of the clubs, where they said yes to that.
@@ -73,6 +74,14 @@ def tidy(user_db, was, user_dbs):
       db.academy_tennis = bool(db.academy)
       changed.append(db)
   return changed
+
+
+def sit(user_db, place, tennis, user_dbs):
+  """Somebody gets a seat of a branch, and with no place they leave theirs. user_dbs: everybody.
+  Returns the others that change with it, as tidy() does."""
+  was = owned_place(user_db)
+  user_db.academy, user_db.academy_tennis = place, tennis
+  return tidy(user_db, was, [db for db in user_dbs if db.academy])
 
 
 ###############################################################################

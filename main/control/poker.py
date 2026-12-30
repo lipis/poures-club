@@ -33,6 +33,7 @@ import og_cards
 import poker
 import poker_gus
 import poker_house
+import poker_news
 import poker_notify
 import poker_stats
 import poker_store
@@ -1253,6 +1254,10 @@ def poker_night(ref):
     is_own=poker_store.is_own(user_db, night_db),
     my_invitation=poker_store.invitation_state(user_db, night_db),
     keeps_invitation=keeps_invitation(user_db, night_db),
+    front_page=night_db.status == 'closed'
+    and not (night_db.demo or night_db.rehearsal)
+    and poker_store.is_member(user_db)
+    and poker_news.is_big(night_db),
     **context,
   )
 

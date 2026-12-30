@@ -81,12 +81,15 @@
           <h2>{{_('Τα box')}}</h2>
           # set take_at = 'teams'
           # include 'bit/take.html'
-          # for member_db, sport_name, theirs in boxes
+          # for member_db, club, theirs in boxes
             <article class="story-card boxes-row">
-              <a class="boxes-player" href="{{url_for('player_profile', username=member_db.username)}}">
-                <img src="{{member_db.avatar_url_size(128)}}" alt="" loading="lazy">
-                <span><strong>{{member_db.nickname}}</strong> <small>{{_(sport_name)}}</small></span>
-              </a>
+              <div class="boxes-player">
+                <a href="{{url_for('player_profile', username=member_db.username)}}">
+                  <img src="{{member_db.avatar_url_size(128)}}" alt="" loading="lazy">
+                  <span><strong>{{member_db.nickname}}</strong> <small>{{_(all_sports[club])}}</small></span>
+                </a>
+                {{box.finals(member_db) if club == 'tennis'}}
+              </div>
               <div class="box-seats">
                 # for one, jobs in theirs
                   # for job in jobs

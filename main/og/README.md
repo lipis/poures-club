@@ -17,6 +17,8 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
   160px, for the History, Agents and member share cards. Re-render a club's
   PNG whenever its SVG changes or a club is added (any headless browser
   screenshot of the SVG at 160x160 with a transparent background works).
+- `camps/*.jpg`: the places in `static/img/camps/*.svg` at 640x360, for the share image of
+  the Finals (`finals_card()` in `og_cards.py`). Take one again when its SVG changes.
 - `chess/*.png`: the chess pieces in `static/img/chess/*.svg` at 288px, for
   the Chess scene (`og_scenes.py`); credits and licence in the README there.
 - `founder-mark.png`: `static/img/founder-mark.svg` at 160px, drawn on
@@ -49,7 +51,8 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
   `templates/macro/athlete_scene.html`, as WebP pictures (quality 82), stored as they are. Take
   one again when its look changes, and raise `ANIMALS` in `og_cards.py`.
 - `personas.zip`: the characters of the Poker club (`poker_cast.py`) by their key, for the share
-  image of each one (`persona_card()` in `og_cards.py`): browser screenshots of `face()` in
+  image of each one (`persona_card()` in `og_cards.py`) and for the photos on the front page of
+  its paper (`front_page_card()`): browser screenshots of `face()` in
   `templates/macro/persona.html`, 400px wide over the flag, as WebP pictures (quality 82),
   stored as they are. Take one again when its look changes, and raise the `v` in
   `control/poker_persona.py`.

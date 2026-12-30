@@ -1,0 +1,42 @@
+## The Finals on the homepage of tennis, for the last days before the draw (control/camps.py,
+## finals_ahead): who plays and from where they come, and what whoever looks can still do.
+# import 'macro/team.html' as team
+# import 'macro/camps.html' as camp with context
+# set ahead = finals_ahead()
+# if ahead
+  # set slam_db = ahead.slam_db
+  # set contenders = ahead.contenders
+  # set url = slam_url(slam_db)
+  <section class="finals-card">
+    <a class="finals-card-top" href="{{url}}">
+      <span class="finals-card-text">
+        <b>{{slam_db.name}}</b>
+        <span>{{_('Κλήρωση')}}: {{_('{day} στις {time}', day=ahead.draw_local.date()|date_text('weekday'), time=ahead.draw_local.strftime('%H:%M'))}}</span>
+        # if ahead.mine and not ahead.mine.confirmed
+          <strong><span class="bi bi-star-fill" aria-hidden="true"></span> {{_('Έχεις θέση. Πες αν παίζεις, πριν την κλήρωση.')}}</strong>
+        # elif ahead.mine
+          <strong><span class="bi bi-check-square-fill" aria-hidden="true"></span> {{_('Είσαι μέσα')}}</strong>
+        # elif ahead.is_next
+          <strong>{{_('Αν κάποιος πει όχι, η θέση είναι δική σου.')}}</strong>
+        # elif ahead.boxes
+          <strong><span class="bi bi-clipboard2-check" aria-hidden="true"></span> {{_('Στο box: {name}', name=ahead.boxes|map(attribute='nickname')|join(', '))}}</strong>
+        # endif
+      </span>
+      ## An LED clock (common/led.ts), with [one, many] of each part of it.
+      # set units = [[_('μέρα'), _('μέρες')], [_('ώρα'), _('ώρες')], [_('λεπτό'), _('λεπτά')], [_('δεύτερο'), _('δεύτερα')]]
+      <span class="finals-card-clock" data-countdown="{{ahead.stamp}}" data-units='{{units|tojson}}' data-counts>{{_('Κλήρωση τώρα')}}</span>
+    </a>
+    <ol class="finals-card-field">
+      # for one in contenders
+        <li>
+          <a href="{{url}}#players" title="{{camp_name(one.where.camp)}}{{'?' if one.where.rumour}}">
+            {{camp.view(one.where.camp)}}
+            <img class="finals-card-face" src="{{one.user_db.avatar_url_size(128)}}" alt="">
+            <span><b>{{one.user_db.nickname or one.user_db.name}}</b> {{team.flag(one.user_db)}}</span>
+          </a>
+        </li>
+      # endfor
+    </ol>
+    # include 'bit/get_ready.html'
+  </section>
+# endif

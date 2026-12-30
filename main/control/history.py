@@ -25,6 +25,7 @@ import my_runs
 import poker_club
 import poker_house
 import poker_online
+import poker_paper
 import poker_persona
 import poker_stats
 import poker_store
@@ -398,27 +399,27 @@ def club_agents():
 ###############################################################################
 def poker_door():
   """What everybody else finds at the address of the club, and nothing more: a door under a
-  shop in New York, the potato that says it is closed, and the characters who play down
-  there, by their Elo (poker_persona.py). Whoever is in can see it too (?view=door)."""
+  pub in New York, the potato that says it is closed, what the owner of the place lets the
+  paper say (poker_news.py), and the characters who play down there, by their Elo
+  (poker_persona.py). Whoever is in can see it too (?view=door)."""
   me, nights = viewer(), poker_store.played()
   among = poker_persona.players(nights)
   return flask.render_template(
     'poker/door.html',
     html_class='clubs-page',
     title='Πόκερ',
-    share_title=i18n.gettext('Πόκερ στο υπόγειο | {brand}', brand=config.BRAND_NAME),
+    share_title=i18n.gettext('{name}, πόκερ στο υπόγειο', name=poker_club.PUB),
     description=i18n.gettext(
-      'Από πάνω πουλάμε πατάτες. Ό,τι γίνεται από κάτω μένει από κάτω, κι έξω βγαίνει μόνο το Elo.'
+      'Η παμπ της γειτονιάς, στη Νέα Υόρκη. Από πάνω μπίρα, από κάτω πόκερ, κι έξω βγαίνει μόνο ό,τι θέλει το αφεντικό.'
     ),
-    og_image=flask.url_for('og_poker_door', v=1),
-    og_image_alt=i18n.gettext(
-      'Ένα μαγαζί με πατάτες στη Νέα Υόρκη, και από κάτω μια κλειστή σιδερένια πόρτα.'
-    ),
+    og_image=flask.url_for('og_poker_door', v=2),
+    og_image_alt=i18n.gettext('Μια παμπ στη Νέα Υόρκη, και από κάτω μια κλειστή σιδερένια πόρτα.'),
     me=me,
     is_in=poker_store.is_member(me),
     among=poker_persona.masked(among),
     greats=poker_persona.all_time(nights, among),
     owner=poker_persona.owner(among),
+    papers=poker_paper.papers(nights, among, inside=False, most=poker_paper.FRONTS),
   )
 
 
@@ -501,8 +502,11 @@ def club_poker():
     personas=personas,
     greats=poker_persona.all_time(played, among, inside=True),
     table=poker_persona.across(among, me, come),
-    # Behind the camera of the card room (poker_cameras.py).
+    # Behind the camera of the card room (poker_cameras.py), and what gets out of here.
     watches=bool(owner) and (me.admin or me.key == owner.key),
+    papers=poker_paper.papers(played, among, inside=True, most=poker_paper.FRONTS),
+    # The next night with a name of its own has its front page already.
+    held=next((night_db for night_db in coming if night_db.special), None),
     totals={
       'nights': len(played),
       'tournaments': len([1 for night_db in played if night_db.tournament]),
