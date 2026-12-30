@@ -11,15 +11,15 @@
     <button type="button" class="tc-shut" data-ask-close aria-label="{{_('Κλείσιμο')}}"><span class="bi bi-x-lg" aria-hidden="true"></span></button>
   </div>
   <h2 id="tc-monitor-title">{{one.title}}</h2>
-  # if one.channels
+  # if one.channels or one.viewers
     <p class="tc-where">
       # for channel in one.channels
         <span data-tv-channel="{{channel.key}}"><b class="tv-key">{{number_of(channel)}}</b> {{_(channel.name)}}</span>
       # endfor
+      # if one.viewers
+        <span class="tc-watched"><i class="bi bi-bar-chart-fill" aria-hidden="true"></i> {{_('Θεατές σε {n} μέρες', n=7)}}: {{one.viewers|num}}</span>
+      # endif
     </p>
-  # endif
-  # if one.viewers
-    <p class="tc-note"><span class="bi bi-bar-chart-fill" aria-hidden="true"></span> {{_('Θεατές σε {n} μέρες', n=7)}}: <b>{{one.viewers|num}}</b></p>
   # endif
   {{parts.turn(one, _('Στο πρόγραμμα'))}}
   # if one.turned

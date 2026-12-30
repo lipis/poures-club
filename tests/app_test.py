@@ -7449,7 +7449,7 @@ class AppTest(unittest.TestCase):
         people=60,
         rows={'show': {'news': [show, 90]}, 'spot': {'weather': [spot, 20, 1, 0]}},
       ).put()
-    count = lambda html: re.findall(r'Θεατές σε 7 μέρες:(?:</span>)? (?:<b>)?(\d+)<', html)
+    count = lambda html: re.findall(r'Θεατές σε 7 μέρες:(?:</span>)? (\d+)<', html)
     page = self.client.get('/tv/control/').text
     tiles = dict(re.findall(r'data-tc-tile="([\w/-]+)"(.*?)</li>', page, re.S))
     said = {what: count(tile) for what, tile in tiles.items() if count(tile)}

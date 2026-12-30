@@ -558,6 +558,9 @@
       height: 22px;
       font-size: 13px;
     }
+    .tc-watched {
+      color: var(--ui-muted);
+    }
   }
   .tc-turn {
     width: calc(100% - 36px);
