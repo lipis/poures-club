@@ -144,8 +144,9 @@ def book(names):
 ###############################################################################
 # What there is to count
 ###############################################################################
-# pair: (how much, out of how much) in a Seat. sign: 1 when more of it is more of the trait, -1 when it is
-# less. unit: how the number is written (number()). text: what it is, right after the number.
+# pair: (how much, out of how much) in a Seat. sign: 1 when more of it is more of the trait, -1
+# when it is less. unit: how the number is written (amount() of control/chess_profile.py). text:
+# what it is, right after the number.
 Trait = collections.namedtuple('Trait', 'key sign unit text pair')
 
 one = lambda seat: 1
