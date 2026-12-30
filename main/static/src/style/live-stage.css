@@ -449,8 +449,8 @@
     }
   }
 }
-/* It closed by itself, in the same place: the lights are low, and whoever keeps its score says
-   if they still play. */
+/* It closed by itself: the lights are low, and whoever keeps its score says if they still play.
+   A little further down, for the two are on their benches. */
 .live-screen[data-state='hold'] {
   .ct {
     filter: saturate(0.6) brightness(0.72);
@@ -460,6 +460,7 @@
   }
 }
 .live-hold {
+  top: calc(50cqh + (562 - var(--middle, 450)) * var(--s));
   &:not(.has-ask) {
     padding: 10px 20px;
     text-align: center;
