@@ -6208,6 +6208,13 @@ EN = {
   'Κι αυτοί εκεί ψηλά ποιοι είναι;': 'And who are they, up there?',
   'Η οικογένεια! Γεια σας! Φέρατε τυρί;': 'The family! Hello! Did you bring cheese?',
   'Σας ευχαριστούμε!': 'Thank you!',
+  'Πρώτα η παράσταση': 'First, the show',
+  'Παίζεται στις 31, πριν από την ταινία. Στην τελευταία σκηνή είναι όλη η οικογένεια στα θεωρεία.': 'It’s on the 31st, before the film. In the last scene the whole family is up in the boxes.',
+  'Εισιτήριο': 'Ticket',
+  'Θεωρείο': 'Box',
+  'Πάσο ηθοποιού': 'Actor’s pass',
+  'Στη σκηνή': 'On stage',
+  'Και τώρα η ταινία': 'And now the film',
   # The hidden page of the champion (champ.py)
   'Το αδιαφιλονίκητο No. 1': 'The undisputed No. 1',
   '{name}: {n} μέρες στο No. 1': '{name}: {n} days at No. 1',

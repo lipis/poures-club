@@ -40109,7 +40109,7 @@ class AppTest(unittest.TestCase):
 
     ahead = datetime(*when) - timedelta(hours=2) - datetime.utcnow()
     clock = mock.Mock(time=lambda: now() + ahead.total_seconds())
-    names = ('slam_store', 'family', 'model.family', 'control.family')
+    names = ('slam_store', 'family', 'model.family', 'control.family', 'control.family_stage')
     names += ('control.family_midnight', 'control.family_morning', 'control.family_room')
     with contextlib.ExitStack() as stack:
       stack.enter_context(mock.patch.object(Later, 'ahead', ahead))
@@ -40213,6 +40213,70 @@ class AppTest(unittest.TestCase):
       text = page()
       self.assertIn('Για τα παιδιά', text)
       self.assertEqual(re.findall(r'data-envelope="\d+" href="/family/@(\w+)/', text), ['zoe'])
+
+  def test_on_the_last_evening_the_play_comes_before_the_film(self):
+    """With a ticket for whoever watches it, and a pass for whoever is in it."""
+    keeper = self.start_family()
+    house = self.open_house(self.carol)
+    for nickname, relation, born in (('Gran', 'mother', 1955), ('Zoe', 'daughter', 2018)):
+      username = nickname.lower()
+      them = {'nickname': nickname, 'username': username, 'email': username + '@example.com'}
+      them |= {'home': house.home, 'relation': relation, 'birthday': date(born, 5, 1)}
+      zoe = self.model.FamilyPerson(**them).put().get()
+    page = lambda path='': self.client.get('/family/' + path).get_data(as_text=True)
+
+    def play():
+      """What is on the page of it, from its own heading to the film."""
+      return page().partition('class="eve-play"')[2].partition('data-summit-viewer')[0]
+
+    def ticket():
+      """What it says on it in small, and the number of the box."""
+      found = re.search(r'class="play-ticket.*?class="ticket-stub">.*?</div>', play(), re.S)
+      said = found[0] if found else ''
+      return re.findall(r'<small>(.*?)</small>(?: <b>(\d+)</b>)?', said)
+
+    # Only where there is a theatre, for as long as there is that evening to wait for.
+    self.login(self.carol)
+    with self.family_at(2026, 12, 30, 12):
+      self.assertIn('id="eve"', page())
+      self.assertEqual(play(), '')
+    house.look = 'crooked'
+    house.put()
+    for when, opens in (
+      ((2026, 12, 27, 23), False),
+      ((2026, 12, 28), True),
+      ((2026, 12, 31, 23, 58), True),
+      ((2027, 1, 1), False),
+    ):
+      with self.subTest(when), self.family_at(*when):
+        self.assertEqual('href="/family/stage/show/"' in play(), opens)
+        # From its end they go on to the film.
+        self.assertEqual('href="/family/#eve"' in page('stage/show/'), opens)
+
+    with self.family_at(2026, 12, 31, 20):
+      # Each has a box of their own, the one that they are in at the end of it.
+      boxes = re.search(r'class="act-boxes".*?</div>', page('stage/show/'), re.S)[0]
+      self.assertEqual(
+        re.findall(r'--n: (\d)">\s*<(img|span)', boxes), [('0', 'img'), ('1', 'span')]
+      )
+      self.assertEqual(ticket(), [('Εισιτήριο', ''), ('Θεωρείο', '1')])
+      self.assertIn('<b>Carol</b>', play())
+      self.google('gran@example.com')
+      self.assertEqual(ticket(), [('Εισιτήριο', ''), ('Θεωρείο', '2')])
+      self.assertIn('<b>Gran</b>', play())
+      # She is in it, as whatever she has dressed up as.
+      zoe.part = 'Countess Meow'
+      zoe.put()
+      self.google('zoe@example.com')
+      self.assertEqual(ticket(), [('Πάσο ηθοποιού', ''), ('Στη σκηνή', '')])
+      self.assertIn('<b>Zoe</b>', play())
+      self.assertIn('Countess Meow', play())
+      # Whoever is in the house with a key can see it, and has no ticket.
+      self.login(keeper)
+      self.assertEqual(play(), '')
+      self.client.post('/family/homes/enter/', data={'home': house.home})
+      self.assertIn('href="/family/stage/show/"', play())
+      self.assertEqual(ticket(), [])
 
   def test_a_card_for_the_new_year_is_a_secret_until_midnight(self):
     import family_room
