@@ -147,6 +147,15 @@ def on():
   return [live_db for live_db in open_ones() if live_db.status == 'on']
 
 
+def on_channel():
+  """The match that is on Poures TV (control/tv.py), the one with the most people in the stand,
+  or None."""
+  live_dbs = on()
+  if len(live_dbs) < 2:
+    return live_dbs[0] if live_dbs else None
+  return max(live_dbs, key=lambda live_db: len(here(live_db)))
+
+
 def closed():
   """Those that closed by themselves, for whoever may put them on again."""
   return [live_db for live_db in open_ones() if live_db.status == 'closed']

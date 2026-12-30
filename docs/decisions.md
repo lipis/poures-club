@@ -85,6 +85,9 @@ The short list. If you want to change something here, talk about it first.
 - **The TV is on all day and has no remote.** Skip the ads, see more of them, or turn to
   another channel: that is all there is to press. What is on comes from the hour, from the
   season and from what has happened, so nobody has to fill it in.
+- **How many watch is always on the screen, and it is always true.** "It always shows how many
+  people are actually watching", also when it is only one. Nobody counts twice, and a robot
+  doesn't count at all.
 - **A replay has every point in it.** Of a match that nobody counted to the end there is a
   score, and that is news. It is never called a replay.
 - **A joke on Poures TV can't be taken for news.** What hurts somebody, why they stopped and
@@ -205,13 +208,14 @@ The short list. If you want to change something here, talk about it first.
   the name, and not the number that the chair was sent to.
 - The same goes for the channels of Poures TV and for the World Championship of chess: the
   members see who is watching, the rest only how many, and whoever is signed in reads there
-  that the members see them. On the kids' channel everybody is only a number.
+  that the members see them. On the kids' channel everybody is only a number. What the site
+  keeps of a day of Poures TV is how many watched, for how long and what, and never who.
 - Everybody gets the same shows on Poures TV, and they are made as for somebody without an
   account, so what isn't public can't be on. Whoever doesn't see the bets on the site has no
   bets on their TV either.
 - An ad on Poures TV says why you see it, and nothing that you can't find on the site
   yourself, unless whoever it is about put it there. What you skip or open stays in your
-  browser.
+  browser, and the site only counts how many did.
 - The paparazzi of Poures TV need a yes, because everybody watches it. The two of a bet have
   to agree about their dinner, and whoever joins them speaks for their own name. No answer is
   not a yes, and everybody can change their mind.

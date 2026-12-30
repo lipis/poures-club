@@ -46,8 +46,9 @@ Poures TV is many small files. `tv_guide.py` has the channels and what is on at 
 `control/tv_shows.py` the shows, `control/tv_kids.py` the ones for the kids, `replays.py` and
 `control/tv_replay.py` the matches that are played again, and `control/tv_spots.py` the ads.
 `control/tv_programme.py` puts all of it on a page, and `tv_desk.py` is what somebody has
-changed by hand. The music is in `gigs.py`, `tracks.py` and `flyers.py`, and `mp3.py` reads an
-MP3 without a library.
+changed by hand. `audience.py` counts who is watching now, and `tv_ratings.py` keeps how many
+they were on each day. The music is in `gigs.py`, `tracks.py` and `flyers.py`, and `mp3.py`
+reads an MP3 without a library.
 
 The T-shirt of the tour is in `tour_shirt.py`.
 
