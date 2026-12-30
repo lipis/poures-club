@@ -71,6 +71,14 @@ class Later(datetime):
 # Who heard what on their phone (AppTest.heard).
 Heard = namedtuple('Heard', 'to title body url')
 
+# The key pair of the notifications in all of these tests. Its private number is 1. The public
+# one is on every page of a member, and a new one each time spells any short name some day: then
+# a test that says "this name is nowhere on the page" fails by chance.
+PUSH_KEYS = (
+  'BGsX0fLhLEJH-Lzm5WOkQPJ3A32BLeszoPShOUXYmMKWT-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU',
+  'A' * 42 + 'E',
+)
+
 
 class AppTest(unittest.TestCase):
   def setUp(self):
@@ -128,6 +136,10 @@ class AppTest(unittest.TestCase):
     sending = mock.patch.object(push, 'send', side_effect=send)
     sending.start()
     self.addCleanup(sending.stop)
+    self.real_make_keys = push.make_keys
+    keys = mock.patch.object(push, 'make_keys', return_value=PUSH_KEYS)
+    keys.start()
+    self.addCleanup(keys.stop)
 
     self.admin = self.make_user('admin', admin=True)
     self.alice = self.make_user('alice')
@@ -22885,12 +22897,17 @@ class AppTest(unittest.TestCase):
         session.clear()
 
   def test_push_keys_are_made_once(self):
+    from unittest import mock
+
     import push
 
-    key = push.public_key()
-    self.assertEqual(len(base64_decode(key)), 65)
-    self.assertEqual(len(base64_decode(self.config.CONFIG_DB.push_private_key)), 32)
-    self.assertEqual(push.public_key(), key)
+    with mock.patch.object(push, 'make_keys', self.real_make_keys):
+      key = push.public_key()
+      self.assertEqual(push.public_key(), key)
+      self.assertNotEqual(push.make_keys()[0], key)
+    private = self.config.CONFIG_DB.push_private_key
+    self.assertEqual([len(base64_decode(one)) for one in (key, private)], [65, 32])
+    self.assertEqual([len(base64_decode(one)) for one in PUSH_KEYS], [65, 32])
     self.assertNotIn('push_private_key', self.model.Config.FIELDS)
 
   def test_push_switch_on_the_profile_is_for_everyone(self):
