@@ -213,6 +213,12 @@
         # endif
       </section>
 
+      ## The pattern in the number of each of them: only the club's members see it, or hear of it.
+      # set numbers = agents_numbers()
+      # if numbers is not none
+        # include 'agents/numbers.html'
+      # endif
+
       # if door.can_invite
         # include 'agents/invite.html'
       # endif

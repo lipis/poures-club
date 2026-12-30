@@ -338,6 +338,12 @@ def is_valid_phone(phone):
   return bool(_parse_phone(phone))
 
 
+def phone_digits(phone):
+  """(30, '6941234567'): the code of the country, and the rest of it. None for a bad number."""
+  number = _parse_phone(phone)
+  return number and (number.country_code, phonenumbers.national_significant_number(number))
+
+
 def phone_validator(message):
   """For a form's phone field, after phone_filter."""
 

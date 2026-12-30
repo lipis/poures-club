@@ -91,6 +91,7 @@ import {initSummits} from './summits';
 import {initSupport} from './support';
 import {initTeams} from './teams';
 import {initTour} from './tour';
+import {initTrace} from './trace';
 import {initTraining} from './training';
 import {initTuneIn} from './tune-in';
 import {initTvBells, initTvBellsOnce} from './tv-bells';
@@ -245,6 +246,7 @@ export const initPage = (): void => {
   initSummits();
   initSupport();
   initTour();
+  initTrace();
   initTraining();
   initTuneIn();
   initTvBells();

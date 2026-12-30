@@ -76,6 +76,7 @@ from .training import *
 from .support import *
 from .meeting import *
 from .invite import *
+from .tracer import *
 from .bulldog import *
 from .bulldog_demo import *
 from .team import *
