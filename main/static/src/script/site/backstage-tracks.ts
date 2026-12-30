@@ -101,7 +101,7 @@ const initSong = (song: HTMLElement, token: string): void => {
     void save('from', from.value);
     if (!play) return;
     // They hear what they have picked.
-    if (song.classList.contains('is-playing')) toggle(play);
+    if (song.classList.contains('is-singing')) toggle(play);
     play.dataset.src = part.replace(/0\.mp3$/, `${from.value}.mp3`);
     toggle(play);
   });

@@ -21,7 +21,7 @@ const hostOf = (from: HTMLElement): HTMLElement =>
   from.closest<HTMLElement>('.sg-host, .tv-spot') ?? from;
 
 const show = (of: HTMLElement, isPlaying: boolean): void => {
-  hostOf(of).classList.toggle('is-playing', isPlaying);
+  hostOf(of).classList.toggle('is-singing', isPlaying);
   of.setAttribute('aria-pressed', String(isPlaying));
   const icon = of.querySelector('.bi');
   icon?.classList.toggle('bi-play-fill', !isPlaying);

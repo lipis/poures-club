@@ -30,7 +30,7 @@
 .sg-disc {
   display: block;
   animation: sg-turn 1.8s linear infinite paused;
-  .is-playing & {
+  .is-singing & {
     animation-play-state: running;
   }
   path {
@@ -127,7 +127,7 @@
 .tk-deck .sg-disc {
   translate: 29% 0;
   transition: translate 0.7s cubic-bezier(0.3, 0.9, 0.3, 1);
-  .is-playing & {
+  .is-singing & {
     translate: 42% 0;
   }
 }
@@ -397,7 +397,7 @@
   &:hover {
     background: var(--oc-gray-8);
   }
-  .is-playing > & {
+  .is-singing > & {
     background: var(--oc-lime-4);
     color: var(--oc-gray-9);
   }

@@ -638,7 +638,7 @@ svg.th-name {
   animation: th-neon 1.1s 1.5s steps(1) backwards;
 }
 /* With an MP3 of the band the lights and the amplifiers go with the music (site/tv-sound.ts). */
-.tv-halftime.is-playing {
+.tv-halftime.is-singing {
   .th-beams {
     opacity: calc(0.14 + 0.62 * var(--loud, 0.5));
     animation: none;
