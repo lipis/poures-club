@@ -50,7 +50,7 @@
       # else
         <img src="{{logo_url()}}" alt="">
       # endif
-      <div><b>{{name if step.chat and name else signature}}</b> <small>{{_('τώρα')}}</small> <p data-try-said></p></div>
+      <div><b>{{(name or _(one.title)) if step.chat else signature}}</b> <small>{{_('τώρα')}}</small> <p data-try-said></p></div>
     </div>
     <p class="try-end" role="status"><span>{{_('Έτσι το βλέπουν στο κινητό τους. Αυτό εδώ δεν πήγε σε κανέναν.')}}</span> {{undo_tap()}}</p>
   </div>
