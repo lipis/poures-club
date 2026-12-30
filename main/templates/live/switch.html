@@ -1,0 +1,32 @@
+## Whether a match is on, for whoever may say so: live/part.html, match/match_view.html.
+##
+## Whoever runs Tennis has a switch, Live or the end, on every match there is (Lipis,
+## 2026-12-30: "I could restart anything or switch to live or current or ended"). Nothing asks
+## first: the other side of the switch puts it back.
+# macro switch(live_url, end_url, is_on, is_over, token, place='', in_place=false)
+  <div class="live-switch" id="live-switch" role="group" aria-label="{{_('Ο αγώνας')}}" hx-boost="false">
+    <form method="POST" action="{{live_url}}" {{'data-live-form' if in_place}}>
+      {{token}}
+      <input type="hidden" name="as" value="{{place}}">
+      <button name="do" value="still" aria-pressed="{{is_on|tojson}}" {{'disabled' if is_on}}><i class="live-dot" aria-hidden="true"></i> Live</button>
+    </form>
+    <form method="POST" action="{{end_url}}">
+      {{token}}
+      <button name="do" value="save" aria-pressed="{{is_over|tojson}}" {{'disabled' if is_over}}>{{_('Τελείωσε')}}</button>
+    </form>
+  </div>
+# endmacro
+
+## The two players have only the one button, when there is something to say with it.
+# macro again(url, text, token, place='', class='btn btn-default', in_place=false)
+  <form class="live-again" method="POST" action="{{url}}" hx-boost="false" {{'data-live-form' if in_place}}>
+    {{token}}
+    <input type="hidden" name="as" value="{{place}}">
+    <button class="{{class}}" name="do" value="still"><i class="live-dot" aria-hidden="true"></i> {{text}}</button>
+  </form>
+# endmacro
+
+## Why it closed by itself (live_store.QUIET).
+# macro why(live_db)
+  {{- _('Demo: 2 λεπτά χωρίς σκορ') if live_db.demo else _('Μισή ώρα χωρίς σκορ') -}}
+# endmacro

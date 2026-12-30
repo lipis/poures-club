@@ -5,13 +5,18 @@
 # import 'live/board.html' as board
 # import 'live/scenes.html' as scenes
 # import 'live/poster.html' as posters with context
+# import 'live/switch.html' as switches
 # import 'tv/screen.html' as tv
 # from 'macro/slip.html' import on_match, sign as smash_sign with context
 ## A Table (control/slip.py), or None.
 # set table = slips_on_match(sides[0].db, sides[1].db) if on and not live_db.demo else none
 # set event = score.event or {}
-<div class="live-part" data-tag="{{tag}}" data-now="{{now}}" data-number="{{number}}" data-step="{{live_db.step}}" data-event="{{event.kind or '' if not event.old}}" data-side="{{event.side if event.side is defined}}" data-by="{{score.by or ''}}" {{'data-over' if not on}} {{'data-umpire' if live_db.has_umpire}} data-pace="{{pace}}" data-aloud="{{aloud|tojson|forceescape}}" data-silent="{{silent_at or ''}}" {{('data-chair="%s"' % url_for('live_chair', ref=live_db.ref))|safe if umpire and on}}>
-  <section class="live-screen" data-surface="{{live_db.surface}}" data-state="{{'over' if score.winner is not none else 'rest' if pause else 'play' if score.started else 'warm'}}" {{('data-big="%s"' % big.what)|safe if big}}>
+## It closed by itself, and nobody has put it on again yet (live_store.close_if_quiet()).
+# set closed = not on and not show.over
+# set token = form.csrf_token(id=False) if form.csrf_token else ''
+# set act = url_for('live_act', ref=live_db.ref)
+<div class="live-part" data-tag="{{tag}}" data-now="{{now}}" data-number="{{number}}" data-step="{{live_db.step}}" data-event="{{event.kind or '' if not event.old}}" data-side="{{event.side if event.side is defined}}" data-by="{{score.by or ''}}" {{'data-over' if show.over}} {{'data-closed' if closed}} {{'data-umpire' if live_db.has_umpire}} data-pace="{{pace}}" data-aloud="{{aloud|tojson|forceescape}}" data-silent="{{silent_at or ''}}" {{('data-chair="%s"' % url_for('live_chair', ref=live_db.ref))|safe if umpire and on}}>
+  <section class="live-screen" data-surface="{{live_db.surface}}" data-state="{{'hold' if closed else 'over' if score.winner is not none else 'rest' if pause else 'play' if score.started else 'warm'}}" {{('data-big="%s"' % big.what)|safe if big}}>
     <div class="live-stage">
       {{court.court(stage, show, spots, stand, umpire_db)}}
       <p class="live-call {{'is-quiet' if not call}}" id="live-call-{{number}}"><span>{{call or '…'}}</span></p>
@@ -31,12 +36,31 @@
             <button type="button" class="btn" data-live-write>{{_('Γράψε το σκορ')}}</button>
           # endif
         </div>
+      # elif closed
+        ## Whoever keeps its score says if they still play, in the same place.
+        <div class="live-silent live-hold {{'has-ask' if again}}" id="live-hold" hx-boost="false">
+          <p><b>{{_('Έκλεισε μόνος του')}}</b> <span>{{switches.why(live_db)}}{% if not again %}. {{_('Αν συνεχίσουν, θα το δεις εδώ.')}}{% endif %}</span></p>
+          # if again
+            <form method="POST" action="{{act}}" data-live-form>
+              {{token}}
+              <input type="hidden" name="as" value="{{place}}">
+              <button class="btn" name="do" value="still">{{again}}</button>
+            </form>
+            <form method="POST" action="{{act}}">
+              {{token}}
+              <button class="btn is-end" name="do" value="save">{{_('Τελείωσε')}}</button>
+            </form>
+          # endif
+        </div>
       # endif
     </div>
     <div class="live-corner">
       {{tv.full()}}
       # if on
         {{board.on_air(live_db)}}
+        <span class="live-eyes" title="{{_('Βλέπουν τώρα')}}"><span class="bi bi-eye-fill" aria-hidden="true"></span> <span data-viewers>{{viewers}}</span></span>
+      # elif closed
+        <span class="live-on is-off">ON HOLD</span>
         <span class="live-eyes" title="{{_('Βλέπουν τώρα')}}"><span class="bi bi-eye-fill" aria-hidden="true"></span> <span data-viewers>{{viewers}}</span></span>
       # else
         <span class="live-on is-off">FINISHED</span>
@@ -60,7 +84,7 @@
     # if can_tap and not helps
       ## On a phone it opens the page of the chair, and else the buttons in place
       ## (live/strip.html).
-      <a class="btn btn-primary" id="live-keep" href="{{url_for('live_chair', ref=live_db.ref) if on and not live_db.demo else '#live-strip'}}" hx-boost="false" data-live-keep><span class="bi bi-plus-slash-minus" aria-hidden="true"></span> {{_('Κράτα το σκορ') if on else _('Διόρθωσε το σκορ')}}</a>
+      <a class="btn btn-primary" id="live-keep" href="{{url_for('live_chair', ref=live_db.ref) if not show.over and not live_db.demo else '#live-strip'}}" hx-boost="false" data-live-keep><span class="bi bi-plus-slash-minus" aria-hidden="true"></span> {{_('Διόρθωσε το σκορ') if show.over else _('Κράτα το σκορ')}}</a>
     # elif can_sit and not helps
       <a class="btn btn-default" id="live-sit" href="{{url_for('live_chair', ref=live_db.ref)}}"><span class="bi bi-clipboard-check" aria-hidden="true"></span> {{_('Γίνε διαιτητής')}}</a>
     # endif
@@ -75,7 +99,7 @@
       <button type="button" class="btn btn-default" id="live-invite" data-live-share><span class="bi bi-qr-code" aria-hidden="true"></span> {{_('Κάλεσε κόσμο')}}</button>
       <button type="button" class="btn btn-default" id="live-publish" data-ask="live-story" data-picture-open data-picture="{{story.url}}" aria-haspopup="dialog"><span class="bi bi-instagram" aria-hidden="true"></span> Story</button>
     # endif
-    # if on
+    # if not show.over
       ## The script keeps it as it is.
       <button type="button" class="btn btn-default" id="live-sound" data-live-sound data-keep aria-pressed="false"><span class="bi bi-volume-mute-fill" aria-hidden="true"></span> {{_('Ήχος')}}</button>
     # endif
@@ -83,6 +107,13 @@
       ## Whoever plays tennis in the club can count along (Lipis, 2026-12-28: "easily, but not
       ## prominent"), and goes on watching: the buttons open in place on a phone too.
       <a class="btn btn-default" id="live-keep" href="#live-strip" hx-boost="false" data-live-keep><span class="bi bi-plus-slash-minus" aria-hidden="true"></span> {{_('Βόηθα στο σκορ')}}</a>
+    # endif
+    # if place == 'tv'
+      ## Only on the page of the match.
+    # elif runs
+      {{switches.switch(act, act, on, show.over, token, place, in_place=true)}}
+    # elif is_fresh
+      {{switches.again(act, again, token, place, in_place=true)}}
     # endif
   </div>
   <div data-live-ticket data-keep id="live-stub">

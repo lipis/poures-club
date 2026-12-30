@@ -131,6 +131,15 @@
   }
 }
 
+/* It closed by itself, and only its own people see it here. */
+.tune-in-box.is-hold {
+  --court: var(--oc-gray-6);
+  .tune-in-roll {
+    transform: none;
+    animation: none;
+  }
+}
+
 /* The scoreboard. */
 .tune-in-board {
   --cell: 17px;

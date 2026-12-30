@@ -5,7 +5,10 @@ are in live_score.py, the pages in control/live.py.
 Who does what:
 - Anyone can watch, with or without an account. Whoever comes from outside for the team
   of a player (teams.py) does nothing else, so they are never the umpire.
-- Any member of a club can open a match between two players of the Tennis club.
+- Any member of a club can open a match between two players of the Tennis club. Whoever
+  writes a match down in the form can open it from there, with the sets so far, and so can
+  whoever may change a match that is saved already (Lipis, 2026-12-30: "a possibility to
+  convert it to the live match, like it's happening now").
 - The two players, whoever opened it and whoever runs Tennis (its captain, the
   founders and the admins) can always keep the score, each from their own phone,
   also while there is an umpire. Whoever runs Tennis can put it right when it is over
@@ -34,9 +37,17 @@ Who does what:
 
 When a match is over, the sets they finished are saved as a normal match, with
 all that follows (Elo, notifications, the Slam). A tap after that changes the saved
-one too, once they have stopped tapping (follow()). If it ended too early, somebody
-says that they still play, and it is on again (go_on()). One that nobody has touched
-for QUIET hours ends by itself (close_forgotten()).
+one too, once they have stopped tapping (follow()). Without a finished set it stays
+as it was counted, and counts for nothing.
+
+One that nobody has touched for half an hour closes by itself, whatever the score
+(Lipis, 2026-12-30: "if we forgot about it, close the match, whatever state it was
+after 30 minutes of inactivity"). It is off the air, and nothing is saved yet: two who
+count only the sets take longer than that for one. So the next tap of whoever keeps the
+score puts it on again, and if there is none for STILL hours, it is over.
+
+Whoever may put its score right can also put it on again once it is over (restart()): the
+two players their own, whoever runs Tennis any match, whenever it was.
 
 Whoever watches and isn't in the Tennis club becomes a tennis fan (Lipis,
 2026-12-27: "we're gonna start collecting fans"): a number, in the order they
@@ -69,11 +80,12 @@ import slams
 import task
 
 LIST = 30  # how many finished ones the page lists
-QUIET = timedelta(hours=3)  # without a tap, and a match ends by itself
-DECIDED = timedelta(minutes=15)  # the same once somebody has won it
+QUIET = timedelta(minutes=30)  # without a tap, and a match closes by itself
+QUIET_DEMO = timedelta(minutes=2)
+DECIDED = timedelta(minutes=15)  # and once somebody has won it, it ends
 TELL_AFTER = timedelta(minutes=3)  # and a finished game: then it is really on
 ENCORE = timedelta(minutes=3)  # the winner stays on Poures TV for so long
-STILL = timedelta(hours=3)  # after the last tap, and nobody still plays
+STILL = timedelta(hours=3)  # after the last tap, and nobody still plays: it is over
 # Without a tap for so long whoever counts has forgotten to. It goes by what they count,
 # None before the first point or game, and whoever counts the sets has all day.
 SILENT = {
@@ -85,6 +97,7 @@ SILENT_DEMO = timedelta(seconds=40)
 FEW = 3  # taps in a row, and somebody really counts, and doesn't only put something right
 LATELY = timedelta(minutes=10)  # whoever has tapped since then is helping
 FOLLOW = 6  # seconds without a tap, and the saved match follows the live one
+MATCH_DELAY = timedelta(seconds=club_notify.MATCH_DELAY)  # and then everybody hears of it
 PRESENT_SECONDS = 12  # a viewer who asked for news this recently is "here"
 MAX_PRESENT = 1000  # viewers counted at once
 MAX_CLAPS = 20  # of one phone in one go
@@ -101,21 +114,31 @@ FAN_DAYS = 400  # as long as browsers keep a cookie
 ###############################################################################
 # Finding them
 ###############################################################################
-def on():
-  """The matches that are on now, the newest first. Every page asks (the header),
-  so their ids stay in memcache until one starts or ends."""
+def open_ones():
+  """The matches that aren't over, the newest first: those that are on and those that closed
+  by themselves. Every page asks (the header), so their ids stay in memcache until one
+  starts or ends."""
   ids = memcache.get(ON_KEY)
   if ids is None:
-    keys = model.LiveMatch.query(model.LiveMatch.status == 'on').fetch(keys_only=True)
-    ids = [key.id() for key in keys]
+    query = model.LiveMatch.query(model.LiveMatch.status.IN(['on', 'closed']))
+    ids = [key.id() for key in query.fetch(keys_only=True)]
     memcache.set(ON_KEY, ids, time=3600)
   live_dbs = ndb.get_multi([ndb.Key(model.LiveMatch, live_id) for live_id in ids])
-  found = [live_db for live_db in live_dbs if live_db and live_db.status == 'on']
   return sorted(
-    [live_db for live_db in found if not live_db.demo],
+    [live_db for live_db in live_dbs if live_db and live_db.is_open and not live_db.demo],
     key=lambda live_db: live_db.created,
     reverse=True,
   )
+
+
+def on():
+  """The matches that are on now, the newest first."""
+  return [live_db for live_db in open_ones() if live_db.status == 'on']
+
+
+def closed():
+  """Those that closed by themselves, for whoever may put them on again."""
+  return [live_db for live_db in open_ones() if live_db.status == 'closed']
 
 
 def forget():
@@ -156,9 +179,12 @@ def score_of(live_db, now=None, chance=None):
 
 
 def version(live_db, now):
-  """Changes with everything there is to see: every tap, and a demo as it goes on."""
+  """Changes with everything there is to see: every tap, and a demo as it goes on. A match
+  that closes by itself keeps its step, so a phone that hasn't heard of it yet can still
+  tap."""
   taps = live_score.live_actions(live_db.actions, now) if live_db.demo else live_db.actions
-  return '%d.%d' % (live_db.step, len(taps))
+  is_closed = '.closed' if live_db.status == 'closed' else ''
+  return '%d.%d%s' % (live_db.step, len(taps), is_closed)
 
 
 def so_far(live_db, now):
@@ -169,8 +195,8 @@ def so_far(live_db, now):
 
 
 def of_players(player_keys):
-  """The match these two have on right now, if any."""
-  for live_db in on():
+  """The match these two have on right now, if any, or the one that they forgot."""
+  for live_db in open_ones():
     if set(live_db.player_keys) == set(player_keys):
       return live_db
   return None
@@ -204,7 +230,7 @@ def in_charge(user_db, live_db):
     return runs_club(user_db)
   if user_db.key not in [live_db.user_key] + live_db.player_keys:
     return False
-  return live_db.status == 'on' or (user_db.is_player and is_recent(live_db))
+  return live_db.is_open or (user_db.is_player and is_recent(live_db))
 
 
 def can_help(user_db, live_db):
@@ -232,7 +258,7 @@ def is_umpire(user_db, live_db):
 def can_appoint(user_db, live_db):
   """Says who sits in the umpire's chair: one of the two players, whoever runs Tennis, and
   the umpire, who gives it to somebody else."""
-  if live_db.status != 'on':
+  if not live_db.is_open:
     return False
   if live_db.demo or runs_club(user_db):
     return runs_club(user_db)
@@ -243,7 +269,7 @@ def can_appoint(user_db, live_db):
 def can_sit(user_db, live_db):
   """Can take the chair, from whoever is in it too: somebody who may give it has shown them
   its QR code, or they are in the ranking."""
-  if live_db.status != 'on' or only_watches(user_db) or is_umpire(user_db, live_db):
+  if not live_db.is_open or only_watches(user_db) or is_umpire(user_db, live_db):
     return False
   if user_db and user_db.key in live_db.player_keys:
     return False
@@ -261,24 +287,23 @@ def who_sits(live_db):
 
 
 def can_tap(user_db, live_db):
-  if in_charge(user_db, live_db) or can_help(user_db, live_db):
+  return keeps(user_db, live_db) or can_help(user_db, live_db)
+
+
+def keeps(user_db, live_db):
+  """Can always keep the score, and so can end the match and put it on again: whoever is in
+  charge, and the umpire until it is over."""
+  if in_charge(user_db, live_db):
     return True
-  return live_db.status == 'on' and is_umpire(user_db, live_db)
+  return live_db.is_open and is_umpire(user_db, live_db)
 
 
 def can_save(user_db, live_db):
   """Can end the match as it stands. Whoever only helps can once somebody has won it."""
-  if in_charge(user_db, live_db) or is_umpire(user_db, live_db):
+  if keeps(user_db, live_db):
     return True
   is_won = score_of(live_db, datetime.utcnow()).winner is not None
   return is_won and can_help(user_db, live_db)
-
-
-def can_go_on(live_db, now):
-  """It has ended without a winner, and not long ago: they may still be playing."""
-  if live_db.status == 'on' or live_db.demo or now - live_db.ended > STILL:
-    return False
-  return score_of(live_db).winner is None
 
 
 def remember(live_db):
@@ -374,11 +399,11 @@ def new_token():
   return uuid.uuid4().hex[:12]
 
 
-def slam_due(player_keys, prefer=None):
-  """The Slam place a match of these two would count for: {'id', 'name', 'round',
-  'final'} or None."""
+def slam_due(player_keys, prefer=None, match_id=None):
+  """The Slam place a match of these two would count for, or the one that a saved match does:
+  {'id', 'name', 'round', 'final'} or None."""
   pair = {key.id() for key in player_keys}
-  for slam_db, pairs, rounds, _linked in slam_store.for_match_form(None, prefer):
+  for slam_db, pairs, rounds, _linked in slam_store.for_match_form(match_id, prefer):
     for a, b, round_index in pairs:
       if {a, b} == pair:
         label, blanks = slams.round_label(rounds, round_index)
@@ -397,8 +422,17 @@ def set_chance(player_keys):
   return round(rating.probability(theirs, mine), 4)
 
 
-def create(user_db, player_keys, surface, prefer=None):
-  """Opens a match. When somebody else does, the two players hear about it."""
+def had(sets, now, is_on=True):
+  """The tap that nobody makes (live_score.HAD), as an action. It says no `by`: whoever taps
+  next has something new to say."""
+  return {'kind': live_score.HAD, 'at': live_score.stamp(now), 'sets': list(sets), 'on': is_on}
+
+
+def create(user_db, player_keys, surface, slam=None, sets=(0, 0), match_key=None):
+  """Opens a match. When somebody else does, the two players hear about it. slam: what
+  slam_due() says. sets: those that they have already, when they started a while ago.
+  match_key: the saved match that goes on."""
+  now = datetime.utcnow()
   live_db = put_next(
     model.LiveMatch,
     user_key=user_db.key,
@@ -407,13 +441,38 @@ def create(user_db, player_keys, surface, prefer=None):
     surface=surface,
     token=new_token(),
     chance=set_chance(player_keys),
-    slam=slam_store.safely(slam_due, player_keys, prefer),
-    touched=datetime.utcnow(),
+    slam=slam,
+    match_key=match_key,
+    actions=[dict(had(sets, now), n=1)] if any(sets) else [],
+    touched=now,
   )
   forget()
+  wait_for_quiet(live_db)
   if user_db.key not in player_keys:
-    deferred.defer(push.live_opened, live_db.key)
+    # A saved match may be on by mistake, and then it is off again at once.
+    deferred.defer(push.live_opened, live_db.key, _countdown=60 if match_key else 0)
     wait_for_counter(live_db, score_of(live_db), live_db.touched)
+  return live_db
+
+
+def convert(match_db, user_db):
+  """A saved match that they still play: it goes on live, with the sets that it has. If it
+  was live before, that one goes on. What is saved of it stays on the ranking, and the end
+  brings it up to date."""
+  live_db = match_db.live_key.get() if match_db.live_key else None
+  if live_db:
+    return restart(live_db)[0]
+  keys = [match_db.player1_key, match_db.player2_key]
+  live_db = create(
+    user_db,
+    keys,
+    match_db.surface or 'hard',
+    slam=slam_store.safely(slam_due, keys, None, match_db.key.id()),
+    sets=(match_db.player1_sets, match_db.player2_sets),
+    match_key=match_db.key,
+  )
+  match_db.live_key = live_db.key
+  match_db.put()
   return live_db
 
 
@@ -451,16 +510,26 @@ def delete(live_db):
 ###############################################################################
 # Changing one
 ###############################################################################
-@ndb.transactional()
 def change(live_key, fn):
   """Runs fn(live_db) on the match as it is in the datastore now, and saves it
-  unless fn returns an error. Returns (live_db, error)."""
+  unless fn returns an error. Somebody is there, so one that had closed by itself is on
+  again. Returns (live_db, error)."""
+  live_db, error = _change(live_key, fn)
+  if not error and live_db.status == 'on':
+    wait_for_quiet(live_db)
+  return live_db, error
+
+
+@ndb.transactional()
+def _change(live_key, fn):
   live_db = live_key.get(use_cache=False)
   if not live_db:
     return None, 'gone'
   error = fn(live_db)
   if error:
     return live_db, error
+  if live_db.status == 'closed':
+    live_db.status = 'on'
   live_db.step = (live_db.step or 0) + 1
   live_db.touched = datetime.utcnow()
   live_db.put()
@@ -509,7 +578,7 @@ def tap(live_db, kind, press, user_db, **values):
       'n': len(actions) + 1,
       'kind': kind,
       # Afterwards somebody only puts it right, and the clocks stay where they stopped.
-      'at': live_score.stamp(now if live_db.status == 'on' else live_db.ended),
+      'at': live_score.stamp(now if live_db.is_open else live_db.ended),
       'by': press.by,
       'tap': press.mark,
       **values,
@@ -529,7 +598,7 @@ def tap(live_db, kind, press, user_db, **values):
 
 def still_here(live_db):
   """Whoever counts has forgotten nothing: they wait from now."""
-  live_db, error = change(live_db.key, lambda live_db: None if live_db.status == 'on' else 'over')
+  live_db, error = change(live_db.key, lambda live_db: None if live_db.is_open else 'over')
   if not error:
     followed(live_db, datetime.utcnow())
   return live_db, error
@@ -614,7 +683,7 @@ def appoint(live_db, umpire_db, user_db=None):
   their phone rings again."""
 
   def fn(live_db):
-    if live_db.status != 'on':
+    if not live_db.is_open:
       return 'over'
     if live_db.umpire_key == umpire_db.key:
       return 'again'
@@ -633,7 +702,7 @@ def sit(live_db, user_db, name='', instead=None):
   tapped (who_sits()), and if somebody else has sat down since, they hear that first."""
 
   def fn(live_db):
-    if live_db.status != 'on':
+    if not live_db.is_open:
       return 'over'
     if is_umpire(user_db, live_db):
       return 'again'
@@ -669,30 +738,41 @@ def set_surface(live_db, surface):
 
 def stand(live_db):
   """The chair is empty again."""
-  return change(live_db.key, lambda live_db: 'over' if live_db.status != 'on' else seat(live_db))
+  return change(live_db.key, lambda live_db: seat(live_db) if live_db.is_open else 'over')
 
 
 ###############################################################################
 # The end
 ###############################################################################
-def finish(live_db, user_key=None):
+def finish(live_db, user_key=None, written=None, counts=None):
   """The match is over: its finished sets become a normal match, logged by
-  whoever ended it. Returns (match_db, the Slam place it counted for, error)."""
+  whoever ended it. Without one it stays as it was counted. written: a Match that isn't
+  saved, when somebody has written down by hand how it ended (written_down()). counts:
+  what they said about the Slam there. Returns (match_db, the Slam place it counted for,
+  error)."""
   live_db = live_db.key.get(use_cache=False) or live_db
   # It has ended before, if they went on.
   match_db = live_db.match_key.get() if live_db.match_key else None
+  has_news = bool(match_db) and is_news(live_db, match_db, datetime.utcnow())
+  if match_db and live_db.is_open and not written and not is_counted(live_db):
+    # Somebody only put a saved match on: it is again what it was.
+    match_db.live_key = None
+    match_db.put()
+    delete(live_db)
+    if has_news:
+      tell_saved(match_db)
+    return match_db, None, None
   match_id = match_db.key.id() if match_db else model.Match.allocate_ids(size=1)[0]
-  live_db, error = _finish(live_db.key, match_id)
+  live_db, error = _finish(live_db.key, match_id, written)
   forget()
   if error:
     return None, None, error
-  if live_db.demo:
-    return None, None, None
   memcache.set(LAST_KEY, live_db.key.id(), time=int(ENCORE.total_seconds()))
+  if not live_db.match_key:
+    return None, None, None
   if match_db:
     follow(live_db.key)
-    # Whoever was told heard only of the sets until then.
-    if datetime.utcnow() - match_db.created > timedelta(seconds=club_notify.MATCH_DELAY):
+    if has_news:
       tell_saved(match_db)
     return match_db, None, None
   score = score_of(live_db)
@@ -706,6 +786,7 @@ def finish(live_db, user_key=None):
     player1_sets=mine,
     player2_sets=theirs,
     surface=live_db.surface,
+    comments=written.comments if written else '',
     live_key=live_db.key,
   )
   match_db.put()
@@ -714,11 +795,28 @@ def finish(live_db, user_key=None):
   found = slam_store.safely(
     slam_store.match_saved,
     match_db,
-    True,
+    live_db.slam != {} if counts is None else counts,
     delay=club_notify.MATCH_DELAY,
     prefer=(live_db.slam or {}).get('id'),
   )
   return match_db, found, None
+
+
+def is_counted(live_db):
+  """Somebody has tapped a score, and hasn't only put the match on."""
+  taps = live_score.live_actions(live_db.actions)
+  return any(action['kind'] != live_score.HAD for action in taps)
+
+
+def is_news(live_db, match_db, now):
+  """Everybody hears of a saved match a little later, unless it is on by then. So they hear when
+  it ends again: if the two have played since they saved it, or if it was on at that moment."""
+  due = match_db.created + MATCH_DELAY
+  if now < due:
+    return False
+  taps = live_score.live_actions(live_db.actions)
+  since = [one for one in taps if live_score.parse(one['at']) > match_db.created]
+  return any(one['kind'] != live_score.HAD for one in since) or live_db.touched < due
 
 
 def tell_saved(match_db):
@@ -727,20 +825,58 @@ def tell_saved(match_db):
 
 
 @ndb.transactional()
-def _finish(live_key, match_id):
+def _finish(live_key, match_id, written=None):
   live_db = live_key.get(use_cache=False)
-  if not live_db or live_db.status != 'on':
+  if not live_db or not live_db.is_open:
     return live_db, 'over'
-  score = score_of(live_db, datetime.utcnow())
-  if not score.sets and not live_db.match_key:
-    return live_db, 'no-set'
+  now = datetime.utcnow()
+  # What a demo would play from here on doesn't happen.
+  actions = so_far(live_db, now)
+  last = live_score.live_actions(actions)[-1:]
+  if last and last[0]['kind'] == live_score.HAD:
+    # Somebody put it on, and nobody has played since. It is what it was before, or what they
+    # said that it was by then.
+    actions = actions[: actions.index(last[0])]
+    if live_score.replay(actions).sets_won != last[0]['sets']:
+      actions = [*actions, dict(last[0], on=False)]
+  score = live_score.replay(actions)
+  if written:
+    sets = sets_in(live_db, written)
+    actions = [*actions, dict(had(sets, score.at or now, is_on=False), n=len(actions) + 1)]
+    score = live_score.replay(actions)
+    live_db.surface = written.surface
+  live_db.actions = actions
   live_db.status = 'over'
-  live_db.ended = score.at or live_db.ended
+  live_db.ended = score.at or live_db.touched or now
   live_db.step += 1
-  if not live_db.demo:
+  if (score.sets or live_db.match_key) and not live_db.demo:
     live_db.match_key = ndb.Key(model.Match, match_id)
   live_db.put()
   return live_db, None
+
+
+def sets_in(live_db, match_db):
+  """How many sets each has in a match that is saved, or written down by hand, in the order of
+  the live one. None when somebody has given it to two others."""
+  keys = [match_db.player1_key, match_db.player2_key]
+  if set(keys) != set(live_db.player_keys):
+    return None
+  sets = dict(zip(keys, (match_db.player1_sets, match_db.player2_sets)))
+  return [sets[key] for key in live_db.player_keys]
+
+
+def written_down(match_db, now):
+  """The live match that somebody has just written down by hand, or None: the same two had one
+  that nobody counts any more, or that nobody has counted to its end, and it can have ended
+  like that. It counts once."""
+  live_db = of_players([match_db.player1_key, match_db.player2_key])
+  if not live_db or match_db.date != slam_store.local_date(now):
+    return None
+  score = score_of(live_db, now)
+  is_left = live_db.status == 'closed' or now - last_touch(live_db, score) > LATELY
+  sets = sets_in(live_db, match_db)
+  can_be = all(one >= other for one, other in zip(sets, score.sets_won))
+  return live_db if can_be and (is_left or score.sets) else None
 
 
 def follow(live_key, step=None):
@@ -768,35 +904,111 @@ def follow(live_key, step=None):
   slam_store.safely(slam_store.match_saved, match_db, None, delay=club_notify.MATCH_DELAY)
 
 
-def go_on(live_db):
-  """It ended too early, and they still play. What was saved of it stays on the ranking,
-  and the end brings it up to date."""
+def restart(live_db, sets=None):
+  """They still play: a match that is over, or that closed by itself, is on again from where
+  it was. If somebody has won it, they play one more set. What was saved of it stays on the
+  ranking, and the end brings it up to date. A demo plays itself again. sets: how many each
+  has won by now, when somebody says it. Returns (live_db, error)."""
+  now = datetime.utcnow()
+  match_db = live_db.match_key.get() if live_db.match_key else None
 
   def fn(live_db):
-    if not can_go_on(live_db, datetime.utcnow()):
-      return 'over'
+    actions = so_far(live_db, now)
+    score = live_score.replay(actions)
+    # Somebody may have put the saved one right by hand since.
+    saved = sets_in(live_db, match_db) if match_db and live_db.status == 'over' else None
+    won = [max(by_now) for by_now in zip(score.sets_won, saved or (0, 0), sets or (0, 0))]
+    if live_db.status == 'on' and won == score.sets_won:
+      return 'again'
+    if score.winner is not None or won != score.sets_won:
+      actions = [*actions, dict(had(won, now), n=len(actions) + 1)]
+    if live_db.demo:
+      actions = live_demo.play(now, live_db.chance, int(now.timestamp()), actions)
+    live_db.actions = actions
     live_db.status = 'on'
 
-  live_db, error = change(live_db.key, fn)
+  live_db, error = changed(live_db, fn)
   memcache.delete(LAST_KEY)
   forget()
+  if not error and live_db:
+    followed(live_db, now)
   return live_db, error
 
 
+###############################################################################
+# The matches that everybody forgot
+###############################################################################
+def last_touch(live_db, score):
+  """When somebody last did something. Nobody does in a demo that plays itself."""
+  return max(at for at in (live_db.touched, live_db.created, score.at) if at)
+
+
+def quiet_for(live_db, score):
+  """How long it stays on without a tap."""
+  if score.winner is not None:
+    return DECIDED
+  return QUIET_DEMO if live_db.demo else QUIET
+
+
+def wait_for_quiet(live_db):
+  """It closes by itself if nobody touches it for a while. Every change has a task of its own,
+  and only the one of the last change finds something to do."""
+  wait = quiet_for(live_db, score_of(live_db, datetime.utcnow()))
+  deferred.defer(close_if_quiet, live_db.key, live_db.step, _countdown=int(wait.total_seconds()))
+
+
+def close_if_quiet(live_key, step=None, now=None):
+  """Nobody has touched it for a while (quiet_for()), so it goes off the air as it is, and its
+  people hear about it. One that somebody has won is over. step: only if nobody has touched it
+  since. Returns whether it has changed."""
+  club_notify.ensure_config()
+  now = now or datetime.utcnow()
+  live_db = live_key.get(use_cache=False)
+  if not live_db or live_db.status != 'on' or step not in (None, live_db.step):
+    return False
+  score = score_of(live_db, now)
+  if now - last_touch(live_db, score) < quiet_for(live_db, score) - timedelta(seconds=5):
+    return False
+  if score.winner is not None:
+    return finish(live_db)[2] is None
+  if not _close(live_key, live_db.step):
+    return False
+  if score.started and not live_db.demo:
+    push.live_closed(live_key)
+  return True
+
+
+@ndb.transactional()
+def _close(live_key, step):
+  live_db = live_key.get(use_cache=False)
+  if not live_db or live_db.status != 'on' or live_db.step != step:
+    return False
+  live_db.status = 'closed'
+  live_db.put()
+  return True
+
+
 def close_forgotten(now):
-  """Every hour: the matches nobody has touched for a while. With a finished set
-  they are saved, without one they go away. Returns (saved, deleted)."""
+  """Every hour: a match that nobody has touched for so long that nobody still plays it
+  (STILL) is over. What has a finished set is saved, and what never started goes away. And
+  whatever should have closed by itself does, if its task got lost. Returns (saved,
+  deleted)."""
   saved = deleted = 0
-  for live_db in model.LiveMatch.query(model.LiveMatch.status == 'on').fetch():
+  for live_db in model.LiveMatch.query(model.LiveMatch.status.IN(['on', 'closed'])).fetch():
     score = score_of(live_db, now)
-    last = max(live_db.touched or live_db.created, score.at or live_db.created)
-    if now - last < (DECIDED if score.winner is not None else QUIET):
-      continue
-    if (score.sets or live_db.match_key) and not live_db.demo:
-      saved += finish(live_db)[2] is None
+    rest = now - last_touch(live_db, score)
+    is_new = not score.started and not live_db.match_key
+    if live_db.demo:
+      is_left = rest >= (DECIDED if score.winner is not None else STILL)
     else:
+      is_left = rest >= STILL
+    if not is_left:
+      saved += close_if_quiet(live_db.key, now=now) and score.winner is not None
+    elif live_db.demo or is_new:
       delete(live_db)
       deleted += 1
+    else:
+      saved += bool(finish(live_db)[0])
   return saved, deleted
 
 

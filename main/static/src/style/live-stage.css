@@ -276,7 +276,7 @@
   }
 }
 /* A walk to the bench, or around the net, takes longer than a step to the side. */
-.live-screen:is([data-state='rest'], [data-state='over']) .ct-player {
+.live-screen:is([data-state='rest'], [data-state='over'], [data-state='hold']) .ct-player {
   transition-duration: 2.4s;
 }
 
@@ -442,6 +442,57 @@
       }
       .btn {
         flex: 1 1 0;
+        min-height: 46px;
+        margin: 0;
+        padding-inline: 4px;
+      }
+    }
+  }
+}
+/* It closed by itself, in the same place: the lights are low, and whoever keeps its score says
+   if they still play. */
+.live-screen[data-state='hold'] {
+  .ct {
+    filter: saturate(0.6) brightness(0.72);
+  }
+  .live-call {
+    display: none;
+  }
+}
+.live-hold {
+  &:not(.has-ask) {
+    padding: 10px 20px;
+    text-align: center;
+    p {
+      text-wrap: balance;
+    }
+  }
+  form {
+    display: flex;
+    margin: 0;
+  }
+  .is-end {
+    margin-left: -8px;
+    background: var(--oc-gray-2);
+  }
+  @container (max-width: 560px) {
+    width: calc(100% - 20px);
+    p span {
+      display: inline;
+    }
+    &.has-ask {
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px;
+      p {
+        flex: 1 0 100%;
+        text-align: center;
+      }
+      form {
+        flex: 1 1 0;
+      }
+      .btn {
+        flex: 1;
         min-height: 46px;
         margin: 0;
         padding-inline: 4px;

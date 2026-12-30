@@ -16744,7 +16744,18 @@ class AppTest(unittest.TestCase):
     live_db.actions = list(live_db.actions)
     live_db.touched = (live_db.touched or datetime.utcnow()) - gap
     live_db.created -= gap
+    if live_db.ended:
+      live_db.ended -= gap
     live_db.put()
+
+  def forget_live(self, live_db, minutes=31):
+    """Nobody touches a live match for so long, and its task comes. Its status then."""
+    import live_store
+
+    self.live_ago(live_db, minutes=minutes)
+    live_store.close_if_quiet(live_db.key, self.fresh(live_db).step)
+    self.run_tasks()
+    return self.fresh(live_db).status
 
   def test_a_member_opens_a_live_match(self):
     self.assertIn('/signin/', self.client.get('/live/new/').location)
@@ -17701,9 +17712,16 @@ class AppTest(unittest.TestCase):
 
     live_db = self.open_live(by=self.carol)
     self.live_tap(live_db, 'serve-0', *['game-0'] * 5, 'game-1')
-    response = self.client.post('/live/1/act/', data={'do': 'save'})
-    self.assertEqual(self.flashes(), ['Δεν έχει τελειώσει κανένα σετ ακόμα.'])
-    self.assertEqual(self.fresh(live_db).status, 'on')
+    # Without a finished set it stays as it was counted, there is nothing for the ranking,
+    # and they can go on from there.
+    self.client.post('/live/1/act/', data={'do': 'save'})
+    self.run_tasks()
+    self.assertEqual((self.fresh(live_db).status, self.saved_matches()), ('over', []))
+    for path in ('/live/1/', '/live/1/share.jpg', '/live/1/story.jpg', '/tv/', '/'):
+      self.assertEqual(self.client.get(path).status_code, 200, path)
+    self.assertIn('Παίζουν ακόμα', self.page('/live/1/'))
+    self.live_tap(live_db, 'still')
+    self.assertEqual((self.fresh(live_db).status, self.live_score(live_db)), ('on', '5–1'))
     # Six–one and two games of the next: only the set counts.
     self.live_tap(live_db, *['game-0'] * 3)
     self.client.post('/live/1/act/', data={'do': 'drop'})
@@ -17828,20 +17846,29 @@ class AppTest(unittest.TestCase):
     heard = [one for one in self.heard if '/match/' in one.url]
     self.assertEqual(sorted(one.to for one in heard), ['bob', 'carol'])
     self.assertEqual(heard[-1].title, 'Alice 2-1 Bob')
-    # Somebody has won it, so there is nothing left to play.
-    self.assertNotIn('value="still"', self.page('/live/1/'))
-    self.assertIn('Ο αγώνας έχει τελειώσει.', self.live_tap(live_db, 'still', **watch).text)
-    # And one of yesterday is over, whoever won.
-    other_db = self.open_live(players=(self.carol, self.admin))
-    self.live_tap(other_db, 'serve-0', *['game-0'] * 6)
-    self.client.post('/live/2/act/', data={'do': 'save'})
-    self.live_ago(other_db, hours=20)
-    other_db = self.fresh(other_db)
-    other_db.ended -= timedelta(hours=20)
-    other_db.put()
-    self.assertNotIn('value="still"', self.page('/live/2/'))
-    self.live_tap(other_db, 'still', **watch)
-    self.assertEqual(self.fresh(other_db).status, 'over')
+    # Somebody has won it, and the two of them can play one more set.
+    again = 'class="live-again"'
+    page = self.page('/live/1/')
+    self.assertIn(again, page)
+    self.assertIn('Παίζουμε κι άλλο σετ', page)
+    self.live_tap(live_db, 'still', *['game-1'] * 6, **watch)
+    self.assertEqual(self.live_score(live_db), '6–0 0–6 6–0 0–6 0–0')
+    self.client.post('/live/1/act/', data={'do': 'save'})
+    self.run_tasks()
+    self.assertEqual(self.saved_matches(), ['Alice 2–2 Bob'])
+    # The day after nobody asks them if they still play: the button is with those that put
+    # the score right, for as long as they can do that. Whoever runs Tennis always can.
+    for hours, theirs, forever in ((20, True, True), (80, False, True)):
+      self.live_ago(live_db, hours=hours)
+      for user_db, can in ((self.alice, theirs), (self.admin, forever), (self.carol, False)):
+        self.login(user_db)
+        page = self.page('/live/1/')
+        self.assertNotIn(again, page)
+        self.assertEqual('value="still"' in page, can, (hours, user_db.username))
+        self.live_tap(live_db, 'still', **watch)
+        self.assertEqual(self.fresh(live_db).status, 'on' if can else 'over')
+        self.client.post('/live/1/act/', data={'do': 'save'})
+    self.assertEqual(self.saved_matches(), ['Alice 2–2 Bob'])
 
   def test_whoever_watched_a_live_match_has_a_photo_of_it(self):
     google = GooglePhotos(self)
@@ -17929,9 +17956,12 @@ class AppTest(unittest.TestCase):
     decided = self.open_live(players=(self.admin, eve))
     self.live_tap(decided, 'serve-0', *['game-0'] * 12)
     self.live_ago(decided, minutes=20)
-    self.client.get(path, headers=cron)
+    self.live_ago(played, minutes=40)
+    said = self.client.get(path, headers=cron).text
     self.assertEqual(self.fresh(decided).status, 'over')
-    self.assertEqual([self.fresh(db).status for db in (empty, played)], ['on', 'on'])
+    # Its own task closes one that everybody forgot, and this does if that got lost.
+    self.assertEqual([self.fresh(db).status for db in (empty, played)], ['on', 'closed'])
+    self.assertEqual(said, 'cron.live-forgotten saved=1 deleted=0')
     for live_db in (empty, played):
       self.live_ago(live_db, hours=4)
     self.client.get(path, headers=cron)
@@ -18371,7 +18401,7 @@ class AppTest(unittest.TestCase):
     self.live_tap(live_db, *['point-1'] * 120, **watch)
     page = self.page(path)
     self.assertIn('Νέο demo', page)
-    self.assertNotIn('value="save"', page)
+    self.assertRegex(page, r'<form id="pad-end" method="POST" action="/live/demo/">')
     self.live_tap(live_db, 'undo', **watch)
     self.assertIsNone(live_score.replay(self.fresh(live_db).actions).winner)
     # And it plays itself again, from there to the end.

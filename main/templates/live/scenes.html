@@ -29,8 +29,8 @@
 
 # macro scenes(show, stats, set_stats, line, ties, longest, before)
   # set score = show.score
-  # if score.sets and (not show.pause or show.pause.kind == 'set')
-    # set last = score.sets[-1]
+  # set last = score.sets[-1] if score.sets
+  # if last and (not last.bare or score.winner is not none) and (not show.pause or show.pause.kind == 'set')
     <section class="ls ls-set">
       {{faces(show, 'SET %d' % score.sets|length if score.winner is none else 'GAME, SET & MATCH')}}
       <div class="ls-big">
@@ -130,8 +130,8 @@
         <path class="lc-half" d="M0 {{half}}H{{line.wide}}"/>
         <path class="lc-line" d="{{line.path}}"/>
       </svg>
-      # for left in line.sets
-        <span class="lc-set" style="left: {{'%.1f' % left}}%">{{_('Σετ {n}', n=loop.index)}}</span>
+      # for number, left in line.sets
+        <span class="lc-set" style="left: {{'%.1f' % left}}%">{{_('Σετ {n}', n=number)}}</span>
       # endfor
       <span class="lc-end" style="top: {{100 - line.chance}}%"></span>
       <span class="lc-axis {{'is-under' if line.steps[0][0] >= 50}}">50%</span>

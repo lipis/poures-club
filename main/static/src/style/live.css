@@ -497,6 +497,68 @@
     .btn-primary {
       flex-basis: 100%;
     }
+    .live-again,
+    .live-switch {
+      flex: 1 1 calc(50% - 4px);
+    }
+  }
+}
+/* They still play (live/switch.html). On the page of the saved match too. */
+.live-again {
+  display: flex;
+  margin: 0;
+  .btn {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+}
+/* Whoever runs Tennis says whether it is live or over. When it has closed by itself it is
+   neither. */
+.live-switch {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--oc-gray-3);
+  form {
+    display: flex;
+    flex: 1;
+    margin: 0;
+  }
+  button {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 36px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--oc-gray-8);
+    font-weight: 700;
+    touch-action: manipulation;
+    &:not(:disabled):hover {
+      background: var(--oc-gray-1);
+    }
+    &[aria-pressed='true'] {
+      background: var(--oc-gray-7);
+      color: var(--oc-white);
+    }
+  }
+  .live-dot {
+    animation: none;
+  }
+  [aria-pressed='true']:has(.live-dot) {
+    background: var(--oc-red-8);
+    .live-dot {
+      background: var(--oc-white);
+      animation: live-blink 1.6s ease-in-out infinite;
+    }
   }
 }
 .live-panels {

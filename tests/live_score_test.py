@@ -20,6 +20,7 @@ import live_stage  # noqa: E402
 from live_score import ENDS  # noqa: E402
 from live_score import FIX  # noqa: E402
 from live_score import GAME  # noqa: E402
+from live_score import HAD  # noqa: E402
 from live_score import MORE  # noqa: E402
 from live_score import POINT  # noqa: E402
 from live_score import SERVE  # noqa: E402
@@ -68,6 +69,13 @@ class Court:
       side = 0 if games[0] > games[1] else 1
       error = self.tap(SET, side=side, games=games, seconds=seconds)
       assert not error, (one, error)
+    return self
+
+  def had(self, mine, theirs, **values):
+    """Somebody writes down by hand how many sets each has."""
+    self.now += timedelta(seconds=10)
+    action = dict(values, n=len(self.actions) + 1, kind=HAD, at=live_score.stamp(self.now))
+    self.actions.append(dict(action, sets=[mine, theirs]))
     return self
 
   def call(self):
@@ -510,6 +518,90 @@ class SetBySetTest(unittest.TestCase):
     self.assertEqual(live_score.seconds_played(court.score, court.now), 3610)
 
 
+class BareSetsTest(unittest.TestCase):
+  """Sets that nobody has counted: out of a match that somebody wrote down by hand."""
+
+  def shown(self, court):
+    return [(numbers, winner) for numbers, _one, winner in live_score.shown_sets(court.score)]
+
+  def test_they_go_on_from_there(self):
+    court = Court(None).had(1, 1, on=True)
+    score = court.score
+    self.assertEqual((score.sets_won, score.games, score.winner), ([1, 1], [0, 0], None))
+    self.assertEqual((score.text(), score.timed, score.all_games()), ('1–1 0–0', False, 0))
+    self.assertEqual(self.shown(court), [([1, 1], live_score.NOBODY)])
+    self.assertEqual((court.call(), court.aloud()), ('One set all.', 'Ένα όλα στα σετ.'))
+    self.assertTrue(score.can_super)
+    court.tap(SERVE, side=1)
+    court.games('0' * 5)
+    self.assertEqual(court.call(), 'Game, Ace. Ace leads, five games to love, third set.')
+    court.games('0')
+    self.assertEqual(self.shown(court), [([1, 1], live_score.NOBODY), ((6, 0), 0)])
+    self.assertEqual((court.score.winner, court.score.sets_won), (0, [2, 1]))
+    self.assertEqual(court.call(), 'Game, set and match, Ace. 2–1.')
+    self.assertEqual(court.aloud(), 'Γκέιμ, σετ και ματς, Ace. Δύο ένα.')
+
+  def test_nobody_has_won_while_they_play(self):
+    for sets, to_win in [((1, 0), 2), ((2, 0), 3), ((2, 1), 3), ((2, 2), 3), ((3, 1), 4)]:
+      score = Court(None).had(*sets, on=True).score
+      self.assertEqual((score.winner, score.to_win, score.sets_won), (None, to_win, list(sets)))
+    self.assertEqual(Court(None).had(2, 0, on=True).call(), 'Ace leads, two sets to love.')
+    court = Court(None).had(3, 4, on=True).sets('64 64')
+    self.assertEqual((court.score.winner, court.score.sets_won), (0, [5, 4]))
+    self.assertEqual(court.score.text(), '3–4 6–4 6–4')
+
+  def test_the_result_of_a_match_that_they_stopped_counting(self):
+    for sets, winner in [((2, 0), 0), ((1, 2), 1), ((3, 1), 0), ((1, 1), None), ((2, 2), None)]:
+      self.assertEqual(Court(None).had(*sets).score.winner, winner, sets)
+    court = Court().sets('64 36').games('001').had(2, 1)
+    self.assertEqual((court.score.winner, court.score.games), (0, [0, 0]))
+    self.assertEqual(self.shown(court), [((6, 4), 0), ((3, 6), 1), ([1, 0], 0)])
+    self.assertEqual(court.call(), 'Game, set and match, Ace. 2–1.')
+
+  def test_what_was_counted_stays(self):
+    court = Court().sets('64').games('0')
+    before = court.score
+    court.had(1, 0)
+    for what in ('sets', 'games', 'to_win', 'winner'):
+      self.assertEqual(getattr(court.score, what), getattr(before, what), what)
+    # And a match that somebody has won goes on.
+    court = Court().sets('64 63')
+    self.assertEqual(court.score.winner, 0)
+    court.had(2, 0, on=True)
+    self.assertEqual((court.score.winner, court.score.to_win), (None, 3))
+    self.assertEqual(self.shown(court), [((6, 4), 0), ((6, 3), 0)])
+    self.assertEqual(live_score.undo(court.actions)['kind'], HAD)
+    self.assertEqual(court.score.winner, 0)
+
+  def test_the_score_by_hand_after_them(self):
+    court = Court(None).had(0, 1, on=True)
+    self.assertIsNone(court.tap(FIX, sets=[[0, 1], [3, 2]], server=0))
+    self.assertEqual((court.score.sets_won, court.score.games), ([0, 1], [3, 2]))
+    self.assertTrue(court.score.sets[0]['bare'])
+    # Somebody remembers how it went.
+    self.assertIsNone(court.tap(FIX, sets=[[4, 6], [3, 2]]))
+    self.assertFalse(court.score.sets[0]['bare'])
+    self.assertEqual(self.shown(court), [((4, 6), 1)])
+
+  def test_they_are_in_no_statistics(self):
+    court = Court(None).had(1, 0, on=True)
+    self.assertEqual(live_score.stats(court.score), [])
+    court.tap(SERVE, side=0)
+    court.games('01')
+    rows = dict(
+      (key, value) for _g, found in live_score.stats(court.score) for key, value, _o in found
+    )
+    self.assertEqual(rows['games_won'], [1, 1])
+    score = live_score.replay(court.actions, chance=0.5)
+    self.assertGreater(score.line[0], 0.5)
+    self.assertEqual(score.marks, [(0, 2)])
+
+  def test_whoever_taps_next_says_something_new(self):
+    court = Court(None).had(1, 0, on=True)
+    now = court.now + timedelta(seconds=30)
+    self.assertIsNone(live_score.already(court.actions, SET, 'u2', now))
+
+
 class UndoTest(unittest.TestCase):
   def test_the_last_tap_goes_and_comes_back(self):
     court = Court().points('0000')
@@ -671,7 +763,7 @@ class NumbersTest(unittest.TestCase):
     score = live_score.replay(Court().games('0' * 12).actions, chance=0.5)
     self.assertEqual(score.line[-1], 1.0)
     self.assertEqual(sorted(score.line), score.line)
-    self.assertEqual(score.marks, [6, 12])
+    self.assertEqual(score.marks, [(6, 2), (12, 3)])
     self.assertAlmostEqual(score.line[0], 0.5, places=3)
     self.assertGreater(score.line[1], 0.5)
     self.assertLess(live_score.replay(Court().points('1').actions, chance=0.5).line[-1], 0.5)
