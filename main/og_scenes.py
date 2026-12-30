@@ -817,7 +817,7 @@ def _cycling_art(layer, draw):
 # Chess: the green board of chess.com up close, the way we play
 ###############################################################################
 SQUARE = 126  # a side on the card: five rows, with the h8 corner top right
-# The colours of .chess-board (history.css), the exception to Open Color.
+# The colours of .chess-board (chess-stage.css), the exception to Open Color.
 LIGHT, DARK = (238, 238, 210), (118, 150, 86)
 MOVED = {LIGHT: (245, 246, 130), DARK: (185, 202, 67)}
 # Carlsen's 50.Qh6+ that won the 2016 world title, as in the tour of the clubs.

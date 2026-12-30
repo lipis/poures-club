@@ -189,8 +189,11 @@ The short list. If you want to change something here, talk about it first.
   real ones. Its colours are the ones we play with.
 - A flag next to a name is that of whoever comes from outside for a team, or the tennis
   nationality of a member, in tennis and in the teams. The club has a flag too, a potato,
-  for whoever hasn't picked one. In poker it is the one of their character. Where a member
-  lives shows only in the chess club.
+  for whoever hasn't picked one. In poker it is the one of their character, and in chess
+  another one that they pick, which starts as the one of their account on chess.com. Where a
+  member lives shows nowhere.
+- Nothing says who stands better in a game of chess that is still being played. The bar next
+  to it is only the pieces on the board, and Stockfish gets to see it when it's over.
 - The logo is a potato. It belongs to all the clubs, so it carries nothing of
   any one of them. The one of the Academy has come up, and its branch has the name of the
   place on its leaves.

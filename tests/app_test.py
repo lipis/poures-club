@@ -1770,11 +1770,11 @@ class AppTest(unittest.TestCase):
     self.assertIn('As of ', page)  # when the games were last refreshed
     self.assertIn('Latest games', page)
     self.assertIn('href="/clubs/chess/"', self.client.get('/whats-new/').get_data(as_text=True))
-    self.assertEqual(page.count('class="chess-board"'), 3)
-    self.assertEqual(page.count(' moved"'), 6)  # last move: from and to, on each board
-    self.assertEqual(page.count('<em class="pt">'), 6)  # a point for both players on each board
+    self.assertEqual(page.count('class="chess-board"'), 4)
+    self.assertEqual(page.count(' moved"'), 8)  # last move: from and to, on each board
+    self.assertEqual(page.count('<em class="pt">'), 8)  # a point for both players on each board
     self.assertEqual(
-      page.count('<em class="pt">1</em>') + page.count('<em class="pt">½</em>') // 2, 3
+      page.count('<em class="pt">1</em>') + page.count('<em class="pt">½</em>') // 2, 4
     )
 
   def test_shared_match_cache_follows_changes(self):
@@ -11502,7 +11502,7 @@ class AppTest(unittest.TestCase):
     response = self.client.post('/profile/', data=dict(data, country='dk'))
     self.assertEqual(response.status_code, 302)
     self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).country, 'dk')
-    # Public only on the chess page (for chess members), never on their own page.
+    # Nobody else sees it.
     own = self.client.get('/alice/').get_data(as_text=True)
     own = re.sub(r'(?s)<div class="lang-switch.*?</div>', '', own)  # has flags too
     self.assertNotIn('fi-dk', own)
@@ -11511,36 +11511,61 @@ class AppTest(unittest.TestCase):
     self.client.post('/profile/', data=dict(data, country='fr'))
     self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).country, 'gr')
 
-  def test_chess_running_board_shows_founder_name_as_markup(self):
-    members = self.make_chess_members()
-    members['lipis'].founder = True
-    members['lipis'].put()
-    import chess_club
+  def test_the_chess_games_that_are_on_are_a_broadcast(self):
     from unittest import mock
+    import chess_club
 
+    self.member_of('neo', 'chess', chess='TheOne', chess_flag='no')
+    self.member_of('trinity', 'chess', chess='Trinity')
+    until = int(datetime.now().timestamp()) + 90_000
     game = {
-      'white': 'lipis',
-      'black': 'samanat',
+      'white': 'theone',
+      'black': 'trinity',
       'turn': 'white',
       'url': 'https://www.chess.com/game/daily/1',
-      'fen': 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+      'fen': 'rnb1kbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 7',
+      'number': 7,
+      'last': ((0, 3), (4, 7), 'Qh4'),
       'start': 1,
       'days': 3,
+      'until': until,
     }
-    with mock.patch.object(chess_club, 'running', return_value=[game]):
-      page = self.client.get('/clubs/chess/').get_data(as_text=True)
-    self.assertIn('Σειρά: <span class="founder-name"', page)
-    self.assertNotIn('&lt;span class=&#34;founder-name', page)
-    self.assertNotIn('&lt;span class="founder-name', page)
-    self.assertEqual(page.count('class="turn" src="/p/img/chess/wP.svg"'), 1)  # white to move
+
+    def on_air(**more):
+      with mock.patch.object(chess_club, 'running', return_value=[dict(game, **more)]):
+        self.testbed.get_stub(testbed.MEMCACHE_SERVICE_NAME).Clear()
+        page = self.client.get('/clubs/chess/').get_data(as_text=True)
+      return page.split('class="chess-stage"')[1].split('</section>')[0]
+
+    stage = on_air()
+    # Black over the board and White under it, each with their flag.
+    black, white = stage.split('class="chess-board"')
+    self.assertIn('Trinity', black)
+    self.assertIn('fi-poures', black)
+    self.assertIn('Neo', white)
+    self.assertIn('fi-no', white)
+    # The clock runs for whoever is to move, and it's the only one.
+    self.assertNotIn('data-chess-clock', black)
+    self.assertIn('data-chess-clock="%d" data-out-of="259200"' % until, white)
+    self.assertIn('Κίνηση 7', stage)
+    # No engine on a game that is still being played: only what is on the board.
+    self.assertNotIn('Stockfish', stage)
+    self.assertIn('Υλικό +9', stage)
+    # On vacation it stands still.
+    stage = on_air(until=None)
+    self.assertNotIn('data-chess-clock', stage)
+    self.assertIn('Σε διακοπές', stage)
 
   def test_chess_username_on_profile(self):
     from unittest import mock
     import chess_club
 
-    spelled = {'trooper8': 'trooper8', 'bobplays': 'BobPlays'}
+    accounts = {
+      'trooper8': chess_club.Account('trooper8', 'no'),
+      'bobplays': chess_club.Account('BobPlays', None),
+    }
     lookup = mock.patch.object(
-      chess_club, 'lookup', side_effect=lambda name: spelled.get(name.lower())
+      chess_club, 'lookup', side_effect=lambda name: accounts.get(name.lower())
     )
     lookup.start()
     self.addCleanup(lookup.stop)
@@ -11574,11 +11599,11 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/clubs/chess/').get_data(as_text=True)
     self.assertNotIn('/clubs/chess/connect/', page)
     self.assertIn('<a href="/alice/">', page)  # trooper8's row links to Alice's page
-    self.assertIn('fi fi-gr chess-flag', page)  # Greece by default
-    # Her country of residence shows as a flag here, and only here.
+    self.assertIn('chess-flag fi fi-no', page)  # the one she has on chess.com
+    # Where she lives says nothing, here or on her own page.
     self.client.post('/profile/', data=dict(data, chess='trooper8', country='ch'))
     page = self.client.get('/clubs/chess/').get_data(as_text=True)
-    self.assertIn('fi fi-ch chess-flag', page)
+    self.assertNotIn('fi-ch', page)
     self.assertNotIn('fi-ch', self.client.get('/alice/').get_data(as_text=True))
     self.assertIn('<span>68</span><i>&ndash;</i><span>66</span>', page)  # same table as before
     # Nobody else can claim it, and nonsense is refused.
@@ -11601,6 +11626,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('bobplays', self.client.get('/clubs/chess/usernames.json').get_json())
     page = self.client.get('/clubs/chess/').get_data(as_text=True)
     self.assertIn('href="https://www.chess.com/member/BobPlays"', page)
+    self.assertEqual(fresh(self.bob).chess_flag, '')  # chess.com didn't say
     # Leaving the chess club drops the username.
     self.login(self.alice)
     self.tap_club('chess', on=False)
@@ -16867,7 +16893,8 @@ class AppTest(unittest.TestCase):
     neo = self.member_of('neo', 'marathon')
     self.login(neo)
     connect = lambda key, value: self.client.post('/clubs/%s/connect/' % key, data={'value': value})
-    with mock.patch.object(chess_club, 'lookup', side_effect=[None, 'TheOne']):
+    found = chess_club.Account('TheOne', 'us')
+    with mock.patch.object(chess_club, 'lookup', side_effect=[None, found]):
       connect('chess', 'theone')  # not in the club
       self.assertFalse(fresh(neo).chess)
       neo.clubs = ['chess', 'marathon']
@@ -16879,7 +16906,7 @@ class AppTest(unittest.TestCase):
       self.assertIn('Δεν βρήκαμε αυτό το όνομα στο chess.com.', page)
       self.assertNotIn('value="theone"', self.page('/clubs/chess/'))
       connect('chess', 'theone')
-    self.assertEqual(fresh(neo).chess, 'TheOne')
+    self.assertEqual((fresh(neo).chess, fresh(neo).chess_flag), ('TheOne', 'us'))
     # Said once, in the place of the box.
     page = self.page('/clubs/chess/')
     self.assertIn('Είσαι κι εσύ στη σκακιέρα', page)
@@ -34170,6 +34197,77 @@ class AppTest(unittest.TestCase):
     self.login(self.admin)
     for username in ('nobody', kenji.username):
       self.assertEqual(self.client.get('/profile/tennis/?of=' + username).status_code, 404)
+
+  def test_one_tap_changes_the_chess_flag(self):
+    neo = self.member_of('neo', 'chess', chess='TheOne', chess_flag='us')
+    pick = lambda value, of='', name='flag': self.client.post(
+      '/profile/chess/save/' + ('?of=%s' % of if of else ''), data={'name': name, 'value': value}
+    )
+    self.login(neo)
+    before = self.stored(neo)
+    self.assertIn('href="/profile/chess/"', self.page('/clubs/chess/'))
+    page = self.page('/profile/chess/')
+    self.assertIn('Με ποια σημαία παίζεις σκάκι;', page)
+    self.assertIn('value="us" aria-pressed="true"', page)
+    for text in ('value="gb-eng"', 'value="gl"', 'value="poures"'):
+      self.assertIn(text, page)
+    # A GET changes nothing.
+    self.assertEqual(self.client.get('/profile/chess/save/').status_code, 405)
+    self.assertEqual(pick('jp').get_json(), {'saved': True})
+    after = self.stored(neo)
+    changed = {key for key, value in after.to_dict().items() if before.to_dict()[key] != value}
+    self.assertEqual((after.chess_flag, changed - {'modified'}), ('jp', {'chess_flag'}))
+    self.assertEqual(pick('poures').get_json(), {'saved': True})
+    for value, name in (('xx', 'flag'), ('', 'flag'), ('gr', 'chess')):
+      self.assertEqual(pick(value, name=name).status_code, 400)
+    # Whoever isn't in the club has none, and nobody else can touch his, but for an admin.
+    self.login(self.bob)
+    self.assertEqual(self.client.get('/profile/chess/').status_code, 404)
+    self.assertEqual(pick('es', of='neo').status_code, 404)
+    self.login(self.admin)
+    self.assertIn('Neo', self.page('/profile/chess/?of=neo'))
+    pick('ch', of='neo')
+    self.assertEqual(self.stored(neo).chess_flag, 'ch')
+    self.assertEqual(self.client.get('/profile/chess/?of=nobody').status_code, 404)
+    self.sign_out()
+    self.assertIn('/signin/', pick('es').location)
+    self.assertIn('chess-flag fi fi-ch', self.page('/clubs/chess/'))
+
+  def test_whoever_was_in_the_chess_club_gets_the_flag_of_their_account(self):
+    from unittest import mock
+    import chess_club
+    import migrate
+
+    neo = self.member_of('neo', 'chess', chess='TheOne')
+    trinity = self.member_of('trinity', 'chess', chess='Trinity', chess_flag='jp')
+    tank = self.member_of('tank', 'chess', chess='Tank')
+    self.member_of('mouse', 'chess')  # hasn't said who he is there
+    config_db = self.model.Config.get_master_db()
+    config_db.chess_flags_done = False
+    asked = []
+
+    def lookup(name):
+      asked.append(name)
+      silent = name == 'Tank' and len(asked) < 3
+      return chess_club.Account(name, None if silent else 'us')
+
+    with mock.patch.object(chess_club, 'lookup', side_effect=lookup):
+      migrate.chess_flags(config_db)
+      self.assertEqual(asked, [])  # not while somebody waits for a page
+      task = self.taskqueue.get_filtered_tasks()[-1]
+      # chess.com has nothing to say about one of them, so it is asked again about him alone.
+      with self.assertRaises(ConnectionError):
+        deferred.run(task.payload)
+      self.assertEqual([self.stored(db).chess_flag for db in (neo, tank)], ['us', ''])
+      deferred.run(task.payload)
+    self.assertEqual(sorted(asked), ['Tank', 'Tank', 'TheOne'])
+    self.assertEqual(self.stored(tank).chess_flag, 'us')
+    self.assertEqual(self.stored(trinity).chess_flag, 'jp')
+    # Once, whoever comes later.
+    self.taskqueue.FlushQueue('default')
+    self.stored(neo).populate(chess_flag='')
+    migrate.chess_flags(self.model.Config.get_master_db())
+    self.assertEqual(self.taskqueue.get_filtered_tasks(), [])
 
   def test_the_flag_of_a_player_is_all_over_tennis(self):
     self.submit(self.alice, self.alice, self.bob, 2, 0)

@@ -286,7 +286,7 @@ def club_chess():
     challenge_url=chess_club.CHALLENGE_URL,
     running=chess_running(names)[:4],
     recent=chess_club.recent(names),
-    chess_board=chess_club.board,
+    elo_of={row['username']: row['elo'] for row in elo_rows},
     moved_ago=moved_ago,
     by_handle={handle.lower(): (handle, name, member) for handle, name, member in players},
     profiles=[(handle_of[db.key], db) for db in profiles],

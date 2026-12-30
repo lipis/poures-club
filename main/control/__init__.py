@@ -29,6 +29,7 @@ from .og import *
 from .logo import *
 from .pwa import *
 from .history import *
+from .chess_profile import *
 from .tour import *
 from .google_photos import *
 from .summit import *
