@@ -30,6 +30,7 @@ import club_notify
 import invites
 import model
 import push
+import summit_shirt_store
 
 KEY = 'summits'
 IN, OUT = 'in', 'out'  # User.summits
@@ -47,6 +48,7 @@ class Summits(branches.Branch, key=KEY):
     'Λες ποιος είναι μέσα. Μπαίνει και βγαίνει κανείς με ένα πάτημα.',
     'Στήνεις το επόμενο: διαλέγεις guest star και έχεις την τελευταία λέξη στο πού και στο πότε.',
     'Βλέπεις ποιος έρχεται, ρωτάς όποιον δεν έχει πει και γράφεις το πλάνο.',
+    'Βλέπεις ποιος θέλει μπλουζάκι και σε τι νούμερο, για να τα παραγγείλεις.',
     'Γράφεις κάθε summit, καινούργιο ή παλιό: πότε ήταν, ποιοι ήταν εκεί, ποια φωτογραφία μπαίνει μπροστά.',
     'Στέλνεις μήνυμα στα κινητά όλων όσοι είναι μέσα, και βλέπεις το WhatsApp τους.',
   )
@@ -123,8 +125,8 @@ def everybody(summit_dbs):
 
 
 def move(user_key, old_keys):
-  """These accounts were all one person's: where they have been or are coming, and their vote for
-  the next one, go to the one that stays."""
+  """These accounts were all one person's: where they have been or are coming, their vote for the
+  next one and their T-shirts go to the one that stays."""
   now = lambda key: user_key if key in old_keys else key
   for summit_db in model.Summit.query().fetch():
     there = list(dict.fromkeys(map(now, summit_db.user_keys)))
@@ -144,6 +146,7 @@ def move(user_key, old_keys):
     said = vote_dbs[0].to_dict(include=['cities', 'weekends', 'vetoes'])
     model.SummitVote(id=user_key.id(), **said).put()
     ndb.delete_multi(vote_keys[1:])
+  summit_shirt_store.join(user_key, old_keys)
 
 
 ###############################################################################

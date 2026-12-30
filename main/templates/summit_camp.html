@@ -38,6 +38,15 @@
   </details>
 # endmacro
 
+## Who wants a T-shirt, for whoever orders them.
+# macro orders(many)
+  # if many
+    <div class="hut-taps">
+      <a class="btn btn-default" href="{{url_for('summit_shirt_orders')}}"><span class="bi bi-list-check" aria-hidden="true"></span> {{_('Μπλουζάκια')}}: {{many}}</a>
+    </div>
+  # endif
+# endmacro
+
 ## What somebody told whoever runs them, said for them.
 # macro says(row, db, comes)
   <form method="POST" action="{{url_for('summit_coming', ref=row.id)}}" hx-swap="show:none">
@@ -122,6 +131,7 @@
             </div>
           # endif
           {{group(row, _('Όχι αυτή τη φορά'), row.out, no=false)}}
+          {{orders(row.shirts)}}
           <form class="hut-plan" method="POST" action="{{url_for('summit_plan', ref=row.id)}}" hx-swap="show:none">
             {{form.csrf_token}}
             <label for="plan-{{row.id}}">{{_('Το πλάνο')}}</label>
@@ -198,6 +208,7 @@
               <a class="btn btn-primary" href="{{url_for('summit_vote')}}"><span class="bi bi-check2-square" aria-hidden="true"></span> {{_('Στην ψηφοφορία')}}</a>
             </div>
           # endif
+          {{orders(vote.shirts)}}
         </section>
       # endif
 

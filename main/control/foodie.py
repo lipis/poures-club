@@ -6,7 +6,6 @@ form at the bottom. Until then there is a table that waits to be laid."""
 import base64
 from datetime import date
 import itertools
-import json
 import uuid
 
 import flask
@@ -23,6 +22,7 @@ import slam_store
 from i18n import gettext as _
 
 from main import app
+from . import page_files
 from .champ import picture_of
 from .champ import TYPES
 from .history import viewer
@@ -45,7 +45,7 @@ class FoodieForm(flask_wtf.FlaskForm):
 
 
 def foodie_or_404():
-  foodie_db = model.User.get_by('username', foodie.FOODIE)
+  foodie_db = model.User.known(foodie.FOODIE)
   if not foodie_db or not foodie_db.active:
     flask.abort(404)
   return foodie_db
@@ -230,6 +230,14 @@ def foodie_picture(version, kind):
   return response
 
 
+@page_files.takes('foodie', foodie.can_add, MOST_BYTES, 'This is not a file of a foodie.')
+def put_foodie(file):
+  data = foodie.clean(file)
+  kinds = foodie.pictures(data)
+  save(data, pictures_in(file, kinds), kinds)
+  return 'The table is laid.'
+
+
 @app.route('/@foodie/', methods=['POST'])
 def foodie_save():
   foodie_or_404()
@@ -237,18 +245,5 @@ def foodie_save():
     flask.abort(404)
   if not FoodieForm().validate_on_submit():
     flask.abort(400)
-  upload = flask.request.files.get('foodie')
-  raw = upload.read(MOST_BYTES + 1) if upload else b''
-  try:
-    if len(raw) > MOST_BYTES:
-      raise ValueError('Too big')
-    file = json.loads(raw)
-    data = foodie.clean(file)
-    kinds = foodie.pictures(data)
-    found = pictures_in(file, kinds)
-  except ValueError:
-    flask.flash('This is not a file of a foodie.', category='danger')
-  else:
-    save(data, found, kinds)
-    flask.flash('The table is laid.', category='success')
+  page_files.from_form('foodie')
   return flask.redirect(flask.url_for('foodie_page'))

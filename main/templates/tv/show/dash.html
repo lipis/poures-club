@@ -1,0 +1,10 @@
+## Everybody at the same start, each with their own best time.
+<div class="ts-say">
+  <p class="ts-head">{{show.head}}</p>
+  <p class="ts-line">{{show.text}}</p>
+</div>
+<ul class="sh-lanes">
+  # for member, shown, ratio in show.rows
+    <li style="--slow: {{ratio}}"><span class="sh-runner"><i>{{shown}}</i> {{member.nickname}} <img src="{{member.avatar_url_size(96)}}" alt=""></span></li>
+  # endfor
+</ul>

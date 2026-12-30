@@ -1,0 +1,54 @@
+## The list for whoever orders the T-shirts of the summits (control/summit_shirts.py).
+# extends 'base.html'
+# from 'macro/summit_shirts.html' import name_of
+
+# block content
+  <div class="row history-page summits">
+    <div class="col-xs-12">
+      <header class="history-hero">
+        <div class="hero-art" aria-hidden="true">👕</div>
+        <h1>{{_('Για την παραγγελία')}}</h1>
+        <p>{{_('Τύπωμα μπροστά, 28 εκατοστά πλάτος. Τα αρχεία δεν έχουν φόντο.')}}</p>
+      </header>
+      # for order in orders
+        <section class="story-card shirt-order">
+          <h2><a href="{{order.rack.page}}#shirts">{{order.rack.trip.name}}</a> <small>{{order.rack.trip.when}}</small></h2>
+          # if order.closed
+            <p class="muted">{{_('Οι παραγγελίες έκλεισαν στις {day}', day=order.rack.last_day|date_text('day'))}}</p>
+          # elif order.rack.last_day
+            <p class="vote-deadline"><span class="bi bi-hourglass-split" aria-hidden="true"></span> {{_('Παραγγελίες μέχρι τις {day}', day=order.rack.last_day|date_text('day'))}}</p>
+          # endif
+          # if not order.rack.final
+            <p class="muted">{{_('Τα αρχεία βγαίνουν μόλις γίνουν οριστικά η πόλη και οι μέρες.')}}</p>
+          # endif
+          # for row in order.rows
+            <div class="shirt-line">
+              <img data-drawn="{{row.photo}}" alt="" width="820" height="820">
+              <div>
+                <h3>{{_(row.style.name)}} <small>{{_(row.cloth.name)}}</small></h3>
+                <p class="shirt-count">
+                  # for size, many in row.sizes
+                    <span><b>{{many}}</b> × {{size or '?'}}</span>
+                  # endfor
+                </p>
+                <p class="muted">
+                  # for wish in row.wishes
+                    <span>{{name_of(wish.user_db)}} <b>{{wish.size or '?'}}</b></span>
+                  # endfor
+                </p>
+                # if order.rack.final
+                  <a href="{{row.file}}" download hx-boost="false"><span class="bi bi-printer"></span> {{_('Για εκτύπωση')}}</a>
+                # endif
+              </div>
+            </div>
+          # endfor
+          # if order.more
+            <p class="muted">{{plural(order.more, 'Και 1 ακόμα, που το βλέπουν μόνο οι admin.', 'Και {n} ακόμα, που τα βλέπουν μόνο οι admin.').format(n=order.more)}}</p>
+          # endif
+        </section>
+      # else
+        <p class="muted">{{_('Κανείς δεν έχει ζητήσει ακόμα.')}}</p>
+      # endfor
+    </div>
+  </div>
+# endblock

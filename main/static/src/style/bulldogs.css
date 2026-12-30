@@ -1,0 +1,850 @@
+/* The Bulldogs' page (club_bulldogs.html): the front of the pub at night, the week on its
+   blackboard, everybody's glass on a shelf and a wall of beer mats. */
+
+.dogs-page {
+  --paint: color-mix(in srgb, var(--oc-red-9) 58%, var(--oc-gray-9));
+  --wood: color-mix(in srgb, var(--oc-orange-9) 62%, var(--oc-gray-9));
+  --beer: var(--oc-yellow-6);
+  h2 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    text-align: left;
+  }
+}
+
+.dogs-says {
+  margin: 4px 0 0;
+  color: var(--ui-muted);
+  font-size: 15px;
+}
+
+.dogs-sprites {
+  position: absolute;
+}
+
+/* The top: the words and, next to them or under them, the pub. */
+.history-page .dogs-hero {
+  isolation: isolate;
+  display: grid;
+  gap: 8px;
+  padding: 28px 18px 0;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--oc-indigo-9) 34%, var(--oc-gray-9)), color-mix(in srgb, var(--oc-red-9) 26%, var(--oc-gray-9)));
+  @media (--tablet-up) {
+    padding: 36px 32px 0;
+  }
+  @media (--laptop-up) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    gap: 28px;
+    align-items: end;
+  }
+  .history-kicker {
+    background: var(--oc-yellow-4);
+  }
+}
+
+.dogs-hello {
+  min-width: 0;
+  @media (--laptop-up) {
+    align-self: center;
+    padding-bottom: 36px;
+  }
+}
+
+.dogs-front {
+  position: relative;
+  align-self: end;
+  width: calc(100% + 36px);
+  margin: 0 -18px;
+  container-type: inline-size;
+  @media (--tablet-up) {
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+  }
+}
+
+/* The pavement goes on, past the end of the drawing. */
+.dogs-front::before {
+  position: absolute;
+  inset: auto -2000px 0;
+  z-index: -1;
+  height: 10%;
+  background: linear-gradient(var(--oc-gray-9) 0 6%, var(--oc-gray-7) 0 29%, var(--oc-gray-8) 0 33%, var(--oc-gray-7) 0);
+  content: '';
+}
+
+.dogs-house,
+.dogs-shadows,
+.dogs-name {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.dogs-shadows,
+.dogs-name {
+  position: absolute;
+  inset: 0;
+}
+
+.dogs-name {
+  overflow: visible;
+  fill: var(--oc-yellow-4);
+  font-family: var(--font-family-display);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Somebody at their window. */
+.dogs-spot {
+  position: absolute;
+  top: calc(var(--y) / 480 * 100%);
+  left: calc(var(--x) / 720 * 100%);
+  width: calc(var(--w) / 720 * 100%);
+  aspect-ratio: 1;
+  animation: dogs-in 0.5s calc(var(--n) * 60ms) both;
+  .dogs-face {
+    width: 100%;
+    height: 100%;
+    border-radius: 18%;
+    outline: 0.35cqw solid var(--oc-gray-9);
+  }
+}
+@keyframes dogs-in {
+  from {
+    opacity: 0;
+    transform: translateY(30%);
+  }
+}
+
+.dogs-more {
+  position: absolute;
+  top: 79%;
+  left: 8%;
+  padding: 0.4cqw 1.6cqw;
+  border-radius: 1.4cqw;
+  background: var(--oc-gray-9);
+  color: var(--oc-yellow-4);
+  font-size: 3.4cqw;
+  font-weight: 800;
+}
+
+.dogs-sign {
+  position: absolute;
+  top: calc(130 / 480 * 100%);
+  left: calc(572 / 720 * 100%);
+  width: calc(124 / 720 * 100%);
+  height: auto;
+  transform-origin: 50% 0;
+  animation: dogs-swing 5s ease-in-out infinite alternate;
+}
+@keyframes dogs-swing {
+  from {
+    transform: rotate(-2.5deg);
+  }
+  to {
+    transform: rotate(2.5deg);
+  }
+}
+
+.dogs-face {
+  display: block;
+  object-fit: cover;
+  background: var(--oc-gray-2);
+  &.is-potato {
+    background: var(--oc-yellow-1);
+  }
+}
+
+/* The next one ---------------------------------------------------------------------------- */
+.dogs-next {
+  margin: 14px 0 18px;
+  h2 {
+    color: var(--oc-white);
+    font-size: 30px;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+    @media (--phone) {
+      font-size: 25px;
+    }
+  }
+}
+
+.history-page .dogs-hero .dogs-when {
+  margin: 0 0 2px;
+  color: var(--oc-yellow-4);
+  font-size: 17px;
+  font-weight: 700;
+  b {
+    font-weight: 800;
+  }
+}
+
+.history-page .dogs-hero .dogs-in,
+.history-page .dogs-hero .dogs-hush {
+  margin: 6px 0 0;
+  font-size: 15px;
+}
+
+.history-page .dogs-hero .dogs-hush {
+  color: var(--oc-yellow-2);
+}
+
+.history-page .dogs-hero .dogs-note {
+  margin: 8px 0 0;
+  color: var(--oc-yellow-2);
+  font-family: var(--font-family-hand);
+  font-size: 19px;
+  overflow-wrap: anywhere;
+}
+
+.dogs-demo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 14px;
+  color: var(--oc-yellow-2);
+  font-size: 13px;
+  button {
+    min-height: 40px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--oc-white);
+    font-weight: 700;
+  }
+}
+
+.dogs-taps {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.dogs-go {
+  min-width: 170px;
+  padding: 14px 26px;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(var(--oc-yellow-4), var(--oc-yellow-6));
+  color: var(--oc-gray-9);
+  font-size: 19px;
+  font-weight: 800;
+  &:hover,
+  &:focus {
+    background: var(--oc-yellow-3);
+    color: var(--oc-gray-9);
+  }
+  &.is-in {
+    background: color-mix(in srgb, var(--oc-yellow-4) 16%, transparent);
+    box-shadow: inset 0 0 0 2px var(--oc-yellow-4);
+    color: var(--oc-yellow-3);
+  }
+}
+
+.dogs-pencil {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: inherit;
+  .dogs-hero & {
+    background: color-mix(in srgb, var(--oc-white) 14%, transparent);
+    color: var(--oc-white);
+  }
+}
+
+/* A glass: what is in it is --level of it, with the head on top ---------------------------- */
+.dogs-glass {
+  position: relative;
+  display: block;
+  width: var(--glass, 34px);
+  aspect-ratio: 44 / 62;
+  &::before {
+    position: absolute;
+    inset: 5% 9% 10%;
+    clip-path: polygon(0 0, 100% 0, 88% 100%, 12% 100%);
+    background: linear-gradient(to top, var(--beer) 0, var(--oc-yellow-4) calc(var(--level) * 80%), var(--oc-white) 0, var(--oc-white) calc(var(--level) * 100%), transparent 0);
+    content: '';
+  }
+  &::after {
+    position: absolute;
+    inset: 0;
+    background: currentcolor;
+    mask: url('/p/img/bulldogs/glass.svg') center / contain no-repeat;
+    content: '';
+  }
+  &.is-stein {
+    width: calc(var(--glass, 34px) * 1.41);
+    aspect-ratio: 1;
+    &::before {
+      inset: 6% 33% 9% 8%;
+      clip-path: none;
+    }
+    &::after {
+      mask-image: url('/p/img/bulldogs/stein.svg');
+    }
+  }
+}
+
+/* The week and the shelf, next to each other where there is room ---------------------------- */
+.dogs-room {
+  display: grid;
+  gap: 18px;
+  margin-bottom: 28px;
+  @media (--laptop-up) {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+}
+
+.dogs-board {
+  min-width: 0;
+  padding: 18px 10px 14px;
+  border: 10px solid var(--wood);
+  border-radius: 14px;
+  background: radial-gradient(120% 90% at 30% 10%, color-mix(in srgb, var(--oc-teal-9) 46%, var(--oc-gray-8)), color-mix(in srgb, var(--oc-teal-9) 34%, var(--oc-gray-9)));
+  color: var(--oc-gray-1);
+  font-family: var(--font-family-hand);
+  box-shadow: var(--ui-shadow);
+  @media (--tablet-up) {
+    padding: 22px 22px 18px;
+  }
+  h2 {
+    margin: 0 0 14px;
+    color: var(--oc-white);
+    font-family: var(--font-family-hand);
+    font-size: 30px;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-align: center;
+  }
+}
+
+.dogs-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  @media (--tablet-up) {
+    gap: 8px;
+  }
+  li {
+    min-width: 0;
+  }
+  button,
+  .dogs-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    width: 100%;
+    padding: 8px 0 7px;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    color: color-mix(in srgb, var(--oc-white) 62%, transparent);
+    font-family: inherit;
+    line-height: 1.1;
+  }
+  button:hover,
+  button:focus-visible {
+    background: color-mix(in srgb, var(--oc-white) 10%, transparent);
+    color: var(--oc-white);
+  }
+  .is-on :is(button, .dogs-cell) {
+    color: var(--oc-white);
+  }
+  [aria-pressed='true'],
+  .is-in .dogs-cell {
+    background: color-mix(in srgb, var(--oc-yellow-4) 20%, transparent);
+    box-shadow: inset 0 0 0 2px var(--oc-yellow-4);
+    color: var(--oc-yellow-1);
+  }
+  .is-party .dogs-day {
+    color: var(--oc-pink-3);
+  }
+}
+
+.dogs-board {
+  --glass: 28px;
+  @media (--tablet-up) {
+    --glass: 40px;
+  }
+}
+
+.dogs-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 15px;
+  b {
+    font-size: 21px;
+    font-weight: 400;
+  }
+}
+
+.dogs-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  font-size: 18px;
+}
+
+.dogs-cake {
+  margin: 12px 6px 0;
+  color: var(--oc-pink-2);
+  font-size: 17px;
+}
+
+/* The rest of them, a line each. */
+.dogs-plans {
+  margin: 14px 6px 0;
+  padding: 0;
+  list-style: none;
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 0 4px;
+    padding: 9px 0;
+    border-top: 2px dashed color-mix(in srgb, var(--oc-white) 22%, transparent);
+  }
+  p {
+    grid-column: 1;
+    margin: 0;
+    font-size: 18px;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    b {
+      color: var(--oc-yellow-3);
+      font-weight: 400;
+    }
+    span {
+      display: block;
+    }
+  }
+  .dogs-in {
+    color: color-mix(in srgb, var(--oc-white) 66%, transparent);
+    font-size: 15px;
+  }
+  .dogs-hush {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    padding-top: 4px;
+    color: var(--oc-yellow-2);
+    font-size: 15px;
+  }
+  .dogs-pencil {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .dogs-answer {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
+  /* The taps go next to the names, or under them where these need the room. */
+  @media (--phone) {
+    li {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    p,
+    .dogs-hush {
+      flex: 1 0 100%;
+      order: 1;
+    }
+    p.dogs-in {
+      flex: 1 1 5.6em;
+      order: 0;
+      min-width: 5.6em;
+    }
+    p:first-child {
+      order: -1;
+    }
+  }
+}
+
+.dogs-chalk {
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 2px solid color-mix(in srgb, var(--oc-white) 60%, transparent);
+  border-radius: 12px;
+  background: none;
+  color: var(--oc-white);
+  font-family: var(--font-family-hand);
+  font-size: 17px;
+  &.is-in {
+    border-color: var(--oc-yellow-4);
+    color: var(--oc-yellow-3);
+  }
+}
+
+.dogs-other {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin: 8px 6px 0;
+  color: var(--oc-gray-1);
+  font-size: 18px;
+  &:hover,
+  &:focus {
+    color: var(--oc-yellow-3);
+  }
+}
+
+/* The shelf ---------------------------------------------------------------------------------- */
+.dogs-shelf {
+  --glass: 44px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin-bottom: 0;
+  padding: 20px 18px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow);
+  .dogs-menu + & {
+    margin-bottom: 28px;
+  }
+  @media (--tablet-up) {
+    padding: 24px 26px 16px;
+  }
+  ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    flex: 1;
+    align-content: space-evenly;
+    margin: 14px 0 0;
+    padding: 0;
+    overflow: hidden;
+    list-style: none;
+  }
+  /* The plank under each row goes on to the end of it. */
+  li {
+    position: relative;
+    min-width: 0;
+    &::before {
+      position: absolute;
+      top: 78px;
+      right: 0;
+      left: 0;
+      height: 9px;
+      background: linear-gradient(var(--oc-orange-3), var(--oc-orange-4) 60%, var(--wood) 0);
+      content: '';
+    }
+    &:last-child::before {
+      right: -3000px;
+    }
+  }
+}
+
+.dogs-regular {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 2px 14px;
+  color: var(--ui-text);
+  text-align: center;
+  &:hover,
+  &:focus {
+    text-decoration: none;
+  }
+  b {
+    max-width: 100%;
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+  .is-long {
+    font-size: 11.5px;
+    letter-spacing: -0.02em;
+  }
+  small {
+    color: var(--ui-muted);
+    font-size: 12px;
+  }
+  .dogs-boss {
+    color: var(--oc-red-8);
+    font-weight: 700;
+  }
+}
+
+.dogs-stand {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3px;
+  height: 79px;
+  margin-bottom: 15px;
+  color: var(--oc-gray-8);
+  .dogs-face {
+    width: 34px;
+    height: 34px;
+    margin-bottom: 1px;
+    border-radius: 9px;
+  }
+}
+
+/* The beer mats ------------------------------------------------------------------------------ */
+.dogs-wall-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+  margin: 0 0 16px;
+  p {
+    margin: 0;
+  }
+  a {
+    font-weight: 600;
+  }
+}
+
+/* Twelve of them fill their rows, whatever the screen. */
+.dogs-mats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 14px;
+  margin: 0 0 28px;
+  padding: 0;
+  list-style: none;
+  @media (--tablet-up) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+  }
+  @media (--laptop-up) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  @media (--desktop-up) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+.dogs-menu {
+  @media (--tablet-up) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.dogs-mat {
+  --mat: var(--oc-yellow-1);
+  --rim: var(--oc-yellow-6);
+  --ink: color-mix(in srgb, var(--oc-orange-9) 70%, var(--oc-gray-9));
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 16px 12px;
+  border-radius: 20px;
+  background: var(--mat);
+  box-shadow: inset 0 0 0 5px var(--oc-white), inset 0 0 0 8px var(--rim), 0 2px 5px color-mix(in srgb, var(--oc-gray-9) 26%, transparent);
+  color: var(--ink);
+  text-align: center;
+  transform: rotate(-1deg);
+  &:nth-child(2n) {
+    transform: rotate(1.2deg);
+  }
+  &:nth-child(3n) {
+    transform: rotate(-0.3deg);
+  }
+  &:nth-child(5n) {
+    transform: rotate(-1.8deg);
+  }
+  &.is-party {
+    --mat: var(--oc-pink-0);
+    --rim: var(--oc-pink-5);
+    --ink: var(--oc-pink-9);
+  }
+  &.is-meeting {
+    --mat: var(--oc-blue-0);
+    --rim: var(--oc-blue-5);
+    --ink: var(--oc-blue-9);
+  }
+  &.is-decisions,
+  &.is-summit {
+    --mat: var(--oc-teal-0);
+    --rim: var(--oc-teal-5);
+    --ink: var(--oc-teal-9);
+  }
+  h3 {
+    margin: 4px 0;
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  .dogs-date {
+    font-size: 13px;
+    font-weight: 700;
+    opacity: 0.8;
+  }
+  p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.35;
+  }
+  .dogs-note {
+    font-family: var(--font-family-hand);
+    font-size: 16px;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+  .dogs-pencil {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    opacity: 0.7;
+  }
+  .dogs-answer {
+    margin-top: 10px;
+  }
+}
+
+.dogs-mat-art {
+  width: 72px;
+  height: 72px;
+  margin: 6px 0 4px;
+  @media (--tablet-up) {
+    width: 88px;
+    height: 88px;
+  }
+}
+
+.dogs-mat-who {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: auto;
+  padding: 10px 0 2px 6px;
+  .dogs-face {
+    width: 28px;
+    height: 28px;
+    margin-left: -6px;
+    border-radius: 8px;
+    box-shadow: 0 0 0 2px var(--mat);
+  }
+  b {
+    margin-left: 5px;
+    font-size: 13px;
+  }
+}
+
+.dogs-rest {
+  margin-bottom: 28px;
+  summary {
+    margin-bottom: 16px;
+    color: var(--ui-accent);
+    font-weight: 700;
+    cursor: pointer;
+  }
+}
+
+/* The form ------------------------------------------------------------------------------------ */
+.dogs-form .meeting-intro {
+  margin-bottom: 18px;
+}
+
+.dogs-what,
+.dogs-there {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  legend {
+    float: left;
+    width: 100%;
+    margin: 0 0 -2px;
+    border: 0;
+    font-size: inherit;
+    font-weight: 700;
+  }
+  label {
+    position: relative;
+    margin: 0;
+    font-weight: 600;
+    cursor: pointer;
+    > span {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 46px;
+      padding: 5px 13px 5px 7px;
+      border-radius: 12px;
+      background: var(--oc-gray-1);
+      box-shadow: inset 0 0 0 1px var(--ui-border);
+    }
+  }
+  input:not([type='hidden']) {
+    position: absolute;
+    opacity: 0;
+  }
+  input:checked + span {
+    background: var(--oc-yellow-1);
+    box-shadow: inset 0 0 0 2px var(--oc-yellow-7);
+  }
+  input:focus-visible + span {
+    outline: 2px solid var(--ui-accent);
+    outline-offset: 2px;
+  }
+  img,
+  .dogs-face {
+    width: 34px;
+    height: 34px;
+  }
+  .dogs-face {
+    border-radius: 9px;
+  }
+}
+
+/* On a phone the three stand next to each other, with the picture over the word. */
+.dogs-what {
+  @media (--phone) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    legend {
+      grid-column: 1 / -1;
+    }
+    label > span {
+      flex-direction: column;
+      gap: 2px;
+      padding: 8px 4px;
+    }
+  }
+}
+
+/* The box of whoever runs the club, in its room. */
+.dogs-pub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 6px;
+  .form-control {
+    flex: 1 1 240px;
+    width: auto;
+    min-width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dogs-sign,
+  .dogs-spot {
+    animation: none;
+  }
+}

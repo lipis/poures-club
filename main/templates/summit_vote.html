@@ -1,5 +1,6 @@
 # extends 'base.html'
 # import 'macro/branch.html' as branch with context
+# import 'macro/summit_shirts.html' as wear with context
 
 # block content
   <div class="row history-page summits">
@@ -70,6 +71,24 @@
           <div data-vote-live="{{url_for('summit_vote_dates_live')}}">
             # include 'bit/summit_vote_dates.html'
           </div>
+        </section>
+      # endif
+
+      # set shirts = next_shirts()
+      # if vote.rows and shirts
+        <section class="vote-dates" id="shirts">
+          <h2 class="vote-heading">{{_('Μπλουζάκια και αφίσα')}}</h2>
+          <p class="vote-now">
+            # if not shirts.rack.final
+              <span class="vote-waiting">{{_('Με την πόλη και τις μέρες που είναι μπροστά')}}</span>
+            # endif
+            # if shirts.closed
+              <span class="vote-waiting"><span class="bi bi-lock-fill" aria-hidden="true"></span> {{_('Οι παραγγελίες έκλεισαν στις {day}', day=shirts.rack.last_day|date_text('day'))}}</span>
+            # elif shirts.rack.last_day
+              <span class="vote-deadline"><span class="bi bi-hourglass-split" aria-hidden="true"></span> {{_('Παραγγελίες μέχρι τις {day}', day=shirts.rack.last_day|date_text('day'))}}</span>
+            # endif
+          </p>
+          {{wear.rack(shirts, form, next_poster_url('poster'))}}
         </section>
       # endif
     </div>

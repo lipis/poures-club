@@ -12,6 +12,7 @@ Tennis always comes first; the rest are the undercard.
 | Chess | games between members on chess.com, refreshed every week |
 | Marathon, Cycling | rankings of the members' personal records, from their watches |
 | Agents | a page for the ones who play with AI, by invitation only |
+| Bulldogs | the regulars of a pub: who is in tonight, and a beer mat from every evening. Which pub it is, only they know |
 | Warcraft III | where it all started, in 2002 |
 
 Some more are only a name so far: padel, beach volley, 3 on 3.
@@ -22,7 +23,7 @@ Some more are only a name so far: padel, beach volley, 3 on 3.
 | --- | --- | --- |
 | Visitor | not signed in | look at everything that is public |
 | Tennis fan | came to watch a live match | the same, and add a photo of it once they sign in |
-| New user | signed in, and in no club yet | the same, starting from the lobby: every club but Poker, with whoever is first in it |
+| New user | signed in, and in no club yet | the same, starting from the lobby: every club but Poker, with whoever is first in it and one tap that asks for it |
 | Member | in a club | see what is only for the crew too, like the birthdays and Panta Rhei |
 | Player | a member of the Tennis club | log matches, bet, enter Slams, play for any country |
 | Captain | one per club | run that club: who gets in, its members, its events, a message to everybody |
@@ -36,18 +37,29 @@ badge of their own: what they were in 2002, what they are now, and a potato that
 two things with its skin and its outfit. Nobody types it, it follows what they run and the
 clubs that they are in. From 1 February 2027 each of them can turn off their own.
 
-Sign-in is with Google only, and it puts nobody in a club. **All of them are locked for
-now**: nobody can ask to get in, and only whoever runs a club puts somebody in it, so its
-captain, a founder or an admin. Two of them are special:
+Sign-in is with Google only, and it puts nobody in a club. **Getting into one takes two:**
+whoever wants in, and whoever has the club.
+
+- **You ask**, with one tap in the lobby, on the page of the club, on your profile or at the
+  end of the tour. Its captain hears it on the phone, sees everybody who is at the door in one
+  list, and says yes or no to each. You hear the answer. After a no you can ask again in a
+  week.
+- **Or they call you**, from the same page, and you say yes or no. A no changes nothing. The
+  captain's own call needs only your yes. The founders and the admins can call you too, and
+  answer in the captain's place.
+- **There is no other way in.** Nobody is put in a club, nobody answers for themselves, and
+  a watch opens nothing: its records come after. While a club has no captain, its door is for
+  the founders and the admins.
+
+Two of them are special:
 
 - **Tennis** is the ranking, and whoever is in it is on it. Whoever leaves keeps their
   history, and their page says "Retired".
-- **Agents** calls you. A member invites you, you say yes or no, and after a yes
-  the captain has the last word. A no changes nothing.
+- **Agents** is by invitation only. Any of its members can call you, and after your yes the
+  captain has the last word.
 
-The locked ones are in `LOCKED`, in `main/clubs.py`. A club that isn't there has a door:
-one tap on its page asks, and its captain hears it on the phone and says yes or no.
-After a no you can ask again in a week. In Marathon and Cycling a Garmin opens it at once.
+A club can also be locked, in `LOCKED` in `main/clubs.py`: then nobody asks for it, and it
+only calls.
 
 ## Who runs what
 
@@ -180,40 +192,78 @@ code. In the ranking whoever is on court has a ball on their face.
 
 ## Poures TV
 
-The crew's own channel, at `/tv/`. It's on all day, for everybody.
+The crew's own channel, at `/tv/`. It's on all day, for everybody, and it is the first
+thing on the front page for whoever visits.
 
 1. **A match comes first.** When one starts the channel turns to it by itself, and with
    two on at once, to the one with more people in the stands. The winner stays on for
    three minutes, and then the programme goes on.
-2. **The programme is ads, and every ad is news.** The last match is the evening news,
-   the place above yours on the ranking is a flat for sale, two rivals get the poster of
-   a film, the end of the last game of chess is sport without the sweat, and its World
-   Champion has a throne. Every club with a page has its own. Nobody pays for them, and what
-   they say is true.
-3. **They are for whoever is watching**, from what the site knows already: which clubs
-   they are in, how their last match went, who is on court. Each one says why you see
-   it. What you skip comes later the next time and what you open comes sooner, and only
-   your own browser remembers that.
-4. **During a match** they play on a small TV in the corner, and in a break they take
-   turns with the statistics on the big screen. With an umpire the small TV comes on now
-   and then, because there is something new every minute. With nobody in the chair the
-   score takes its time, so they never stop.
-5. **An ad gives nothing away.** It says what whoever watches can find on the site
-   anyway, and never money or an address, because a TV can hang on a wall. There are two
-   exceptions. One is what is on the match on court (Stoixismash): every member who
-   is signed in sees who has put how much on whom, the two who play too. The other is the
-   dinner of a bet with paparazzi (Bets), and only as much of it as they want.
-6. **It has music too.** A band puts its concerts on it, its songs, flyers with what it has
-   to say, and sometimes a line on its blackboard, the same for everybody. A poster with a
-   day is a real concert: come. One without a day is a concert in another universe, and it
-   says so. A song is silent until you tap it. Then half a minute of it plays, and so does
-   the next one that comes on, until you stop it.
+2. **There are channels.** Poures TV has tennis before anything else and Poures TV 2 the
+   other clubs. One is for small children, the cinema shows trailers of films that nobody has
+   made, and the shop nothing but ads. The crew has one more for itself.
+3. **It has three buttons.** Skip the ads, ask for more of them, or see it on the whole
+   screen. For anything else they turn to another channel, and whoever has had too much
+   tennis does it with one tap. Their own browser remembers which one they like.
+4. **What is on is up to the hour**, and it is the hour of whoever watches: breakfast is at
+   breakfast everywhere. After midnight there are ads and the week that was. What comes back
+   comes back at the same time: a whole match at four, what the next one can end at seven,
+   the news at eight, the final of a Slam at ten, and on Sunday evening all of the week.
+5. **The shows are news, or jokes that nobody can take for news.** The results, what the two
+   said after the match, where every bet stands and who has paid, where everybody gets ready
+   for the Finals and with whom, the last moves of a game of chess. The paparazzi know what
+   the site does, and for how long you have been on your sofa. A show with nothing to tell
+   isn't on, and the others close the gap.
+6. **It is dressed for what is on:** the Finals, or a Slam in the colours of its season. A
+   red light in its corner says "Match point" for as long as the next match can end a bet, a
+   Slam or the Finals.
 7. **A Slam looks like the real one.** On clay it is in Paris and on grass in London, and on
    a hard court in Melbourne from the winter on, in New York from the summer on: the ground,
    the walls, the city behind the stand and the hat of the potato in the chair. The Poures
    Finals are in a dark arena with rings of light, and the crown that hangs in them comes
    down on whoever wins. The scoreboard, the homepage, the header and the pictures go with
-   it. Any other match is on a normal court.
+   it, and so does a match that is played again. Any other one is on a normal court.
+8. **A match can be played again**, from the first point to the last, once somebody has
+   counted all of them. It takes some minutes, with a fast forward that lets go by itself
+   when a set or the match is about to end. The finals of the Slams come first. The list of
+   them doesn't say who won. A match without its points is never called a replay: it has a
+   score, and that is news.
+9. **The kids' channel** has a potato that dances, counts, hides and goes to bed before
+   nine. There are no ads on it, no bets and nobody by name, nobody has to know how to read,
+   and nothing asks them for anything. On the last day of the year it counts down to midnight
+   every time that it is midnight somewhere, so whoever sleeps early has had a new year too.
+10. **The screen says how many are watching it right now**, to everybody: next to the clock,
+    on the page, on a phone and on the whole screen. It is always the real number, so whoever
+    is alone with it reads that it is a private screening. Somebody who has the channel and
+    the page of the match open is one. The members see who as well, of the ones who have
+    signed in, but not on the kids' channel. To everybody else they are a number.
+11. **It has ratings.** The site keeps how many watched on each day, for how long, at what
+    hour, and which channel, show and ad. A viewer is somebody who stayed for five seconds,
+    once a day. It is how many and never who: a day is a handful of numbers. The admins have
+    them on a page, with how many are watching each channel now.
+
+### Its ads
+
+1. **Every ad is news.** The place above yours on the ranking is a flat for sale, two rivals
+   get the poster of a film, and the World Champion of chess has a throne. Every club with a
+   page has its own. Nobody pays for them, and what they say is true.
+2. **They are for whoever is watching**, from what the site knows already: which clubs
+   they are in, how their last match went, who is on court. Each one says why you see
+   it. What you skip comes later the next time and what you open comes sooner, and only
+   your own browser remembers that.
+3. **During a match** they play on a small TV in the corner, and in a break they take
+   turns with the statistics on the big screen. With an umpire the small TV comes on now
+   and then, because there is something new every minute. With nobody in the chair the
+   score takes its time, so they never stop.
+4. **An ad gives nothing away.** It says what whoever watches can find on the site
+   anyway, and never money or an address, because a TV can hang on a wall. There are two
+   exceptions. One is what is on the match on court (Stoixismash): every member who
+   is signed in sees who has put how much on whom, the two who play too. The other is the
+   dinner of a bet with paparazzi (Bets), and only as much of it as they want.
+5. **There is music too.** A band puts its concerts on it, its songs, flyers with what it has
+   to say, and sometimes a line on its blackboard, the same for everybody. A poster with a
+   day is a real concert: come. One without a day is a concert in another universe, and it
+   says so. A song is silent until you tap it. Then half a minute of it plays, and so does
+   the next one that comes on, until you stop it.
 
 ## Bets
 
@@ -378,14 +428,16 @@ out. After the draw the postcards are of whoever is still in.
 ## Poker nights
 
 **The poker club plays underground.** It is New York in the first years of the century,
-everybody has just learned Texas Hold'em, and the old gang is back in the basement of the
-local pub, O'Poures. What goes on down there is for its members and the admins: the nights,
-who plays and who won, the stakes, the money, the places, the talk. The rest of the crew finds
-a steel door in the cellar, with a potato in a leather jacket in front of it that says they're
-closed tonight, and so does a founder who isn't in the club. Nothing comes out but the Elo
-and how a tournament ended for each of them, once it is over, and whatever the owner of the
-place lets the paper say. **And nothing of it leaves the crew:** whoever isn't signed in, or is
-still in the lobby, finds no page of it, no picture, no ad and no word.
+everybody has just learned Texas Hold'em, and the old gang is back in the basement of the local
+pub, O'Poures. What goes on down there is for its members and the admins: the nights, who plays
+and who won, the stakes, the money, the places, the talk. The rest of the crew finds a steel
+door in the cellar, with a potato in a leather jacket in front of it that says they're closed
+tonight, and so does a founder who isn't in the club. They can ask to get in there, and hear
+that the owner decides, but not who that is. Nothing comes out but the Elo and how a tournament
+ended for each of them, once it is over, and whatever the owner of the place lets the paper
+say. **And nothing of it leaves the crew:** whoever isn't signed in, or is still in the lobby,
+finds no page of it, no picture, no ad and no word, unless the club calls them. Then they have
+an invitation, and nothing else.
 
 **Every big night makes the front page** of The Daily Peel, the paper on the bar: a
 tournament, or a night with a name of its own. Nobody writes it. The headline, the photo and
@@ -482,6 +534,26 @@ member can host.
   when somebody has a better one. Nobody has to confirm it.
 - The goal is that everybody ends up with their own. Next to what is missing there is a quiet
   link to order it online, for whoever lives there and for the host, until somebody brings it.
+- **When everybody brings their own drinks**, the page says where to buy them and until when
+  that is open on the day. There are rums, whiskeys and wines, three bottles of each with the
+  prices of the shop, and two taps say which one somebody brings. The others see it. Nothing
+  is ordered or paid on the site, and whoever says nothing brings whatever they like.
+- They can bring **a tablet** too, if they don't mind: one tap, and there is one more for the
+  clock and for Poures TV.
+- **Any tablet is a screen of the night.** It scans a code, or somebody types a short address
+  on it, and it is the clock of the room: the time as big as it gets, how long until the cards
+  are dealt, "Shuffle up and deal!" when the host starts, and how long they have been playing.
+  With one more tap it is Poures TV. It needs no account, it stays on by itself, and an old
+  one from a drawer does fine. There is no name and no money on it, and a while after the
+  night the address opens nothing.
+- **The night starts with a real announcer.** The host's button plays the one of the World
+  Series of Poker, in his own video on YouTube, and every screen in the room writes the words
+  as he says them. With the last one the cards are dealt: the phone of everybody who is coming
+  rings with good luck and their name, and the page of the night fills with confetti. Whoever
+  runs the night can see it all before, and that tells nobody. If the video doesn't play, the
+  night starts without it.
+- Whoever is coming hears it once on the day, while the shops are still open, with what they
+  said that they bring.
 - The five rules that matter most sit on five cards, on a felt with the two colours of the
   deck of whoever lives there: smoking, shoes, drinks, the quiet hours and until when it goes
   on. Where one of them has no answer, the next one of the form gets its card. **The rest are
@@ -533,6 +605,29 @@ records come from:
 - **What the bench of the Academy says** about somebody, a goal and a week, is on their page
   too, and only they see it.
 
+## The Bulldogs
+
+Some of us are regulars at the same pub, and it's where we celebrate, hold our meetings and
+take the big decisions. Which one it is they only say inside: whoever runs the club writes it
+in its room, and everybody else finds the front of a pub at night, with shadows behind the
+glass.
+
+- **One tap is all it takes.** The next seven days are glasses on a blackboard. Whoever taps
+  one first calls that evening, and nobody has to say yes to it. The next ones are in, and
+  another tap takes them out.
+- **The others hear of it after two minutes**, so a slip is no news. Whoever is in also hears
+  when the hour changes, when it's off or back on, and in the morning of the day.
+- **It needs no reason.** Whoever has one writes it down. When nobody does it's somebody's
+  birthday, or else that it's a Thursday.
+- **Whoever is in is at a window of the pub**, and the captain is at its door.
+- **Everybody has a glass on the shelf**, as full as the last ten evenings saw them. Whoever
+  looks from outside sees them all full.
+- **Every evening leaves a beer mat**: when it was, why, who was there, and one line about what
+  was said or decided, from anybody who was. Whoever forgot to tap has a week to say that they
+  were there too, and an old one that nobody wrote down goes up at any time.
+- **Whoever called it and whoever runs the club** call it off, and take that back. Until it's
+  over any member changes its hour and its reason.
+
 ## The tennis profile
 
 Whoever plays has a page about their tennis, like the ATP's: the flag, this year next to
@@ -572,7 +667,7 @@ ranking, the tables and every game.
   to beat them.
 - **The games that are on** are there live, as on the broadcast of a tour: both of them on
   camera, the board, and a clock that runs to the deadline of whoever is to move. It is at
-  most five minutes behind.
+  most five minutes behind, unless chess.com doesn't answer: then they stay as they were.
 - **Everybody plays under a flag,** any in the world. It starts as the one of their account
   on chess.com, and one tap changes it.
 - **Every Monday** the new games come in by themselves, and Stockfish reads every move of
@@ -638,7 +733,7 @@ member, with a second job, or somebody from outside.
 8. **From outside they only watch.** Their page says how their players are doing and when
    one of them is on court. With notifications on they hear about them, and about nobody
    else.
-9. **Their profile** is what they do change: name, nickname, photo and flag, what they
+9. **Their profile** is what they do change: username, name, photo and flag, what they
    do and since when, their athletes and their best days. The flag is next to their name
    everywhere. A member in a team has the one of their tennis nationality.
 10. **The days.** Hired, gone and maybe back again: the member keeps the dates, as many
@@ -662,9 +757,12 @@ at the bottom of every page.
   they give it to whoever owns it, in Admin > Branches, and that is what opens it. The logo
   draws itself: a potato that has come up, with a leaf for every letter. Without an owner
   there is no Academy anywhere.
-- **The owner has the runners and the riders.** Somebody else can co-own it and have the
-  tennis, and until then the admins have it. Both have a badge next to their other titles,
-  whatever else they are in the clubs, and it lets them change nothing on the site.
+- **The owner is the general manager of the runners and the riders,** and has a badge for
+  that too. They see what is missing from the profile of each one, fill it in or ask for it
+  on WhatsApp, and whoever it is about hears what changed.
+- **Somebody else can co-own it and have the tennis,** and until then the admins have it. Both
+  have the badge of the Academy next to their other titles, whatever else they are in the
+  clubs.
 - **The coach of the players** is whoever has the first seat in the box of the one who runs
   the tennis (Teams). Nobody picks them again.
 - **The page** has the three of them by name, and the rules of the house. Everybody else is a
@@ -673,8 +771,10 @@ at the bottom of every page.
 
 ## The rest
 
-- **An app on your phone**: the site installs from the browser, no store.
-- **Phone notifications**, for whoever turns them on. The site sends no email.
+- **An app on your phone**: the site installs from the browser, no store. On an iPhone
+  poures.club/app shows the buttons to tap, one by one and in the language of the phone.
+- **Phone notifications**, for whoever turns them on. The site sends no email. An iPhone
+  has them only in the app, so the app asks the first time that it opens.
 - **Four languages**: Greek, English, Spanish and Danish.
 - **Year in review**, for the club and for each player, from Christmas Day.
 - **Birthdays**, day and month, for the members.

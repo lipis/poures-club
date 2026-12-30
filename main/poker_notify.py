@@ -17,8 +17,11 @@ on its list hear on their phones and when. All of it from Lipis, 2026-12-27:
 - What shows on a locked screen never says what the night is.
 - Half an hour before the start whoever is coming hears to hurry up, and its host
   to check everything. It doesn't start by itself, and not a minute early: at
-  the start time the big button is there for its host to press, and that is the
-  last thing they hear.
+  the start time the big button is there for its host to press, and the last thing
+  that they hear is good luck, all of them at once.
+- When they bring their own drinks, whoever is coming hears it on that day at SHOPPING
+  o'clock, while the shops are still open: until when they are, and what they said that they
+  bring (bags.py).
 - Whoever can watch it from home (poker_store.viewers) hears of Poures TV a quarter
   before midnight, and once more when the table sits down.
 
@@ -27,15 +30,18 @@ from there (waiting()) and never twice. Phone notifications only (push.py), in
 deferred tasks."""
 
 from datetime import datetime
+from datetime import time
 from datetime import timedelta
 
 import flask
 from google.appengine.ext import deferred
 from google.appengine.ext import ndb
 
+import bags
 import club_notify
 import i18n
 import model
+import poker
 import poker_store
 import push
 
@@ -43,16 +49,24 @@ QUIET = 10 * 60  # seconds after the last change before anybody hears of it
 SLACK = 5  # seconds more for the task, as no two clocks agree
 HURRY = timedelta(minutes=30)  # before the start: hurry up
 CALL = timedelta(minutes=15)  # before midnight: whoever watches from home hears it
+SHOPPING = 15  # o'clock in Greece: the shops are open for a few hours more
 AHEAD = timedelta(minutes=90)  # the hourly job looks this far for the next one
 TAGS = {
   'changed': 'changed',
   'answers': 'answers',
+  'shops': 'shops',
   'hurry': 'start',
   'ready': 'start',
   'start': 'start',
 }
 # Seconds these are worth to a phone that was off; the rest, until the start.
-LATE_TTL = {'out': push.TTL, 'off': push.TTL, 'answers': push.TTL, 'start': 2 * 60 * 60}
+LATE_TTL = {
+  'out': push.TTL,
+  'off': push.TTL,
+  'answers': push.TTL,
+  'shops': 5 * 60 * 60,
+  'start': 2 * 60 * 60,
+}
 
 
 ###############################################################################
@@ -69,9 +83,10 @@ def clean(night_db):
     dict(player, seat=None) for player in night_db.players if player['user'] in (None, host_id)
   ]
   night_db.actions = []
-  night_db.brings = {}
+  night_db.brings, night_db.bags = {}, {}
   night_db.answers = night_db.answers_at = None
   night_db.status, night_db.closed = 'open', None
+  night_db.curtain = night_db.began = None
   night_db.seconds, night_db.forgotten = None, False
   night_db.gus = None
 
@@ -291,9 +306,9 @@ def with_place(line, night_db, changed):
   return '%s · %s' % (line, i18n.gettext('Γιάφκα: {place}', place=place)) if place else line
 
 
-def text(what, night_db, changed=(), before=None):
+def text(what, night_db, changed=(), before=None, name=''):
   """(title, body) of a message, in the language of the moment. changed: what is
-  different, or who answered what."""
+  different, who answered what, or what they have in their bag. name: of who reads it."""
   _ = i18n.gettext
   if what == 'invited':
     return _('Έχεις πρόσκληση'), _(poker_store.INVITATION)
@@ -303,6 +318,8 @@ def text(what, night_db, changed=(), before=None):
     return _('Ακυρώθηκε'), _('Δεν γίνεται τελικά. Ούτε κουβέντα γι’ αυτό.')
   if what == 'answers':
     return answers_text(night_db, changed)
+  if what == 'shops':
+    return shops_text(night_db, changed)
   if what == 'tv':
     return 'Poures TV', _('Ένα τέταρτο ακόμη για την αλλαγή. Άναψε την τηλεόραση.')
   if what == 'tv-on':
@@ -318,7 +335,8 @@ def text(what, night_db, changed=(), before=None):
     title = _('Ξεκινάμε στις {time}', time=time)
     return title, _('Τσέκαρέ τα όλα. Τότε βγαίνει και το μεγάλο κουμπί.')
   if what == 'start':
-    return 'Shuffle up and deal!', with_place(_('Ξεκινήσαμε'), night_db, ())
+    line = _('Καλή τύχη, {name}!', name=name) if name else _('Καλή τύχη!')
+    return 'Shuffle up and deal!', with_place(line, night_db, ())
   return _(changed_title(night_db, changed, before or {})), when_and_where(night_db)
 
 
@@ -346,6 +364,27 @@ def answers_text(night_db, said):
   return title, ' · '.join(parts)
 
 
+def shops_text(night_db, bag):
+  """Until when the shops are open on that day, and what this one said that they bring."""
+  _ = i18n.gettext
+  _shop, last = bags.closing(poker_store.shopping_day(night_db))
+  if last:
+    line = _(
+      'Τα μαγαζιά κλείνουν στις {shops}:00, τα σούπερ μάρκετ στις {markets}:00.',
+      shops=last.shops,
+      markets=last.markets,
+    )
+  else:
+    line = _('Πριν κλείσουν τα μαγαζιά.')
+  parts = [line]
+  if bag:
+    parts.append(_('Είπες: {things}.', things=', '.join(_(name) for name in bags.names(bag))))
+  if bags.TABLET not in bag:
+    parts.append(_('Αν έχεις τάμπλετ, φέρ’ το κι αυτό.'))
+  title = _('Τα ποτά σου ×{n}', n=poker_store.own_drinks(night_db))
+  return title, ' '.join(parts)
+
+
 def changed_title(night_db, changed, before):
   if changed == ['place'] and night_db.place:
     return 'Άλλαξε η γιάφκα' if before.get('place') else 'Βγήκε η γιάφκα'
@@ -362,6 +401,7 @@ def script(night_db, somebody):
   id, name) of one on the list, who says yes in it."""
   _ = i18n.gettext
   before = dict(facts(night_db), place='-')
+  shopping = (_('Στις {time}, πριν κλείσουν τα μαγαζιά', time='%d:00' % SHOPPING), 'shops', ())
   return [
     (when, *text(what, night_db, changed, before))
     for when, what, changed in (
@@ -373,6 +413,7 @@ def script(night_db, somebody):
       ),
       (_('10 λεπτά μετά από κάθε αλλαγή, για παράδειγμα'), 'changed', ['when']),
       (_('10 λεπτά αφού βγουν από τη λίστα'), 'out', ()),
+      *([shopping] if shops_at(night_db) else ()),
       (_('Μισή ώρα πριν'), 'hurry', ()),
       (_('Μισή ώρα πριν, μόνο εσύ'), 'ready', ()),
       (_('Με το μεγάλο κουμπί'), 'start', ()),
@@ -478,7 +519,7 @@ def _send(night_db, key, what, now, changed=(), before=None):
   if not user_db:
     return False
   with push.in_lang(user_db):
-    title, body = text(what, night_db, changed, before)
+    title, body = text(what, night_db, changed, before, user_db.nickname or user_db.name)
     # Who said what is on the night itself, also for an admin who is asked too.
     url = link(night_db, night=1 if what == 'answers' else None)
     if what in ('off', 'out'):
@@ -495,8 +536,50 @@ def _send(night_db, key, what, now, changed=(), before=None):
 
 
 ###############################################################################
-# Half an hour before, and the big start button
+# While the shops are open, half an hour before, and the big start button
 ###############################################################################
+def plan_shops(night_db, now):
+  """Their call, like plan_hurry()."""
+  at = shops_at(night_db) if night_db.official else None
+  if at and night_db.status == 'open' and timedelta(0) < at - now <= AHEAD:
+    deferred.defer(send_shops, night_db.key, _countdown=int((at - now).total_seconds()) + SLACK)
+
+
+def shops_at(night_db):
+  """When it is time to go shopping for the drinks that each of them brings. None: nobody
+  brings their own, or the night starts before that."""
+  if not poker_store.own_drinks(night_db):
+    return None
+  day = poker_store.shopping_day(night_db)
+  at = poker_store.to_utc(datetime.combine(day, time(SHOPPING)))
+  return at if at < night_db.starts_at else None
+
+
+def send_shops(night_key, now=None):
+  """To those who said yes, each with what they have in their bag. Returns how many heard."""
+  club_notify.ensure_config()
+  now = now or datetime.utcnow()
+  night_db = _take_shops(night_key, now)
+  if not night_db:
+    return 0
+  packed = night_db.bags or {}
+  return sum(
+    _send(night_db, key, 'shops', now, packed.get(poker.member_id(int(key)), ()))
+    for key in coming(night_db)
+  )
+
+
+@ndb.transactional()
+def _take_shops(night_key, now):
+  night_db = night_key.get(use_cache=False)
+  if not night_db or night_db.rehearsal or night_db.status != 'open':
+    return None
+  at = shops_at(night_db)
+  if not at or not at <= now < at + timedelta(hours=1):
+    return None  # it moved, or the tests run their tasks at once
+  return _once(night_db, 'shops')
+
+
 def plan_hurry(night_db, now):
   """Their call, if its time comes before the hourly job looks again. A task for
   a start that moved finds that it isn't time, or that it was said."""
@@ -510,6 +593,7 @@ def plan_hurry(night_db, now):
 def plan_hurries(now):
   """Every hour."""
   for night_db in poker_store.unclosed():
+    plan_shops(night_db, now)
     plan_hurry(night_db, now)
     plan_tv(night_db, now)
 
@@ -616,9 +700,22 @@ def ready(night_db, now):
   return 'check' if now >= night_db.starts_at - HURRY else ''
 
 
+def curtain(night_db, now, gone):
+  """Its host has pressed the big button, and for `gone` seconds now everybody in the room
+  hears the announcer: the screens there write what he says (room_screen.py). The night
+  begins on his last words, with start(). None: its host stopped him."""
+
+  def go(db):
+    if ready(db, now) != 'start':
+      return 'too-early'
+    db.curtain = None if gone is None else now - timedelta(seconds=min(max(gone, 0), 60))
+
+  return poker_store.change(night_db, go)[1]
+
+
 def start(night_db, now):
   """The host's big button. It never starts by itself: from here on there is
-  money on the table, and everybody who is coming hears it at once."""
+  money on the table, and every phone of the table rings at once."""
   started = []
 
   def go(db):
@@ -629,7 +726,7 @@ def start(night_db, now):
       return 'too-early'
     if len(db.players) < 2:
       return 'too-few'
-    db.status = 'live'
+    db.status, db.began = 'live', now
     started.append(not db.rehearsal)
 
   night_db, error = poker_store.change(night_db, go)
@@ -640,10 +737,15 @@ def start(night_db, now):
 
 
 def send_start(night_key, now=None):
+  """Good luck to each of them, also to its host: the button may be on another screen than
+  their phone. Returns how many heard."""
   club_notify.ensure_config()
   now = now or datetime.utcnow()
   night_db = _take_start(night_key)
-  return sum(_send(night_db, key, 'start', now) for key in coming(night_db)) if night_db else 0
+  if not night_db:
+    return 0
+  host = str(night_db.user_key.id())
+  return sum(_send(night_db, key, 'start', now) for key in [host, *coming(night_db)])
 
 
 @ndb.transactional()

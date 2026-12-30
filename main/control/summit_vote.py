@@ -30,6 +30,7 @@ and the veto say, and it closes that vote whenever it is.
 Out of the two comes a summit (make): whoever could on that weekend is in it. From then on
 it has a page of its own, and the vote stays as it was left."""
 
+import collections
 import datetime
 import functools
 import hashlib
@@ -42,6 +43,7 @@ import auth
 import avatars
 import club_notify
 import countries
+import i18n
 from i18n import gettext as _
 import invites
 import model
@@ -50,6 +52,7 @@ import push
 import slam_store
 import summit_cities
 import summit_crew
+import summit_shirt_store
 import summits
 import util
 
@@ -66,12 +69,17 @@ from .summit import in_city
 from .summit import new_id
 from .summit import on_days
 from .summit import people
+from .summit import span
 from .summit import word_first
 
-BALLOT = 'next'
+BALLOT = summit_shirt_store.BALLOT
 LAST_DAY = datetime.date(2027, 1, 31)  # to vote, in Greece
 WEEKENDS = summit_cities.weekends(LAST_DAY)  # their Thursdays
 FIRST_HAND = datetime.time(19)
+
+# The next summit, as the votes have it (ahead()). There is no city, or no start, before the first
+# vote for one. when is what is drawn, in English.
+Ahead = collections.namedtuple('Ahead', 'city start when final voters')
 
 
 def ballot():
@@ -206,6 +214,29 @@ def count_cities(votes):
 
 def count_weekends(votes):
   return count_up(votes, [str(day) for day in WEEKENDS], 'weekends', ballot().weekend)
+
+
+def next_year():
+  return WEEKENDS[0].year
+
+
+def ahead():
+  """What the next summit would be if the vote ended now. In a tie it is the first of them, and it
+  is final once somebody has had the last word on both."""
+  votes = all_votes()
+  cities, weekends = count_cities(votes), count_weekends(votes)
+  city = next(iter(cities['first']), None)
+  key = next(iter(weekends['first']), None)
+  start = datetime.date.fromisoformat(key) if key else None
+  with i18n.speaking('en'):
+    days = span(*summit_cities.long_weekend(start)) if start else None
+  return Ahead(
+    summit_cities.BY_KEY.get(city),
+    start,
+    days or 'Spring %d' % next_year(),
+    cities['final'] and weekends['final'],
+    [db for db, _vote in votes],
+  )
 
 
 def deal(count):

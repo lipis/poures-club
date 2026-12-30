@@ -1,0 +1,8 @@
+## A number, and as many things as it says, one after the other. The look is the one of the
+## last ten seconds before midnight (kids-countdown.css).
+<div class="kids-count" data-now="ten" data-count="{{show.number}}">
+  <div class="kc-ten">
+    <b class="kc-number">{{show.number}}</b>
+    <div class="kc-things" aria-hidden="true">{% for n in range(show.number) %}<i class="bi bi-{{show.icon}}" style="--n: {{n * 17 + 12}}"></i>{% endfor %}</div>
+  </div>
+</div>

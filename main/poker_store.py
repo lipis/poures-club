@@ -321,7 +321,7 @@ def can_demo(user_db):
 
 def runs_club(user_db):
   """The captain, the founders who are in the club, and the admins. A founder from
-  outside only puts people in it, themselves too (control/club.py)."""
+  outside only has a word on who gets in (control/club.py)."""
   return is_member(user_db) and bool(user_db.admin or clubs.runs(user_db, clubs.POKER))
 
 
@@ -476,6 +476,7 @@ def save_change(night_key, fn):
   if error:
     return night_db, error
   night_db.brings = poker.still_brought(night_db.brings, night_db.players)
+  night_db.bags = poker.still_packed(night_db.bags, night_db.players)
   night_db.step = (night_db.step or 0) + 1
   night_db.put()
   return night_db, None
@@ -545,6 +546,17 @@ def waits_start(night_db):
   """A special night starts when its host says so (poker_notify.start()), and
   there is no money on the table before that."""
   return bool(night_db.special and night_db.status == 'open')
+
+
+def packs_bags(night_db):
+  """Until it starts they say what they bring to it, with their own drinks (bags.py)."""
+  return waits_start(night_db) and own_drinks(night_db) > 0
+
+
+def shopping_day(night_db):
+  """The day of it in Greece, before the night. A start in the small hours comes after the
+  day before."""
+  return (to_local(night_db.starts_at) - timedelta(hours=SMALL_HOURS)).date()
 
 
 def finish(night_db, now):

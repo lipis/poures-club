@@ -1,6 +1,7 @@
 """/42195/, every run of one member (my_runs.py). A hidden page: only an easter egg
 (eggs.py), the list in the admin and its owner's own profile (own_pages.py) lead to
-it. Everybody may look, and only the one who runs may add to it."""
+it. Everybody may look, and only the one who runs may add to it: a film, as the runs come by
+themselves (garmin_pull.py)."""
 
 import functools
 import io
@@ -57,7 +58,7 @@ def with_owner(f):
 
   @functools.wraps(f)
   def decorated_function(*args, **kwargs):
-    owner_db = model.User.get_by('username', my_runs.OWNER)
+    owner_db = model.User.known(my_runs.OWNER)
     if not my_runs.is_owner(owner_db):
       flask.abort(404)
     return f(owner_db, *args, **kwargs)
@@ -75,8 +76,9 @@ def saved(owner_db):
 
 def save(owner_db, data):
   """Keeps the runs, with no door on their maps (doors.py)."""
-  doors.hide(data['runs'], [], config.SECRET_KEY)
-  log_db = model.RunLog(id=owner_db.key.id(), data=data | {'doors': doors.EDITION})
+  circles = doors.hide(data['runs'], [], config.SECRET_KEY, data.get('squares', ()))
+  data = data | {'doors': doors.EDITION, 'squares': list(circles)}
+  log_db = model.RunLog(id=owner_db.key.id(), data=data)
   log_db.put()
   return log_db
 
@@ -84,6 +86,16 @@ def save(owner_db, data):
 def page_file(owner_db):
   """The same with what came since from their watch, if it isn't a Garmin (watches.py)."""
   return watch.fresh(owner_db, saved(owner_db))
+
+
+def take_in(owner_db, file):
+  """What control/garmin_pull.py has for the page, the days since: ({the ids of what was
+  there}, {of what is there now})."""
+  old = saved(owner_db)
+  data = my_runs.merge(old, my_runs.clean(file), file.get('since'))
+  save(owner_db, data)
+  picture(owner_db, page_file(owner_db))  # ready before a chat asks for it
+  return tuple({run['id'] for run in some['runs']} for some in (old or {'runs': []}, data))
 
 
 def saved_film(owner_db):

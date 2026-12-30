@@ -1,11 +1,17 @@
-"""Poures TV, the channel of the crew: poures.club/tv is always on. When somebody plays it
-shows their match, as live.py draws it, and the rest of the time its own programme: the
-news of all the clubs, dressed up as ads. Which ads, for whom and why is in tv_spots.py.
+"""Poures TV, the channels of the crew: poures.club/tv is always on. When somebody plays, the
+first channel shows their match, as live.py draws it, and the rest of the time its own
+programme: shows with the news of the club, and between them its ads. What is on at every
+hour is in tv_guide.py, what is in the shows in tv_shows.py, and which ads, for whom and why
+in tv_spots.py. A page asks for all of it once (/tv/programme/) and plays it by itself, by the
+clock of whoever watches (site/tv-programme.ts).
+
+The set is on top of the homepage of whoever visits too, and of the lobby. Every few seconds
+it asks who is watching what and whether a match has begun (/tv/room/), and turns to the match
+by itself. The page of a live match asks only the last one (/tv/now/).
 
 The same ads run in a small window next to every live match, and with nobody in the
 umpire's chair, when the score takes its time, they share the screen with it. A page asks
-for a handful of them (/tv/spots/) and site/tv.ts puts them on, one after the other. The
-page of the channel also asks which match is on (/tv/now/), and turns to it by itself.
+for a handful of them (/tv/spots/) and site/tv.ts puts them on, one after the other.
 
 Under the screen is what used to be the page of the live matches: opening one, the others
 that are on, the fans and the matches before.
@@ -17,65 +23,191 @@ import flask
 from google.appengine.ext import ndb
 import markupsafe
 
+import audience
+import auth
 from i18n import gettext as _
 import live_stage
 import live_store
+import slam_store
+import tv_desk
+import tv_guide
 
 from . import live
 from . import poker_tv
+from . import tv_programme
+from . import tv_replay
+from . import tv_shows
 from . import tv_spots
 
 from main import app
+
+ROOM = audience.CHANNEL  # who watches a channel, by its key
+NIGHT = 'New York'  # what a poker night is called in the list of the channels
+# What goes by at the bottom of the kids' channel, where the others have their news.
+PARADE = (
+  'balloon-fill',
+  'bicycle',
+  'star-fill',
+  'cake2-fill',
+  'train-front-fill',
+  'sun-fill',
+  'flower1',
+  'rocket-takeoff-fill',
+  'umbrella-fill',
+  'cloud-snow-fill',
+  'tree-fill',
+  'puzzle-fill',
+  'music-note-beamed',
+  'moon-stars-fill',
+  'heart-fill',
+  'gift-fill',
+)
 
 
 def on_air():
   """The match on the channel: the one with the most people in the stand, or the demo that
   this browser has started. When nobody plays the last one stays on for a little longer,
   with its winner and the confetti, and then it is None."""
-  live_dbs = live_store.on()
-  if not live_dbs:
-    return live.my_demo(encore=True) or live_store.just_ended(datetime.utcnow())
-  return max(live_dbs, key=lambda live_db: len(live_store.here(live_db)))
+  return (
+    live_store.on_channel() or live.my_demo(encore=True) or live_store.just_ended(datetime.utcnow())
+  )
+
+
+def state_of(live_db):
+  """What a set that stays open compares, to know that something has happened: which match is
+  on, and if it is over, or a poker night for whoever may see it."""
+  if poker_tv.on_now():
+    return poker_tv.HERE
+  if not live_db:
+    return ''
+  return live_db.ref if live_db.is_open else '%s over' % live_db.ref
+
+
+def score_on_set(live_db):
+  """The match that is on, for a set that isn't on its page: the score, and the way in."""
+  found = live.live_now()
+  if found and found['live_db'].key == live_db.key:
+    return found
+  return dict(live.show(live_db, datetime.utcnow()), url=live.live_url(live_db), mine=False)
+
+
+def dressed_for():
+  """How the first channel looks, and the name on its court: the Slam that is on, or the
+  Finals, unless somebody wants it otherwise (tv_desk.py)."""
+  slam_db = tv_shows.event_on()
+  own = slam_store.look_of(slam_db)
+  look = tv_desk.look(own)
+  return look or '', slam_db.name if look and look == own else ''
+
+
+def tv_set(channel=None, spots=(), is_page=False, again_db=None):
+  """What the set asks for (tv/set.html), wherever it stands: the channel that it opens on,
+  what one can turn it to, the match that is on, and the first ads if the page has them
+  already. is_page: it has a page of its own, which shows that match itself. again_db: a live
+  match that they came to see again, before the channel."""
+  user_db, night, (look, event) = live.me_db(), poker_tv.on_now(), dressed_for()
+  live_db, channel = None if night else on_air(), channel or tv_guide.CHANNELS[0]
+  in_crew = bool(user_db and user_db.in_crew)
+  away = tv_guide.away_from_tennis(in_crew)
+  return {
+    'channel': channel,
+    'channels': [
+      (tv_guide.number_of(one), one, tv_programme.channel_url(one))
+      for one in tv_guide.channels_for(in_crew)
+    ],
+    # Where one tap takes whoever has had enough tennis.
+    'away': (away, tv_programme.channel_url(away)),
+    'spots': spots,
+    'headlines': tv_spots.headlines(spots),
+    'parade': PARADE,
+    'is_page': is_page,
+    # After it, whatever is on by then is news.
+    'on': '' if again_db else state_of(live_db),
+    'is_on': bool(night or (live_db and live_db.is_open)),
+    'asked': tv_programme.Ready(tv_shows.SHOWS['replay'], [*tv_shows.whole(again_db)])
+    if again_db
+    else None,
+    'live': score_on_set(live_db) if live_db and not is_page else None,
+    'points': [] if channel.key == tv_guide.KIDS else tv_programme.pulse().points,
+    'look': look,
+    'event': event,
+    # The members see their name in front of it (audience.py).
+    'is_seen': bool(user_db) and not live_store.is_member(user_db),
+  }
+
+
+app.jinja_env.globals['tv_set'] = tv_set
 
 
 @app.route('/tv/')
 def tv_home():
-  user_db, now = live.me_db(), datetime.utcnow()
+  """The first channel. A poker night comes before everything on it, for whoever may see it,
+  and leaves the other channels alone."""
   night = poker_tv.on_now()
   if night:
     try:
-      return poker_tv.page(night, user_db)
+      return poker_tv.page(night, live.me_db())
     except Exception:
       # Whatever is wrong with it, the channel is always on.
       app.logger.exception('poker_tv.page failed')
-  live_db = on_air()
+  return channel_page(tv_guide.CHANNELS[0])
+
+
+@app.route('/tv/<address>/')
+def tv_channel(address):
+  """Any other channel. The one that is only for us asks a visitor to sign in, as every page
+  of its club does."""
+  channel = tv_guide.BY_ADDRESS.get(address)
+  if not channel:
+    flask.abort(404)
+  return (auth.crew_required(channel_page) if channel.is_closed else channel_page)(channel)
+
+
+@app.route('/tv/replay/<ref>/')
+def tv_again(ref):
+  """A match that is played again (tv_replay.py), and after it the first channel goes on."""
+  live_db = live.get_live(ref)
+  if not tv_replay.can_see(live_db):
+    flask.abort(404)
+  return channel_page(tv_guide.CHANNELS[0], live_db)
+
+
+def channel_page(channel, again_db=None):
+  """A channel, and under it what is played and what was. A match goes on the first one."""
+  user_db, now = live.me_db(), datetime.utcnow()
+  is_first = channel == tv_guide.CHANNELS[0]
+  live_db = on_air() if is_first and not again_db else None
   # The header has no need to say what the page shows already (live.seen_here).
   flask.g.on_air = live_db.ref if live_db else ''
-  viewer = tv_spots.viewer_now(live_db)
-  spots = tv_spots.spots(viewer)
+  # Not one ad where the kids are, not even waiting in the page.
+  spots = [] if channel.key == tv_guide.KIDS else tv_spots.spots(tv_spots.viewer_now(live_db))
   runs = live_store.runs_club(user_db)
   fan_dbs = live_store.fans() if runs else []
   keys = [fan_db.user_key for fan_db in fan_dbs if fan_db.user_key]
   others = [db for db in live_store.on() if not live_db or db.key != live_db.key]
+  again = tv_replay.shelf()
+  told = {show['one'].ref for show in again} | {live_db.ref if live_db else ''}
   return flask.render_template(
     'tv/home.html',
     html_class='tv-page live-page' if live_db else 'tv-page',
-    title='Poures TV',
+    title=title_of(channel, again_db),
     og_image=flask.url_for('og_tv'),
     description=_(
-      'Το κανάλι της παρέας. Αγώνες ζωντανά, και στα διαλείμματα τα νέα όλων των clubs.'
+      'Τα κανάλια της παρέας. Αγώνες ζωντανά, εκπομπές όλο το 24ωρο και διαφημίσεις που δεν πουλάνε τίποτα.'
     ),
     live_db=live_db,
     part=markupsafe.Markup(live.part(live_db, user_db, now, place='tv')) if live_db else None,
     is_keeping=live_db and live.keeps_from_the_start(user_db, live_db),
     stage=live_stage,
-    spots=spots,
-    headlines=tv_spots.headlines(spots),
-    shows=[dict(live.show(db, now), viewers=len(live_store.here(db))) for db in others],
+    tv=tv_set(channel, spots, is_page=True, again_db=again_db),
+    again_db=again_db,
+    again=again,
+    shows=[dict(live.show(db, now), viewers=len(audience.of_match(db))) for db in others],
+    # With their score, so not one of those that somebody can still see to the end.
     older=[
       dict(live.show(db, now), crowd=live_store.crowd(db))
       for db in live_store.finished()
-      if not live_db or db.key != live_db.key
+      if db.ref not in told
     ],
     can_open=live_store.is_member(user_db),
     demo_db=live_store.demo() if runs else None,
@@ -87,6 +219,12 @@ def tv_home():
     me_db=user_db,
     form=live.LiveForm(),
   )
+
+
+def title_of(channel, again_db):
+  if again_db:
+    return '%s · Poures TV' % ' – '.join(live.player_names(again_db))
+  return 'Poures TV' if channel == tv_guide.CHANNELS[0] else '%s · Poures TV' % _(channel.name)
 
 
 @app.route('/tv/now/')
@@ -105,3 +243,55 @@ def tv_more():
   live_db = live_store.by_ref(flask.request.args.get('live') or '')
   spots = tv_spots.spots(tv_spots.viewer_now(live_db))
   return live.no_store(flask.render_template('tv/spots.html', spots=spots))
+
+
+@app.route('/tv/programme/')
+def tv_programme_page():
+  """Every show and what each channel has at every hour, for whoever turns it on."""
+  return live.no_store(tv_programme.programme())
+
+
+@app.route('/tv/room/')
+def tv_room():
+  """How many watch each channel, which match is on, and what the red light in the corner is on
+  for. c: the channel on this screen, which counts whoever asks. was: the one that they have
+  just left. Only a member gets the names (audience.py), and nobody gets the ones of the kids'
+  channel, where there are no bets either."""
+  user_db, night = live.me_db(), poker_tv.on_now()
+  live_db = None if night else on_air()
+  args = flask.request.args
+  # The ones that whoever asks has. About any other they hear nothing.
+  mine = {one.key: one for one in tv_guide.channels_for(bool(user_db and user_db.in_crew))}
+  channel, before = (mine.get(args.get(name) or '') for name in ('c', 'was'))
+  viewer = audience.who_asks(user_db)
+  if before and viewer:
+    audience.leave(ROOM % before.key, viewer)
+  here = audience.here(ROOM % channel.key, viewer) if channel else set()
+  counts = audience.counts([ROOM % key for key in mine])
+  counts = {key: counts[ROOM % key] for key in mine}
+  if live_db:
+    # Most of them watch it on the page of the match, which counts its own stand.
+    first = audience.here(ROOM % tv_guide.TENNIS) | audience.of_match(live_db)
+    counts[tv_guide.TENNIS] = len(first)
+    here = first if channel and channel.key == tv_guide.TENNIS else here
+  if night:
+    # To them that is the first channel. Nobody else hears that it is on, nor how many watch.
+    counts[tv_guide.TENNIS] = len(poker_tv.here(night))
+  crowd = audience.crowd(here, user_db)
+  is_kids = bool(channel) and channel.key == tv_guide.KIDS
+  has_names, pulse = channel and not is_kids, tv_programme.pulse()
+  look, event = dressed_for()
+  return live.no_store(
+    flask.jsonify(
+      tag=pulse.tag,
+      look=look,
+      event=event,
+      points=[] if is_kids else pulse.points,
+      on=state_of(live_db),
+      live=bool(night or (live_db and live_db.is_open)),
+      match=NIGHT if night else ' – '.join(live.show(live_db)['names']) if live_db else '',
+      counts=counts,
+      names=crowd.names if has_names else None,
+      more=crowd.more if has_names else 0,
+    )
+  )

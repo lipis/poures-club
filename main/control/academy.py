@@ -5,15 +5,16 @@ while the Academy has a branch, and until then there is no such page.
 
 /academy/bench/ is what the runners and the riders are run from, by whoever owns the branch: who
 is what, one sheet for each of them, and a word to send on WhatsApp. All of it is worked out
-(coach.py) from what the pages of the two clubs show to everybody. For the owner it begins with
-something about themselves (academy_own.py).
+(coach.py) from what the pages of the two clubs show to everybody. From the same place they fill
+in the everyday details of each (athlete_details.py). For the owner it begins with something about
+themselves (academy_own.py).
 
 /academy/courts/ is the same for the tennis, for whoever co-owns it: how everybody plays these
 days and who should play next. The sheet of a player is the tennis profile that they have
 already.
 
-The two are for them and for the admins. They only read, so there is nothing in there to get
-wrong, and everybody else hears that they don't exist."""
+The two are for them and for the admins, and everybody else hears that they don't exist. What is
+in this file only reads."""
 
 import collections
 from datetime import date
@@ -63,7 +64,9 @@ PACES = 'pace', 'from', 'to'  # the values of coach.py that are seconds for a ki
 NEWS = 3  # people to send a word to, on top of each desk: the rest are further down
 SPORT_ICONS = {garmin_club.MARATHON: 'person-walking', garmin_club.CYCLING: 'bicycle'}
 
-app.jinja_env.globals.update(academy_branch=academy_store.branch, academy_title=academy.title)
+app.jinja_env.globals.update(
+  academy_branch=academy_store.branch, academy_title=academy.title, manages_athletes=academy.manages
+)
 
 
 ###############################################################################
@@ -112,18 +115,18 @@ def desks(me):
 # The runners and the riders
 ###############################################################################
 Entry = collections.namedtuple('Entry', 'member athlete kinds')
-# members: {club: whoever is in it}. entries: whoever has a record. boards: {club:
-# garmin_club.rankings()} of the same records. hidden, pending, unlinked: whoever has none
-# yet, and why.
-Squad = collections.namedtuple('Squad', 'members entries boards hidden pending unlinked')
+# members: {club: whoever is in it}. everybody: all of them, once. entries: whoever has a
+# record. boards: {club: garmin_club.rankings()} of the same records. hidden, pending, unlinked:
+# whoever has none yet, and why.
+Squad = collections.namedtuple('Squad', 'members everybody entries boards hidden pending unlinked')
 
 
 def log_of(member, today):
   """The coach.Log of somebody whose runs and rides are all on a page that anybody may open. It
   takes a while to read, so it is there for the day once it is found."""
-  if member.username == road.RIDER and is_open('road'):
+  if member.known_as == road.RIDER and is_open('road'):
     page_file = road_file
-  elif member.username == my_runs.OWNER:
+  elif member.known_as == my_runs.OWNER:
     page_file = runs_file
   else:
     return None
@@ -174,6 +177,7 @@ def squad(today, logs=True):
   }
   return Squad(
     by_club,
+    member_dbs,
     entries,
     boards,
     hidden,
@@ -343,6 +347,7 @@ def academy_bench():
   km = sum(entry.athlete.km or 0 for entry in found.entries)
   # Out of the circle that the pages of the athletes would make with this one.
   own = importlib.import_module('control.academy_own')
+  details = importlib.import_module('control.athlete_details')
   waiting = [
     ('eye-slash', 'Κρυφά στο Garmin', found.hidden),
     ('smartwatch', 'Χωρίς ρολόι ακόμα', found.unlinked),
@@ -373,6 +378,7 @@ def academy_bench():
       if member_dbs
     ],
     pending=found.pending,
+    gaps=details.gaps(me, found.everybody),
   )
 
 
@@ -435,6 +441,8 @@ def academy_athlete(username):
     flask.abort(404)
   here = names.index(username)
   entry = found.entries[here]
+  is_me = entry.member.key == me.key
+  details = importlib.import_module('control.athlete_details')
   week, week_url = week_of(me, entry, today)
   form = coach.shape(entry.athlete, today)
   notes = [
@@ -447,7 +455,8 @@ def academy_athlete(username):
     title=name_of(entry.member),
     og_image=picture_url(),
     member=entry.member,
-    is_me=entry.member.key == me.key,
+    is_me=is_me,
+    gaps='' if is_me else details.in_words(details.missing(entry.member)),
     kinds=entry.kinds,
     why=why_of(entry),
     goal=goal_of(entry, today),

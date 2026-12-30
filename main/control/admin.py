@@ -159,7 +159,7 @@ def admin():
   active_user_dbs = [db for db in user_dbs if db.active]
   activity_dbs, users = activity_rows(user_dbs)
 
-  # In no club yet: one click puts them on the ranking.
+  # In no club yet: which ones they asked for, and one click calls them to Tennis.
   lobby_dbs = sorted(
     [db for db in active_user_dbs if db.in_lobby], key=lambda db: db.created, reverse=True
   )
@@ -188,6 +188,9 @@ def admin():
     activity=activity_dbs,
     users=users,
     lobby_dbs=lobby_dbs,
+    asking=invites.asking(now),
+    club_names={key: i18n.EN.get(name, name) for key, _icon, name in clubs.CLUBS},
+    to_tennis=invites.states(clubs.TENNIS, now),
     forgotten=forgotten_matches(),
     birthday_dbs=birthday_dbs,
     admins_note=admins.note(user_dbs),
@@ -198,19 +201,20 @@ def admin():
 
 @app.route('/admin/user/<int:user_id>/player/', methods=['POST'])
 @auth.admin_required
-def admin_make_player(user_id):
-  """Into Tennis (the ranking), in one click."""
+def admin_call_player(user_id):
+  """Calls somebody to Tennis, in one click. For whoever asked to get in it is the yes that
+  they wait for (invites.py)."""
   user_db = model.User.get_by_id(user_id)
   if not user_db or user_db.outsider:
     flask.abort(404)
-  me, now = auth.current_user_db(), datetime.utcnow()
-  # Whoever asked to get in hears of the yes; the rest are just put in.
-  if not user_db.is_player and not invites.decide(clubs.TENNIS, me, user_id, True, now):
-    user_db.put_on_ranking()
-    user_db.put()
-    task.task_calculate_rank()
-    invites.forget([user_id], [clubs.TENNIS])
-  flask.flash('%s is a tennis player now.' % user_db.name, category='success')
+  invite = invites.ask(clubs.TENNIS, auth.current_user_db(), user_id, datetime.utcnow())
+  if not invite:
+    flask.flash('%s is in, or has been called already.' % user_db.name, category='warning')
+  elif invite.state == invites.IN:
+    flask.flash('%s is a tennis player now.' % user_db.name, category='success')
+  else:
+    said = '%s hears in ten minutes that you want them in Tennis, and says yes or no.'
+    flask.flash(said % user_db.name, category='success')
   if flask.request.form.get('next') == 'players':
     return flask.redirect(flask.url_for('user_list', view='tennis'))
   return flask.redirect(flask.url_for('admin'))
@@ -494,6 +498,17 @@ def admin_cron_dinners():
   import club_notify
 
   line = 'cron.dinners sent=%d' % club_notify.dinners_today()
+  logging.info(line)
+  return line
+
+
+@app.route('/admin/cron/bulldogs/')
+@auth.cron_required
+def admin_cron_bulldogs():
+  """Every morning: when the Bulldogs have an evening today, whoever is in hears about it."""
+  import bulldogs_notify
+
+  line = 'cron.bulldogs sent=%d' % bulldogs_notify.today()
   logging.info(line)
   return line
 

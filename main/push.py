@@ -492,14 +492,9 @@ def new_captain_text(club_key, by_db):
   _ = i18n.gettext
   name = next(name for key, _icon, name in clubs.CLUBS if key == club_key)
   body = _(
-    'Το club ήρθε σε σένα από: {name}. Από εδώ και πέρα εσύ βάζεις και βγάζεις μέλη.',
+    'Το club ήρθε σε σένα από: {name}. Από εδώ και πέρα εσύ αποφασίζεις ποιος μπαίνει.',
     name=signed(by_db, club_key),
   )
-  if club_key in clubs.BY_INVITATION:
-    body = _(
-      'Το club ήρθε σε σένα από: {name}. Από εδώ και πέρα εσύ αποφασίζεις ποιος μπαίνει.',
-      name=signed(by_db, club_key),
-    )
   return _('Είσαι {new}: {club}', club=_(name), **captains.words(club_key)), body
 
 
@@ -1212,17 +1207,20 @@ def to_admins(title, body, url, tag, skip=None):
   )
 
 
+def hears(user_db):
+  """What the notifications are about for them. In the language of whoever is looking."""
+  if user_db.outsider:
+    return i18n.gettext('Θα μαθαίνεις εδώ πώς πάει ο παίχτης σου.')
+  if bets.can_see(user_db):
+    return i18n.gettext('Θα μαθαίνεις εδώ για στοιχήματα και αγώνες.')
+  return i18n.gettext('Θα μαθαίνεις εδώ τα νέα των club.')
+
+
 def test(user_db):
   """Right after turning them on, so the member sees that it works."""
-  _ = i18n.gettext
   with in_lang(user_db):
-    title = _('Οι ειδοποιήσεις άνοιξαν')
+    title, body = i18n.gettext('Οι ειδοποιήσεις άνοιξαν'), hears(user_db)
     url = flask.url_for('profile')
     if user_db.outsider:
-      body = _('Θα μαθαίνεις εδώ πώς πάει ο παίχτης σου.')
       url = flask.url_for('player_profile', username=user_db.username)
-    elif bets.can_see(user_db):
-      body = _('Θα μαθαίνεις εδώ για στοιχήματα και αγώνες.')
-    else:
-      body = _('Θα μαθαίνεις εδώ τα νέα των club.')
   return send(user_db, title, body, url, tag='push-on')

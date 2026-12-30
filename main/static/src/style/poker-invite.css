@@ -195,9 +195,9 @@
   margin: 0;
   /* Everybody knows the way to the host's little house, and what to bring to it. */
   .invite-place,
-  .invite-drinks {
+  .invite-drinks > dd:first-of-type,
+  .invite-tablet > dd:first-of-type {
     position: relative;
-    grid-column: 1 / -1;
     padding-right: 84px;
     img:not(.house-fire) {
       position: absolute;
@@ -207,6 +207,12 @@
       height: auto;
       transform: translateY(-50%);
     }
+  }
+  .invite-place,
+  .invite-drinks,
+  .invite-bag,
+  .invite-tablet {
+    grid-column: 1 / -1;
   }
   /* The photo of the place, when there is one, instead of the drawing. */
   .invite-place:has(.house-photo) {
@@ -224,11 +230,18 @@
       }
     }
   }
+  /* The shops, and what they bring themselves: poker-bags.css. */
+  dd + dd {
+    margin-top: 12px;
+  }
+  .invite-bag dt {
+    margin-bottom: 6px;
+  }
   .invite-time {
     font-size: 26px;
     line-height: 1;
   }
-  .invite-drinks b {
+  .invite-drinks > dd:first-of-type b {
     color: var(--oc-red-8);
     font-size: 22px;
     line-height: 1;
@@ -579,8 +592,13 @@
   }
   li {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
+    gap: 0 10px;
+    small {
+      color: var(--ui-muted);
+      font-size: 13px;
+    }
   }
   .house-supplies {
     margin-top: 16px;
@@ -674,53 +692,6 @@
   &:active {
     box-shadow: 0 1px 0 var(--oc-gray-9);
     transform: translateY(5px);
-  }
-}
-/* Ten, nine, eight: all over the screen, like the one of the year. */
-.poker-countdown {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  max-width: none;
-  height: 100%;
-  max-height: none;
-  margin: 0;
-  padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
-  border: 0;
-  background: radial-gradient(
-    70% 60% at 50% 42%,
-    var(--oc-green-8),
-    color-mix(in srgb, var(--oc-green-9) 40%, var(--oc-gray-9))
-  );
-  color: var(--oc-white);
-  text-align: center;
-  &[open] {
-    display: grid;
-    align-content: center;
-    justify-items: center;
-  }
-  p {
-    margin: 0;
-    font-family: var(--font-family-display);
-    font-size: clamp(22px, 6vw, 40px);
-    font-weight: 800;
-  }
-  b {
-    color: var(--oc-yellow-4);
-    font-family: var(--font-family-display);
-    font-size: min(58vw, 52vh);
-    font-variant-numeric: tabular-nums;
-    font-weight: 800;
-    line-height: 1.05;
-    letter-spacing: -0.04em;
-  }
-  .btn {
-    min-width: 200px;
-    min-height: 58px;
-    border-radius: 16px;
-    background: var(--oc-white);
-    color: var(--oc-gray-9);
-    font-weight: 800;
   }
 }
 .poker-script {

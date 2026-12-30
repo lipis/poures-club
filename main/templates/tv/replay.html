@@ -1,0 +1,48 @@
+## A match again (control/tv_replay.py): the court and the scoreboard of the broadcast
+## (templates/live/), and all that happened on them, which site/tv-replay.ts plays. It comes
+## when its turn does, into the scene that is on (tv/show/replay.html).
+# import 'live/stage.html' as court
+<div class="rp-in" data-camera="{{stage.CAMERA|join(',')}}" style="--crown: {{crown}}">
+  {{court.scenery(stage)}}
+  <div class="live-stage">
+    {{court.court(stage, show, spots, stand, umpire_db)}}
+    <p class="live-call is-quiet" data-rp-says><span></span></p>
+    <div class="live-confetti" aria-hidden="true" data-rp-party hidden>{% for piece in range(28) %}<i style="--n: {{piece}}"></i>{% endfor %}</div>
+  </div>
+  <div class="rp-noise" aria-hidden="true"></div>
+
+  ## --letters: the longer name, so that both get smaller together and none is cut.
+  <div class="lb rp-board" style="--letters: {{show.names|map('length')|max}}">
+    # if show.slam
+      <div class="lb-top"><span class="lb-event">{{show.slam.name}} · {{show.slam.round}}</span></div>
+    # endif
+    # for side in show.sides
+      <div class="lb-row" data-rp-row>
+        <img class="lb-face" src="{{side.photo}}" alt="">
+        # if side.flag
+          <span class="lb-flag fi fi-{{side.flag}}" aria-hidden="true"></span>
+        # endif
+        <span class="lb-name"><span>{{side.name}}</span></span>
+        <span class="lb-serve"></span>
+        # for _set in film.moments[-1].sets
+          <span class="lb-set" data-rp-set hidden></span>
+        # endfor
+        <span class="lb-points" data-rp-points></span>
+      </div>
+    # endfor
+    <div class="lb-strip"><span class="lb-tag" data-rp-tag hidden></span></div>
+  </div>
+  <p class="rp-sign"><span class="bi bi-rewind-fill" aria-hidden="true"></span><span class="bi bi-fast-forward-fill" aria-hidden="true"></span> <span>{{'HIGHLIGHTS' if is_short else 'REPLAY'}}</span></p>
+
+  ## The sets, one after the other, with a mark wherever something was decided. One goes back
+  ## or ahead with a tap on it.
+  <div class="rp-reel" data-rp-reel>
+    <div class="rp-parts" aria-hidden="true">
+      # for number, seconds, marks in film.parts
+        <span style="flex-grow: {{seconds}}"><b>{{_('Σετ {n}', n=number)}}</b>{% for at, what in marks %}<i class="is-{{what}}" style="left: {{at}}%"></i>{% endfor %}</span>
+      # endfor
+    </div>
+    <input type="range" min="0" max="{{film.length}}" step="1" value="0" aria-label="{{_('Πήγαινε πίσω ή μπροστά')}}" data-rp-seek>
+  </div>
+  <script type="application/json" data-rp-film>{{film|tojson}}</script>
+</div>

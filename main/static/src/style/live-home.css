@@ -80,6 +80,9 @@
       background: var(--oc-white);
       animation: live-blink 1.6s ease-in-out infinite;
     }
+    &.is-off {
+      background: var(--oc-gray-7);
+    }
     &.is-demo {
       background: var(--oc-violet-7);
     }

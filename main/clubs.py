@@ -12,17 +12,18 @@ AGENTS = 'agents'
 WARCRAFT = 'warcraft3'
 MARATHON = 'marathon'
 CYCLING = 'cycling'
+BULLDOGS = 'bulldogs'
 POKER = 'poker'
 # Clubs with the personal records of their members' watches (garmin_club.py).
 GARMIN = (MARATHON, CYCLING)
-# Nobody gets into these by themselves: a member invites them and the captain has
-# the last word (invites.py).
+# Nobody can ask to get into these: a member invites them and the captain has the last
+# word (invites.py).
 BY_INVITATION = (AGENTS,)
 
 # (key, icon, name); icon is main/static/img/clubs/<icon>.svg
-# Tennis, poker, chess, agents, the endurance ones, Warcraft III last, and
-# after it the clubs with no page yet (Lipis, 2026-12-22, issue 244). Tennis
-# is the main event and always leads.
+# Tennis, poker, chess, agents, the endurance ones, the pub to sit down after them,
+# Warcraft III last, and after it the clubs with no page yet (Lipis, 2026-12-22, issue
+# 244). Tennis is the main event and always leads.
 CLUBS = [
   (TENNIS, 'tennis', 'Τένις'),
   (POKER, 'poker', 'Πόκερ'),
@@ -30,6 +31,7 @@ CLUBS = [
   (AGENTS, 'agents', 'Agents'),
   (MARATHON, 'marathon', 'Μαραθώνιος'),
   (CYCLING, 'cycling', 'Ποδήλατο'),
+  (BULLDOGS, 'bulldogs', 'Bulldogs'),
   (WARCRAFT, 'warcraft', 'Warcraft III'),
   ('padel', 'padel', 'Padel'),
   ('beach-volley', 'beach-volley', 'Beach volley'),
@@ -50,10 +52,10 @@ def in_public(keys):
   return [key for key in keys if key not in CLOSED]
 
 
-# Nobody can ask to get into these and no Garmin opens them: whoever runs one puts its
-# members in (Lipis, 2026-12-27: "lock all the clubs right now", and what comes after that
-# is still to be decided). A key that leaves this list gets its door back (invites.py).
-LOCKED = tuple(KEYS)
+# Nobody can ask to get into these either, for as long as they are in here: they were all
+# locked for three days, and since 2026-12-30 anybody asks and the captain says yes or no
+# (invites.py). LOCKED = tuple(KEYS) shuts every door again.
+LOCKED = ()
 
 
 def is_locked(key):
@@ -63,11 +65,6 @@ def is_locked(key):
 def any_open():
   """Whether there is a club somebody can ask to get into."""
   return any(not is_locked(key) and key not in BY_INVITATION for key in KEYS)
-
-
-def garmin_opens():
-  """Whether a Garmin is the key to its clubs."""
-  return not any(is_locked(key) for key in GARMIN)
 
 
 def ordered(items, key=lambda item: item[0]):

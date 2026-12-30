@@ -466,10 +466,11 @@ def can_sign(user_db, contract_db):
 def newcomer(user_db, name, country, lang):
   """The account of somebody who signs from outside for the first time, not saved yet: a
   new one, or that of somebody who was in the lobby and isn't any more."""
-  user_db = user_db or model.User(username=model.User.free_username(name))
+  user_db = user_db or model.User()
+  short = name[: LONGEST - 4].strip()  # with room for a number
+  user_db.rename(model.User.free_name(short, self_key=user_db.key))
   user_db.populate(
     name=name,
-    nickname=name[:LONGEST],
     outsider=True,
     country=country,
     permissions=[],

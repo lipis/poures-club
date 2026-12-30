@@ -3,7 +3,6 @@ page: only the list in the admin and their own profile (own_pages.py) lead to it
 Its address is a secret, and who gets in is in control/secret_page.py."""
 
 import base64
-import json
 import uuid
 
 import flask
@@ -24,6 +23,7 @@ import slam_store
 from i18n import gettext as _
 
 from main import app
+from . import page_files
 from . import watch
 from .history import viewer
 from .my_runs import lap_tips
@@ -47,7 +47,7 @@ class RaftersForm(flask_wtf.FlaskForm):
 
 
 def rider_or_404():
-  rider_db = model.User.get_by('username', rafters.RIDER)
+  rider_db = model.User.known(rafters.RIDER)
   if not rider_db or not rider_db.active:
     flask.abort(404)
   return rider_db
@@ -189,7 +189,7 @@ def og_rafters():
   rider_db = rider_or_404()
   data = page_file(rider_db)
   if not data:  # that of their profile, until the page has its file
-    return flask.redirect(flask.url_for('og_player', username=rafters.RIDER))
+    return flask.redirect(flask.url_for('og_player', username=rider_db.username))
   runs = rafters.marathons(data['runs'])
   first, last = runs[0]['at'][:4], runs[-1]['at'][:4]
   days = days_since(runs[-1])
@@ -222,6 +222,16 @@ def rafters_photo(version):
   return response
 
 
+NOT_OURS = 'This is not a file of runs with a marathon.'
+
+
+@page_files.takes('rafters', rafters.can_add, MOST_BYTES, NOT_OURS)
+def put_rafters(file):
+  data = rafters.clean(file)
+  save(data, photo_in(file))
+  return '%d runs are in.' % len(data['runs'])
+
+
 @app.route('/@rafters/', methods=['POST'])
 def rafters_save():
   rider_or_404()
@@ -229,16 +239,5 @@ def rafters_save():
     flask.abort(404)
   if not RaftersForm().validate_on_submit():
     flask.abort(400)
-  upload = flask.request.files.get('rafters')
-  raw = upload.read(MOST_BYTES + 1) if upload else b''
-  try:
-    if len(raw) > MOST_BYTES:
-      raise ValueError('Too big')
-    file = json.loads(raw)
-    data, found = rafters.clean(file), photo_in(file)
-  except ValueError:
-    flask.flash('This is not a file of runs with a marathon.', category='danger')
-  else:
-    save(data, found)
-    flask.flash('%d runs are in.' % len(data['runs']), category='success')
+  page_files.from_form('rafters')
   return flask.redirect(flask.url_for('rafters_page'))

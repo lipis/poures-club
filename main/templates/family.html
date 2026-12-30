@@ -2,8 +2,10 @@
 # import 'macro/family.html' as fam with context
 # import 'macro/family_midnight.html' as midnight with context
 # import 'macro/family_morning.html' as morning with context
+# import 'macro/family_box.html' as boxes with context
 # import 'macro/family_space.html' as space with context
 # import 'macro/family_crooked.html' as den with context
+# import 'macro/family_stage.html' as stage with context
 # import 'macro/forms.html' as forms with context
 # import 'macro/google_contacts.html' as contacts with context
 # import 'macro/google_photos.html' as google with context
@@ -113,9 +115,12 @@
 # block content
   # set small = floors|map(attribute='small')|sum(start=[])
   # set own = lives[me.id].toy if me.id in lives
-  ## Before everything else, until it rings.
+  ## Before everything else: until it rings the bell, and on a Sunday their box.
   # if bell and bell.asks
     {{morning.bell(bell, me, lives[bell.kids[0].id].toy, today)}}
+  # endif
+  # if box
+    {{boxes.box(box, lives[box.kids[0].person.id].toy)}}
   # endif
   <header class="family-hero{{' is-santa' if santa and not crooked}}{{' is-here' if santa and not santa.left}}"{% if own and own.hue %} data-hue="{{own.hue}}"{% endif %}{% if santa and not crooked %} data-santa="{{panta_rhei.stamp(santa.at)}}"{% endif %}>
     # if crooked
@@ -144,6 +149,9 @@
           <b>{{people|map(attribute='nickname')|join(', ')}}</b> {{mark.icon}} {{mark.title}} <b>{{fam.away((mark.day - today).days)}}&nbsp;<span class="bi bi-arrow-down" aria-hidden="true"></span></b>
         </a>
       # endif
+      # if wrote
+        <a class="ways-page is-fresh" href="#ideas" hx-boost="false"><span aria-hidden="true">💡</span> <b>{{_('Καινούριες ιδέες: {names}', names=wrote|map(attribute='nickname')|join(', '))}}&nbsp;<span class="bi bi-arrow-down" aria-hidden="true"></span></b></a>
+      # endif
       # if fridge or blank
         <a class="ways-page{{' is-fresh' if fresh}}" href="#fridge" hx-boost="false"><span aria-hidden="true">🧲</span> <b>{{_('Καινούρια ζωγραφιά: {names}', names=fresh|map(attribute='person.nickname')|join(', ')) if fresh else _('Το ψυγείο μας')}}&nbsp;<span class="bi bi-arrow-down" aria-hidden="true"></span></b></a>
       # endif
@@ -165,6 +173,9 @@
   # if eve
     # call midnight.eve(eve, shots, cast, kids, missions, me)
       {{heading(_('Παραμονή Πρωτοχρονιάς'))}}
+      # if bill
+        {{stage.tonight(bill, me)}}
+      # endif
     # endcall
   # endif
 
@@ -204,6 +215,9 @@
     </nav>
   # endif
 
+  # if ideas
+    {{boxes.ideas(ideas, lives)}}
+  # endif
   # if mornings
     {{morning.mornings(mornings, today)}}
   # endif

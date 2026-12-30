@@ -23,6 +23,7 @@ import model
 import push
 import slam_store
 import summit_crew
+import summit_shirt_store
 import summits
 import util
 
@@ -39,6 +40,9 @@ from .summit import split
 from .summit import users_of
 from .summit import word_first
 from .summit import writers_only
+from .summit_shirts import next_rack
+from .summit_shirts import rack_of
+from .summit_shirts import wishes_of
 from .summit_vote import all_votes
 from .summit_vote import ballot
 from .summit_vote import can_see
@@ -158,9 +162,10 @@ def vote_now(me):
   if made():
     return None
   vote = tally(me)
-  counts = vote['cities'], vote['dates']
+  counts, rack = (vote['cities'], vote['dates']), next_rack()
   return {
     **vote,
+    'shirts': len(wishes_of(rack)) if rack else 0,
     'missing': waiting(*counts) if vote['rows'] else [],
     'nudged': ballot().nudged == slam_store.today(),
     'over': all(count['final'] for count in counts),
@@ -177,12 +182,14 @@ def summit_camp():
   past_dbs, ahead_dbs = split(summit_dbs)
   crew_dbs, been, on = summit_crew.everybody(summit_dbs), times_been(past_dbs), push.on_keys()
   users = users_of(summit_dbs) | {db.key: db for db in crew_dbs}
+  numbers = summits.numbers(summit_dbs)
   ahead = [
     {
-      **show(db, users),
+      **show(db, users, numbers),
       'silent': [one for one in crew_dbs if one.key not in (*db.user_keys, *db.out_keys)],
       'asked': db.asked == today,
       'going': db.starts <= today,
+      'shirts': len(wishes_of(rack_of(db, me))),
     }
     for db in ahead_dbs
   ]
@@ -206,7 +213,7 @@ def summit_camp():
     crew=crew_of(crew_dbs, been),
     outside=outside_of(crew_dbs, been),
     been=been,
-    rows=[show(db, users) for db in reversed(past_dbs)],
+    rows=[show(db, users, numbers) for db in reversed(past_dbs)],
     photos=collections.Counter(photo_db.summit for photo_db in photos),
     signature=signature(me),
     hear=hear,
@@ -332,6 +339,7 @@ def summit_camp_next():
   outside, was = [db for db in could if not can_read(db)], made()
   summit_db = make(auth.current_user_key(), [db.key for db in could])
   if summit_db and not was:
+    summit_shirt_store.settle(summit_db)
     summit_crew.welcome(outside)
     undo = flask.url_for('summit_delete', ref=summit_db.key.id())
     util.flash_undo(_('Πάμε {city}!', city=summit_db.name), _('Αναίρεση'), undo)

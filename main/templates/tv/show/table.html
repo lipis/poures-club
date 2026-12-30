@@ -1,0 +1,24 @@
+## Five lines of a table. A face is a picture, or a character of New York.
+# import 'macro/persona.html' as cast
+<div class="sh-table">
+  <p class="sh-table-head"><b>{{show.head}}</b>{% if show.sub %} <span>{{show.sub}}</span>{% endif %}</p>
+  <ul>
+    # for row in show.rows
+      <li class="{{row.look}} {{'is-first' if row.mark == 1}}" style="--n: {{loop.index0}}">
+        <i>{{row.mark}}</i>
+        # if row.face is string
+          <img src="{{row.face}}" alt="">
+        # else
+          {{cast.portrait(row.face)}}
+        # endif
+        <span>{{row.name}}</span>
+        # if row.move == 'new'
+          <em class="is-up">new</em>
+        # elif row.move
+          <em class="{{'is-up' if row.move > 0 else 'is-down'}}"><span class="bi bi-caret-{{'up' if row.move > 0 else 'down'}}-fill" aria-hidden="true"></span>{{row.move|abs}}</em>
+        # endif
+        <b>{{row.value}}</b>
+      </li>
+    # endfor
+  </ul>
+</div>
