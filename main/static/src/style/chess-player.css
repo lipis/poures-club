@@ -1,0 +1,954 @@
+/* The gods of chess (templates/player/chess.html and macro/chess.html): the page of each one,
+   the posters of all of us, a game that is played again and the people that we watch. The dark
+   hall, the cameras, the clocks and the board are the ones of chess-stage.css. */
+
+/* The top is a poster: the player on camera, and behind them the god that they are, in black
+   and white, coming out of the dark. */
+.chess-hero {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  align-items: center;
+  gap: 0 34px;
+  min-height: 540px;
+  padding: 34px 34px 0;
+  > .chess-cam {
+    max-height: 372px;
+    .chess-cam-photo {
+      aspect-ratio: 1;
+      object-position: 50% 30%;
+    }
+    .chess-cam-name {
+      font-size: 18px;
+    }
+  }
+  @media (--tablet-down) {
+    grid-template-columns: 210px minmax(0, 1fr);
+    gap: 0 24px;
+  }
+  @media (--phone) {
+    grid-template-columns: 38% minmax(0, 1fr);
+    gap: 0;
+    min-height: 0;
+    padding: 18px 16px 0;
+    > .chess-cam {
+      figcaption {
+        display: none;
+      }
+      .chess-cam-photo {
+        aspect-ratio: 4 / 5;
+      }
+    }
+  }
+}
+.chess-hero-god {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  width: 44%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 0;
+  filter: grayscale(1) contrast(1.08);
+  mask-image: linear-gradient(90deg, transparent, var(--oc-black) 46%);
+  @media (--tablet-down) {
+    width: 56%;
+  }
+  @media (--phone) {
+    width: 78%;
+    height: 300px;
+    mask-image: linear-gradient(90deg, transparent 4%, var(--oc-black) 60%), linear-gradient(var(--oc-black) 52%, transparent);
+    mask-composite: intersect;
+  }
+}
+.chess-hero-text {
+  position: relative;
+  min-width: 0;
+  padding: 10px 0 34px;
+  text-shadow: 0 2px 18px color-mix(in srgb, var(--oc-black) 60%, transparent);
+  h1 {
+    margin: 0 0 6px;
+    color: inherit;
+    font-size: clamp(38px, min(5.6vw, 780px / var(--letters, 9)), 82px);
+    font-weight: 900;
+    letter-spacing: -0.035em;
+    line-height: 1;
+    overflow-wrap: anywhere;
+  }
+  p {
+    margin: 0;
+  }
+  @media (--phone) {
+    grid-column: 1 / -1;
+    padding: 16px 0 18px;
+    h1 {
+      font-size: min(44px, 640px / var(--letters, 9));
+    }
+  }
+}
+.chess-hero-place {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-bottom: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  .chess-flag {
+    width: 24px;
+    height: 18px;
+    margin: 0;
+  }
+  > b {
+    margin-right: 4px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--lit);
+    color: var(--oc-gray-9);
+    font-weight: 800;
+    text-shadow: none;
+  }
+}
+.history-page .chess-hero-tag {
+  color: var(--lit);
+  font-family: var(--font-family-display);
+  font-size: clamp(22px, 2.5vw, 34px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.chess-hero-do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+  text-shadow: none;
+  .btn {
+    backdrop-filter: blur(6px);
+  }
+}
+/* What the caption of a broadcast has: the numbers in a row at the bottom. */
+.chess-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  align-self: end;
+  gap: 1px;
+  margin: 0 -34px;
+  padding: 0;
+  background: color-mix(in srgb, var(--oc-white) 14%, var(--hall));
+  list-style: none;
+  li {
+    flex: 1 1 150px;
+    padding: 15px 10px 14px;
+    background: color-mix(in srgb, var(--oc-black) 34%, var(--hall));
+    text-align: center;
+  }
+  b {
+    display: block;
+    font-family: var(--font-family-display);
+    font-size: 27px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+  span {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  small {
+    display: block;
+    color: color-mix(in srgb, var(--oc-white) 62%, transparent);
+    font-size: 13px;
+  }
+  @media (--phone) {
+    margin: 0 -16px;
+    li {
+      flex-basis: 128px;
+      padding: 12px 8px;
+    }
+    b {
+      font-size: 22px;
+    }
+  }
+}
+
+/* The posters of all of us. */
+.chess-posters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  @media (--tablet-down) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  /* In one row, however many they are: where they don't fit, it slides. */
+  &.is-row {
+    grid-template-columns: none;
+    grid-auto-columns: minmax(140px, 1fr);
+    grid-auto-flow: column;
+    margin: 0 -24px;
+    padding: 0 24px 4px;
+    overflow-x: auto;
+    scroll-padding: 0 24px;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    @media (--phone) {
+      margin: 0 -12px;
+      padding: 0 12px 4px;
+    }
+    > * {
+      scroll-snap-align: start;
+    }
+  }
+}
+.chess-poster {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 8px;
+  aspect-ratio: 4 / 5;
+  min-width: 0;
+  overflow: hidden;
+  padding: 10px;
+  border-radius: 14px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--oc-white) 16%, var(--hall)), var(--hall));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--oc-white) 16%, transparent), 0 18px 34px -18px var(--oc-black);
+  color: var(--oc-white);
+  &::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 30% 0 0;
+    background: linear-gradient(transparent, color-mix(in srgb, var(--oc-black) 88%, transparent) 78%);
+  }
+  &:hover,
+  &:focus {
+    box-shadow: 0 0 0 2px var(--lit), 0 18px 34px -14px color-mix(in srgb, var(--lit) 50%, transparent);
+    color: var(--oc-white);
+    text-decoration: none;
+    .chess-poster-god {
+      filter: none;
+      scale: 1.04;
+    }
+  }
+}
+.chess-poster-god {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(1) contrast(1.08);
+  transition: filter 0.3s, scale 0.4s;
+}
+.chess-poster-face {
+  width: 34%;
+  min-width: 52px;
+  aspect-ratio: 1;
+  border: 2px solid var(--oc-white);
+  border-radius: 10px;
+  background: var(--oc-gray-3);
+  object-fit: cover;
+  .is-open > & {
+    width: 62%;
+    margin: auto;
+  }
+}
+.chess-poster-who {
+  display: grid;
+  min-width: 0;
+  small {
+    color: var(--lit);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  b {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    font-family: var(--font-family-display);
+    font-size: 19px;
+    font-weight: 800;
+    line-height: 1.25;
+    > span:last-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+  .chess-flag {
+    flex: none;
+    margin: 0;
+  }
+  .is-row & b {
+    font-size: 16px;
+  }
+}
+.chess-poster-elo {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--oc-black) 66%, transparent);
+  font-family: var(--font-family-display);
+  font-size: 14px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  > i {
+    color: var(--lit);
+    font-style: normal;
+  }
+}
+
+/* A game that is played again (site/replay.ts): the board with the two on camera, and next to
+   it, or under it, what there is to say and the line of who was winning. */
+.chess-replay {
+  container: chess-live / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  @media (--laptop-up) {
+    grid-template: auto minmax(120px, 1fr) auto / minmax(0, 2.1fr) minmax(0, 1fr);
+    gap: 14px 26px;
+    > .chess-live-table {
+      grid-row: 1 / -1;
+    }
+    > .chess-graph {
+      height: auto;
+    }
+  }
+  .chess-board {
+    container: chess-board / inline-size;
+  }
+  .sq {
+    position: relative;
+    transition: background-color 0.2s;
+    > img {
+      position: relative;
+      z-index: 1;
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    /* The one that was just taken, on its way out. */
+    > .gone {
+      position: absolute;
+      z-index: 0;
+      inset: 0;
+    }
+    /* The king in check, and the one that lost, lying on its side. */
+    &.check {
+      box-shadow: inset 0 0 0 4px var(--oc-red-6);
+    }
+    &.fell > img {
+      rotate: 90deg;
+      transition: rotate 0.6s 0.35s cubic-bezier(0.5, 0, 0.3, 1.5);
+    }
+    /* A sacrifice that worked, with the mark that chess.com gives it. */
+    &.good::after {
+      content: '!!';
+      position: absolute;
+      z-index: 3;
+      top: 3%;
+      right: 3%;
+      display: grid;
+      place-items: center;
+      width: 42%;
+      height: 42%;
+      border-radius: 22%;
+      background: var(--oc-teal-7);
+      color: var(--oc-white);
+      font-size: clamp(9px, 3.4cqi, 20px);
+      font-weight: 800;
+      line-height: 1;
+      @media (prefers-reduced-motion: no-preference) {
+        animation: chess-good 0.45s 0.25s cubic-bezier(0.2, 1.8, 0.4, 1) backwards;
+      }
+    }
+  }
+  .chess-eval-w {
+    transition: height 0.5s ease-out;
+  }
+  .is-on .chess-clock {
+    background: var(--lit);
+    color: var(--oc-gray-9);
+  }
+  .chess-clock {
+    min-height: 30px;
+  }
+}
+@keyframes chess-good {
+  from {
+    opacity: 0;
+    scale: 0;
+  }
+}
+.history-page .chess-said {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  gap: 2px 12px;
+  min-height: 78px;
+  margin: 0;
+  color: var(--oc-white);
+  font-size: 17px;
+  line-height: 1.35;
+  > b {
+    font-family: var(--font-family-display);
+    font-size: 28px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+  }
+  > span {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    color: var(--lit);
+    font-weight: 700;
+  }
+  > i {
+    align-self: center;
+    padding: 2px 9px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--oc-white) 14%, transparent);
+    font-style: normal;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+}
+/* The light part is whoever won it, and the line in the middle is even. The place of the board
+   is the thumb of a slider over all of it, to pull or to move with the arrows. */
+.chess-graph {
+  position: relative;
+  height: 120px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--oc-black) 42%, transparent);
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    inset: 54.5% 0 auto;
+    height: 1px;
+    background: var(--oc-gray-6);
+  }
+  > svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 8px;
+    path {
+      fill: color-mix(in srgb, var(--oc-white) 78%, transparent);
+    }
+  }
+  > input {
+    position: absolute;
+    inset: 0 -11px;
+    width: calc(100% + 22px);
+    height: 100%;
+    margin: 0;
+    background: none;
+    appearance: none;
+    cursor: ew-resize;
+    touch-action: pan-y;
+    &::-webkit-slider-runnable-track {
+      height: 100%;
+      background: none;
+    }
+    &::-moz-range-track {
+      height: 100%;
+      background: none;
+    }
+    &::-webkit-slider-thumb {
+      width: 22px;
+      height: 100%;
+      border: 0;
+      border-radius: 0;
+      background: linear-gradient(90deg, transparent 9px, var(--oc-red-6) 9px 13px, transparent 13px);
+      appearance: none;
+    }
+    &::-moz-range-thumb {
+      width: 22px;
+      height: 100%;
+      border: 0;
+      border-radius: 0;
+      background: linear-gradient(90deg, transparent 9px, var(--oc-red-6) 9px 13px, transparent 13px);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--lit);
+      outline-offset: 2px;
+    }
+  }
+}
+.chess-graph-gem {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin: -6px;
+  border: 2px solid var(--oc-white);
+  border-radius: 3px;
+  background: var(--oc-teal-7);
+  rotate: 45deg;
+}
+.chess-replay-keys {
+  display: flex;
+  gap: 8px;
+  .btn {
+    min-width: 50px;
+    min-height: 46px;
+  }
+  .chess-replay-play {
+    flex: 1;
+    min-width: 0;
+    border-color: transparent;
+    background: var(--lit);
+    color: var(--oc-gray-9);
+    font-weight: 800;
+    white-space: normal;
+    &:hover,
+    &:focus {
+      background: var(--oc-lime-3);
+      color: var(--oc-gray-9);
+    }
+  }
+}
+.chess-stage-head > p {
+  margin: 0;
+  color: color-mix(in srgb, var(--oc-white) 72%, transparent);
+  font-size: 15px;
+}
+.chess-stage-note > a {
+  color: var(--lit);
+  font-weight: 700;
+}
+
+/* Two cards next to each other, or three, as tall as each other. */
+.chess-pair {
+  display: grid;
+  gap: 18px;
+  margin-bottom: 18px;
+  .history-page & > .story-card {
+    min-width: 0;
+    margin: 0;
+  }
+  @media (--laptop-up) {
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    &:not(.is-three) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    &.is-three {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+}
+.chess-player .story-card {
+  @media (--phone) {
+    padding: 16px 14px 12px;
+  }
+  h3 {
+    margin: 14px 0 4px;
+    font-size: 15px;
+    font-weight: 800;
+  }
+}
+
+/* Why they are who they are: what they have of the god, with all of us next to it. */
+.chess-why > ol {
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+  > li {
+    display: grid;
+    grid-template-columns: 104px minmax(0, 1fr);
+    align-items: center;
+    gap: 0 14px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--oc-gray-1);
+    > b {
+      grid-row: 1 / 3;
+      font-family: var(--font-family-display);
+      font-size: 36px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      text-align: right;
+    }
+    > span {
+      align-self: end;
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+    > small {
+      align-self: start;
+      color: var(--ui-muted);
+      font-size: 14px;
+    }
+  }
+  @media (--phone) {
+    > li {
+      grid-template-columns: 82px minmax(0, 1fr);
+      > b {
+        font-size: 29px;
+      }
+    }
+  }
+}
+.chess-school {
+  margin-bottom: 10px;
+  padding: 12px 16px;
+  border-left: 4px solid var(--oc-lime-5);
+  border-radius: 4px 12px 12px 4px;
+  background: var(--oc-gray-0);
+  .chess-player .story-card & h3 {
+    margin: 0 0 2px;
+    font-size: 17px;
+    > small {
+      color: var(--ui-muted);
+      font-size: 13px;
+      font-weight: 600;
+    }
+  }
+  .history-page .story-card & p {
+    margin: 0;
+  }
+}
+.history-page .story-card .chess-misses {
+  font-size: 15px;
+}
+
+/* How they play, next to all of us: the line in the middle of every bar. */
+.chess-style > dl {
+  display: grid;
+  gap: 12px;
+  margin: 4px 0 12px;
+  > div {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    gap: 0 14px;
+  }
+  dt {
+    font-weight: 700;
+    line-height: 1.2;
+    small {
+      color: var(--ui-muted);
+      font-size: 13px;
+      font-weight: 600;
+    }
+  }
+  dd {
+    margin: 0;
+    > span:last-child {
+      color: var(--ui-muted);
+      font-size: 14px;
+      line-height: 1.3;
+    }
+  }
+}
+.chess-bar {
+  position: relative;
+  display: block;
+  height: 12px;
+  margin: 4px 0 5px;
+  border-radius: 4px;
+  background: var(--oc-gray-2);
+  > i {
+    display: block;
+    height: 100%;
+    border-radius: 4px;
+    background: var(--oc-teal-7);
+  }
+  &::after {
+    content: '';
+    position: absolute;
+    top: -3px;
+    bottom: -3px;
+    left: calc(50% - 1px);
+    width: 2px;
+    background: var(--oc-gray-9);
+  }
+}
+
+/* Whoever looks against them. */
+.history-page .chess-versus {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 24px;
+  padding: 16px 20px;
+  > div:nth-child(2) {
+    display: grid;
+    gap: 3px;
+    > b {
+      font-family: var(--font-family-display);
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+    > span {
+      color: var(--ui-muted);
+      font-size: 14px;
+    }
+  }
+  @media (--phone) {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 12px;
+    padding: 16px 14px;
+    text-align: center;
+  }
+}
+.chess-versus-score {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  > img {
+    width: 60px;
+    height: 60px;
+    border-radius: 16px;
+    background: var(--oc-gray-2);
+    object-fit: cover;
+  }
+  > b {
+    font-family: var(--font-family-display);
+    font-size: 34px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    white-space: nowrap;
+    small {
+      padding: 0 4px;
+      color: var(--ui-subtle);
+      font-size: 24px;
+    }
+  }
+}
+
+/* How to beat them. */
+.history-page .chess-plan {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+  gap: 18px 32px;
+  &:not(:has(> .chess-board-row)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  ul {
+    display: grid;
+    gap: 10px;
+    margin: 0 0 6px;
+    padding: 0;
+    list-style: none;
+    > li {
+      display: grid;
+      grid-template-columns: 40px minmax(0, 1fr);
+      align-items: center;
+      gap: 12px;
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 1.35;
+      > .bi {
+        display: grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        background: var(--oc-teal-0);
+        color: var(--oc-teal-8);
+        font-size: 19px;
+      }
+    }
+  }
+  @media (--phone) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.history-page .story-card .chess-moves {
+  margin-bottom: 4px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The openings, whoever they meet and the last games. */
+.chess-lines > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chess-line {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 12px;
+  margin: 0 -8px;
+  padding: 7px 8px;
+  border-radius: 12px;
+  color: var(--ui-text);
+  &.is-opening {
+    grid-template-columns: minmax(0, 1fr) auto;
+    > b {
+      font-weight: 600;
+      line-height: 1.3;
+    }
+  }
+  > img {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    background: var(--oc-gray-2);
+    object-fit: cover;
+  }
+  &:is(a):hover,
+  &:is(a):focus {
+    background: var(--oc-gray-0);
+    color: var(--ui-text);
+    text-decoration: none;
+  }
+}
+.chess-line-name,
+.chess-line-more {
+  min-width: 0;
+  line-height: 1.3;
+  > b {
+    font-weight: 700;
+  }
+  > small {
+    display: block;
+    color: var(--ui-muted);
+    font-size: 13px;
+  }
+}
+.chess-line-more {
+  font-size: 14px;
+  text-align: right;
+}
+.chess-tally {
+  color: var(--ui-subtle);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  > b {
+    padding: 0 1px;
+    font-weight: 700;
+  }
+  .win {
+    color: var(--ui-win);
+  }
+  .draw {
+    color: var(--ui-muted);
+  }
+  .loss {
+    color: var(--ui-loss);
+  }
+}
+.chess-point {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: 0 4px;
+  border-radius: 9px;
+  background: var(--oc-gray-2);
+  color: var(--oc-gray-8);
+  font-family: var(--font-family-display);
+  font-size: 17px;
+  font-weight: 800;
+  &.is-win {
+    background: var(--oc-lime-2);
+    color: var(--oc-lime-9);
+  }
+  &.is-loss {
+    background: var(--oc-pink-1);
+    color: var(--oc-pink-8);
+  }
+}
+.chess-side {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  border: 1px solid var(--oc-gray-6);
+  border-radius: 3px;
+  background: var(--oc-white);
+  vertical-align: -1px;
+  &.is-black {
+    background: var(--oc-gray-9);
+  }
+}
+
+/* Whoever we watch. */
+.chess-stars {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 24px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+  @media (--tablet-down) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  a {
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+    margin: 0 -8px;
+    padding: 8px;
+    border-radius: 16px;
+    color: var(--ui-text);
+    &:hover,
+    &:focus {
+      background: var(--oc-gray-0);
+      color: var(--ui-text);
+      text-decoration: none;
+    }
+  }
+  img {
+    width: 92px;
+    height: 104px;
+    border-radius: 12px;
+    background: var(--oc-gray-2);
+    object-fit: cover;
+    object-position: 50% 15%;
+  }
+  b {
+    font-family: var(--font-family-display);
+    font-size: 18px;
+    font-weight: 800;
+  }
+  small {
+    margin-left: 4px;
+    color: var(--ui-accent);
+    font-size: 14px;
+    font-weight: 700;
+    @media (--phone) {
+      display: block;
+      margin: 0;
+    }
+  }
+  span > span {
+    display: block;
+    margin-top: 2px;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+}
+
+/* Who took the photos. */
+.history-page .chess-credits {
+  margin: 0 4px 18px;
+  color: var(--ui-muted);
+  font-size: 12px;
+  line-height: 1.5;
+  a {
+    color: inherit;
+    text-decoration: underline;
+  }
+}

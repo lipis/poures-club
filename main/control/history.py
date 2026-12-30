@@ -255,14 +255,6 @@ def club_chess():
   # Only the top of the club Elo get the head-to-head table; everyone is in
   # the Elo ranking, so the page stays small as more players join.
   top = {row['username'] for row in elo_rows[: chess_club.TOP] if row['games']}
-  # The profiles under the table: founders first, by club Elo.
-  place = {row['member'].key: i for i, row in enumerate(elo_rows) if row['games']}
-  handle_of = {member.key: handle for handle, _, member in players}
-  profiles = club_keys.member_order(
-    [member for _, _, member in players],
-    club_keys.CHESS,
-    rank=lambda db: place.get(db.key, len(place)),
-  )
   return flask.render_template(
     'history_chess.html',
     html_class='clubs-page',
@@ -287,7 +279,6 @@ def club_chess():
     elo_of={row['username']: row['elo'] for row in elo_rows},
     moved_ago=moved_ago,
     by_handle={handle.lower(): (handle, name, member) for handle, name, member in players},
-    profiles=[(handle_of[db.key], db) for db in profiles],
     games=stats['games'],
     first_year=first_year,
     last_game=stats['last'],

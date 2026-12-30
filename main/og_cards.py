@@ -667,6 +667,40 @@ def champ_card(name, kicker, days, line, photo, brand):
   return og_image.jpeg(img)
 
 
+###############################################################################
+# A chess player, and the god of chess that they are
+###############################################################################
+HALL, LIT = mix(GRAY_9, TEAL_9, 0.3), mix(GRAY_9, TEAL_9, 0.75)  # as .chess-stage has them
+
+
+def god_card(name, tag, kicker, photo, flag, god, brand):
+  """The top of their page: the player in colour, and next to them the champion in black and
+  white, coming out of the dark. og/gods/ has each one by its key, 504x630. god: None for
+  whoever has played too little to be one."""
+  img = _slope(LIT, HALL)
+  if god:
+    art = Image.open(os.path.join(og_image.ASSETS, 'gods', god + '.jpg')).convert('RGBA')
+    out_of_the_dark = Image.linear_gradient('L').rotate(90).resize(art.size)
+    art.putalpha(out_of_the_dark.point(lambda v: min(255, v * 255 // 130)))
+    img.alpha_composite(art, (WIDTH - art.width, 0))
+  else:
+    king = Image.open(os.path.join(og_image.ASSETS, 'chess', 'wK.png')).convert('RGBA')
+    king = king.resize((420, 420), Image.LANCZOS)
+    _put(img, king, WIDTH - king.width - 60, (HEIGHT - king.height) // 2)
+  _header(img, brand, WHITE)
+  draw = ImageDraw.Draw(img)
+  og_image._pill(draw, PAD, 146, kicker, og_image._font('bold', 26), LIME_4, GRAY_9, height=48)
+  rows, font = _lines(draw, name, 96, 600, most=1)
+  draw.text((PAD, 306), rows[0], WHITE, font, 'ls')
+  rows, font = _lines(draw, tag, 46, 610, most=1, least=30)
+  draw.text((PAD, 366), rows[0], LIME_4, font, 'ls')
+  size = 176
+  top = HEIGHT - 48 - size
+  _faces(img, [(PAD, top, photo, name)], size, border=6)
+  _put(img, _flag(flag, 76), PAD + size + 26, top + size - 57)
+  return og_image.jpeg(img)
+
+
 def _cloth(check=42):
   """The checked cloth of a taverna, as big as a picture."""
   img, thread = Image.new('RGBA', SIZE, WHITE), (*BLUE_4, 97)

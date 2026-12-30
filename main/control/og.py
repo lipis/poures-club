@@ -498,6 +498,30 @@ def og_chess():
   )
 
 
+@app.route('/og/chess/<username>.jpg')
+def og_chess_player(username):
+  """Somebody of the club as the god of chess that they are, as on the top of their page."""
+  chess_profile = importlib.import_module('control.chess_profile')
+  user_db = model.User.get_by('username', username)
+  if not chess_profile.chess_url(user_db):
+    flask.abort(404)
+  one = next(one for one in chess_profile.roster() if one.user.key == user_db.key)
+  kicker = '#%d · Elo %d' % (one.place, round(one.elo)) if one.place else 'Σκάκι'
+  return jpg(
+    drawn(
+      og_cards.god_card,
+      user_db.nickname,
+      chess_profile.tagline(one.school.god),
+      kicker,
+      face(avatars.many([user_db]), user_db),
+      chess_profile.flag_of(user_db),
+      one.school.god.key if one.school.god else None,
+      brand(),
+    ),
+    3600,
+  )
+
+
 @app.route('/og/agents.png')
 def og_agents():
   members = importlib.import_module('control.history').agents_members()

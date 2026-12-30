@@ -2,8 +2,8 @@
 
 Every game is in chess/games.pgn (refresh it with bin/chess_update.py). The
 head-to-head table is counted from the PGN headers once per instance.
-Stockfish's evaluation of each game's last position is in chess/evals.json
-(bin/chess_evals.py fills it in).
+What Stockfish says about every position of the games that are over is in chess/evals.json
+(chess_reading.py says how, bin/chess_evals.py fills it in).
 """
 
 import collections
@@ -43,6 +43,24 @@ def parse(text):
   if current:
     games.append(current)
   return games
+
+
+def moves_of(game):
+  """The board that a game of games.pgn starts from and its moves, for python-chess, or None
+  when they can't be read."""
+  import io
+  import chess.pgn
+
+  start = ''.join(
+    '[%s "%s"]\n' % (name, game[name]) for name in ('Variant', 'SetUp', 'FEN') if game.get(name)
+  )
+  try:
+    read = chess.pgn.read_game(io.StringIO('%s\n%s' % (start, game.get('_moves') or '')))
+  except Exception:
+    return None
+  if not read or read.errors:
+    return None
+  return read.board(), list(read.mainline_moves())
 
 
 def last_move(moves):
@@ -424,20 +442,24 @@ def eval_bar(entry, result=None):
   return {'white': share(cp), 'text': '0.0' if not pawns else '%+.1f' % pawns}
 
 
+def finished():
+  """Every game of games.pgn that is over, the first one first."""
+  load()
+  over = [game for game in _games if game.get('Result') in ('1-0', '0-1', '1/2-1/2')]
+  return sorted(over, key=lambda game: (game_date(game) or date.min, game.get('EndTime', '')))
+
+
 def recent(names, count=4):
   """The last finished games between us, newest first: dicts with white,
   black, fen, result, date, url and the text of the moves."""
-  load()
   names = set(names)
   done = [
     g
-    for g in _games
-    if g.get('Result') in ('1-0', '0-1', '1/2-1/2')
-    and g.get('CurrentPosition')
+    for g in reversed(finished())
+    if g.get('CurrentPosition')
     and g.get('White', '').lower() in names
     and g.get('Black', '').lower() in names
   ]
-  done.sort(key=lambda g: (game_date(g) or date.min, g.get('EndTime', '')), reverse=True)
   return [
     {
       'white': g['White'].lower(),
@@ -448,7 +470,7 @@ def recent(names, count=4):
       'url': g.get('Link'),
       'moves': g.get('_moves'),
       'last': last_move(g.get('_moves')),
-      'eval': eval_bar(evals().get(g.get('Link')), g['Result']),
+      'eval': eval_bar(last_eval(g.get('Link')), g['Result']),
     }
     for g in done[:count]
   ]
@@ -459,8 +481,9 @@ _summaries = {}
 _evals = None
 
 
-def evals():
-  """The evals.json entries by game link, read once per instance."""
+def readings():
+  """Every line of evals.json by the link of its game (chess_reading.py), read once per
+  instance."""
   global _evals
   if _evals is None:
     try:
@@ -469,6 +492,14 @@ def evals():
     except OSError, ValueError:
       _evals = {}
   return _evals
+
+
+def last_eval(link):
+  """What the last position of a game is worth, for eval_bar(), or None."""
+  import chess_reading
+
+  reading = readings().get(link)
+  return chess_reading.entry(reading['evals'][-1]) if reading else None
 
 
 def load(names=None):
