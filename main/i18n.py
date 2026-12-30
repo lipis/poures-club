@@ -4887,8 +4887,6 @@ EN = {
   'Όλυμπος, πιο ψηλά στην Ελλάδα δεν έχει': 'Olympus, as high as Greece goes',
   'Teide, στην Τενερίφη': 'Teide, on Tenerife',
   'Mont Blanc, πιο ψηλά στις Άλπεις δεν έχει': 'Mont Blanc, as high as the Alps go',
-  'μέτρο': 'metre',
-  'μέτρα': 'metres',
   'Ένα για κάθε εβδομάδα ζωής, όλο ανηφόρα.': 'One for every week of life, all uphill.',
   'Ο Όλυμπος': 'Olympus',
   'Το Mont Blanc': 'Mont Blanc',

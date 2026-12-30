@@ -4576,8 +4576,6 @@ DA = {
   'Όλυμπος, πιο ψηλά στην Ελλάδα δεν έχει': 'Olympen, højere er der ikke i Grækenland',
   'Teide, στην Τενερίφη': 'Teide, på Tenerife',
   'Mont Blanc, πιο ψηλά στις Άλπεις δεν έχει': 'Mont Blanc, højere er der ikke i Alperne',
-  'μέτρο': 'meter',
-  'μέτρα': 'meter',
   'Ένα για κάθε εβδομάδα ζωής, όλο ανηφόρα.': 'Én for hver uge af livet, lutter stigning.',
   'Ο Όλυμπος': 'Olympen',
   'Το Mont Blanc': 'Mont Blanc',
