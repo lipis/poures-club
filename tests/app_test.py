@@ -4121,8 +4121,10 @@ class AppTest(unittest.TestCase):
       self.share(key)
     self.client.post('/admin/hidden/band/member/', data={'member': self.alice.key.id()})
     self.client.post('/admin/hidden/dj/member/', data={'member': self.bob.key.id()})
+    self.client.post('/admin/hidden/radio/member/', data={'member': self.carol.key.id()})
     addresses = {self.at(key): name for key, name in secret_pages.members().items()}
-    self.assertEqual([addresses[self.at(key)] for key in ('band', 'dj')], ['alice', 'bob'])
+    given = [addresses[self.at(key)] for key in ('band', 'dj', 'radio')]
+    self.assertEqual(given, ['alice', 'bob', 'carol'])
     seen = self.walk().values()
     self.assertGreater(len(seen), 30)
     channels = [path for path, text in seen if ' data-tv-page' in text]
@@ -4145,6 +4147,7 @@ class AppTest(unittest.TestCase):
     links = self.links_to_the_pages()
     self.client.post('/admin/hidden/band/member/', data={'member': self.alice.key.id()})
     self.client.post('/admin/hidden/dj/member/', data={'member': self.bob.key.id()})
+    self.client.post('/admin/hidden/radio/member/', data={'member': self.carol.key.id()})
     for key, username in secret_pages.members().items():
       page, member = self.at(key), self.model.User.get_by('username', username)
       with self.subTest(key=key):
@@ -4383,6 +4386,7 @@ class AppTest(unittest.TestCase):
     self.put_band(self.band_file(2, photos=2))
     self.put_champ(json.dumps(self.champ_file(match_db.key.id())).encode())
     self.put_dj()
+    self.put_radio()
     return maker
 
   def sent_links(self):
@@ -7682,7 +7686,7 @@ class AppTest(unittest.TestCase):
     self.client.post(url + 'photos/%s/back/' % photos[0]['id'])
     self.assertEqual(self.client.get(lights[0]).status_code, 200)
     self.client.post(url + 'photos/%s/off/' % photos[0]['id'])
-    with mock.patch.object(importlib.import_module('control.dj'), 'datetime', Later):
+    with mock.patch.object(importlib.import_module('control.dj_desk'), 'datetime', Later):
       self.addCleanup(setattr, Later, 'ahead', timedelta(0))
       Later.ahead = timedelta(minutes=61)
       self.client.post(url + 'name/', data={'name': '', 'flag': 'br'})
@@ -7700,7 +7704,7 @@ class AppTest(unittest.TestCase):
 
     _maker, url = self.at_the_decks()
     self.put_dj(nights=[{'id': 'n', 'where': 'The roof', 'day': '2027-03-10', 'url': ''}])
-    control = importlib.import_module('control.dj')
+    control = importlib.import_module('control.dj_desk')
     stage = lambda: self.page(url).split('id="desk"')[0]
     # In UTC: Greece is two hours ahead in March.
     for at, said in (
@@ -7759,6 +7763,336 @@ class AppTest(unittest.TestCase):
     said = [dict(rest['tickers']['tennis'])['PUBLIC FIGURES'], ad.news]
     for line in said:
       self.assertRegex(line, '^Somebody: ')
+
+  # A DJ with a radio (radio.py, control/radio.py) ----------------------------------
+  def put_radio(self, **more):
+    """A set, a night and some words on that page, as its studio puts them there."""
+    import radio
+
+    self.model.RunLog(
+      id='radio',
+      data=radio.EMPTY
+      | {
+        'sets': [
+          {
+            'id': 's1',
+            'site': 'mixcloud',
+            'url': 'https://www.mixcloud.com/y/early-set/',
+            'what': '/y/early-set/',
+            'title': 'Early <set>',
+            'at': 942,
+          }
+        ],
+        'nights': [{'id': 'n1', 'where': 'The <cellar>', 'day': '2099-01-01', 'url': ''}],
+        'top': ['Some <band> - Their record'],
+        'talk': ['Why so <loud>? I didn’t hear that.'],
+      }
+      | more,
+    ).put()
+
+  def on_the_radio(self):
+    """(whoever made the page, its address), once somebody has got it. They are signed in."""
+    maker, _private = self.private_pages()
+    self.client.post('/admin/hidden/radio/member/', data={'member': self.alice.key.id()})
+    self.login(self.alice)
+    return maker, self.at('radio')
+
+  def radio_data(self):
+    return self.model.RunLog.get_by_id('radio', use_cache=False).data
+
+  def test_a_radio_gets_everything_from_its_studio(self):
+    from types import SimpleNamespace
+    from unittest import mock
+    import dj_sets
+
+    _maker, url = self.on_the_radio()
+    # The house plays from the first day. The lamp waits for the switch of the page.
+    page = self.page(url)
+    self.assertIn('>ALICE</h1>', page)
+    self.assertIn('data-fm-stop="98.0"', page)
+    self.assertIn('Σείκιλος', page)
+    for word in ('data-dj-set', 'data-dj-bar', 'id="nights"', 'id="top"', 'id="talk"', 'is-on'):
+      self.assertNotIn(word, page)
+
+    def post(path, **data):
+      """What everybody sees after it, and the studio."""
+      response = self.client.post(url + path, data=data, follow_redirects=True)
+      self.assertEqual(response.status_code, 200)
+      return response.text.split('id="desk"')
+
+    page, _studio = post('name/', name=' somebody <b> ', music='Funk, <i>, Funk')
+    self.assertIn('>SOMEBODY &lt;B&gt;</h1>', page)
+    self.assertIn('og:title" content="somebody &lt;b&gt; |', page)
+    self.assertEqual(re.findall('<li>(.*?)</li>', page), ['Funk', '&lt;i&gt;'])
+
+    said = {'title': 'Early <set>'}
+    answer = SimpleNamespace(status_code=200, ok=True, json=lambda: said)
+    with mock.patch.object(dj_sets.requests, 'get', return_value=answer):
+      page, studio = post('set/', url='Listen: https://www.mixcloud.com/y/early-set/')
+      at = self.radio_data()['sets'][0]['at']
+      for word in (
+        'data-fm-stop="%d.%d"' % divmod(at, 10),
+        'data-dj-set="https://player-widget.mixcloud.com/',
+        'href="%s#radio"' % url,  # the way back from the rest of the site
+      ):
+        self.assertIn(word, page)
+      self.assertEqual(page.count('Early &lt;set&gt;'), 3)  # the glass, and the list twice
+      self.assertNotIn('<iframe', page)  # not before somebody wants to listen
+      self.assertNotIn('Σείκιλος', page)
+      said['title'] = 'Another'
+      post('set/', url='https://youtu.be/abc_EFG-123')
+      # What they pasted stays there when it is no set.
+      page, studio = post('set/', url='https://example.com/"set"')
+      self.assertIn('Θέλει το link ενός set', studio)
+      self.assertIn('value="https://example.com/&#34;set&#34;"', studio)
+      # The same one again keeps its frequency.
+      post('set/', url='https://mixcloud.com/y/early-set')
+    first, last = self.radio_data()['sets']
+    self.assertEqual((first['title'], first['at']), ('Another', at))
+    self.assertNotEqual(last['at'], at)
+    renamed = self.client.post(url + 'set/%s/' % first['id'], data={'title': 'Closing'})
+    self.assertEqual((renamed.status_code, self.radio_data()['sets'][0]['title']), (204, 'Closing'))
+
+    page, _studio = post(
+      'night/', where='The <cellar>', day='2099-07-01', url='tickets.example.com'
+    )
+    self.assertIn('The &lt;cellar&gt;', page)
+    self.assertIn('href="https://tickets.example.com"', page)
+    _page, studio = post('night/', where='A "barn"', day='2001-01-01')
+    self.assertIn('Αυτή η νύχτα πέρασε.', studio)
+    self.assertIn('value="A &#34;barn&#34;"', studio)
+    self.assertEqual(len(self.radio_data()['nights']), 1)
+
+    page, studio = post('top/', top='Some <band> - Their record\n\nAnother one')
+    found = re.findall('<li value="(.)">.*?fm-written">(.*?)</span>\\s*</span>', page, re.S)
+    self.assertEqual(
+      [(place, re.sub('<[^>]*>', ' ', words).split()) for place, words in found],
+      [('2', ['Another', 'one']), ('1', ['Some', '&lt;band&gt;', 'Their', 'record'])],
+    )
+    self.assertIn('Some &lt;band&gt; - Their record\nAnother one</textarea>', studio)
+    page, studio = post('talk/', talk='Why so <loud>? I didn’t hear that.\nThat is all.')
+    self.assertIn('<dt>Why so &lt;loud&gt;?</dt>', page)
+    self.assertEqual(re.findall('<dd>(.*?)</dd>', page), ['I didn’t hear that.', 'That is all.'])
+    self.assertIn('That is all.</textarea>', studio)
+
+    # One tap takes it off, and for an hour one puts it back.
+    night = self.radio_data()['nights'][0]['id']
+    for what, id, name in (
+      ('sets', last['id'], 'Another'),
+      ('nights', night, 'The &lt;cellar&gt;'),
+    ):
+      page, studio = post('%s/%s/off/' % (what, id))
+      self.assertNotIn(name + '</', page)
+      self.assertIn(name, studio)
+      self.assertIn('%s%s/%s/back/' % (url, what, id), studio)
+      self.assertIn(name + '</', post('%s/%s/back/' % (what, id))[0])
+    self.assertEqual(self.client.post(url + 'top/x/off/').status_code, 404)
+
+  def test_only_whoever_has_the_radio_gets_to_the_studio(self):
+    from unittest import mock
+
+    maker, url = self.on_the_radio()
+    self.put_radio(photos=[{'id': 'p1', 'width': 90, 'height': 90}])
+    before = self.radio_data()
+    taps = ('name/', 'top/', 'talk/', 'set/', 'set/s1/', 'night/')
+    taps += ('sets/s1/off/', 'nights/n1/off/', 'photos/p1/back/')
+    for user_db in (self.alice, maker):
+      self.login(user_db)
+      self.assertIn('id="desk"', self.page(url))
+      with mock.patch.dict(self.app.config, WTF_CSRF_ENABLED=True):
+        for path in taps:
+          self.assertEqual(self.client.post(url + path).status_code, 400, path)
+    link = self.links_to_the_pages()['radio']
+    google = GooglePhotos(self)
+    for opened in (False, True):
+      page_db = self.model.SecretPage.get_by_id('radio')
+      page_db.open = opened
+      page_db.put()
+      for user_db in (None, self.bob, self.admin):
+        self.client.get('/signout/')
+        if user_db:
+          self.login(user_db)
+        with self.subTest(opened=opened, who=user_db and user_db.username):
+          self.assertEqual(self.client.get(url).status_code, 200 if opened else 404)
+          for address in (url, link):  # it takes no form itself, and gives nothing away
+            self.assertEqual(self.client.post(address).status_code, 405 if opened else 404)
+          for address in (url, link) if opened else (link,):
+            page = self.client.get(address, follow_redirects=True).text
+            self.assertIn('Early &lt;set&gt;', page)
+            # The lamp is lit once everybody can hear it.
+            self.assertEqual('fm-air is-on' in page, opened)
+            for word in ('id="desk"', 'csrf_token', '/off/', 'data-dj-rename', '/google-photos/'):
+              self.assertNotIn(word, page)
+          for path in taps:
+            for address in (url, link):
+              self.assertEqual(self.client.post(address + path).status_code, 404, path)
+          self.assertEqual(google.ask('radio').status_code, 404 if user_db else 302)
+    self.assertEqual(self.radio_data(), before)
+
+  def test_the_speaker_of_a_radio_is_a_photo(self):
+    import importlib
+    import io
+    from unittest import mock
+    from PIL import Image
+    import photo
+    import radio
+
+    def shown():
+      """(where it is, the picture there), from the page."""
+      found = json.loads(re.search("data-fm='([^']+)'", self.page(url))[1])['speaker']
+      response = self.client.get(found)
+      if response.status_code == 404:
+        return found, None
+      self.assertIn('private', response.headers['Cache-Control'])
+      return found, Image.open(io.BytesIO(response.data))
+
+    # The one of their profile, until they put another one in. Without any it stays as it is.
+    _maker, url = self.on_the_radio()
+    self.assertIsNone(shown()[1])
+    self.model.UserPhoto(id=self.alice.key.id(), data=self.jpeg((400, 400))).put()
+    self.alice.photo = 7
+    self.alice.put()
+    face, picture = shown()
+    self.assertEqual((picture.mode, picture.size), ('L', (radio.DOTS, radio.DOTS)))
+
+    google = GooglePhotos(self)
+    self.assertIn('name="where" value="radio"', self.page(url))
+    place = importlib.import_module('control.radio').RadioPhotos('')
+    self.assertEqual(place.about(), [self.alice.key.id()])
+    google.pick('radio', {'one': self.jpeg((900, 600))})
+    first, picture = shown()
+    # A square of it, and nothing else of the photo is kept.
+    self.assertEqual((picture.mode, picture.size), ('L', (radio.DOTS, radio.DOTS)))
+    self.assertNotEqual(first, face)
+    google.pick('radio', {'two': self.jpeg((600, 900))})
+    second = shown()[0]
+    one, two = self.radio_data()['photos']
+    self.assertEqual((bool(one.get('gone')), bool(two.get('gone'))), (True, False))
+    # Another picture has another address, and the one before has none.
+    self.assertNotEqual(second, first)
+    for path, status in ((first, 404), (face, 404), (second, 200)):
+      self.assertEqual(self.client.get(path).status_code, status, path)
+    # Off again, back again, and for good after an hour.
+    self.client.post(url + 'photos/%s/off/' % two['id'])
+    self.assertEqual(shown()[0], face)
+    self.client.post(url + 'photos/%s/back/' % one['id'])
+    self.assertEqual(shown()[0], first)
+    with mock.patch.object(importlib.import_module('control.dj_desk'), 'datetime', Later):
+      self.addCleanup(setattr, Later, 'ahead', timedelta(0))
+      Later.ahead = timedelta(minutes=61)
+      self.client.post(url + 'name/', data={'name': '', 'music': ''})
+    self.assertEqual([row['id'] for row in self.radio_data()['photos']], [one['id']])
+    kept = [key.id() for key in self.model.RunPicture.query().iter(keys_only=True)]
+    self.assertIn('radio-' + one['id'], kept)
+    self.assertNotIn('radio-' + two['id'], kept)
+    with self.assertRaises(photo.PhotoError):
+      place.add(mock.Mock(jpeg=lambda: b'no photo'))
+    # It is as private as the page.
+    self.login(self.bob)
+    self.assertEqual(self.client.get(first).status_code, 404)
+
+  def test_the_picture_of_the_link_to_a_radio(self):
+    import html
+    import io
+    from PIL import Image
+
+    _maker, url = self.on_the_radio()
+
+    def picture():
+      found = re.search('og:image" content="http://localhost([^"]+)', self.page(url))[1]
+      response = self.client.get(html.unescape(found))
+      self.assertEqual(Image.open(io.BytesIO(response.data)).size, (1200, 630))
+      self.assertIn('private', response.headers['Cache-Control'])
+      return found, response.data
+
+    first = picture()
+    self.assertEqual(picture(), first)
+    # It has what is on the radio, and then another address too.
+    for front in ({'name': 'Somebody', 'music': ''}, {'name': 'Somebody', 'music': 'Funk'}):
+      self.client.post(url + 'name/', data=front)
+      then, first = first, picture()
+      self.assertNotEqual(first[0], then[0])
+      self.assertNotEqual(first[1], then[1])
+    self.login(self.bob)
+    self.assertEqual(self.client.get(url + 'link.jpg').status_code, 404)
+
+  def test_a_radio_goes_by_the_name_on_the_wall_on_tv_too(self):
+    """Once everybody may open the page it is on a billboard there, which doesn't say whose
+    it is."""
+    _maker, url = self.on_the_radio()
+    self.client.post(url + 'name/', data={'name': 'Somebody'})
+    page_db = self.model.SecretPage.get_by_id('radio')
+    page_db.open = True
+    page_db.put()
+    told, rest = self.programme()
+    billboard, *_legends = self.posters(told, 'figures')
+    self.assertIn('href="%s"' % url, billboard)
+    ad = self.ads_for(self.bob)['figure']
+    for shown in (billboard, self.ad(ad)):
+      self.assertIn('<p class="ts-head">Somebody</p>', shown)
+      self.assertNotIn(self.alice.nickname, shown)
+    said = [dict(rest['tickers']['tennis'])['PUBLIC FIGURES'], ad.news]
+    for line in said:
+      self.assertRegex(line, '^Somebody: ')
+
+  def test_a_radio_comes_in_a_file(self):
+    """What they said out loud, for one tap of whoever made the page."""
+    from types import SimpleNamespace
+    from unittest import mock
+
+    import dj_sets
+    import page_file
+    from page_file_test import a_key
+
+    maker, _private = self.private_pages()
+    self.alice.name = 'Alice Example'
+    self.alice.put()
+    private, public = a_key()
+    clock = iter(range(int(datetime.now(UTC).timestamp()), 2**40))
+    links = ['https://www.mixcloud.com/y/new-year/', 'https://www.mixcloud.com/y/carnival/']
+    file = {
+      'name': 'Alice Example',
+      'called': 'Somebody',
+      'music': ['Funk', 'Disco'],
+      'sets': links,
+      'nights': [{'where': 'The roof', 'day': '2099-01-01'}],
+      'top': ['A - B'],
+      'talk': ['Why? Because.'],
+    }
+
+    def tap(file):
+      """It waits at the door, and then it is on the page."""
+      signed = json.dumps(file).encode()
+      headers = page_file.headers(private, 'radio', signed, 'A new set', next(clock))
+      left = self.app.test_client().post('/page-file/radio/', data=signed, headers=headers)
+      self.assertEqual(left.status_code, 204)
+      return self.client.post('/page-file/radio/on/', follow_redirects=True).text
+
+    answer = SimpleNamespace(status_code=200, ok=True, json=dict)
+    with (
+      mock.patch.object(page_file, 'PUBLIC_KEY', public),
+      mock.patch.object(dj_sets.requests, 'get', return_value=answer),
+    ):
+      for wrong in ({'name': 'Alice Example', 'records': []}, file | {'sets': ['https://x.com/1']}):
+        self.assertIn('This is not a file of a radio.', tap(wrong))
+      self.assertIsNone(self.model.RunLog.get_by_id('radio', use_cache=False))
+      self.assertIn('The radio is on.', tap(file))
+      data = self.radio_data()
+      self.assertEqual([one['url'] for one in data['sets']], links)
+      self.assertEqual((data['name'], data['top']), ('Somebody', ['A - B']))
+      # It is the page of whoever it is about, and still private.
+      page_db = self.model.SecretPage.get_by_id('radio')
+      self.assertEqual((page_db.user_key, bool(page_db.open)), (self.alice.key, False))
+      # The next one adds to it.
+      more = links[0].replace('new-year', 'spring')
+      tap({'name': 'Alice Example', 'sets': [more]})
+    after = self.radio_data()
+    self.assertEqual([one['url'] for one in after['sets']], [more, *links])
+    self.assertEqual(after['sets'][1:], data['sets'])
+    self.assertEqual({**after, 'sets': 0}, {**data, 'sets': 0})
+    for user_db, status in ((self.alice, 200), (maker, 200), (self.bob, 404)):
+      self.login(user_db)
+      self.assertEqual(self.client.get(self.at('radio')).status_code, status)
 
   # A file at the door of its page (control/page_files.py) -------------------------
   def test_a_file_for_a_page_waits_there_for_one_tap(self):
@@ -7857,8 +8191,9 @@ class AppTest(unittest.TestCase):
         for rule in self.app.url_map.iter_rules()
       )
     }
-    # The runs on that page come from Garmin (control/garmin_pull.py), so it has only the door.
-    self.assertEqual(set(pages), with_a_form | {'road'})
+    # Two have only the door: the runs on one come from Garmin (control/garmin_pull.py), and
+    # what is on the other goes in from its own studio (control/radio.py).
+    self.assertEqual(set(pages), with_a_form | {'road', 'radio'})
 
   # What a band has on Poures TV (gigs.py, control/backstage.py) ------------------
   def with_a_band(self):
@@ -44274,6 +44609,7 @@ class AppTest(unittest.TestCase):
         'house',
         'band-flyer',
         'dj',
+        'radio',
         'stream',
       },
     )
@@ -44297,6 +44633,7 @@ class AppTest(unittest.TestCase):
       'house/%d' % self.bob.key.id(),
       'band-flyer',
       'dj',
+      'radio',
       'stream/%d' % self.bob.key.id(),
       'match/%d' % match_id,
     ]
@@ -44310,7 +44647,7 @@ class AppTest(unittest.TestCase):
     odd += ['match', 'match/x', 'match/0', 'match/' + '9' * 30, 'match/0%d' % match_id]
     odd += ['house', 'house/x', 'house/²', 'house/0', 'house/' + '9' * 30]
     odd += ['house/0%d' % self.bob.key.id(), 'house/%d' % self.carol.key.id()]  # not in the club
-    odd += ['road/x', 'road/day-', 'road/says-steps', 'dj/x']
+    odd += ['road/x', 'road/day-', 'road/says-steps', 'dj/x', 'radio/x']
     odd += ['stream', 'stream/x', 'stream/0', 'stream/%d' % self.bob.key.id()]
     for where in names[:-1] + odd:
       self.assertEqual(google.ask(where).status_code, 404, where)

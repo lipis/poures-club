@@ -42,7 +42,7 @@
   <span class="dj-sleeve" aria-hidden="true">
     <svg class="dj-peek" viewBox="0 0 320 320">{{record(name, number=number)}}</svg>
     <span class="dj-paper"></span>
-    <span class="dj-written">{{title}}</span>
+    <span class="dj-written" data-dj-written="{{number}}">{{title}}</span>
     <span class="dj-sticker">{{site}}</span>
   </span>
 # endmacro
@@ -51,7 +51,7 @@
 # macro bracelet(one, day)
   # set tag = 'a' if one.url else 'div'
   <{{tag}} class="dj-bracelet {{'is-now' if not one.left}}" {% if one.url %}href="{{one.url}}" target="_blank" rel="noopener"{% endif %}>
-    <time><b>{{day|date_text('tiny')}}</b> <span>{{(day|date_text('weekday')).split()[0]}}</span></time>
+    <time><b>{{day|date_text('tiny')}}</b> <span>{{(day|date_text('weekday')).split()[0].strip(',')}}</span></time>
     <strong>{{one.where}}</strong>
     <em>
       # if not one.left

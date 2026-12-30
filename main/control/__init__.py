@@ -67,6 +67,7 @@ from .smash_office import *
 from .champ import *
 from .foodie import *
 from .dj import *
+from .radio import *
 from .secret_page import *
 from .whats_new import *
 from .club import *

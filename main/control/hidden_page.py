@@ -53,6 +53,7 @@ from .og import og_page_url
 from .poker import admin_name
 from .poker import night_picture
 from .poker import night_url
+from .radio import radio_share
 from .secret_page import LONGEST
 from .secret_page import TapForm
 from .secret_page import endpoint_of
@@ -87,13 +88,20 @@ ABOUT = {
   'champ': ('The champion', '', 'a thumb up on the page of one match'),
   'foodie': ('The foodie', '', ''),
   'dj': ('The DJ', 'vinyl', ''),
+  'radio': ('The radio', 'broadcast', ''),
 }
 # Some have names in their file, which the code doesn't know: {key: what gives the file}.
 # There `band` is the name of the page, and `name` whoever it is about.
 NAMED = {'band': band_file}
 # Their share images: the site draws them, or they came in the file of the page.
 DRAWN = {eggs.RUNS: 'og_my_runs', 'road': 'og_road', 'duo': 'og_duo', 'rafters': 'og_rafters'}
-FILES = {'band': band_share, 'champ': champ_share, 'foodie': foodie_share, 'dj': dj_share}
+FILES = {
+  'band': band_share,
+  'champ': champ_share,
+  'foodie': foodie_share,
+  'dj': dj_share,
+  'radio': radio_share,
+}
 
 
 def share_image(key):

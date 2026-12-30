@@ -63,6 +63,7 @@ BLUE_9 = (24, 100, 171)  # oc-blue-9
 GRAPE_8 = (156, 54, 181)  # oc-grape-8
 ORANGE_7 = (247, 103, 7)  # oc-orange-7
 ORANGE_9 = (217, 72, 15)  # oc-orange-9
+RED_BLACK = mix(BLACK, RED_9, 0.07)  # --ink of style/radio.css
 
 
 ###############################################################################
@@ -915,6 +916,84 @@ def dj_card(name, flag):
   light = lamps.resize(SIZE, Image.NEAREST)
   light.paste(_on_the_booth(name, flag), BOOTH[:2])
   img = ImageChops.add(img, ImageChops.multiply(light, Image.merge('RGB', [seen] * 3)))
+  return og_image.jpeg(img)
+
+
+###############################################################################
+# A DJ with a radio: og/pages/radio.webp is the radio of the page (templates/radio.html) as a
+# browser draws it, switched on and on the air, with nobody in the speaker and no words on it.
+###############################################################################
+SHELF = 602  # where it begins: the radio stands a little way in
+TIP = 908, 120  # of the antenna
+SPEAKER = 250.4, 262.4, 319.2, 51  # left, top, a side of it, how many holes on that
+LABELS = 627, 474, 156, 34  # left, top, how wide one gets, from one to the next
+GLASS = 743, 385  # where the words on it begin, and their middle
+
+
+def _on_the_wall(name):
+  """The name as big as it gets, on one line or on two, down to the radio. What the antenna
+  sends goes all over the wall."""
+  fine = 3  # drawn so many times bigger
+  wall = Image.new('RGB', (WIDTH * fine, HEIGHT * fine), RED_8)
+  draw, (x, y) = ImageDraw.Draw(wall), (fine * n for n in TIP)
+  for n in range(9):
+    r = (46 + 47 * n + 9) * fine
+    draw.ellipse((x - r, y - r, x + r, y + r), outline=RED_9, width=18 * fine)
+  words = og_image.said('bold', og_image._caps(name)).split() or ['DJ']
+  halves = ([' '.join(words[:n]), ' '.join(words[n:])] for n in range(1, len(words)))
+  top, floor, tall = 34, 236, 0.75  # of a letter, in heights of the font
+
+  def size(rows):
+    return min(1096 / max(map(og_image.wide, rows)), (floor - top) / len(rows) / (tall + 0.04))
+
+  rows = max([[' '.join(words)], *halves], key=size)
+  big = size(rows)
+  for n, row in enumerate(reversed(rows)):
+    at = WIDTH / 2 * fine, (floor - n * big * (tall + 0.06)) * fine
+    draw.text(at, row, RED_BLACK, og_image._font('bold', big * fine), 'ms')
+  draw.rectangle((0, SHELF * fine, wall.width, wall.height), mix(BLACK, RED_9, 0.34))
+  draw.rectangle((0, (SHELF + 10) * fine, wall.width, wall.height), RED_BLACK)
+  return wall.resize(SIZE, Image.BOX)
+
+
+def _holes(dots):
+  """The speaker: each hole is as big as the picture is dark there (site/radio-speaker.ts)."""
+  _, _, side, count = SPEAKER
+  if dots:
+    seen = ImageOps.fit(Image.open(io.BytesIO(dots)).convert('L'), (count, count), Image.BOX)
+  else:
+    seen = Image.new('L', (count, count), 128)
+  fine = 4
+  step = side * fine / count
+  holes = Image.new('L', (round(side * fine),) * 2, 0)
+  draw = ImageDraw.Draw(holes)
+  for n, light in enumerate(seen.tobytes()):
+    y, x = (step * (one + 0.5) for one in divmod(n, count))
+    r = step * (0.47 - 0.37 * light / 255)
+    draw.ellipse((x - r, y - r, x + r, y + r), 255)
+  return holes.resize((round(side),) * 2, Image.BOX)
+
+
+def radio_card(name, music, dots):
+  """The name of a DJ behind their radio. music: what they play, for the front of it, one or
+  two. dots: the picture that the speaker is (photo.dots()), or None."""
+  img = _on_the_wall(name).convert('RGBA')
+  img.alpha_composite(_open('radio.webp'))
+  left, top, *_ = SPEAKER
+  holes = _holes(dots)
+  img.paste(RED_BLACK, (round(left), round(top)), holes)
+  draw = ImageDraw.Draw(img)
+  line = 'Κάθε set, ένας σταθμός.'
+  draw.text(GLASS, line, WHITE, og_image._fit(draw, line, 'bold', 16, 200, 12)[1], 'lm')
+  x, y, most, step = LABELS
+  for n, one in enumerate(music[:2]):
+    one, font = og_image._fit(
+      draw, og_image.said('bold', og_image._caps(one)), 'bold', 20, most, 12
+    )
+    wide = draw.textlength(one, font=font)
+    box = (x, y + n * step, x + wide + 20, y + n * step + 28)
+    draw.rounded_rectangle(box, 2, RED_9 if n else RED_BLACK)
+    draw.text((x + 10, y + n * step + 14), one, WHITE, font, 'lm')
   return og_image.jpeg(img)
 
 

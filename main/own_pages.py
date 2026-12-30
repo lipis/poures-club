@@ -47,6 +47,7 @@ NAMES = {*PAGES, mentors.USERNAME}
 GIVEN = {
   'band': 'band_page',
   'dj': 'dj_page',
+  'radio': 'radio_page',
 }  # and those whose member isn't in the code, by their key
 
 

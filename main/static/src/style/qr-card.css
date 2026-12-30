@@ -270,6 +270,35 @@
     font-weight: 400;
   }
 }
+.qr-card[data-look='radio'] {
+  --sky: var(--oc-red-8);
+  --from: color-mix(in srgb, var(--oc-red-9) 7%, var(--oc-black));
+  --to: color-mix(in srgb, var(--oc-red-9) 46%, var(--oc-black));
+  --eye: var(--oc-red-9);
+  --words: var(--from);
+  --tag: var(--from);
+  --on-tag: var(--oc-white);
+  --tag-at: 58;
+  --words-at: 176;
+  --link-at: 1420;
+  /* The letters of the labels on its front. */
+  .qr-card-tags > span {
+    border-radius: calc(5 * var(--u));
+    background: linear-gradient(color-mix(in srgb, var(--oc-white) 24%, transparent), transparent 40%), var(--tag);
+    font-family: var(--font-family-base);
+    font-size: calc(44 * var(--u));
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  h2 {
+    text-transform: uppercase;
+  }
+  .qr-card-link {
+    color: var(--oc-orange-3);
+    font-family: var(--font-family-display);
+    font-weight: 800;
+  }
+}
 .qr-card[data-look='year'] {
   --sky: linear-gradient(color-mix(in srgb, var(--oc-indigo-9) 55%, var(--oc-black)), var(--oc-indigo-8) 52%, var(--oc-grape-6) 86%);
   --from: var(--oc-indigo-9);

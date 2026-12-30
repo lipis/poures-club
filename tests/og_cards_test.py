@@ -144,6 +144,23 @@ class CardsTest(unittest.TestCase):
       left, top, right, bottom = self.changed(draw(), draw(flag=flag))
       self.assertTrue(x < left < right < to_x and y < top < bottom < to_y, flag)
 
+  def test_somebody_with_a_radio(self):
+    draw = lambda name='.', music=(), dots=None: og_cards.radio_card(name, list(music), dots)
+    # Any name is behind the radio, on one line or on two, and all of it is in the picture.
+    for name in ('DJ', 'Ο Κάποιος', 'Konstantinos Maximilianos', 'W' * 24, LONG):
+      left, top, right, bottom = self.changed(draw(), draw(name))
+      self.assertTrue(40 < left < right < 1160 and 20 < top < bottom < 240, name)
+    # A photo is only in the speaker, and the music only on the front of it.
+    x, y, side, _count = og_cards.SPEAKER
+    for light in (0, 255):
+      out = io.BytesIO()
+      Image.new('L', (96, 64), light).save(out, 'PNG')
+      left, top, right, bottom = self.changed(draw(), draw(dots=out.getvalue()))
+      self.assertTrue(x - 2 < left < right < x + side + 2 and y - 2 < top < bottom < y + side + 2)
+    for music in (['Funk'], ['Funk', 'Ελληνικά'], ['W' * 16, 'Drum and bass']):
+      left, top, right, bottom = self.changed(draw(), draw(music=music))
+      self.assertTrue(620 < left < right < 806 and 466 < top < bottom < 548, music)
+
   def test_the_contract_of_a_team(self):
     draw = lambda people, name='', signed='': og_cards.contract_card(
       LONG, 'Συμβόλαιο', LONG, people, name, signed, BRAND
