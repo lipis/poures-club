@@ -249,6 +249,27 @@
     text-transform: uppercase;
   }
 }
+.qr-card[data-look='dj'] {
+  --night: color-mix(in srgb, var(--oc-orange-9) 9%, var(--oc-black));
+  --sky: radial-gradient(130% 76% at 50% 34%, var(--oc-yellow-4), var(--oc-orange-6) 34%, var(--oc-red-8) 62%, color-mix(in srgb, var(--oc-red-9) 50%, var(--oc-black)) 92%);
+  --from: color-mix(in srgb, var(--oc-red-9) 55%, var(--oc-black));
+  --to: var(--oc-black);
+  --eye: var(--oc-red-8);
+  --tag-at: 104;
+  --words-at: 226;
+  --link-at: 1384;
+  /* A bracelet, as they put on you at the door. */
+  .qr-card-tags > span {
+    border-right: calc(8 * var(--u)) dashed var(--oc-gray-9);
+    border-radius: calc(5 * var(--u));
+  }
+  /* And what it is, by hand. */
+  .qr-card-link {
+    color: var(--oc-gray-9);
+    font-family: var(--font-family-hand);
+    font-weight: 400;
+  }
+}
 .qr-card[data-look='year'] {
   --sky: linear-gradient(color-mix(in srgb, var(--oc-indigo-9) 55%, var(--oc-black)), var(--oc-indigo-8) 52%, var(--oc-grape-6) 86%);
   --from: var(--oc-indigo-9);

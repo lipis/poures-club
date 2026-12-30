@@ -1,0 +1,33 @@
+## The last metres of whoever has run a marathon under three hours (garmin_club.sub_3()), on their
+## own page: the finish line, the clock next to it, and what somebody has written on the road.
+
+## row: theirs in the ranking. alone: nobody else has done it.
+# macro finish(row, alone)
+  <section class="sub-3" id="sub-3">
+    <a href="{{url_for('club_marathon')}}#marathon">
+      <div class="sub-3-race">
+        <h2>{{_('Ιδρυτής και sub-3') if row.member.founder else 'Sub-3'}}</h2>
+        # if row.name
+          <p>{{row.name}}</p>
+        # endif
+        # if row.date
+          <p>{{row.date|date_text}}</p>
+        # endif
+      </div>
+      <div class="sub-3-clock">
+        {{clock(row.shown)}}
+        <p>{{_('{time} κάτω από τις τρεις ώρες', time=sub_3_spare(row))}}</p>
+      </div>
+    </a>
+    # if alone
+      <p class="sub-3-chalk">{{_('Κανείς άλλος από εμάς δεν έχει σπάσει το τρίωρο. Ακόμα.')}}</p>
+    # endif
+  </section>
+# endmacro
+
+## The clock of a race, with the digits of the one of 24 (clock24.css).
+# macro clock(shown)
+  <time class="clock24" datetime="PT{{'%sH%sM%sS'|format(*shown.split(':'))}}" aria-label="{{shown}}">
+    {%- for one in shown %}{% if one == ':' %}<i></i>{% else %}<span data-led>{{one}}</span>{% endif %}{% endfor -%}
+  </time>
+# endmacro

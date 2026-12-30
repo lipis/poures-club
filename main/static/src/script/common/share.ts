@@ -10,7 +10,9 @@
 // the tap.
 //
 // data-picture on the button that opens the box: its picture as it is now, for one
-// that changes while the page is open, such as that of a live match.
+// that changes while the page is open, such as that of a live match. A box that many
+// buttons open has another picture for each, and then data-picture-file, -title and -page
+// say the rest of it.
 //
 // data-copy: the page's address is copied at the tap as well, and the
 // picture goes alone. For Instagram, which takes a story's link only by its
@@ -66,12 +68,32 @@ const forgetTags = (): void => {
   }
 };
 
-const renew = (box: HTMLElement, button: HTMLElement, url: string): void => {
+const renew = (
+  box: HTMLElement,
+  button: HTMLElement,
+  opener: DOMStringMap,
+): void => {
+  const {picture: url = '', pictureFile, pictureTitle, picturePage} = opener;
   if (button.dataset.url === url) return;
   button.dataset.url = url;
+  const picture = box.querySelector<HTMLImageElement>('.picture-view img');
+  const save = box.querySelector('a[download]');
   box.querySelector('.picture-view')?.setAttribute('href', url);
-  box.querySelector('.picture-view img')?.setAttribute('src', url);
-  box.querySelector('a[download]')?.setAttribute('href', `${url}&download=1`);
+  save?.setAttribute('href', `${url}&download=1`);
+  if (pictureFile) {
+    // Another one: nothing of the last one is there while it comes.
+    picture?.removeAttribute('src');
+    picture?.setAttribute('alt', pictureTitle || '');
+    save?.setAttribute('download', pictureFile);
+    Object.assign(button.dataset, {
+      file: pictureFile,
+      title: pictureTitle,
+      page: picturePage,
+    });
+    forgetTags();
+    label(button);
+  }
+  picture?.setAttribute('src', url);
 };
 
 export const initPictureShare = (): void => {
@@ -79,7 +101,7 @@ export const initPictureShare = (): void => {
     const box = document.getElementById(opener.dataset.ask || '');
     const button = box?.querySelector<HTMLElement>('[data-picture-share]');
     if (!box || !button) return;
-    if (opener.dataset.picture) renew(box, button, opener.dataset.picture);
+    if (opener.dataset.picture) renew(box, button, opener.dataset);
     void fetchPicture(button);
   });
 

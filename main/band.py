@@ -12,8 +12,10 @@ on while the door is open (site/band.ts). It is there for the admins as well, al
 while the band's page is private (can_ride()).
 """
 
+from datetime import date
 import re
 
+import gigs
 import i18n
 import my_runs
 
@@ -135,6 +137,15 @@ def story(row):
   }
 
 
+def night(row):
+  """A concert of theirs that has been (gigs.py). Whoever runs their room only says yes to it."""
+  return {
+    'stage': gigs.STAGES[row['stage']].key,
+    'where': text_of(row['where'], gigs.WHERE),
+    'day': date.fromisoformat(row['day']).isoformat(),
+  }
+
+
 def words_of(words):
   found = {key: text_of(words[key], 1500) for key in WORDS}
   # What happens to whoever waits for the bus, one for each that goes by.
@@ -147,9 +158,9 @@ def words_of(words):
 def clean(data):
   """An uploaded file without its pictures, or ValueError. It is {name, band, lettering,
   since, house, door, show, words, years, papers, records, people, quote, links,
-  photos, stories}: lettering is the name of the band as it is painted on the bus, since the
+  photos, stories, gigs}: lettering is the name of the band as it is painted on the bus, since the
   year the wait for that bus began, house and door the numbers on two doors, show a concert
-  they went to and photos how many old ones there are. It may have no stories."""
+  they went to and photos how many old ones there are. It may have no stories and no gigs."""
   try:
     if not set(LANGS) <= set(data['words']):
       raise ValueError('A language is missing')
@@ -210,6 +221,7 @@ def clean(data):
       ],
       'photos': min(max(int(data['photos']), 0), PHOTOS),
       'stories': [story(row) for row in data.get('stories', ())][:STORIES],
+      'gigs': [night(row) for row in data.get('gigs', ())],
       'lights': [light for light in LIGHTS if light in data['pictures']],
     }
   except (ArithmeticError, AttributeError, LookupError, TypeError, ValueError) as error:

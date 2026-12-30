@@ -90,13 +90,16 @@
         </div>
       </section>
 
-      ## What is coming, on the back of the T-shirt of the tour. An empty one is only for whoever
-      ## can write on it.
+      ## What has been and what is coming, on the back of the T-shirt of the tour. An empty one is
+      ## only for whoever can write on it. Everybody else has one of their own (tv/band_tour.html).
       # if tour or backstage_door()
         <section class="band-tour" id="tour">
           <div>
             <h2>On tour</h2>
             <p>{{_('Όπως το γράφει το T-shirt στην πλάτη. Οι μέρες που δεν υπάρχουν είναι από άλλο σύμπαν.') if tour else _('Το T-shirt είναι ακόμα άδειο.')}}</p>
+            # if on_tour()
+              <a class="btn btn-lg" href="{{url_for('band_tour')}}"><span class="bi bi-ticket-perforated-fill" aria-hidden="true"></span> {{_('Το T-shirt σου')}}</a>
+            # endif
             # if backstage_door()
               <a class="btn btn-lg" href="{{url_for('backstage')}}"><span class="bi bi-sliders" aria-hidden="true"></span> Backstage</a>
             # endif

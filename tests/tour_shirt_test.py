@@ -4,12 +4,15 @@ from datetime import date
 from datetime import timedelta
 import io
 import os
+import re
 import sys
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'main'))
 
 from PIL import Image  # noqa: E402
+from PIL import ImageChops  # noqa: E402
+from PIL import ImageStat  # noqa: E402
 
 import tour_shirt  # noqa: E402
 
@@ -140,6 +143,51 @@ class TourShirtTest(unittest.TestCase):
     plain = tour_shirt.back('Maria', nights(3))
     more = [(*night, 'https://example.com/', 7) for night in nights(3)]
     self.assertEqual(plain, tour_shirt.back('Maria', more))
+
+  def test_one_file_for_the_shop(self):
+    """Both sides in a PDF, a page each, as big as on the shirt and with nothing behind them."""
+    sides = tour_shirt.front(), tour_shirt.back('Maria', nights(3))
+    data = tour_shirt.pdf(*sides)
+    self.assertTrue(data.startswith(b'%PDF-1.4\n'))
+    self.assertTrue(data.endswith(b'%%EOF\n'))
+    self.assertIn(b'/Count 2', data)
+    # Each picture is in it as it was packed, with its first colour as none at all.
+    self.assertEqual(data.count(b'/Mask [0 0]'), 2)
+    for side in sides:
+      self.assertIn(tour_shirt._chunks(side)[b'IDAT'], data)
+    pages = re.findall(rb'/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]', data)
+    for (wide, tall), side in zip(pages, sides, strict=True):
+      image = opened(side)
+      self.assertAlmostEqual(float(wide) / 72 * 2.54, 28, delta=0.1)
+      self.assertAlmostEqual(float(tall) / float(wide), image.height / image.width, places=3)
+    # Every object is where the table at the end says that it is.
+    table = int(re.search(rb'startxref\n(\d+)', data)[1])
+    rows = re.findall(rb'(\d{10}) 00000 n ', data[table:])
+    self.assertEqual(len(rows), 8)
+    for number, at in enumerate(rows, 1):
+      self.assertTrue(data[int(at) :].startswith(b'%d 0 obj\n' % number))
+
+  def test_the_wall_goes_on_for_a_story(self):
+    """Up and down, without a line where the pictures meet."""
+    wide, high = 1080, 1920
+    image = tour_shirt.tall('Maria', nights(3), (wide, high))
+    self.assertEqual((image.size, image.mode), ((wide, high), 'RGB'))
+    over = opened(self.asset('over.jpg'))
+    small = lambda y: round(y * wide / over.width)
+    rows = lambda top: ImageStat.Stat(image.crop((0, top, 140, top + 3))).mean
+    for seam in (small(over.height), small(over.height + tour_shirt.ROW)):
+      for one, other in zip(rows(seam - 4), rows(seam + 2)):
+        self.assertLess(abs(one - other), 9)
+    # The T-shirt is the one of the picture, a little smaller.
+    plain = opened(tour_shirt.picture('Maria', nights(3)))
+    plain = plain.crop((300, 400, 900, 1300)).resize((540, 810), Image.LANCZOS)
+    left, top = small(300), small(over.height + 400)
+    there = image.crop((left, top, left + 540, top + 810))
+    self.assertLess(max(ImageStat.Stat(ImageChops.difference(there, plain)).mean), 6)
+
+  def asset(self, name):
+    with open(os.path.join(tour_shirt.HERE, name), 'rb') as file:
+      return file.read()
 
   def test_the_picture_on_the_wall(self):
     wall, light, where = tour_shirt._wall()

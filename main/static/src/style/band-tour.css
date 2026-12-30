@@ -1,0 +1,314 @@
+/* The tour of the band (tv/band_tour.html): one wall of bricks, in the light of a lamp. What is
+   coming hangs on it as posters, what has been is a list like the one on the back of the
+   T-shirt, and the T-shirt of whoever looks hangs next to them. */
+.ot {
+  --brick: color-mix(in srgb, var(--oc-orange-9) 24%, var(--oc-gray-9));
+  --mortar: color-mix(in srgb, var(--oc-orange-1) 7%, var(--brick));
+  --bone: var(--oc-gray-1);
+  display: grid;
+  gap: 26px 34px;
+  margin: 20px 0 28px;
+  padding: 26px 30px 34px;
+  border-radius: 18px;
+  background:
+    radial-gradient(720px 420px at 24% 0, color-mix(in srgb, var(--oc-yellow-4) 26%, transparent), transparent),
+    linear-gradient(transparent 30%, color-mix(in srgb, var(--oc-black) 46%, transparent)),
+    linear-gradient(var(--mortar) 4px, transparent 0) 0 0 / 100% 40px,
+    conic-gradient(from 270deg at 4px 40px, var(--mortar) 90deg, transparent 0) 0 0 / 116px 80px,
+    conic-gradient(from 270deg at 4px 40px, var(--mortar) 90deg, transparent 0) 58px 40px / 116px 80px,
+    var(--brick);
+  color: var(--bone);
+  @media (--laptop-up) {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  @media (--phone) {
+    margin: 0 -15px 14px;
+    padding: 20px 15px 26px;
+    border-radius: 0;
+  }
+  h2 {
+    margin: 0 0 12px;
+    color: var(--oc-lime-4);
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-align: left;
+    text-transform: uppercase;
+  }
+  ul,
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+.ot-head {
+  --name: var(--oc-yellow-3);
+  grid-column: 1 / -1;
+  h1 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 6px 22px;
+    margin: 0;
+    line-height: 1;
+  }
+  .gig-name {
+    width: min(100%, 560px);
+    filter: drop-shadow(0 0 14px color-mix(in srgb, var(--oc-orange-6) 60%, transparent));
+  }
+  span {
+    color: var(--oc-lime-4);
+    font-family: var(--font-family-hand);
+    font-size: clamp(30px, 4vw, 46px);
+    font-weight: 400;
+  }
+}
+.ot-list {
+  display: grid;
+  gap: 30px;
+  min-width: 0;
+}
+
+/* What is coming: the next one is as big as it gets, and none is left alone in its row. */
+.ot-coming {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px 16px;
+  > li {
+    min-width: 0;
+    scroll-margin-top: 80px;
+    @media (--phone) {
+      grid-column: 1 / -1;
+    }
+    &:first-child,
+    &:last-child:nth-child(even) {
+      grid-column: 1 / -1;
+    }
+  }
+  .bk-screen {
+    box-shadow: 0 10px 24px color-mix(in srgb, var(--oc-black) 48%, transparent);
+  }
+}
+.ot-under {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+.ot-tap,
+.ot-tickets,
+.ot-do .run-share {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 9px 18px;
+  border: 0;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 800;
+}
+.ot-tap {
+  background: var(--oc-yellow-3);
+  color: var(--oc-gray-9);
+  &:is(:hover, :focus, :active) {
+    background: var(--oc-yellow-2);
+    color: var(--oc-gray-9);
+  }
+  &[aria-pressed='true'] {
+    background: var(--oc-lime-5);
+  }
+}
+.ot-tickets,
+.ot-do .run-share {
+  background: color-mix(in srgb, var(--oc-white) 14%, transparent);
+  color: var(--oc-white);
+  &:is(:hover, :focus) {
+    background: color-mix(in srgb, var(--oc-white) 24%, transparent);
+    color: var(--oc-white);
+  }
+}
+.ot-count {
+  font-weight: 600;
+}
+.ot .avatar {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  object-fit: cover;
+}
+.ot-people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  .ot & {
+    margin-top: 12px;
+  }
+  li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+    padding: 4px 12px 4px 4px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--oc-black) 42%, transparent);
+    font-size: 14px;
+    font-weight: 600;
+  }
+}
+
+/* What has been, as it is on the back of the T-shirt. */
+.ot-past {
+  font-family: var(--font-family-display);
+  > li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px 14px;
+    padding: 10px 0;
+    border-top: 2px solid color-mix(in srgb, var(--bone) 16%, transparent);
+    scroll-margin-top: 80px;
+  }
+  .ot-when {
+    color: var(--oc-orange-4);
+    font-size: 20px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+  }
+  b {
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.2;
+    overflow-wrap: break-word;
+    text-transform: uppercase;
+  }
+  form {
+    grid-row: 1 / span 2;
+    grid-column: 3;
+    margin: 0;
+  }
+  .ot-tap {
+    font-size: 15px;
+    &[aria-pressed='false'] {
+      background: color-mix(in srgb, var(--oc-white) 14%, transparent);
+      color: var(--oc-white);
+    }
+  }
+  /* The place has the whole width, and the tap is under it. */
+  @media (--phone) {
+    b {
+      grid-column: 2 / -1;
+    }
+    form {
+      grid-row: 2;
+    }
+  }
+}
+.ot-faces {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / 3;
+  align-items: center;
+  gap: 4px;
+  small {
+    font-weight: 700;
+  }
+}
+
+/* The T-shirt. It stays in sight, as every tap on the list writes on it --------- */
+.ot-shirt {
+  min-width: 0;
+  scroll-margin-top: 80px;
+  @media (--laptop-up) {
+    position: sticky;
+    top: 80px;
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 14px;
+    box-shadow: 0 10px 24px color-mix(in srgb, var(--oc-black) 48%, transparent);
+  }
+  p {
+    margin: 12px 0 0;
+    font-size: 15px;
+    text-wrap: pretty;
+  }
+}
+/* Its two sides. It turns around with a tap. */
+.ot-turn {
+  display: grid;
+  position: relative;
+  margin: 0;
+  cursor: pointer;
+  perspective: 1600px;
+  img {
+    grid-area: 1 / 1;
+    backface-visibility: hidden;
+    transition: transform 0.6s cubic-bezier(0.3, 0, 0.2, 1);
+    &:last-of-type {
+      transform: rotateY(-180deg);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+  :checked {
+    & ~ img:first-of-type {
+      transform: rotateY(180deg);
+    }
+    & ~ img:last-of-type {
+      transform: none;
+    }
+  }
+  > span:last-child {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--oc-black) 58%, transparent);
+    color: var(--oc-white);
+    font-size: 14px;
+    font-weight: 700;
+  }
+  :focus-visible ~ span:last-child {
+    outline: 3px solid var(--oc-blue-4);
+    outline-offset: 2px;
+  }
+}
+.ot-do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+  .btn {
+    min-height: 44px;
+    border-radius: 12px;
+    font-weight: 800;
+  }
+}
+.ot-print {
+  .ask-note {
+    margin-top: 6px;
+  }
+  /* A phone sends the file to the shop itself. A computer saves it. */
+  [data-picture-share] {
+    @media (hover: hover) {
+      display: none;
+    }
+  }
+}
+.ot-png {
+  margin-top: 12px;
+  color: var(--ui-muted);
+  font-size: 14px;
+  text-align: center;
+}

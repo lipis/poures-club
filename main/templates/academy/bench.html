@@ -3,50 +3,45 @@
 # extends 'base.html'
 # import 'macro/academy_desk.html' as desk with context
 # import 'macro/branch.html' as branch with context
+# import 'macro/academy_now.html' as who with context
+# import 'macro/academy_calls.html' as call with context
+# import 'macro/outing.html' as out with context
 
 # block content
   <div class="row history-page academy-desk">
     <div class="col-xs-12">
-      {{desk.board('running', line, counts, desks)}}
+      {% call desk.board('running', line, counts, desks) %}
+        <div class="academy-do">
+          <a class="btn academy-board-call" href="#out"><span class="bi bi-flag-fill" aria-hidden="true"></span> {{_('Πάμε έξω')}}</a>
+          # if calls
+            <a class="btn academy-board-call" href="#call"><span class="bi bi-person-plus-fill" aria-hidden="true"></span> {{_('Κάλεσε κάποιον')}}</a>
+          # endif
+          <a class="btn academy-board-call" href="{{url_for('academy_home', _anchor='board')}}"><span class="bi bi-pencil-fill" aria-hidden="true"></span> {{_('Γράψε στον πίνακα')}}</a>
+        </div>
+      {% endcall %}
+      {{who.card(front)}}
+      {{out.desk(outing)}}
+      {{call.card(calls) if calls}}
       {{branch.card('academy')}}
 
       # if own
         # include 'academy/own.html'
       # endif
 
-      # if news or derby
-        <div class="academy-row">
-          # if news
-            <section class="story-card academy-news">
-              <h2>{{_('Θέλουν μια καλή κουβέντα')}}</h2>
-              <ul>
-                # for row in news
-                  <li>
-                    {{desk.face(row.member)}}
-                    <span class="academy-news-text"><b>{{desk.name(row.member)}}</b> <small>{{row.what}} · {{row.date|date_text('day')}}</small></span>
-                    <b class="academy-number">{{row.shown}}</b>
-                    {{desk.send(row.whatsapp, _('Μπράβο'))}}
-                  </li>
-                # endfor
-              </ul>
-            </section>
-          # endif
-          # if derby
-            <section class="story-card academy-derby">
-              <h2>{{_('Στην ίδια γραμμή')}}</h2>
-              <div class="academy-pair">
-                # for row in (derby.one, derby.two)
-                  <a href="{{url_for('academy_athlete', username=row.member.username)}}">{{desk.face(row.member, 128)}}<b>{{desk.name(row.member)}}</b> <span class="academy-number">{{row.shown}}</span></a>
-                  # if loop.first
-                    <span class="academy-versus"><small>{{derby.what}}</small> <b>{{derby.apart}}</b></span>
-                  # endif
-                # endfor
-              </div>
-              <p>{{_('Βάλε τους να ξεκινήσουν μαζί. Θα βγουν δύο ρεκόρ.')}}</p>
-              {{desk.send(*derby.send)}}
-            </section>
-          # endif
-        </div>
+      # if derby
+        <section class="story-card academy-derby">
+          <h2>{{_('Στην ίδια γραμμή')}}</h2>
+          <div class="academy-pair">
+            # for row in (derby.one, derby.two)
+              <a href="{{url_for('academy_athlete', username=row.member.username)}}">{{desk.face(row.member, 128)}}<b>{{desk.name(row.member)}}</b> <span class="academy-number">{{row.shown}}</span></a>
+              # if loop.first
+                <span class="academy-versus"><small>{{derby.what}}</small> <b>{{derby.apart}}</b></span>
+              # endif
+            # endfor
+          </div>
+          <p>{{_('Βάλε τους να ξεκινήσουν μαζί. Θα βγουν δύο ρεκόρ.')}}</p>
+          {{desk.send(*derby.send)}}
+        </section>
       # endif
 
       # for key, name, cards in groups if cards
@@ -96,6 +91,8 @@
           </ul>
         </section>
       # endif
+
+      {{who.lobby(front)}}
 
       <p class="academy-small">{{_('Όλα βγαίνουν από τα ρεκόρ που δείχνει ο καθένας στο club του. Τον τελευταίο λόγο τον έχεις εσύ.')}}</p>
     </div>

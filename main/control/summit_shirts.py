@@ -3,11 +3,15 @@
 
 The next summit has them where it is decided (summit_vote.py), so that they are ordered in time.
 They say the city and the days that are ahead, and so they change with the votes. Whoever votes can
-ask for one until three weeks before, and the files are there once an admin has had the last word.
+ask for one until three weeks before, and the files are there once both are final. When a summit is
+made out of them they go to its own page, for whoever comes, with everything that was asked for.
 
 A summit of the past has its own on its page, for whoever was there. Nobody waits for those, so
 there is no last day, and whoever takes one gets the file, to print it wherever they like. The
 founding summit has one that is only its own.
+
+Whoever runs the summits orders them (summit_crew.py). What somebody wants counts for as long as
+they come: after a no it isn't in the list, and with a yes it is there again.
 
 They are where their page is, and for whoever can't see that they don't exist. Nothing is ordered
 or paid here."""
@@ -26,6 +30,7 @@ from i18n import gettext as _
 import model
 import poker_store
 import slam_store
+import summit_crew
 import summit_shirt_store
 import summit_shirts
 import summits
@@ -41,13 +46,15 @@ from .summit import SummitTapForm
 from .summit import all_summits
 from .summit import can_read
 from .summit import people
+from .summit import when_of
+from .summit import word_first
 from .summit_posters import YEAR
 from .summit_posters import ground_of
 from .summit_posters import kept
 from .summit_posters import spot
 from .summit_vote import ahead
 from .summit_vote import can_see
-from .summit_vote import is_admin
+from .summit_vote import made
 from .summit_vote import next_year
 from .summit_vote import only_for
 
@@ -59,14 +66,23 @@ KINDS = {
 }
 
 # The shirts of one summit. people can have one, until last_day if there is one. final: what they
-# say won't change any more. page is where they are.
-Rack = collections.namedtuple('Rack', 'ref trip styles people last_day final page')
+# say won't change any more. page is where they are. unheard: more styles, of a club that whoever
+# looks knows little of.
+Rack = collections.namedtuple('Rack', 'ref trip styles unheard people last_day final page')
+
+
+def styles_of(me, there, **more):
+  """What there is to pick from, and what else there is that they don't hear of."""
+  theirs = [db.club_tags_keys() for db in there]
+  everything = summit_shirts.styles_for(theirs, **more)
+  styles = summit_shirts.styles_for(theirs, **more, unheard=poker_store.closed_clubs(me))
+  return styles, [style for style in everything if style not in styles]
 
 
 def next_rack():
   """Those of the next summit. None once it is in the list: then they are on its own page."""
   city, start, when, final, voters = ahead()
-  if final and any(map(summit_shirt_store.was_next, all_summits())):
+  if made() or (final and any(map(summit_shirt_store.was_next, all_summits()))):
     return None
   here = (city.lat, city.lon) if city else (None, None)
   return Rack(
@@ -74,7 +90,7 @@ def next_rack():
     summit_shirts.Trip(
       city.name if city else 'Somewhere', when, str(next_year()), *here, len(voters)
     ),
-    summit_shirts.styles_for([db.club_tags_keys() for db in voters], on_map=bool(city)),
+    *styles_of(auth.current_user_db(), voters, on_map=bool(city)),
     voters,
     summit_shirts.last_day(start) if start else None,
     final,
@@ -87,19 +103,14 @@ def rack_of(summit_db, me):
   there = people(ndb.get_multi(summit_db.user_keys))
   here = spot(summit_db)
   with i18n.speaking('en'):
-    when, year = summits.when(summit_db, i18n.gettext), summits.years(summit_db, i18n.gettext)
-  waits = summit_shirt_store.was_next(summit_db)
+    when, year = when_of(summit_db), summits.years(summit_db, i18n.gettext)
+  waits = summits.is_ahead(summit_db, slam_store.today())
   return Rack(
     summit_db.key.id(),
     summit_shirts.Trip(summit_db.name, when, year, *(here or (None, None)), len(there)),
-    summit_shirts.styles_for(
-      [db.club_tags_keys() for db in there],
-      on_map=bool(here),
-      founding=summit_db.founding,
-      unheard=poker_store.closed_clubs(me),
-    ),
+    *styles_of(me, there, on_map=bool(here), founding=summit_db.founding),
     there,
-    summit_shirts.last_day(ahead().start) if waits else None,
+    summit_shirts.last_day(summit_db.starts) if waits else None,
     True,
     flask.url_for('summit_view', ref=summit_db.key.id()),
   )
@@ -129,7 +140,7 @@ def can_have(rack, user_db):
 
 def can_order(user_db):
   """Whoever has them printed, and so sees what everybody wants and in what size."""
-  return is_admin(user_db)
+  return summit_crew.runs(user_db)
 
 
 def mark(style, trip):
@@ -144,10 +155,23 @@ def url(rack, style, kind):
   )
 
 
+def wishes_of(rack, wishes=None):
+  """What they want from it, of whoever can have one, and also what whoever looks doesn't hear of.
+  wishes: those of all the summits, for whoever has them."""
+  if wishes is None:
+    wishes = summit_shirt_store.wishes(rack.ref)
+  styles = *rack.styles, *rack.unheard
+  return [
+    wish
+    for wish in wishes
+    if wish.ref == rack.ref and wish.style in styles and can_have(rack, wish.user_db)
+  ]
+
+
 def shelf(rack):
   """The shirts as their page shows them to whoever is signed in."""
   me = auth.current_user_db()
-  wishes = summit_shirt_store.wishes(rack.ref)
+  wishes = wishes_of(rack)
   wants = {style: [w.user_db for w in wishes if w.style == style] for style in rack.styles}
   return {
     'rack': rack,
@@ -163,7 +187,7 @@ def shelf(rack):
       }
       for style, dbs in wants.items()
     ],
-    'many': sum(map(len, wants.values())),
+    'many': len(wishes),
     'size': summit_shirt_store.size_of(me),
     'sizes': summit_shirts.SIZES,
     'can_take': can_have(rack, me) and not closed(rack),
@@ -256,6 +280,7 @@ def summit_shirt_print(ref, style):
 ###############################################################################
 @app.route('/summits/shirts/')
 @only_for(can_order)
+@word_first
 def summit_shirt_orders():
   """How many of each and in what size, whose they are, and what the print shop needs."""
   me = auth.current_user_db()
@@ -265,9 +290,9 @@ def summit_shirt_orders():
   racks += [rack_of(db, me) for db in reversed(all_summits()) if db.key.id() in asked]
   orders = []
   for rack in filter(None, racks):
-    rows = []
+    rows, of_rack = [], wishes_of(rack, wishes)
     for style in rack.styles:
-      theirs = [wish for wish in wishes if (wish.ref, wish.style) == (rack.ref, style)]
+      theirs = [wish for wish in of_rack if wish.style == style]
       many = collections.Counter(wish.size for wish in theirs)
       if theirs:
         rows.append(
@@ -280,8 +305,9 @@ def summit_shirt_orders():
             'wishes': theirs,
           }
         )
-    if rows:
-      orders.append({'rack': rack, 'rows': rows, 'closed': closed(rack)})
+    more = sum(wish.style in rack.unheard for wish in of_rack)
+    if rows or more:
+      orders.append({'rack': rack, 'rows': rows, 'more': more, 'closed': closed(rack)})
   return flask.render_template(
     'summit_shirts.html',
     html_class='summits-page',

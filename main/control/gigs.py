@@ -90,10 +90,13 @@ def about_gig(one, file, viewer):
     }
     why = whys.get(left) or _('Το βλέπεις γιατί σε {n} μέρες παίζουν ζωντανά.', n=left)
     news = '%s: %s, %s' % (file['band'], one['where'], format_date(show['day'], 'weekday'))
+  # Where the tickets are, and who is coming (control/band_tour.py). There is no way to the
+  # ones of another universe, but the page of the band has them as well.
   page = flask.url_for('band_page') + '#tour' if is_open(KEY) else ''
+  url = page if left is None else flask.url_for('band_tour', _anchor='gig-' + one['id'])
   # Tonight's comes before everything else.
   near = tv_spots.ME if left == 0 else tv_spots.REST
-  return dict(show, near=near, url=one['url'] or page, why=why, news=news)
+  return dict(show, near=near, url=url, why=why, news=news)
 
 
 @tv_spots.spot('gig', None, 'LIVE MUSIC', 'Συναυλίες')

@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 from authlib.integrations.flask_client import OAuth, OAuthError
 from google.appengine.ext import ndb
 
+import academy_calls
 import config
 import family
 import i18n
@@ -351,7 +352,7 @@ def not_signed_in(message):
     # In already: they went back to Google's page after it, or tapped twice.
     return flask.redirect(util.is_trusted_url(next_url) or flask.url_for('welcome'))
   flask.flash(i18n.gettext(message), category='info')
-  if family.INVITATION.match(path) or path.startswith(teams.CONTRACTS):
+  if family.INVITATION.match(path) or path.startswith(teams.CONTRACTS) or answers_call():
     return flask.redirect(path)
   return flask.redirect(flask.url_for('signin', next=next_url or None))
 
@@ -425,6 +426,33 @@ def family_sign_in(auth_id, email, verified, picture=''):
   if opened:
     flask.session[LETTER] = opened[1]
   return None
+
+
+###############################################################################
+# The calls to run or to ride (academy_calls.py)
+###############################################################################
+CALLED = 'academy-call'  # flask.session[CALLED]: the one that they said yes to before Google
+
+
+def answers_call():
+  """The secret of the call that they are here to say yes to, None for everybody else."""
+  secret = flask.session.get(CALLED)
+  path = urlsplit(flask.session.get('auth-params', {}).get('next') or '').path
+  if not secret or path != academy_calls.address(secret):
+    return None
+  return secret if academy_calls.by_secret(secret, datetime.utcnow()) else None
+
+
+def come_in_with_call(secret, user_db):
+  """They are signed in, and this is their yes. Returns the page of the call, which goes on
+  from there."""
+  # A new account: whatever else they were here is theirs in the club too.
+  family.arrive(user_db.auth_ids[-1], user_db.email, user_db.verified, user_db.google_photo)
+  now = datetime.utcnow()
+  call_db = academy_calls.by_secret(secret, now)
+  if call_db:  # somebody else may have been faster, and its page says so
+    academy_calls.say_yes(call_db, user_db, now)
+  return academy_calls.address(secret)
 
 
 ###############################################################################
@@ -569,6 +597,12 @@ def guest_sign_in(auth_id, email, verified, name, picture=''):
   """Before the club's own sign-in: the response for whoever isn't a member of it, None
   for everybody else. Whoever is in a team and in the family comes in as both."""
   path = urlsplit(flask.session.get('auth-params', {}).get('next') or '').path
+  if answers_call():  # it is the club that they said yes to, whatever else they are here
+    user_db, _is_outside = account_of(signer_of(auth_id, email, verified, name, picture))
+    if not user_db:
+      return None
+    if not user_db.outsider:
+      return family_sign_in(auth_id, email, verified, picture)
   outsider = outsider_sign_in(auth_id, email, verified, name, picture)
   home = family_sign_in(auth_id, email, verified, picture)
   if not outsider or (home and path.startswith(family.HOME)):
@@ -632,6 +666,8 @@ def signin_user_db(user_db):
       'remember': False,
     },
   )
+  secret = answers_call()
+  flask.session.pop(CALLED, None)
   flask.session.pop('auth-params', None)
   is_first = flask.session.pop('first-sign-in', False)
   if flask_login.login_user(flask_user_db, remember=auth_params['remember']):
@@ -640,8 +676,11 @@ def signin_user_db(user_db):
     # Picked before they signed in: theirs from now on, unless they have one.
     if not user_db.picked_lang and i18n.cookie_lang():
       user_db.pick_lang(i18n.cookie_lang())
-    user_db.put_async()
+    saved = user_db.put_async()
     task.sign_in_notification(user_db)
+    if secret:
+      saved.get_result()  # before they are put in the club
+      return flask.redirect(come_in_with_call(secret, user_db))
     next_url = util.get_next_url(auth_params['next'])
     # The first time in opens the tour of the clubs; closing it goes on. Not for whoever is on
     # the way to the family, where the one of the house is, or to the app (iphone.py): it

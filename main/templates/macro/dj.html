@@ -1,0 +1,70 @@
+## What the page of dj.py is drawn with. site/dj.ts turns the records, and style/dj.css has
+## the colours of all of it.
+
+## A record from above: its grooves, and the label that somebody stamped and wrote on.
+# macro record(name, title='', number='')
+  <g class="dj-vinyl">
+    <circle cx="160" cy="160" r="150" class="is-black"/>
+    # for r in (143, 135, 126, 114, 108, 97, 89, 80, 71)
+      <circle cx="160" cy="160" r="{{r}}" class="is-groove {{'is-gap' if r in (114, 89)}}"/>
+    # endfor
+    <path class="is-shine" d="M160 160L64 45A150 150 0 0 1 130 13zM160 160l96 115a150 150 0 0 1-66 32z"/>
+    <circle cx="160" cy="160" r="56" class="is-label"/>
+    <text x="160" y="137" class="is-stamp" style="--size: {{[110 / (name|length or 1), 15]|min|round(1)}}px">{{name}}</text>
+    <text x="133" y="169" class="is-hand" data-dj-number>{{number}}</text>
+    <text x="188" y="165" class="is-small">33⅓</text>
+    <path class="is-line" d="M118 184h84M126 198h68"/>
+    <circle cx="160" cy="160" r="4.500" class="is-hole"/>
+  </g>
+# endmacro
+
+## The turntable that it goes on, with the arm at rest. It comes down once something plays.
+# macro turntable(name, number='')
+  <svg class="dj-turntable" viewBox="0 0 452 352" aria-hidden="true">
+    <rect x="2" y="2" width="448" height="348" rx="22" class="is-plinth"/>
+    <rect x="2" y="2" width="448" height="348" rx="22" class="is-edge"/>
+    <circle cx="176" cy="176" r="162" class="is-platter"/>
+    <circle cx="176" cy="176" r="157" class="is-dots"/>
+    <g transform="translate(16 16)">{{record(name, number=number)}}</g>
+    <rect x="22" y="302" width="34" height="30" rx="6" class="is-button"/><path d="M34 310v14l12-7z" class="is-lit"/>
+    <rect x="392" y="196" width="34" height="126" rx="8" class="is-slot"/><path d="M409 208v102" class="is-track"/><rect x="396" y="246" width="26" height="15" rx="4" class="is-button"/><path d="M400 253.500h18" class="is-lit-line"/>
+    <g class="dj-arm">
+      <circle cx="390" cy="76" r="34" class="is-base"/><circle cx="390" cy="76" r="20" class="is-button"/>
+      <rect x="379" y="24" width="22" height="30" rx="6" class="is-button"/>
+      <path d="M390 50V196q0 16-9 28l-20 28" class="is-tube"/>
+      <path d="M366 243l-20 27q-3 5 2 9l8 5q5 3 8-2l16-29z" class="is-shell"/>
+    </g>
+  </svg>
+# endmacro
+
+## A plain sleeve with a hole in it: a white label. What it is has been written on it by hand.
+# macro sleeve(title, site, number, name)
+  <span class="dj-sleeve" aria-hidden="true">
+    <svg class="dj-peek" viewBox="0 0 320 320">{{record(name, number=number)}}</svg>
+    <span class="dj-paper"></span>
+    <span class="dj-written">{{title}}</span>
+    <span class="dj-sticker">{{site}}</span>
+  </span>
+# endmacro
+
+## A bracelet of paper, as they put on you at the door.
+# macro bracelet(one, day)
+  # set tag = 'a' if one.url else 'div'
+  <{{tag}} class="dj-bracelet {{'is-now' if not one.left}}" {% if one.url %}href="{{one.url}}" target="_blank" rel="noopener"{% endif %}>
+    <time><b>{{day|date_text('tiny')}}</b> <span>{{(day|date_text('weekday')).split()[0]}}</span></time>
+    <strong>{{one.where}}</strong>
+    <em>
+      # if not one.left
+        {{_('απόψε')}}
+      # elif one.left == 1
+        {{_('αύριο')}}
+      # else
+        {{_('σε {n} μέρες', n=one.left)}}
+      # endif
+      # if one.url
+        <span class="bi bi-box-arrow-up-right" aria-hidden="true"></span>
+      # endif
+    </em>
+    <span class="dj-snap" aria-hidden="true"></span>
+  </{{tag}}>
+# endmacro

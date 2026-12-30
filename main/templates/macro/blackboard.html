@@ -1,0 +1,92 @@
+## The blackboard on the page of the Academy (control/blackboard.py): what whoever runs it has to
+## say, in chalk, and a photo of the crew. They write on it right there, and what they see is what
+## the others get. Import it with context.
+# import 'macro/academy_desk.html' as desk with context
+# import 'macro/google_photos.html' as google with context
+
+# macro form(one)
+  <form class="chalk-form" method="POST" action="{{url_for('blackboard_write')}}" data-ideas="{{one.ideas|tojson|forceescape}}" hx-swap="innerHTML show:#board:top">
+    {{one.tap.csrf_token}}
+    <textarea name="text" rows="4" maxlength="{{one.longest}}" required placeholder="{{one.ideas[0]}}" aria-label="{{_('Τι γράφει ο πίνακας')}}">{{_(one.line) if one.line}}</textarea>
+    <button class="btn chalk-yes"><span class="bi bi-pencil-fill" aria-hidden="true"></span> {{_('Γράψε το')}}</button>
+    <button type="button" class="btn chalk-btn" data-idea><span class="bi bi-lightbulb" aria-hidden="true"></span> {{_('Δώσε μου ιδέα')}}</button>
+    <small>{{_('Το διαβάζουν όλοι, και σβήνει μόνο του σε δύο εβδομάδες.')}}</small>
+  </form>
+# endmacro
+
+# macro tap(one, url, icon, text)
+  <form method="POST" action="{{url}}" hx-swap="innerHTML show:#board:top">
+    {{one.tap.csrf_token}}
+    <button class="btn chalk-btn"><span class="bi bi-{{icon}}" aria-hidden="true"></span> {{text}}</button>
+  </form>
+# endmacro
+
+## For whoever writes on it, under what it says.
+# macro tools(one)
+  # if one.line
+    <div class="chalk-tools">
+      <details>
+        <summary class="btn chalk-btn"><span class="bi bi-pencil" aria-hidden="true"></span> {{_('Αλλαγή')}}</summary>
+        {{form(one)}}
+      </details>
+      {{tap(one, url_for('blackboard_wipe', do='wipe'), 'eraser-fill', _('Σβήσε το'))}}
+    </div>
+  # else
+    # if one.last
+      <div class="chalk-tools">
+        <p>{{_('Ο πίνακας σβήστηκε.')}}</p>
+        {{tap(one, url_for('blackboard_wipe', do='bring_back'), 'arrow-counterclockwise', _('Αναίρεση'))}}
+      </div>
+    # endif
+    {{form(one)}}
+  # endif
+# endmacro
+
+## Without one there is the drawing of a coach, and whoever writes has the place of a photo.
+# macro photo(one)
+  # set may_add = one.writes and config.CONFIG_DB.has_google
+  # if one.photo
+    <div class="chalk-photo">
+      <a href="{{one.photo.full}}" target="_blank" rel="noopener" hx-boost="false" title="{{_('Άνοιγμα σε πλήρες μέγεθος')}}">
+        <span class="polaroid is-big" style="--shape: {{'%.3f'|format(one.photo.width / one.photo.height)}}">
+          <img class="polaroid-picture" src="{{one.photo.small}}" width="{{one.photo.width}}" height="{{one.photo.height}}" alt="{{_('Η παρέα')}}">
+          <span class="polaroid-words">{{one.photo.day|date_text}}</span>
+        </span>
+      </a>
+      # if one.writes
+        <div class="chalk-tools">
+          {{google.button('blackboard', _('Άλλη φωτογραφία'), look='chalk-btn')}}
+          <form method="POST" action="{{url_for('blackboard_photo_down')}}" hx-swap="innerHTML show:#board:top">
+            {{one.tap.csrf_token}}
+            <button type="submit" class="btn chalk-btn btn-confirm" data-message="{{_('Να διαγραφεί η φωτογραφία;')}}" data-yes="{{_('Διαγραφή')}}"><span class="bi bi-trash3" aria-hidden="true"></span> {{_('Κατέβασέ τη')}}</button>
+          </form>
+        </div>
+      # endif
+    </div>
+  # elif may_add
+    <div class="chalk-photo is-missing">
+      <span class="polaroid"><span class="polaroid-picture is-dark"><i class="bi bi-people-fill" aria-hidden="true"></i></span></span>
+      {{google.button('blackboard', _('Βάλε την παρέα'), look='chalk-btn')}}
+      <small>{{_('Τη βλέπει μόνο η παρέα.')}}</small>
+    </div>
+  # else
+    {{desk.chalk('running')}}
+  # endif
+# endmacro
+
+# macro board(one)
+  # if one
+    <section class="academy-board chalkboard" id="board">
+      <div class="academy-board-text">
+        # if one.line
+          <p class="chalk-line {{'is-long' if one.line|length > 70}}">{{_(one.line)}}</p>
+          <p class="chalk-by">{{desk.name(one.by)}} · {{one.day|date_text('day')}}</p>
+        # elif not one.writes
+          <p class="chalk-line">{{_('Όποιος λείπει, την άλλη φορά.')}}</p>
+        # endif
+        {{tools(one) if one.writes}}
+      </div>
+      {{photo(one)}}
+    </section>
+  # endif
+# endmacro

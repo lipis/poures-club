@@ -65,6 +65,7 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
   printed on it, 300 dots to the inch, with nothing where the shirt shows. `worn.png` is where an
   old print has cracked. `wall.jpg` is the back on a wall with no nights on it yet, `light.jpg`
   how light a print is on each part of that, and `wall.json` which part of a print goes where.
+  For a story `over.jpg` is the wall over that one, and `card.webp` what a shop would have there.
   The front on the same wall is `static/img/shirt/front.webp`. They were drawn with Python
   (`shapely`) and photographed in Blender, by scripts that aren't here. The name of the band is
   in New Rocker by Pablo Impallari, Brenda Gallo and Rodrigo Fuenzalida, SIL Open Font License
@@ -98,6 +99,13 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
   Government (All rights reserved). Norway © Kartverket. United Kingdom © Environment Agency
   copyright and/or database right 2015, all rights reserved. United States 3DEP (formerly NED)
   and global GMTED2010 and SRTM courtesy of the U.S. Geological Survey.
+- `band/*.webp`: what is behind the words on the stories of a band (`band_story.py`), 1080x1920
+  browser screenshots of what Poures TV has already: the stages and the teacher in
+  `templates/macro/gigs.html`, the show in `templates/tv/spot/halftime.html`, and the disc in
+  `templates/macro/tracks.html` alone, 720px wide (`record`). The walls behind them are those of
+  `gigs.css`, only taller, with a crowd in front, and a `-plan` is the same stage in white lines
+  on blue. WebP pictures (quality 86, the plans without loss in 64 colours). Take one again when
+  its drawing changes.
 - `flags.zip`: every flag of `flag-icons` (MIT) for the names of the teams, the 4x3
   SVGs as 200x150 WebP pictures (quality 75), stored as they are. After a new version
   of `flag-icons` make it again, with any headless browser that draws an SVG.

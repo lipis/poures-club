@@ -43,7 +43,8 @@ const setClock = (clock: Element): void => {
   every(tick, 1000);
 };
 
-/** Each stage has an example of a place, and only a real concert has tickets. */
+/** Each stage has an example of a place, only a real concert has tickets, and one that is over
+ * isn't going on the air any more. */
 const helpGig = (form: HTMLFormElement): void => {
   const where = form.elements.namedItem('where') as HTMLInputElement;
   const day = form.elements.namedItem('day') as HTMLInputElement;
@@ -51,7 +52,12 @@ const helpGig = (form: HTMLFormElement): void => {
   const change = (): void => {
     const stage = form.querySelector<HTMLElement>('[name=stage]:checked');
     where.placeholder = stage?.dataset.example || '';
-    if (tickets) tickets.hidden = !day.value;
+    const isOver = Boolean(day.value) && day.value < (form.dataset.today || '');
+    form.classList.toggle('is-over', isOver);
+    // The TV on top has nothing new then, but the list under the form has.
+    if (isOver) form.setAttribute('hx-swap', 'innerHTML show:#past:top');
+    else form.removeAttribute('hx-swap');
+    if (tickets) tickets.hidden = !day.value || isOver;
   };
   form.addEventListener('change', change);
   change();
@@ -87,19 +93,6 @@ const helpFlyer = (form: HTMLFormElement): void => {
   change();
 };
 
-const helpBoard = (form: HTMLFormElement): void => {
-  const text = form.elements.namedItem('text') as HTMLTextAreaElement;
-  const ideas: string[] = JSON.parse(form.dataset.ideas || '[]');
-  let at = 0;
-  form.querySelector('[data-room-idea]')?.addEventListener('click', () => {
-    // What they had written themselves comes round again.
-    const theirs = text.value.trim();
-    if (theirs && !ideas.includes(theirs)) ideas.push(theirs);
-    text.value = ideas[at++ % ideas.length];
-    text.focus();
-  });
-};
-
 /** The games that they are playing now, once chess.com has said which. */
 const askChess = async (url: string, host: Element): Promise<void> => {
   try {
@@ -130,8 +123,6 @@ export const initBackstage = (): void => {
   if (flyer) helpFlyer(flyer);
   const tracks = find<HTMLElement>('tracks');
   if (tracks) initTracks(tracks);
-  const board = find<HTMLFormElement>('board');
-  if (board) helpBoard(board);
   const song = find<HTMLFormElement>('song');
   song?.addEventListener('change', () => song.requestSubmit());
   const chess = find('chess');
@@ -139,11 +130,6 @@ export const initBackstage = (): void => {
 
   root.querySelector('.bk-wrong')?.scrollIntoView({block: 'center'});
 
-  const watch = new ResizeObserver((entries) => {
-    for (const {target} of entries) fit(target as HTMLElement);
-  });
-  for (const still of all('.bk-desk .tv-spot', root)) watch.observe(still);
-  pageSignal().addEventListener('abort', () => watch.disconnect());
   root.addEventListener('click', (event) => {
     const play = (event.target as Element).closest<HTMLElement>(
       '.bk-desk:not(#tracks) [data-tv-song]',

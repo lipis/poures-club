@@ -14,6 +14,7 @@ from datetime import date, datetime
 
 import flask
 
+import academy_store
 import auth
 import bets
 import birthdays
@@ -22,6 +23,7 @@ import clubs
 from i18n import gettext as _
 import meetings
 import model
+import outings
 import poker_store
 import slam_store
 
@@ -140,6 +142,10 @@ def whats_on(user_db, key):
       poker_store.name_text(night_db) or _('Βραδιά πόκερ'),
       poker_store.when_text(night_db),
     )
+  now = datetime.utcnow()
+  if academy_store.branch() and (outing_db := outings.next_up(now, key)):
+    what = '%s: %s' % (_(outings.KINDS[outing_db.kind].name), outing_db.where)
+    return (what, outings.when_text(outing_db, now))
   if key == clubs.BULLDOGS:
     from .bulldog import next_line  # it imports the ones that import this module
 

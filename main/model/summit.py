@@ -5,8 +5,8 @@ import model
 
 class Summit(model.Base):
   """A trip of the crew (summits.py): when, where, who, and a tagline. The key
-  is what its address says (/summits/prague/). Only for whoever has
-  been to one (control/summit.py, can_read)."""
+  is what its address says (/summits/prague/). Only for whoever is in the summits
+  (summit_crew.py)."""
 
   name = ndb.StringProperty(required=True)
   place = ndb.StringProperty(default='')  # when the name doesn't say where
@@ -22,8 +22,15 @@ class Summit(model.Base):
   # Not one of the summits: only for who was there (control/summit.py).
   apart = ndb.BooleanProperty(default=False)
   user_key = ndb.KeyProperty(kind=model.User)  # who added it; none for the first ones
-  user_keys = ndb.KeyProperty(kind=model.User, repeated=True)  # who was there
+  user_keys = ndb.KeyProperty(kind=model.User, repeated=True)  # who was there, or comes
   tagline = ndb.StringProperty(default='')  # what it was about, in a few words
+  # The first and the last day, for one that somebody wrote with its days. Until the last one it
+  # is ahead of us (summits.is_ahead): whoever isn't coming says so, and there is a plan.
+  starts = ndb.DateProperty()
+  ends = ndb.DateProperty()
+  out_keys = ndb.KeyProperty(kind=model.User, repeated=True)  # not this time
+  plan = ndb.TextProperty(default='')
+  asked = ndb.DateProperty()  # the day that whoever hadn't said was asked on the phone
   # The photo on its card (a SummitPhoto id); only ever set by hand.
   cover = ndb.IntegerProperty()
 

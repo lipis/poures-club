@@ -1,0 +1,76 @@
+## The hut under the top (summit_camp.html), at night: whoever runs the summits waits in it, and
+## the potato of the logo is on its way up to the next one. Its looks are in summit-camp.css.
+# from 'macro/potato.html' import dressed
+
+# macro fir(x, y, size)
+  <g transform="translate({{x}} {{y}}) scale({{size}})"><path class="hut-trunk" d="M-3 0h6v-12h-6z"/><path class="hut-fir" d="M0 -78L15 -52H8L22 -30H12L28 -8H-28L-12 -30H-22L-8 -52H-15z"/><path class="hut-snow" d="M0 -78L15 -52 7 -56 0 -51 -6 -56 -15 -52zM22 -30L12 -35 4 -29 -5 -35 -22 -30 -14 -42H14z"/></g>
+# endmacro
+
+## trail, potato: the way up and where on it the potato is (control/summit_camp.py). country: of
+## the one ahead, '' for one without, None while nobody knows where. to: what the flag opens.
+# macro night(trail, potato, country=None, to='')
+  <div class="hut-scene" aria-hidden="true">
+    <svg class="hut-land" viewBox="0 0 1200 400">
+      <defs>
+        <linearGradient id="hut-north" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="230"><stop class="hut-north-0" offset="0"/><stop class="hut-north-1" offset=".55"/><stop class="hut-north-2" offset="1"/></linearGradient>
+        <radialGradient id="hut-warm"><stop class="hut-warm-0" offset="0"/><stop class="hut-warm-1" offset="1"/></radialGradient>
+        <linearGradient id="hut-rock" x1="0" y1="0" x2="0" y2="1"><stop class="hut-rock-0" offset="0"/><stop class="hut-rock-1" offset="1"/></linearGradient>
+      </defs>
+      <g class="hut-lights" fill="url(#hut-north)">
+        <path d="M-300 150C-120 40 40 170 220 90S520 20 700 90 1010 30 1150 80 1400 40 1500 90V0H-300z"/>
+        <path d="M-300 210C-60 120 120 220 330 150S690 70 880 130 1230 90 1500 160V40C1300 0 1090 50 900 10S560 0 380 30 60 0 -120 40 -240 30 -300 60z"/>
+      </g>
+      <g class="hut-stars">
+        # for x, y, size in [(-210, 60, 3), (-120, 150, 2), (-40, 40, 3), (30, 110, 2), (150, 170, 2), (190, 70, 2), (250, 130, 3), (300, 30, 2), (352, 96, 3), (410, 160, 2), (446, 52, 3), (505, 118, 2), (548, 30, 2), (590, 84, 3), (640, 150, 2), (668, 46, 3), (724, 92, 2), (762, 26, 3), (916, 40, 2), (950, 96, 3), (1010, 150, 2), (1046, 34, 2), (1120, 128, 3), (1168, 60, 2), (1230, 150, 3), (1290, 44, 2), (1350, 110, 3), (1430, 60, 2)]
+          <rect x="{{x}}" y="{{y}}" width="{{size}}" height="{{size}}" rx="1" style="--n: {{loop.index0}}"/>
+        # endfor
+      </g>
+      <path class="hut-moon" d="M1022 48a30 30 0 1 0 22 50 25 25 0 0 1-22-50z"/>
+
+      <path class="hut-far" d="M-300 400V286L-210 226-150 262-70 182 0 246 70 206 150 268 236 170 300 236 372 196 452 266 540 188 612 262 700 214 1010 236 1080 168 1150 230 1216 190 1300 258 1390 184 1500 262V400z"/>
+      <path class="hut-mid" d="M-300 400V336L-180 284-90 322 10 258 96 312 190 270 290 330 392 262 480 326 560 298 1080 312 1168 262 1260 322 1360 268 1500 330V400z"/>
+
+      ## The mountain, with its other side in the dark and snow on the top.
+      <path fill="url(#hut-rock)" d="M452 404L556 336 610 300 660 240 700 205 742 150 770 135 806 96 840 74 868 100 890 108 930 160 962 176 1010 240 1060 262 1130 330 1240 404z"/>
+      <path class="hut-dark" d="M840 74L868 100 890 108 930 160 962 176 1010 240 1060 262 1130 330 1240 404H912L878 338 896 272 858 214 874 152z"/>
+      <path class="hut-ridge" d="M742 150L760 196 738 232 762 286M660 240L682 268 668 310M930 160L948 214 1004 262M890 108L900 150"/>
+      <path class="hut-snow" d="M700 205L742 150 770 135 806 96 840 74 868 100 890 108 930 160 962 176 978 197 952 192 934 206 912 172 888 184 874 152 858 188 838 158 818 196 798 160 778 186 760 170 744 194 724 188z"/>
+      <path class="hut-trail" d="M{% for x, y in trail %}{{'L' if not loop.first}}{{x}} {{y}}{% endfor %}"/>
+      <path class="hut-pole" d="M866 104V32"/>
+
+      <path class="hut-hill" d="M-300 404V356Q-120 318 60 340T420 348 760 344 1180 332 1500 350V404z"/>
+      {{fir(60, 352, 1.05)}}{{fir(112, 360, 0.8)}}{{fir(1010, 350, 0.8)}}{{fir(1052, 358, 1)}}{{fir(1100, 352, 0.7)}}{{fir(1290, 356, 1.1)}}{{fir(-90, 352, 0.9)}}{{fir(-180, 350, 1.1)}}
+      <path fill="url(#hut-warm)" d="M480 356Q600 300 724 356 720 392 602 398 486 392 480 356z"/>
+
+      ## The hut: somebody is in, and it is warm.
+      <g class="hut-smoke"><path d="M633 292q-9-10 0-19t0-19"/><path d="M633 292q-9-10 0-19t0-19"/></g>
+      <path class="hut-stone" d="M626 292h13v26h-13z"/>
+      <path class="hut-wood" d="M566 324h80v40h-80z"/>
+      <path class="hut-plank" d="M566 334h80M566 344h80M566 354h80"/>
+      <path class="hut-roof" d="M556 328L606 294 656 328 650 332 606 303 562 332z"/>
+      <path class="hut-snow" d="M554 326Q578 306 606 289 634 306 658 326 654 331 648 327 626 313 606 300 586 313 564 327 558 331 554 326z"/>
+      <path class="hut-door" d="M614 338h14v26h-14z"/>
+      <g class="hut-window"><path d="M576 337h22v15h-22z"/><path class="hut-frame" d="M587 337v15M576 344.500h22"/></g>
+      ## The flags that every camp under a mountain has.
+      <path class="hut-pole" d="M508 366V300"/>
+      <path class="hut-line" d="M508 302Q532 322 558 324"/>
+      # for x, y, turn, color in [(512, 306, 24, 'blue'), (521, 312.500, 20, 'white'), (530.500, 317, 14, 'red'), (540.500, 320.500, 9, 'green'), (550, 322.800, 5, 'yellow')]
+        <path class="hut-prayer is-{{color}}" transform="translate({{x}} {{y}}) rotate({{turn}})" d="M-4 0h8v10h-8z"/>
+      # endfor
+    </svg>
+    # if to
+      <a class="hut-flag" href="{{to}}" tabindex="-1">{{flag_of(country)}}</a>
+    # else
+      <span class="hut-flag">{{flag_of(country)}}</span>
+    # endif
+    <span class="hut-potato" style="--x: {{'%.1f'|format(potato[0])}}; --y: {{'%.1f'|format(potato[1])}}">{{dressed('summits', 'hut')}}</span>
+  </div>
+# endmacro
+
+# macro flag_of(country)
+  # if country
+    <span class="fi fi-{{country}}"></span>
+  # else
+    <b>{{'?' if country is none}}</b>
+  # endif
+# endmacro

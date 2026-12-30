@@ -54,6 +54,8 @@ RECORDS = {
 EARTH = 40075  # kilometres around the equator
 PICTURE = 3  # goes up when the look of the pages' pictures changes
 
+THREE_HOURS = 3 * 60 * 60  # what a marathon has to be under, for sub_3()
+
 # Metres of the timed records, for their pace or speed.
 LENGTHS = {1: 1000.0, 2: 1609.344, 3: 5000.0, 4: 10000.0, 5: 21097.5, 6: 42195.0, 11: 40000.0}
 SPORT = {type_id: club for club, rows in RECORDS.items() for type_id, _, _, _ in rows}
@@ -294,6 +296,13 @@ def places(boards, member, keys):
     if row['member'] == member
   ]
   return [row for key, row in found if key in keys] or [row for _, row in found]
+
+
+def sub_3(boards):
+  """Whoever has run a marathon under three hours, as their rows of the ranking. As the page
+  rounds it: what shows as 3:00:00 isn't one."""
+  rows = [row for board in boards if board['key'] == 'marathon' for row in board['rows']]
+  return [row for row in rows if round(row['value']) < THREE_HOURS]
 
 
 def pending(members, data=None):

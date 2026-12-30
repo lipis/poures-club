@@ -98,9 +98,8 @@ def going(evening_db, but=None):
 
 
 def tell(evening_db, keys, write, now=None):
-  """write() says what is new, in the language of each. Then when it is, and why."""
-  from control.summit import can_read
-
+  """write() says what is new, in the language of each. Then when it is, and why. Phones lie on
+  the table for everybody to read, so if it is about a summit only the page says so."""
   club_notify.ensure_config()
   now, count = now or datetime.utcnow(), 0
   if not bulldogs.is_coming(evening_db, now):
@@ -110,7 +109,7 @@ def tell(evening_db, keys, write, now=None):
     if not bulldogs.is_member(user_db):
       continue
     with push.in_lang(user_db):
-      reason = bulldogs.reason(evening_db, member_dbs, now, hush=not can_read(user_db))
+      reason = bulldogs.reason(evening_db, member_dbs, now, hush=True)
       hour = bulldogs.to_local(evening_db.starts_at).strftime('%H:%M')
       title, body = write(), '%s, %s. %s' % (bulldogs.when_text(evening_db, now), hour, reason)
       url = flask.url_for('club_bulldogs')

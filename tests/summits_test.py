@@ -60,6 +60,24 @@ class SummitsTest(unittest.TestCase):
     year = [sample('malta')._replace(year=2019, period=p) for p in ('2', '', 'winter')]
     self.assertEqual(sorted(reversed(year), key=summits.sort_key), year)
 
+  def test_one_is_ahead_until_its_last_day_is_over(self):
+    first, last = date(2030, 5, 2), date(2030, 5, 5)
+    one = sample('porto')._replace(year=2030, period='5', starts=first, ends=last)
+    for today, ahead, begun in [
+      (date(2030, 5, 1), True, False),
+      (first, True, True),
+      (last, True, True),
+      (date(2030, 5, 6), False, True),
+    ]:
+      self.assertEqual(summits.is_ahead(one, today), ahead, today)
+      self.assertEqual(summits.has_begun(one, today), begun, today)
+    # The old ones, of which nobody wrote the days, never are.
+    self.assertFalse(summits.is_ahead(sample('porto'), date(2000, 1, 1)))
+    self.assertTrue(summits.has_begun(sample('porto'), date(2000, 1, 1)))
+    # Two in the same month go by their first day.
+    later = one._replace(name='Athens', starts=last)
+    self.assertEqual(sorted([later, one], key=summits.sort_key), [one, later])
+
   def test_chart(self):
     chart = summits.chart(SAMPLES, [s.name for s in SAMPLES])
     self.assertEqual([s.id for s in chart['far']], ['tokyo'])
