@@ -31,6 +31,12 @@ Some more are only a name so far: padel, beach volley, 3 on 3.
 | Admin | runs the site: at least two, never more than three | everything in [admin.md](admin.md) |
 | Team, from outside | not in the crew: signs a contract to be behind a player | watch, ask a player for a seat in their box, and build their own profile |
 
+**A founder always signs as one.** The Founder tag is on their page for good, and what they
+send to somebody else's club says that it's from a founder. Each of them also has a small
+badge of their own: what they were in 2002, what they are now, and a potato that says the same
+two things with its skin and its outfit. Nobody types it, it follows what they run and the
+clubs that they are in. From 1 February 2027 each of them can turn off their own.
+
 Sign-in is with Google only, and it puts nobody in a club. **All of them are locked for
 now**: nobody can ask to get in, and only whoever runs a club puts somebody in it, so its
 captain, a founder or an admin. Two of them are special:
@@ -146,7 +152,10 @@ code. In the ranking whoever is on court has a ball on their face.
 10. **Forgotten.** After half an hour without a tap a match closes by itself, whatever the
     score is. It is off the air and nothing is saved yet, and a notification asks the two if
     they still play. The next tap on the score puts it on again, from where it was. After
-    three hours without one it is over.
+    three hours without one it is over, or cancelled if they never started. If somebody
+    writes down later how it went, that is what counts, and it counts once. Until then it
+    waits for the admins, in Admin > Forgotten matches: who tapped last, when it closed,
+    whose phone rang.
 11. **Live or over.** Whoever runs Tennis has a switch for it on every live match, however
     long ago it was. A match that was only written down can go live too: with one tap of its
     players for the first three hours, and of an admin at any time. If nobody counts

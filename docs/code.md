@@ -132,7 +132,8 @@ anything that needs a manual step in the Google Cloud console.
 - **So can the taps of a live match, and from two phones.** Each says which score it saw
   (`seen`) and has a mark of its own (`live_store.tap()`), and one that says again what
   somebody else has just said waits for a second tap (`live_score.already()`). Nothing
-  about the score is saved but the taps: `live_score.replay()` works out the rest.
+  about the score is saved but the taps: `live_score.replay()` works out the rest. What
+  happens to the match besides them goes in its log (`live_store.happened()`).
 - **Nothing in the browser is called an ad**, or a blocker hides it. On Poures TV they are
   spots, in the addresses and the classes too. A new one is a function in
   `control/tv_spots.py`, a template in `tv/spot/` and its look in `tv-spots.css`, and it
@@ -172,7 +173,8 @@ anything that needs a manual step in the Google Cloud console.
   needs no field and no page for that. When the code lets them do more or less than before,
   their rules change with it.
 - **A new club** needs its line in `clubs.py` and its sign for the back of the cards
-  in `card_shapes.py`; one with a page also needs its icon in `club_home.py`, a stop in
+  in `card_shapes.py`, and for the badge of a founder its line in `founders.py` and an outfit
+  in `macro/potato.html`; one with a page also needs its icon in `club_home.py`, a stop in
   `tour.py`, a world in `worlds.py` and a scene in `og_scenes.py`. The tests tell you
   what is missing.
 - **A form that adds somebody new takes them from Google Contacts too**: a `Picker` next
