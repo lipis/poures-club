@@ -276,7 +276,7 @@ svg:is(.gig-art, .gig-name) {
     white-space: nowrap;
   }
   .ts-head {
-    font-size: 2.6em;
+    font-size: 2.2em;
   }
   &:has(.is-festival:not(.is-plan)) {
     --ink: var(--oc-gray-9);
@@ -319,11 +319,11 @@ svg:is(.gig-art, .gig-name) {
 .tg-day {
   --cut: 0.34em;
   margin: 0.1em 0 0.2em;
-  padding: 0.34em 0.9em;
+  padding: 0.42em 0.8em;
   background: var(--oc-yellow-4);
   color: var(--oc-gray-9);
   font-family: var(--font-family-display);
-  font-size: 1.7em;
+  font-size: 1.15em;
   font-weight: 800;
   line-height: 1.2;
   transform: rotate(-1.6deg);
@@ -333,7 +333,7 @@ svg:is(.gig-art, .gig-name) {
   &.is-near {
     background: var(--oc-red-7);
     color: var(--oc-white);
-    font-size: 2.2em;
+    font-size: 2em;
   }
 }
 @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {

@@ -165,8 +165,7 @@ The crew's own channel, at `/tv/`. It's on all day, for everybody.
    is signed in sees who has put how much on whom, the two who play too.
 6. **It has music too.** A band puts its concerts on it, and sometimes a line on its
    blackboard, the same for everybody. A poster with a day is a real concert: come. One
-   without a day is a concert in another universe, and it says so, which makes it the only
-   thing on the channel that isn't true here.
+   without a day is a concert in another universe, and it says so.
 
 ## Bets
 
