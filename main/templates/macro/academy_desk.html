@@ -1,5 +1,6 @@
 ## What whoever runs a part of the Poures Academy sees on top of their pages: a blackboard, with
 ## their plan on it in chalk (academy/bench.html, academy/athlete.html, academy/courts.html).
+# import 'macro/academy_crew.html' as crew
 
 ## The drawing of a coach: an oval and who goes where, or a court and where the ball goes.
 # macro chalk(key)
@@ -67,4 +68,34 @@
   # if url
     <a class="btn {{look}} academy-send" href="{{url}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp" aria-hidden="true"></span> {{text}}</a>
   # endif
+# endmacro
+
+## What somebody goes for, and what they do until then: on their sheet, and on their own page
+## (athletes/athlete.html). caller() goes at the end of the week.
+# macro goal_card(goal)
+  # if goal
+    <section class="story-card academy-goal">
+      <h2><span class="bi bi-bullseye" aria-hidden="true"></span> {{_('Ο στόχος')}}</h2>
+      <p class="academy-goal-title">{{goal.title}}</p>
+      <p>{{goal.now}}</p>
+      <q>{{goal.advice}}</q>
+      <div class="academy-way is-{{goal.scene}}" style="--way: {{goal.way}}%" aria-hidden="true">
+        <span class="academy-way-potato">{{crew.alone(goal.scene)}}</span>
+        <span class="academy-way-flag"></span>
+      </div>
+    </section>
+  # endif
+# endmacro
+
+# macro week_card(week)
+  <section class="story-card academy-week">
+    <h2><span class="bi bi-calendar-week" aria-hidden="true"></span> {{_('Η βδομάδα')}}</h2>
+    <ol>
+      # for day in week
+        <li><span class="bi bi-{{day.icon}}" aria-hidden="true"></span> <span><b>{{day.day}} <small>{{day.name}}</small></b> {{day.text}}</span></li>
+      # endfor
+    </ol>
+    <p class="academy-small">{{_('Τις άλλες μέρες ξεκούραση. Κι αυτή προπόνηση είναι.')}}</p>
+    {{caller() if caller}}
+  </section>
 # endmacro

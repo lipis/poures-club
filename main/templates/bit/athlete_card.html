@@ -1,0 +1,16 @@
+## On the tennis page of somebody who runs or rides too: the animal that they are, and the way
+## to the page about it (control/athletes.py).
+# set athlete = athlete_card(user_db)
+# if athlete
+  # import 'macro/athlete_animal.html' as zoo
+  # import 'macro/athlete_scene.html' as land
+  <a class="story-card zoo-card is-wide" href="{{athlete.url}}">
+    <span class="zoo-cover">{{land.scene(athlete.animal.key)}}{{zoo.animal(athlete.animal.key)}}</span>
+    <span class="zoo-card-text">
+      <small>{{_('Τρέξιμο και ποδήλατο')}}</small>
+      <b>{{_(athlete.animal.name)}}</b>
+      <span>{{athlete.why}}</span>
+    </span>
+    <span class="bi bi-chevron-right" aria-hidden="true"></span>
+  </a>
+# endif
