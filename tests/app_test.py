@@ -49786,7 +49786,12 @@ class AppTest(unittest.TestCase):
       as_(email)
       self.assertNotIn(bell, self.page('/family/') + self.page('/family/@kid/'))
       if email != 'keeper':
-        self.assertEqual(self.tap_bell('hers').status_code, 404)
+        # The bell that they do have is the one of the missions: it says no good morning.
+        self.assertEqual(self.tap_bell('hers').status_code, 200)
+        self.at_ten(2027, 2, 28)
+        self.assertEqual([one[1]['title'] for one in sent if 'Καλημέρα' in one[1]['title']], [])
+        self.tap_bell('hers', on=False)
+    del sent[:]
     write('kid', '')
     for email, hears in (('keeper', False), ('rena', False), ('sis', True)):
       as_(email)
