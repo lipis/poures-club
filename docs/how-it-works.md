@@ -178,9 +178,11 @@ The crew's own channel, at `/tv/`. It's on all day, for everybody.
    anyway, and never money or an address, because a TV can hang on a wall. The one
    exception is what is on the match on court (Stoixismash): every member who
    is signed in sees who has put how much on whom, the two who play too.
-6. **It has music too.** A band puts its concerts on it, and sometimes a line on its
-   blackboard, the same for everybody. A poster with a day is a real concert: come. One
-   without a day is a concert in another universe, and it says so.
+6. **It has music too.** A band puts its concerts on it, its songs, flyers with what it has
+   to say, and sometimes a line on its blackboard, the same for everybody. A poster with a
+   day is a real concert: come. One without a day is a concert in another universe, and it
+   says so. A song is silent until you tap it. Then half a minute of it plays, and so does
+   the next one that comes on, until you stop it.
 
 ## Bets
 

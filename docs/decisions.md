@@ -77,6 +77,9 @@ The short list. If you want to change something here, talk about it first.
   they say is true, and they read right whoever the two are.
 - **The ads on Poures TV are ours.** They are news of the clubs, with no advertiser behind
   them. They are picked for whoever watches, and nobody fills in what they like.
+- **Music is of whoever made it.** A song is on Poures TV only once they have said yes to that
+  one song, nobody can say it in their place, and they can take it back. The channel plays 30
+  seconds of it, and only for whoever has tapped it.
 - **Small and quiet decoration.** Seasons and holidays are a touch, not a
   costume. Everything Christmas ends on January 7.
 - **Two admins at least, never more than three.** The club goes on whoever is in
