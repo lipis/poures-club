@@ -52,7 +52,8 @@ def family_life(username):
   life = person and lives.get(person.id)
   if not life:
     flask.abort(404)
-  sheets = model.FamilyDrawing.sheets(person.id)
+  # A drawing has the number of who made it, and the keeper's id is a word.
+  sheets = [] if person.is_keeper else model.FamilyDrawing.sheets(person.id)
   sheet = flask.request.args.get('drawing')
   sheet = sheet if sheet in sheets else next(iter(sheets), None)
   framed = sheet and family.drawing(person, sheet)

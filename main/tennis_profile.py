@@ -11,6 +11,8 @@ about their tennis, and nothing else.
    played (rivals).
 3. What a coach makes of it: a few lines in the notebook that only the box of the player
    sees (notes). Everything in it is counted from the matches, and the advice is dry.
+4. The same in one or two words (kinds), and who should play next (overdue), for whoever has
+   the tennis of the Academy (control/academy.py).
 
 All of it is pure. played is what control.player.played_matches() gives, the newest
 first."""
@@ -253,3 +255,75 @@ def notes(played, today, chances):
     *_late(played),
     *_bounce(played),
   ]
+
+
+###############################################################################
+# In one or two words
+###############################################################################
+Kind = collections.namedtuple('Kind', 'key icon name')
+KINDS = {
+  kind.key: kind
+  for kind in (
+    # How it goes these days.
+    Kind('new', 'flower1', 'Τώρα ξεκινάει'),
+    Kind('hot', 'fire', 'Σε φόρμα'),
+    # And what they are good at.
+    Kind('giants', 'lightning-charge', 'Ρίχνει γίγαντες'),
+    Kind('steel', 'hourglass-bottom', 'Νεύρα από ατσάλι'),
+    Kind(CLAY, 'layers', 'Θέλει χώμα'),
+    Kind(HARD, 'layers', 'Θέλει σκληρό'),
+    Kind(GRASS, 'layers', 'Θέλει γρασίδι'),
+    Kind('all', 'grid', 'Παντός γηπέδου'),
+  )
+}
+
+
+def _these_days(played):
+  if len(played) < FEW:
+    return 'new'
+  return 'hot' if tally(played[:FORM]).share >= 70 else None
+
+
+def _good_at(played):
+  uphill = tally([one for one in played if one.gap > 0])
+  if uphill.played >= FEW and uphill.share >= 45:
+    return 'giants'
+  late = tally([one for one in played if is_decided_late(one)])
+  if late.played >= FEW and late.share >= 60:
+    return 'steel'
+  lines = [(one, tally([row for row in played if row.surface == one])) for one in SURFACES]
+  told = sorted((pair for pair in lines if pair[1].played >= FEW), key=lambda p: -p[1].share)
+  if len(told) > 1 and told[0][1].share - told[1][1].share >= APART:
+    return told[0][0]
+  return 'all'
+
+
+def kinds(played):
+  """One or two of KINDS: how it goes these days, if there is something to say, and what they
+  are good at, once there are enough matches to tell."""
+  now = _these_days(played)
+  found = [now] if now == 'new' else [now, _good_at(played)]
+  return [KINDS[key] for key in found if key]
+
+
+APART_FOR = 30  # days since two have met
+Overdue = collections.namedtuple('Overdue', 'one two gap days')
+
+
+def overdue(ranked, played_by, today):
+  """The two who should play next: those with the closest Elo who haven't met for a month.
+  ranked: whoever has a place on the ranking, so all of them have been on court lately. gap:
+  their points apart. days: since the last time, None for never. played_by: {the key of a
+  player: their matches}."""
+  found = []
+  for place, one in enumerate(ranked):
+    met = {}
+    for match in played_by[one.key]:  # the newest first
+      if match.date:
+        met.setdefault(match.opponent_key, (today - match.date).days)
+    for two in ranked[place + 1 :]:
+      days = met.get(two.key)
+      if days is None or days >= APART_FOR:
+        gap = abs(round(one.elo - two.elo))
+        found.append((gap, -(days or 10**6), len(found), Overdue(one, two, gap, days)))
+  return min(found)[-1] if found else None

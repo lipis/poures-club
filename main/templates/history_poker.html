@@ -3,6 +3,7 @@
 # from 'macro/poker_room.html' import room with context
 # from 'macro/clock24.html' import clock
 # import 'macro/persona.html' as cast with context
+# import 'macro/poker_career.html' as careers with context
 
 # block content
   <div class="row history-page poker-page">
@@ -134,7 +135,7 @@
         <section class="story-card persona-mine" id="persona">
           <h2>{{_('Η περσόνα σου')}}</h2>
           <a href="{{url_for('persona', key=mine.key)}}">{{cast.portrait(mine)}} <span class="persona-name">{{cast.stage_name(mine)}}</span></a>
-          <p>{{_('Έτσι σε ξέρουν εκεί έξω, με το Elo σου και τίποτα άλλο.')}}</p>
+          <p>{{_('Έτσι σε ξέρουν εκεί έξω: με τις θέσεις και το Elo σου, χωρίς όνομα και χωρίς λεφτά.')}}</p>
           <a class="btn btn-default" href="{{url_for('persona_pick')}}"><span class="bi bi-arrow-repeat" aria-hidden="true"></span> {{_('Άλλη περσόνα')}}</a>
         </section>
       # endif
@@ -169,6 +170,10 @@
           <p class="poker-rank-note">{{_('Κάθε τουρνουά μετράει σαν μία παρτίδα απέναντι σε όλο το τραπέζι. Τα cash games και τα λεφτά δεν μετράνε.')}}</p>
           <a class="elo-rules-link" href="{{url_for('rules_poker')}}#elo"><span class="bi bi-info-circle"></span> {{_('Πώς κινείται το Elo')}}</a>
         </section>
+      # endif
+
+      # if greats
+        {{careers.all_time(greats, my_key)}}
       # endif
 
         <section class="story-card poker-money" id="money">

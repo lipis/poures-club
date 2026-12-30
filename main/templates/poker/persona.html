@@ -3,6 +3,7 @@
 ## goes for them, and the others whoever else plays.
 # extends 'base.html'
 # import 'macro/persona.html' as cast with context
+# import 'macro/poker_career.html' as careers with context
 # import 'macro/tennis.html' as pro
 
 # set one = player.persona
@@ -22,6 +23,10 @@
     # if player.place
       {{pro.number('#%d'|format(player.place), _('από {n} παίχτες', n=ranked))}}
       {{pro.number(player.elo|num, 'Elo')}}
+      # if career
+        {{pro.number(career.elo|num, _('Το πιο ψηλό Elo'))}}
+        {{pro.number(career.days|num, plural(career.days, 'μέρα στο No. 1', 'μέρες στο No. 1')|capitalize) if career.days else pro.number('#%d'|format(career.rank), _('Η καλύτερη θέση'))}}
+      # endif
     # else
       {{pro.number('–', _('Το Elo έρχεται με το πρώτο τουρνουά'))}}
     # endif
@@ -41,6 +46,16 @@
           <a class="persona-back" href="{{url_for('club_poker')}}">&larr; {{_('Πόκερ')}}</a>
         </div>
       {% endcall %}
+
+      ## How it has gone for them, with nothing that says who they are.
+      <div class="career-both">
+        <section class="story-card career-steps">
+          <h2>{{_('Στο βάθρο')}}</h2>
+          {{careers.podium(one, career)}}
+          <p>{{(_('1 τουρνουά') if career.played == 1 else _('{n} τουρνουά', n=career.played|num)) if career else _('Το βάθρο περιμένει.')}}</p>
+        </section>
+        {{careers.table(hand)}}
+      </div>
 
       # set others = among|reject('eq', player)|list
       # if inside
