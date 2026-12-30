@@ -2832,7 +2832,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('A page for every match', page)
     self.assertIn('Slams, photos, match pages', page)  # the description names them too
     self.assertIn('Sign up, watch the draw live', page)
-    self.assertIn('The best of the Race, 4 or 8 of them, play from December 1', page)
+    self.assertIn('The best of the Race, 4 or 8 of them, in groups and then the final', page)
     self.assertIn(
       'Every set you win during the year earns points, and every Slam a bonus. Your Elo is not affected.',
       page,
@@ -22573,8 +22573,14 @@ class AppTest(unittest.TestCase):
       self.assertNotIn('<strong>', card())
       self.as_outsider(kenji)
       self.assertIn('Στο box: Bob', card())
-      # Not for weeks before it, and not once it has begun.
+      # What's new takes everybody to the postcards.
       self.sign_out()
+      told = (
+        self.page('/whats-new/').partition('<h2>Poures Finals</h2>')[2].partition('</article>')[0]
+      )
+      self.assertIn('href="%s"' % url, told)
+      self.assertIn('Δες τις καρτ ποστάλ', told)
+      # Not for weeks before it, and not once it has begun.
       finals_db.draw_at = datetime.utcnow() + timedelta(days=15)
       finals_db.put()
       self.assertEqual(card(), '')

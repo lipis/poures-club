@@ -207,6 +207,12 @@
     white-space: nowrap;
   }
 }
+/* The smallest phones have no room for both. */
+@container (max-width: 320px) {
+  .camp-hand {
+    display: none;
+  }
+}
 /* Four in a row on a laptop. */
 @container (min-width: 940px) and (max-width: 1400px) {
   .camp-photo img {

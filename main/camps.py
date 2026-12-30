@@ -60,7 +60,7 @@ def where(user_db):
   if said:
     return Where(said, False)
   year, week, _day = slam_store.today().isocalendar()
-  dice = zlib.crc32(('%s %d %d' % (user_db.username, year, week)).encode())
+  dice = zlib.crc32(('%s/%d/%d' % (user_db.username, year, week)).encode())
   return Where(RUMOURS[dice % len(RUMOURS)], True)
 
 

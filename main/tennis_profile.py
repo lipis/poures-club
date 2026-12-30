@@ -45,9 +45,8 @@ SHOTS = [
   Pick('moan', 'megaphone', 'Η γκρίνια', 'Η γκρίνια'),
 ]
 # Where somebody prepares (Lipis, 2026-12-30: "somebody is traveling around in the
-# mountains, somebody is in the city, somebody in the academy ... somebody is like, he's
-# retired"). A kind of place and never an address. says: what goes on there. Each has its
-# picture, static/img/camps/<key>.svg.
+# mountains, somebody is in the city, somebody in the academy"). A kind of place and never
+# an address. says: what goes on there. Each has its picture, static/img/camps/<key>.svg.
 CAMPS = [
   Pick('mountain', 'snow2', 'Στα βουνά', 'Μαζεύει οξυγόνο για το τρίτο σετ.'),
   Pick('city', 'buildings', 'Στην πόλη', 'Ψάχνει ελεύθερο γήπεδο. Και πάρκινγκ.'),
