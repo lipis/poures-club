@@ -444,6 +444,30 @@ def slip_settled(shown, user_db):
   return send(user_db, title, body, url, tag=tag)
 
 
+def smash_signed(user_db, owner_db):
+  """To the owner of Stoixismash, or to the admins while it has none: somebody waits for a yes."""
+  _ = i18n.gettext
+  name, tag = user_db.nickname or user_db.name, 'smash-%d' % user_db.key.id()
+  if not owner_db:
+    text = 'Signed the contract, and waits for a yes.'
+    return to_admins('Stoixismash: %s' % name, text, '/stoixismash/office/', tag)
+  with in_lang(owner_db):
+    title = _('{name} θέλει να μπει στο ρόστερ', name=name)
+    body = _('Υπέγραψε το συμβόλαιο. Λείπει μόνο η δική σου υπογραφή.')
+    url = flask.url_for('smash_office')
+  return send(owner_db, title, body, url, tag=tag)
+
+
+def smash_agreed(user_db):
+  """To whoever the owner said yes to."""
+  _ = i18n.gettext
+  with in_lang(user_db):
+    title = _('Είσαι στο ρόστερ της Stoixismash')
+    body = _('Το συμβόλαιο έχει και τις δύο υπογραφές. Σε περιμένουν {n} μάρκες.', n=900)
+    url = flask.url_for('stoixismash')
+  return send(user_db, title, body, url, tag='smash')
+
+
 def new_captain_text(club_key, by_db):
   """(title, body, url) for the member who was just made a club's captain, in
   the current language."""
@@ -650,14 +674,14 @@ def club_match(match_key):
 
 
 def tell_of_live(live_key, find, text, url, again=False):
-  """The members that find(live_db) names hear something about a live match that is
-  still on: text(live_db, names) in their language, a title and what goes under it, and
+  """The members that find(live_db) names hear something about a live match that isn't
+  over: text(live_db, names) in their language, a title and what goes under it, and
   url(ref) opens. again: their phone rings even with the one before it still there."""
   import club_notify
 
   club_notify.ensure_config()
   live_db = live_key.get()
-  if not live_db or live_db.status != 'on':
+  if not live_db or not live_db.is_open:
     return
   player_dbs = ndb.get_multi(live_db.player_keys)
   if not all(player_dbs):
@@ -732,6 +756,38 @@ def live_silent(live_key):
   )
 
 
+def live_closed(live_key):
+  """Everybody forgot about it, and it has closed by itself (live_store.close_if_quiet()).
+  Whoever is in it hears where it stopped: the first tap on the score puts it on again."""
+  import live_store
+
+  def text_for(question):
+    def text(live_db, names):
+      return i18n.gettext(question), i18n.gettext(
+        '{names}: {score}. Έκλεισε μόνος του, πάτα εδώ και συνεχίζει.',
+        names=names,
+        score=live_store.score_of(live_db).text(),
+      )
+
+    return text
+
+  def others(live_db):
+    keys = dict.fromkeys(filter(None, (live_db.umpire_key, live_db.user_key)))
+    return [key for key in keys if key not in live_db.player_keys]
+
+  for find, question in (
+    (lambda live_db: live_db.player_keys, 'Παίζετε ακόμα;'),
+    (others, 'Παίζουν ακόμα;'),
+  ):
+    tell_of_live(
+      live_key,
+      find,
+      text_for(question),
+      lambda ref: flask.url_for('live_chair', ref=ref),
+      again=True,
+    )
+
+
 def live_match(live_key):
   """A match is being played right now, or its last set starts (live_store.tell_if_on()):
   everybody who hears how it ends (club_match) can go and watch it. Those who are in it know,
@@ -751,7 +807,7 @@ def live_match(live_key):
   if not fans or not all(player_dbs):
     return
   score = live_score.replay(live_db.actions)
-  sets = [live_score.set_result(one, 0) for one in score.sets] + [score.games]
+  sets = [numbers for numbers, _one, _side in live_score.shown_sets(score)] + [score.games]
   is_last = score.winner is None and score.sets_won == [score.to_win - 1] * 2
   if is_last and not any(score.games):
     sets.pop()

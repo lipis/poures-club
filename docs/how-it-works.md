@@ -79,9 +79,10 @@ worked out again. The rules on court are on the site, at `/rules/`.
 ## Live matches
 
 Two of the players are on court, and everybody else is in the stands. Any member can
-open the match on their phone, and anybody watches, with no account: from the header of
-every page, which has the score while they play, from `/tv/`, or with the QR code. In the
-ranking whoever is on court has a ball on their face.
+open the match on their phone, also from the form for a new match: "now" is next to
+"today", and what they fill in is how it stands. Anybody watches, with no account: from
+the header of every page, which has the score while they play, from `/tv/`, or with the QR
+code. In the ranking whoever is on court has a ball on their face.
 
 1. **The score.** There are three ways to keep it: point by point, game by game or set
    by set, always in the order they were played. Anybody can switch between them in the
@@ -123,9 +124,16 @@ ranking whoever is on court has a ball on their face.
    their box.
 9. **The end.** The finished sets become a normal match, for the ranking, a bet or a
    Slam like any other. The broadcast stays, as it was counted. If it ended too early,
-   one tap and it goes on. A match that everybody forgot ends by itself, three hours
-   after the last tap.
-10. **The pictures.** Anybody can publish the match as it is at that moment, as a story
+   one tap of a player and it goes on.
+10. **Forgotten.** After half an hour without a tap a match closes by itself, whatever the
+    score is. It is off the air and nothing is saved yet, and a notification asks the two if
+    they still play. The next tap on the score puts it on again, from where it was. After
+    three hours without one it is over.
+11. **Live or over.** Whoever runs Tennis has a switch for it on every live match, however
+    long ago it was. A match that was only written down can go live too: with one tap of its
+    players for the first three hours, and of an admin at any time. If nobody counts
+    anything, the other side of the switch leaves it as it was.
+12. **The pictures.** Anybody can publish the match as it is at that moment, as a story
     or a post, and afterwards the final score with who won in front. It is the front page
     instead when the match was for a bet, or once somebody adds a photo or talks to the
     press. The link has a poster of the two, and the score only once it is final.
@@ -213,9 +221,28 @@ dishes, the drinks and the prices, are in `main/bet_places.py`.
 
 ### Stoixismash
 
-Money on a match that is live, between two others. Every member can, whatever their club
-is, but never the two who play that match. Whoever is still in the lobby can't, and neither
-sees it nor can be asked.
+Who wins a match that is live. Anybody can play with free chips, without an account too, and
+members can also put money on it with each other. Never the two who play that match.
+Whoever isn't a member sees no euros, and can't be asked.
+
+**Free chips**
+
+1. **Everybody gets 100,** and plays against the house: a tap on whoever wins, how many
+   chips, and it's on. The till and the chances are the same as for the euros. Whoever runs
+   out gets 100 more. They are the chips of the poker nights: red 25, white and blue 100,
+   green 500, black 1000.
+2. **They are only for play.** Chips are never bought or sold, and never turn into money.
+3. **The roster.** Whoever makes an account can sign a contract. When the owner signs it too,
+   they get 900 more chips, and their name is on the table of who has the most. The members
+   are on it already. It doesn't open the euros to anybody.
+4. **The control room** at `/stoixismash/office/` is for the owner and the admins: who waits
+   for a signature, what is on each match, and everybody who is on the roster or off it.
+   Whoever comes off it plays on like a visitor, a member too.
+
+The way in is under every live match and on Poures TV. The rules are on top of
+`main/chips.py`.
+
+**Euros, between members**
 
 1. **The till opens with the match** and closes with it. No live match, no bets. It also
    shuts once one of the two is almost sure to win, at more than 95%.
@@ -235,8 +262,8 @@ sees it nor can be asked.
    with each other at a time.
 7. **It has an owner,** one member that an admin picks on their page in Admin > Members.
    Their name is at the end of the page, and they can
-   delete a coupon that was a mistake, like an admin, unless they are on it. Nothing else
-   in the admin is theirs.
+   delete a coupon that was a mistake, like an admin, unless they are on it. The control
+   room is theirs, and nothing else in the admin.
 
 The page ends like the one of a betting company, and says there that it isn't one. The two
 sides to tap are on everybody's homepage, on the page of the live match and under Poures

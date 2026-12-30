@@ -29,7 +29,7 @@
 }
 .space-part {
   margin-bottom: 48px;
-  scroll-margin-top: calc(var(--topbar-height) + 12px);
+  scroll-margin-top: 4px;
   > h2 {
     margin: 0 0 6px;
     font-size: 30px;

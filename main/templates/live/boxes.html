@@ -7,7 +7,7 @@
     <input type="hidden" name="seen" value="{{live_db.step}}">
     # if place == 'chair'
       <a href="{{live_url(live_db)}}"><span class="bi bi-tv" aria-hidden="true"></span> {{_('Δες τη μετάδοση')}}</a>
-    # elif on
+    # elif not show.over
       <a href="{{url_for('live_chair', ref=live_db.ref)}}"><span class="bi bi-phone" aria-hidden="true"></span> {{_('Μεγάλα κουμπιά')}}</a>
     # endif
     # if score.started and not over
@@ -22,7 +22,7 @@
       # endfor
     </div>
   </form>
-  # if on
+  # if not show.over
     <form method="POST" action="{{url_for('live_act', ref=live_db.ref)}}">
       {{token}}
       # if (score.sets or live_db.match_key) and not live_db.demo
@@ -61,7 +61,8 @@
     </div>
     # for games in fix_sets
       # set label = _('Σετ {n}', n=loop.index)
-      <div class="fix-row" data-fix-set {{'data-super' if score.sets[loop.index0] and score.sets[loop.index0].super}}>
+      # set done = score.sets[loop.index0]
+      <div class="fix-row" data-fix-set {{'data-super' if done and (done.super or done.bare)}}>
         {{step('mine', games[0], names[0] ~ ', ' ~ label)}}
         <span>{{label}}</span>
         {{step('theirs', games[1], names[1] ~ ', ' ~ label)}}

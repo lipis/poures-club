@@ -1,10 +1,11 @@
 // The "pock" of a tennis ball on the strings, for the bell in the header
-// (push.ts), and the "chop" of an axe (champ.ts). Made on the spot, with no sound
-// file to download: a short knock that drops in pitch, and a tiny burst of noise
-// for the felt.
+// (push.ts), the "chop" of an axe (champ.ts) and the "clack" of a clapperboard
+// (day-lewis.ts). Made on the spot, with no sound file to download: a short knock that
+// drops in pitch, and a tiny burst of noise for the felt.
 // From where to where it drops and the noise, in Hz, and how long it takes in seconds.
 const POCK = {high: 720, low: 260, felt: 1800, length: 0.16};
 export const CHOP = {high: 420, low: 120, felt: 1300, length: 0.26};
+export const CLACK = {high: 1500, low: 700, felt: 3400, length: 0.09};
 const VOLUME = 0.35;
 // A sound that can't start by now has missed its moment.
 const LATE_MS = 250;

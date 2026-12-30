@@ -1,0 +1,173 @@
+# extends 'base.html'
+
+## The hidden /day-lewis/ (day_lewis.py): nothing links here. site/day-lewis.ts turns the
+## picture as the text goes by, and site/in-character.ts runs the take of whoever reads.
+
+# import 'bit/legend_parts.html' as parts with context
+# import 'macro/day_lewis.html' as drawn
+# from 'macro/potato.html' import potato
+
+# set films = day_lewis.FILMS
+
+## One layer of the picture, which is 900 by 600 like all of them.
+# macro layer(name, scene='')
+  <svg class="dl-{{name}} {{'is-on' if scene == films[0].key}}" viewBox="0 0 900 600" {% if scene %}data-dl-scene="{{scene}}"{% endif %}>{{caller()}}</svg>
+# endmacro
+
+# macro clapper(year, says)
+  <span class="dl-stick" aria-hidden="true"></span>
+  <span class="dl-slate"><b data-dl-year>{{year}}</b> <span lang="en" data-dl-says>{{says}}</span></span>
+# endmacro
+
+# block content
+  <div class="row legend legend-look-film" data-day-lewis data-away="{{_('Ακόμα στον ρόλο…')}}">
+    <div class="col-xs-12">
+      ## The five of him, once, for everything that shows them.
+      <svg class="dl-store" aria-hidden="true">
+        <defs>
+          {{drawn.check()}}
+          # for film in films
+            <g id="dl-{{film.key}}">{{drawn['him_' + film.key]()}}</g>
+          # endfor
+        </defs>
+      </svg>
+
+      <header class="legend-hero dl-hero">
+        <img class="legend-hero-photo" src="/p/img/legends/{{day_lewis.PHOTOS[0].file}}" alt="{{_(day_lewis.PHOTOS[0].alt)}}">
+        <div class="legend-hero-text">
+          <div class="legend-kicker"><span class="bi bi-heart-fill"></span> {{_('Λονδίνο, 1957')}}</div>
+          <h1>{{day_lewis.NAME}}</h1>
+          <p class="dl-title"><s lang="en">G.O.A.T.</s> <b>{{_(day_lewis.TITLE)}}</b></p>
+          <p>{{_(day_lewis.LINE)}}</p>
+          <p class="dl-taken">{{_('Το G.O.A.T. το έχουμε δώσει αλλού. Εκείνος χρειαζόταν δικό του τίτλο.')}}</p>
+          <nav class="dl-strip" aria-label="{{_('Οι ταινίες')}}">
+            # for film in films
+              <a href="#{{film.key}}" style="--paint: var({{film.paint}})" title="{{_(film.title)}}" aria-label="{{_(film.title)}}"><svg viewBox="{{drawn.FACES[film.key]}}" aria-hidden="true"><use href="#dl-{{film.key}}"/></svg></a>
+            # endfor
+          </nav>
+        </div>
+        <span class="dl-caption">{{_('Νέα Υόρκη, 2007. Εδώ τον πέτυχαν εκτός ρόλου.')}}</span>
+      </header>
+
+      <section class="legend-walk dl-films" data-dl-films>
+        <div class="legend-walk-intro">
+          <h2>{{_('Πέντε ρόλοι που δεν έπαιξε')}}</h2>
+          <p>{{_('Πρώτα ό,τι είδε η κάμερα. Μετά κάποιος φωνάζει «Cut!» και φαίνονται όλα. Κοίτα τι αλλάζει, και τι όχι.')}}</p>
+        </div>
+        <div class="legend-walk-stay">
+          <div class="dl-picture" data-dl-picture role="img" aria-label="{{_('Η σκηνή όπως την είδε η κάμερα, και μετά όπως την έβλεπε το συνεργείο')}}">
+            {% call layer('hall') %}{{drawn.hall()}}{% endcall %}
+            # for film in films
+              {% call layer('set', film.key) %}{{drawn.frame()}}{{drawn['set_' + film.key]()}}{% endcall %}
+            # endfor
+            {% call layer('lamps') %}{{drawn.lamps()}}{% endcall %}
+            {% call layer('camera') %}{{drawn.camera()}}{% endcall %}
+            # for film in films
+              {% call layer('behind', film.key) %}{{drawn['behind_' + film.key]()}}{% endcall %}
+            # endfor
+            # for film in films
+              {% call layer('him', film.key) %}<use href="#dl-{{film.key}}" x="{{drawn.PLACES[film.key]}}" y="552"/>{% endcall %}
+            # endfor
+            # for film in films
+              {% call layer('front', film.key) %}{{drawn['front_' + film.key]()}}{% endcall %}
+            # endfor
+            {% call layer('boom') %}{{drawn.boom()}}{% endcall %}
+            <b class="dl-word" lang="en" aria-hidden="true" data-dl-word></b>
+          </div>
+          <div class="dl-bar">
+            <p data-dl-heard>{{_(films[0].heard)}}</p>
+            <button type="button" class="dl-clapper" data-dl-clap>{{clapper(films[0].there, 'Cut!')}}</button>
+          </div>
+        </div>
+        <ol class="legend-walk-steps">
+          # for film in films
+            <li id="{{film.key}}" data-dl-step="{{film.key}}" data-year="{{film.there}}" data-heard="{{_(film.heard)}}" style="--paint: var({{film.paint}})">
+              <b>{{film.there}}</b>
+              <h3>{{_(film.title)}}</h3>
+              <p class="dl-original">{{film.original ~ ', ' if film.original != _(film.title)}}{{film.out}}</p>
+              <p>{{_(film.story)}}</p>
+            </li>
+            <li data-dl-step="{{film.key}}" data-cut data-year="{{film.here}}" data-heard="{{_(film.said)}}" style="--paint: var({{film.paint}})">
+              <b>{{film.here}}</b>
+              <h3>{{_(film.behind)}}</h3>
+              <p>{{_(film.tale)}}</p>
+              <p class="dl-still">{{_('Όλοι πίσω στο {here}. Εκείνος, ακόμα στο {there}.', here=film.here, there=film.there)}}</p>
+            </li>
+          # endfor
+        </ol>
+      </section>
+
+      <section class="dl-called">
+        <h2>{{_('Και πώς το λένε αυτό;')}}</h2>
+        {{parts.points(day_lewis.CALLED)}}
+      </section>
+
+      ## data-state is ready, rolling, cut or won.
+      <section class="dl-game" data-dl-game data-state="ready" data-take="{{day_lewis.TAKE}}">
+        <div class="dl-game-text">
+          <h2>{{_('Μείνε κι εσύ στον ρόλο')}}</h2>
+          <p>{{_('Για μισό λεπτό είσαι ο Bill ο Χασάπης. Πάτα «Action!» και μην αγγίξεις τίποτα, ό,τι κι αν σου πουν.')}}</p>
+        </div>
+        <div class="dl-take">
+          <div class="dl-clock" aria-hidden="true"><i></i><b data-dl-clock>0</b></div>
+          ## Over his head: who tries to get him out of it, and in the end how it went.
+          <div class="dl-over" aria-live="polite">
+            # for at, said, key, meant in day_lewis.TEMPTATIONS
+              <div class="dl-lure" data-dl-lure="{{at}}" data-meant="{{_(meant)}}" hidden><p>{{_(said)}}</p><button type="button" class="btn">{{_(key)}}</button></div>
+            # endfor
+            <p data-dl-meant data-moved="{{_(day_lewis.MOVED)}}" data-left="{{_(day_lewis.LEFT)}}" data-won="{{_(day_lewis.WON)}}"></p>
+            <small data-dl-lasted hidden>{{_('Εσύ: {seconds}″. Εκείνος: από τον Δεκέμβρη ως τον Μάρτη.', seconds='<b data-dl-seconds></b>'|safe)|safe}}</small>
+          </div>
+          <div class="dl-actor">{{potato('film', 'actor')}}</div>
+          <button type="button" class="btn btn-lg legend-play-btn" data-dl-action lang="en">Action!</button>
+        </div>
+      </section>
+
+      <section class="dl-life">
+        <h2>{{_('Όταν δεν ήταν κάποιος άλλος')}}</h2>
+        {{parts.years(day_lewis.LIFE)}}
+      </section>
+
+      <dl class="legend-numbers">
+        # for value, label in day_lewis.NUMBERS
+          <div><dt>{{_(label)}}</dt><dd>{{value}}</dd></div>
+        # endfor
+      </dl>
+
+      <section class="dl-lessons">
+        <h2>{{_('Τι μαθαίνουμε από τον Daniel')}}</h2>
+        {{parts.points(day_lewis.LESSONS)}}
+      </section>
+
+      <section class="legend-play">
+        <div>
+          <h2 lang="en">I’m finished.</h2>
+          <p>{{_('Έτσι τελειώνει το There Will Be Blood, κι αυτή η σελίδα. Εδώ όμως όλοι παίζουν. Βρες αντίπαλο.')}}</p>
+        </div>
+        # if show_bets()
+          <a class="btn btn-lg legend-play-btn" href="{{url_for('bets_page')}}"><span class="bi bi-fork-knife"></span> {{_('Βάλε ένα στοίχημα')}}</a>
+        # endif
+      </section>
+
+      <section class="dl-end" data-dl-end>
+        <h2>{{_('Με τη σειρά που εμφανίστηκαν')}}</h2>
+        <dl>
+          # for who, player in day_lewis.CAST
+            <div><dt>{{_(who)}}</dt><dd>{{_(player)}}</dd></div>
+          # endfor
+        </dl>
+        <blockquote>
+          ## His name in one piece, wherever the line ends.
+          <p>{{_(day_lewis.NEVER_MET)|replace(day_lewis.NAME, '<span class="text-nowrap">Daniel Day-Lewis</span>'|safe)}}</p>
+          <footer>{{_(day_lewis.PRODUCER)}}</footer>
+        </blockquote>
+        <small>{{config.BRAND_NAME}} · {{day_lewis.COPYRIGHT}}</small>
+      </section>
+
+      <p class="legend-credits">
+        {{_('Οι ζωγραφιές και οι υπότιτλοι είναι δικά μας. Τις ιστορίες τις είπαν όσοι ήταν εκεί, και οι εφημερίδες.')}}
+        {{parts.credits(day_lewis.PHOTOS)}}
+      </p>
+    </div>
+  </div>
+# endblock
