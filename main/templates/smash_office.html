@@ -1,5 +1,6 @@
 # extends 'base.html'
 
+# import 'macro/branch.html' as branch with context
 # from 'macro/bet.html' import csrf with context
 # from 'live/board.html' import on_air
 # from 'macro/slip.html' import chip, coupon, sign, small_face with context
@@ -77,6 +78,8 @@
       <div><dt>{{_('Μάρκες στο ταμείο')}}</dt><dd>{{office.on|sum(attribute='db.chips')|num}}</dd></div>
       <div><dt>{{_('Ευρώ στα κουπόνια')}}</dt><dd>{{slips_on|sum(attribute='pot')}} €</dd></div>
     </dl>
+
+    {{branch.card('stoixismash')}}
 
     {{people(office.asked, _('Περιμένουν υπογραφή'), is_asking=true)}}
 

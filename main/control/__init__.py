@@ -56,6 +56,7 @@ from .secret_page import *
 from .whats_new import *
 from .club import *
 from .club_join import *
+from .branch import *
 from .meeting import *
 from .invite import *
 from .team import *
