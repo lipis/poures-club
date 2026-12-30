@@ -530,13 +530,13 @@
     }
   }
 }
-/* On a phone the button is under what it is about. */
+/* On a phone the button is under what it is about, if there is one. */
 @media (--phone) {
   .academy-news li,
   .academy-waiting li {
     display: grid;
     grid-template-columns: 48px minmax(0, 1fr) auto;
-    > .academy-news-text:nth-last-child(-n + 2) {
+    > .academy-news-text:not(:has(+ .academy-number)) {
       grid-column: 2 / -1;
     }
     > .academy-send {
