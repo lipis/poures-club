@@ -1,0 +1,8 @@
+## As many moons as the nights that are left.
+<div class="sh-nights">
+  # if show.moons
+    <p class="sh-moons" aria-hidden="true" style="--many: {{7 if show.moons > 8 else 4 if show.moons > 3 else show.moons}}">{% for n in range(show.moons) %}<i class="bi bi-moon-fill" style="--n: {{n}}"></i>{% endfor %}</p>
+  # endif
+  <p class="sh-number">{{show.left}} <i class="bi bi-moon-stars-fill" aria-hidden="true"></i></p>
+  <p class="ts-head"><i class="bi bi-{{show.icon}}" aria-hidden="true"></i> {{show.head}}</p>
+</div>

@@ -334,6 +334,10 @@ class DuoPhoto(Place, name='duo'):
   def may_add(self):
     return duo.can_add(auth.current_user_db())
 
+  def about(self):
+    user_db = secret_pages.person_of('duo')
+    return [user_db.key.id()] if user_db else []
+
   def add(self, picked):
     full = photo.full_and_thumb(picked.jpeg())[0]
     model.RunPicture(id=PHOTO, version=uuid.uuid4().hex, data=full).put()

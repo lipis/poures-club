@@ -120,7 +120,7 @@ def said_yes(config_db):
   for key in keys:
     page_db = model.SecretPage.get_by_id(key) or model.SecretPage(id=key)
     # An empty site, or one of another club, has nobody who said so.
-    if model.User.known(secret_pages.member_of(key)) and not page_db.open:
+    if secret_pages.person_of(key) and not page_db.open:
       page_db.populate(open=True, opened=datetime.utcnow())
       page_db.put()
   config_db.said_yes += keys

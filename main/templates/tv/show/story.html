@@ -1,0 +1,22 @@
+## A match as the papers have it: the photo that somebody took, or the two of them.
+<div class="sh-shot {{'is-two' if not show.photo}}" aria-hidden="true">
+  # if show.photo
+    <img src="{{show.photo}}" alt="">
+  # else
+    # for user_db, sets in show.rows
+      <img src="{{user_db.avatar_url_size(320)}}" alt="">
+    # endfor
+  # endif
+</div>
+<div class="ts-say">
+  # if show.top
+    <p class="ts-top">{{show.top}}</p>
+  # endif
+  <p class="ts-head">{{show.head}}</p>
+  <ul class="ts-score">
+    # for user_db, sets in show.rows
+      <li class="{{'is-best' if loop.first and not show.draw}}"><img src="{{user_db.avatar_url_size(96)}}" alt=""> <span>{{user_db.nickname}}</span> <b>{{sets}}</b></li>
+    # endfor
+  </ul>
+  <p class="ts-note">{{show.day|date_text('day')}}</p>
+</div>

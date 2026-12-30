@@ -23,6 +23,9 @@ class PhotoOfMatch(Place, name='match'):
   def may_add(self):
     return match_photos.may_add(self.match_db, auth.current_user_db())
 
+  def about(self):
+    return [key.id() for key in (self.match_db.player1_key, self.match_db.player2_key)]
+
   def add(self, picked):
     full, thumb, size = photo.full_and_thumb(picked.jpeg())
     images = full, thumb, photo.smaller(thumb, match_photos.SMALL)

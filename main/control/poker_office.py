@@ -98,6 +98,9 @@ class PortraitOfOwner(Place, name='owner'):
   def may_add(self):
     return can_hang(auth.current_user_db(), captain_of(clubs.POKER))
 
+  def about(self):
+    return [captain_of(clubs.POKER).key.id()]
+
   def add(self, picked):
     full, _thumb, (width, height) = photo.full_and_thumb(picked.jpeg())
     model.PokerPortrait(

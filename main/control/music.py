@@ -102,7 +102,7 @@ def director_only(view):
 
 def director():
   """The member whose room it is, or None when they have no account."""
-  return model.User.known(secret_pages.member_of(KEY))
+  return secret_pages.person_of(KEY)
 
 
 def is_director():

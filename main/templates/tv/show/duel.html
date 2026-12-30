@@ -1,0 +1,29 @@
+## Two of us, one on each side of the screen.
+# for user_db in show.dbs
+  <figure class="sh-side">
+    <img src="{{user_db.avatar_url_size(320)}}" alt="">
+    <figcaption>{{user_db.nickname}}{% if show.marks[loop.index0] is not eq('') %} <b>{{show.marks[loop.index0]}}</b>{% endif %}</figcaption>
+  </figure>
+# endfor
+<div class="sh-middle">
+  # if show.is_point
+    <p class="sh-lamp">MATCH POINT</p>
+  # endif
+  # if show.top
+    <p class="ts-top">{{show.top}}</p>
+  # endif
+  <p class="sh-versus" aria-hidden="true">{% if show.icon %}<i class="bi bi-{{show.icon}}"></i>{% else %}VS{% endif %}</p>
+  # if show.form
+    <p class="sh-form" aria-hidden="true">
+      # for winner in show.form
+        <i class="{{'is-first' if winner == 0 else 'is-second' if winner == 1}}"></i>
+      # endfor
+    </p>
+  # endif
+</div>
+<div class="sh-says">
+  <p class="ts-head">{{show.head}}</p>
+  # if show.text
+    <p class="ts-line">{{show.text}}</p>
+  # endif
+</div>

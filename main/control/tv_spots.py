@@ -54,6 +54,7 @@ import rating
 import slam_store
 import slips
 import teams
+import tv_desk
 
 from .bet import bet_url
 from .chess_tour import reigning
@@ -113,6 +114,10 @@ class Viewer:
     self.today = slam_store.today()
     is_in = bool(user_db and user_db.in_crew)
     self.member_db = user_db if is_in else None
+    # Whether they hear of poker. The shows of the TV are made for nobody in particular, so
+    # tv_programme.py says it for them.
+    self.in_crew = is_in
+    self.sees_bets = bets.can_see(self.member_db)
     self.clubs = set(user_db.club_tags_keys()) if is_in else set()
     self.is_player = clubs.TENNIS in self.clubs
     # Who their tennis is about: themselves, or the player whose team they are in.
@@ -509,7 +514,7 @@ def debt(viewer):
     host_db, guest_db = bets.winner(shown), bets.loser(shown)
     url = bet_url(shown)
     food = food_show(shown)
-  elif viewer.all and bets.can_see(viewer.member_db) and len(ranked()) > 1:
+  elif viewer.all and viewer.sees_bets and len(ranked()) > 1:
     owes, why = True, for_whom(_('όποιον χρωστάει δείπνο'))
     host_db, guest_db = ranked()[:2]
     url, food = flask.url_for('bets_page'), food_of_place(next(iter(bet_places.PLACES)))
@@ -525,7 +530,7 @@ def debt(viewer):
 def bet_to_show(viewer, mine=False):
   """The bet of the ads: with `mine` the one that is over and still owed to the viewer or
   by them, and without it the one on top of the tennis homepage."""
-  if not bets.can_see(viewer.member_db):
+  if not viewer.sees_bets:
     return None
   # With the bill in they have had it, and only its picture is missing.
   every = [shown for shown in bets.everything() if bets.phase(shown) != bets.PAID]
@@ -554,7 +559,7 @@ def food_of_place(key):
 def pub(viewer):
   """The pub over a closed club (poker_club.py): the same for all of us, whoever is in it too,
   who may not be watching alone. A visitor doesn't hear that it is there."""
-  if not viewer.member_db:
+  if not viewer.in_crew:
     return None
   return dict(
     near=REST,
@@ -942,9 +947,11 @@ def for_whom(who):
   return _('Στο demo βγαίνουν όλες. Αυτή είναι για {who}.', who=who)
 
 
-def spot_of(kind, viewer):
+def spot_of(kind, viewer, anyway=False):
   """An ad that is ready to go on, or None. One that breaks is only an ad that nobody
-  sees."""
+  sees, and one that somebody took out (tv_desk.py) comes only anyway."""
+  if not anyway and not tv_desk.is_on(tv_desk.SPOT, kind.name):
+    return None
   try:
     found = kind.build(viewer)
   except Exception:

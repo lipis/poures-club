@@ -113,7 +113,7 @@ def board(viewer):
   if not line:
     return None
   wrote_it = line['own'] and is_open(KEY)
-  user_db = model.User.known(secret_pages.member_of(KEY)) if wrote_it else None
+  user_db = secret_pages.person_of(KEY) if wrote_it else None
   who = user_db.nickname if user_db else file['band']
   return dict(
     near=tv_spots.REST,

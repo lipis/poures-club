@@ -914,6 +914,9 @@ class DinnerPhoto(Place, name='dinner'):
   def may_add(self):
     return bets.may_add_dinner(self.shown, auth.current_user_db())
 
+  def about(self):
+    return [user_db.key.id() for user_db in self.shown.players]
+
   def add(self, picked):
     full, thumb, size = photo.full_and_thumb(picked.jpeg())
     me_db = auth.current_user_db()

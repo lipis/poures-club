@@ -721,6 +721,70 @@ class SameBallTest(unittest.TestCase):
     self.assertIsNone(self.said(Court().points('0', by=''), POINT, 1))
 
 
+class EveryPointTest(unittest.TestCase):
+  """What can be played again, because somebody counted all of it."""
+
+  GAME_TO_LOVE = '0000'
+
+  def is_whole(self, court):
+    return live_score.has_every_point(court.score)
+
+  def finish(self, court):
+    """Side 0 wins all the points that are left."""
+    while court.score.winner is None:
+      court.points('0')
+    return court
+
+  def test_counted_to_the_last_point(self):
+    for seed in range(20):
+      actions = live_demo.play(NOW, 0.5, seed)
+      self.assertTrue(live_score.has_every_point(live_score.replay(actions)), seed)
+      # They stopped in the middle: it counts when a set is over.
+      for cut in (20, 77, len(actions) - 1):
+        score = live_score.replay(actions[:cut])
+        self.assertEqual(live_score.has_every_point(score), bool(score.sets), (seed, cut))
+
+  def test_a_game_or_a_set_in_one_tap_is_a_hole(self):
+    self.assertTrue(self.is_whole(self.finish(Court())))
+    self.assertFalse(self.is_whole(self.finish(Court().games('0'))))
+    self.assertFalse(self.is_whole(self.finish(Court().points(self.GAME_TO_LOVE).games('1'))))
+    # Also when they had begun to count the points of it.
+    self.assertFalse(self.is_whole(self.finish(Court().points('01').games('0'))))
+    self.assertFalse(self.is_whole(self.finish(Court().sets('64'))))
+    self.assertFalse(self.is_whole(Court().sets('64 36 63')))
+    # The last game, and the last set.
+    court = Court()
+    court.points(self.GAME_TO_LOVE * 11).games('0')
+    self.assertIsNotNone(court.score.winner)
+    self.assertFalse(self.is_whole(court))
+    court = Court().points(self.GAME_TO_LOVE * 6).sets('62')
+    self.assertIsNotNone(court.score.winner)
+    self.assertFalse(self.is_whole(court))
+
+  def test_a_score_by_hand_is_a_hole(self):
+    for before, by_hand in (
+      ('', {'sets': [[2, 1]]}),
+      # A point more, a point less, and one that went to the other.
+      ('00', {'sets': [[0, 0]], 'points': [3, 0]}),
+      ('000', {'sets': [[0, 0]], 'points': [2, 0]}),
+      ('01', {'sets': [[0, 0]], 'points': [2, 0]}),
+    ):
+      court = Court().points(before)
+      self.assertIsNone(court.tap(FIX, server=0, **by_hand), before)
+      self.assertFalse(self.is_whole(self.finish(court)), before)
+    court = self.finish(Court()).had(0, 2)
+    self.assertFalse(self.is_whole(court))
+
+  def test_what_was_taken_back_is_not(self):
+    court = Court().points('0010')
+    live_score.undo(court.actions)
+    self.assertTrue(self.is_whole(self.finish(court.points('1'))))
+    # A whole game that nobody meant.
+    court = Court().games('1')
+    live_score.undo(court.actions)
+    self.assertTrue(self.is_whole(self.finish(court)))
+
+
 class NumbersTest(unittest.TestCase):
   def rows(self, score):
     return dict(
