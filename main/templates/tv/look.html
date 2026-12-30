@@ -18,6 +18,9 @@
       # endfor
     </p>
   # endif
+  # if one.viewers
+    <p class="tc-note"><span class="bi bi-bar-chart-fill" aria-hidden="true"></span> {{_('Θεατές σε {n} μέρες', n=7)}}: <b>{{one.viewers|num}}</b></p>
+  # endif
   {{parts.turn(one, _('Στο πρόγραμμα'))}}
   # if one.turned
     # set who, when = one.turned

@@ -1312,6 +1312,7 @@ DA = {
   'χθες {n}': 'i går {n}',
   'τις 7 πριν {n}': 'de 7 før {n}',
   'Χρόνος θέασης': 'Tid foran skærmen',
+  'Θεατές σε {n} μέρες': 'Seere på {n} dage',
   'σήμερα {time}': 'i dag {time}',
   'σήμερα στις {time}': 'i dag kl. {time}',
   'Οι πιο πολλοί μαζί': 'Flest på én gang',

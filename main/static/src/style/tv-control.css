@@ -297,6 +297,26 @@
     font-size: 34px;
   }
 }
+/* How many watched it this week, in the corner that ON AIR leaves free. */
+.tc-seen {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  padding: 2px 8px 1px 7px;
+  border-radius: 0 8px 0 0;
+  background: color-mix(in srgb, var(--oc-gray-9) 88%, transparent);
+  color: var(--oc-white);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  .bi {
+    margin-right: 0.25em;
+    color: var(--oc-lime-4);
+    font-size: 0.85em;
+  }
+}
 .tc-open {
   position: absolute;
   inset: 0;

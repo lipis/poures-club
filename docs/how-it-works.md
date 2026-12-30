@@ -233,9 +233,9 @@ thing on the front page for whoever visits.
     once a day. It is how many and never who: a day is a handful of numbers. The admins have
     them on a page, with how many are watching each channel now.
 12. **It runs by itself, and it has a director,** who decides what goes in and what stays out.
-    In the control room every show and every ad has a small screen and a switch, and the
-    ratings are there too. A tap on the screen opens it big, and from there a show goes on the
-    air at once, for everybody together.
+    In the control room every show and every ad has a small screen, a switch and how many
+    watched it in the last seven days, and all the ratings are there too. A tap on the screen
+    opens it big, and from there a show goes on the air at once, for everybody together.
     The director also picks what the first channel is dressed for, and which old match it plays.
     One tap leaves all of it to itself again. What a show says is news, so nobody writes it, and
     a match on court comes before the director too.

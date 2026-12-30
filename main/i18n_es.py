@@ -1312,6 +1312,7 @@ ES = {
   'χθες {n}': 'ayer {n}',
   'τις 7 πριν {n}': 'los 7 anteriores {n}',
   'Χρόνος θέασης': 'Tiempo de audiencia',
+  'Θεατές σε {n} μέρες': 'Espectadores en {n} días',
   'σήμερα {time}': 'hoy {time}',
   'σήμερα στις {time}': 'hoy a las {time}',
   'Οι πιο πολλοί μαζί': 'Más a la vez',

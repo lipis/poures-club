@@ -25,6 +25,7 @@ import model
 import slam_store
 import tv_desk
 import tv_guide
+import tv_ratings
 import util
 
 from . import tv_programme
@@ -125,7 +126,8 @@ def item(kind, name):
     flask.abort(404)
   if kind == tv_desk.SPOT:
     return next(one for one in ads() if one.name == name)
-  return show_item(SHOWS[name], tv_desk.changes().get(kind, {}).get(name), everybody())
+  change = tv_desk.changes().get(kind, {}).get(name)
+  return show_item(SHOWS[name], change, everybody(), tv_ratings.seen())
 
 
 def everybody():

@@ -8,6 +8,9 @@
     <div class="tc-set">
       <div class="tc-glass" aria-hidden="true" inert><div class="tv-tube" data-tv-tube></div></div>
       <span class="tc-dark" aria-hidden="true">{% if one.icon %}<i class="bi bi-{{one.icon}}"></i>{% else %}{{one.tag}}{% endif %}</span>
+      # if one.viewers
+        <span class="tc-seen"><span class="bi bi-bar-chart-fill" aria-hidden="true"></span><span class="sr-only">{{say('Θεατές σε {n} μέρες', n=7)}}:</span> {{one.viewers|num}}</span>
+      # endif
       <button type="button" class="tc-open" data-tc-open="{{url_for('tv_control_look', kind=one.kind, name=one.name)}}" aria-label="{{say('Δες το: {title}', title=one.title)}}"></button>
     </div>
     {{turn(one)}}

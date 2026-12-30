@@ -7431,6 +7431,28 @@ class AppTest(unittest.TestCase):
       is_show = what.startswith('show/') and 'tc-snow' not in look
       self.assertEqual('/tv/control/now/' in look, is_show, what)
 
+  def test_the_control_room_says_how_many_watched_each_of_them(self):
+    import model
+    import slam_store
+    import tv_ratings
+
+    self.everything_on_tv()
+    self.director()
+    # The last seven days, and the one before them doesn't count.
+    for ago, show, spot in ((0, 3, 2), (6, 4, 1), (7, 50, 50)):
+      model.TvDay(
+        key=tv_ratings.day_key(slam_store.today() - timedelta(days=ago)),
+        people=60,
+        rows={'show': {'news': [show, 90]}, 'spot': {'weather': [spot, 20, 1, 0]}},
+      ).put()
+    count = lambda html: re.findall(r'Θεατές σε 7 μέρες:(?:</span>)? (?:<b>)?(\d+)<', html)
+    page = self.client.get('/tv/control/').text
+    tiles = dict(re.findall(r'data-tc-tile="([\w/-]+)"(.*?)</li>', page, re.S))
+    said = {what: count(tile) for what, tile in tiles.items() if count(tile)}
+    self.assertEqual(said, {'show/news': ['7'], 'spot/weather': ['3']})
+    for what, number in (*said.items(), ('show/week', []), ('spot/bet', [])):
+      self.assertEqual(count(self.client.get('/tv/control/look/%s/' % what).text), number, what)
+
   def test_the_director_takes_a_show_and_an_ad_off_the_air(self):
     self.everything_on_tv()
     director = self.director()

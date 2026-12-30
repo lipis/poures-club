@@ -1561,6 +1561,7 @@ EN = {
   'χθες {n}': '{n} yesterday',
   'τις 7 πριν {n}': '{n} in the 7 before',
   'Χρόνος θέασης': 'Time watched',
+  'Θεατές σε {n} μέρες': 'Viewers in {n} days',
   'σήμερα {time}': '{time} today',
   'σήμερα στις {time}': 'today at {time}',
   'Οι πιο πολλοί μαζί': 'Most at once',
