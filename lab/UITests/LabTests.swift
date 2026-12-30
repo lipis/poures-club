@@ -133,10 +133,14 @@ final class LabTests: XCTestCase {
     tell("steps", safari)
 
     // What the page says to tap.
-    let words = safari.webViews.staticTexts.allElementsBoundByIndex.map(\.label).filter { !$0.isEmpty && Int($0) == nil }
+    let words = safari.webViews.staticTexts.allElementsBoundByIndex
+      .map { (label: $0.label, top: $0.frame.minY) }
+      .filter { !$0.label.isEmpty && Int($0.label) == nil }
+      .sorted { $0.top < $1.top }.map(\.label)
     note("WORDS \(words)")
-    let from = (words.firstIndex(of: "Πάτα με τη σειρά") ?? -1) + 1
-    let names = Array(words[from...].prefix(4))
+    let others = ["Κλείσιμο", "Πάτα με τη σειρά", "πάνω δεξιά"]
+    let names = Array(words.filter { !others.contains($0) && !$0.hasPrefix("Μετά") && !$0.hasPrefix("Ξεκίνα") }.prefix(4))
+    note("NAMES \(names)")
 
     guard let menu = real(safari, "MoreMenuButton") else {
       note("NO MENU BUTTON")
@@ -183,6 +187,13 @@ final class LabTests: XCTestCase {
     pause(12)
     note("AGAIN last step \(find(webapp, "Ένα τελευταίο") != nil), sign in \(find(webapp, "Μπες μια φορά κι εδώ") != nil)")
     tell("again", webapp)
+
+    // The way out of another app: does the system still know this kind of link?
+    XCUIDevice.shared.press(.home)
+    pause(2)
+    XCUIDevice.shared.system.open(URL(string: "x-safari-" + Self.site + "/rules/")!)
+    note("X-SAFARI opens Safari: \(safari.wait(for: .runningForeground, timeout: 10))")
+    pause(5)
   }
 
   func asks() -> String {
