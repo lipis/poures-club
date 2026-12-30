@@ -199,13 +199,29 @@
     position: relative;
     grid-column: 1 / -1;
     padding-right: 84px;
-    img {
+    img:not(.house-fire) {
       position: absolute;
       top: 50%;
       right: 0;
       width: 70px;
       height: auto;
       transform: translateY(-50%);
+    }
+  }
+  /* The photo of the place, when there is one, instead of the drawing. */
+  .invite-place:has(.house-photo) {
+    min-height: 84px;
+    .house-photo {
+      position: absolute;
+      top: 50%;
+      right: -4px;
+      translate: 0 -50%;
+      rotate: 5deg;
+      img {
+        position: static;
+        width: 100%;
+        transform: none;
+      }
     }
   }
   .invite-time {

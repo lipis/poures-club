@@ -1,18 +1,28 @@
-## What holds in the place of the night (poker_house.py). On a phone, and everywhere
-## once the night is on, it is one line with the drawings, and a tap deals the cards.
-## Until it starts this is in the live part, with what the house covers for the game.
+## The place of the night (poker_house.py): its house, with everybody who said yes in it,
+## and what holds there. On a phone the cards come with a tap, and everywhere once the
+## night is on it is all one line with the drawings, that opens. Until it starts this is in
+## the live part, with what the house covers for the game and whether there are kids: whoever
+## says yes walks in, and whoever could and hasn't finds the chair that is waiting for them.
 ## Whoever lives there says so right here, once. They get the way to the form, and so
-## does whoever runs the club.
+## does whoever runs the club. Its photo is in front, or else the face of whoever's it is.
+## A place with a fireplace says so next to its name, and its light is on the cards.
 # import 'macro/poker_house.html' as cards
+# import 'macro/poker_home.html' as homes
 # set mine = current_user.user_db and current_user.user_db.key == house.user.key
 # set form_url = house_form_url(house.user, night_db)
+# set coming = night_db.status == 'open'
 
-# if house.rules or supplies or asks_supplies
-  <section class="poker-panel night-house {{'is-open' if night_db.status == 'open'}}">
-    # if house.rules
+# if coming or house.rules or house.photo or house.fire
+  <section class="poker-panel night-house {{'is-open' if coming}}">
+    # if house.photo
+      {{cards.photo(house, night_db)}}
+    # else
+      <img class="poker-avatar" src="{{house.user.avatar_url_size(96)}}" alt="">
+    # endif
+    # if house.rules or not coming
       <input type="checkbox" id="night-house">
       <label for="night-house">
-        <span class="bi bi-house-door" aria-hidden="true"></span> <b>{{_('Κανόνες του σπιτιού')}}</b>
+        <span class="night-house-name"><b>{{house.name}} {{cards.fire(house)}}</b> {% if house.rules %}<small>{{_('Κανόνες του σπιτιού')}}</small>{% endif %}</span>
         <span class="night-house-signs">
           # for rule in house.rules
             <img src="/p/img/house/{{rule.key}}.svg" alt="">
@@ -21,18 +31,21 @@
         <span class="bi bi-chevron-down" aria-hidden="true"></span>
       </label>
     # else
-      <b class="night-house-name"><span class="bi bi-house-door" aria-hidden="true"></span> {{house.name}}</b>
+      <b class="night-house-name">{{house.name}} {{cards.fire(house)}}</b>
     # endif
     # if asks_supplies
       {{cards.ask_kit(house, act_url, action_form.csrf_token ~ '<input type="hidden" name="do" value="has">'|safe, live=True)}}
-    # elif supplies
+    # elif supplies or (coming and house.kids)
       # include 'poker/night_supplies.html'
     # endif
-    # if house.rules
-      <div class="house-felt">
-        {{cards.hand(house)}}
-      </div>
-    # endif
+    <div class="night-house-in">
+      <div class="home-view">{{homes.home(house, players, asked=current_user.user_db if coming and can_sit, party=night_db.special)}}{{homes.turf(house)}}</div>
+      # if house.rules
+        <div class="house-felt {{'has-fire' if house.fire}}" style="{{felt_css(house.user)}}">
+          {{cards.hand(house)}}
+        </div>
+      # endif
+    </div>
     # if form_url
       {{cards.to_form(house, form_url, mine, 'btn-sm' if house.rules or not mine)}}
     # endif

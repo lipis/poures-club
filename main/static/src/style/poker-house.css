@@ -1,19 +1,83 @@
 /* The poker places (poker_house.py): the five cards of a house on felt, a rule on
    each, wherever they show: the form that sets them, the page of a night and the
-   table of the places on the Poker page. */
+   table of the places on the Poker page. The felt and the line on it have the colours
+   of its owner's deck (control/card_back.felt_css()). */
 
 .house-felt {
+  --pad: 16px;
   container: house-felt / inline-size;
-  padding: 16px;
+  position: relative;
+  padding: var(--pad);
   border: 6px solid var(--oc-gray-9);
   border-radius: 26px;
-  background: var(--oc-green-9);
+  background: color-mix(in srgb, var(--felt) 86%, var(--oc-gray-9));
   box-shadow: inset 0 0 40px color-mix(in srgb, var(--oc-gray-9) 45%, transparent);
+  &::after {
+    content: '';
+    position: absolute;
+    inset: calc(var(--pad) * 0.4);
+    border: 1.5px solid var(--line);
+    border-radius: 16px;
+    opacity: 0.55;
+    pointer-events: none;
+  }
   @media (--phone) {
-    padding: 12px 10px;
+    --pad: 10px;
     border-width: 5px;
     border-radius: 22px;
   }
+}
+
+/* Where there is a fireplace the lights are low: it burns in the house, that is over the
+   cards or on their left (.home-view), and its light on the felt is never still. On the
+   form it comes with the tap that lights it. */
+.house-felt.has-fire,
+.house-edit:has([name='fire']:checked) .house-felt {
+  isolation: isolate;
+  background: color-mix(in srgb, var(--felt) 64%, var(--oc-gray-9));
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 19px;
+    background: radial-gradient(
+      ellipse max(220px, 40cqi) 250px at var(--fire, 28% 0),
+      color-mix(in srgb, var(--oc-yellow-4) 88%, transparent),
+      color-mix(in srgb, var(--oc-orange-6) 66%, transparent) 30%,
+      color-mix(in srgb, var(--oc-orange-8) 26%, transparent) 62%,
+      transparent
+    );
+    animation: house-light 0.8s ease-out, house-glow 2.8s 0.8s ease-in-out infinite alternate;
+    pointer-events: none;
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+}
+@keyframes house-light {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes house-glow {
+  25% {
+    opacity: 0.78;
+  }
+  45% {
+    opacity: 0.94;
+  }
+  70% {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 0.88;
+  }
+}
+.house-fire {
+  width: 1.3em;
+  height: 1.3em;
+  vertical-align: -0.24em;
 }
 
 /* Five in a row, or three and two where the felt is narrow, so that the words fit. */
@@ -142,6 +206,42 @@
   }
 }
 
+/* The photo of a place: a small Polaroid that somebody left there. */
+.house-photo {
+  --wide: 78px;
+  flex: none;
+  display: inline-block;
+  width: var(--wide);
+  padding: 4px 4px 12px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--oc-yellow-0) 18%, var(--oc-white));
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--oc-black) 28%, transparent),
+    0 6px 12px -4px color-mix(in srgb, var(--oc-black) 42%, transparent);
+  rotate: -4deg;
+  transition: rotate 0.2s, scale 0.2s;
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: cover;
+  }
+  &:is(a):is(:hover, :focus-visible) {
+    rotate: 0deg;
+    scale: 1.06;
+  }
+  /* Until there is one. */
+  &.is-empty .bi {
+    display: grid;
+    aspect-ratio: 1;
+    background: var(--oc-gray-2);
+    color: var(--oc-gray-6);
+    font-size: 24px;
+    place-items: center;
+  }
+}
+
 /* The deck, the chips and the mat: what is covered, and what is missing. */
 .house-supplies {
   display: inline-flex;
@@ -149,6 +249,9 @@
   align-items: center;
   gap: 6px;
   margin: 0;
+  @media (--phone) {
+    row-gap: 8px;
+  }
 }
 .house-supply {
   padding: 3px 9px;
@@ -168,9 +271,52 @@
     margin: -2px 1px 0 3px;
     border-radius: 5px;
   }
+  @media (--phone) {
+    padding: 5px 10px;
+  }
   &.is-missing {
     background: var(--oc-yellow-3);
     color: var(--oc-gray-9);
+  }
+  &.is-fact {
+    background: var(--oc-pink-0);
+    color: var(--oc-pink-9);
+    img {
+      width: 18px;
+      height: 18px;
+      margin: -2px 1px 0 -2px;
+    }
+  }
+}
+/* The way to the shops: it is there, and it doesn't call anybody. */
+.house-order {
+  font-size: 13px;
+  font-weight: 500;
+  a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentcolor 35%, transparent);
+    text-underline-offset: 3px;
+    white-space: nowrap;
+    &:hover {
+      text-decoration-color: currentcolor;
+    }
+  }
+  @media (--phone) {
+    a {
+      display: inline-block;
+      margin-block: -11px;
+      padding-block: 12px;
+    }
+  }
+  .bi {
+    margin-left: 4px;
+    font-size: 11px;
+  }
+  small {
+    margin-left: 4px;
+    font-size: 12px;
+    opacity: 0.75;
   }
 }
 /* One that a tap here covers, or not after all. */
@@ -179,11 +325,15 @@
   align-items: center;
   gap: 4px;
   padding: 0 0 0 9px;
+  form {
+    margin: 0;
+  }
   &.is-missing {
     gap: 8px;
     padding: 4px 4px 4px 10px;
     border-radius: 12px;
     font-size: 14px;
+    white-space: normal;
     > img {
       width: 26px;
       height: 26px;
@@ -195,17 +345,20 @@
     }
   }
   @media (--phone) {
-    min-height: 44px;
+    padding-left: 10px;
     &.is-missing {
       flex: 1 1 100%;
+      min-height: 44px;
       order: 1; /* under what is covered */
       > img {
         width: 30px;
         height: 30px;
       }
+      > form:has(.btn) {
+        margin-left: auto;
+      }
       .btn {
         min-height: 44px;
-        margin-left: auto;
         line-height: 1.2;
         white-space: normal;
       }
@@ -226,10 +379,323 @@
   }
   @media (--phone) {
     min-width: 44px;
+    padding-block: 5px;
+  }
+}
+/* On a phone the ones that take a tap look as small as the rest, and still have the room of
+   a thumb. */
+.house-supply-back,
+details.house-supply.has-picks summary {
+  @media (--phone) {
+    position: relative;
+    min-height: 0;
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -7px 0;
+    }
   }
 }
 
-/* The three as buttons, for whoever lives there: all on, until one is tapped off. */
+/* The table, for the host to tap whoever brings it: a face each, in a row that slides, on a
+   lighter yellow, as there is no hurry. The ones with a good one at home are first, and
+   their kind is on a green label. */
+.house-supplies:has(> .has-picks) {
+  flex: 1 0 100%;
+  min-width: 0;
+}
+.house-supply.has-picks {
+  order: 1; /* under what is covered */
+  flex-wrap: wrap;
+  min-width: 0;
+  &.is-missing {
+    flex: 1 0 100%;
+    gap: 2px 12px;
+    border: 1px solid var(--oc-yellow-4);
+    background: color-mix(in srgb, var(--oc-yellow-1) 55%, var(--oc-white));
+    @media (--phone) {
+      .house-supply-name {
+        flex: 1;
+        line-height: 1.3;
+      }
+      .house-picks-ask {
+        display: block;
+        margin-left: 0;
+      }
+      .house-picks {
+        flex-basis: 100%;
+        order: 1;
+      }
+      .house-order {
+        order: 2;
+        padding: 2px 0 6px;
+      }
+    }
+  }
+}
+.house-picks-ask {
+  margin-left: 4px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.house-picks {
+  display: flex;
+  flex: 1 1 0;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  @media (--phone) {
+    .house-supply.has-tap & {
+      margin-inline: -8px -4px;
+    }
+  }
+  button {
+    display: flex;
+    flex: 0 0 72px;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    padding: 5px 2px 4px;
+    @media (--phone) {
+      flex-basis: 66px; /* so that the next one shows that the row slides */
+    }
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: inherit;
+    font-size: 12px;
+    line-height: 1.25;
+    text-align: center;
+    transition: background 0.15s;
+    &:hover,
+    &:focus-visible {
+      background: color-mix(in srgb, var(--oc-yellow-4) 45%, transparent);
+    }
+  }
+  .poker-avatar {
+    width: 38px;
+    height: 38px;
+    margin: 0 0 2px;
+    border-radius: 11px;
+  }
+  b {
+    overflow: hidden;
+    max-width: 100%;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  small {
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .is-good small {
+    padding: 0 5px;
+    border-radius: 5px;
+    background: var(--oc-green-8);
+    color: var(--oc-white);
+    font-weight: 700;
+  }
+  .is-none {
+    opacity: 0.5;
+  }
+}
+/* The house has one and somebody may have a better, or nobody has said a word about it:
+   that is behind a tap. */
+details.house-supply.has-picks {
+  order: 0;
+  padding: 0;
+  summary {
+    padding: 3px 9px;
+    @media (--phone) {
+      padding: 5px 10px;
+    }
+    cursor: pointer;
+    list-style: none;
+    &::-webkit-details-marker {
+      display: none;
+    }
+    .bi-caret-down-fill {
+      display: inline-block; /* or it doesn't turn */
+      margin-left: 2px;
+      font-size: 9px;
+      opacity: 0.6;
+    }
+  }
+  .house-picks-ask {
+    margin-left: 10px;
+    color: var(--oc-gray-8);
+  }
+  .house-picks {
+    padding: 0 4px 5px;
+    button:is(:hover, :focus-visible) {
+      background: var(--oc-green-2);
+    }
+  }
+  &.is-unsaid {
+    background: var(--ui-bg);
+    color: var(--oc-gray-8);
+    summary img {
+      width: 18px;
+      height: 18px;
+      margin: -2px 1px 0 -2px;
+    }
+    .house-picks button:is(:hover, :focus-visible) {
+      background: var(--ui-border);
+    }
+  }
+  &[open] {
+    flex: 1 0 100%;
+    order: 1;
+    .bi-caret-down-fill {
+      rotate: 180deg;
+    }
+  }
+}
+
+/* The three for whoever lives there, each with its kinds. All of them are there, until one
+   says that it isn't: then it goes grey, and the way to order it comes. */
+.house-things {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  @media (--phone) {
+    gap: 6px;
+  }
+}
+.house-thing {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 7px;
+  border: 1px solid var(--oc-green-7);
+  border-radius: 13px;
+  background: var(--oc-green-1);
+  color: var(--oc-green-9);
+  transition: background 0.2s, border-color 0.2s;
+  > b {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 3px 3px;
+    img {
+      width: 28px;
+      height: 28px;
+      transition: filter 0.2s, opacity 0.2s;
+    }
+    .bi {
+      margin-left: auto;
+    }
+  }
+  label {
+    margin: 0;
+    cursor: pointer;
+    span {
+      display: block;
+      padding: 5px 4px;
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--oc-white) 72%, transparent);
+      color: var(--oc-gray-8);
+      font-weight: 600;
+      line-height: 1.35;
+      text-align: center;
+      transition: background 0.15s, color 0.15s;
+      &:hover {
+        background: var(--oc-white);
+      }
+    }
+  }
+  input {
+    position: absolute;
+    opacity: 0;
+  }
+  :checked + span {
+    background: var(--oc-green-8);
+    color: var(--oc-white);
+  }
+  :focus-visible + span {
+    box-shadow: 0 0 0 3px var(--oc-green-3);
+  }
+  .house-order {
+    display: none;
+    padding: 3px 0 1px;
+    color: var(--oc-gray-7);
+    text-align: center;
+    small {
+      display: block;
+      margin-top: 2px;
+      line-height: 1.25;
+    }
+  }
+  &:has([value='none']:checked) {
+    border: 1px dashed var(--ui-border-strong);
+    background: var(--ui-bg);
+    color: var(--ui-subtle);
+    > b {
+      img {
+        filter: grayscale(1);
+        opacity: 0.45;
+      }
+      .bi {
+        visibility: hidden;
+      }
+    }
+    :checked + span {
+      background: var(--oc-yellow-3);
+      color: var(--oc-gray-9);
+    }
+    .house-order {
+      display: block;
+      animation: house-order 0.3s ease-out;
+      @media (prefers-reduced-motion: reduce) {
+        animation: none;
+      }
+    }
+  }
+  @media (--phone) {
+    padding: 8px 4px 4px;
+    > b {
+      flex-direction: column;
+      gap: 3px;
+      padding: 0 0 4px;
+      font-size: clamp(12px, 3.8vw, 14px);
+      img {
+        width: 38px;
+        height: 38px;
+      }
+      .bi {
+        position: absolute;
+        top: 5px;
+        right: 6px;
+      }
+    }
+    label span {
+      padding: 11px 1px;
+      font-size: clamp(12px, 3.7vw, 14px);
+    }
+    .house-order {
+      font-size: clamp(11.5px, 3.5vw, 13px);
+      a {
+        margin: 0;
+        padding: 8px 0 6px;
+      }
+      .bi {
+        display: none;
+      }
+    }
+  }
+}
+@keyframes house-order {
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+
+/* What else a place has, and where it is: buttons with their drawing. */
 .house-kit {
   display: flex;
   flex-wrap: wrap;
@@ -302,6 +768,76 @@
     }
   }
 }
+/* The fireplace, that a tap lights, and the balcony. */
+.house-kit.house-has {
+  .is-lit {
+    display: none;
+  }
+  span {
+    flex-direction: row;
+    gap: 9px;
+    padding: 6px 14px 6px 10px;
+  }
+  img {
+    width: 40px;
+    height: 40px;
+  }
+  i {
+    position: static;
+  }
+  @media (--phone) {
+    span {
+      flex-direction: column;
+      gap: 3px;
+      padding: 8px 2px 7px;
+    }
+    i {
+      position: absolute;
+    }
+  }
+  :checked + span {
+    border-color: var(--oc-orange-6);
+    background: var(--oc-orange-0);
+    color: var(--oc-orange-9);
+    .is-out {
+      display: none;
+    }
+    .is-lit {
+      display: block;
+    }
+  }
+}
+/* The part of the city, one of the three. */
+.house-kit.house-where {
+  span {
+    gap: 6px;
+    padding: 5px 11px 5px 5px;
+  }
+  img {
+    width: 40px;
+    height: 40px;
+  }
+  b {
+    line-height: 1.2;
+  }
+  small {
+    display: block;
+    font-weight: 500;
+  }
+  :checked + span {
+    border-color: var(--oc-indigo-6);
+    background: var(--oc-indigo-0);
+    color: var(--oc-indigo-9);
+  }
+  @media (--phone) {
+    span {
+      height: 100%;
+    }
+    b {
+      text-align: center;
+    }
+  }
+}
 .house-ask {
   display: flex;
   flex-wrap: wrap;
@@ -321,7 +857,7 @@
   }
   @media (--phone) {
     padding: 11px 10px;
-    > .house-kit,
+    > .house-things,
     > .btn {
       flex: 1 0 100%;
       min-height: 44px;
@@ -329,8 +865,9 @@
   }
 }
 
-/* The form: the hand stays in sight while the answers are tapped. On a phone it
-   is a strip under the header, only the drawings; the words are on the buttons. */
+/* The form: the house and the hand stay in sight while the answers are tapped, and up to
+   a tablet only the house, under the header. The hand is a strip with only the drawings:
+   the words are on the buttons. */
 .house-edit {
   h1 {
     margin-bottom: 2px;
@@ -347,45 +884,46 @@
     grid-template-columns: 424px minmax(0, 1fr);
     gap: 0 32px;
   }
-  @media (--tablet-down) {
-    .house-felt {
-      position: sticky;
-      top: calc(var(--topbar-height) + env(safe-area-inset-top) + 6px);
-      z-index: 5;
+  .house-felt {
+    --pad: 11px;
+    border-width: 5px;
+    border-radius: 20px;
+    &::after {
+      border-radius: 12px;
     }
+  }
+  .house-hand:has(> li) {
+    grid-template-columns: repeat(5, minmax(0, 70px));
+    gap: 6px;
+    > li:nth-child(n) {
+      grid-column: auto;
+    }
+  }
+  .house-card {
+    --top: 20px;
+    --side: 4px;
+    --bottom: 4px;
+  }
+  .house-card-mark {
+    top: 5px;
+    left: 5px;
+    b {
+      font-size: 14px;
+    }
+    .bi {
+      font-size: 11px;
+    }
+  }
+  .house-card-pip {
+    font-size: 22px;
+  }
+  .house-card-rule :is(small, b) {
+    display: none;
   }
   @media (--phone) {
     .house-felt {
-      padding: 7px;
+      --pad: 7px;
       border-radius: 18px;
-    }
-    .house-hand:has(> li) {
-      grid-template-columns: repeat(5, minmax(0, 60px));
-      gap: 6px;
-      > li:nth-child(n) {
-        grid-column: auto;
-      }
-    }
-    .house-card {
-      --top: 20px;
-      --side: 4px;
-      --bottom: 4px;
-    }
-    .house-card-mark {
-      top: 5px;
-      left: 5px;
-      b {
-        font-size: 14px;
-      }
-      .bi {
-        font-size: 11px;
-      }
-    }
-    .house-card-pip {
-      font-size: 22px;
-    }
-    .house-card-rule :is(small, b) {
-      display: none;
     }
   }
 }
@@ -402,6 +940,61 @@
 .house-lead {
   margin: 0 0 12px;
   color: var(--ui-subtle);
+}
+/* The photo, in the corner of the page: it isn't the main event. */
+.house-photo-edit {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 4px 14px 8px;
+  > div {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+    min-width: 0;
+  }
+  form {
+    margin: 0;
+  }
+  p {
+    flex: 0 0 100%;
+    margin: 2px 0 0;
+    color: var(--ui-subtle);
+    font-size: 13px;
+    line-height: 1.35;
+    text-wrap: pretty;
+  }
+  @media (--phone) {
+    gap: 12px;
+    padding-inline: 5px 0;
+    > div {
+      gap: 4px 0;
+    }
+    .house-photo {
+      --wide: 64px;
+    }
+    .btn {
+      min-height: 44px;
+      padding-inline: 8px;
+      line-height: 32px;
+    }
+    .btn-link {
+      min-width: 40px;
+      font-size: 16px;
+    }
+  }
+  @media (max-width: 359px) {
+    gap: 9px;
+    .house-photo {
+      --wide: 54px;
+    }
+    .google-photos .btn {
+      padding-inline: 6px;
+      font-size: 12px;
+    }
+  }
 }
 .house-topic {
   padding: 9px 0;
@@ -426,9 +1019,6 @@
     flex: none;
     width: 26px;
     height: 26px;
-  }
-  input[type='radio'] + span {
-    padding-inline: 16px;
   }
   @media (--tablet-up) {
     display: grid;
@@ -636,9 +1226,18 @@
     margin: 2px 0 12px;
     text-align: center;
   }
+  .house-extras {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 12px;
+  }
   .house-supplies {
     justify-content: center;
-    margin-top: 12px;
+    .house-photo + & {
+      justify-content: flex-start;
+    }
   }
 }
 /* For whoever runs the club: to change one, and to set up those that are missing. */
@@ -701,14 +1300,22 @@
 .house-list-name {
   flex: 1;
   min-width: 0;
-  b,
+  overflow-wrap: anywhere;
   small {
     display: block;
-    overflow-wrap: anywhere;
-  }
-  small {
     color: var(--ui-subtle);
     font-size: 12px;
+  }
+  /* Next to the name there is no room for the fireplace: it goes on the second line. */
+  @media (--phone) {
+    font-size: 12px;
+    b {
+      display: block;
+      font-size: 15px;
+    }
+    small {
+      display: inline;
+    }
   }
 }
 .house-small {
@@ -781,13 +1388,53 @@
   }
   > label {
     display: flex;
-    flex: 1 1 auto;
+    flex: 1 1 0;
     align-items: center;
-    gap: 7px;
+    gap: 7px 10px;
+    min-width: 0;
     margin: 0;
     cursor: pointer;
     .bi {
       color: var(--oc-green-7);
+    }
+  }
+  .night-house-name {
+    min-width: 0;
+    font-size: 17px;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    small {
+      display: block;
+      color: var(--ui-subtle);
+      font-size: 13px;
+      font-weight: 500;
+    }
+  }
+  /* It sticks out of the corner, so that it takes no room from the rest. */
+  > .house-photo {
+    margin: -22px 2px -6px -4px;
+  }
+  &:has(> .house-photo) {
+    margin-top: 28px;
+  }
+  /* On a phone the drawings are under the name, and say the same as the words. */
+  @media (--phone) {
+    > label {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      .night-house-signs {
+        grid-row: 2;
+        grid-column: 1 / -1;
+        margin: 0;
+      }
+    }
+    > :not(:checked) + label small {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+    /* While they play it is behind the tap, under the cards. */
+    &:not(.is-open) > input:not(:checked) ~ .btn {
+      display: none;
     }
   }
   .night-house-signs {
@@ -809,10 +1456,6 @@
   .bi-chevron-down {
     transition: rotate 0.15s;
   }
-  > .house-felt {
-    display: none;
-    flex: 0 0 100%;
-  }
   > :checked + label {
     .night-house-signs {
       display: none;
@@ -821,9 +1464,6 @@
       margin-left: auto;
       rotate: 180deg;
     }
-  }
-  > :checked ~ .house-felt {
-    display: block;
   }
   @media (--tablet-up) {
     &.is-open {
@@ -834,9 +1474,32 @@
       .bi-chevron-down {
         display: none;
       }
-      > .house-felt {
-        display: block;
-      }
+    }
+  }
+}
+/* The house, and the cards next to it or under it. On a phone the cards wait for the tap. */
+.night-house-in {
+  display: none;
+  flex: 0 0 100%;
+  gap: 12px 14px;
+  min-width: 0;
+  .is-open > &,
+  :checked ~ & {
+    display: grid;
+  }
+  @media (--phone) {
+    .is-open > input:not(:checked) ~ & > .house-felt {
+      display: none;
+    }
+  }
+  @media (--laptop-up) {
+    &:has(> .house-felt) {
+      grid-template-columns: 372px minmax(0, 1fr);
+    }
+    > .house-felt {
+      --fire: 0 82%;
+      display: grid;
+      align-content: center;
     }
   }
 }

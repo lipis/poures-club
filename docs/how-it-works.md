@@ -357,15 +357,47 @@ member can host.
 - The club's house rules are for its members, who can suggest a change and
   vote on it.
 - Every member's own place has rules too: smoking, shoes, pets and so on, five
-  at most, because it's poker. Whoever lives there taps them in once and they
-  show on every night there. The captain, the founders who are in the club and the admins
-  can do it for anybody, one place after the other, and change what is there, with an Undo.
-- Next to them is what the house covers: **a proper deck, chips and a poker mat**. If
-  something is missing, whoever is coming can tap that they bring it, on the page of the
-  night. From then on everybody sees that it's covered, and nobody is asked any more.
-- The five rules sit on five cards. All the places share one deck, so no two
-  have the same card, and a table ranks them by their hand. The first hand is a
-  poor one and nobody picks it: a card changes only when they beat Gus Hansen.
+  at most, because it's poker. What there is to eat isn't one of them, as that is something
+  else every time. Whoever lives there taps them in once and they show on every night there.
+  The captain, the founders who are in the club and the admins can do it for anybody, one
+  place after the other, and change what is there, with an Undo.
+- A place can have one small photo too, from Google Photos. Whoever is invited there
+  finds it next to its name on the page of the night, until it's over.
+- And a place says whether it has a balcony, and **a fireplace**, because everybody likes
+  them. Where there is one it burns next to the name, and its light is on the felt.
+- It says whether there are **kids at home**, and no more about them, so that whoever comes
+  knows. From what time it has to be **quiet** is one of the rules: after 10, 11, 12 or 1, or
+  never.
+- All that a place says of itself is also drawn, as **a house of its own**. No two are the
+  same: it is built in one of seven ways, in the colours of its owner's deck, and
+  everything they tap has its spot in it. The shoes are at the door, whoever smokes is on
+  the balcony, and the cat sleeps by the fire, or sits on the roof where there is none. The
+  kids have the room with the star, and its light goes off where it has to be quiet.
+- The house is in the New York of the club, before anybody played online: in Manhattan when
+  the real one is in the centre of a city, in Brooklyn when it is in a neighbourhood, in New
+  Jersey when it is in the suburbs. There it has **a gang of its own**, like the Bowery
+  Bluffers, on the sign of its subway stop, and nobody else gets the same one. The season
+  outside is the one of the day.
+- On the Poker page all the members' places are on **one street**, from New Jersey to
+  Brooklyn, with the subway under it. The lights are on where a night is coming, and the
+  train waits at the first of them with everybody who said yes. A place that isn't set up yet
+  is boarded up.
+- On a night there **the house fills up**. Whoever says yes is inside with their face,
+  around the table or on the roof when that is full, and whoever hasn't yet finds the
+  chair that is waiting for them.
+- Next to them is what the house covers: **a proper deck, chips and a poker mat**, and which
+  kind: a KEM deck, like the one that the club plays with, or another, and new chips or old
+  ones. If something is missing, whoever is coming can tap that they bring it, on the page of
+  the night. From then on everybody sees that it's covered, and nobody is asked any more.
+- **The host can say who brings what** too, as they have talked about it already: one tap on
+  a face. Whoever has a good one at home is first, and the same goes for a deck that is there
+  when somebody has a better one. Nobody has to confirm it.
+- The goal is that everybody ends up with their own. Next to what is missing there is a quiet
+  link to order it online, for whoever lives there and for the host, until somebody brings it.
+- The five rules sit on five cards, on a felt with the two colours of the deck of
+  whoever lives there. All the places share one deck, so no two have the same card, and
+  a table ranks them by their hand. The first hand is a poor one and nobody picks it: a
+  card changes only when they beat Gus Hansen.
 
 The site only counts. The money is on the table, in real life.
 
