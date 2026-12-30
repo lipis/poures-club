@@ -17,7 +17,7 @@ import {animate, calm} from './my-runs';
 import {clamp, ocColors} from './paint';
 
 type Word = 'click' | 'early' | 'good' | 'late' | 'bar';
-type Data = Show & {answers: string[]; words: Record<Word, string>};
+type Data = Show & {answers: string[]; words: Record<Word | 'stuck', string>};
 
 /** What they say about a drop and how good it was, by the beats that it was held back for:
  * less than so many. */
@@ -38,6 +38,7 @@ const STILL: Record<'free' | 'held' | 'go' | 'drop', Mood> = {
 };
 
 const ASKED = 14; // beats that a sign stays up
+const SHAKEN = 4; // beats after a good drop, and a piece of tape comes off
 const LEAVE_MS = 20000; // away from the floor, and the music stops
 const LOOK_MS = 1500; // how often it looks whether the phone keeps up
 const SLOW = 26; // frames a second. One that saves its battery has 30.
@@ -121,6 +122,48 @@ const whileDown = (
   );
 };
 
+/** The paper with what they say about themselves. Gives what a good drop does to it: a piece of
+ * tape comes off, and only then does the site say what was under it. Once only those are left
+ * that have nothing under them, they hold, and stuck() says so. */
+const initBio = (root: HTMLElement, stuck: () => void): (() => void) => {
+  const pieces = all('[data-dj-tape]', root);
+  const others = all('.dj-tape:not([data-dj-tape])', root);
+  return async () => {
+    const dropped = performance.now();
+    const [piece] = pieces;
+    if (!piece) {
+      if (others.length) stuck();
+      for (const other of others) {
+        other.classList.remove('is-stuck');
+        void other.offsetWidth; // once more from the start
+        other.classList.add('is-stuck');
+      }
+      return;
+    }
+    const words = await fetch(piece.dataset.djTape || '').then(
+      (answer) => (answer.ok ? answer.text() : ''),
+      () => '',
+    );
+    // Without a signal it is there for the next drop.
+    if (!words || pieces[0] !== piece) return;
+    pieces.shift();
+    const wait = dropped + SHAKEN * BEAT * 1000 - performance.now();
+    later(
+      () => {
+        const under = document.createElement('span');
+        under.textContent = words;
+        piece.append(under);
+        piece.classList.add('is-off');
+        piece.parentElement?.scrollIntoView({
+          block: 'nearest',
+          behavior: calm() ? 'auto' : 'smooth',
+        });
+      },
+      calm() ? 0 : wait,
+    );
+  };
+};
+
 /** While one of their sets is on, that is what is heard, and not the groove. */
 const initFloor = (root: HTMLElement, data: Data, groove: Groove): void => {
   const part = <T extends HTMLElement>(name: string): T =>
@@ -139,6 +182,9 @@ const initFloor = (root: HTMLElement, data: Data, groove: Groove): void => {
   );
   const isCalm = calm();
   const holdWord = word.textContent || '';
+  const shake = initBio(root, () => {
+    said.textContent = data.words.stuck;
+  });
 
   // The clock, in beats. It starts again with every part of the music, on a whole one, and
   // waits for whoever hears it later than it is played.
@@ -231,6 +277,7 @@ const initFloor = (root: HTMLElement, data: Data, groove: Groove): void => {
         navigator.vibrate?.(90);
       }
       said.textContent = data.words[says];
+      if (says === 'good') shake();
       showPad(-1);
       show(power ? STILL.drop : STILL.free);
     },
@@ -246,17 +293,16 @@ const initFloor = (root: HTMLElement, data: Data, groove: Groove): void => {
     }
   });
 
-  // Requests. The first answer is always the same one, and then they are dealt like cards.
-  const [no, ...others] = data.answers;
-  let answers = [no];
+  // Requests. The answers come in their order once, and then they are dealt like cards.
+  let answers = [...data.answers];
   const ask = part<HTMLFormElement>('ask');
   ask.addEventListener('submit', (event) => {
     event.preventDefault();
     const input = ask.querySelector('input');
     const song = input?.value.trim();
     if (!input || !song) return;
-    if (!answers.length) answers = shuffled([no, ...others]);
-    const answer = answers.shift() || no;
+    if (!answers.length) answers = shuffled(data.answers);
+    const answer = answers.shift() || '';
     input.value = '';
     // The keyboard of a phone is over the floor.
     input.blur();

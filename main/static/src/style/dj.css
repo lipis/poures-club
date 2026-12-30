@@ -1,7 +1,7 @@
 /* The hidden page of dj.py: a dance floor in the dark, whose only light is a wall of lamps,
-   then a turntable with its records, bracelets of paper for the nights, and the desk. What is
-   on the floor is drawn by site/dj-floor.ts, but for the booth and the pad. At the end, what
-   plays, which is on every page. */
+   then a sheet of paper under black tape, a turntable with its records, bracelets of paper for
+   the nights, and the desk. What is on the floor is drawn by site/dj-floor.ts, but for the
+   booth and the pad. At the end, what plays, which is on every page. */
 
 .dj,
 .dj-set {
@@ -200,6 +200,10 @@
     grid-template-columns: minmax(0, 1fr) minmax(320px, 0.62fr);
     gap: 48px;
     align-items: end;
+    &:has(.dj-bio) {
+      grid-template: 'said bio' auto 'ask bio' 1fr / minmax(0, 1fr) minmax(0, 1fr);
+      align-items: start;
+    }
   }
 }
 .dj .dj-said {
@@ -254,6 +258,145 @@
     background: none;
     color: var(--sun);
     font-size: 22px;
+  }
+}
+
+/* What they say about themselves ------------------------------------------------- */
+
+.dj-bio {
+  --sheet: color-mix(in srgb, var(--oc-yellow-1) 45%, var(--oc-gray-1));
+  --tape: linear-gradient(color-mix(in srgb, var(--oc-gray-7) 60%, var(--oc-black)), var(--oc-black) 34% 80%, var(--oc-gray-9));
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(14px, 1.3vw, 22px);
+  margin-top: 6px;
+  padding: 36px 22px 20px;
+  border-radius: 2px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--oc-white) 60%, transparent), transparent 40%), var(--sheet);
+  color: var(--oc-gray-9);
+  @media (--tablet-up) {
+    padding: 44px 36px 26px;
+  }
+  @media (--laptop-up) {
+    grid-area: bio;
+  }
+  /* The same tape holds it there. */
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    top: -9px;
+    left: 9%;
+    width: 78px;
+    height: 27px;
+    background: var(--tape);
+    transform: rotate(-3deg);
+  }
+  &::after {
+    right: 9%;
+    left: auto;
+    transform: rotate(2deg);
+  }
+  h2 {
+    margin: 0;
+    font-size: clamp(24px, 2vw, 36px);
+  }
+  p {
+    /* Not under the tabs, and what else floats down there. */
+    scroll-margin: calc(var(--topbar-height) + 16px) 0 calc(var(--tabbar-height) + 20px);
+    font-size: clamp(17px, 1.3vw, 23px);
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+  b {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--oc-gray-7);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  small {
+    color: var(--oc-gray-7);
+    font-size: 14px;
+  }
+}
+.dj-tape {
+  display: grid;
+  justify-items: start;
+  > * {
+    grid-area: 1 / 1;
+  }
+  s {
+    z-index: 1;
+    margin: 0 -5px;
+    color: transparent;
+    text-decoration: none;
+    transform: rotate(-0.5deg);
+    transform-origin: 0 50%;
+  }
+  /* One piece for each line, cut with teeth. */
+  i {
+    padding: 0.07em 9px;
+    background:
+      linear-gradient(135deg, var(--sheet) 2.1px, transparent 2.6px) 0 0 / 100% 6px,
+      linear-gradient(45deg, var(--sheet) 2.1px, transparent 2.6px) 0 0 / 100% 6px,
+      linear-gradient(225deg, var(--sheet) 2.1px, transparent 2.6px) 0 0 / 100% 6px,
+      linear-gradient(315deg, var(--sheet) 2.1px, transparent 2.6px) 0 0 / 100% 6px,
+      var(--tape) 50% 0 / calc(100% - 1px) 100% no-repeat;
+    font-style: normal;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    /* For whoever thinks that they can read through it. */
+    &::selection {
+      background: var(--oc-black);
+      color: var(--sun);
+    }
+  }
+  &.is-off s {
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dj-tape.is-off s {
+    animation: dj-tape 1.2s 0.25s both;
+  }
+  .dj-tape.is-stuck s {
+    animation: dj-stuck 0.9s 0.15s;
+  }
+}
+/* One end lets go, it hangs from the other, and down it goes. */
+@keyframes dj-tape {
+  from {
+    visibility: visible;
+  }
+  16% {
+    transform: rotate(8deg);
+  }
+  28% {
+    transform: rotate(4deg);
+  }
+  40% {
+    transform: rotate(6deg);
+    animation-timing-function: ease-in;
+  }
+  80% {
+    opacity: 1;
+  }
+  to {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(60svh) rotate(40deg);
+  }
+}
+@keyframes dj-stuck {
+  20%,
+  60% {
+    transform: rotate(4deg);
+  }
+  40%,
+  80% {
+    transform: rotate(-1deg);
   }
 }
 
@@ -700,6 +843,12 @@
   }
   .btn {
     min-height: 44px;
+  }
+  textarea.form-control {
+    height: auto;
+    margin: 0 0 14px;
+    field-sizing: content;
+    min-height: 9lh;
   }
   .dj-row {
     display: flex;

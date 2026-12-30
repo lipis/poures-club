@@ -17,10 +17,16 @@ that it was a good night, and too little to see who was there.
 
 A night isn't over at midnight, that is when it begins: it is on the page until MORNING.
 
+What they say about themselves is on a sheet of paper, mostly under black tape, as DJs used to
+cover the labels of their records so that nobody could see what was playing. A good drop shakes
+one piece off. The words under it aren't on the page before that, so no search engine reads
+them, and a piece with nothing under it never comes off.
+
 Here are the rules, with plain values in and out. One model.RunLog has all of it, the words,
 the links and the days, and a model.RunPicture each photo."""
 
 import datetime
+import re
 import uuid
 
 import dj_sets
@@ -35,14 +41,20 @@ SETS = 60  # at once
 NIGHTS = 20
 PHOTOS = 12
 DOTS = 160  # on the long side of a photo: a wall on a big screen has about so many lamps
+BIO = 12  # lines on the paper
+LINE = 280  # letters of each
 MORNING = datetime.timedelta(hours=8)
-EMPTY = {'name': '', 'flag': FLAG, 'sets': [], 'nights': [], 'photos': []}
+EMPTY = {'name': '', 'flag': FLAG, 'sets': [], 'nights': [], 'photos': [], 'bio': []}
 # What can be taken off the page, and put back for gigs.BACK.
 ROWS = ('sets', 'nights', 'photos')
 
-# What the lamps answer to a request, in Greek for gettext(). They are dealt like cards: none
-# comes again before all of them have.
+# What the lamps answer to a request, in Greek for gettext(). It is loud up there, so they come
+# in this order at first. Then they are dealt like cards: none comes again before all of them
+# have.
 ANSWERS = (
+  'Τι;',
+  'Πιο δυνατά',
+  'Δεν ακούω',
   'Όχι',
   'Το έχω στο άλλο στικάκι',
   'Παίζει μετά',
@@ -119,6 +131,19 @@ def with_night(data, one):
 
 def with_photo(data, one):
   return data | {'photos': [*data['photos'], one]}
+
+
+def with_bio(data, text):
+  """With what was typed on the paper, a line for each thing."""
+  lines = [gigs.one_line(line, LINE) for line in (text or '').splitlines()]
+  return data | {'bio': [line for line in lines if line][:BIO]}
+
+
+def taped(line):
+  """(what anybody reads, what is under the tape) of a line of the paper. The tape begins after
+  a colon, and with nothing written there it is ''. Without a colon there is no tape: None."""
+  found = re.fullmatch(r'(.+?):(?: (.+))?', line)
+  return (found[1], found[2] or '') if found else (line, None)
 
 
 def coming(nights, today):

@@ -68,3 +68,22 @@
     <span class="dj-snap" aria-hidden="true"></span>
   </{{tag}}>
 # endmacro
+
+## What they say about themselves, on a sheet of paper. What is under a piece of the tape isn't
+## here: site/dj.ts asks for it once a good drop has shaken that piece off. Whoever tries to read
+## through it, with the mouse or in the source, finds "no" about as many times as it takes.
+# macro paper(bio)
+  <div class="dj-bio" aria-live="polite">
+    <h2>{{_('Βιογραφικό')}}</h2>
+    # for says, under in bio
+      # if under is none
+        <p>{{says}}</p>
+      # else
+        <p><b>{{says}}</b> <span class="dj-tape" {% if under %}data-dj-tape="{{url_for('dj_under', line=loop.index0)}}"{% endif %}><s role="img" aria-label="{{_('Μαύρη ταινία')}}"><i>{{((_('Όχι')|lower ~ ' ') * 99)[:[(under|length * 1.1)|int, 16]|max]|trim}}</i></s></span></p>
+      # endif
+    # endfor
+    # if bio|selectattr(1)|list
+      <small>{{_('Κάθε καλό drop ξεκολλάει μία ταινία.')}}</small>
+    # endif
+  </div>
+# endmacro

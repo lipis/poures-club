@@ -3,8 +3,9 @@
 control/secret_page.py.
 
 There is no file to add. Whoever has the switch of the page has a desk at the end of it too,
-where a link, a night, a photo and the name on the booth go on at once. What they take off is
-still there on the desk for an hour, with the one tap that puts it back."""
+where a link, a night, a photo, the name on the booth and what is on the paper go on at once.
+A link, a night or a photo that they take off is still there on the desk for an hour, with the
+one tap that puts it back."""
 
 from datetime import datetime
 import hashlib
@@ -78,6 +79,11 @@ def booth(data):
   return data['name'] or (user_db.nickname if user_db else 'DJ')
 
 
+def on_stage():
+  """The name they go by, for whatever leads to the page and says whose it is."""
+  return booth(saved())
+
+
 ###############################################################################
 # The page
 ###############################################################################
@@ -115,6 +121,7 @@ def page(wrong=(), typed=None):
       sets=dj.there(data['sets']),
       nights=nights,
       photos=[flask.url_for('dj_photo', id=one['id']) for one in photos],
+      bio=[dj.taped(line) for line in data['bio']],
       answers=[_(one) for one in dj.ANSWERS],
       sites=dj_sets.SITES,
       player=dj_sets.player,
@@ -152,6 +159,16 @@ def dj_photo(id):
   return response
 
 
+@app.route('/@dj/bio/<int:line>/')
+def dj_under(line):
+  """What is under the tape of a line. The page asks for it after a good drop."""
+  bio = saved()['bio']
+  under = dj.taped(bio[line])[1] if line < len(bio) else None
+  if not under:
+    flask.abort(404)
+  return hidden(flask.Response(under, mimetype='text/plain'))
+
+
 ###############################################################################
 # The desk
 ###############################################################################
@@ -171,6 +188,12 @@ def back():
 @app.route('/@dj/name/', methods=['POST'])
 def dj_name():
   change(dj.named, checked())
+  return back()
+
+
+@app.route('/@dj/bio/', methods=['POST'])
+def dj_bio():
+  change(dj.with_bio, checked().get('bio'))
   return back()
 
 

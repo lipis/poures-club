@@ -7546,7 +7546,7 @@ class AppTest(unittest.TestCase):
     maker, url = self.at_the_decks()
     self.put_dj()
     before = self.dj_data()
-    taps = ('name/', 'set/', 'set/s1/', 'night/', 'sets/s1/off/', 'nights/n1/off/')
+    taps = ('name/', 'set/', 'set/s1/', 'night/', 'bio/', 'sets/s1/off/', 'nights/n1/off/')
     taps += ('photos/p1/back/',)
     for user_db in (self.alice, maker):
       self.login(user_db)
@@ -7578,6 +7578,36 @@ class AppTest(unittest.TestCase):
               self.assertEqual(self.client.post(address + path).status_code, 404, path)
           self.assertEqual(google.ask('dj').status_code, 404 if user_db else 302)
     self.assertEqual(self.dj_data(), before)
+
+  def test_what_is_under_the_tape_is_not_on_the_page(self):
+    maker, url = self.at_the_decks()
+    self.assertNotIn('dj-bio"', self.page(url).split('id="desk"')[0])
+    typed = 'Nothing <to> see\nCity: Lisbon, "the" port\nName:'
+    page = self.client.post(url + 'bio/', data={'bio': typed}, follow_redirects=True).text
+    self.assertIn('Lisbon, &#34;the&#34; port\nName:</textarea>', page.split('id="desk"')[1])
+
+    said = 'Lisbon, "the" port'
+    self.login(maker)
+    link = self.links_to_the_pages()['dj']
+    page_db = self.model.SecretPage.get_by_id('dj')
+    for opened, address in ((False, link), (True, url)):
+      page_db.open = opened
+      page_db.put()
+      self.login(self.bob)
+      with self.subTest(address):
+        response = self.client.get(address)
+        self.assertNotIn('Lisbon', response.text)
+        for word in ('Nothing &lt;to&gt; see', 'City', 'Name', 'όχι όχι'):
+          self.assertIn(word, response.text)
+        # The page asks for it after a good drop. The name isn't even there to ask for.
+        asks = re.findall('data-dj-tape="([^"]+)"', response.text)
+        self.assertEqual([self.client.get(ask).text for ask in asks], [said])
+        self.assertEqual(self.client.get(url + 'bio/1/').status_code, 200 if opened else 404)
+        for line in (0, 2, 3):
+          self.assertEqual(self.client.get(address + 'bio/%d/' % line).status_code, 404)
+        # A search engine may read the page once it is public, and never that.
+        self.assertIn('noindex', self.client.get(asks[0]).headers['X-Robots-Tag'])
+        self.assertEqual('X-Robots-Tag' in response.headers, not opened)
 
   def test_the_photos_of_a_dj_are_only_lights(self):
     import importlib
@@ -7686,6 +7716,25 @@ class AppTest(unittest.TestCase):
       self.assertNotEqual(first[1], then[1])
     self.login(self.bob)
     self.assertEqual(self.client.get(url + 'link.jpg').status_code, 404)
+
+  def test_a_dj_goes_by_the_name_on_the_booth_on_tv_too(self):
+    """Once everybody may open the page it is on a billboard there, which doesn't say whose
+    it is."""
+    _maker, url = self.at_the_decks()
+    self.client.post(url + 'name/', data={'name': 'Somebody', 'flag': 'br'})
+    page_db = self.model.SecretPage.get_by_id('dj')
+    page_db.open = True
+    page_db.put()
+    told, rest = self.programme()
+    billboard, *_legends = self.posters(told, 'figures')
+    self.assertIn('href="%s"' % url, billboard)
+    ad = self.ads_for(self.bob)['figure']
+    for shown in (billboard, self.ad(ad)):
+      self.assertIn('<p class="ts-head">Somebody</p>', shown)
+      self.assertNotIn(self.alice.nickname, shown)
+    said = [dict(rest['tickers']['tennis'])['PUBLIC FIGURES'], ad.news]
+    for line in said:
+      self.assertRegex(line, '^Somebody: ')
 
   # A file at the door of its page (control/page_files.py) -------------------------
   def test_a_file_for_a_page_waits_there_for_one_tap(self):
