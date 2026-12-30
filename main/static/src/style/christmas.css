@@ -144,8 +144,8 @@
 
 /* Phones and tablets: a small tree in the corner of the Poker page's hero */
 /* too, so one shows without scrolling. The links keep clear of it. In the */
-/* office of the owner the desk is there. */
-.xmas ~ .container .poker-hero:not(.office-hero) {
+/* office of the owner the desk is there, and in the card room the chips. */
+.xmas ~ .container .poker-hero:not(.office-hero, :has(.proom)) {
   @media (max-width: 1199px) {
     &::after {
       content: '';

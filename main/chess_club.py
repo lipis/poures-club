@@ -211,6 +211,23 @@ def summary(games, names=None):
   }
 
 
+def results(names):
+  """{username: [(day, whether they won it, None for a draw)]} of every game between these
+  lower-case usernames that is over."""
+  load()
+  found = {name: [] for name in names}
+  for game in _games:
+    white, black = game.get('White', '').lower(), game.get('Black', '').lower()
+    day, result = game_date(game), game.get('Result')
+    if not day or white == black or white not in found or black not in found:
+      continue
+    if result in ('1-0', '0-1', '1/2-1/2'):
+      draw = result == '1/2-1/2'
+      found[white].append((day, None if draw else result == '1-0'))
+      found[black].append((day, None if draw else result == '0-1'))
+  return found
+
+
 ELO_START = 1500
 TOP = 6  # players in the head-to-head table, by club Elo
 ELO_K = 32

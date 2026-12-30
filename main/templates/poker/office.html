@@ -1,39 +1,12 @@
-## The office of the owner of the Poker club (control/poker_office.py): their portrait on the
-## wall, between the flag of the club and the one of their persona, the desk in front of it, and
-## for whoever runs the club whatever they can do from there.
+## The back room of the owner of the Poker club (control/poker_office.py): their portrait over
+## the desk, everything that he has back there (macro/poker_back.html), and for whoever runs the
+## club whatever they can do from there.
 # extends 'base.html'
 # import 'macro/persona.html' as cast with context
 # import 'macro/google_photos.html' as google with context
+# from 'macro/poker_back.html' import backroom, desk
 
 # set persona = player.persona if player else none
-
-## What is on the desk: a lamp, the gavel, and what they won with.
-# macro desk()
-  <svg class="office-desk" viewBox="0 0 560 150" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
-    ## How a flag falls when nobody waves it.
-    <clipPath id="office-fold" clipPathUnits="objectBoundingBox"><path d="M0 0C.2 .01 .5 .06 .72 .17 .92 .27 1 .38 .98 .5 .95 .64 1 .8 .96 .93 .9 1 .8 .98 .74 .95 .66 .91 .6 .93 .54 .97 .46 1.010 .38 .98 .33 .93 .27 .88 .2 .9 .15 .93 .09 .96 .03 .94 0 .9z"/></clipPath>
-    <g stroke="#212529" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
-      <path d="M-20 74H580V92H-20z" fill="var(--wood-light)"/><path d="M-20 92H580V170H-20z" fill="var(--wood-dark)"/>
-      # for x in (24, 208, 392)
-        <rect x="{{x}}" y="106" width="144" height="60" rx="6" fill="var(--wood)"/>
-      # endfor
-      ## The lamp of every banker.
-      <path d="M96 70V28" stroke-width="9"/><path d="M96 70V28" stroke="#fcc419" stroke-width="4"/>
-      <path d="M72 74Q72 64 84 64H108Q120 64 120 74z" fill="#fcc419"/>
-      <path d="M46 34Q48 8 78 8H116Q144 8 148 34z" fill="#2f9e44"/><path d="M60 26Q64 16 78 15" fill="none" stroke="#8ce99a" stroke-width="4"/>
-      <path d="M120 35V46" stroke-width="2"/><rect x="117" y="46" width="6" height="7" rx="2" fill="#fcc419" stroke-width="2"/>
-      ## The gavel, on its block.
-      <rect x="248" y="62" width="74" height="12" rx="4" fill="var(--wood)"/>
-      <g transform="rotate(-24 300 46)"><rect x="292" y="42" width="76" height="8" rx="4" fill="var(--wood-light)"/><rect x="262" y="29" width="42" height="34" rx="7" fill="var(--wood)"/><path d="M271 30V62M295 30V62" stroke="#fcc419" stroke-width="3.500"/></g>
-      ## Chips and two aces.
-      # for x, tall, fill in [(418, 4, '#f03e3e'), (456, 6, '#228be6')]
-        # for n in range(tall)
-          <rect x="{{x}}" y="{{66 - 8 * n}}" width="34" height="8" rx="3" fill="{{fill}}" stroke-width="2.200"/><path d="M{{x + 8}} {{66 - 8 * n}}v8M{{x + 26}} {{66 - 8 * n}}v8" stroke="#fff" stroke-width="4" stroke-linecap="butt"/><rect x="{{x}}" y="{{66 - 8 * n}}" width="34" height="8" rx="3" fill="none" stroke-width="2.200"/>
-        # endfor
-      # endfor
-    </g>
-  </svg>
-# endmacro
 
 # block content
   <div class="row history-page office-page">
@@ -41,8 +14,8 @@
       <header class="history-hero poker-hero pdoor-night pdoor-hero office-hero">
         <div class="pdoor-words">
           <div class="history-kicker"><span class="bi bi-lock-fill" aria-hidden="true"></span> {{_('Μόνο για το club')}}</div>
-          <h1>{{_('Το γραφείο του ιδιοκτήτη')}}</h1>
-          <p>{{_('Το πορτρέτο βλέπει όλο το τραπέζι. Μπλόφα από εδώ δεν περνάει.')}}</p>
+          <h1>{{_('Το πίσω δωμάτιο')}}</h1>
+          <p>{{_('Μπροστά πουλάμε πατάτες. Όλα τα άλλα γίνονται εδώ πίσω.')}}</p>
           # if persona
             <a class="office-persona" href="{{url_for('persona', key=persona.key)}}">
               {{cast.portrait(persona)}}
@@ -66,24 +39,25 @@
             <a href="{{url_for('club_poker')}}">&larr; {{_('Πόκερ')}}</a>
           </nav>
         </div>
-        <div class="office-office">
-          # for flag in ('poures', persona.flag if persona else 'poures')
-            <span class="office-flag" aria-hidden="true"><span class="fi fi-{{flag}}"></span></span>
-          # endfor
+        <div class="proom office-room">
+          {{backroom(can_hang)}}
           <figure class="office-portrait">
             # if portrait
               <img src="{{url_for('poker_portrait', version=portrait.version)}}" width="{{portrait.width}}" height="{{portrait.height}}" alt="">
             # else
               <img src="{{owner_db.avatar_url_size(640)}}" width="336" height="336" alt="">
             # endif
-            <figcaption><b>{{owner_db.nickname or owner_db.name}}</b> {{captain_title('poker')}}</figcaption>
+            <figcaption><b>{{owner_db.nickname or owner_db.name}}</b> {{owner.first}} “{{owner.nick}}” {{owner.last}}</figcaption>
           </figure>
           {{desk()}}
+          # if can_hang
+            <a class="office-cameras" href="{{url_for('poker_cameras')}}" aria-label="{{_('Οι κάμερες')}}"></a>
+          # endif
         </div>
       </header>
 
       # if runs
-        # set tools = [
+        # set tools = ([('camera-video-fill', _('Οι κάμερες'), _('Ποιος έρχεται, ποιος λείπει και ποιος είναι σε tilt.'), url_for('poker_cameras'))] if can_hang else []) + [
           ('people', _('Μέλη'), _('Βάλε ή βγάλε παίχτες και στείλε μήνυμα σε όλους.'), url_for('club_manage', key='poker')),
           ('calendar-plus', _('Νέα βραδιά'), _('Cash ή τουρνουά, πότε και πού.'), url_for('poker_new')),
           ('cone-striped', 'Demo', _('Μια βραδιά για δοκιμή, με τα ίδια κουμπιά. Δεν μετράει πουθενά.'), url_for('poker_night', ref=demo.ref) if demo else url_for('poker_new', demo=1)),

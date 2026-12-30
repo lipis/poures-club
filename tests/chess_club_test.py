@@ -2,6 +2,7 @@ from datetime import date
 import os
 import sys
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'main'))
 
@@ -146,6 +147,20 @@ class ChessClubTest(unittest.TestCase):
       self.assertEqual(chess_club.lookup('chris-top'), 'chris-top')
     with mock.patch.object(requests, 'get', side_effect=requests.ConnectionError()):
       self.assertEqual(chess_club.lookup('Chris-top'), 'Chris-top')
+
+  def test_results_of_each_of_them(self):
+    with mock.patch.object(chess_club, '_games', chess_club.parse(PGN)):
+      found = chess_club.results(['lipis', 'samanat', 'trooper8', 'chris-top'])
+    lost, drew = date(2013, 5, 2), date(2020, 1, 10)
+    self.assertEqual(
+      found,
+      {
+        'lipis': [(lost, False), (drew, None)],
+        'samanat': [(lost, True)],
+        'trooper8': [(drew, None)],
+        'chris-top': [],  # theirs isn't over
+      },
+    )
 
   def test_elo_rates_daily_games_one_at_a_time(self):
     def game(white, black, result, day, control='1/259200'):

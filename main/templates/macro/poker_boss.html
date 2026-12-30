@@ -1,0 +1,31 @@
+## The owner of the basement (poker_club.OWNER), who is whoever runs the club down there: a
+## potato of the logo in a tracksuit, with more gold on than the bank. The looks are the ones of
+## the bouncer (poker-door.css), so it is as big as its place.
+# from 'macro/potato.html' import dressed
+
+## id: another one for each of them on a page. crisp: with a crisp in his hand. He listens to
+## it before he eats it, and whoever knows what he hears has him.
+# macro boss(id='boss', crisp=true)
+  <span class="pdoor-bouncer is-boss" aria-hidden="true">
+    <svg class="pdoor-body" viewBox="0 0 120 104">
+      <g stroke="#212529" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M34 30Q14 32 9 54L3 104H117L111 54Q106 32 86 30Q60 20 34 30z" fill="#c92a2a"/>
+        ## Three stripes on each sleeve, like all of them had.
+        <path d="M22 37Q15 44 13 58L8 103M28 34.500Q20.500 42 18.500 58L14 103M34 33Q26 42 24 58L20 103M98 37Q105 44 107 58L112 103M92 34.500Q99.500 42 101.500 58L106 103M86 33Q94 42 96 58L100 103" fill="none" stroke="#fff" stroke-width="2.600"/>
+        <path d="M34 30Q14 32 9 54L3 104H117L111 54Q106 32 86 30Q60 20 34 30z" fill="none"/>
+        <path d="M60 74V104" fill="none" stroke-width="2.400"/>
+        <path d="M42 28L60 74L78 28Q60 22 42 28z" fill="#f8f9fa"/>
+        <path d="M42 28L60 76L51 84L24 48L32 33zM78 28L60 76L69 84L96 48L88 33z" fill="#a61e1e"/>
+        ## The chain is worn over it, with a potato of gold.
+        <path d="M37 38Q60 100 83 38" fill="none" stroke-width="9.500"/><path d="M37 38Q60 100 83 38" fill="none" stroke="#fcc419" stroke-width="5.400" stroke-dasharray="6.500 2.600" stroke-linecap="butt"/>
+        <path d="M50 75Q51 66 60 66.500 71 66.500 70.500 75 69.500 82 60 82.500 50 82.500 50 75z" fill="#ffd43b"/><path d="M54.500 73q1.500-3 5-3" fill="none" stroke="#fff" stroke-width="2"/>
+        # if crisp
+          <path d="M84 104Q92 88 88 72L104 60Q118 72 116 104z" fill="#c92a2a"/><path d="M97 103Q103 86 98 72M105 103Q110 84 103 69" fill="none" stroke="#fff" stroke-width="2.600"/>
+          <path d="M87 27Q96 12 112 20 120 34 109 43 92 47 87 27z" fill="#ffe066"/><path d="M93 28q6-7 15-3M97 36q5 1 11-3" fill="none" stroke="#fab005" stroke-width="2.200"/>
+          <path d="M88 68Q82 58 88 50L95 41Q99 37 102 41 103 44 100 48L104 44Q109 41 111 45L110 58Q108 70 98 72 91 73 88 68z" fill="#ffa94d"/><path d="M100 48l-4 6" fill="none" stroke-width="2.200"/>
+        # endif
+      </g>
+    </svg>
+    <span class="pdoor-head">{{dressed('boss', id)}}</span>
+  </span>
+# endmacro

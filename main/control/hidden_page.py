@@ -20,6 +20,7 @@ import academy_store
 import auth
 import bet
 import bets
+import clubs
 import eggs
 import legends
 import model
@@ -37,6 +38,7 @@ from .academy import picture_url
 from .band import band_share
 from .band import saved as band_file
 from .champ import champ_share
+from .club import captain_of
 from .family import family_person
 from .foodie import foodie_share
 from .history import viewer
@@ -196,6 +198,12 @@ def for_a_few(me):
         ways=['the summits', 'the header'],
       )
     )
+  if academy_store.branch():
+    who, ways = 'Only whoever runs that part of it, and the admins', ['the page of the Academy']
+    for desk in (BENCH, COURTS):
+      name = 'The bench of the Academy' if desk is BENCH else 'The courts of the Academy'
+      url = flask.url_for(desk.endpoint)
+      pages.append(Page(name, url, desk.icon, picture_url(), who=who, ways=ways, link=''))
   who = 'Only whoever has been to one, and the admins'
   url, image = flask.url_for('summit_list'), flask.url_for('og_summits')
   pages.append(Page('Summits', url, 'map', image, who=who, ways=[menu, 'History']))
@@ -204,12 +212,12 @@ def for_a_few(me):
       ref, who = summit_db.key.id(), 'Only who was there, and the admins'
       url, image = flask.url_for('summit_view', ref=ref), flask.url_for('og_summit', ref=ref)
       pages.append(Page(summit_db.name, url, 'flag', image, who=who, ways=[menu]))
-  if academy_store.branch():
-    who, ways = 'Only whoever runs that part of it, and the admins', ['the page of the Academy']
-    for desk in (BENCH, COURTS):
-      name = 'The bench of the Academy' if desk is BENCH else 'The courts of the Academy'
-      url = flask.url_for(desk.endpoint)
-      pages.append(Page(name, url, desk.icon, picture_url(), who=who, ways=ways, link=''))
+  owner_db = captain_of(clubs.POKER)
+  if owner_db:
+    who = 'Only %s and the admins' % owner_db.nickname
+    name, url, image = 'The cameras', flask.url_for('poker_cameras'), flask.url_for('og_poker_door')
+    ways = ['the camera in the card room', 'the screens in the back room']
+    pages.append(Page(name, url, 'camera-video', image, who=who, ways=ways, link=''))
   secret = [db for db in poker_store.recent() if db.secret and poker_store.shows_to(me, db)]
   for night_db in poker_store.rehearsals(me) + secret:
     invited = ', whoever they invite' if not night_db.rehearsal else ''
