@@ -179,6 +179,7 @@
   .what {
     flex: 1;
     min-width: 0;
+    overflow-wrap: anywhere; /* a long email */
     small {
       display: block;
       margin-top: 2px;
@@ -191,6 +192,20 @@
   .btn {
     flex: none;
     white-space: nowrap;
+  }
+}
+/* On a phone the button goes under the name, which has the line to itself. */
+@media (--phone) {
+  .admin-lobby .admin-action {
+    flex-wrap: wrap;
+    row-gap: 8px;
+    .what {
+      flex-basis: calc(100% - 48px);
+    }
+    form,
+    > small {
+      margin-left: 48px;
+    }
   }
 }
 
@@ -235,10 +250,13 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .admin-door {
-    color: var(--oc-red-8);
-    font-weight: 700;
-  }
+}
+/* Somebody waits for a yes at the door of a club. */
+.admin-club small.admin-door,
+.admin-door,
+.admin-door a {
+  color: var(--oc-red-8);
+  font-weight: 700;
 }
 
 /* Manage links -------------------------------------------------------------- */

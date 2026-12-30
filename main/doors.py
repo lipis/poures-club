@@ -9,7 +9,8 @@ comes by the door again. The door is never in the middle of its circle, but some
 to a side that only the site knows (its secret key).
 
 One door has one circle, always the same, and an end has one door, the nearest. Whoever saw
-two circles for one place would know that it is where they meet.
+two circles for one place would know that it is where they meet. So a file keeps the
+`squares` of the map that its doors are in, for when more routes come (road.py, my_runs.py).
 
 What stays as it was:
 
@@ -33,7 +34,7 @@ import math
 import my_runs
 
 # Goes up with every change to what hide() does: then it goes through every file again.
-EDITION = 1
+EDITION = 2
 
 CIRCLE = 300  # metres: how far around its middle there is nothing
 ASIDE = 75, 150  # metres: how far from there the door is, at least and at most
@@ -59,18 +60,23 @@ def length(route):
   return sum(metres(one, two) for one, two in zip(route, route[1:]))
 
 
-def doors(ends):
-  """Every place with ENDS or more of them: [(the square of the map with the most, where the
-  door is)]. The busiest one takes all the ends around it, and so on."""
-  ends = [('%.3f %.3f' % end, end) for end in ends]
-  found = []
+def doors(ends, known=()):
+  """Every place with ENDS or more of them: {the square of the map with the most: where the
+  door is}. The busiest one takes all the ends around it, and so on. The `known` squares, of
+  the last time, come before all the others, and one end is enough for them."""
+  ends, known = [('%.3f %.3f' % end, end) for end in ends], list(known)
+  found = {}
   while ends:
-    [(square, _)] = collections.Counter(square for square, _ in ends).most_common(1)
-    there = [end for where, end in ends if where == square]
+    enough = 1 if known else ENDS
+    if known:
+      square = known.pop(0)
+    else:
+      [(square, _)] = collections.Counter(square for square, _ in ends).most_common(1)
+    there = [end for where, end in ends if where == square] or [tuple(map(float, square.split()))]
     door = tuple(sum(values) / len(there) for values in zip(*there))
     left = [row for row in ends if row[0] != square and metres(door, row[1]) >= PLACE]
-    if len(ends) - len(left) >= ENDS:
-      found.append((square, door))
+    if len(ends) - len(left) >= enough:
+      found[square] = door
     ends = left
   return found
 
@@ -85,10 +91,10 @@ def circle(square, door, secret):
 
 
 def own(route, circles):
-  """The middles of the circles that its two ends are in, of [(door, middle)]."""
+  """The middles of the circles that its two ends are in, of {square: (door, middle)}."""
   far, found = (CIRCLE + ASIDE[1]) / DEGREE, []
   for end in (route[0], route[-1]):
-    near = [row for row in circles if abs(row[0][0] - end[0]) < far]
+    near = [row for row in circles.values() if abs(row[0][0] - end[0]) < far]
     if near:
       _, middle = min(near, key=lambda row: metres(row[0], end))
       if is_in(end, [middle]) and middle not in found:
@@ -131,21 +137,31 @@ def show(row, routes):
   row['seen'] = round(sum(map(length, routes)))
 
 
-def hide(runs, rides, secret):
-  """Gives every row the path that a map may have, and returns the circles: [(door,
-  middle)]. It can go through the same rows again."""
+def whole(rows):
+  """The rows as they were before hide()."""
+  for row in rows:
+    row['path'] = row.pop('exact', row['path'])
+    row.pop('seen', None)
+
+
+def hide(runs, rides, secret, squares=()):
+  """Gives every row the path that a map may have, and returns the circles: {square: (door,
+  middle)}. It can go through the same rows again, with more of them and with the `squares`
+  of the last time."""
   found, ends = [], []
+  whole(runs)
+  whole(rides)
   for rows, on_foot in ((runs, True), (rides, False)):
     for row in rows:
-      row['path'] = row.pop('exact', row['path'])
-      row.pop('seen', None)
       route = my_runs.decode(row['path'])
       if len(route) < 2:
         continue
       found.append((row, route[0], route[-1]))
       if not on_foot or not my_runs.MARATHON <= row['m'] < my_runs.ULTRA:
         ends += [route[0], route[-1]]
-  circles = [(door, circle(square, door, secret)) for square, door in doors(ends)]
+  circles = {
+    square: (door, circle(square, door, secret)) for square, door in doors(ends, squares).items()
+  }
   visits, stays, laps = collections.Counter(), collections.Counter(), []
   for row, *both in found:
     middles = own(both, circles)
