@@ -13,6 +13,7 @@ interface Info {
   currentTime?: number;
   playerState?: number;
 }
+type Order = [func: string, ...args: number[]];
 
 export class Tape {
   readonly player = document.createElement('iframe');
@@ -20,6 +21,7 @@ export class Tape {
   isStuck = false; // the browser lets it play only once somebody has tapped on it
   isBroken = false; // there is no such video any more, or not for us
   private readonly over = new AbortController();
+  private readonly orders: Order[] = []; // until it is ready
   private state = -1;
   private last = 0;
   private heardAt = 0;
@@ -57,6 +59,8 @@ export class Tape {
     this.over.signal.addEventListener('abort', () =>
       window.clearInterval(hello),
     );
+    // As loud as it gets, whatever it was the last time that somebody used it.
+    if (isLoud) this.tell('setVolume', 100);
   }
 
   /** The second of the video that is on right now, or null while it doesn't play. */
@@ -84,8 +88,11 @@ export class Tape {
     this.player.remove();
   }
 
-  private tell(func: string, ...args: number[]): void {
-    this.send({event: 'command', func, args});
+  /** An order that comes before it is ready leaves it silent for good, so it waits. */
+  private tell(...order: Order): void {
+    const [func, ...args] = order;
+    if (this.isReady) this.send({event: 'command', func, args});
+    else this.orders.push(order);
   }
 
   private send(what: object): void {
@@ -108,6 +115,7 @@ export class Tape {
       this.isReady = true;
       for (const name of ['onStateChange', 'onError', 'onAutoplayBlocked'])
         this.send({event: 'command', func: 'addEventListener', args: [name]});
+      for (const order of this.orders) this.tell(...order);
     }
     if (event === 'onError') this.isBroken = true;
     if (event === 'onAutoplayBlocked') this.isStuck = true;

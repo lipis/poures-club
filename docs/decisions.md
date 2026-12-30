@@ -66,6 +66,10 @@ The short list. If you want to change something here, talk about it first.
   on the Greek pages and English on the others, and the screen writes it in English for
   everybody, as on the tour. After a game to love it has one word more: Πουρές! The page of
   the umpire never says a thing.
+- **A real voice is the real one.** The announcer who opens a poker night is in a video that
+  his own people put on YouTube, in the player of YouTube, with the link to it. We never
+  imitate the voice or the face of somebody, we don't keep a copy, and what we add goes
+  around the picture, never on it.
 - **The headlines tease the match, not the person.** They come from the scores, so what
   they say is true, and they read right whoever the two are.
 - **The ads on Poures TV are ours.** They are news of the clubs, with no advertiser behind

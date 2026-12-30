@@ -159,7 +159,8 @@ export const showDeal = (
       else {
         go('card');
         card.hidden = false;
-        card.querySelector('button')?.focus();
+        const close = card.querySelector<HTMLElement>('.btn-primary');
+        close?.focus({preventScroll: true});
       }
     }
   };
