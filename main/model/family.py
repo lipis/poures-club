@@ -65,6 +65,9 @@ class FamilyPerson(AtHome, model.Base):
   # And their latest card for a new year, that nobody sees before it is here
   # (family_midnight.py).
   card = ndb.StringProperty(default='', indexed=False)
+  # Their part in the theatre (family_stage.py): what they wear, and what it is called.
+  costume = ndb.StringProperty(default='', indexed=False)
+  part = ndb.StringProperty(default='', indexed=False)
   # When they took the selfie that is in their window, in ms (FamilyFace), or 0.
   face = ndb.IntegerProperty(default=0, indexed=False)
   # Taken out. Kept only so that it can be undone, until the next one.
@@ -125,6 +128,13 @@ class FamilyDrawing(AtHome, ndb.Model):
     return family_midnight.is_secret(self.key.id(), datetime.utcnow())
 
 
+class FamilyPlay(ndb.Model):
+  """What they play in the theatre of a house (family_stage.py), by the home of its family."""
+
+  data = ndb.TextProperty(required=True)  # as family_stage.read() has it
+  changed = ndb.DateTimeProperty(auto_now=True)
+
+
 class FamilyFace(ndb.Model):
   """Somebody's selfie (control/family_bell.py), by their id. Apart from them, so that
   whoever lists the family doesn't load it."""
@@ -132,6 +142,20 @@ class FamilyFace(ndb.Model):
   _use_memcache = False
   _use_cache = False
   data = ndb.BlobProperty(required=True)
+
+
+class FamilyDevice(ndb.Model):
+  """A phone that rings with the good morning of the small ones (family_morning.py). The id
+  is that of its subscription (push.subscription_id), so it is saved once, for whoever was
+  the last to tap the bell on it. Not one of the club's (model.PushSubscription): nothing that
+  is for the members ever gets here."""
+
+  person = ndb.KeyProperty(kind=FamilyPerson, required=True)
+  lang = ndb.StringProperty(default='', indexed=False)  # as the page was when they did
+  endpoint = ndb.StringProperty(required=True, indexed=False)
+  p256dh = ndb.StringProperty(required=True, indexed=False)
+  auth = ndb.StringProperty(required=True, indexed=False)
+  created = ndb.DateTimeProperty(auto_now_add=True, indexed=False)
 
 
 class FamilyPhoto(AtHome, ndb.Model):
