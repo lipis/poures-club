@@ -231,8 +231,17 @@
     > div {
       padding: 14px 0 15px;
       border-top: 1px dashed var(--oc-yellow-6);
-      @media (--phone) {
-        &:first-child {
+      /* Nothing between the first row and the title. */
+      &:first-child {
+        border-top: 0;
+      }
+      @media (--tablet-up) {
+        &:nth-child(2) {
+          border-top: 0;
+        }
+      }
+      @media (--wide-up) {
+        &:nth-child(-n + 4) {
           border-top: 0;
         }
       }
@@ -281,6 +290,9 @@
     object-fit: cover;
   }
 }
+.zoo-close {
+  display: inline-block; /* all of it on the next line, when there is no room for it */
+}
 
 .zoo-page h2 {
   .zoo-coach > &,
@@ -311,7 +323,7 @@
   margin-bottom: 30px;
   > ul {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(196px, 100%), 1fr));
     gap: 14px;
     margin: 0;
     padding: 0;
@@ -366,6 +378,11 @@
     color: var(--oc-teal-7);
   }
 }
+.zoo-record-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 5px;
+}
 .zoo-place {
   padding: 2px 9px;
   border-radius: 8px;
@@ -385,6 +402,15 @@
     background: var(--oc-orange-2);
     color: var(--oc-gray-9);
   }
+  &.is-race {
+    background: var(--oc-red-1);
+    color: var(--oc-red-9);
+  }
+}
+@media (--phone) {
+  .zoo-race-word {
+    display: none;
+  }
 }
 .zoo-record-when {
   width: 100%;
@@ -394,7 +420,7 @@
   font-size: 13px;
   line-height: 1.35;
   overflow-wrap: anywhere;
-  > span:not(.garmin-race) {
+  > span {
     display: block;
     color: var(--oc-gray-6);
   }
@@ -430,9 +456,9 @@
     gap: 4px;
     height: 100%;
     padding: 10px 6px 8px;
-    border: 2px solid transparent;
+    border: 2px solid var(--oc-white);
     border-radius: 16px;
-    background: var(--oc-gray-1);
+    background: var(--oc-white);
     color: var(--ui-text);
     font-size: 14px;
     font-weight: 700;
@@ -440,18 +466,131 @@
     text-align: center;
     overflow-wrap: anywhere;
     &:hover,
-    &:focus {
-      background: var(--oc-teal-1);
-      text-decoration: none;
-    }
+    &:focus,
     &[aria-current] {
       border-color: var(--oc-teal-6);
-      background: var(--oc-white);
+      text-decoration: none;
     }
   }
   .animal {
     width: 100%;
     max-width: 104px;
+  }
+}
+
+/* The ways to them --------------------------------------------------------- */
+/* On the page of the Academy: all of them in one row, on the grass. */
+.history-page .zoo-band.story-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 24px;
+  overflow: hidden;
+  margin: 0 0 18px;
+  padding: 0;
+  background: linear-gradient(to top, var(--oc-green-5) 20px, var(--oc-cyan-1) 20px, var(--oc-white));
+  color: var(--ui-text);
+  @media (--laptop-up) {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    align-items: end;
+  }
+  &:hover,
+  &:focus {
+    border-color: var(--oc-teal-6);
+    text-decoration: none;
+  }
+}
+.zoo-band-text {
+  align-self: center;
+  padding: 18px 20px 6px;
+  @media (--laptop-up) {
+    padding: 20px 0 38px 24px;
+  }
+  > b {
+    display: block;
+    font-family: var(--font-family-display);
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1.2;
+    > .bi {
+      font-size: 0.6em;
+    }
+  }
+  > span {
+    display: block;
+    max-width: 34ch;
+    color: var(--oc-gray-7);
+    font-size: 15px;
+    line-height: 1.4;
+  }
+}
+.zoo-band-row {
+  display: flex;
+  justify-content: space-evenly;
+  padding: 12px 10px 0;
+  @media (--phone) {
+    /* Five of them, or they are too small to be anything. */
+    > .animal:nth-child(n + 6) {
+      display: none;
+    }
+  }
+  > .animal {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 168px;
+    height: auto;
+  }
+}
+.clubs-next .zoo-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--oc-white);
+  > .animal {
+    width: 40px;
+    height: auto;
+  }
+}
+/* On the sheet of an athlete, for whoever trains them. */
+.academy-animal {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 5px 14px 5px 8px;
+  border-radius: 14px;
+  background: var(--oc-white);
+  color: var(--oc-gray-9);
+  &:hover,
+  &:focus {
+    background: var(--oc-lime-1);
+    color: var(--oc-gray-9);
+    text-decoration: none;
+  }
+  > .animal {
+    width: 62px;
+    height: auto;
+  }
+  small,
+  b {
+    display: block;
+    line-height: 1.2;
+  }
+  small {
+    color: var(--oc-gray-7);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  b {
+    font-family: var(--font-family-display);
+    font-size: 18px;
+    font-weight: 800;
+  }
+  > .bi {
+    color: var(--oc-gray-6);
+    font-size: 13px;
   }
 }
 
@@ -514,7 +653,7 @@
     grid-template-columns: 230px minmax(0, 1fr) auto;
     align-items: center;
     height: auto;
-    margin-bottom: 16px;
+    margin: 14px 0 16px;
     padding: 0 18px 0 0;
     > .zoo-cover {
       grid-column: 1;
@@ -547,7 +686,7 @@
   > b {
     display: block;
     font-family: var(--font-family-display);
-    font-size: 23px;
+    font-size: clamp(19px, 6vw, 23px);
     font-weight: 800;
     line-height: 1.15;
     overflow-wrap: anywhere;

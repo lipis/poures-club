@@ -2603,13 +2603,18 @@ class AppTest(unittest.TestCase):
       r'/og/player/fay.png\?v=([^"]+)', self.client.get('/fay/').get_data(as_text=True)
     ).group(1)
     fay_db = self.model.User.get_by('username', 'fay')
-    fay_db.clubs = ['padel', 'cycling']
+    fay_db.clubs = ['padel', 'chess']
     fay_db.put()
     after = re.search(
       r'/og/player/fay.png\?v=([^"]+)', self.client.get('/fay/').get_data(as_text=True)
     ).group(1)
     self.assertNotEqual(before, after)
-    self.assertEqual(card('fay')['theme'], 'cycling')
+    self.assertEqual(card('fay')['theme'], 'chess')
+    # Whoever runs or rides has the animal that they are on it (control/athletes.py).
+    fay_db.clubs = ['padel', 'cycling']
+    fay_db.put()
+    self.assertNotIn('/og/player/fay.png', self.page('/fay/'))
+    self.assertIn('/og/athlete/fay.jpg?v=', self.page('/fay/'))
 
   def test_every_club_icon_has_a_share_png(self):
     import clubs
@@ -2809,6 +2814,7 @@ class AppTest(unittest.TestCase):
         'href="/clubs/poker/"',
         'href="/clubs/chess/"',
         'href="/clubs/marathon/"',
+        'href="/athletes/"',
       )
     ]
     self.assertEqual(order, sorted(order))
@@ -10301,7 +10307,7 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/clubs/marathon/').get_data(as_text=True)
     self.assertIn('19:59', page)
     # Whoever set a record opens their own page here, never Garmin.
-    self.assertIn('<a class="garmin-top" href="/alice/">', page)
+    self.assertIn('<a class="garmin-top" href="/athletes/alice/">', page)
     self.assertNotIn('href="https://connect.garmin.com', page)
     self.assertNotIn('club-invite', page)
     self.assertEqual(self.client.get('/clubs/garmin/ids.json').get_json(), ['mcjojos'])
@@ -33815,6 +33821,156 @@ class AppTest(unittest.TestCase):
     self.assertIn('Γεια σου, coach.', self.main_of(self.COURTS))
     self.assertEqual(self.client.get(self.BENCH + 'alice/').status_code, 404)
     self.assert_in_every_language('/academy/', self.BENCH, self.COURTS)
+
+  ###############################################################################
+  # Whoever runs or rides, as an animal (animals.py)
+  ###############################################################################
+  def animals_of(self, page):
+    """{where the page of each one is: which animal} on the page of all of them."""
+    cards = re.findall(r'zoo-card" href="([^"]+)">.*?<small>(.*?)</small>', page, flags=re.S)
+    return dict(cards)
+
+  def test_the_page_of_an_athlete(self):
+    self.runners_and_riders(day_in_greece())
+    self.sign_out()
+    page = self.main_of('/mia/')
+    for text in ('<b>Αλεπού</b>', 'Patata vulpes', 'Δρομέας', '1.200', 'Τα κουλούρια των άλλων.'):
+      self.assertIn(text, page)
+    guide = page.split('zoo-guide')[1].split('</section>')[0]
+    enemy = guide.split('Φυσικός εχθρός')[1]
+    self.assertIn('href="/ann/"', enemy)
+    self.assertIn('5 χλμ.: 33 δευτ. διαφορά.', enemy)
+    # Of a club that they are not in there is nothing here either.
+    records = page.split('zoo-records')[1].split('</section>')[0]
+    self.assertEqual(records.count('<li>'), 2)
+    self.assertIn('href="/clubs/marathon/#5k"', records)
+    self.assertIn('#2 από 3', records)
+    self.assertNotIn('3.055', page)
+    # We stick to the club.
+    for name in ('mia', 'ann', 'rob', 'ian', 'hid'):
+      self.assertNotIn('garmin.com', self.main_of('/%s/' % name), name)
+    self.assertIn('Αετός', self.main_of('/ian/'))
+    # Somebody who does neither has the page that they had.
+    self.assertNotIn('zoo-', self.page('/tom/'))
+    self.assert_in_every_language(*('/%s/' % name for name in ('mia', 'ann', 'rob', 'ian')))
+
+  def test_a_tennis_player_who_runs_has_a_page_for_each(self):
+    self.runners_and_riders(day_in_greece())
+    self.play(self.alice, self.bob, 2, 1)
+    self.bob.clubs, self.bob.garmin = ['tennis', 'marathon'], 'tom-g'
+    self.bob.put()
+    self.assertNotIn('zoo-', self.page('/alice/'))
+    own = self.page('/bob/')
+    self.assertIn('tennis-hero', own)
+    self.assertNotIn('zoo-hero', own)
+    self.assertIn('zoo-card is-wide" href="/athletes/bob/"', own)
+    page = self.main_of('/athletes/bob/')
+    self.assertIn('zoo-hero', page)
+    self.assertIn('href="/bob/"', page)
+    self.assertRegex(self.page('/clubs/marathon/'), r'class="garmin-(top|name)"')
+    self.assertIn('href="/athletes/bob/"', self.page('/clubs/marathon/'))
+    self.assertIn('href="/mia/"', self.page('/clubs/marathon/'))
+    self.assert_in_every_language('/athletes/bob/')
+    # Everybody else has one page, and whoever does neither has none of these.
+    self.assertTrue(self.client.get('/athletes/mia/').location.endswith('/mia/'))
+    for name in ('tom', 'alice', 'nobody'):
+      self.assertEqual(self.client.get('/athletes/%s/' % name).status_code, 404, name)
+      self.assertEqual(self.client.get('/og/athlete/%s.jpg' % name).status_code, 404, name)
+
+  def test_whoever_shows_nothing_is_an_egg(self):
+    self.runners_and_riders(day_in_greece())
+    for name in ('hid', 'una', 'wil'):
+      user_db = self.model.User.get_by('username', name)
+      own = self.as_seen_by(user_db, '/%s/' % name)
+      self.sign_out()
+      page = self.main_of('/%s/' % name)
+      self.assertIn('<b>Αυγό</b>', page)
+      for part in ('zoo-numbers', 'zoo-guide', 'zoo-records', 'Πώς σπάει;'):
+        self.assertNotIn(part, page, name)
+      # What it takes, only for whoever is in there. The next pull does the rest.
+      waits = name == 'wil'
+      self.assertEqual('href="/clubs/marathon/#join">Πώς σπάει;' in own, not waits, name)
+      self.assertEqual('Ραγίζει.' in page, waits, name)
+    self.assert_in_every_language('/hid/', '/wil/')
+
+  def test_the_herd(self):
+    self.assertEqual(self.animals_of(self.page('/athletes/')), {})  # nobody yet
+    self.runners_and_riders(day_in_greece())
+    self.sign_out()
+    page = self.main_of('/athletes/')
+    found = self.animals_of(page)
+    self.assertEqual(sorted(found), ['/ann/', '/ian/', '/mia/', '/rob/'])
+    self.assertEqual(len(set(found.values())), 4)
+    self.assertIn('Και κανείς δεν έχει το ίδιο με άλλον.', page)
+    nest = page.split('zoo-nest')[1].split('</section>')[0]
+    self.assertEqual(sorted(re.findall(r'<a href="/(\w+)/"', nest)), ['hid', 'una', 'wil'])
+    self.assertNotIn('Tom', page)
+    for where, animal in found.items():
+      self.assertIn('<b>%s</b>' % animal, self.main_of(where))
+      self.assertEqual(self.main_of(where).count('aria-current="page"'), 1)
+    self.assertEqual(self.for_search('/athletes/'), (True, True))
+    self.assert_in_every_language('/athletes/')
+    # Who is in it can leave it.
+    ann = self.model.User.get_by('username', 'ann')
+    ann.active = False
+    ann.put()
+    self.assertNotIn('/ann/', self.animals_of(self.page('/athletes/')))
+
+  def test_what_the_coach_says_is_only_for_them(self):
+    self.runners_and_riders(day_in_greece())
+    mia, ann = (self.model.User.get_by('username', name) for name in ('mia', 'ann'))
+    says = lambda user_db: 'Τι λέει ο πάγκος για σένα' in self.as_seen_by(user_db, '/mia/')
+    self.assertFalse(says(mia))  # there is no bench yet
+    self.open_academy()
+    self.assertEqual([says(user_db) for user_db in (mia, ann, self.admin)], [True, False, False])
+    self.sign_out()
+    self.assertNotIn('πάγκος', self.main_of('/mia/'))
+    self.login(mia)
+    page = self.main_of('/mia/')
+    self.assertIn('Ο στόχος', page)
+    self.assertIn('Η βδομάδα', page)
+    self.assertNotIn('wa.me', page)
+    self.assert_in_every_language('/mia/')
+
+  def test_the_pictures_of_the_herd(self):
+    import io
+
+    from PIL import Image
+
+    self.runners_and_riders(day_in_greece())
+    self.sign_out()
+    address = lambda path: re.search(
+      r'property="og:image" content="([^"]+)"', self.page(path).replace('&amp;', '&')
+    )[1]
+    for path, wanted in (
+      ('/athletes/', '/og/athletes.jpg?v='),
+      ('/mia/', '/og/athlete/mia.jpg?v='),
+      ('/hid/', '/og/athlete/hid.jpg?v='),
+    ):
+      self.assertIn(wanted, address(path))
+      picture = self.client.get(address(path))
+      self.assertEqual(picture.headers['Content-Type'], 'image/jpeg')
+      self.assertLess(len(picture.data), 600 * 1024)
+      self.assertEqual(Image.open(io.BytesIO(picture.data)).size, (1200, 630))
+    # Chat apps ask for it again once it is another animal.
+    before = address('/mia/')
+    mia = self.model.User.get_by('username', 'mia')
+    mia.garmin = 'ian-g'
+    mia.put()
+    self.assertNotEqual(address('/mia/'), before)
+
+  def test_the_ways_to_the_herd(self):
+    link = 'href="/athletes/"'
+    for path in ('/clubs/marathon/', '/clubs/cycling/'):
+      self.assertNotIn(link, self.main_of(path))  # nobody to see
+    self.runners_and_riders(day_in_greece())
+    self.open_academy()
+    for path in ('/clubs/marathon/', '/clubs/cycling/', '/academy/', '/whats-new/', '/ann/'):
+      self.assertIn(link, self.page(path), path)
+    # From the sheet of the coach to what everybody sees.
+    self.login(self.alice)
+    sheet = self.main_of(self.BENCH + 'ann/')
+    self.assertRegex(sheet, r'class="academy-animal" href="/ann/"')
 
 
 def bet_path(bet_db):

@@ -22,7 +22,7 @@
     <div class="col-xs-12">
       <header class="zoo-top">
         <h1>{{_('Το κοπάδι')}}</h1>
-        <p>{{_('Όποιος τρέχει ή κάνει ποδήλατο έχει ένα ζώο μέσα του. Και κανείς δεν έχει το ίδιο με άλλον.')}}</p>
+        <p>{{description}}</p>
       </header>
       # if herd
         <ul class="zoo-cards">
@@ -30,6 +30,8 @@
             {{card(one, why, loop.index)}}
           # endfor
         </ul>
+      # else
+        <p class="soon">{{_('Κανένα ρεκόρ ακόμα.')}}</p>
       # endif
       # if eggs
         <section class="zoo-nest" aria-labelledby="eggs">

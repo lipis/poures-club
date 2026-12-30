@@ -6,8 +6,9 @@ profile for every athlete, unique to each of them, with some love in it).
    to be true of them, and says how true it is, out of a hundred (claims).
 2. The strongest claim is heard first, and then neither the animal nor whoever got it is
    there for the next one (pick). So an animal can change hands, once somebody goes further.
-   The last two of the list are true of everybody. Only when nothing else is left that is true
-   of somebody do they share one.
+   The last two of the list are true of everybody. After those comes whatever somebody is on
+   the way to (_on_the_way), and at the very end any animal at all: two of us share one only
+   when there are more of us than of them.
 3. Whoever shows no records is an egg: no numbers, and nobody knows what will come out.
 4. The page of each one reads like a guide to the animals (guide): where it lives, what it
    eats, how fast it goes. The numbers in there are theirs, and the rest is ours.
@@ -34,7 +35,7 @@ from coach import TIMED
 from garmin_club import LENGTHS
 
 KM, MILE = 1, 2
-FOOT, WHEELS = 'foot', 'wheels'
+FOOT, WHEELS, BOTH = 'foot', 'wheels', 'both'
 
 # latin: what a book would call it. line: what there is to say about it. eats: for the guide.
 # side: what it goes on, None when that is all the same to it.
@@ -101,6 +102,7 @@ ANIMALS = {
       'Patata centaurus',
       'Από τη μέση και πάνω, δρομέας. Από τη μέση και κάτω, ποδήλατο.',
       'Πρωινό για δύο.',
+      BOTH,
     ),
     Animal(
       'antelope',
@@ -176,6 +178,7 @@ EGG = Animal(
 Claim = collections.namedtuple('Claim', 'fit animal text values')
 
 TOP = 95  # as true as it gets
+LEAST = 29  # what somebody is only on the way to: less than what is true of everybody
 ON_ITS_SIDE = 10  # more, for an animal of the ground or of the wheels that they are on the most
 FAR_ON_FOOT, FAR_ON_WHEELS = 50000, 150000  # metres at once
 HIGH = coach.HIGH  # metres up in one ride
@@ -199,10 +202,16 @@ def _best(athlete):
   return max(worth, default=None)
 
 
-def _far(athlete, type_id, least):
-  """How far they went at once, 0 when that is less than it takes."""
+def _on_the_way(part, fit):
+  """The fit of a claim, with part of what it asks for: 1 or more is all of it. Whoever isn't
+  there yet has it for when everything else is gone, the closer the better."""
+  return fit if part >= 1 else LEAST * max(part, 0)
+
+
+def _far(athlete, type_id):
+  """How far they went at once, 0 when nothing says it."""
   record = athlete.records.get(type_id)
-  return record.value if record and record.value >= least else 0
+  return record.value if record else 0
 
 
 def _dates(athlete):
@@ -214,51 +223,49 @@ def _shown(type_id, athlete):
 
 
 def _of_foot(athlete):
-  far = _far(athlete, FAR_RUN, FAR_ON_FOOT)
+  far = _far(athlete, FAR_RUN)
   if far:
-    fit = 60 + (far - FAR_ON_FOOT) / 1150
+    fit = _on_the_way(far / FAR_ON_FOOT, 60 + (far - FAR_ON_FOOT) / 1150)
     yield fit, 'wolf', '{shown} με τα πόδια, σε μία έξοδο.', _shown(FAR_RUN, athlete)
   races = sum(record.race for record in athlete.records.values())
   if races >= RACES:
     yield 58 + 6 * races, 'horse', '{n} ρεκόρ με νούμερο στο στήθος.', {'n': races}
   best = _best(athlete)
-  if best and best[0] >= GOOD:
+  if best:
     worth, type_id = best
-    yield 5 * worth - 190, 'antelope', '{what} σε {shown}.', _shown(type_id, athlete)
-    if athlete.km and athlete.km <= LAZY:
+    fit = _on_the_way(worth / GOOD, 5 * worth - 190)
+    yield fit, 'antelope', '{what} σε {shown}.', _shown(type_id, athlete)
+    if worth >= GOOD and athlete.km and athlete.km <= LAZY:
       text = '{what} σε {shown}, με {km} χλμ. όλα κι όλα.'
       yield 70, 'fox', text, _shown(type_id, athlete) | {'km': athlete.km}
   sprint = athlete.records.get(KM)
-  if sprint and best:
-    more = coach.level(LENGTHS[KM], sprint.value) - best[0]
-    if more >= SHORT:
-      yield min(56 + 3 * more, 80), 'cheetah', 'Ένα χιλιόμετρο σε {shown}.', _shown(KM, athlete)
+  if sprint:
+    more = coach.level(LENGTHS[KM], sprint.value) - best[0] if best else 0
+    fit = _on_the_way(more / SHORT, min(56 + 3 * more, 80))
+    yield fit, 'cheetah', 'Ένα χιλιόμετρο σε {shown}.', _shown(KM, athlete)
 
 
 def _of_wheels(athlete):
-  climb = _far(athlete, CLIMB, HIGH)
+  climb = _far(athlete, CLIMB)
   if climb:
-    yield (
-      60 + (climb - HIGH) / 64,
-      'eagle',
-      '{shown} ανάβαση σε μία βόλτα.',
-      _shown(CLIMB, athlete),
-    )
+    fit = _on_the_way(climb / HIGH, 60 + (climb - HIGH) / 64)
+    yield fit, 'eagle', '{shown} ανάβαση σε μία βόλτα.', _shown(CLIMB, athlete)
   forty = athlete.records.get(FORTY_K)
-  if forty and forty.value <= QUICK_FORTY:
-    fit = 60 + (QUICK_FORTY - forty.value) / 30
+  if forty:
+    fit = _on_the_way(QUICK_FORTY / forty.value, 60 + (QUICK_FORTY - forty.value) / 30)
     yield fit, 'husky', '40 χλμ. ποδήλατο σε {shown}.', _shown(FORTY_K, athlete)
-  far = _far(athlete, FAR_RIDE, FAR_ON_WHEELS)
+  far = _far(athlete, FAR_RIDE)
   if far:
-    fit = 60 + (far - FAR_ON_WHEELS) / 5000
+    fit = _on_the_way(far / FAR_ON_WHEELS, 60 + (far - FAR_ON_WHEELS) / 5000)
     yield fit, 'swallow', '{shown} με το ποδήλατο, σε μία βόλτα.', _shown(FAR_RIDE, athlete)
 
 
 def _of_both(athlete):
-  run, ride = _far(athlete, FAR_RUN, LENGTHS[MARATHON]), _far(athlete, FAR_RIDE, FAR_ON_WHEELS)
+  run, ride = _far(athlete, FAR_RUN), _far(athlete, FAR_RIDE)
   if run and ride:
     values = {'run': Measure(FAR_RUN, run), 'ride': Measure(FAR_RIDE, ride)}
-    yield 78, 'centaur', '{run} με τα πόδια και {ride} με το ποδήλατο.', values
+    fit = _on_the_way(min(run / LENGTHS[MARATHON], ride / FAR_ON_WHEELS), 78)
+    yield fit, 'centaur', '{run} με τα πόδια και {ride} με το ποδήλατο.', values
   if len(athlete.records) == len(garmin_club.TYPE_IDS):
     text = 'Και τα {n} ρεκόρ. Δεν λείπει κανένα.'
     yield 70, 'octopus', text, {'n': len(athlete.records)}
@@ -284,11 +291,12 @@ def _of_time(athlete, today):
     fit = 50 + 40 * new / len(athlete.records)
     yield fit, 'foal', text, {'n': new, 'all': len(athlete.records)}
   age = int((today - dates[0]).days / YEAR)
-  if age >= OLD:
-    type_id = next(key for key, record in athlete.records.items() if record.date == dates[0])
-    text = '{what}: {shown}, από το {year}.'
-    values = _shown(type_id, athlete) | {'year': str(dates[0].year)}
-    yield min(55 + age, 80), 'dragon', text, values
+  type_id = next(key for key, record in athlete.records.items() if record.date == dates[0])
+  text = '{what}: {shown}, από το {year}.'
+  if type_id in LENGTHS:
+    text = '{what} σε {shown}, από το {year}.'
+  values = _shown(type_id, athlete) | {'year': str(dates[0].year)}
+  yield _on_the_way(age / OLD, min(55 + age, 80)), 'dragon', text, values
 
 
 def _of_everybody(athlete):
@@ -301,8 +309,17 @@ def _of_everybody(athlete):
   yield 30.5, 'hedgehog', 'Ρεκόρ ως τώρα: {n}. Και έρχονται κι άλλα.', {'n': count}
 
 
+def _of_anybody(athlete, side):
+  """Every animal, with the best that there is to say. Those of the other side come last."""
+  type_id = (_best(athlete) or (0, next(iter(athlete.records))))[1]
+  text = '{what} σε {shown}.' if type_id in LENGTHS else '{what}: {shown}.'
+  for key, animal in ANIMALS.items():
+    fit = {side: -1, None: -2}.get(animal.side, -3)
+    yield fit, key, text, _shown(type_id, athlete)
+
+
 def claims(athlete, today):
-  """Every animal that is true of them, the truest first. None without a record."""
+  """Every animal, the one that is the truest of them first. None without a record."""
   if not athlete.records:
     return []
   side = WHEELS if coach.is_rider(athlete) else FOOT
@@ -312,13 +329,14 @@ def claims(athlete, today):
     _of_both(athlete),
     _of_time(athlete, today),
     _of_everybody(athlete),
+    _of_anybody(athlete, side),
   )
-  rows = []
+  rows = {}
   for fit, key, text, values in found:
     animal = ANIMALS[key]
-    more = ON_ITS_SIDE if animal.side == side else 0
-    rows.append(Claim(min(fit, TOP) + more, animal, text, values))
-  return sorted(rows, key=lambda claim: -claim.fit)
+    more = ON_ITS_SIDE if animal.side == side and fit > LEAST else 0
+    rows.setdefault(key, Claim(min(fit, TOP) + more, animal, text, values))
+  return sorted(rows.values(), key=lambda claim: -claim.fit)
 
 
 def pick(athletes, today):
@@ -364,7 +382,7 @@ LIVES = {
 FASTER_THAN = [
   (0, 'Η χελώνα πιάνει 0,3.'),
   (14.5, 'Η κότα πιάνει 14.'),
-  (17.8, 'Το γουρούνι πιάνει 18.'),
+  (18, 'Το γουρούνι πιάνει 18.'),
   (19.4, 'Ο σκίουρος πιάνει 19.'),
   (24.2, 'Η αγριογαλοπούλα πιάνει 24.'),
   (32.2, 'Το Μπιπ Μπιπ πιάνει 32.'),
@@ -433,7 +451,10 @@ def _seen(athlete):
   type_id = next(
     key for key, record in reversed(athlete.records.items()) if record.date == dates[-1]
   )
-  return 'Στις {date}. {what}: {shown}.', _shown(type_id, athlete) | {'date': dates[-1]}
+  text = 'Στις {date}. {what}: {shown}.'
+  if type_id in LENGTHS:
+    text = 'Στις {date}. {what} σε {shown}.'
+  return text, _shown(type_id, athlete) | {'date': dates[-1]}
 
 
 def guide(athlete, animal):

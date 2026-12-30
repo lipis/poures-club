@@ -16,6 +16,7 @@ import academy_store
 import animals
 import auth
 import avatars
+import coach
 import garmin_club
 import i18n
 import match_cache
@@ -27,13 +28,21 @@ from i18n import gettext as _
 from i18n import plural
 
 from main import app
-from . import academy as desk
+from .academy import SPORT_ICONS
+from .academy import goal_of
+from .academy import name_of
+from .academy import record_text
+from .academy import said
+from .academy import squad
+from .academy import told
+from .academy import week_of
 from .og import brand
 from .og import drawn
 from .og import jpg
 
 HOUR = 3600
 CLUBS = tuple(garmin_club.RECORDS)
+WHAT = 'Όποιος τρέχει ή κάνει ποδήλατο έχει ένα ζώο μέσα του.'
 
 # claim: which animal it is and why (animals.Claim), None for an egg, who has no entry either
 # (control/academy.py). cracks: their records come with the next pull.
@@ -44,7 +53,7 @@ Herd = collections.namedtuple('Herd', 'athletes boards')
 
 def herd(today):
   """Everybody in the two clubs, the eggs at the end."""
-  found = desk.squad(today)
+  found = squad(today)
   claims = animals.pick([entry.athlete for entry in found.entries], today)
   out = [
     Athlete(entry.member, claim.animal, claim, entry, False)
@@ -71,8 +80,8 @@ def athlete_url(user_db):
   return flask.url_for(endpoint, username=user_db.username)
 
 
-def said(claim):
-  return desk.told(claim.text, claim.values)
+def why(claim):
+  return told(claim.text, claim.values)
 
 
 def line_of(one):
@@ -88,8 +97,14 @@ def card_of(user_db):
     return None
   for one in herd(slam_store.today()).athletes:
     if one.member.key == user_db.key and one.claim:
-      return {'animal': one.animal, 'why': said(one.claim), 'url': athlete_url(user_db)}
+      return {'animal': one.animal, 'why': why(one.claim), 'url': athlete_url(user_db)}
   return None
+
+
+@app.template_global('herd_animals')
+def herd_animals():
+  """What they all are, and nobody by name, for the pages that lead here."""
+  return [one.animal for one in herd(slam_store.today()).athletes if one.claim]
 
 
 ###############################################################################
@@ -105,9 +120,9 @@ def records_of(one, boards):
         if row['member'].key == one.member.key:
           rows.append(
             {
-              'icon': desk.SPORT_ICONS[club],
+              'icon': SPORT_ICONS[club],
               'name': _(board['name']),
-              'shown': desk.record_text(type_id, row['value']),
+              'shown': record_text(type_id, row['value']),
               'pace': next((text for icon, text in row['stats'] if icon != 'heart-pulse'), ''),
               'date': row['date'],
               'race': row['race'],
@@ -139,21 +154,21 @@ def rival_of(one, boards):
   rival = animals.rival(boards, one.member.key)
   if not rival:
     return None, _('Κανένας. Ακόμα.')
-  what = _(desk.coach.NAMES[rival.type_id])
+  what = _(coach.NAMES[rival.type_id])
   if not rival.seconds:
-    return rival.member, desk.said('{what}: ο ίδιος χρόνος, στο δευτερόλεπτο.', what=what)
+    return rival.member, said('{what}: ο ίδιος χρόνος, στο δευτερόλεπτο.', what=what)
   apart = _('{n} δευτ.', n=rival.seconds)
   if rival.seconds >= 60:
     apart = garmin_club.format_time(rival.seconds)
-  return rival.member, desk.said('{what}: {apart} διαφορά.', what=what, apart=apart)
+  return rival.member, said('{what}: {apart} διαφορά.', what=what, apart=apart)
 
 
 def coach_says(one, viewer_db, today):
   """The goal and the week of whoever is looking at their own page, None for anybody else."""
   if not viewer_db or viewer_db.key != one.member.key or not academy_store.branch():
     return None
-  week, _url = desk.week_of(viewer_db, one.entry, today)
-  return {'goal': desk.goal_of(one.entry, today), 'week': week}
+  week, _url = week_of(viewer_db, one.entry, today)
+  return {'goal': goal_of(one.entry, today), 'week': week}
 
 
 def page_of(user_db, viewer_db):
@@ -172,8 +187,8 @@ def page_of(user_db, viewer_db):
     'herd': [(other, other is one) for other in found.athletes],
     'is_me': is_me,
     'og_image': picture_url(one),
-    'og_image_alt': '%s: %s' % (desk.name_of(user_db), _(one.animal.name)),
-    'share_title': '%s: %s' % (desk.name_of(user_db), _(one.animal.name)),
+    'og_image_alt': '%s: %s' % (name_of(user_db), _(one.animal.name)),
+    'share_title': '%s: %s' % (name_of(user_db), _(one.animal.name)),
     'description': line_of(one),
   }
   if not one.claim:
@@ -183,17 +198,16 @@ def page_of(user_db, viewer_db):
     return context | {'hatch': hatch}
   records = records_of(one, found.boards)
   return context | {
-    'why': said(one.claim),
+    'why': why(one.claim),
     'kinds': one.entry.kinds,
     'numbers': numbers_of(one, records),
     'guide': [
-      (fact, desk.told(fact.text, fact.values))
-      for fact in animals.guide(one.entry.athlete, one.animal)
+      (fact, told(fact.text, fact.values)) for fact in animals.guide(one.entry.athlete, one.animal)
     ],
     'rival': rival_of(one, found.boards),
     'records': records,
-    'coach': coach_says(one, viewer_db, today),
-    'description': '%s %s' % (line_of(one), said(one.claim)),
+    'bench': coach_says(one, viewer_db, today),
+    'description': '%s %s' % (line_of(one), why(one.claim)),
   }
 
 
@@ -222,16 +236,18 @@ def athlete(username):
 @app.route('/athletes/')
 def athletes():
   found = herd(slam_store.today()).athletes
+  taken = [one.animal.key for one in found if one.claim]
+  what = _(WHAT)
+  if len(set(taken)) == len(taken):
+    what += ' ' + _('Και κανείς δεν έχει το ίδιο με άλλον.')
   return flask.render_template(
     'athletes/herd.html',
     title='Το κοπάδι',
     html_class='athlete-view',
-    description=_(
-      'Όποιος τρέχει ή κάνει ποδήλατο έχει ένα ζώο μέσα του. Και κανείς δεν έχει το ίδιο με άλλον.'
-    ),
+    description=what,
     og_image=flask.url_for('og_herd', v=og_cards.ANIMALS),
-    og_image_alt='Το κοπάδι',
-    herd=[(one, said(one.claim)) for one in found if one.claim],
+    og_image_alt=_('Το κοπάδι'),
+    herd=[(one, why(one.claim)) for one in found if one.claim],
     eggs=[one for one in found if not one.claim],
   )
 
@@ -256,12 +272,11 @@ def og_athlete(username):
     flask.abort(404)
   animal = one.animal
   photo = avatars.one(user_db)
-  name = desk.name_of(user_db)
+  name = name_of(user_db)
   card = drawn(og_cards.animal_card, animal.key, animal.name, animal.line, name, photo)
   return jpg(card, HOUR)
 
 
 @app.route('/og/athletes.jpg')
 def og_herd():
-  line = 'Όποιος τρέχει ή κάνει ποδήλατο έχει ένα ζώο μέσα του.'
-  return jpg(drawn(og_cards.herd_card, 'Το κοπάδι', line, brand()), 24 * HOUR)
+  return jpg(drawn(og_cards.herd_card, 'Το κοπάδι', WHAT, brand()), 24 * HOUR)

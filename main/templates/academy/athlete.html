@@ -2,6 +2,7 @@
 ## go for, the week, what the numbers say, and the numbers.
 # extends 'base.html'
 # import 'macro/academy_desk.html' as desk with context
+# import 'macro/athlete_animal.html' as zoo
 
 # block content
   <div class="row history-page academy-desk">
@@ -16,6 +17,11 @@
           <p>{{why}}{{' ' ~ _('Ποιος προπονεί τον προπονητή;') if is_me}}</p>
           # if km
             <ul class="academy-counts"><li><b>{{km|num}}</b> {{_('χλμ. στο κοντέρ')}}</li></ul>
+          # endif
+          ## Their own page, with what everybody sees.
+          # set card = athlete_card(member)
+          # if card
+            <a class="academy-animal" href="{{card.url}}">{{zoo.animal(card.animal.key)}} <span><small>{{_('Στο κοπάδι')}}</small> <b>{{_(card.animal.name)}}</b></span> <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
           # endif
         </div>
         ## From one to the other with one tap.
