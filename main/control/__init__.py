@@ -71,6 +71,7 @@ from .whats_new import *
 from .club import *
 from .club_join import *
 from .hiring import *
+from .annex import *
 from .branch import *
 from .branch_desk import *
 from .training import *

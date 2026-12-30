@@ -7,6 +7,7 @@ import {pageSignal} from '../common/page';
 import {initCommon, initCommonPage} from '../common/util';
 import {initAcademyNow} from './academy-now';
 import {initAgents} from './agents';
+import {initAnnex} from './annex';
 import {initAuth, initAuthOnce} from './auth';
 import {initBackstage} from './backstage';
 import {initBand} from './band';
@@ -163,6 +164,7 @@ export const initPage = (): void => {
   if (html.contains('user-merge')) initUserMerge();
   initAcademyNow();
   initAgents();
+  initAnnex();
   initAppGuide();
   initBig3();
   initPokerDoor();

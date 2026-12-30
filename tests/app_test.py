@@ -7855,7 +7855,7 @@ class AppTest(unittest.TestCase):
       )
     }
     # The runs on that page come from Garmin (control/garmin_pull.py), so it has only the door.
-    self.assertEqual(set(pages), with_a_form | {'road'})
+    self.assertEqual(set(pages), with_a_form | {'road', 'annex'})
 
   # What a band has on Poures TV (gigs.py, control/backstage.py) ------------------
   def with_a_band(self):
@@ -16083,6 +16083,194 @@ class AppTest(unittest.TestCase):
     found = re.search(r'<section class="branch-card".*?\n    </section>', page.text, flags=re.S)
     return found and found[0]
 
+  # A part of the club that has no name yet (annex.py) ------------------------------
+  def an_annex(self):
+    """(the one who gives it, whoever runs it, whoever advises them), once its file is in and
+    both have their contract."""
+    import annex
+
+    contract = lambda title: {
+      'title': title,
+      'small': 'Σκάλα δεν έχει.',
+      'lists': [
+        {'what': 'acorns', 'icon': 'tree', 'title': 'Τα βελανίδια', 'lines': ['Μισά μισά.']},
+        {'what': 'can', 'lines': ['Λες ποιος ανεβαίνει.']},
+      ],
+    }
+    listener = self.the_listener()
+    with self.app.test_request_context('/'):
+      annex.put(
+        {
+          'about': 'Ένα δεντρόσπιτο για πατάτες.',
+          'find': 'Χωρίς όνομα δεν ανεβαίνει κανείς.',
+          'never': ['κοτέτσι', 'henhouse'],
+          'never_text': 'Κότες δεν έχουμε.',
+          'giver': 'Το δέντρο',
+          'chief': contract('Δεντροφύλακας'),
+          'adviser': contract('Σκίουρος'),
+          'step': {'title': 'Πες κάτι σοφό', 'text': 'Από ψηλά.', 'say': 'Μην κοιτάς κάτω.'},
+        }
+      )
+    spud, chip = self.member_of('spud', 'chess'), self.member_of('chip', 'chess')
+    self.login(listener)
+    for key, user_db in (('annex', spud), ('annex-adviser', chip)):
+      self.assertEqual(self.give(key, user_db, learnt=False).status_code, 302)
+    return listener, spud, chip
+
+  def test_a_part_without_a_name_gets_one_before_anybody_signs(self):
+    import annex
+    import branches
+
+    listener, spud, chip = self.an_annex()
+    training, door = '/branches/annex/', '/annex/'
+    say = lambda name: self.client.post('/annex/name/', data={'name': name}, follow_redirects=True)
+    data = lambda: self.model.RunLog.get_by_id('annex-name', use_cache=False).data
+
+    def answer(said, at=None, why=''):
+      self.login(listener)
+      at = at or (data()['waits'] or {}).get('at', '')
+      return self.client.post('/annex/name/%s/' % said, data={'at': at, 'why': why})
+
+    self.login(spud)
+    self.assertTrue(self.client.get(door).location.endswith(training))
+    page = self.client.get(training).text
+    for text in ('Χωρίς όνομα δεν ανεβαίνει κανείς.', 'Τα βελανίδια', 'Μισά μισά.', 'data-annex'):
+      self.assertIn(text, page)
+    # Nobody says "I did it" for this one, and nobody signs before it.
+    did = self.client.post(training + 'did/', data={'step': 'name'})
+    self.assertEqual(did.status_code, 400)
+    self.client.post(training + 'did/', data={'step': 'phone'})
+    self.client.post(training + 'sign/')
+    self.assertTrue(branches.BRANCHES['annex'].is_locked(self.stored(spud)))
+
+    for wrong in ('Κοτέτσι', 'το ΚΟΤΕΤΣΙ μας', 'H3nh0use'):
+      self.assertIn('Κότες δεν έχουμε.', say(wrong).text, wrong)
+    for wrong in ('', '42 !', 'α' * (annex.LONGEST + 1)):
+      self.assertIn('Θέλει γράμματα', say(wrong).text, wrong)
+    self.assertIn('Περιμένει το OK', say('  Το   κλαδί ').text)
+    self.assertEqual(data()['waits']['text'], 'Το κλαδί')
+    first = data()['waits']['at']
+    self.assertEqual(self.client.post('/annex/name/yes/', data={'at': first}).status_code, 404)
+
+    # The one who gives it says no, takes that back and says it again.
+    self.login(listener)
+    self.assertIn('Το κλαδί', self.client.get(door).text)
+    answer('no', why='Πολύ λεπτό.')
+    self.assertIn('Πολύ λεπτό.', self.client.get(door).text)
+    answer('undo')
+    self.assertEqual((data()['waits']['text'], data()['no']), ('Το κλαδί', []))
+    answer('no')
+    self.login(spud)
+    self.assertIn('Αυτό έφαγε ήδη πόρτα', say('Το κλαδι!').text)
+    mark = self.client.get('/annex/now/').text
+    say('Η φωλιά')
+    self.assertNotEqual(self.client.get('/annex/now/').text, mark)
+
+    # A yes to one that isn't there any more is no yes.
+    answer('yes', at=first)
+    self.assertEqual(data()['name'], '')
+    answer('yes')
+    self.assertEqual(annex.door().name, 'Η φωλιά')
+    answer('undo')
+    self.assertEqual((data()['name'], data()['waits']['text']), ('', 'Η φωλιά'))
+    answer('yes')
+    self.login(spud)
+    self.assertIn('Τμήμα: Η φωλιά', self.client.get(training).text)
+    self.client.post(training + 'sign/')
+    self.assertFalse(branches.BRANCHES['annex'].is_locked(self.stored(spud)))
+    self.assertIn('is-open', self.client.get(door).text)
+    answer('undo')  # it stays from now on
+    self.assertEqual(data()['name'], 'Η φωλιά')
+
+    # Whoever advises has their own contract, and changes nothing.
+    self.login(chip)
+    theirs = '/branches/annex-adviser/'
+    self.assertTrue(self.client.get(door).location.endswith(theirs))
+    self.assertEqual(say('Αλλιώς').status_code, 404)
+    for step in ('phone', 'advice'):
+      self.client.post(theirs + 'did/', data={'step': step})
+    self.client.post(theirs + 'sign/')
+    page = self.client.get(door)
+    self.assertEqual(page.status_code, 200)
+    self.assertIn('no', page.headers['X-Robots-Tag'])
+    self.assertNotIn('googletagmanager', page.text)
+
+  def test_the_two_of_an_annex_are_two(self):
+    import branches
+
+    listener, spud, chip = self.an_annex()
+    for key, other in (('annex', chip), ('annex-adviser', spud), ('annex', listener)):
+      self.assertFalse(branches.BRANCHES[key].may_have(self.stored(other)))
+
+  def test_a_phone_says_nothing_of_the_name(self):
+    import annex
+    import branch_talk
+
+    listener, spud, _chip = self.an_annex()
+    self.stop_the_clock(branch_talk, 'control.annex')
+    self.login(spud)
+    self.client.post('/annex/name/', data={'name': 'Η φωλιά'})
+    self.assertEqual(self.later(seconds=50), [])
+    self.assertEqual([to for to, _title in self.later(seconds=20)], [listener.username])
+    said = list(self.heard)
+    at = annex.kept()['waits']['at']
+    self.login(listener)
+    self.client.post('/annex/name/no/', data={'at': at})
+    self.assertEqual(self.later(minutes=2), [('spud', 'Όχι αυτό.')])
+    said += self.heard
+    self.login(spud)
+    self.client.post('/annex/name/', data={'name': 'Το κλαδί'})
+    self.client.post('/annex/name/back/')
+    self.assertEqual(self.later(minutes=2), [])
+    self.client.post('/annex/name/', data={'name': 'Το κλαδί'})
+    self.login(listener)
+    self.client.post('/annex/name/yes/', data={'at': annex.kept()['waits']['at']})
+    self.assertEqual(self.later(minutes=2), [('spud', 'OK!')])
+    for heard in (*said, *self.heard):
+      self.assertNotRegex(heard.title + heard.body, 'φωλιά|κλαδί|δεντρόσπιτο')
+
+  def test_nobody_else_hears_of_an_annex(self):
+    """No page, no link and no word, for the other admins and the founders too."""
+    import annex
+
+    listener, spud, _chip = self.an_annex()
+    self.client.get('/')  # the Undo of what they gave
+    now = datetime.utcnow()
+    annex.change(annex.propose, 'Η φωλιά', spud.key.id(), now, annex.saved())
+    annex.change(annex.say_yes, now.isoformat(), now)
+    self.bob.founder = True
+    self.bob.put()
+    secret = re.compile('φωλιά|δεντρ|βελανίδ|σκίουρ|annex|Χωρίς όνομα ακόμα|No name yet', re.I)
+    admin_pages = ['/admin/', '/admin/branches/', '/admin/hidden/', '/admin/user/']
+    admin_pages += ['/admin/user/%d/update/' % spud.key.id()]
+    pages = ['/spud/', '/chip/', '/sitemap.xml', *self.plain_pages(), *admin_pages]
+    addresses = ['/annex/', '/annex/now/', '/branches/annex/', '/admin/branches/annex/']
+    for user_db in (None, self.admin, self.bob, self.alice):
+      self.client.get('/signout/')
+      if user_db:
+        self.login(user_db)
+      who, seen = user_db and user_db.username, 0
+      for url in pages:
+        response = self.client.get(url)
+        if response.status_code == 200 and response.mimetype.startswith(('text', 'application')):
+          seen += 1
+          said = re.sub(r'(?s)<(script|style)\b.*?</\1>|<link[^>]*>', ' ', response.text)
+          self.assertEqual(secret.findall(said), [], (url, who))
+      self.assertGreater(seen, 30)
+      for url in addresses:
+        # Without an account the last two ask who it is, whatever is in the address.
+        ask = not user_db and 'branches' in url
+        said = 302 if ask else 404
+        if url.startswith('/admin/') and user_db and not user_db.admin:
+          said = 403  # as for every address in there
+        self.assertEqual(self.client.get(url).status_code, said, (url, who))
+      for tail in ('name/', 'name/back/', 'name/yes/', 'name/no/', 'name/undo/'):
+        self.assertEqual(self.client.post('/annex/' + tail).status_code, 404, (tail, who))
+    # The one who gives it does, so this would notice.
+    self.login(listener)
+    for url in ('/', '/admin/branches/', '/admin/hidden/'):
+      self.assertRegex(self.client.get(url).text, secret, url)
+
   def test_the_rules_are_in_every_language(self):
     import branches
     import i18n
@@ -18102,7 +18290,7 @@ class AppTest(unittest.TestCase):
       if key != 'tennis':  # whoever is in that one sees them all
         more.append(lambda user_db: user_db.sees_phone_of(one))
     for key, branch in branches.BRANCHES.items():
-      if branch.fixed:
+      if branch.fixed or not branch.shows_to(self.admin):
         continue
       inside = [key] if key in clubs.KEYS else ['chess']
       user_db = self.member_of('of-%s' % key, *inside)
@@ -18400,7 +18588,7 @@ class AppTest(unittest.TestCase):
           for lang in i18n.LANGUAGES[1:]:
             with self.app.test_request_context(headers={'Cookie': 'lang=%s' % lang}):
               self.assertNotRegex(i18n.gettext(text), greek, (branch.key, lang))
-      if branch.fixed:
+      if branch.fixed or not branch.shows_to(self.admin):
         continue
       user_db = self.member_of('of-%s' % branch.key, *clubs.KEYS)
       self.login(self.admin)
@@ -18649,7 +18837,7 @@ class AppTest(unittest.TestCase):
     self.the_listener()
     self.stop_the_clock(branch_talk, 'hiring', 'control.training')
     for key, branch in branches.BRANCHES.items():
-      if branch.fixed:
+      if branch.fixed or not branch.shows_to(self.admin):
         continue
       if key == 'academy-tennis':  # that one is only for an Academy that is open
         self.login(self.admin)

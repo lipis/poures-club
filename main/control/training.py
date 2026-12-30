@@ -110,6 +110,7 @@ def branch_training(key):
     'training.html',
     html_class='training-page',
     title='Το συμβόλαιό σου',
+    quiet=branch.quiet,
     seen=training.progress(branch, me if mine else None),
     one=branch,
     mine=mine,
@@ -157,7 +158,8 @@ def training_did(key):
   """ "I did it". The last step has a tap of its own."""
   branch, me = theirs_or_404(key)
   step_key = step_or_400(branch)
-  if step_key == training.RULES:
+  own = next((step.own for step in branch.steps if step.key == step_key), '')
+  if step_key == training.RULES or own:
     flask.abort(400)
   training.did(me.key, branch, step_key)
   return back_to(branch, step_key)

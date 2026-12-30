@@ -215,6 +215,10 @@
             # if directs(me)
               <a class="account-item {{'active' if page == 'backstage-page'}}" href="{{url_for('backstage')}}"><span class="bi bi-fw bi-sliders"></span> Backstage</a>
             # endif
+            # set annex = annex_way()
+            # if annex
+              <a class="account-item {{'active' if page == 'annex-page'}}" href="{{annex}}"><span class="bi bi-fw bi-door-closed"></span> {{_('Η πόρτα')}}</a>
+            # endif
             # if family_person()
               <a class="account-item {{'active' if in_family}}" href="{{url_for('family')}}"><span class="bi bi-fw bi-house-heart"></span> {{_('Η οικογένεια')}}</a>
             # endif
