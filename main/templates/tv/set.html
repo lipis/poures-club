@@ -6,7 +6,7 @@
 ## of its own, and that is all.
 # import 'tv/screen.html' as screen
 # import 'live/board.html' as live_board
-<div class="tv" id="tv" data-tv data-channel="{{tv.channel.key}}" data-spots="{{url_for('tv_more')}}" data-on="{{tv.on}}" {% if tv.look %}data-look="{{tv.look}}"{% endif %} {{'data-tv-page' if tv.is_page}}>
+<div class="tv" id="tv" data-tv data-channel="{{tv.channel.key}}" data-spots="{{url_for('tv_more')}}" data-tally="{{tally_of(tv.live.live_db if tv.live)}}" data-on="{{tv.on}}" {% if tv.look %}data-look="{{tv.look}}"{% endif %} {{'data-tv-page' if tv.is_page}}>
   # if tv.spots
     ## The first ads are here already, and the script asks for more.
     <template data-tv-first>

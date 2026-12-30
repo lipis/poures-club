@@ -90,6 +90,14 @@ def of_match(live_db, viewer=None):
   return found
 
 
+def everybody(channels=tv_guide.CHANNELS, now=None):
+  """Who watches any of these channels, or a live match, each of them once."""
+  now = now or time.time()
+  names = [KEY % (CHANNEL % channel.key) for channel in channels]
+  found = {who for seen in memcache.get_multi(names).values() for who in _still(seen, now)}
+  return found.union(*(live_store.here(live_db) for live_db in live_store.on()))
+
+
 def counts(names, now=None):
   """{name: how many have it open}, for many at once."""
   now = now or time.time()

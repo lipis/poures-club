@@ -81,6 +81,7 @@ from .chess_tour import *
 from .chess_arbiter import *
 from .tv import *
 from .tv_replay import *
+from .tv_ratings import *
 from .dinner_news import *
 from .gigs import *
 from .music import *
