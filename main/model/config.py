@@ -36,6 +36,10 @@ class Config(model.Base, model.ConfigAuth):
   # The pub of the Bulldogs, its name and its street, as whoever runs that club has typed it
   # (bulldogs.pub). It is for the members, so it is in here and not in the code.
   bulldogs_pub = ndb.StringProperty(default='', indexed=False)
+  # Their own drink there, what it's called and what's in it (bulldogs.drink). It has the name of
+  # one of us in it, so it's in here too.
+  bulldogs_drink = ndb.StringProperty(default='', indexed=False)
+  bulldogs_recipe = ndb.TextProperty(default='')
   # Last time the ranking was recalculated (daily cron or Admin > Run now)
   rank_calculated = ndb.DateTimeProperty(verbose_name='Ranking calculated')
   # Phone notifications (push.py): the club's own VAPID key pair, made on the

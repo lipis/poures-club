@@ -725,6 +725,9 @@ glass.
 - **Whoever is in is at a window of the pub**, and the captain is at its door.
 - **Everybody has a glass on the shelf**, as full as the last ten evenings saw them. Whoever
   looks from outside sees them all full.
+- **There is a drink with one of us in its name.** It has a poster inside, and whoever runs the
+  club writes on it what it's called and, once somebody tells us, what's in it. Whoever has
+  their name in it has that on the shelf in the place of a beer.
 - **Every evening leaves a beer mat**: when it was, why, who was there, and one line about what
   was said or decided, from anybody who was. Whoever forgot to tap has a week to say that they
   were there too, and an old one that nobody wrote down goes up at any time.
