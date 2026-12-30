@@ -10379,7 +10379,7 @@ class AppTest(unittest.TestCase):
     five = page[page.index('id="5k"') :]
     self.assertLess(five.index('23:20'), five.index('25:00'))
     self.assertRegex(five, r'class="garmin-top" \s*href="/neo/"')
-    self.assertIn('href="https://connect.garmin.com/modern/activity/7"', five)
+    self.assertIn('href="/bob/"', five)
     self.assertIn('5.500', page[page.index('id="total"') :])
     self.assertNotIn('data-watch', page)
     self.assertNotIn('data-watch-forget', page)
