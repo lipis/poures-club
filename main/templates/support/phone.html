@@ -1,0 +1,136 @@
+## The support (support.py): somebody picks up, they say what it is about on the keys of an old
+## phone, if they like, and write. For whoever has never picked a language that comes first.
+# extends 'base.html'
+# import 'macro/support.html' as support with context
+# import 'macro/branch.html' as branch with context
+
+# block head
+  <meta name="robots" content="noindex">
+# endblock
+
+## Once it is pressed the other keys go, and this comes under it (support.css).
+# macro answer(key)
+  <div class="support-answer">
+    # call support.says()
+      # if key.about != 'join'
+        <p>{{_(says[key.about])}}</p>
+      # elif user_db
+        <p>{{_('Στο lobby ζητάς όποιο club θέλεις, με ένα πάτημα.')}}</p>
+        <p><a class="btn btn-primary" href="{{url_for('welcome')}}"><span class="bi bi-door-open-fill" aria-hidden="true"></span> {{_('Πάμε στο lobby')}}</a></p>
+      # else
+        <p>{{_('Μπαίνεις με Google και ζητάς το club που θέλεις. Ο αρχηγός του λέει το ναι.')}}</p>
+        <p><a class="btn btn-primary" href="{{url_for('signin')}}"><span class="bi bi-box-arrow-in-right" aria-hidden="true"></span> {{_('Είσοδος')}}</a></p>
+      # endif
+    # endcall
+  </div>
+# endmacro
+
+# macro pressed(key)
+  <label class="support-key {{'is-mine' if key.mine}} {{'is-wide' if key.about in ('', 'job')}}">
+    <input type="radio" name="about" value="{{key.about}}" {{'checked' if about == key.about}}>
+    <b aria-hidden="true">{{key.digit}}</b> {{support.icon(key)}} <span>{{_(key.name)}}</span>
+    <a class="support-change" href="{{url_for('support_home', about='none', code=code)}}" aria-label="{{_('Άλλαξέ το')}}" title="{{_('Άλλαξέ το')}}" data-support-change><span class="bi bi-x-lg" aria-hidden="true"></span></a>
+  </label>
+  {{answer(key)}}
+# endmacro
+
+# macro flags()
+  <span class="support-langs" role="group" aria-label="{{_('Γλώσσα')}}">
+    # for code, name, flag, _locale in languages
+      <a class="{{'active' if get_lang() == code}}" href="{{url_for('set_language', code=code, next=request.full_path)}}" title="{{name}}" hreflang="{{code}}" {{'aria-current="true"'|safe if get_lang() == code}}><span class="fi fi-{{flag}}"></span></a>
+    # endfor
+  </span>
+# endmacro
+
+# block content
+  {{support.drawing()}}
+  # set wants = is_wanted and not answers and about != 'job'
+  <div class="support {{'page-aside' if not asks_lang and (old_cards or wants or answers)}}">
+    <div class="page-main support-main">
+      <header class="support-head">
+        {{support.face()}}
+        <div>
+          <p class="support-label"><b>Poures Support</b> {{flags() if not asks_lang}}</p>
+          <h1>
+            # if asks_lang
+              {{hellos.values()|join(' ')}}
+            # elif code
+              {{_('Έπεσες σε {code}. Τι πήγαινες να κάνεις;', code=code)}}
+            # elif user_db
+              {{_('Γεια σου, {name}! Πού κόλλησες;', name=user_db.nickname or user_db.name)}}
+            # else
+              {{_('Γεια! Πού κόλλησες;')}}
+            # endif
+          </h1>
+          # if not asks_lang
+            <p class="support-light {{'is-on' if is_in}}">{{_('Είμαστε εδώ.') if is_in else _('Απαντάμε μόλις τελειώσει το σετ.')}}</p>
+          # endif
+        </div>
+      </header>
+
+      # if asks_lang
+        <nav class="support-keys is-langs" aria-label="{{_('Γλώσσα')}}">
+          # for code, name, flag, _locale in languages
+            <a class="support-key" href="{{url_for('set_language', code=code, next=request.full_path)}}" lang="{{code}}" hreflang="{{code}}" title="{{name}}"><b>{{loop.index}}</b> <span class="support-icon fi fi-{{flag}}"></span> <span>{{hellos[code]}}</span></a>
+          # endfor
+        </nav>
+      # else
+        # if open_cards
+          <section class="support-open">
+            <h2>{{_('Είμαστε ακόμα στη γραμμή')}}</h2>
+            # for card in open_cards
+              {{support.card(card, url_for('support_talk', ref=card.talk.ref))}}
+            # endfor
+          </section>
+        # endif
+
+        <form class="support-phone" method="POST" action="{{url_for('support_begin')}}" data-support-phone>
+          {{undo_form().csrf_token}}
+          <input type="hidden" name="mark" value="{{mark}}">
+          # if code
+            <input type="hidden" name="code" value="{{code}}">
+          # endif
+          <label class="support-fax" aria-hidden="true">Fax <input name="fax" tabindex="-1" autocomplete="off"></label>
+          <div class="support-set">
+            # call support.display(who, name=user_db.nickname or user_db.name if user_db else '', calls=open_cards|length + old_cards|length)
+              <label class="support-name">
+                <span class="sr-only">{{_('Πώς σε λένε;')}}</span>
+                <input name="name" maxlength="{{longest_name}}" autocomplete="given-name" placeholder="{{_('Πώς σε λένε;')}}">
+              </label>
+              <p>{{_('Αν θέλεις. Δεν χρειάζεται λογαριασμός.')}}</p>
+            # endcall
+            <fieldset class="support-keys">
+              <legend>{{_('Πάτα το club σου, ή το 0 για όλα τα άλλα.') if who and who.clubs else _('Πάτα ένα club, ή το 0 για όλα τα άλλα.')}}</legend>
+              # if about == 'job'
+                {{pressed(topic('job'))}}
+              # endif
+              # for key in keys
+                {{pressed(key)}}
+              # endfor
+            </fieldset>
+          </div>
+          {{support.box(_('Γράψε το prompt σου…') if is_agent else _('Γράψε με απλά λόγια…'))}}
+        </form>
+      # endif
+    </div>
+
+    {{branch.door('support', 'btn btn-default support-door') if not asks_lang}}
+
+    # if old_cards and not asks_lang
+      <section class="support-list">
+        <h2>{{_('Οι κλήσεις σου')}}</h2>
+        # for card in old_cards
+          {{support.card(card, url_for('support_talk', ref=card.talk.ref))}}
+        # endfor
+      </section>
+    # endif
+
+    # if wants and not asks_lang
+      <section class="support-wanted">
+        <h2>{{_('Ζητείται φωνή στο support')}}</h2>
+        <p>{{_('Απαντάς στην παρέα με απλά λόγια, από όπου κι αν είσαι. Υπομονή για πέντε σετ.')}}</p>
+        <a class="btn btn-default" href="{{url_for('jobs') if user_db and user_db.in_crew else url_for('support_home', about='job')}}"><span class="bi bi-headset" aria-hidden="true"></span> {{_('Το θέλω')}}</a>
+      </section>
+    # endif
+  </div>
+# endblock

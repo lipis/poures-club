@@ -73,6 +73,7 @@ from .hiring import *
 from .branch import *
 from .branch_desk import *
 from .training import *
+from .support import *
 from .meeting import *
 from .invite import *
 from .bulldog import *
@@ -89,7 +90,6 @@ from .outings import *
 from .blackboard import *
 from .username import *
 from .page_qr import *
-from .rule_change import *
 from .slam import *
 from .race import *
 from .live import *

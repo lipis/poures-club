@@ -109,6 +109,33 @@ Admin > Branches. While nobody has it, they run it.
   many things there are and leads straight to them. It goes away when they are done. The
   phone says it once, with everything in one notification.
 
+## The support
+
+Stuck somewhere? **Support** is in the menu, at the foot of every page and on every page that
+didn't work. The club's potato picks up an old phone, and a person answers.
+
+- **Anybody can call**, with an account or without one. Whoever is here for the first time
+  picks a language with one tap. Then there are the keys of the phone, a club each and 0 for
+  everything else, and a line to write on. The key is up to them, and so is the name of a
+  visitor. The Agents write a prompt, and everybody else simple words.
+- **It knows who calls.** The display says since when a member is with us, their clubs and how
+  many times they have called, and for somebody in the lobby since which day and at which doors
+  they wait. Whoever answers has the same in front of them, with everything else that they
+  have asked.
+- **All of it is kept.** A member finds whatever they have ever asked. For a visitor the
+  browser remembers the last few, their address opens on any other phone too, and once they
+  sign in they are theirs. Without an account they go sixty days after they are solved.
+- **Whoever has the support answers.** It is a branch like the others, so while nobody has it,
+  that is the admins, and a card next to the phone says when it is an open position. They hear it a minute later, and until then one tap takes back what was
+  said. The members go first, and then whoever has waited longer. Whoever still waits after a
+  day is on the phones of the admins again.
+- **The answer finds you.** It rings on the phone of a member, and on the one of a visitor who
+  says yes to it, and a headset on top of every page has it until it is read. Each of the two
+  sees when the other one has read it, and when they are writing.
+- **Either of the two says that it is solved**, and so does a week without a word after an
+  answer. One more word opens it again.
+- **What is about Poker stays among its members**, on both sides of the line.
+
 ## The tennis ranking
 
 It's the classic Elo of chess with two rules of our own:
@@ -538,8 +565,8 @@ member can host.
 - Only tournaments count for the poker Elo. The money never does.
 - Whoever plays online too says where, PokerStars or GGPoker, never both, and their
   name there, so that the others in the club find them.
-- The club's house rules are for its members, who can suggest a change and
-  vote on it.
+- The club's house rules are for its members. Whoever would change one says it to the
+  support, right under them.
 - Every member's own place has rules too: smoking, shoes, pets and so on, as many as they
   like. What there is to eat isn't one of them, as that is something else every time. Whoever
   lives there taps them in once and they show on every night there. The captain, the founders

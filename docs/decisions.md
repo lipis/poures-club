@@ -139,6 +139,12 @@ The short list. If you want to change something here, talk about it first.
   then it stays between the two who sign and the admins, so that nobody has to explain a no.
 - **"Just a simple thing to talk to me."** Whoever runs something has one box to say what is
   missing or what happened. Nothing else to fill in, and somebody answers.
+- **"If you're an agent, write a prompt. If everybody else, write simple words."** The support
+  asks for nothing more: no form, no account, no email. The potato only picks up. A person
+  answers, and it says so from the start.
+- **A member is known, and a visitor is a guest.** The support has the history of whoever is in
+  the crew, and takes them first. A visitor doesn't have to say who they are, and somebody
+  answers them as well.
 - **One sign for all that waits.** Whoever runs something has it in one place, with one number
   on top of the site and one notification. "Later" is always an answer, and nobody is
   chased.

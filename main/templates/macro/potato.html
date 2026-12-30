@@ -35,6 +35,12 @@
   </g>
 # endmacro
 
+## Over the head, with an ear on each side and the microphone in front of the mouth.
+# macro headset(band, ears)
+  <path d="M8 28Q4 -3 34 -4 62 -3 58 27" fill="none" stroke-width="5"/><path d="M8 28Q4 -3 34 -4 62 -3 58 27" fill="none" stroke="{{band}}" stroke-width="2"/>
+  <rect x="3" y="25" width="9" height="15" rx="4" fill="{{ears}}"/><rect x="53" y="24" width="9" height="15" rx="4" fill="{{ears}}"/><path d="M8 40Q10 50 22 48" fill="none" stroke-width="2.400"/><rect x="20" y="45" width="8" height="5" rx="2.500" fill="#212529"/>
+# endmacro
+
 # macro helmet(fill, vents)
   <path d="M10 25Q11 1 34 0 53 0 55 19 32 12 10 25z" fill="{{fill}}"/><path d="M20 15Q25 6 33 5M30 13.5Q36 7 43 6.5M43 13Q46 10.5 50 11" fill="none" stroke="{{vents}}" stroke-width="2.6" stroke-linecap="round"/>
 # endmacro
@@ -67,7 +73,7 @@
 
 # macro dressed(dress, id, race='')
   # set skin = SKINS[race] or SKINS[dress] or ('#ffa94d', '#ffc078', '#e8590c')
-  <svg viewBox="3 {{'2' if dress in ('', 'agents') else '-5'}} 58 58" aria-hidden="true">
+  <svg viewBox="{{'0 -8 65 65' if dress == 'support' else '3 2 58 58' if dress in ('', 'agents') else '3 -5 58 58'}}" aria-hidden="true">
     # if dress == 'band'
       ## The long hair at the back.
       <path d="M9 24L1 40l7-1-3 11 9-5 2 8 7-9zM54 20l8 17-7-1 4 11-9-4-3 7-6-9z" fill="#e64980" stroke="#343a40" stroke-width="2" stroke-linejoin="round"/>
@@ -200,8 +206,10 @@
         ## a line to whoever is out there.
         <path d="M11 36Q2 9 26 3 50 -3 57 18 60 30 55 38 54 24 46 15 38 21 25 18 15 23 11 36z" fill="#ffe066"/><path d="M25 18Q31 12 33 6M46 15Q43 9 38 5" fill="none" stroke="#fab005" stroke-width="1.700"/>
         <path d="M18 22.500l11.500 3M46 21l-11.500 4" fill="none" stroke-width="2.800"/>
-        <path d="M8 28Q4 -3 34 -4 62 -3 58 27" fill="none" stroke-width="5"/><path d="M8 28Q4 -3 34 -4 62 -3 58 27" fill="none" stroke="#868e96" stroke-width="2"/>
-        <rect x="3" y="25" width="9" height="15" rx="4" fill="#495057"/><rect x="53" y="24" width="9" height="15" rx="4" fill="#495057"/><path d="M8 40Q10 50 22 48" fill="none" stroke-width="2.400"/><rect x="20" y="45" width="8" height="5" rx="2.500" fill="#212529"/>
+        {{headset('#868e96', '#495057')}}
+      # elif dress == 'support'
+        ## At the phone (macro/support.html).
+        {{headset('#74c0fc', '#1c7ed6')}}
       # elif dress == 'year'
         ## A hat for the party, and a whistle that unrolls.
         <path d="M18 19L34.5 -3 47.5 15.5Q33 11 18 19z" fill="#f06595"/><path d="M22.5 13L41 6.5M27.5 6.5L36.5 3.5" fill="none" stroke="#ffe066" stroke-width="2.6"/><path d="M18 19L34.5 -3 47.5 15.5Q33 11 18 19z" fill="none"/><rect x="30" y="-7" width="8" height="7" rx="3.2" fill="#ffe066"/>

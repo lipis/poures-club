@@ -32,7 +32,6 @@ import poker_persona
 import poker_stats
 import poker_store
 import races
-import rule_changes
 import slam_store
 import trails
 import watches
@@ -487,7 +486,6 @@ def club_poker():
   houses = poker_house.everyone()
   return flask.render_template(
     'history_poker.html',
-    rule_ideas=rule_changes.waiting(me),
     nights=nights,
     houses=houses,
     street=poker_street(me, houses, coming),
