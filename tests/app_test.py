@@ -218,7 +218,7 @@ class AppTest(unittest.TestCase):
 
     pages = [url for _, _, _, url in importlib.import_module('control.history').CLUBS if url]
     keys = [url.split('/')[2] for url in pages if url.startswith('/clubs/')]
-    self.assertEqual(len(keys), 7)
+    self.assertEqual(len(keys), 8)
     for key in keys:
       neo.clubs = [key]
       neo.put()
