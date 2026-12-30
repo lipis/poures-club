@@ -3,8 +3,10 @@ its godfather too: one puts 10 € on the underdog, the other 20 € on the favo
 the result the winner takes it all"). The bets that two people play themselves are in bets.py.
 
 1. The till is open only while a match is on with the score live, live_store.py (Lipis: "only
-   for live matches ... when there is a match, only then the bets open"). It shuts when the
-   match is as good as over, and when somebody has won it.
+   for live matches ... when there is a match, only then the bets open"). It shuts early
+   in the match (Lipis, 2026-12-30: "only allowed in a reasonable time ... give that control to
+   the owner"): with the end of the first set, unless the owner has picked something else in
+   the control room, until(). And always when the match is as good as over.
 2. Somebody says who wins, puts some euros on it and asks a friend to be on the other side.
    The site works out the rest from the chances of the match, by the Elo and by the score so
    far, the ones that the broadcast shows too: the 10 € on somebody with 33% are against 20 €.
@@ -320,9 +322,15 @@ def for_home(all_slips, user_db):
 Side = collections.namedtuple('Side', 'player other percent')
 
 
+def until():
+  """Until when in a match the till is open, one of stakes.UNTIL."""
+  said = model.Config.get_master_db().smash_until
+  return said if said in stakes.UNTIL else stakes.SET
+
+
 def sides(live_db, players=None):
   """The two of a live match with their chances as it stands, or None while the till is shut:
-  it's over, or as good as, or nobody counts any more. players: the two, in the order that
+  it's too late in it, it's over, or as good as, or nobody counts any more. players: the two, in the order that
   they are wanted."""
   if not live_db or live_db.status != 'on' or live_db.demo:
     return None
@@ -331,6 +339,8 @@ def sides(live_db, players=None):
     return None
   score = live_score.replay(live_db.actions)
   if score.winner is not None:
+    return None
+  if not stakes.is_in_time(until(), len(score.sets), sum(score.games)):
     return None
   chance = live_score.win_chance(score, live_score.point_chance(live_db.chance))
   percent = round(100 * (chance if players[0].key == live_db.player1_key else 1 - chance))
