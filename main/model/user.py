@@ -434,8 +434,9 @@ class User(model.Base):
 
   # Player pages live at /<username>/, so a username can't be the first part
   # of any other page's address. Most come from the app's own routes; these
-  # are served before Flask sees them (app.yaml, the old site).
-  RESERVED_USERNAMES = {'old', 'p', 'favicon.ico'}
+  # are served before Flask sees them (app.yaml, the old site), or they are pages of
+  # the Chess club, next to the ones of its players.
+  RESERVED_USERNAMES = {'old', 'p', 'favicon.ico', 'championship', 'arbiter'}
   _route_usernames = None
 
   @classmethod

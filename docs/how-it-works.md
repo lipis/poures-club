@@ -46,8 +46,9 @@ After a no you can ask again in a week. In Marathon and Cycling a Garmin opens i
 ## Who runs what
 
 A branch is a part of the site that somebody runs without being an admin: a club and its
-captain, Stoixismash, the runners of the Academy. The admins give each one to one member,
-move it and take it back, in Admin > Branches. While nobody has it, they run it.
+captain, Stoixismash, the World Championship of chess, the runners of the Academy. The admins
+give each one to one member, move it and take it back, in Admin > Branches. While nobody has
+it, they run it.
 
 - **Every branch has its rules:** what they can do, what isn't theirs, and what we ask of
   them. They are on top of the page that it is run from, open until whoever has it says that
@@ -162,8 +163,9 @@ The crew's own channel, at `/tv/`. It's on all day, for everybody.
    three minutes, and then the programme goes on.
 2. **The programme is ads, and every ad is news.** The last match is the evening news,
    the place above yours on the ranking is a flat for sale, two rivals get the poster of
-   a film, and the end of the last game of chess is sport without the sweat. Every club
-   with a page has its own. Nobody pays for them, and what they say is true.
+   a film, the end of the last game of chess is sport without the sweat, and its World
+   Champion has a throne. Every club with a page has its own. Nobody pays for them, and what
+   they say is true.
 3. **They are for whoever is watching**, from what the site knows already: which clubs
    they are in, how their last match went, who is on court. Each one says why you see
    it. What you skip comes later the next time and what you open comes sooner, and only
@@ -520,6 +522,32 @@ ranking, the tables and every game.
   on chess.com, and one tap changes it.
 - **Every Monday** the new games come in by themselves, with Stockfish's opinion on how each
   of them ended.
+
+### The Poures Chess Tour
+
+A year of points, and at the end of it a match for the title of World Champion.
+
+1. **The points.** The tour goes from December to the end of November, and every game with
+   days for each move that two of us finish in it counts: 3 for a win and 1 for a draw,
+   whoever the other one is. They have nothing to do with the Elo.
+2. **You have to beat the champ to be the champ.** Whoever has the title waits for the last
+   match and keeps the title until somebody beats them there, whatever the points or the Elo
+   say, also in a year when nobody plays for it. The first champion is whoever led the Elo
+   when the first tour closed.
+3. **The Candidates** are the first four of the tour, without the World Champion. Whoever
+   can't play says so with one tap, and the next one comes in.
+4. **The draw** is a show. The arbiter presses a button, the club hears it on the phone, and
+   ten minutes later the names come out one by one, for everybody at the same moment.
+5. **The matches.** Two games between Candidates, one with each color, and if it is level the
+   higher place in the tour goes through. Four games for the title, and if it is level it
+   stays where it was.
+6. **The games are on chess.com**, with days or with minutes, as it suits the two of them. The
+   first ones that they begin after the draw count, and they come in by themselves.
+7. **Its page is the broadcast:** the two of them on camera, the board, the clocks, the score
+   and who is watching. The members see the names, and everybody else how many they are.
+8. **The arbiter** has a room for all of it: who plays, when the draw is, a result that didn't
+   come in, who goes through when somebody can't play. Every tap can be taken back, and
+   everybody reads what was decided.
 
 ## Teams
 
