@@ -111,7 +111,7 @@ class Viewer:
     self.live_db = live_db
     self.all = all_of_them
     self.today = slam_store.today()
-    is_in = bool(user_db and not user_db.outsider and not user_db.in_lobby)
+    is_in = bool(user_db and user_db.in_crew)
     self.member_db = user_db if is_in else None
     self.clubs = set(user_db.club_tags_keys()) if is_in else set()
     self.is_player = clubs.TENNIS in self.clubs
@@ -549,8 +549,10 @@ def food_of_place(key):
 ###############################################################################
 @spot('pub', clubs.POKER, poker_club.PUB.upper(), 'Νυχτερινή ζώνη')
 def pub(viewer):
-  """The pub over a closed club (poker_club.py): the same for everybody, whoever is in it too,
-  who may not be watching alone."""
+  """The pub over a closed club (poker_club.py): the same for all of us, whoever is in it too,
+  who may not be watching alone. A visitor doesn't hear that it is there."""
+  if not viewer.member_db:
+    return None
   return dict(
     near=REST,
     url=flask.url_for('club_poker'),

@@ -20,6 +20,7 @@ import i18n
 import invites
 import model
 import poker_persona
+import poker_store
 
 from . import club_home
 from .history import CLUBS
@@ -94,7 +95,7 @@ def rows(user_db):
       'first': FIRST[key]() if key in FIRST else [],
       'waits': stands[key].how == 'waits',
     }
-    for key, icon, name in clubs.CLUBS
+    for key, icon, name in poker_store.known_clubs(user_db)
     if key == clubs.TENNIS or key in club_home.ENDPOINTS
   ]
 
