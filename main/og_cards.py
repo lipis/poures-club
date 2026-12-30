@@ -589,6 +589,7 @@ def hired_card(title, line, heading, here, job, boss, brand):
   the little flag says where they sign."""
   img = _slope(BLUE_9, GRAY_9)
   sheet = _signed_sheet(heading, here, job, boss, brand)
+  sheet = ImageOps.expand(sheet, 4, (*WHITE, 0))  # so that its edges are as smooth as the rest
   sheet = sheet.rotate(-4, Image.BICUBIC, expand=True)
   sheet = sheet.resize((sheet.width // 2, sheet.height // 2), Image.LANCZOS)
   _put(img, sheet, 672, (HEIGHT - sheet.height) // 2 + 8, shade=120)
