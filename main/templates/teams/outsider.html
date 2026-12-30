@@ -41,6 +41,7 @@
               <span>{{_('Γνωστός ως')}} <b>{{user_db.nickname}}</b></span>
             # endif
           </p>
+          # include 'bit/instagram_chip.html'
           # if is_me or current_user.admin
             <a class="btn staff-hero-edit" href="{{url_for('outsider_details', user_id=none if is_me else user_db.key.id())}}"><span class="bi bi-pencil" aria-hidden="true"></span> {{_('Φτιάξε το προφίλ σου') if is_me else 'Edit'}}</a>
           # endif

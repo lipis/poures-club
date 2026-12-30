@@ -1,0 +1,29 @@
+## A song of the band (tracks.py): the record in its sleeve, and how loud the next seconds of
+## it are. Nothing is heard before somebody taps it, and then the record turns.
+# import 'macro/gigs.html' as gigs
+# import 'macro/tracks.html' as songs
+# if show.cover
+  <img class="tk-light" src="{{show.cover}}" alt="">
+# endif
+<div class="tk-deck" aria-hidden="true">
+  {{songs.disc()}}
+  <div class="tk-sleeve">
+    # if show.cover
+      <img src="{{show.cover}}" alt="">
+    # else
+      {{gigs.lettering(show.lettering, show.band)}}
+    # endif
+  </div>
+</div>
+<div class="ts-say">
+  <p class="ts-top">NOW PLAYING</p>
+  <p class="ts-head">{{show.title}}</p>
+  {{gigs.lettering(show.lettering, show.band)}}
+  {{songs.wave(show.bars)}}
+  <p class="sg-row">
+    {{songs.listen(show.sound, 'sg-play', _('Άκουσέ το'))}}
+    # if show.record
+      <span class="ts-note">{{show.record.title}}, {{show.record.year}}</span>
+    # endif
+  </p>
+</div>

@@ -638,6 +638,20 @@ svg.th-name {
 .th-name {
   animation: th-neon 1.1s 1.5s steps(1) backwards;
 }
+/* With an MP3 of the band the lights and the amplifiers go with the music (site/tv-sound.ts). */
+.tv-halftime.is-singing {
+  .th-beams {
+    opacity: calc(0.14 + 0.62 * var(--loud, 0.5));
+    animation: none;
+  }
+  .th-cone {
+    transform: scale(calc(0.9 + 0.3 * var(--loud, 0.5)));
+    animation: none;
+  }
+  .th-haze {
+    opacity: calc(0.4 + 1.1 * var(--loud, 0.5));
+  }
+}
 /* In the only corner that nothing else ever has. */
 .th-play {
   position: absolute;

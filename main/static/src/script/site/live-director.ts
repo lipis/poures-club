@@ -279,9 +279,11 @@ export class Director {
     const song = target.closest<HTMLElement>('[data-tv-song]');
     if (song) {
       event.preventDefault();
+      const seconds = sing(song);
       const left = this.breakLeft() ?? Number.POSITIVE_INFINITY;
-      const seconds = Math.min(sing(song), left - LAST_SECONDS);
-      this.until = Date.now() + seconds * 1000;
+      if (song.closest('#tv-half'))
+        this.until = Date.now() + Math.min(seconds, left - LAST_SECONDS) * 1000;
+      else this.setAt = Date.now() + seconds * 1000;
       return;
     }
     const spot = target.closest<HTMLElement>('.tv-spot');
