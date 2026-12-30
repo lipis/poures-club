@@ -22954,7 +22954,7 @@ class AppTest(unittest.TestCase):
     live_db = self.fresh(self.open_live(players=(one, other), surface=surface))
     live_db.actions = live_demo.play(datetime.utcnow() - timedelta(hours=1), 0.5, seed)
     live_db.put()
-    live_store.finish(live_db, one.key)
+    live_store.finish(live_db, live_store.by_of(one))
     self.run_tasks()
     return self.fresh(live_db)
 
