@@ -13,6 +13,7 @@ import countries
 import greek
 import i18n
 import mentors
+from once import once
 import races
 import util
 import config
@@ -243,6 +244,7 @@ class User(model.Base):
     return [user_db for user_db in cls.query(cls.active == True) if not user_db.outsider]
 
   @classmethod
+  @once
   def players(cls):
     """Everyone in the Tennis club. Sort in Python: few members, and no
     composite index to wait for after a deploy."""

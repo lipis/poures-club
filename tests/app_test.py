@@ -27694,6 +27694,67 @@ class AppTest(unittest.TestCase):
         texts = {self.tv('/tv/programme/', user_db).text for user_db in people}
       self.assertEqual((len(texts), made.call_count), (1, 1))
 
+  @contextlib.contextmanager
+  def questions(self):
+    """What the datastore is asked meanwhile, and how many times."""
+    from collections import Counter
+
+    from google.appengine.api import apiproxy_stub_map
+
+    asked = Counter()
+
+    def hear(service, call, request, response):
+      if service == 'datastore_v3' and call in ('Get', 'RunQuery'):
+        asked[str(request)] += 1
+
+    hooks = apiproxy_stub_map.apiproxy.GetPreCallHooks()
+    hooks.Append('questions', hear)
+    try:
+      yield asked
+    finally:
+      hooks.Clear()
+
+  def test_nothing_is_looked_up_twice_for_the_tv(self):
+    """Some sixty shows and ads look up whatever they need, each by itself, and whoever turns
+    it on first waits for all of them."""
+    self.everything_on_tv()
+    for user_db in (None, self.alice):
+      self.login(user_db) if user_db else self.client.get('/signout/')
+      for path in ('/tv/programme/', '/tv/spots/', '/tv/', '/tv/room/?c=tennis'):
+        with self.nobody_has_asked(), self.questions() as asked:
+          self.assertEqual(self.client.get(path).status_code, 200)
+        self.assertTrue(asked)
+        self.assertEqual({one: n for one, n in asked.items() if n > 1}, {}, path)
+        # A new show that asks for something of its own is fine, one for each of us is not.
+        self.assertLess(len(asked), 40, path)
+
+  def test_one_tv_writes_the_programme_and_the_others_wait(self):
+    """Every set that is on asks for another one as soon as somebody has played."""
+    import threading
+    from time import sleep
+    from unittest import mock
+
+    programme = importlib.import_module('control.tv_programme')
+    begun, texts = threading.Event(), []
+
+    def slowly(*args):
+      begun.set()
+      sleep(0.2)
+      return 'Το πρόγραμμα'
+
+    def ask():
+      texts.append(self.app.test_client().get('/tv/programme/').text)
+
+    with mock.patch.object(programme, 'written', side_effect=slowly) as written:
+      first, *others = [threading.Thread(target=ask) for _ in range(4)]
+      first.start()
+      self.assertTrue(begun.wait(10))
+      for other in others:
+        other.start()
+      for one in (first, *others):
+        one.join()
+    self.assertEqual((texts, written.call_count), (['Το πρόγραμμα'] * 4, 1))
+
   def test_poker_is_on_no_tv_but_ours(self):
     """Not the channel, not one of its shows, and not a word anywhere else."""
     shows = importlib.import_module('control.tv_shows').SHOWS
