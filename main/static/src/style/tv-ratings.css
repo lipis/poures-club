@@ -1,0 +1,526 @@
+/* The numbers of Poures TV (templates/tv/ratings.html). They hang on the wall of a control room,
+   so its cards are dark wherever they stand, and the section takes all the width that it gets.
+   All the bars have one colour, and the bright one is for what matters among them: which channel
+   it is says its number, as on the set. */
+.tn,
+.tw-line {
+  --tn-bar: var(--oc-lime-8);
+  --tn-hot: var(--oc-lime-4);
+  --tn-line: color-mix(in srgb, var(--oc-white) 15%, transparent);
+  --tn-muted: var(--oc-gray-5);
+  ol,
+  ul,
+  dl {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+.tn {
+  margin-bottom: 26px;
+  container: tn / inline-size;
+  h2 {
+    margin: 14px 0 12px;
+    text-align: left;
+  }
+}
+.tn-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.tn-card {
+  min-width: 0;
+  padding: 15px 18px 16px;
+  border-radius: var(--ui-radius);
+  background: var(--oc-gray-9);
+  color: var(--oc-white);
+  h3,
+  figcaption {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 8px;
+    color: var(--oc-white);
+    font-family: var(--font-family-display);
+    font-size: 16.5px;
+    font-weight: 800;
+    letter-spacing: 0;
+    line-height: 1.3;
+    small {
+      color: var(--tn-muted);
+      font-family: var(--font-family-base);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+  }
+}
+.tn-note {
+  margin: 12px 2px 0;
+  color: var(--ui-muted);
+  font-size: 13.5px;
+}
+
+/* One number each. */
+.tn-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.tn-tile {
+  display: grid;
+  align-content: start;
+  margin: 0;
+  > span {
+    color: var(--tn-muted);
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  > b {
+    padding: 3px 0 5px;
+    font-family: var(--font-family-display);
+    font-size: 36px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+  > small {
+    color: var(--oc-gray-4);
+    font-size: 13px;
+    line-height: 1.35;
+  }
+}
+
+/* A bar for every day, and one for every hour. */
+.tn-chart {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  container: tn-chart / inline-size;
+  ol {
+    position: relative;
+    display: grid;
+    flex: 1;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    min-height: 172px;
+    padding-top: 22px;
+  }
+  li {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) 22px;
+    justify-items: center;
+    outline: 0;
+    > i {
+      position: relative;
+      align-self: end;
+      width: min(24px, 100% - 2px);
+      height: calc(var(--part) * 100%);
+      border-radius: 4px 4px 0 0;
+      background: var(--tn-bar);
+      b {
+        position: absolute;
+        bottom: calc(100% + 2px);
+        left: 50%;
+        font-size: 13px;
+        font-style: normal;
+        font-weight: 800;
+        line-height: 1.3;
+        translate: -50%;
+      }
+    }
+    > small {
+      width: 100%;
+      border-top: 1px solid var(--tn-line);
+      color: var(--tn-muted);
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+      line-height: 22px;
+      text-align: center;
+      white-space: nowrap;
+    }
+    &.is-now {
+      > i {
+        background: var(--tn-hot);
+      }
+      > small {
+        color: var(--oc-white);
+        font-weight: 800;
+      }
+    }
+    &:is(:hover, :focus) {
+      background: linear-gradient(var(--tn-line), transparent) 0 0 / 100% calc(100% - 22px) no-repeat;
+      .tn-tip {
+        opacity: 1;
+      }
+    }
+  }
+}
+/* Next to its bar, and where there is no room for that in the other half of the chart. */
+.tn-tip {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  right: 0;
+  display: grid;
+  width: max-content;
+  padding: 7px 11px 8px;
+  border-radius: 9px;
+  background: var(--oc-white);
+  box-shadow: var(--ui-shadow-lg);
+  color: var(--oc-gray-8);
+  font-size: 13px;
+  line-height: 1.4;
+  opacity: 0;
+  pointer-events: none;
+  b {
+    color: var(--oc-gray-9);
+    font-weight: 800;
+  }
+  .is-late & {
+    right: auto;
+    left: 0;
+  }
+}
+@container tn-chart (min-width: 440px) {
+  .tn-chart li {
+    position: relative;
+  }
+  .tn-tip {
+    right: auto;
+    left: calc(100% + 5px);
+    .is-late & {
+      right: calc(100% + 5px);
+      left: auto;
+    }
+  }
+}
+
+/* The channels, the shows and the ads, the best one first. */
+.tn-ranks {
+  li {
+    display: grid;
+    grid-template: 'sign name taps value' auto 'sign bar bar bar' auto / 30px minmax(0, 1fr) auto auto;
+    gap: 4px 11px;
+    align-items: center;
+    padding: 7px 0;
+    > i {
+      grid-area: bar;
+      height: 6px;
+      border-radius: 0 3px 3px 0;
+      background: var(--tn-line);
+      &::before {
+        display: block;
+        width: calc(var(--part) * 100%);
+        height: 100%;
+        border-radius: 0 3px 3px 0;
+        background: var(--tn-bar);
+        content: '';
+      }
+    }
+  }
+  .tv-key {
+    grid-area: sign;
+    height: 32px;
+    font-size: 17px;
+  }
+  /* An ad has its name on it, and no other sign. */
+  &[data-of='spots'] li {
+    grid-template: 'name taps value' auto 'bar bar bar' auto / minmax(0, 1fr) auto auto;
+  }
+}
+.tn-icon {
+  grid-area: sign;
+  color: var(--tn-hot);
+  font-size: 19px;
+  text-align: center;
+}
+.tn-name {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: name;
+  align-items: baseline;
+  column-gap: 7px;
+  font-weight: 700;
+  line-height: 1.35;
+  small {
+    color: var(--tn-muted);
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+}
+.tn-taps {
+  display: flex;
+  grid-area: taps;
+  gap: 10px;
+  color: var(--tn-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tn-value {
+  grid-area: value;
+  font-family: var(--font-family-display);
+  font-size: 17px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Who watches right now: a card of the numbers, or one of the tiles. */
+.tw {
+  .tv-key {
+    grid-area: key;
+    height: 30px;
+    background: var(--chan, var(--oc-gray-4));
+    font-size: 16px;
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+}
+.tw-total {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  margin: 0;
+  color: var(--oc-gray-3);
+  font-weight: 700;
+  line-height: 1.2;
+  b {
+    color: var(--oc-white);
+    font-family: var(--font-family-display);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+  /* The red light, for as long as somebody watches. */
+  .is-on &::before {
+    flex: none;
+    width: 0.7em;
+    height: 0.7em;
+    border-radius: 0.2em;
+    background: var(--oc-red-6);
+    animation: live-blink 1.6s ease-in-out infinite;
+    content: '';
+  }
+}
+.tw-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 7px;
+  font-weight: 700;
+  line-height: 1.3;
+  small {
+    color: var(--tn-muted);
+    font-size: 0.88em;
+    font-weight: 600;
+  }
+}
+.tw-count {
+  font-family: var(--font-family-display);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.tn-now {
+  .tw-total b {
+    font-size: 60px;
+  }
+  &.tn-tile {
+    grid-column: 1 / -1;
+    align-content: center;
+    b {
+      font-size: 44px;
+    }
+  }
+  ul {
+    margin-top: 10px;
+  }
+  li a {
+    display: grid;
+    grid-template: 'key name count' auto 'key bar bar' auto / 34px minmax(0, 1fr) auto;
+    gap: 3px 11px;
+    align-items: center;
+    padding: 6px 0;
+    &:hover .tw-name {
+      text-decoration: underline;
+    }
+    > i {
+      grid-area: bar;
+      height: 4px;
+      border-radius: 0 2px 2px 0;
+      background: var(--tn-line);
+      &::before {
+        display: block;
+        width: calc(var(--part) * 100%);
+        height: 100%;
+        border-radius: 0 2px 2px 0;
+        background: var(--tn-hot);
+        content: '';
+        transition: width 0.6s;
+      }
+    }
+  }
+  .is-empty :is(.tw-name, .tw-count) {
+    color: var(--tn-muted);
+  }
+  .tw-count {
+    font-size: 17px;
+  }
+}
+
+/* The same in one line, on the first page of the admins: only what somebody watches. */
+.tw-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  margin: 8px 0 12px;
+  padding: 11px 18px;
+  border-radius: var(--ui-radius);
+  background: var(--oc-gray-9);
+  color: var(--oc-white);
+  .tw,
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 20px;
+    min-width: 0;
+  }
+  .tw-total b {
+    font-size: 30px;
+  }
+  .tw-count {
+    padding: 0 0.5em;
+    border-radius: 6px;
+    background: var(--tn-line);
+    line-height: 1.6;
+  }
+  li {
+    min-width: 0;
+    &.is-empty {
+      display: none;
+    }
+    a {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 30px;
+    }
+    i {
+      display: none;
+    }
+  }
+  .tv-key {
+    flex: none;
+    width: 30px;
+    height: 26px;
+    font-size: 14.5px;
+  }
+  .tw-more {
+    flex: none;
+    color: var(--tn-hot);
+    font-weight: 700;
+  }
+  /* On a phone the number of a channel is its name, and they are all under the first line. */
+  @media (--phone) {
+    flex-wrap: wrap;
+    column-gap: 12px;
+    padding: 11px 14px;
+    font-size: 14px;
+    .tw {
+      display: contents;
+    }
+    ul {
+      flex-basis: 100%;
+      order: 1;
+      gap: 4px 16px;
+    }
+    .tw-name {
+      display: none;
+    }
+  }
+}
+
+/* The ones who are on it now, the time and then what they saw. For the admins the channels of the
+   week stand next to the hours, once there is a second day to put next to the first. */
+@container tn (min-width: 640px) {
+  .tn-in {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tn-tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .tn-now,
+  .tn-tiles,
+  .tn-chart:only-of-type,
+  [data-of='channels'] {
+    grid-column: 1 / -1;
+  }
+  .is-all .tn-in:has([data-of='days']) {
+    [data-of='days'] {
+      grid-column: 1 / -1;
+    }
+    [data-of='channels'] {
+      grid-column: auto;
+      order: 1;
+    }
+    [data-of='hours'] {
+      order: 2;
+    }
+    :is([data-of='shows'], [data-of='spots']) {
+      order: 3;
+    }
+  }
+}
+/* And in front of the whole wall, on their left. */
+@container tn (min-width: 960px) {
+  .tn-in {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .tn-tiles {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .tn-now.tn-tile {
+    grid-column: span 1;
+    .tw-total {
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      span {
+        flex-basis: 100%;
+      }
+    }
+  }
+  .tn-chart {
+    grid-column: span 6;
+  }
+  .tn-ranks[data-of] {
+    grid-column: span 4;
+  }
+  .is-all .tn-in {
+    .tn-now {
+      grid-row: span 2;
+      grid-column: 1 / 5;
+    }
+    .tn-tiles {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .tn-tiles,
+    .tn-chart[data-of] {
+      grid-column: 5 / -1;
+    }
+    &:has([data-of='days']) {
+      [data-of='channels'] {
+        grid-column: span 4;
+      }
+      :is([data-of='shows'], [data-of='spots']) {
+        grid-column: span 6;
+      }
+    }
+  }
+}

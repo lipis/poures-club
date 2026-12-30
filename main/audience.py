@@ -5,11 +5,16 @@ itself (live_store.here()).
 A page says that it is there each time it asks for its news, every few seconds, and whoever
 stops asking is gone a moment later. Nothing of it is saved: it is in memcache, for minutes.
 
-How many they are is for everybody. Who they are is for the members of the club (Lipis,
-2026-12-30), and that is everybody with an account, also whoever is new and in no club yet:
-a page that counts them tells them so. Whoever has no account is only one more."""
+How many they are is for everybody, and on a screen it is always there (Lipis, 2026-12-30: "it
+always shows how many people are actually watching"). So it is the real one: nobody is in it
+twice, no robot is, and somebody who watches alone reads 1.
+
+Who they are is for the members of the club (Lipis, the same day), and that is everybody with
+an account, also whoever is new and in no club yet: a page that counts them tells them so.
+Whoever has no account is only one more."""
 
 import collections
+import re
 import time
 
 import flask
@@ -18,8 +23,12 @@ from google.appengine.ext import ndb
 
 import live_store
 import model
+import tv_guide
 
 KEY = 'here:%s'
+CHANNEL = 'tv:%s'  # the name of a channel of Poures TV, by its key
+# What opens a page by itself is nobody. A Cubot is a phone, with somebody behind it.
+ROBOTS = re.compile('(?<!cu)bot|crawl|spider|preview', re.IGNORECASE)
 SECONDS = 40  # after so many without a sign they are gone: a page asks every 15
 MOST = 1000  # counted at once
 NAMES = 6  # in one line
@@ -30,11 +39,17 @@ KEPT = 300  # seconds in memcache
 Crowd = collections.namedtuple('Crowd', 'count names more')
 
 
+def is_robot():
+  return bool(ROBOTS.search(flask.request.user_agent.string))
+
+
 def who_asks(user_db):
   """How the page that asks is counted: 'u' and the id of an account, 'f' and the number of
   a fan, or 'v:' and what the page calls itself (?v=). None without any of them."""
   if user_db:
     return 'u%d' % user_db.key.id()
+  if is_robot():
+    return None
   fan_db = live_store.my_fan(None)
   if fan_db:
     return 'f%d' % fan_db.number
@@ -63,6 +78,24 @@ def leave(name, viewer):
   seen = memcache.get(KEY % name) or {}
   if seen.pop(viewer, None):
     memcache.set(KEY % name, seen, time=KEPT)
+
+
+def of_match(live_db, viewer=None):
+  """Who watches a live match, wherever they are: its stand, and while it is the one on the first
+  channel whoever has that on. Somebody with both open is one. With `viewer`, notes that they are
+  in the stand."""
+  found, shown_db = live_store.here(live_db, viewer), live_store.on_channel()
+  if shown_db and shown_db.key == live_db.key:
+    found |= here(CHANNEL % tv_guide.TENNIS)
+  return found
+
+
+def everybody(channels=tv_guide.CHANNELS, now=None):
+  """Who watches any of these channels, or a live match, each of them once."""
+  now = now or time.time()
+  names = [KEY % (CHANNEL % channel.key) for channel in channels]
+  found = {who for seen in memcache.get_multi(names).values() for who in _still(seen, now)}
+  return found.union(*(live_store.here(live_db) for live_db in live_store.on()))
 
 
 def counts(names, now=None):

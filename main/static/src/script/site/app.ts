@@ -92,6 +92,7 @@ import {initTour} from './tour';
 import {initTraining} from './training';
 import {initTuneIn} from './tune-in';
 import {initTv} from './tv-programme';
+import {initWatching} from './tv-watching';
 import {initUserList, initUserMerge} from './user';
 import {initUsername} from './username';
 import {initWatch} from './watch';
@@ -240,6 +241,7 @@ export const initPage = (): void => {
   initTraining();
   initTuneIn();
   initTv();
+  initWatching();
   initBackstage();
   initPokerTv();
   initWatch();

@@ -235,8 +235,15 @@ thing on the front page for whoever visits.
    nine. There are no ads on it, no bets and nobody by name, nobody has to know how to read,
    and nothing asks them for anything. On the last day of the year it counts down to midnight
    every time that it is midnight somewhere, so whoever sleeps early has had a new year too.
-10. **Every channel says how many are watching it.** The members see who as well, of the ones
-    who have signed in, but not on the kids' channel. To everybody else they are a number.
+10. **The screen says how many are watching it right now**, to everybody: next to the clock,
+    on the page, on a phone and on the whole screen. It is always the real number, so whoever
+    is alone with it reads that it is a private screening. Somebody who has the channel and
+    the page of the match open is one. The members see who as well, of the ones who have
+    signed in, but not on the kids' channel. To everybody else they are a number.
+11. **It has ratings.** The site keeps how many watched on each day, for how long, at what
+    hour, and which channel, show and ad. A viewer is somebody who stayed for five seconds,
+    once a day. It is how many and never who: a day is a handful of numbers. The admins have
+    them on a page, with how many are watching each channel now.
 
 ### Its ads
 

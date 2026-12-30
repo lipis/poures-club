@@ -26826,7 +26826,15 @@ class AppTest(unittest.TestCase):
         set(self.room(user_db, c='new-york', v='me')['counts']),
         {one['key'] for one in rest['channels']},
       )
-      for path in ('programme/', 'spots/', 'room/?c=new-york&v=me', 'kids/', 'cinema/', 'shop/'):
+      for path in (
+        'programme/',
+        'spots/',
+        'room/?c=new-york&v=me',
+        'watching/',
+        'kids/',
+        'cinema/',
+        'shop/',
+      ):
         self.assertNotRegex(self.tv('/tv/' + path, user_db).text, word, path)
       for path in ('/tv/', '/tv/2/', '/'):
         page = self.tv(path, user_db).text
@@ -26945,6 +26953,351 @@ class AppTest(unittest.TestCase):
     for user_db in (None, self.alice):
       self.assertNotIn(seen, self.tv('/tv/cinema/', user_db).text)
 
+  def test_how_many_watch_is_on_every_screen(self):
+    """The number is part of the picture, for everybody, and not only in the list next to it."""
+    neo = self.member_of('neo')
+    for path, user_db in (
+      ('/', None),
+      ('/', neo),
+      ('/tv/', None),
+      ('/tv/', self.alice),
+      ('/tv/2/', neo),
+      ('/tv/kids/', None),
+      ('/tv/new-york/', self.alice),
+    ):
+      page = self.tv(path, user_db).text
+      screen = re.search(r'<section class="tv-screen".*?</section>', page, re.S)[0]
+      self.assertEqual(screen.count('data-tv-watching'), 1, path)
+      # Next to the clock, where nothing of a show ever comes over it.
+      self.assertRegex(screen, r'<time data-clock></time>\s*<span class="tv-watching"')
+    # Whoever watches alone has it to themselves.
+    self.assertIn('data-one="ιδιωτική προβολή" data-many="βλέπουν τώρα"', screen)
+    self.assertEqual(self.room(c='tennis', v='one')['counts']['tennis'], 1)
+
+  def test_whoever_watches_a_match_is_counted_once(self):
+    import audience
+
+    def picture():
+      """The number on the match itself, as the page of the channel shows it."""
+      page = self.client.get('/live/%s/live/?as=tv' % live_db.ref).text
+      return int(re.search(r'data-viewers>(\d+)<', page)[1])
+
+    live_db = self.open_live()
+    # She has the page of the match open, and the first channel in another window.
+    self.login(self.carol)
+    self.assertEqual(picture(), 1)
+    found = self.room(self.carol, c='tennis')
+    self.assertEqual((found['counts']['tennis'], found['names']), (1, ['Carol']))
+    self.assertEqual(picture(), 1)
+    # Somebody has it on the homepage, where the channel shows the score.
+    self.assertEqual(self.room(v='one', c='tennis')['counts']['tennis'], 2)
+    self.login(self.carol)
+    self.assertEqual(picture(), 2)
+    self.assertIn('</span> 2</small>', self.client.get('/rules/').text)
+    # The names under the list are of everybody who watches the match, wherever they are.
+    self.assertEqual(self.room(self.member_of('neo'))['counts']['tennis'], 2)
+    found = self.room(self.admin, c='tennis')
+    self.assertEqual((found['counts']['tennis'], found['more']), (3, 1))
+    # Another match is on at the same time, and it isn't the one on the channel.
+    other_db = self.open_live(players=(self.make_user('dave'), self.make_user('erin')))
+    self.assertEqual(len(audience.of_match(self.fresh(other_db))), 0)
+    self.assertEqual(len(audience.of_match(self.fresh(live_db))), 3)
+
+  def test_a_robot_watches_nothing(self):
+    import audience
+
+    for agent, is_one in (
+      ('Mozilla/5.0 (compatible; Googlebot/2.1)', True),
+      ('WhatsApp/2.23 LinkPreview', True),
+      ('Mozilla/5.0 (Linux; Android 13; CUBOT P80) Chrome/120 Mobile Safari/537.36', False),
+      ('Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) Safari/604.1', False),
+    ):
+      with self.app.test_request_context('/?v=me', headers={'User-Agent': agent}):
+        self.assertEqual(audience.is_robot(), is_one, agent)
+        self.assertEqual(audience.who_asks(None), None if is_one else 'v:me')
+        # Whoever has signed in is somebody.
+        self.assertTrue(audience.who_asks(self.alice))
+
+  # How much Poures TV is watched (tv_ratings.py, control/tv_ratings.py) -----------------------
+  def tell(self, user_db=None, status=204, agent='Firefox', **told):
+    """What the screen of somebody says once a minute, or the one of a visitor."""
+    self.login(user_db) if user_db else self.client.get('/signout/')
+    told = {'watched': {}, 'new': [], 'taps': {}, **told}
+    response = self.client.post('/tv/watched/', json=told, headers={'User-Agent': agent})
+    self.assertEqual(response.status_code, status, told)
+
+  def day_on_tv(self):
+    """What stays of today: (its viewers, their seconds), and {'show:news': its numbers}."""
+    import tv_ratings
+
+    [(_today, day_db)] = tv_ratings.days(1)
+    rows = {'%s:%s' % (kind, name): day_db.rows[kind][name]
+            for kind in day_db.rows for name in day_db.rows[kind]}  # fmt: skip
+    return (day_db.people, day_db.seconds), rows
+
+  def test_each_viewer_of_poures_tv_counts_once_a_day(self):
+    seen = {'tv': 60, 'channel:tennis': 60, 'show:news': 40, 'spot:weather': 20}
+    self.tell(watched=seen, new=list(seen))
+    first = {'channel:tennis': [1, 60], 'show:news': [1, 40], 'spot:weather': [1, 20]}
+    self.assertEqual(self.day_on_tv(), ((1, 60), first))
+    # The same browser again, a minute later. It has opened the ad, and then skipped it.
+    self.tell(watched={'tv': 60, 'channel:tennis': 60}, taps={'weather': [1, 1]})
+    # Somebody with an account is one on the phone and on the computer, of each thing.
+    self.tell(self.alice, watched={'tv': 9, 'show:news': 9}, new=['tv', 'show:news'])
+    self.tell(self.alice, watched={'tv': 9, 'show:press': 9}, new=['tv', 'show:press'])
+    self.tell(self.alice, watched={'tv': 9, 'show:news': 9}, new=['show:news'])
+    self.assertEqual(
+      self.day_on_tv(),
+      (
+        (2, 147),
+        {
+          'channel:tennis': [1, 120],
+          'show:news': [2, 58],
+          'show:press': [1, 9],
+          'spot:weather': [1, 20, 1, 1],
+        },
+      ),
+    )
+    # What didn't get through comes again, and then it is still the first time.
+    import tv_ratings
+    from unittest import mock
+
+    with mock.patch.object(self.model.TvDay, 'put', side_effect=RuntimeError):
+      with self.assertRaises(RuntimeError):
+        tv_ratings.add({'tv': 9}, ['tv'], viewer='u-bob')
+    tv_ratings.add({'tv': 9}, ['tv'], viewer='u-bob')
+    self.assertEqual(self.day_on_tv()[0], (3, 156))
+    # There is nothing else in a day, so nobody can tell who it was.
+    numbers = set(self.model.TvDay._properties) - set(self.model.Base._properties)
+    self.assertEqual(numbers, {'people', 'seconds', 'peak', 'peak_at', 'hours', 'rows'})
+
+  def test_a_day_of_poures_tv_is_over_at_midnight_in_greece(self):
+    import tv_ratings
+
+    midnight = datetime(2027, 3, 1, 22)
+    for minutes in (-2, 2, 3):
+      now = midnight + timedelta(minutes=minutes)
+      tv_ratings.add({'tv': 60}, ['tv'], viewer='u1', at_once=5 - minutes, now=now)
+    days = [day_db for _date, day_db in tv_ratings.days(3, today=date(2027, 3, 2))]
+    self.assertEqual([day_db.people for day_db in days], [0, 1, 1])
+    self.assertEqual([day_db.hours for day_db in days], [{}, {'23': 60}, {'0': 120}])
+    self.assertEqual([day_db.peak for day_db in days], [0, 7, 3])
+    self.assertEqual(tv_ratings.record().peak_at, midnight - timedelta(minutes=2))
+
+  def test_a_screen_says_only_what_can_be(self):
+    nothing = ((0, 0), {})
+    for name, seconds in (
+      ('tv', -5),
+      ('tv', 16 * 60),
+      ('tv', 5.5),
+      ('tv', '5'),
+      ('tv', True),
+      ('tv', None),
+      ('show:nope', 5),
+      ('nope:news', 5),
+      ('news', 5),
+      # A visitor has no such channel, and hears nothing about it here either.
+      ('channel:new-york', 5),
+      ('show:street', 5),
+    ):
+      self.tell(watched={name: seconds}, new=[name])
+    for taps in ({'nope': [1, 0]}, {'weather': [1]}, {'weather': [-1, 0]}, {'weather': 'ab'}):
+      self.tell(taps=taps)
+    # A name that wasn't on, and a robot.
+    self.tell(new=['tv'])
+    self.tell(watched={'tv': 60}, new=['tv'], agent='Googlebot/2.1')
+    for told in ({'watched': [1]}, {'watched': None}, {'new': None}, {'new': [[1]]}, {'taps': [1]}):
+      self.tell(status=400, **{'watched': {'tv': 5}, **told})
+    # No other site can send it, as it could send a form.
+    form = {'watched': '{"tv": 5}', 'new': '["tv"]', 'taps': '{}'}
+    self.assertEqual(self.client.post('/tv/watched/', data=form).status_code, 400)
+    self.assertEqual(self.client.post('/tv/watched/', data='{}').status_code, 400)
+    self.assertEqual(self.day_on_tv(), nothing)
+    # And whoever has an account and is in no club counts like everybody else.
+    kenji, _contract = self.in_team(self.alice)
+    for user_db in (kenji, self.member_of('neo'), self.alice):
+      self.tell(user_db, watched={'tv': 5, 'channel:new-york': 5}, new=['tv', 'channel:new-york'])
+    self.assertEqual(self.day_on_tv(), ((3, 15), {'channel:new-york': [1, 5]}))
+
+  def test_which_screens_say_what_was_on(self):
+    def told(path, user_db=None):
+      return re.findall(r'data-tally="(.*?)"', self.tv(path, user_db).text)
+
+    it_counts = ['/tv/watched/']
+    for path in ('/', '/tv/', '/tv/2/', '/tv/kids/', '/tv/cinema/', '/tv/shop/'):
+      self.assertEqual(told(path), it_counts, path)
+    self.assertEqual(told('/tv/new-york/', self.alice), it_counts)
+    self.assertEqual(told('/rules/'), [])
+    # The two who play a match are on the court, and not in front of a TV.
+    match = '/live/%s/' % self.open_live().ref
+    for path in ('/tv/', match):
+      self.assertEqual(told(path), it_counts, path)
+      self.assertEqual(told(path, self.carol), it_counts, path)
+      self.assertEqual(told(path, self.alice), [''], path)
+    # Whoever tries the demo is no viewer.
+    self.login(self.admin)
+    self.assertEqual(told(self.client.post('/live/demo/').location, self.admin), [''])
+
+  def numbers_of_tv(self, user_db=None, **how):
+    """The section with the numbers, as somebody gets it: all its words, and the page."""
+    import html
+    from unittest import mock
+
+    live = importlib.import_module('control.live')
+    page = importlib.import_module('control.tv_ratings')
+    with self.app.test_request_context('/'):
+      with mock.patch.object(live, 'me_db', return_value=user_db):
+        section = str(page.ratings(**how))
+    return ' '.join(html.unescape(re.sub(r'<[^>]+>', ' ', section)).split()), section
+
+  def test_the_numbers_of_poures_tv(self):
+    import tv_ratings
+
+    def put(day, hour, viewers, at_once, **more):
+      """So many people on one day of March, each of them for ten minutes."""
+      seen = {'tv': 600, **{name.replace('_', ':'): count for name, count in more.items()}}
+      for viewer in range(viewers):
+        now = datetime(2027, 3, day, hour - 2, 5)
+        tv_ratings.add(seen, seen, {'weather': (1, 2)}, 'u%d' % viewer, at_once, now)
+
+    with self.on_day(date(2027, 3, 10)):
+      # Before the first viewer there is only who watches now.
+      words, page = self.numbers_of_tv(self.alice)
+      self.assertRegex(words, r'^Τα νούμερα 0 Κανείς δεν βλέπει τώρα Θεατής είναι όποιος [^<]*$')
+      self.assertIn('data-tv-again="/tv/watching/"', page)
+      # On the first day there is none to put next to it.
+      put(10, 21, 1, 1, channel_tennis=600, show_news=600, spot_weather=60)
+      words, page = self.numbers_of_tv(self.alice)
+      self.assertIn(
+        'Σήμερα 1 θεατής 7 μέρες 1 θεατής Χρόνος θέασης 10λ 7 μέρες · σήμερα 10λ', words
+      )
+      self.assertIn('Οι πιο πολλοί μαζί 1 σήμερα στις 21:05 · ρεκόρ!', words)
+      self.assertNotIn('Μέρα με τη μέρα', words)
+      # A week and what was before it. The last day of a week is seven days old.
+      put(10, 20, 2, 2, channel_clubs=200, show_live=60)
+      put(9, 23, 3, 9, channel_tennis=300)
+      put(4, 9, 1, 1, show_archive=60)
+      put(3, 9, 4, 1, show_archive=60)
+      words, page = self.numbers_of_tv(self.alice)
+      self.assertIn('Σήμερα 2 θεατές · χθες 3 7 μέρες 6 θεατές · τις 7 πριν 4', words)
+      self.assertIn('Χρόνος θέασης 1ω 10λ 7 μέρες · σήμερα 30λ', words)
+      self.assertIn('2 σήμερα στις 20:05 · ρεκόρ 9 στις 9 Μαρ', words)
+      self.assertIn('Τρίτη 9 Μαρτίου 3 θεατές 30λ έως 9 μαζί', words)
+      self.assertIn('Prime time 23:00', words)
+      self.assertEqual(page.count('class="is-now'), 1)
+      # What had the most of them is first, and has all of the bar.
+      ranks = re.findall(r'data-of="(\w+)">\s*<h3>(.*?)</ol>', page, re.S)
+      ranks = {
+        name: re.findall(
+          r'--part: ([\d.]+).*?tn-name">(.*?)</span>.*?tn-value">(.*?)<', lines, re.S
+        )
+        for name, lines in ranks
+      }
+      self.assertEqual(
+        ranks['channels'],
+        [
+          ('0.789', 'Poures TV <small>25λ</small>', '79%'),
+          ('0.211', 'Poures TV 2 <small>7λ</small>', '21%'),
+        ],
+      )
+      self.assertEqual(
+        ranks['shows'],
+        [
+          ('1.0', 'Ζωντανός αγώνας', '2'),
+          ('0.5', 'Οι ειδήσεις', '1'),
+          ('0.5', 'Από το αρχείο', '1'),
+        ],
+      )
+      self.assertEqual([one[2] for one in ranks['spots']], ['1'])
+      self.assertRegex(words, r'ELO METEO Ο καιρός Την άνοιξαν: 7 Την παρέλειψαν: 14 1 Θεατής')
+      # The six best ones, and nobody else is told of a channel that they can't see.
+      for name in ('press', 'week', 'dinner', 'street'):
+        put(10, 12, 3, 3, **{'show_' + name: 60, 'channel_new-york': 60})
+      best = lambda user_db: re.findall(
+        r'tn-name">(.*?)<', self.numbers_of_tv(user_db)[1].split('data-of="shows"')[1]
+      )
+      shows = best(self.alice)[:-1]  # and one ad after them
+      self.assertEqual((len(shows), shows[4], shows[5]), (6, 'Ζωντανός αγώνας', 'Οι ειδήσεις'))
+      self.assertIn('Avenue P', shows)
+      self.assertIn('New York', self.numbers_of_tv(self.alice)[0])
+      for user_db in (None, self.member_of('neo')):
+        self.assertNotRegex(self.numbers_of_tv(user_db)[0], 'New York|Avenue P')
+      # The same ones, for whoever decides what goes in.
+      seen = tv_ratings.seen()
+      self.assertEqual((seen['show', 'live'], seen['show', 'archive']), (2, 1))
+      self.assertEqual(seen['spot', 'weather'], 1)
+      self.assertNotIn(('show', 'weather'), seen)
+
+  def test_the_admins_see_who_watches_each_channel_now(self):
+    def lines(page):
+      found = re.findall(r'tw-name">(.*?)</span>\s*<b class="tw-count">(\d+)<', page, re.S)
+      return {re.sub('<.*?>', '', name): int(count) for name, count in found}
+
+    dave, erin = self.make_user('dave'), self.make_user('erin')
+    for viewer in ('one', 'two', 'three'):
+      self.room(v=viewer, c='cinema')
+    self.room(v='one', c='kids')  # the same one, in another window
+    self.room(self.alice, c='new-york')
+    self.room(self.bob, c='tennis')
+    channels = {
+      'Poures TV': 1, 'Poures TV 2': 0, 'Small Fry': 1, 'At the movies': 3, 'Teleshopping': 0,
+      'New York': 1,
+    }  # fmt: skip
+    # They read it in English, like all of their pages, and it is on the first one of them too.
+    for path in ('/admin/tv/', '/admin/tv/watching/', '/admin/'):
+      page = self.tv(path, self.admin).text
+      self.assertEqual(lines(page), channels, path)
+      self.assertRegex(page, r'<b data-tv-total>5</b> <span>watching now<', path)
+    self.assertIn('data-tv-again="/admin/tv/watching/"', page)
+    self.assertIn('href="/admin/tv/"', page)
+    # A match is on the first channel, and another one has a line of its own.
+    other = self.open_live(players=(self.alice, self.carol))
+    match = self.open_live(players=(dave, erin))
+    for live_db in (match, other):
+      self.client.get('/signout/')
+      self.client.get('/live/%s/live/?v=fan' % live_db.ref)
+    page = self.tv('/admin/tv/watching/', self.admin).text
+    del channels['Poures TV']
+    self.assertEqual(lines(page), {'Poures TV Dave – Erin': 2, **channels, 'Alice – Carol': 1})
+    self.assertRegex(page, r'data-tv-total>6<')
+    self.assertIn('href="/live/%s/"' % other.ref, page)
+    # Nobody else has these pages. What a page asks for by itself is only how many, of what they
+    # can see themselves.
+    boss = self.member_of('boss', 'tennis', owns=['tennis'], founder=True)
+    for path in ('/admin/tv/', '/admin/tv/watching/'):
+      self.login(boss)
+      self.assertEqual(self.client.get(path).status_code, 403)
+      self.client.get('/signout/')
+      self.assertIn('/signin/', self.client.get(path).location)
+    for user_db, count in ((boss, 6), (None, 5), (self.member_of('neo'), 5)):
+      words = re.sub('<.*?>', '', self.tv('/tv/watching/', user_db).text).split()
+      self.assertEqual(words, [str(count), 'βλέπουν', 'τώρα'])
+
+  def test_the_admins_see_who_follows_the_championship_of_chess(self):
+    from unittest import mock
+    import chess_store
+
+    def seen():
+      page = self.tv('/admin/tv/watching/', self.admin).text
+      line = r'World Championship <small>chess</small></span>\s*<b class="tw-count">(\d+)<'
+      return re.findall(line, page), re.findall(r'data-tv-total>(\d+)<', page)
+
+    crew, page = self.chess_crew(), '/clubs/chess/championship/2026/live/?v=%s'
+    self.tv(page % 'one')
+    # Before its draw there is nothing to watch.
+    self.assertEqual(seen(), ([], ['0']))
+    title_db = self.chess_drawn(crew)
+    self.tv(page % 'two')
+    self.tv(page % 'three', crew['gil'])
+    self.room(v='two', c='cinema')  # the same one, in another window
+    self.assertEqual(seen(), (['3'], ['3']))
+    link = 'href="/clubs/chess/championship/%d/"' % title_db.year
+    self.assertIn(link, self.tv('/admin/', self.admin).text)
+    # It is on no channel, so nobody else has it in their number.
+    self.assertIn('data-tv-total>1<', self.tv('/tv/watching/').text)
+    with mock.patch.object(chess_store, 'phase', return_value=chess_store.OVER):
+      self.assertEqual(seen(), ([], ['1']))
+
   def test_every_channel_has_a_page(self):
     import tv_guide
 
@@ -26985,11 +27338,35 @@ class AppTest(unittest.TestCase):
         self.assertIn('data-on="night"', page)
       found = self.room(dave, c='kids')
       self.assertEqual((found['on'], found['live'], found['match']), ('night', True, 'New York'))
-      # To anybody else nothing is on.
+      # How many watch it is on its own screen, and to them that is the first channel.
+      self.assertEqual(found['counts']['tennis'], 1)
+      self.assertRegex(self.tv('/tv/', dave).text, r'data-tv-watching.*?<b>1</b>')
+      # To anybody else nothing is on, and nobody watches.
       for user_db in (None, self.member_of('neo'), self.carol):
         found = self.room(user_db)
         self.assertEqual((found['on'], found['live'], found['match']), ('', False, ''))
+        self.assertEqual(found['counts']['tennis'], 0)
         self.assertIn('data-on=""', self.tv('/tv/2/', user_db).text)
+
+  def test_a_poker_night_is_in_no_number_of_poures_tv(self):
+    """Not in what is saved, nor in how many watch now: there is no sign of it anywhere. Only an
+    admin who may watch it sees how many do."""
+    self.tv_night()
+    dave = self.member_of('dave', 'poker')
+    self.room(v='one', c='kids')
+    with self.tv_at(22, 30):
+      for user_db in (dave, self.alice):
+        self.tv('/tv/night/', user_db)
+        self.assertNotIn('data-tally', self.tv('/tv/', user_db).text)
+      self.tell(dave, watched={'channel:night': 60, 'show:night': 60}, new=['channel:night'])
+      for user_db in (None, self.member_of('neo'), self.carol, dave, self.alice):
+        self.assertIn('<b data-tv-total>1</b>', self.tv('/tv/watching/', user_db).text)
+        self.assertNotRegex(self.numbers_of_tv(user_db)[1], '(?i)poker|πόκερ|spade|night')
+      page = self.tv('/admin/tv/watching/', self.admin).text
+      self.assertRegex(page, r'Poker night</span>\s*<b class="tw-count">2<')
+      self.assertIn('<b data-tv-total>3</b>', page)
+    self.assertEqual(self.day_on_tv(), ((0, 0), {}))
+    self.assertNotIn('Poker', self.tv('/admin/tv/watching/', self.admin).text)
 
   def test_the_kids_have_a_channel_of_their_own(self):
     """Nobody of ours is on it, and there is no ad, no bet, no link and no score."""
@@ -38277,7 +38654,9 @@ class AppTest(unittest.TestCase):
           self.assertEqual(re.findall('€|cents|Alice|Bob|Nikos|Kitchen|/poker/', page), [], path)
           # The channel has nothing to press, and nothing of whoever is at home.
           if path:
-            self.assertEqual(re.findall(r'<(?:a|form|button)\b|nt-side|nt-ask', page), [], path)
+            self.assertEqual(
+              re.findall(r'<(?:a|form|button)\b|nt-side|nt-ask|tv-watching', page), [], path
+            )
         page = client.get(root + 'tv/').get_data(as_text=True)
         self.assertIn('data-tv-night=', page)
         self.assertIn('data-act="', page)
@@ -41607,6 +41986,7 @@ class AppTest(unittest.TestCase):
       'push_subscription',
       'team_apply',  # a seat with another player, for them to say yes or no to
       'team_work',  # the ones they have, to leave
+      'tv_watched',  # that somebody watches TV, and not who
     }
     allowed = set()
     for rule in self.app.url_map.iter_rules():
