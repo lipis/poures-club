@@ -31,12 +31,18 @@
     height: 56px;
     border-radius: 15px;
   }
-  form {
+  form,
+  .now-request {
     display: flex;
     flex-wrap: wrap;
-    grid-column: 1 / -1;
     align-items: center;
     gap: 8px;
+  }
+  form {
+    grid-column: 1 / -1;
+  }
+  .now-request {
+    flex: 1 0 100%;
   }
   .btn {
     display: inline-flex;
@@ -75,17 +81,22 @@
     display: none;
   }
 }
-@container (min-width: 760px) {
+@container (min-width: 860px) {
   .academy-now {
     > ul {
-      grid-template-columns: repeat(auto-fit, minmax(760px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(860px, 1fr));
     }
     li {
       grid-template-rows: auto;
-      grid-template-columns: 56px minmax(0, 1fr) auto;
+      grid-template-columns: 56px minmax(210px, 1fr) minmax(0, max-content);
     }
     form {
       grid-column: auto;
+      justify-content: flex-end;
+    }
+    .now-request {
+      flex: none;
+      margin-left: 14px;
     }
     .btn {
       flex: none;

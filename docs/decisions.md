@@ -84,6 +84,9 @@ The short list. If you want to change something here, talk about it first.
 - **Whoever runs something gets rules, not settings.** What they can do, what isn't theirs
   and what we ask of them: a few short lines on their own page, read once, and the same for
   whoever has it next. Who runs what is given in one place.
+- **One sign for all that waits.** Whoever runs something has it in one place, with one number
+  on top of the site and one notification. "Later" is always an answer, and nobody is
+  chased.
 - **"Just a simple thing to talk to me."** Whoever runs something has one box to say what is
   missing or what happened. Nothing else to fill in, and somebody answers.
 - **Whoever runs a club puts people in it.** Anybody can sign up and look around, and
@@ -147,6 +150,8 @@ The short list. If you want to change something here, talk about it first.
   their birthday, their phone and their Garmin. Never how they sign in, their photo, their
   address or their clubs. The year of a birthday stays hidden there too, and the one it is
   about hears of every change and has the last word.
+- Whoever is new is known to the owner of the Academy by their name, their photo and the day
+  they came, and by nothing else.
 - Garmin records count only if they are public there. No public, no data. The file
   of an Apple Watch or of Strava is read on the member's own device: only their runs,
   their rides and the total of the rest leave it, never a route or a heart rate.

@@ -56,6 +56,9 @@ it, they run it.
 - **Under the rules there is a box to talk to the one who runs the site:** what is missing,
   what happened. It rings on the phone, and an answer comes back. It stays between the two
   of them.
+- **When something waits for them there,** one sign in the bar on top of the site says how
+  many things there are and leads straight to them. It goes away when they are done. The
+  phone says it once, with everything in one notification.
 
 ## The tennis ranking
 
@@ -610,6 +613,10 @@ at the bottom of every page.
 - **The owner is the general manager of the runners and the riders,** and has a badge for
   that too. They see what is missing from the profile of each one, fill it in or ask for it
   on WhatsApp, and whoever it is about hears what changed.
+- **Whoever is new waits there,** with the day they came. The owner invites them to run or
+  to ride, or leaves them for later, and answers whoever asks to get into Marathon or
+  Cycling. Nobody is put in a club from there: they get in with a yes of their own. A new
+  record waits there too, for a good word.
 - **Somebody else can co-own it and have the tennis,** and until then the admins have it. Both
   have the badge of the Academy next to their other titles, whatever else they are in the
   clubs.

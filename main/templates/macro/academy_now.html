@@ -73,9 +73,11 @@
     <form method="POST" action="{{url_for('newcomer_tap', user_id=row.member.key.id())}}">
       {{tap.csrf_token}}
       # for club, what in row.asks
-        <span class="now-asks">{{_('Θέλει να μπει: {what}', what=what)}}</span>
-        <button class="btn btn-primary" name="do" value="yes-{{club}}" aria-label="{{_('Ναι')}}: {{name}}, {{what}}">{{_('Ναι')}}</button>
-        <button class="btn btn-default" name="do" value="no-{{club}}" aria-label="{{_('Όχι τώρα')}}: {{name}}, {{what}}">{{_('Όχι τώρα')}}</button>
+        <span class="now-request">
+          <span class="now-asks">{{_('Θέλει να μπει: {what}', what=what)}}</span>
+          <button class="btn btn-primary" name="do" value="yes-{{club}}" aria-label="{{_('Ναι')}}: {{name}}, {{what}}">{{_('Ναι')}}</button>
+          <button class="btn btn-default" name="do" value="no-{{club}}" aria-label="{{_('Όχι τώρα')}}: {{name}}, {{what}}">{{_('Όχι τώρα')}}</button>
+        </span>
       # endfor
       # if row.send
         {{desk.send(*row.send, look='btn-default')}}
