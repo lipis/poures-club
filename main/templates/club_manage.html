@@ -46,10 +46,11 @@
   # set words = captain_words(key)
   <div class="row">
     <div class="col-xs-12">
+      <a class="cm-back" href="{{club_url}}">&larr; {{_('Τα club μας') if club_url == url_for('clubs') else _(name)}}</a>
       <header class="cm-hero">
         <img class="cm-icon" src="/p/img/clubs/{{icon}}.svg" alt="">
         <div>
-          <div class="cm-kicker">{% if mine %}<span class="bi bi-lightning-charge-fill"></span> {{captain_title(key)}}{% else %}{{_('Διαχείριση')}}{% endif %}</div>
+          <div class="cm-kicker">{% if mine %}<span class="bi bi-lightning-charge-fill"></span> {{captain_title(key)}}{% else %}{{_('Το πίσω δωμάτιο')}}{% endif %}</div>
           <h1>{{_(name)}}</h1>
           <p>
             # if tennis
@@ -178,9 +179,9 @@
           <summary><span class="bi bi-lightning-charge-fill"></span> {{_('Παράδωσε το club') if mine else _('Άλλαξε {whom}', **words)}}</summary>
           <p class="cm-empty">
             # if mine
-              {{_('Διάλεξε ποιος από το club παίρνει τη θέση σου. Θα λάβει ειδοποίηση.')}}
+              {{_('Διάλεξε ποιος από το club παίρνει τη θέση σου. Θα το μάθει στο κινητό σε δέκα λεπτά.')}}
             # else
-              {{_('Διάλεξε από τα μέλη ποιος παίρνει τη θέση. Θα λάβει ειδοποίηση.')}}
+              {{_('Διάλεξε από τα μέλη ποιος παίρνει τη θέση. Θα το μάθει στο κινητό σε δέκα λεπτά.')}}
             # endif
           </p>
           <ul class="cm-list">
@@ -188,7 +189,7 @@
               # set who = db.nickname or db.name
               # call row(db, anchor=False)
                 # if mine
-                  {{action(db, 'captain', _('Όρισε {whom}', **words), 'lightning-charge-fill', ask=_('{New} στο club {club} θα είναι: {name}. Εσύ μένεις μέλος, και μόνο {new}, οι ιδρυτές ή ο admin το γυρίζουν πίσω. Σίγουρα;', club=_(name), name=who, **words))}}
+                  {{action(db, 'captain', _('Όρισε {whom}', **words), 'lightning-charge-fill', ask=_('{New} στο club {club} θα είναι: {name}. Εσύ μένεις μέλος, κι έχεις δέκα λεπτά για να το πάρεις πίσω. Σίγουρα;', club=_(name), name=who, **words))}}
                 # else
                   {{action(db, 'captain', _('Όρισε {whom}', **words), 'lightning-charge-fill', ask=_('{New} στο club {club} θα είναι: {name}. Σίγουρα;', club=_(name), name=who, **words))}}
                 # endif

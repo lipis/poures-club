@@ -2055,7 +2055,18 @@ textarea.form-control {
     font-size: 14px;
     font-weight: 600;
   }
-  /* The channel, next to what is on it: only the TV on a phone. */
+  /* The channel, next to what is on it: only the TV on a phone, and of the back door only
+     the door. */
+  @media (--phone) {
+    .home-tv span,
+    .home-back-door span:not(.bi) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
   .home-tv {
     display: flex;
     align-items: center;
@@ -2080,17 +2091,12 @@ textarea.form-control {
     @media (--phone) {
       margin-left: 8px;
       padding: 3px;
-      span {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-      }
     }
   }
-  /* The way into /progress/ (it has no header tab): a tinted pill. */
-  .home-progress-link {
+  /* Tinted pills: the way into /progress/ (it has no header tab), and for whoever runs Tennis
+     the one into its room. */
+  .home-progress-link,
+  .home-back-door {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -2110,6 +2116,19 @@ textarea.form-control {
       border-color: var(--oc-blue-3);
       color: var(--oc-blue-9);
       text-decoration: none;
+    }
+  }
+  .home-back-door {
+    margin-right: 8px;
+    padding-right: 12px;
+    background: var(--oc-violet-0);
+    border-color: var(--oc-violet-2);
+    color: var(--oc-violet-7);
+    &:hover,
+    &:focus {
+      background: var(--oc-violet-1);
+      border-color: var(--oc-violet-3);
+      color: var(--oc-violet-8);
     }
   }
 }

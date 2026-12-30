@@ -215,7 +215,6 @@ def stoixismash(username1=None, username2=None):
     my_chips=chips.on_page(my_chips),
     on_roster=chips.is_on_roster(me_db),
     table=chips.table() if chips.is_on_roster(me_db) else [],
-    runs_it=chips.runs_it(me_db),
     shown=slips.seen_by(all_slips, me_db) if is_member else [],
     players=players,
     live_db=live_db,

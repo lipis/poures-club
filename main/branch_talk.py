@@ -51,7 +51,7 @@ def given(key, user_key, by_key):
     if not branch or not branch.has(user_db):
       return  # it was a slip, or it is somebody else's by now
     if key in clubs.KEYS:
-      title, body, _url = push.new_captain_text(key, by_db)
+      title, body = push.new_captain_text(key, by_db)
     else:
       title = '%s: %s' % (i18n.gettext(branch.title), i18n.gettext(branch.name))
       body = i18n.gettext(
