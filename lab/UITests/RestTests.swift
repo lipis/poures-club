@@ -64,7 +64,24 @@ final class RestTests: LabTests {
       if turn % 2 == 0 { real(safari, "MoreMenuButton")?.tap() } else { real(safari, "MoreMenuButton")?.press(forDuration: 0.15) }
       pause(3)
     }
-    for name in ["Share", "View More", "Add to Home Screen", "Add"] where !patient(name) { return }
+    // Before iOS 26 Share is in sight, and there is no View More.
+    let old = real(safari, "MoreMenuButton") == nil
+    if old {
+      tell("bar", safari)
+      let words = words(safari)
+      note("WORDS \(words)")
+      if let share = real(safari, "ShareButton") { note("SHARE at \(share.frame), its middle is \(share.frame.midX) from the left of \(safari.frame.width)") }
+      real(safari, "ShareButton")?.tap()
+      _ = wait(45) { real(safari, "Add to Home Screen") != nil || safari.cells.count > 6 }
+      pause(2)
+      tell("list", safari)
+      for turn in 1...6 where !(real(safari, "Add to Home Screen")?.isHittable ?? false) {
+        note("not in sight yet, swipe \(turn)")
+        safari.swipeUp()
+        pause(1.5)
+      }
+    }
+    for name in old ? ["Add to Home Screen", "Add"] : ["Share", "View More", "Add to Home Screen", "Add"] where !patient(name) { return }
     pause(2)
     for turn in 0..<4 where !(icon().exists && icon().isHittable) {
       if turn == 0 { XCUIDevice.shared.press(.home) } else { springboard.swipeLeft() }
