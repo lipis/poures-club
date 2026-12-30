@@ -507,6 +507,10 @@
   }
   .road-academy {
     width: min(100%, 440px);
+    a {
+      display: block;
+      color: inherit;
+    }
   }
   .road-titles {
     display: flex;

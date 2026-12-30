@@ -30,7 +30,10 @@
             <p class="road-step-day"><b>{{step.when}}</b></p>
           # endif
           # if step.academy and page.life.academy
-            <h3 class="road-academy" aria-label="{{step.title}}">{{academy.logo(page.life.academy.place, id='road-academy')}}</h3>
+            <h3 class="road-academy" aria-label="{{step.title}}">
+              # set logo = academy.logo(page.life.academy.place, id='road-academy')
+              {% if academy_branch() %}<a href="{{url_for('academy_home')}}">{{logo}}</a>{% else %}{{logo}}{% endif %}
+            </h3>
           # else
             <h3>{{step.title}}</h3>
           # endif

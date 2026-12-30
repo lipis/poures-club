@@ -5043,7 +5043,9 @@ class AppTest(unittest.TestCase):
     import road_life_test as made_up
     import slam_store
 
-    self.make_user(road.RIDER)
+    from google.appengine.api import memcache
+
+    rider = self.make_user(road.RIDER)
     self.login(self.make_user(my_runs.OWNER, admin=True))
     trips = [self.a_trip(3, '2022-08-01'), self.a_trip(4, '2023-08-01')]
     file = dict(runs=made_up.RUNS, rides=made_up.RIDES, trips=trips, photos=[self.ROAD_PHOTO])
@@ -5089,6 +5091,14 @@ class AppTest(unittest.TestCase):
     self.assertRegex(page, 'road-bubble">Line [012]-en')
     for part in ('road-fireworks', 'Cheers-en'):
       self.assertNotIn(part, page)
+
+    # The logo of the Academy leads to its page, once there is one.
+    logo = lambda: self.client.get(self.at('road')).text.partition('class="road-academy"')[2]
+    self.assertNotIn('<a ', logo().partition('</h3>')[0])
+    rider.academy = 'Hilltown'
+    rider.put()
+    memcache.flush_all()
+    self.assertIn('<a href="/academy/">', logo().partition('</h3>')[0])
 
     # Its pictures, each as what it is and as nothing else.
     urls = set(re.findall(r'src="(%s[^"?]*\.(?:png|webp|jpg))"' % self.at('road'), page))
