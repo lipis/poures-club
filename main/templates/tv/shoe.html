@@ -1,0 +1,16 @@
+## What all the ads of the shoes of No. 1 have in common (control/tv_number_one.py). The make has
+## the name of whoever wears them, as the ones of the great have, and one fry for a mark.
+
+# macro name(db, kind='')
+  # set text = db.nickname.split()[0]|capitals
+  <b class="sh-name {{kind}}" style="--letters: {{[text|length, 4]|max}}">{{text}}</b>
+# endmacro
+
+## How each of them ends: the mark, and what they always say.
+# macro brand(db)
+  <div class="sh-brand" aria-hidden="true">
+    <b>{{db.nickname.split()[0]|capitals}}</b>
+    <img src="/p/img/tv/film/fry.webp" width="720" height="245" alt="" draggable="false">
+  </div>
+  <p class="sh-loud sh-slogan">Just fry it.</p>
+# endmacro

@@ -1,0 +1,15 @@
+## The wardrobe of No. 1: one pair for every match that they have won.
+# import 'tv/film.html' as film
+# import 'tv/shoe.html' as shoe
+<div class="sh-film" aria-hidden="true">
+  {{film.shot('closet-all', 1920, 1080)}}
+  {{film.shot('closet-one', 1920, 1080, kind='cl-one')}}
+</div>
+<div class="ts-say sh-card cl-first">
+  <p class="sh-loud">{{_('{n} νίκες.', n=show.won)}}</p>
+  <p class="sh-loud">{{_('{n} ζευγάρια.', n=show.won)}}</p>
+  <p class="ts-line">{{_('Και πάλι δεν έχει τι να βάλει.')}}</p>
+</div>
+<div class="ts-say sh-end">
+  {{shoe.brand(show.db)}}
+</div>

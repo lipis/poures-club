@@ -1,0 +1,25 @@
+## Everybody who ever lost to No. 1 has said what it was: every time another colour, and another part
+## of the same shoe. And then all of it.
+# import 'tv/film.html' as film
+# import 'tv/shoe.html' as shoe
+<div class="sh-beats" aria-hidden="true">
+  # for part, says in (('toe', _('Ο ήλιος.')), ('laces', _('Ο αέρας.')), ('side', _('Το γόνατο.')), ('tongue', _('Η ρακέτα.')))
+    <div class="sh-beat is-{{part}}">{{film.shot('shoe-' ~ part, 1600, 900, 800)}}<b class="sh-loud">{{says}}</b></div>
+  # endfor
+</div>
+<div class="sh-all" aria-hidden="true">
+  {{shoe.name(show.db)}}
+  {{film.shot('shoe', 1458, 836, 729)}}
+</div>
+<div class="ts-say sh-card sh-first">
+  <p class="sh-loud">{{_('{n} ήττες από το No. 1.', n=show.lost)|replace('No. 1', 'No.\u00a01')}}</p>
+  <p class="sh-loud">{{_('{n} δικαιολογίες.', n=show.lost)}}</p>
+  # if show.mine
+    <p class="ts-line">{{plural(show.mine, 'Η μία δική σου.', 'Οι {n} δικές σου.').format(n=show.mine)}}</p>
+  # endif
+</div>
+<div class="ts-say sh-last">
+  <p class="ts-line">{{_('Είναι τα παπούτσια.')}}</p>
+  <p class="sh-loud sh-slogan">Just fry it.</p>
+  <p class="ts-note">{{_('Βγαίνουν σε ένα νούμερο: το 1.')}}</p>
+</div>

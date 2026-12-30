@@ -183,7 +183,7 @@ class PressTest(unittest.TestCase):
   def test_everything_that_is_on_is_there_to_be_shown(self):
     keys = {
       press.SQUARE: {''}, press.SPLIT: {''}, press.AD: set(press.ADS), press.CLUB: set(press.CLUBS),
-      press.PAGE: set(press.GANG), press.POST: set(press.GANG),
+      press.STAR: set(press.STARS), press.PAGE: set(press.GANG), press.POST: set(press.GANG),
       press.PAPER: {one[2] for one in press.TIMES + press.SEEN + press.BACK},
       press.VOICE: {who for who, _said in press.VOICES},
     }  # fmt: skip
@@ -193,6 +193,21 @@ class PressTest(unittest.TestCase):
     with open(os.path.join(ROOT, 'main/templates/tv/night/ads.html'), encoding='utf-8') as page:
       drawn = set(re.findall(r"key == '(\w+)'", page.read()))
     self.assertLessEqual(set(press.ADS) | set(press.CLUBS), drawn)
+    for name in press.STARS:
+      path = os.path.join(ROOT, 'main/templates/tv/spot/%s.html' % name)
+      self.assertTrue(os.path.exists(path), name)
+
+  def test_the_ads_of_number_one_come_again_and_again(self):
+    slots = self.programme()
+    stars = [slot for slot in slots if slot.kind == press.STAR]
+    # One every few minutes, before the year changes and after it, and all of them in turn.
+    for since, until in ((slots[0].at, MIDNIGHT), (MIDNIGHT, STARTS)):
+      times = [since, *(slot.at for slot in stars if since < slot.at < until), until]
+      self.assertGreater(len(times), len(press.STARS) + 2)
+      self.assertLess(max(b - a for a, b in zip(times, times[1:], strict=False)), minutes(5))
+    names = [slot.key for slot in stars]
+    self.assertEqual(names[: len(press.STARS)], list(press.STARS))
+    self.assertEqual({slot.seconds for slot in stars}, {press.SECONDS[press.STAR]})
 
   def test_whoever_the_papers_write_about_answers(self):
     slots = [slot for slot in self.programme() if slot.kind in (press.PAGE, press.POST)]

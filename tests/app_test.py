@@ -80,6 +80,9 @@ PUSH_KEYS = (
   'A' * 42 + 'E',
 )
 
+# The ads of the shoes of No. 1 (control/tv_number_one.py).
+SHOES = ('shoes', 'prints', 'closet')
+
 
 class AppTest(unittest.TestCase):
   def setUp(self):
@@ -6364,6 +6367,58 @@ class AppTest(unittest.TestCase):
     ads = self.ads_for()
     self.assertEqual(ads['car'].show['db'].key, self.carol.key)
     self.assertEqual({ads[kind].url for kind in ('car', 'gift', 'perfume')}, {'/carol/'})
+
+  def test_the_shoes_of_number_one(self):
+    """They have the name of whoever is on top, and each of their ads waits until it has
+    something to count. How many of it are yours is only for you."""
+    import slam_store
+
+    today = slam_store.today()
+    shoes = lambda user_db=None: {
+      kind: one for kind, one in self.ads_for(user_db).items() if kind in SHOES
+    }
+    words = lambda one: ' '.join(re.sub('<.*?>', ' ', self.ad(one)).replace('\xa0', ' ').split())
+    for days in (45, 44, 43):
+      self.submit(self.admin, self.alice, self.bob, 2, 0, day=today - timedelta(days))
+    self.submit(self.admin, self.alice, self.carol, 2, 1, day=today - timedelta(20))
+    self.assertEqual(set(shoes()), {'prints'})  # 45 days are enough, four matches aren't
+    self.assertIn('45 μέρες στο No. 1.', words(shoes()['prints']))
+    self.submit(self.admin, self.alice, self.bob, 2, 1, day=today - timedelta(2))
+    ads = shoes()
+    self.assertEqual(set(ads), {'prints', 'shoes'})
+    self.assertIn('5 ήττες από το No. 1. 5 δικαιολογίες. ', words(ads['shoes']))
+    self.assertNotRegex(words(ads['shoes']), 'δικ(ή|ές) σου')
+    self.assertIn('>ALICE</b>', self.ad(ads['shoes']))
+    self.assertIn('>ALICE</b>', self.ad(ads['prints']))
+    self.assertEqual({one.url for one in ads.values()}, {'/alice/'})
+    for user_db, mine in ((self.bob, 'Οι 4 δικές σου.'), (self.carol, 'Η μία δική σου.')):
+      theirs = shoes(user_db)
+      self.assertIn(mine, words(theirs['shoes']))
+      # Every one of those matches is a tap away.
+      page = self.tv(theirs['shoes'].url, user_db).text
+      self.assertIn('Alice', page)
+      self.assertNotEqual(theirs['shoes'].url, '/alice/')
+      place = user_db.key.get().place
+      self.assertIn('είσαι στο #%d.' % place, theirs['prints'].why)
+    self.assertIn('τα φοράς ήδη', shoes(self.alice)['shoes'].why)
+    self.assertIn('ποτέ από πίσω', shoes(self.alice)['prints'].why)
+    self.assertNotRegex(words(shoes(self.alice)['shoes']), 'δικ(ή|ές) σου')
+    # The wardrobe opens once there are as many as on the wall.
+    with self.in_big_shoes():
+      for user_db, why in (
+        (self.alice, 'Βάλε τα άσπρα'),
+        (self.bob, 'τα 4 από αυτά τα κέρασες εσύ'),
+        (self.carol, 'το ένα από αυτά το κέρασες εσύ'),
+        (None, 'και η δική σου είναι γεμάτη'),
+      ):
+        one = shoes(user_db)['closet']
+        self.assertIn(why, one.why)
+        self.assertIn('5 νίκες. 5 ζευγάρια. ', words(one))
+    # They go to whoever is next, who needs five of them too.
+    for days in range(4):
+      self.submit(self.admin, self.carol, self.alice, 2, 0, day=today)
+    self.assertEqual(self.carol.key.get().place, 1)
+    self.assertEqual(shoes(), {})
 
   def test_the_champion_goes_past_the_greats(self):
     """Whoever they have just gone past is news for a week, up in the sky too, and Nadal
@@ -29539,6 +29594,13 @@ class AppTest(unittest.TestCase):
       flask.g.lang = lang
       return flask.render_template('tv/spots.html', spots=[one])
 
+  def in_big_shoes(self):
+    """`with self.in_big_shoes():` one win is enough for the ads of the shoes of No. 1."""
+    from unittest import mock
+
+    rich = importlib.import_module('control.tv_number_one')
+    return mock.patch.multiple(rich, EXCUSES=1, LONG=0, PAIRS=1)
+
   def public_figure(self):
     """A member with a page of their own that everybody may open."""
     import foodie
@@ -29797,6 +29859,12 @@ class AppTest(unittest.TestCase):
     found['print'] = [self.ads_for()['print']]
     self.draw_slam(slam_db)
     found['print'].append(self.ads_for()['print'])
+    # The shoes are of somebody whom more people have lost to.
+    with self.in_big_shoes():
+      for user_db in (None, self.alice, self.bob, self.carol):
+        ads = self.ads_for(user_db)
+        for kind in SHOES:
+          found.setdefault(kind, []).append(ads[kind])
     self.assertEqual(set(found), {kind.name for kind in tv_spots.KINDS})
     for kind, ads in found.items():
       for one in ads:
@@ -42864,6 +42932,45 @@ class AppTest(unittest.TestCase):
       self.assertEqual(status, 200)
       self.assertNotIn('MORE CHIPS', text)
       self.assertNotEqual(back, more)
+
+  def test_number_one_has_ads_in_a_poker_night_too(self):
+    """The ones of every other night. The stage is on instead of one that has nobody to be about
+    or that the control room took out, and a screen in the room has them without a link."""
+    import poker_press
+    import tv_desk
+
+    tv_spots = importlib.import_module('control.tv_spots')
+    night_db = self.tv_night()
+    dave = self.member_of('dave', 'poker')
+    room = '/room/%s/tv/spots/' % self.room_key(night_db)
+    stars = r'<(a|div)\b[^>]*class="tv-spot tv-(\w+)" data-kind="star"[^>]* data-why="(.*?)"'
+
+    def on_air(path='/tv/night/spots/'):
+      with self.tv_at(22, 5), self.room_at(2026, 12, 31, 22, 5), self.in_big_shoes():
+        page = self.page(path)
+      return len(re.findall('data-at=', page)), re.findall(stars, page)
+
+    self.login(dave)
+    many, found = on_air()
+    self.assertEqual(found, [])
+    self.assertGreater(many, 10)
+    self.submit(self.admin, self.alice, self.bob, 2, 0)
+    self.login(dave)
+    again, found = on_air()
+    self.assertEqual(again, many)
+    self.assertTrue(found)
+    for tag, name, why in found:
+      self.assertEqual(tag, 'a')
+      self.assertIn(name, poker_press.STARS)
+      self.assertRegex(why, r'^Το βλέπεις γιατί .*\.$')
+    self.assertEqual(on_air(room), (many, [('div', name, why) for _tag, name, why in on_air()[1]]))
+    # Each has the time that it takes.
+    seconds = {kind.name: kind.seconds for kind in tv_spots.KINDS}
+    longest = max(seconds[name] for name in poker_press.STARS)
+    self.assertEqual(poker_press.SECONDS[poker_press.STAR], longest)
+    for name in {name for _tag, name, _why in found}:
+      tv_desk.turn(tv_desk.SPOT, name, False, self.admin)
+    self.assertEqual(on_air(), (many, []))
 
   def test_the_header_has_the_clock_of_a_poker_night(self):
     night_db = self.tv_night()

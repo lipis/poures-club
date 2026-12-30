@@ -1,0 +1,17 @@
+## What is left of No. 1 on the clay, for everybody who runs after them.
+# import 'tv/film.html' as film
+# import 'tv/shoe.html' as shoe
+<div class="sh-film" aria-hidden="true">
+  {{film.shot('prints-far', 1920, 1080)}}
+  {{film.shot('prints-near', 1920, 1080, kind='pr-near')}}
+</div>
+<div class="ts-say sh-card pr-first">
+  <p class="sh-loud">{{_('Αυτό βλέπουν οι υπόλοιποι.')|replace(' οι ', ' οι\u00a0')}}</p>
+</div>
+<div class="ts-say sh-card pr-then">
+  <p class="sh-loud">{{_('{n} μέρες στο No. 1.', n=show.days|num)|replace('No. 1', 'No.\u00a01')}}</p>
+  <p class="ts-line">{{_('Το γράφει και κάτω, για όποιον τρέχει από πίσω.')}}</p>
+</div>
+<div class="ts-say sh-end">
+  {{shoe.brand(show.db)}}
+</div>
