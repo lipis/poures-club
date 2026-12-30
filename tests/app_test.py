@@ -40415,7 +40415,7 @@ class AppTest(unittest.TestCase):
       # There are five of them, and no more.
       for text in ('β', 'γ', 'δ'):
         self.assertEqual(self.drop('kid', text, 'make').status_code, 200)
-      for text, spark, person, code in (
+      for text, spark, who, code in (
         ('', 'go', 'kid', 400),
         ('α', 'nope', 'kid', 400),
         ('α', None, 'kid', 400),
@@ -40423,7 +40423,7 @@ class AppTest(unittest.TestCase):
         ('α', 'go', 'sis', 404),
         ('α', 'go', 'nobody', 404),
       ):
-        self.assertEqual(self.drop(person, text, spark).status_code, code, (text, spark, person))
+        self.assertEqual(self.drop(who, text, spark).status_code, code, (text, spark, who))
       self.assertEqual(self.client.post('/family/box/', data='x').status_code, 404)
       self.assertEqual(self.drop('kid', 'ε' * 300).status_code, 200)
       self.assertEqual(self.drop('kid', 'ζ').status_code, 409)
