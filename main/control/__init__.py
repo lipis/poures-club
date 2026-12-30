@@ -16,6 +16,7 @@ from .family_bell import *
 from .family_cohorts import *
 from .family_contacts import *
 from .family_homes import *
+from .family_midnight import *
 from .family_room import *
 from .family_space import *
 from .match_my import *
@@ -71,6 +72,8 @@ from .rule_change import *
 from .slam import *
 from .race import *
 from .live import *
+from .chess_tour import *
+from .chess_arbiter import *
 from .tv import *
 from .gigs import *
 from .backstage import *

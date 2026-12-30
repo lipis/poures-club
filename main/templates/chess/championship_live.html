@@ -1,0 +1,156 @@
+## The live part of the World Championship (control/chess_tour.live_part). site/chess-title.ts
+## asks for all of it again and changes only what is different, so nothing in here is a form.
+## What belongs to one phase alone has an id: when that is over it goes away, with its clock,
+## and doesn't turn into the next one.
+# import 'macro/chess.html' as stage
+# import 'macro/chess_title.html' as ct
+
+# set names = {'field': _('Πριν την κλήρωση'), 'countdown': _('Κλήρωση σε λίγο'), 'draw': _('Κλήρωση'), 'playing': _('Σε εξέλιξη'), 'over': _('Τελικό')}
+
+# macro person(user_id, note='')
+  {{stage.camera(people[user_id], 'white', note=note, href=url_for('player_profile', username=people[user_id].username) if people[user_id].username else '')}}
+# endmacro
+
+# macro place_of(user_id)
+  # set row = places.get(user_id)
+  {{- _('Νο {n} · {points} πόντοι', n=row.place, points=row.points) if row and row.place else _('Επιλογή του διαιτητή') -}}
+# endmacro
+
+<div class="gm-live" data-phase="{{phase}}">
+  <section class="chess-stage gm-hall is-{{phase}}">
+    <div class="gm-kickers">
+      # if is_live or phase == 'draw'
+        <span class="chess-on-air"><span class="live-dot" aria-hidden="true"></span>LIVE</span>
+      # else
+        <span class="gm-status">{{names[phase]}}</span>
+      # endif
+      # if crowd.count
+        <span class="gm-eyes" title="{{_('Βλέπουν τώρα')}}"><span class="bi bi-eye-fill" aria-hidden="true"></span> {{crowd.count|num}}</span>
+      # endif
+    </div>
+    <h1>World Championship <b>{{year}}</b></h1>
+
+    # if phase == 'field'
+      <p class="gm-lead">
+        # if field.candidates
+          {{_('Οι πρώτοι του Tour παίζουν μεταξύ τους, κι όποιος μείνει παίζει για τον τίτλο. Για να γίνεις πρωταθλητής, πρέπει να κερδίσεις τον πρωταθλητή.')}}
+        # else
+          {{_('Κανείς δεν έχει πόντους σε αυτό το Tour, κι έτσι δεν υπάρχουν Candidates ακόμα.')}}
+        # endif
+      </p>
+    # elif phase == 'countdown'
+      <div class="gm-count" id="gm-count">
+        # set units = [
+          [_('μέρα'), _('μέρες')],
+          [_('ώρα'), _('ώρες')],
+          [_('λεπτό'), _('λεπτά')],
+          [_('δεύτερο'), _('δεύτερα')],
+        ]
+        <div id="gm-clock-{{draw_stamp}}" data-keep data-countdown="{{draw_stamp}}" data-units='{{units|tojson}}'></div>
+        <p><b>{{_('Έρχεται η κλήρωση')}}</b> {{_('Τα ονόματα βγαίνουν ένα ένα, για όλους την ίδια στιγμή. Μείνε εδώ.')}}</p>
+      </div>
+    # endif
+
+    # if phase in ('field', 'countdown') and field.candidates
+      <div class="gm-field {{'is-open' if not champion}}" id="gm-field">
+        # if champion
+          <div class="gm-field-champ">{{ct.champion(champion)}}</div>
+          <span class="gm-vs" aria-hidden="true">VS</span>
+        # endif
+        <div class="gm-field-rest">
+          <h2>Candidates</h2>
+          <div class="gm-cams is-{{field.candidates|length}}">
+            # for user_id in field.candidates
+              {{person(user_id, place_of(user_id))}}
+            # endfor
+          </div>
+        </div>
+      </div>
+    # endif
+
+    # if phase == 'draw'
+      <div class="gm-show" id="gm-show">
+        <div class="gm-reveal" id="gm-reveal-{{out}}">
+          # if last
+            {{person(last.key.id(), last_match.label if last_match else 'Title match')}}
+          # else
+            <p>{{_('Το πρώτο όνομα βγαίνει τώρα')}}</p>
+          # endif
+        </div>
+        {{ct.bracket(rounds)}}
+      </div>
+    # endif
+
+    # if phase == 'playing'
+      <div class="gm-tables is-{{tables|length}}" id="gm-tables">
+        # for one in tables
+          {{ct.table(one)}}
+        # endfor
+      </div>
+    # endif
+
+    # if phase == 'over' and champion
+      <div class="gm-winner" id="gm-winner">
+        {{ct.champion(champion, _('Παγκόσμιος πρωταθλητής {year}', year=year))}}
+        <div class="gm-winner-how">
+          <h2>{{ct.king()}} Title match</h2>
+          <div class="gm-score is-big">
+            # for side in (0, 1)
+              # if loop.last
+                <i>–</i>
+              # endif
+              <span class="{{'is-won' if final.winner == side}}"><b>{{final.score[side]|halves}}</b> <small>{{people[final.players[side]].nickname}}</small></span>
+            # endfor
+          </div>
+          {{ct.chips(rounds[-1][0].chips)}}
+          # if rounds[-1][0].note
+            <p>{{rounds[-1][0].note}}</p>
+          # endif
+        </div>
+        # if end.game
+          <figure class="gm-winner-end">
+            {{ct.board(end)}}
+            <figcaption>{{_('Η τελευταία θέση')}}</figcaption>
+          </figure>
+        # endif
+      </div>
+    # endif
+
+    ## On top of the hall, and on phones under everything else in it.
+    <nav class="gm-links">
+      <a class="btn" href="{{url_for('chess_tour', year=year)}}"><span class="bi bi-bar-chart-steps" aria-hidden="true"></span> {{_('Η κατάταξη του Tour')}}</a>
+      # if runs
+        <a class="btn" href="{{url_for('chess_arbiter', ref='demo' if title_db.demo else none)}}"><span class="bi bi-sliders" aria-hidden="true"></span> {{_('Το δωμάτιο του διαιτητή')}}</a>
+      # endif
+    </nav>
+  </section>
+
+  ## Whoever is new, and in no club yet, reads only that the members see them.
+  # if crowd.names or has_account
+    <p class="gm-watching">
+      <span class="bi bi-eye-fill" aria-hidden="true"></span>
+      # if crowd.names
+        <b>{{_('Βλέπουν τώρα')}}:</b> {{crowd.names|join(', ')}}{{' ' ~ _('και {n} ακόμα', n=crowd.more) if crowd.more}}
+      # endif
+      <small>{{_('Όποιος έχει λογαριασμό φαίνεται στα μέλη με το όνομά του.')}}</small>
+    </p>
+  # endif
+
+  # if rounds and phase != 'draw'
+    <section class="slam-card gm-draw">
+      <h2>{{_('Η κλήρωση')}}</h2>
+      {{ct.bracket(rounds)}}
+    </section>
+  # endif
+
+  # if decisions
+    <section class="slam-card gm-decisions">
+      <h2>{{_('Αποφάσεις του διαιτητή')}}</h2>
+      <ol>
+        # for one in decisions[:12]
+          <li><time>{{one.at.date()|date_text('short')}} {{one.at.strftime('%H:%M')}}</time> {{one.text}}</li>
+        # endfor
+      </ol>
+    </section>
+  # endif
+</div>

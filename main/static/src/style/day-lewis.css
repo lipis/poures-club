@@ -388,10 +388,9 @@
   /* The take of whoever reads, on a floor of its own and under a lamp. */
   .dl-game {
     --floor-high: 116px;
-    @media (--on-side) {
+    @media (max-height: 480px) {
       --floor-high: 86px;
     }
-    position: relative;
     display: grid;
     overflow: hidden;
     margin: 0 0 44px;
@@ -419,36 +418,46 @@
     }
   }
   .dl-take {
+    --lamp: 50%;
     display: grid;
     grid-template-rows: 1fr auto calc(var(--floor-high) - 26px);
     justify-items: center;
     min-height: clamp(430px, 36vw, 580px);
     padding: 18px;
     padding-bottom: 0;
-    background: conic-gradient(from 154deg at 50% -6%, color-mix(in srgb, var(--oc-yellow-2) 24%, transparent) 52deg, transparent 0);
+    background: conic-gradient(from 154deg at var(--lamp) -6%, color-mix(in srgb, var(--oc-yellow-2) 24%, transparent) 52deg, transparent 0);
     text-align: center;
-    @media (--on-side) {
+    @media (max-height: 480px) {
       min-height: 0;
     }
+    /* No room over his head on a phone on its side: they come and stand next to him. */
+    @media (--on-side) {
+      --lamp: min(50% + 155px, 100% - 93px);
+      grid-template: 1fr calc(var(--floor-high) - 26px) / minmax(0, 296px) 150px;
+      justify-content: center;
+      column-gap: 14px;
+    }
     .btn {
-      align-self: center;
       min-width: 150px;
     }
+    > :is(.btn, .dl-clock) {
+      grid-area: 3 / 1;
+      align-self: center;
+      @media (--on-side) {
+        grid-area: 2 / 2;
+      }
+    }
   }
-  /* In the corner of the whole box: on a phone that is next to the heading, and nobody
-     who talks to him stands in front of it. */
+  /* It takes the place of the button that started it, where the finger just was: nobody who
+     talks to him stands in front of it, and it is on the screen whatever the screen. */
   .dl-clock {
-    position: absolute;
-    top: 16px;
-    right: 18px;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 9px;
     font-family: var(--font-family-display);
-    font-size: 24px;
+    font-size: 28px;
     font-variant-numeric: tabular-nums;
     opacity: 0;
-    transition: opacity 0.2s;
     i {
       width: 14px;
       height: 14px;
@@ -459,8 +468,12 @@
   /* His feet are on the floor. */
   .dl-actor {
     width: clamp(170px, 17vw, 270px);
-    @media (--on-side) {
+    @media (max-height: 480px) {
       width: 118px;
+    }
+    @media (--on-side) {
+      grid-area: 1 / 2;
+      align-self: end;
     }
     svg {
       display: block;
@@ -496,7 +509,9 @@
       display: none;
     }
     @media (--on-side) {
-      width: 296px;
+      align-self: center;
+      width: 100%;
+      margin: 0;
     }
   }
   .dl-lure {
@@ -517,6 +532,11 @@
       left: calc(50% - 10px);
       border: 10px solid transparent;
       border-top-color: var(--oc-white);
+      @media (--on-side) {
+        top: calc(50% - 10px);
+        left: 100%;
+        border-color: transparent transparent transparent var(--oc-white);
+      }
     }
     .btn {
       border: 0;

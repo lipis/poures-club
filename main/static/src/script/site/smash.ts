@@ -11,6 +11,7 @@ const CHIPS = [1000, 500, 100, 25]; // the poker chips, as in poker_tour.py
 const CHIP = 25; // the smallest
 const EVERY = 8000; // the next look at the score
 const MOST_COINS = 20; // of a pile, also there
+const MOST_CHIPS = 8; // the same for the chips
 
 const against = (euros: number, percent: number): number =>
   Math.max(
@@ -41,34 +42,31 @@ const pieces = (amount: number): number[] => {
   return left ? [...found, CHIP] : found;
 };
 
-/** The same pile in poker chips. One that stays the same doesn't drop again. */
-const pileChips = (box: Element, amount: number): void => {
-  const values = pieces(amount).slice(0, MOST_COINS);
-  while (box.childElementCount > values.length) box.lastElementChild?.remove();
-  for (const [n, value] of values.entries()) {
-    const old = box.children[n];
-    if (old?.className === `chip-${value}`) continue;
-    const chip = document.createElement('i');
-    chip.className = `chip-${value}`;
-    if (old) old.replaceWith(chip);
-    else box.append(chip);
-  }
-};
-
 /** The chip next to a number has the colour of the biggest that fits. */
 const paint = (number: Element | null | undefined, amount: number): void => {
   const sign = number?.parentElement?.querySelector('.smash-chip');
   if (sign) sign.className = `smash-chip chip-${pieces(amount)[0]}`;
 };
 
-/** The pile grows and shrinks from the top. */
-const pile = (box: Element, euros: number): void => {
-  const coins = Math.min(Math.max(1, Math.round(euros / COIN)), MOST_COINS);
-  while (box.childElementCount > coins) box.lastElementChild?.remove();
-  for (let n = 0; box.childElementCount < coins; n += 1) {
+/** A pile grows and shrinks from the top. */
+const heap = (box: Element, count: number): void => {
+  while (box.childElementCount > count) box.lastElementChild?.remove();
+  for (let n = 0; box.childElementCount < count; n += 1) {
     const coin = document.createElement('i');
     coin.style.animationDelay = `${n * 45}ms`;
     box.append(coin);
+  }
+};
+
+const pile = (box: Element, euros: number): void =>
+  heap(box, Math.min(Math.max(1, Math.round(euros / COIN)), MOST_COINS));
+
+/** One pile for each of the poker chips, as piles() in stoixismash.html. */
+const pileChips = (box: Element, amount: number): void => {
+  const found = pieces(amount);
+  for (const [n, value] of CHIPS.entries()) {
+    const count = found.filter((one) => one === value).length;
+    heap(box.children[n], Math.min(count, MOST_CHIPS));
   }
 };
 

@@ -598,28 +598,32 @@ def faceoff(
   odds=None,
   odds_label='',
   brand='Poures Club',
+  theme=None,
 ):
   """Two players face to face: framed photos, names under them and a big middle
   text (VS, or the set score). left/right are dicts with name, photo, line
-  (rank and Elo) and optional won (True/False) to dim the loser's name.
+  (rank and Elo), optional won (True/False) to dim the loser's name, and
+  optional mark, the letters to draw in the place of a photo.
 
   odds: (left %, right %) of winning the next set, drawn as a split bar.
+  theme: a club's own look (the chess board) instead of the tennis court.
   """
-  img = _background().copy()
+  img, palette = _look(theme, quiet=True)
   overlay = Image.new('RGBA', (WIDTH, HEIGHT), (0, 0, 0, 0))
   draw = ImageDraw.Draw(overlay)
-  _header(img, draw, brand, kicker)
+  _header(img, draw, brand, kicker, palette)
 
   size = 250
   top = 138
   centers = (PAD + 160, WIDTH - PAD - 160)
   for player, cx in zip((left, right), centers):
-    _framed(img, avatar(size, player.get('photo'), player.get('name')), cx - size // 2, top)
+    letters = player.get('mark') or player.get('name')
+    _framed(img, avatar(size, player.get('photo'), letters), cx - size // 2, top)
     text, font = _fit(draw, player.get('name') or '?', 'bold', 44, 360, min_size=28)
     draw.text((cx, top + size + 28), text, font=font, fill=WHITE, anchor='mt')
     if player.get('line'):
       text, font = _fit(draw, player['line'], 'medium', 26, 360, min_size=20)
-      draw.text((cx, top + size + 84), text, font=font, fill=MUTED, anchor='mt')
+      draw.text((cx, top + size + 84), text, font=font, fill=palette.muted, anchor='mt')
     if player.get('won'):
       _pill(
         draw,
@@ -627,8 +631,8 @@ def faceoff(
         top - 22,
         '\u2713',
         _font('bold', 30),
-        BALL,
-        COURT_DARK,
+        palette.accent,
+        palette.accent_text,
         anchor='r',
         height=48,
         pad=14,
@@ -637,45 +641,60 @@ def faceoff(
   mid = WIDTH // 2
   if tag:
     _pill(
-      draw, mid, top - 4, tag, _font('bold', 30), BALL, COURT_DARK, anchor='c', height=52, pad=20
+      draw,
+      mid,
+      top - 4,
+      tag,
+      _font('bold', 30),
+      palette.accent,
+      palette.accent_text,
+      anchor='c',
+      height=52,
+      pad=20,
     )
   font = _font('bold', 120 if len(middle) <= 5 else 92)
   draw.text((mid, top + size // 2 - 6), middle, font=font, fill=WHITE, anchor='mm')
   if below:
     text, font = _fit(draw, below, 'medium', 28, 380, min_size=20)
-    draw.text((mid, top + size // 2 + 76), text, font=font, fill=MUTED, anchor='mt')
+    draw.text((mid, top + size // 2 + 76), text, font=font, fill=palette.muted, anchor='mt')
 
   if odds:
     bar_left, bar_right = PAD, WIDTH - PAD
     y = HEIGHT - 88
     if odds_label:
-      draw.text((mid, y - 16), _caps(odds_label), font=_font('bold', 18), fill=MUTED, anchor='mb')
+      draw.text(
+        (mid, y - 16), _caps(odds_label), font=_font('bold', 18), fill=palette.muted, anchor='mb'
+      )
     split = bar_left + (bar_right - bar_left) * max(0.0, min(100.0, odds[0])) / 100.0
     draw.rounded_rectangle([bar_left, y, bar_right, y + 40], radius=10, fill=CHIP)
     lead_left = odds[0] >= odds[1]
     draw.rounded_rectangle(
-      [bar_left, y, split, y + 40], radius=10, fill=BALL if lead_left else (255, 255, 255, 90)
+      [bar_left, y, split, y + 40],
+      radius=10,
+      fill=palette.accent if lead_left else (255, 255, 255, 90),
     )
     draw.rounded_rectangle(
-      [split, y, bar_right, y + 40], radius=10, fill=(255, 255, 255, 90) if lead_left else BALL
+      [split, y, bar_right, y + 40],
+      radius=10,
+      fill=(255, 255, 255, 90) if lead_left else palette.accent,
     )
     draw.text(
       (bar_left + 16, y + 20),
       '%d%%' % round(odds[0]),
       font=_font('bold', 24),
-      fill=COURT_DARK,
+      fill=palette.accent_text,
       anchor='lm',
     )
     draw.text(
       (bar_right - 16, y + 20),
       '%d%%' % round(odds[1]),
       font=_font('bold', 24),
-      fill=COURT_DARK,
+      fill=palette.accent_text,
       anchor='rm',
     )
   elif footer:
     text, font = _fit(draw, footer, 'medium', 28, WIDTH - PAD * 2, min_size=20)
-    draw.text((mid, HEIGHT - 60), text, font=font, fill=MUTED, anchor='mm')
+    draw.text((mid, HEIGHT - 60), text, font=font, fill=palette.muted, anchor='mm')
 
   img.alpha_composite(overlay)
   return _png(img)

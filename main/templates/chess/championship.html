@@ -1,0 +1,65 @@
+## The World Championship of a year (control/chess_tour.py). Everything that can change while
+## somebody looks at it is in chess/championship_live.html.
+# extends 'base.html'
+# import 'macro/chess_title.html' as ct
+
+# block content
+  <div class="gm-page" id="chess-title" data-phase="{{phase}}" data-part="{{url_for('chess_championship_live', ref=title_db.ref)}}" data-wait="{{(1000 * wait)|int}}">
+    # if title_db.demo
+      <p class="slam-demo-bar"><span class="bi bi-cone-striped" aria-hidden="true"></span> {{_('Πρόβα: τα ονόματα είναι αληθινά, τα αποτελέσματα όχι. Τη βλέπει μόνο όποιος τρέχει το πρωτάθλημα.')}}</p>
+    # endif
+    {{live|safe}}
+
+    # if (is_candidate or has_declined) and phase == 'field' and not title_db.demo
+      ## It goes once the names are in the draw (chess-tour.css).
+      <form class="slam-card gm-answer" method="post" action="{{url_for('chess_answer', year=year)}}">
+        {{tap.csrf_token}}
+        # if is_candidate
+          <p><b>{{_('Είσαι στους Candidates.')}}</b> {{_('Αν δεν μπορείς φέτος, τη θέση την παίρνει όποιος έρχεται μετά στο Tour.')}}</p>
+          <button class="btn btn-default">{{_('Δεν μπορώ')}}</button>
+        # else
+          <p><b>{{_('Είπες ότι δεν μπορείς.')}}</b> {{_('Ως την κλήρωση αλλάζεις γνώμη όποτε θέλεις.')}}</p>
+          <input type="hidden" name="can" value="1">
+          <button class="btn btn-primary">{{_('Μπορώ τελικά')}}</button>
+        # endif
+      </form>
+    # endif
+
+    # if champions
+      <section class="slam-card gm-champions">
+        <h2>{{_('Οι παγκόσμιοι πρωταθλητές')}}</h2>
+        <ol>
+          # for row in champions
+            <li>
+              <a class="gm-champions-year" href="{{url_for('chess_championship', year=row.year)}}">{{row.year}}</a>
+              {{ct.who(row.winner, note=row.score ~ ' ' ~ _('με: {name}', name=row.loser.nickname))}}
+            </li>
+          # endfor
+        </ol>
+      </section>
+    # endif
+
+    <section class="slam-card gm-how">
+      <h2>{{_('Πώς παίζεται ο τίτλος')}}</h2>
+      <ul class="slam-rules">
+        <li><span class="bi bi-shield-fill"></span><p>{{_('Για να γίνεις πρωταθλητής, πρέπει να κερδίσεις τον πρωταθλητή. Όποιος έχει τον τίτλο περιμένει στο Title match, και δεν παίζει ρόλο ποιος είναι πιο ψηλά στο Elo ή στο Tour.')}}</p></li>
+        <li><span class="bi bi-diagram-3"></span><p>{{_('Οι Candidates παίζουν μεταξύ τους από {n} παρτίδες, μία με κάθε χρώμα. Στην ισοπαλία περνάει η καλύτερη θέση στο Tour.', n=games)}}</p></li>
+        <li><span class="bi bi-trophy"></span><p>{{_('Το Title match έχει {n} παρτίδες. Στην ισοπαλία ο τίτλος μένει εκεί που είναι, όπως το 1987, όταν ο Κασπάροφ τον κράτησε με 12–12.', n=title_games)}}</p></li>
+        <li><span class="bi bi-lightning-charge"></span><p>{{_('Παίζετε στο chess.com, daily ή rapid, όπως σας βολεύει. Μετράνε οι πρώτες παρτίδες που θα αρχίσετε μετά την κλήρωση, και μπαίνουν εδώ μόνες τους.')}}</p></li>
+        <li><span class="bi bi-eye"></span><p>{{_('Όσο παίζεται μια παρτίδα, η μπάρα δείχνει μόνο τα κομμάτια πάνω στη σκακιέρα. Ό,τι ξέρει το Stockfish, το κρατάει για τον εαυτό του.')}}</p></li>
+        # if arbiter_db
+          <li><span class="bi bi-person-badge"></span><p>{{_('Διαιτητής: {name}', name=arbiter_db.nickname)}}</p></li>
+        # endif
+      </ul>
+    </section>
+
+    # if years|length > 1
+      <nav class="rc-years">
+        <span>{{_('Άλλες χρονιές')}}</span>
+        # for y in years|reverse
+          <a href="{{url_for('chess_championship', year=y)}}" class="{{'active' if y == year}}">{{y}}</a>
+        # endfor
+      </nav>
+    # endif
+  </div>
+# endblock

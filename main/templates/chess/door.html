@@ -1,0 +1,73 @@
+## The way in from the chess page (control/chess_tour.door): the World Champion, the last
+## championship and the tour that is open.
+# import 'macro/chess.html' as stage
+# import 'macro/chess_title.html' as ct
+
+# macro head(name, year, text)
+  <span class="gm-in-head">
+    # if text
+      <span class="gm-status">{{text}}</span>
+    # else
+      <span class="chess-on-air"><span class="live-dot" aria-hidden="true"></span>LIVE</span>
+    # endif
+    <span class="bi bi-chevron-right" aria-hidden="true"></span>
+    <h2>{{name}} <b>{{year}}</b></h2>
+  </span>
+# endmacro
+
+# set door, king = chess_door(), chess_champion()
+<section class="chess-stage gm-hall gm-door">
+  # if king
+    {{ct.champion(king)}}
+  # endif
+
+  <a class="gm-in" href="{{url_for('chess_championship', year=door.title_year)}}">
+    {{head('World Championship', door.title_year,
+      '' if door.is_live
+      else _('Τελικό') if door.phase == 'over'
+      else _('Σε εξέλιξη') if door.phase == 'playing'
+      else _('Κλήρωση στις {time}', time=door.draw_at.strftime('%H:%M')) if door.phase == 'countdown'
+      else _('Πριν την κλήρωση'))}}
+    # for match, pair in door.matches
+      <span class="{{'gm-in-duel' if loop.length == 1 else 'gm-in-match'}} {{'is-over' if match.winner is not none}}">
+        # if loop.length == 1
+          <small>{{match.label}}</small>
+        # endif
+        # for member in pair
+          <span class="{{'is-won' if match.winner == loop.index0}}">
+            <img src="{{member.avatar_url_size(160)}}" alt="" loading="lazy">
+            <span>{{member.nickname}}</span>
+            <b>{{match.score[loop.index0]|halves}}</b>
+          </span>
+        # endfor
+      </span>
+    # else
+      # if door.candidates
+        <span class="gm-in-faces">
+          # for member in door.candidates
+            <span><img src="{{member.avatar_url_size(160)}}" alt="" loading="lazy"><small>{{member.nickname}}</small></span>
+          # endfor
+        </span>
+      # else
+        <p>{{_('Κανείς δεν έχει πόντους σε αυτό το Tour, κι έτσι δεν υπάρχουν Candidates ακόμα.')}}</p>
+      # endif
+    # endfor
+  </a>
+
+  <a class="gm-in" href="{{url_for('chess_tour', year=door.year)}}">
+    {{head('Poures Chess Tour', door.year,
+      _('Τελευταία μέρα') if not door.days_left
+      else _('Μένει 1 μέρα') if door.days_left == 1
+      else _('Μένουν {n} μέρες', n=door.days_left))}}
+    # for row in door.rows
+      <span class="gm-in-row">
+        <i>{{row.place}}</i>
+        <img src="{{row.member.avatar_url_size(64)}}" alt="" loading="lazy">
+        <span>{{stage.flag(row.member)}}{{row.member.nickname}}</span>
+        <b>{{row.points|num}}</b>
+      </span>
+    # else
+      <p>{{_('Καμία παρτίδα ακόμα. Η πρώτη που θα τελειώσει ανοίγει το Tour.')}}</p>
+    # endfor
+  </a>
+</section>
