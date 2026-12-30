@@ -14,6 +14,7 @@ import config
 import i18n
 import match_cache
 import model
+import my_runs
 import poker_store
 import poker_tour
 import rating
@@ -236,6 +237,7 @@ def privacy():
     html_class='privacy rules',
     description=i18n.gettext('Τι κρατάμε για σένα στο {brand} και γιατί.', brand=config.BRAND_NAME),
     og_image=flask.url_for('og_privacy'),
+    maker=model.User.known(my_runs.OWNER),
   )
 
 

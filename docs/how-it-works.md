@@ -730,7 +730,7 @@ member, with a second job, or somebody from outside.
 8. **From outside they only watch.** Their page says how their players are doing and when
    one of them is on court. With notifications on they hear about them, and about nobody
    else.
-9. **Their profile** is what they do change: name, nickname, photo and flag, what they
+9. **Their profile** is what they do change: username, name, photo and flag, what they
    do and since when, their athletes and their best days. The flag is next to their name
    everywhere. A member in a team has the one of their tennis nationality.
 10. **The days.** Hired, gone and maybe back again: the member keeps the dates, as many

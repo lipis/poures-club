@@ -12,6 +12,9 @@ The short list. If you want to change something here, talk about it first.
 - **As few options as possible.** The site works out what it can (the date, who,
   the usual values) and asks only the rest. No settings pages; a number that
   rarely changes is a constant in the code.
+- **One name for each member: their username.** They write it the way they like, in any
+  letters, and that is what everybody sees. The address of their page comes out of it by
+  itself, in small Latin letters with dots. When they change it, the old address is gone.
 - **As few taps as possible, phones first.** Most people are on a phone, next to
   a court or a table.
 - **Photos come from Google Photos, or not at all.** Nobody uploads them. The

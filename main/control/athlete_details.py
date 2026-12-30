@@ -1,9 +1,9 @@
 """The everyday details of whoever runs or rides, for whoever has them in the Academy (academy.py)
 to fill in and to put right (Lipis, 2026-12-30: "birthdays and such").
 
-1. The nickname, the name, the birthday, the phone and the Garmin. Never how somebody signs in,
-   their photo, their address, their clubs or their ratings. Their own profile stays as it is, and
-   it changes all of these too.
+1. The username, with the address of their page, the name, the birthday, the phone and the Garmin.
+   Never how somebody signs in, their photo, their clubs or their ratings. Their own profile stays
+   as it is, and it changes all of these too.
 2. Nobody sees the year of a birthday (birthdays.py), and that goes for whoever is here as well:
    the page says that there is one, and it stays. Where there is none, they type it.
 3. The one it is about hears what changed, with the way to put it right, after the ten minutes
@@ -41,7 +41,7 @@ from .history import viewer
 from .profile import check_garmin
 
 NAMES = {
-  'nickname': 'Παρατσούκλι',
+  'nickname': 'Username',
   'name': 'Όνομα',
   'birthday': 'Γενέθλια',
   'phone': 'Κινητό',
@@ -52,8 +52,10 @@ NEEDS = {'birthday': 'cake2', 'phone': 'phone', 'garmin': 'smartwatch'}
 
 
 class DetailsForm(flask_wtf.FlaskForm):
+  whose = None  # the key of whoever it is about
+
   nickname = wtforms.StringField(
-    'Παρατσούκλι', [wtforms.validators.DataRequired()], filters=[util.strip_filter]
+    'Username', [wtforms.validators.DataRequired()], filters=[util.strip_filter]
   )
   name = wtforms.StringField(
     model.User.name._verbose_name,
@@ -76,6 +78,11 @@ class DetailsForm(flask_wtf.FlaskForm):
     [wtforms.validators.Optional()],
     filters=[garmin_club.id_filter],
   )
+
+  def validate_nickname(self, field):
+    problem = model.User.name_problem(field.data, self.whose)
+    if problem:
+      raise wtforms.ValidationError(problem)
 
 
 ###############################################################################
@@ -163,6 +170,7 @@ def save(user_key, values):
   was = {name: getattr(user_db, name) for name in values if getattr(user_db, name) != values[name]}
   if was:
     user_db.populate(**values)
+    user_db.rename(values['nickname'])
     user_db.put()
   return user_db, was
 
@@ -184,6 +192,7 @@ def athlete_edit(username):
     flask.abort(404)
   born = user_db.birthday
   form = DetailsForm(obj=user_db, day=born and born.day, month=born and born.month)
+  form.whose = user_db.key
   if user_db.watch != watches.GARMIN:
     del form.garmin
   if form.validate_on_submit():
@@ -199,7 +208,9 @@ def athlete_edit(username):
         queue_tell(user_db, me, was)
         push.queue_garmin(user_db, was.get('garmin', user_db.garmin))
       flask.flash(_('Αποθηκεύτηκε.'), category='success')
-      return flask.redirect(back())
+      # A page of theirs is under their new username by now.
+      here = [user_db.username if part == username else part for part in back().split('/')]
+      return flask.redirect('/'.join(here))
   what = missing(user_db)
   return flask.render_template(
     'academy/details.html',

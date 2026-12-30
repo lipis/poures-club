@@ -226,12 +226,12 @@ def of(user_db, admin_db):
 
 
 def listens(user_db):
-  return bool(user_db and user_db.active and user_db.admin and user_db.username == LISTENS)
+  return bool(user_db and user_db.active and user_db.admin and user_db.known_as == LISTENS)
 
 
 def listener():
   """Whoever they all talk to, or None."""
-  user_db = model.User.get_by('username', LISTENS)
+  user_db = model.User.known(LISTENS)
   return user_db if listens(user_db) else None
 
 
@@ -491,7 +491,7 @@ class Academy(Branch, key='academy'):
   can = (
     'Είσαι ο γενικός διευθυντής σε ό,τι τρέχει και ό,τι κάνει πετάλι.',
     'Έχεις ένα φύλλο για κάθε δρομέα και κάθε ποδηλάτη: ρυθμοί, ρεκόρ, επόμενος στόχος.',
-    'Φτιάχνεις το προφίλ τους: παρατσούκλι, όνομα, γενέθλια, κινητό και Garmin.',
+    'Φτιάχνεις το προφίλ τους: username, όνομα, γενέθλια, κινητό και Garmin.',
     'Βλέπεις ποιος ήρθε και πότε, και καλείς όποιον ταιριάζει στο τρέξιμο ή στο ποδήλατο.',
     'Λες ναι ή όχι σε όποιον ζητάει να μπει σε αυτά τα δύο.',
     'Φωνάζεις και όποιον δεν είναι εδώ, με μήνυμα στο WhatsApp. Ο σύνδεσμος ανοίγει για έναν μόνο, και όποιος πει ναι είναι μέσα.',

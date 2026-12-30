@@ -14,7 +14,7 @@ import collections
 from datetime import date
 import math
 
-# The first bet, the page /the-bet/. legend is whose fan they are: the flag on their
+# The first bet, the page /the-bet/. username is their User.known_as. legend is whose fan they are: the flag on their
 # photo opens his page (legends.py), an easter egg.
 Side = collections.namedtuple('Side', 'username goal legend')
 SIDES = (Side('mike', 350, 'nole'), Side('lipis', 100, 'rafa'))

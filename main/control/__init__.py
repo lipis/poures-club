@@ -84,6 +84,7 @@ from .athletes import *
 from .athlete_details import *
 from .outings import *
 from .blackboard import *
+from .username import *
 from .page_qr import *
 from .rule_change import *
 from .slam import *

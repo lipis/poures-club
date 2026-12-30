@@ -93,6 +93,7 @@ import {initTraining} from './training';
 import {initTuneIn} from './tune-in';
 import {initTv} from './tv-programme';
 import {initUserList, initUserMerge} from './user';
+import {initUsername} from './username';
 import {initWatch} from './watch';
 
 // Homepage "+" button on phones: it steps aside while the big "Log a match"
@@ -162,6 +163,7 @@ export const initPage = (): void => {
   initClock24();
   initCtu();
   initTeams();
+  initUsername(); // before what the contacts write in the same form
   initContactPick();
   initContacts();
   initReplay();

@@ -614,7 +614,7 @@ def guest_sign_in(auth_id, email, verified, name, picture=''):
 ###############################################################################
 # User related stuff
 ###############################################################################
-def create_user_db(auth_id, name, username, email='', verified=False, **props):
+def create_user_db(auth_id, name, email='', verified=False, **props):
   email = email.lower() if email else ''
   # A member already has this email (the admin added them): the sign-in joins
   # them, no duplicate, and from now on their email is locked.
@@ -634,22 +634,19 @@ def create_user_db(auth_id, name, username, email='', verified=False, **props):
         task.new_user_notification(user_db, connected=True)
       return user_db
 
-  if isinstance(username, bytes):
-    username = username.decode('utf-8')
-
   # New sign-ups are in the lobby (User.in_lobby), not players: they ask for a club, and its
   # captain lets them in (invites.py). They still start from the club's initial Elo.
   props.setdefault('permissions', [])
   props.setdefault('elo', float(config.START_ELO))
   user_db = model.User(
     name=name,
-    nickname=name,
     email=email,
-    username=model.User.free_username(username.split('@')[0]),
     auth_ids=[auth_id] if auth_id else [],
     verified=verified,
     **props,
   )
+  # Their name, until they pick something else. Never out of the email, which nobody sees.
+  user_db.rename(model.User.free_name(name))
   user_db.put()
   task.new_user_notification(user_db)
   flask.session['first-sign-in'] = True

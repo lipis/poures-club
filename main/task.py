@@ -57,7 +57,7 @@ def sign_in_notification(user_db):
 
   push.queue_admins(
     '%s signed in' % user_db.name,
-    '@%s is back on the site.' % user_db.username,
+    '%s is back on the site.' % user_db.nickname,
     flask.url_for('user_update', user_id=user_db.key.id()),
     tag='signin-%s' % user_db.key.id(),
     skip=user_db.key.id(),

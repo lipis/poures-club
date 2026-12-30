@@ -31,7 +31,7 @@
           <li>In somebody's team, or on the staff? Your name, photo, flag and what you write in your profile are public, on your page and next to whoever hired you, and you can change them whenever you like. Your email isn't. Before you sign, we only keep what a member typed about you: the name is for the members to see, the email for that member and the admins. Sign and it's gone. Say no and it's gone in a week.</li>
           <li>No ads, nothing sold, nothing shared. Cookies only keep you signed in, and remember your ticket and your free chips if you came to watch a match.</li>
           <li>Play fair. It's free and comes as is.</li>
-          <li>Want something changed or deleted? Tell <a href="{{url_for('player_profile', username='lipis')}}">Lipis</a>.</li>
+          <li>Want something changed or deleted? Tell <a{{player_href(maker)}}>Lipis</a>.</li>
         </ul>
         # elif get_lang() == 'es'
         <ul class="rule-list rule-list-columns">
@@ -42,7 +42,7 @@
           <li>¿En el equipo de alguien, o en el staff? Tu nombre, tu foto, tu bandera y lo que escribas en tu perfil son públicos, en tu página y junto a quien te fichó, y los cambias cuando quieras. Tu email, no. Antes de que firmes solo guardamos lo que un miembro escribió sobre ti: el nombre lo ven los miembros; el email, solo ese miembro y los admins. Si firmas, se borra. Si dices que no, se borra en una semana.</li>
           <li>Sin anuncios, no vendemos nada, no compartimos nada. Las cookies solo sirven para que sigas dentro y para recordar tu entrada y tus fichas gratis si viniste a ver un partido.</li>
           <li>Juega limpio. Es gratis y es como es.</li>
-          <li>¿Quieres que se cambie o se borre algo? Díselo a <a href="{{url_for('player_profile', username='lipis')}}">Lipis</a>.</li>
+          <li>¿Quieres que se cambie o se borre algo? Díselo a <a{{player_href(maker)}}>Lipis</a>.</li>
         </ul>
         # elif get_lang() == 'da'
         <ul class="rule-list rule-list-columns">
@@ -53,7 +53,7 @@
           <li>På nogens hold eller i staben? Dit navn, dit foto, dit flag og det, du skriver i din profil, er offentlige, på din side og ved den, der har hyret dig, og du kan ændre dem, når du vil. Din email er ikke. Før du skriver under, gemmer vi kun det, et medlem har skrevet om dig: navnet ser medlemmerne, emailen kun det medlem og admins. Skriver du under, bliver det slettet. Siger du nej, bliver det slettet om en uge.</li>
           <li>Ingen reklamer, intet sælges, intet deles. Cookies holder dig bare logget ind og husker din billet og dine gratis jetoner, hvis du kom for at se en kamp.</li>
           <li>Spil fair. Det er gratis og er, som det er.</li>
-          <li>Vil du have noget ændret eller slettet? Sig det til <a href="{{url_for('player_profile', username='lipis')}}">Lipis</a>.</li>
+          <li>Vil du have noget ændret eller slettet? Sig det til <a{{player_href(maker)}}>Lipis</a>.</li>
         </ul>
         # else
         <ul class="rule-list rule-list-columns">
@@ -64,7 +64,7 @@
           <li>Στην ομάδα κάποιου ή στο επιτελείο; Το όνομα, η φωτογραφία, η σημαία σου και ό,τι γράφεις στο προφίλ σου είναι δημόσια, στη σελίδα σου και δίπλα σε όποιον σε προσέλαβε, και τα αλλάζεις όποτε θέλεις. Το email σου όχι. Πριν υπογράψεις κρατάμε μόνο ό,τι έγραψε για σένα ένα μέλος: το όνομα το βλέπουν τα μέλη, το email μόνο εκείνο και οι admin. Υπογράφεις και σβήνεται. Λες όχι και σβήνεται σε μια βδομάδα.</li>
           <li>Χωρίς διαφημίσεις, δεν πουλάμε, δεν μοιράζουμε τίποτα. Cookies μόνο για να μένεις μέσα, και για να θυμόμαστε το εισιτήριό σου και τις δωρεάν μάρκες σου, αν ήρθες να δεις έναν αγώνα.</li>
           <li>Παίζουμε τίμια. Είναι δωρεάν και είναι όπως είναι.</li>
-          <li>Θες να αλλάξει ή να σβηστεί κάτι; Πες το στον <a href="{{url_for('player_profile', username='lipis')}}">Lipi</a>.</li>
+          <li>Θες να αλλάξει ή να σβηστεί κάτι; Πες το στον <a{{player_href(maker)}}>Lipi</a>.</li>
         </ul>
         # endif
       </section>
