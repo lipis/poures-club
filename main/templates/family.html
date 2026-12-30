@@ -1,6 +1,7 @@
 # extends 'base.html'
 # import 'macro/family.html' as fam with context
 # import 'macro/family_midnight.html' as midnight with context
+# import 'macro/family_morning.html' as morning with context
 # import 'macro/family_space.html' as space with context
 # import 'macro/family_crooked.html' as den with context
 # import 'macro/family_stage.html' as stage with context
@@ -113,6 +114,10 @@
 # block content
   # set small = floors|map(attribute='small')|sum(start=[])
   # set own = lives[me.id].toy if me.id in lives
+  ## Before everything else, until it rings.
+  # if bell and bell.asks
+    {{morning.bell(bell, me, lives[bell.kids[0].id].toy, today)}}
+  # endif
   <header class="family-hero{{' is-santa' if santa and not crooked}}{{' is-here' if santa and not santa.left}}"{% if own and own.hue %} data-hue="{{own.hue}}"{% endif %}{% if santa and not crooked %} data-santa="{{panta_rhei.stamp(santa.at)}}"{% endif %}>
     # if crooked
       {{den.scene(small|map(attribute='person')|list + floors|map(attribute='people')|sum(start=[]), santa, now)}}
@@ -201,6 +206,10 @@
         </a>
       # endfor
     </nav>
+  # endif
+
+  # if mornings
+    {{morning.mornings(mornings, today)}}
   # endif
 
   ## Those who came out of the contacts and nobody has said what they are.

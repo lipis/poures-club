@@ -21,6 +21,9 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
   the Finals (`finals_card()` in `og_cards.py`). Take one again when its SVG changes.
 - `chess/*.png`: the chess pieces in `static/img/chess/*.svg` at 288px, for
   the Chess scene (`og_scenes.py`); credits and licence in the README there.
+- `gods/*.jpg`: the champions on the share picture of a chess player (`god_card()` in
+  `og_cards.py`), the photos of `static/img/chess/gods/` in black and white; credits and
+  licences in `static/img/chess/README.md`.
 - `chips/*.png`: the club's own poker chips as they lie on a table, four turns of each, for
   the Poker scene (`og_scenes.py`). `bin/poker_chips.py` draws them.
 - `founder-mark.png`: `static/img/founder-mark.svg` at 160px, drawn on

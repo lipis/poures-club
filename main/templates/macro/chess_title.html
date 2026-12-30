@@ -12,7 +12,7 @@
 ## A player in a list, with something about them under the name. A member who was deleted since
 ## has no page to link to.
 # macro who(member, size=80, note='')
-  <{{'a' if member.username else 'span'}} class="gm-who"{{player_href(member)}}>
+  <{{'a' if member.username else 'span'}} class="gm-who"{{chess_href(member)}}>
     {% call founder_avatar(member) %}<img src="{{member.avatar_url_size(size)}}" alt="" loading="lazy">{% endcall %}
     <span class="gm-who-name">{{stage.flag(member)}}{{founder_name(member, member.nickname)}}{% if note %}<small>{{note}}</small>{% endif %}</span>
   </{{'a' if member.username else 'span'}}>
@@ -22,7 +22,7 @@
 ## The World Champion (chess_store.Champion), on a camera of their own.
 # macro champion(one, label=none)
   # set member = one.user_db
-  <{{'a' if member.username else 'div'}} class="gm-champ"{{player_href(member)}}>
+  <{{'a' if member.username else 'div'}} class="gm-champ"{{chess_href(member)}}>
     <img class="gm-champ-photo" src="{{member.avatar_url_size(480)}}" alt="">
     <span class="gm-champ-plate">
       <small>{{king()}} {{label or _('Παγκόσμιος πρωταθλητής')}}</small>
@@ -129,7 +129,7 @@
               <div class="gm-row {{'is-won' if row.won}} {{'is-lost' if row.lost}} {{'is-next' if row.is_next}} {{'is-out' if row.member}}">
                 # if row.member
                   <img src="{{row.member.avatar_url_size(64)}}" alt="" loading="lazy">
-                  <a class="gm-row-name"{{player_href(row.member)}}>{{stage.flag(row.member)}}{{row.member.nickname}}</a>
+                  <a class="gm-row-name"{{chess_href(row.member)}}>{{stage.flag(row.member)}}{{row.member.nickname}}</a>
                   # if row.is_champion
                     <span class="gm-row-mark" title="{{_('Υπερασπίζεται τον τίτλο')}}"><span class="bi bi-shield-fill" aria-hidden="true"></span></span>
                   # endif

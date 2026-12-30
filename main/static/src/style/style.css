@@ -37,6 +37,7 @@
 @import './install.css';
 @import './history.css';
 @import './chess-stage.css';
+@import './chess-player.css';
 @import './records.css';
 @import './review.css';
 @import './admin.css';
@@ -123,6 +124,7 @@
 @import './family-cohorts.css';
 @import './family-homes.css';
 @import './family-midnight.css';
+@import './family-morning.css';
 @import './family-crooked.css';
 @import './family-stage.css';
 @import './family-show.css';
