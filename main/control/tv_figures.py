@@ -20,6 +20,7 @@ from i18n import gettext as _
 from .dj import on_stage
 from .hidden_page import share_image
 from .hidden_page import TRIBUTE_CLUBS
+from .radio import on_the_wall
 from .secret_page import key_of
 from .secret_page import public_pages
 from .tour import RIVAL_PAGES
@@ -31,7 +32,7 @@ from .tv_spots import spot
 
 GUESTS = 2  # legends in one show
 # Whoever goes by another name on their page: here too, and nothing says who it is.
-NAMES = {'dj_page': on_stage}
+NAMES = {'dj_page': on_stage, 'radio_page': on_the_wall}
 # The crowd in front of it, from the left to the right.
 CROWD = 'phone arms heart phone scarf phone arms horn phone heart bell phone arms phone'.split()
 FANS = [road.FANS.index(one) for one in CROWD]

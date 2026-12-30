@@ -432,8 +432,8 @@ const initSets = (root: HTMLElement, groove: Groove): void => {
   show();
 };
 
-/** The desk: a better title for a set is saved as soon as it is written. */
-const initDesk = (root: HTMLElement): void => {
+/** The desk of a page with sets: a better title is saved as soon as it is written. */
+export const initTitles = (root: HTMLElement): void => {
   const token = root.querySelector<HTMLInputElement>('[name=csrf_token]');
   const records = all('[data-dj-set]', root);
   for (const [n, input] of all<HTMLTextAreaElement>(
@@ -460,10 +460,12 @@ const initDesk = (root: HTMLElement): void => {
         ));
       if (isSaved) was = title;
       input.value = was;
-      // And on its sleeve, and next to the turntable.
+      // And wherever else the page has it.
       const record = records[n];
-      const written = record?.querySelector('.dj-written');
-      if (written) written.textContent = was;
+      const number = record?.dataset.number;
+      for (const written of all(`[data-dj-written="${number}"]`, root)) {
+        written.textContent = was;
+      }
       record?.setAttribute('aria-label', was);
       const playing = root.querySelector('[data-dj-title]');
       if (playing && record?.hasAttribute('aria-current')) {
@@ -479,7 +481,7 @@ export const initDj = (): void => {
     const groove = new Groove();
     initSets(root, groove);
     initFloor(root, JSON.parse(root.dataset.dj || '{}'), groove);
-    initDesk(root);
+    initTitles(root);
   }
   // What plays goes along to every page.
   settle();

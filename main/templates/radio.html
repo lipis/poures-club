@@ -1,0 +1,270 @@
+# extends 'base.html'
+# import 'macro/google_photos.html' as google with context
+# import 'macro/potato.html' as tato with context
+# import 'macro/qr_card.html' as qr with context
+# import 'macro/radio.html' as art with context
+# import 'macro/secret.html' as secret with context
+
+## The page of radio.py, which is a radio: site/radio.ts makes it work. The studio at the end is
+## only for those who put things on the page.
+
+## One thing in the studio with what takes it off, and for an hour what puts it back.
+# macro off(what, one, name)
+  <form method="POST" action="{{url_for('radio_back' if one.gone else 'radio_off', what=what, id=one.id)}}" hx-swap="innerHTML show:none" hx-push-url="false">
+    {{form.csrf_token}}
+    # if one.gone
+      <button class="btn btn-default btn-sm btn-loading"><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> {{_('Αναίρεση')}}</button>
+    # else
+      <button class="dj-off btn-loading" title="{{_('Βγάλε το')}}" aria-label="{{_('Βγάλε το: {title}', title=name)}}"><span class="bi bi-trash3" aria-hidden="true"></span></button>
+    # endif
+  </form>
+# endmacro
+
+# macro wrong_with(which)
+  # if wrong[which]
+    <p class="dj-wrong" role="alert"><span class="bi bi-exclamation-triangle-fill" aria-hidden="true"></span> {{wrong[which]}}</p>
+  # endif
+# endmacro
+
+# block content
+  {{secret.bar(name)}}
+  # set show = {
+    'speaker': speaker,
+    'words': {
+      'off': _('Πάτα το κουμπί'),
+      'tune': _('Παράσιτα'),
+      'house': _('Κάποιος παίζει λύρα'),
+      'song': _('Όσο ζεις, λάμπε'),
+      'morse': _('Κάποιος χτυπάει Morse'),
+      'rally': _('Κάπου παίζουν τένις'),
+    },
+  }
+  # set mhz = radio.wide(sets)
+  <div class="fm" data-fm='{{show|tojson}}'>
+
+    ## The radio ------------------------------------------------------------------------
+    <section class="fm-wall" id="radio">
+      <h1 style="--wide: {{[wide, 2]|max|round(2)}}">{{name|capitals}}</h1>
+      <div class="fm-radio" data-fm-radio>
+        {{art.waves()}}
+        {{art.antenna(on_air)}}
+        <div class="fm-half fm-speaker">
+          <canvas data-fm-speaker aria-hidden="true"></canvas>
+          <div class="fm-player" data-dj-player hidden></div>
+        </div>
+        <div class="fm-half fm-front">
+          <div class="fm-glass" data-fm-glass>
+            <div class="fm-dial" data-fm-dial="{{mhz}}" tabindex="-1" aria-hidden="true">
+              <div class="fm-scale" style="--mhz: {{mhz}}px{% if sets|length > 1 %}; --title: {{radio.TITLE - 12}}px{% endif %}"><div>
+                # for n in range(88, 109)
+                  <b style="--at: {{n - 88}}">{{n}}</b>
+                # endfor
+                # for one in sets
+                  <i data-fm-stop="{{radio.shown(one.at)}}" style="--at: {{(one.at / 10 - 88)|round(1)}}" data-dj-written="{{radio.shown(one.at)}}">{{one.title}}</i>
+                # else
+                  <i data-fm-stop="{{radio.shown(radio.HOUSE)}}" style="--at: {{(radio.HOUSE / 10 - 88)|round(1)}}">{{_('Δοκιμαστική εκπομπή')}}</i>
+                # endfor
+              </div></div>
+            </div>
+            <span class="fm-needle" aria-hidden="true"></span>
+            <p class="fm-says"><b data-fm-at aria-hidden="true">{{radio.shown(sets[0].at if sets else radio.HOUSE)}}</b> <span data-fm-says aria-live="polite">{{_('Πάτα το κουμπί')}}</span></p>
+          </div>
+          <div class="fm-panel">
+            <p class="fm-air {{'is-on' if on_air}}"><span>ON AIR</span></p>
+            # if music
+              <ul class="fm-labels">
+                # for one in music
+                  <li>{{one}}</li>
+                # endfor
+              </ul>
+            # endif
+            <p class="fm-make" aria-hidden="true">{{tato.potato('', '')}} Poures</p>
+          </div>
+          <button type="button" class="fm-knob" data-fm-knob aria-pressed="false" aria-label="{{_('Το ραδιόφωνο')}}">{{art.knob()}}</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="fm-under">
+      ## What is on it --------------------------------------------------------------------
+      <section class="fm-list" id="stations">
+        # if sets
+          <h2>{{_('Οι σταθμοί')}}</h2>
+          <ul>
+            # for one in sets
+              <li><a href="{{one.url}}" target="_blank" rel="noopener" data-dj-set="{{player(one)}}" data-site="{{one.site}}" data-number="{{radio.shown(one.at)}}" aria-label="{{one.title}}"><b>{{radio.shown(one.at)}}</b> <span data-dj-written="{{radio.shown(one.at)}}">{{one.title}}</span> <em>{{sites[one.site].name}}</em></a></li>
+            # endfor
+          </ul>
+          ## What plays goes along to every other page (site/dj-player.ts).
+          <template data-dj-bar>
+            <aside class="dj-set fm-bar" aria-label="{{_('Παίζει τώρα')}}">
+              <a href="{{url_for('radio_page')}}#radio" aria-label="{{_('Πίσω στο ραδιόφωνο')}}">
+                {{art.small()}}
+                <span><b data-dj-number></b> <i data-dj-title></i></span>
+              </a>
+              <div></div>
+              <button type="button" title="{{_('Κλείσε το ραδιόφωνο')}}" aria-label="{{_('Κλείσε το ραδιόφωνο')}}"><span class="bi bi-x-lg" aria-hidden="true"></span></button>
+            </aside>
+          </template>
+        # else
+          <h2>{{_('Δοκιμαστική εκπομπή')}}</h2>
+          <p>{{_('Το πρόγραμμα αρχίζει σε λίγο. Ως τότε παίζει το πιο παλιό τραγούδι που σώζεται ολόκληρο: ελληνικό, σχεδόν 2.000 ετών, χαραγμένο στη στήλη που έστησε ο Σείκιλος. Λέει: όσο ζεις, λάμπε. Το remix είναι δικό μας.')}}</p>
+        # endif
+      </section>
+
+      ## Where they play next ----------------------------------------------------------
+      # if nights
+        <section class="fm-nights" id="nights">
+          <h2>{{_('Πού παίζει')}}</h2>
+          <ul>
+            # for one in nights
+              # set day = day_of(one)
+              # set tag = 'a' if one.url else 'div'
+              <li><{{tag}} class="fm-night" {% if one.url %}href="{{one.url}}" target="_blank" rel="noopener"{% endif %}>
+                <b><span data-led>{{day.strftime('%d')}}</span><i>.</i><span data-led>{{day.strftime('%m')}}</span></b>
+                <strong>{{one.where}}</strong>
+                <em>{{(day|date_text('weekday')).split()[0].strip(',')}}, {{_('απόψε') if not one.left else _('αύριο') if one.left == 1 else _('σε {n} μέρες', n=one.left)}}{% if one.url %} <span class="bi bi-box-arrow-up-right" aria-hidden="true"></span>{% endif %}</em>
+              </{{tag}}></li>
+            # endfor
+          </ul>
+        </section>
+      # endif
+    </div>
+
+    ## What they would never sell ---------------------------------------------------------
+    # if top
+      <section class="fm-top" id="top">
+        <h2>{{_('Δεν τους πουλάει')}}</h2>
+        <ol reversed>
+          # for place, whose, what in top
+            <li value="{{place}}"><em aria-hidden="true">{{place}}</em>{{art.tape(whose, what)}}</li>
+          # endfor
+        </ol>
+      </section>
+    # endif
+
+    ## The interview -----------------------------------------------------------------------
+    # if talk
+      <section class="fm-talk" id="talk">
+        <h2>{{tato.potato('tv')}} {{_('Στο μικρόφωνο')}}</h2>
+        <dl>
+          # for question, answer in talk
+            <div>
+              # if question
+                <dt>{{question}}</dt>
+              # endif
+              <dd>{{answer}}</dd>
+            </div>
+          # endfor
+        </dl>
+      </section>
+    # endif
+
+    ## The studio -------------------------------------------------------------------------
+    # if form
+      <section class="fm-desk" id="desk">
+        <h2>{{_('Στο studio')}}</h2>
+        <p>{{_('Από εδώ μπαίνουν όλα στη σελίδα. Αυτό το κομμάτι δεν το βλέπουν οι άλλοι.')}}</p>
+        <div class="dj-cards">
+          <div class="dj-card">
+            <h3>{{_('Οι σταθμοί')}}</h3>
+            {{wrong_with('set')}}
+            <form method="POST" action="{{url_for('radio_set')}}" hx-swap="innerHTML show:none" hx-push-url="false">
+              {{form.csrf_token}}
+              <label for="fm-link">{{_('Το link ενός set, από Mixcloud, SoundCloud ή YouTube')}}</label>
+              <span class="dj-row"><input class="form-control" id="fm-link" name="url" required autocomplete="off" inputmode="url" placeholder="https://" value="{{typed.url if wrong.set}}"><button class="btn btn-primary btn-loading">{{_('Βάλ’ το')}}</button></span>
+            </form>
+            # if saved.sets
+              <ul>
+                # for one in saved.sets
+                  <li class="{{'is-off' if one.gone}}">
+                    <b class="fm-mhz">{{radio.shown(one.at)}}</b>
+                    # if one.gone
+                      <span>{{one.title}}</span>
+                    # else
+                      <textarea class="dj-title" rows="1" maxlength="80" autocomplete="off" aria-label="{{_('Τίτλος')}}" data-dj-rename="{{url_for('radio_set_title', id=one.id)}}">{{one.title}}</textarea>
+                    # endif
+                    {{off('sets', one, one.title)}}
+                  </li>
+                # endfor
+              </ul>
+            # endif
+          </div>
+
+          <div class="dj-card">
+            <h3>{{_('Πού παίζει')}}</h3>
+            {{wrong_with('night')}}
+            # set was = typed if wrong.night else {}
+            <form method="POST" action="{{url_for('radio_night')}}" hx-swap="innerHTML show:none" hx-push-url="false">
+              {{form.csrf_token}}
+              <div class="dj-fields">
+                <label class="is-wide"><span>{{_('Πού')}}</span> <input class="form-control" name="where" required maxlength="40" autocomplete="off" value="{{was.where}}"></label>
+                <label><span>{{_('Πότε')}}</span> <input class="form-control" type="date" name="day" required min="{{today}}" value="{{was.day or today}}"></label>
+                <label><span>{{_('Link, αν έχει')}}</span> <input class="form-control" name="url" inputmode="url" autocomplete="off" placeholder="https://" value="{{was.url}}"></label>
+              </div>
+              <button class="btn btn-primary btn-loading">{{_('Βάλ’ το')}}</button>
+            </form>
+            # if saved.nights
+              <ul>
+                # for one in saved.nights|sort(attribute='day')
+                  <li class="{{'is-off' if one.gone}}"><span><b>{{day_of(one)|date_text('tiny')}}</b> {{one.where}}</span> {{off('nights', one, one.where)}}</li>
+                # endfor
+              </ul>
+            # endif
+          </div>
+
+          <div class="dj-card">
+            <h3>{{_('Όνομα και μουσική')}}</h3>
+            <form method="POST" action="{{url_for('radio_name')}}" hx-push-url="false">
+              {{form.csrf_token}}
+              <div class="dj-fields">
+                <label class="is-wide"><span>{{_('Τι γράφει ο τοίχος')}}</span> <input class="form-control" name="name" maxlength="{{dj.NAME}}" autocomplete="off" placeholder="{{name}}" value="{{saved.name}}"></label>
+                <label class="is-wide"><span>{{_('Τι παίζει, με κόμμα ανάμεσα')}}</span> <input class="form-control" name="music" maxlength="120" autocomplete="off" placeholder="Funk, disco, house" value="{{saved.music|join(', ')}}"></label>
+              </div>
+              <button class="btn btn-primary btn-loading">{{_('Αποθήκευση')}}</button>
+            </form>
+          </div>
+
+          <div class="dj-card">
+            <h3>{{_('Το ηχείο')}}</h3>
+            <p>{{_('Οι τρύπες του είναι μια φωτογραφία. Αν δεν βάλεις καμία, είναι αυτή του προφίλ.')}}</p>
+            {{google.button('radio', _('Άλλαξε φωτογραφία') if saved.photos else _('Πρόσθεσε από το Google Photos'))}}
+            # if saved.photos
+              <ul class="dj-shots">
+                # for one in saved.photos
+                  <li class="{{'is-off' if one.gone}}">
+                    # if not one.gone
+                      <img src="{{speaker}}" alt="" width="{{one.width}}" height="{{one.height}}" loading="lazy">
+                    # endif
+                    {{off('photos', one, loop.index)}}
+                  </li>
+                # endfor
+              </ul>
+            # endif
+          </div>
+
+          <div class="dj-card">
+            <h3 id="fm-top">{{_('Δεν τους πουλάει')}}</h3>
+            <p>{{_('Πέντε δίσκοι, μία γραμμή για τον καθένα, ο καλύτερος πρώτος.')}}</p>
+            <form method="POST" action="{{url_for('radio_top')}}" hx-push-url="false">
+              {{form.csrf_token}}
+              <textarea class="form-control" aria-labelledby="fm-top" name="top" rows="5" autocomplete="off" placeholder="{{_('Ποιος')}} - {{_('Ποιος δίσκος')}}">{{saved.top|join('\n')}}</textarea>
+              <button class="btn btn-primary btn-loading">{{_('Αποθήκευση')}}</button>
+            </form>
+          </div>
+
+          <div class="dj-card">
+            <h3 id="fm-talk">{{_('Στο μικρόφωνο')}}</h3>
+            <p>{{_('Μία γραμμή για κάθε ερώτηση, και μετά το ερωτηματικό η απάντηση.')}}</p>
+            <form method="POST" action="{{url_for('radio_talk')}}" hx-push-url="false">
+              {{form.csrf_token}}
+              <textarea class="form-control" aria-labelledby="fm-talk" name="talk" rows="6" autocomplete="off" placeholder="{{_('Ο πρώτος σου δίσκος; Δεν ήταν δικός μου.')}}">{{saved.talk|join('\n')}}</textarea>
+              <button class="btn btn-primary btn-loading">{{_('Αποθήκευση')}}</button>
+            </form>
+          </div>
+        </div>
+      </section>
+    # endif
+  </div>
+  {{qr.card('radio', name|capitals, labels, _('Κάθε set, ένας σταθμός.'))}}
+# endblock

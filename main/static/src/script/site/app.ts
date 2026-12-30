@@ -39,6 +39,7 @@ import {initHundred} from './hundred';
 import {initReplay} from './replay';
 import {initRafters} from './rafters';
 import {initRally} from './rally';
+import {initRadio} from './radio';
 import {initRain} from './rain';
 import {initRoad} from './road';
 import {initRockets} from './rockets';
@@ -250,6 +251,8 @@ export const initPage = (): void => {
   initBand();
   initChamp();
   initFoodie();
+  // Before the next one, which puts what plays in its place on the page.
+  initRadio();
   initDj();
   initRoad();
   initSlam();

@@ -1,0 +1,72 @@
+## What the page of radio.py is drawn with. site/radio.ts turns the knob, and style/radio.css has
+## the colours of all of it.
+
+## The knob: it has teeth all around, so that a thumb doesn't slip, and a line that says where it
+## is.
+# macro knob()
+  <svg viewBox="0 0 200 200" aria-hidden="true">
+    <g class="fm-turns">
+      <circle cx="100" cy="100" r="92" pathLength="112" class="is-teeth"/><circle cx="100" cy="100" r="90" class="is-ring"/>
+      <circle cx="100" cy="100" r="78" class="is-side"/>
+      <circle cx="100" cy="97" r="74" class="is-face"/>
+      <rect x="94" y="28" width="12" height="38" rx="6" class="is-line"/>
+    </g>
+    <path class="is-power" d="M100 74v26M84 82a24 24 0 1 0 32 0"/>
+  </svg>
+# endmacro
+
+## All over the wall, from the end of the antenna.
+# macro waves()
+  <svg class="fm-waves" viewBox="0 0 100 100" aria-hidden="true">
+    # for n in range(9)
+      <circle cx="50" cy="50" r="{{60 + n * 62}}" style="--n: {{n}}"/>
+    # endfor
+  </svg>
+# endmacro
+
+## The antenna on its corner, pulled all the way out. Something comes out of it while the page
+## is on the air.
+# macro antenna(on_air)
+  <svg class="fm-antenna" viewBox="0 0 200 200" aria-hidden="true">
+    <path class="is-thick" d="M24 196L84 110"/><path class="is-thin" d="M81 114L150 16"/><path class="is-tip" d="M147 20l10-14"/>
+    <rect x="4" y="176" width="42" height="30" rx="8" class="is-foot"/>
+    # if on_air
+      <g class="is-air"><path d="M176-6q15 6 18 24"/><path d="M182-28q29 11 34 45"/><path d="M188-50q43 16 50 67"/></g>
+    # endif
+  </svg>
+# endmacro
+
+## A tape, as everybody recorded the radio on, with whatever is on it written by hand.
+# macro tape(whose, what)
+  <span class="fm-tape">
+    <svg viewBox="0 0 400 252" aria-hidden="true">
+      <rect x="1" y="1" width="398" height="250" rx="18" class="is-shell"/>
+      <path d="M88 251l15-48h194l15 48z" class="is-foot"/>
+      <path d="M130 224h14v14h-14zM256 224h14v14h-14zM192 220h16v12h-16z" class="is-hole"/>
+      <path d="M12 12h9v9h-9zM379 12h9v9h-9zM12 231h9v9h-9zM379 231h9v9h-9z" class="is-screw"/>
+      <rect x="30" y="22" width="340" height="168" rx="10" class="is-label"/>
+      <path d="M30 118h340v62q0 10-10 10H40q-10 0-10-10z" class="is-band"/>
+      <path d="M44 62h312M44 98h312" class="is-line"/>
+      <rect x="98" y="126" width="204" height="52" rx="26" class="is-window"/>
+      <path d="M168 134h64v36h-64z" class="is-roll"/>
+      # for x in (134, 266)
+        <circle cx="{{x}}" cy="152" r="18" class="is-reel"/><circle cx="{{x}}" cy="152" r="13" pathLength="12" class="is-reel-teeth"/>
+      # endfor
+    </svg>
+    <span class="fm-written">
+      # if whose
+        <b>{{whose}}</b>
+      # endif
+      <span>{{what}}</span>
+    </span>
+  </span>
+# endmacro
+
+## The radio as small as it gets, for the bar that goes along to the other pages.
+# macro small()
+  <svg viewBox="0 0 44 44" aria-hidden="true">
+    <rect x="1" y="9" width="42" height="30" rx="7" class="is-body"/><path d="M33 9L41 1" class="is-wire"/>
+    <path class="is-holes" d="{% for y in range(5) %}{% for x in range(5) %}M{{6 + x * 3.4}} {{16.5 + y * 3.9}}h.01{% endfor %}{% endfor %}"/>
+    <rect x="25" y="14" width="14" height="8" rx="2" class="is-glass"/><path d="M32 14v8" class="is-needle"/><circle cx="32" cy="30.500" r="5" class="is-knob"/>
+  </svg>
+# endmacro

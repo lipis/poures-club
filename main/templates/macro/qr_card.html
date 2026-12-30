@@ -271,6 +271,22 @@
   <path d="M-528 1800h2112v860H-528z" fill="color-mix(in srgb, var(--oc-red-9) 10%, var(--oc-black))"/>
 # endmacro
 
+## A radio on its shelf: the code is the speaker, and on the glass is where to find it.
+# macro radio()
+  <g fill="none" stroke="var(--oc-red-9)" stroke-width="50">
+    # for n in range(17)
+      <circle cx="1002" cy="146" r="{{80 + n * 116}}"/>
+    # endfor
+  </g>
+  <path d="M-500 1512H1580V2600H-500z" fill="color-mix(in srgb, var(--oc-red-9) 7%, var(--oc-black))"/><path d="M-500 1512H1580v44H-500z" fill="color-mix(in srgb, var(--oc-red-9) 34%, var(--oc-black))"/>
+  <g fill="none" stroke-linecap="round"><path d="M872 470L950 272" stroke="var(--oc-gray-4)" stroke-width="22"/><path d="M946 282L996 156" stroke="var(--oc-gray-1)" stroke-width="13"/><path d="M992 166L1002 142" stroke="var(--oc-white)" stroke-width="28"/></g>
+  <rect x="34" y="446" width="1012" height="1096" rx="124" fill="var(--oc-black)" opacity=".34"/>
+  <rect x="34" y="434" width="1012" height="1096" rx="124" fill="color-mix(in srgb, var(--oc-orange-2) 40%, var(--oc-gray-2))"/><rect x="34" y="434" width="1012" height="1078" rx="124" fill="color-mix(in srgb, var(--oc-orange-1) 46%, var(--oc-gray-0))"/>
+  <rect x="96" y="486" width="888" height="888" rx="66" fill="var(--oc-white)" stroke="color-mix(in srgb, var(--oc-orange-3) 40%, var(--oc-gray-4))" stroke-width="6"/>
+  <rect x="96" y="1394" width="888" height="98" rx="38" fill="color-mix(in srgb, var(--oc-red-9) 7%, var(--oc-black))"/>
+  <path d="{% for x in range(150, 950, 26) %}M{{x}} 1402v{{18 if loop.index0 % 5 == 0 else 9}}{% endfor %}" stroke="var(--oc-orange-3)" stroke-width="4" opacity=".7"/><path d="M878 1400v86" stroke="var(--oc-red-6)" stroke-width="7" stroke-linecap="round"/>
+# endmacro
+
 ## One of the fireworks.
 # macro burst(x, y, big, fill, spark, wait)
   <g class="qr-burst" style="transform-origin: {{x}}px {{y}}px; animation-delay: {{wait}}s"><g transform="translate({{x}} {{y}}) scale({{big}})" fill="none" stroke-linecap="round" stroke-width="7"><path d="M0-30V-78M15-26L39-67.5M26-15L67.5-39M30 0H78M26 15L67.5 39M15 26L39 67.5M0 30V78M-15 26L-39 67.5M-26 15L-67.5 39M-30 0H-78M-26-15L-67.5-39M-15-26L-39-67.5" stroke="var(--oc-{{fill}})"/><path d="M15-56L18-68M41-41L50-50M56-15L68-18M56 15L68 18M41 41L50 50M15 56L18 68M-15 56L-18 68M-41 41L-50 50M-56 15L-68 18M-56-15L-68-18M-41-41L-50-50M-15-56L-18-68M0-94V-100M47-81L50-87M81-47L87-50M94 0H100M81 47L87 50M47 81L50 87M0 94V100M-47 81L-50 87M-81 47L-87 50M-94 0H-100M-81-47L-87-50M-47-81L-50-87" stroke="var(--oc-{{spark}})"/></g></g>
@@ -312,7 +328,7 @@
 ## two of (icon, words). line: what is under the name, ours if there is nothing. link: from a
 ## page that says itself whose it is (my_year.html), what the code opens.
 # macro card(look, name, tags=[], line='', link='')
-  # set scene = {'champ': champ, 'runs': runs, 'road': road, 'duo': duo, 'rafters': rafters, 'band': band, 'bus': bus, 'bet': bet, 'foodie': foodie, 'dj': dj, 'year': year}
+  # set scene = {'champ': champ, 'runs': runs, 'road': road, 'duo': duo, 'rafters': rafters, 'band': band, 'bus': bus, 'bet': bet, 'foodie': foodie, 'dj': dj, 'radio': radio, 'year': year}
   # set code = card_code(link)
   # if code
     <dialog class="qr-card" id="qr-card" data-look="{{look}}" data-share-code aria-labelledby="qr-card-name">

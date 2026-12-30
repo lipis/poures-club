@@ -96,6 +96,12 @@ def _plain(text):
   return re.sub(' +', ' ', STRANGE.sub(' ', text)).strip()
 
 
+def wide(text, weight='bold'):
+  """How wide it is, in heights of its letters: for a page that writes a name from one side to
+  the other."""
+  return _font(weight, 100).getlength(text) / 100
+
+
 @functools.cache
 def _has(weight, letter):
   """Whether the font has it: one that it hasn't comes out as an empty box."""

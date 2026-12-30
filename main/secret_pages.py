@@ -58,6 +58,7 @@ PAGES = {
   'champ': champ.CHAMP,
   'foodie': foodie.FOODIE,
   'dj': None,
+  'radio': None,
 }
 
 FIRST = """

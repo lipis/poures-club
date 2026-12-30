@@ -1,7 +1,7 @@
-// A set of the page of dj.ts, for as long as it plays. Its player isn't on that page but next
-// to it: nav.ts swaps what is in the <body> and this is outside, so the music goes on while
-// whoever listens walks around the site. It stops when they lift the needle, when they put on
-// something else with music, and when all of the page loads again (another language, the door).
+// A set of the page of a DJ (dj.ts, radio.ts), for as long as it plays. Its player isn't on that
+// page but next to it: nav.ts swaps what is in the <body> and this is outside, so the music goes
+// on while whoever listens walks around the site. It stops when they stop it there, when they put
+// on something else with music, and when all of the page loads again (another language, the door).
 //
 // An <iframe> that is moved to another element starts again from the top, so it stays in this
 // one, which looks as if it moves: on the page of the DJ it lies over the place that is kept
@@ -77,7 +77,11 @@ onMusic(stopSet);
 const build = (): HTMLElement | null => {
   const bare = document.querySelector<HTMLTemplateElement>('[data-dj-bar]');
   const built = bare?.content.firstElementChild;
-  if (!built) return null;
+  if (!built) return bar;
+  // It looks like the page that it came from, and leads back there.
+  const home = (one: Element) => one.querySelector('a')?.getAttribute('href');
+  if (bar && home(bar) === home(built)) return bar;
+  stopSet();
   const made = document.importNode(built, true) as HTMLElement;
   made.querySelector('button')?.addEventListener('click', stopSet);
   const back = made.querySelector('a');
@@ -91,9 +95,9 @@ const build = (): HTMLElement | null => {
   return made;
 };
 
-/** Puts on the record that is on the turntable of that page. */
+/** Puts on a set of the page that they are on, in the bar of that page. */
 export const playSet = (record: HTMLAnchorElement): void => {
-  bar ??= build();
+  bar = build();
   if (!bar) return;
   const title = record.getAttribute('aria-label') || '';
   bar.dataset.set = record.href;
