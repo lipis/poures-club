@@ -26,7 +26,7 @@
   <body hx-boost="true" hx-history="false">
     # for start in pact_pale()
       ## Somebody that is pale for whoever is looking (control/pact.py), wherever their photo is.
-      <style>img[src^="{{start}}"]{filter:grayscale(1);opacity:.35}</style>
+      <style>img[src^="{{start}}"],image[href^="{{start}}"]{filter:grayscale(1);opacity:.35}</style>
     # endfor
     # include 'bit/header.html'
     # if poker_christmas()

@@ -53884,13 +53884,13 @@ class AppTest(unittest.TestCase):
     boss = self.a_pact()
     self.alice.photo = 5
     self.alice.put()
-    here, theirs = 'img[src^="/photo/%d/"]' % self.alice.key.id(), '//gravatar.com/avatar/'
+    here, theirs = '/photo/%d/' % self.alice.key.id(), 'https://gravatar.com/avatar/'
 
     def on_top(user_db, path='/'):
       """(whether they can say it there, the button of the line on top, who is pale)."""
       page = self.as_seen_by(user_db, path)
       line = re.search(r'<div class="pact-line">.*?<button[^>]*>([^<]*)<', page, re.S)
-      pale = re.search(r'<style>(img\[src\^="[^"]*"\])', page)
+      pale = re.search(r'<style>img\[src\^="([^"]*)"\],image\[href\^="\1"\]', page)
       return ' data-pact="' in page, line and line[1], pale and pale[1]
 
     # Whoever hasn't signed has nothing to say, and until it is said there is nothing to see.
