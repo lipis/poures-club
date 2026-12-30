@@ -1,5 +1,6 @@
 """The channels of Poures TV and their day (tv_guide.py)."""
 
+from datetime import datetime
 import os
 import sys
 import unittest
@@ -100,11 +101,43 @@ class TvGuideTest(unittest.TestCase):
       self.assertIn('midnight', zone_at(kids, day, 21, EVE).shows)
       self.assertEqual(zone_at(kids, day, 3, EVE).shows, ('bed',))
 
+  def test_what_has_an_hour_of_its_own_has_a_bell(self):
+    bells = tv_guide.bells()
+    self.assertEqual({zone.start for _channel, zone in bells.values()}, {7, 16, 19, 20, 21, 22, 23})
+    for name, (channel, zone) in bells.items():
+      # It is about the show that begins then, and there is one bell for each.
+      self.assertIn(name, zone.shows)
+      self.assertIn(channel.key, (tv_guide.TENNIS, tv_guide.CLUBS, tv_guide.CINEMA))
+      others = [one for each in tv_guide.CHANNELS for one in each.zones if one.bell == name]
+      self.assertEqual(others, [zone])
+      self.assertIsNone(zone.date)
+      # Nothing else takes its place on the days that it rings.
+      for day in zone.days or DAYS:
+        self.assertEqual(zone_at(channel, day, zone.start), zone)
+    for channel in tv_guide.CHANNELS:
+      self.assertLessEqual({*channel.best}, {tv_guide.LIVE, *bells})
+      own = [name for name, (one, _zone) in bells.items() if one is channel]
+      self.assertEqual({*tv_guide.bells_of(channel)}, {*channel.best, *own})
+      self.assertEqual(bool(channel.best), bool(own), channel.key)
+    self.assertNotIn(tv_guide.LIVE, bells)
+
+  def test_when_the_bells_ring(self):
+    # 2026-12-28 is a Monday.
+    rings = lambda day, hour: tv_guide.ringing(datetime(2026, 12, 28 + day, hour, 30))
+    self.assertEqual(rings(0, 20), ['news'])
+    self.assertEqual(rings(0, 5), [])
+    self.assertEqual(rings(0, 21), ['chess'])
+    self.assertEqual(rings(3, 23), [])
+    self.assertEqual(rings(-2, 20), ['news', 'event'])
+    self.assertEqual(rings(-1, 21), ['week', 'chess'])
+    self.assertEqual(rings(-1, 7), ['riding'])
+    self.assertEqual(rings(-2, 23), ['music'])
+
   def test_the_addresses(self):
     self.assertEqual(tv_guide.BY_ADDRESS[''].key, tv_guide.TENNIS)
     self.assertEqual(len(tv_guide.BY_ADDRESS), len(tv_guide.CHANNELS))
     # The rest of what is under /tv/.
-    rest = {'now', 'spots', 'programme', 'room', 'replay'}
+    rest = {'now', 'spots', 'programme', 'room', 'replay', 'watching', 'window', 'follow'}
     self.assertFalse(rest & set(tv_guide.BY_ADDRESS))
     self.assertEqual([tv_guide.number_of(one) for one in tv_guide.CHANNELS], [1, 2, 3, 4, 5, 6])
 
@@ -125,6 +158,9 @@ class TvGuideTest(unittest.TestCase):
     self.assertNotIn(16, starts)
     self.assertIn(22, starts)
     self.assertEqual({zone['date'] for zone in kids['zones']}, {None, '12-31'})
+    self.assertEqual((tennis['best'], kids['best']), (('live', 'week'), ()))
+    self.assertEqual([zone['bell'] for zone in tennis['zones'] if zone['start'] == 20], ['news'])
+    self.assertEqual((kids['bells'], {zone['bell'] for zone in kids['zones']}), ([], {None}))
 
 
 if __name__ == '__main__':

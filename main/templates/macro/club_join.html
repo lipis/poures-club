@@ -152,25 +152,45 @@
 # endmacro
 
 ## How to make the records of a Garmin profile public. linked: their Garmin is
-## in already, so there is no link left to copy.
-# macro garmin_steps(linked=false, open=false)
+## in already, so there is no link left to copy. Garmin has no records of a mountain, so for
+## Trails it is the outings themselves (trails.py).
+# macro garmin_steps(linked=false, open=false, club='')
   <details class="garmin-steps"{{' open' if open}}>
-    <summary><span class="bi bi-info-square"></span> {{_('Πώς μπαίνουν τα ρεκόρ σου')}}</summary>
-    <ol>
-      <li>{{_('Στο connect.garmin.com άνοιξε το προφίλ σου και πάτα «Edit Profile».')}}</li>
-      <li>{{_('Στο «Show On Profile» τσέκαρε τα «Personal Records» και «Lifetime Totals» και πάτα «Save».')}}</li>
-      <li>{{_('Στο «Privacy Settings» βάλε το «Profile» στο «Everyone».')}}</li>
-      # if not linked
-        <li>{{_('Αντέγραψε εδώ τον σύνδεσμο του προφίλ σου.')}}</li>
-      # endif
-    </ol>
-    <p>{{_('Χωρίς δημόσια ρεκόρ, δεν μπαίνεις στην κατάταξη.')}}</p>
+    # if club == 'trails'
+      <summary><span class="bi bi-info-square"></span> {{_('Πώς μπαίνουν τα βουνά σου')}}</summary>
+      <ol>
+        <li>{{_('Στο connect.garmin.com άνοιξε κάθε trail και πεζοπορία που θέλεις να μετρήσει και βάλε το «Privacy» στο «Everyone». Στο Garmin φαίνεται τότε και ο χάρτης της.')}}</li>
+        <li>{{_('Τα θέλεις όλα μαζί; Στο «Account Settings» άνοιξε το «Privacy Settings» και βάλε το «Update Past Activities» στο «Everyone».')}}</li>
+        <li>{{_('Στο «Privacy Settings» βάλε το «Profile» στο «Everyone».')}}</li>
+        # if not linked
+          <li>{{_('Αντέγραψε εδώ τον σύνδεσμο του προφίλ σου.')}}</li>
+        # endif
+      </ol>
+      <p>{{_('Όσα έχεις κρυφά στο Garmin δεν μετράνε.')}}</p>
+    # else
+      <summary><span class="bi bi-info-square"></span> {{_('Πώς μπαίνουν τα ρεκόρ σου')}}</summary>
+      <ol>
+        <li>{{_('Στο connect.garmin.com άνοιξε το προφίλ σου και πάτα «Edit Profile».')}}</li>
+        <li>{{_('Στο «Show On Profile» τσέκαρε τα «Personal Records» και «Lifetime Totals» και πάτα «Save».')}}</li>
+        <li>{{_('Στο «Privacy Settings» βάλε το «Profile» στο «Everyone».')}}</li>
+        # if not linked
+          <li>{{_('Αντέγραψε εδώ τον σύνδεσμο του προφίλ σου.')}}</li>
+        # endif
+      </ol>
+      <p>{{_('Χωρίς δημόσια ρεκόρ, δεν μπαίνεις στην κατάταξη.')}}</p>
+    # endif
   </details>
 # endmacro
 
 ## Before and after they add it: what we take from Garmin and who sees it.
-# macro garmin_public()
-  <p class="garmin-public"><span class="bi bi-globe2" aria-hidden="true"></span> {{_('Παίρνουμε τα ρεκόρ και τη συνολική απόσταση που έχεις δημόσια στο Garmin και τα δείχνουμε εδώ σε όλους, όχι μόνο στα μέλη. Αν δεν θες, κλείσ’ τα στο Garmin ή βγάλε το Garmin από το προφίλ σου.')}}</p>
+# macro garmin_public(club='')
+  <p class="garmin-public"><span class="bi bi-globe2" aria-hidden="true"></span>
+    # if club == 'trails'
+      {{_('Από τα trail και τις πεζοπορίες που έχεις δημόσια στο Garmin παίρνουμε μόνο πότε έγιναν, την απόσταση, τον χρόνο, τα υψομετρικά και πόσο ψηλά έφτασες. Τα δείχνουμε εδώ σε όλους, όχι μόνο στα μέλη. Ούτε όνομα ούτε χάρτη.')}}
+    # else
+      {{_('Παίρνουμε τα ρεκόρ και τη συνολική απόσταση που έχεις δημόσια στο Garmin και τα δείχνουμε εδώ σε όλους, όχι μόνο στα μέλη. Αν δεν θες, κλείσ’ τα στο Garmin ή βγάλε το Garmin από το προφίλ σου.')}}
+    # endif
+  </p>
 # endmacro
 
 ## Garmin doesn't tell us when they open it, so they do: the admins get a
@@ -188,19 +208,25 @@
 # endmacro
 
 ## What is left to do on Garmin, for the member it's about and nobody else.
-## missing is garmin_club.missing(their id).
+## missing is what garmin_club.missing() says of their id, or trails.missing() for Trails.
 # macro garmin_missing_title(missing)
   # if missing == 'pull'
 {{_('Το Garmin σου περιμένει το επόμενο τράβηγμα')}}
   # elif missing == 'records'
 {{_('Τα ρεκόρ σου είναι κρυφά στο Garmin')}}
+  # elif missing == 'outings'
+{{_('Δεν βλέπουμε κανένα βουνό σου στο Garmin')}}
   # elif missing == 'total'
 {{_('Λείπει η συνολική σου απόσταση')}}
   # endif
 # endmacro
 
-# macro garmin_missing_text(missing)
-  # if missing == 'pull'
+# macro garmin_missing_text(missing, club='')
+  # if missing == 'pull' and club == 'trails'
+{{_('Δες τώρα ότι είναι δημόσια τα trail και οι πεζοπορίες σου, αλλιώς δεν θα μπουν στην κατάταξη.')}}
+  # elif missing == 'outings'
+{{_('Μετράνε μόνο τα trail και οι πεζοπορίες που έχεις δημόσια εκεί. Κάν’ τα δημόσια και μπαίνουν με το επόμενο τράβηγμα.')}}
+  # elif missing == 'pull'
 {{_('Δες τώρα ότι είναι δημόσια τα ρεκόρ σου, αλλιώς δεν θα μπουν στην κατάταξη.')}}
   # elif missing == 'records'
 {{_('Γι’ αυτό δεν είσαι στην κατάταξη. Κάν’ τα δημόσια και μπαίνουν με το επόμενο τράβηγμα.')}}

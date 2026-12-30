@@ -12,6 +12,9 @@ The short list. If you want to change something here, talk about it first.
 - **As few options as possible.** The site works out what it can (the date, who,
   the usual values) and asks only the rest. No settings pages; a number that
   rarely changes is a constant in the code.
+- **One name for each member: their username.** They write it the way they like, in any
+  letters, and that is what everybody sees. The address of their page comes out of it by
+  itself, in small Latin letters with dots. When they change it, the old address is gone.
 - **As few taps as possible, phones first.** Most people are on a phone, next to
   a court or a table.
 - **Photos come from Google Photos, or not at all.** Nobody uploads them. The
@@ -85,6 +88,15 @@ The short list. If you want to change something here, talk about it first.
 - **The TV is on all day and has no remote.** Skip the ads, see more of them, or turn to
   another channel: that is all there is to press. What is on comes from the hour, from the
   season and from what has happened, so nobody has to fill it in.
+- **It is on while they do something else.** On a computer one tap takes it out of the
+  browser, on top of whatever they work on. In there is the picture and nothing else, and what
+  one can press shows only with the mouse.
+- **A bell of the TV is one tap, and it only rings with news.** There is nothing to set up and
+  nothing to choose, and nobody has one on without having tapped it. A show with nothing new
+  stays silent, however often it is on.
+- **How many watch is always on the screen, and it is always true.** "It always shows how many
+  people are actually watching", also when it is only one. Nobody counts twice, and a robot
+  doesn't count at all.
 - **A replay has every point in it.** Of a match that nobody counted to the end there is a
   score, and that is news. It is never called a replay.
 - **A joke on Poures TV can't be taken for news.** What hurts somebody, why they stopped and
@@ -108,6 +120,10 @@ The short list. If you want to change something here, talk about it first.
 - **Whoever runs something gets rules, not settings.** What they can do, what isn't theirs
   and what we ask of them: a few short lines on their own page, read once, and the same for
   whoever has it next. Who runs what is given in one place.
+- **"You have to read the rules and say accept."** Whoever gets something to run learns it
+  first, in a few steps on one page, and it opens when they say yes. They try it on somebody
+  who doesn't exist. Nobody has a date for it, "I didn't get it" is an answer, and nobody
+  loses what they run already.
 - **"Just a simple thing to talk to me."** Whoever runs something has one box to say what is
   missing or what happened. Nothing else to fill in, and somebody answers.
 - **"The owner has to approve. There's no other way to get in."** Anybody can sign up and
@@ -181,7 +197,9 @@ The short list. If you want to change something here, talk about it first.
   about hears of every change and has the last word.
 - Garmin records count only if they are public there. No public, no data. The file
   of an Apple Watch or of Strava is read on the member's own device: only their runs,
-  their rides and the total of the rest leave it, never a route or a heart rate.
+  their rides, their hikes and the total of the rest leave it, never a route or a heart rate.
+  Of an outing in the mountains there is never the name either, which often says where
+  somebody lives.
 - No map says where somebody lives: a route on it begins and ends a little way from the
   door (`doors.py`).
 - Which pub the Bulldogs go to, when, and who is in there is for them alone. Its name and its
@@ -205,13 +223,16 @@ The short list. If you want to change something here, talk about it first.
   the name, and not the number that the chair was sent to.
 - The same goes for the channels of Poures TV and for the World Championship of chess: the
   members see who is watching, the rest only how many, and whoever is signed in reads there
-  that the members see them. On the kids' channel everybody is only a number.
+  that the members see them. On the kids' channel everybody is only a number. What the site
+  keeps of a day of Poures TV is how many watched, for how long and what, and never who.
+- Whoever follows something on Poures TV is a phone or a computer. The site keeps what it takes
+  to ring it, nobody sees whose it is, and with its last bell off there is nothing left of it.
 - Everybody gets the same shows on Poures TV, and they are made as for somebody without an
   account, so what isn't public can't be on. Whoever doesn't see the bets on the site has no
   bets on their TV either.
 - An ad on Poures TV says why you see it, and nothing that you can't find on the site
   yourself, unless whoever it is about put it there. What you skip or open stays in your
-  browser.
+  browser, and the site only counts how many did.
 - The paparazzi of Poures TV need a yes, because everybody watches it. The two of a bet have
   to agree about their dinner, and whoever joins them speaks for their own name. No answer is
   not a yes, and everybody can change their mind.
@@ -231,9 +252,11 @@ The short list. If you want to change something here, talk about it first.
   the same numbers may be elsewhere, but we stay in here.
 - Whoever runs or rides is an animal, and no two are the same. It comes out of what they have
   done, so nobody chooses one, and the page about it has more love than numbers.
-- Everybody's running and cycling records come from one place, never two: Garmin,
-  unless they pick an Apple Watch or Strava. Those two let no site show somebody's
+- Everybody's records in running, in cycling and on the trails come from one place, never two:
+  Garmin, unless they pick an Apple Watch or Strava. Those two let no site show somebody's
   numbers to the others, so there the members bring their own file.
+- On the trails it's how much and how high, never how fast, and a hike is worth as much as a
+  run.
 
 ## The look
 

@@ -222,13 +222,6 @@ def to_username(text):
   return re.sub(r'[\W_]+', '.', unidecode(text.lower())).strip('.')
 
 
-_username_re = re.compile(r'^[a-z0-9]+(?:[\.][a-z0-9]+)*$')
-
-
-def is_valid_username(username):
-  return bool(_username_re.match(username))
-
-
 def create_name_from_email(email):
   return re.sub(r'_+|-+|\.+|\++', ' ', email.split('@')[0]).title()
 

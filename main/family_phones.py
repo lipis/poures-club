@@ -41,21 +41,6 @@ Mornings = namedtuple('Mornings', 'key day ones on_parents')
 One = namedtuple('One', 'person says rings')
 
 
-def rings(endpoint):
-  """Whether a phone is one of these."""
-  return bool(model.FamilyDevice.get_by_id(push.subscription_id(endpoint or '')))
-
-
-def only_here(user_db, data):
-  """Whether a member of the club has turned a phone on for this, and not for their clubs.
-  data: its subscription."""
-  device = push.read(data)
-  if not device or not rings(device['endpoint']):
-    return False
-  sub_db = model.PushSubscription.get_by_id(device['id'])
-  return not sub_db or sub_db.user_key != user_db.key
-
-
 def awake(people, device_dbs, day):
   """The ids of the small ones that one of the phones rings for."""
   here = {one.db.key: one for one in people}

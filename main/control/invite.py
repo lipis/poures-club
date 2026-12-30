@@ -387,10 +387,10 @@ def header_door():
           return dict(sign, icon=key + '-pill')
         label = '%s: %s' % (invites.club_name(key), sign['label'])
         return dict(sign, icon=icons[key], label=label, waiting=1)
-    if not (me.owns or me.admin):
+    if not (me.open_clubs or me.admin):
       return None
     for key, count in invites.waiting(me, now).items():
-      if key in me.owns or not invites.captain(key):
+      if invites.keeps(me, key) or not invites.captain(key):
         label = i18n.plural(count, 'Κάποιος περιμένει στην πόρτα', '{n} περιμένουν στην πόρτα')
         return {
           'url': door_url(key),

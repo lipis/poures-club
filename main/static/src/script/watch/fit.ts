@@ -4,7 +4,7 @@
 // It is a row of messages. Each kind says first what is in it (its definition),
 // and then come as many of that kind as it likes.
 import type {Bytes} from './zip';
-import {add, between, newTrack, type Sport, type Track} from './track';
+import {add, between, type Named, newTrack, type Track} from './track';
 
 type Field = {id: number; at: number; size: number};
 type Kind = {message: number; little: boolean; size: number; fields: Field[]};
@@ -19,8 +19,16 @@ const SPORT = 12; // 0 sport, 1 what kind of it
 const SESSION = 18; // 5 sport, 6 what kind of it
 const RECORD = 20; // 0 latitude, 1 longitude, 5 metres * 100
 const ACTIVITY = 34; // 5 the clock of the place
-const SPORTS: Record<number, Sport> = {1: 'run', 2: 'ride', 21: 'ride'};
+const SPORTS: Record<number, Named> = {
+  1: 'run',
+  2: 'ride',
+  11: 'walk',
+  16: 'hike', // mountaineering
+  17: 'hike',
+  21: 'ride',
+};
 const ELECTRIC = 21;
+const TRAIL = 3; // what kind of a run
 // Treadmill, spinning, home trainer, two with a motor, indoors, on a screen.
 const OFF = [1, 5, 6, 28, 45, 47, 58];
 
@@ -112,9 +120,10 @@ export const readFit = (bytes: Bytes): Track | undefined => {
       const first = message === SPORT ? 0 : 5;
       const sport = value(kind, first);
       if (sport !== undefined) {
+        const sub = value(kind, first + 1) ?? 0;
         track.sport ??= SPORTS[sport];
-        track.off ||=
-          sport === ELECTRIC || OFF.includes(value(kind, first + 1) ?? 0);
+        track.trail ||= sub === TRAIL;
+        track.off ||= sport === ELECTRIC || OFF.includes(sub);
       }
     } else if (message === ACTIVITY) {
       const local = value(kind, 5);

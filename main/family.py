@@ -286,7 +286,7 @@ def everywhere_of(user_db, new=False):
   person_dbs = sorted(_inside(model.FamilyPerson.query(theirs)), key=lambda db: db.created)
   if person_dbs:
     return [Person(db, user_db) for db in person_dbs if new or not is_waiting(db)]
-  if user_db.admin and user_db.username == OWNER and not model.FamilyPerson.get_by_id(KEEPER):
+  if user_db.admin and user_db.known_as == OWNER and not model.FamilyPerson.get_by_id(KEEPER):
     return [Person(new_keeper(user_db), user_db)]
   return []
 

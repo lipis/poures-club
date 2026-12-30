@@ -1,0 +1,19 @@
+## Who watches right now (control/tv_ratings.py): all of them, and for the admins every channel and
+## every match too. It has two looks: a card of the numbers, and a line on the admins' first page.
+<div class="tw {{'is-on' if total}}">
+  <p class="tw-total"><b data-tv-total>{{total|num}}</b> <span>{{plural(total, 'βλέπει τώρα', 'βλέπουν τώρα') if total else _('Κανείς δεν βλέπει τώρα')}}</span></p>
+  # if lines
+    <ul>
+      # for line in lines
+        <li {% if line.key %}data-tv-channel="{{line.key}}"{% endif %} {% if not line.count %}class="is-empty"{% endif %} style="--part: {{(line.count / most)|round(3)}}">
+          <a href="{{line.url}}">
+            <b class="tv-key">{% if line.key %}{{line.sign}}{% else %}<span class="bi bi-{{line.sign}}" aria-hidden="true"></span>{% endif %}</b>
+            <span class="tw-name">{{line.name}}{% if line.note %} <small>{{line.note}}</small>{% endif %}</span>
+            <b class="tw-count">{{line.count|num}}</b>
+            <i aria-hidden="true"></i>
+          </a>
+        </li>
+      # endfor
+    </ul>
+  # endif
+</div>
