@@ -1,4 +1,4 @@
-"""The night on Poures TV (poker_tv.py) in about six minutes, for whoever runs the club: to
+"""The night on Poures TV (poker_tv.py) in about eight minutes, for whoever runs the club: to
 see it before the night, and to show it. It is the same show with a night that nobody
 plays: nothing of it is saved, and its clock jumps to the next hour whenever something is
 about to happen. Plain module: no App Engine imports."""
@@ -10,8 +10,10 @@ import poker
 import poker_press as press
 import poker_tv
 
+# Seconds of the announcer before the table, with his last words (site/poker-tv.ts).
+FINAL = 53
 # Seconds: the square, what is on until the first hand, the game, and its end.
-SQUARE, SPOTS, ROOM, OVER = 50, 100, 170, 50
+SQUARE, SPOTS, ROOM, OVER = 50, 100, 170 + FINAL, 50
 CLOSE = 30  # how long the potato takes to come down
 PACE = 30  # of the hidden game: ten minutes in twenty seconds
 
@@ -23,21 +25,24 @@ TABLE = (
 )  # fmt: skip
 
 IN, MORE, OUT = poker.BUY_IN, poker.TOP_UP, poker.OUT
-# (seconds into the game, what, who). What one takes home is never said.
+# (seconds into the game, what, who). What one takes home is never said. They have sat down
+# by the time that the announcer is done, and all the rest comes after him.
 SCRIPT = (
-  (0, IN, 0), (1, IN, 1), (2, IN, 2), (3, IN, 3), (4, IN, 4), (5, IN, 5), (30, IN, 7),
-  (46, MORE, 2), (64, IN, 6), (74, MORE, 6), (86, OUT, 2), (100, MORE, 4), (112, OUT, 7),
-  (124, MORE, 6), (134, OUT, 6), (146, OUT, 0), (152, OUT, 3), (158, OUT, 4), (164, OUT, 1),
-  (168, OUT, 5),
+  *((n, IN, n) for n in range(6)),
+  *((second + FINAL, kind, who) for second, kind, who in (
+    (30, IN, 7), (46, MORE, 2), (64, IN, 6), (74, MORE, 6), (86, OUT, 2), (100, MORE, 4),
+    (112, OUT, 7), (124, MORE, 6), (134, OUT, 6), (146, OUT, 0), (152, OUT, 3), (158, OUT, 4),
+    (164, OUT, 1), (168, OUT, 5),
+  )),
 )  # fmt: skip
 WALKS = {1: 6000, 3: 1000, 4: 2000, 5: 15000}  # who has something in their pocket at the end
 # (seconds into the game, what the clock on the wall says then).
 CHAPTERS = (
   (0, (1, 0, 0)),
-  (42, (2, 17, 24)),
-  (82, (3, 48, 9)),
-  (120, (5, 26, 40)),
-  (150, (6, 58, 12)),
+  (42 + FINAL, (2, 17, 24)),
+  (82 + FINAL, (3, 48, 9)),
+  (120 + FINAL, (5, 26, 40)),
+  (150 + FINAL, (6, 58, 12)),
 )
 
 # What is on until then, a little of everything.

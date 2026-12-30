@@ -1,6 +1,7 @@
 """Tests for a poker night on Poures TV: what is on when (main/poker_tv.py), the papers and
-the programme (poker_press.py), the hidden game (poker_cookies.py) and the demo
-(poker_tv_demo.py). Who sees it is in tests/app_test.py."""
+the programme (poker_press.py), the hidden game (poker_cookies.py), the announcer before
+the table (announcer.py) and the demo (poker_tv_demo.py). Who sees it is in
+tests/app_test.py."""
 
 from collections import Counter
 from datetime import datetime
@@ -13,6 +14,7 @@ import unittest
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 sys.path.insert(0, os.path.join(ROOT, 'main'))
 
+import announcer  # noqa: E402
 import poker  # noqa: E402
 import poker_cast  # noqa: E402
 import poker_cookies  # noqa: E402
@@ -280,6 +282,24 @@ class CookiesTest(unittest.TestCase):
     self.assertEqual(poker_cookies.score(found, {}, events, STARTS, late), (0, 0))
 
 
+class AnnouncerTest(unittest.TestCase):
+  def test_his_words_are_on_the_sign_in_time(self):
+    self.assertIsInstance(announcer.FROM, int)  # the player begins at nothing else
+    starts = [second for second, _words in announcer.SAYS]
+    self.assertEqual(starts, sorted(set(starts)))
+    self.assertTrue(announcer.FROM < starts[0] and starts[-1] < announcer.ROAR < announcer.UNTIL)
+    # The night begins with the last of them.
+    self.assertEqual(announcer.SAYS[-1], (announcer.DEAL, 'AND DEAL!'))
+    # Ours are on it only where it says nothing of his.
+    first, last = announcer.TABLE
+    spans = zip(announcer.SAYS, starts[1:], strict=False)
+    self.assertEqual(
+      [words for (since, words), until in spans if since < last and first < until], ['']
+    )
+    # A word or two at a time, that fit on a phone.
+    self.assertLessEqual(max(len(words) for _second, words in announcer.SAYS), 18)
+
+
 class DemoTest(unittest.TestCase):
   def test_the_whole_night_in_a_few_minutes(self):
     start = datetime(2026, 12, 30, 9)
@@ -296,6 +316,16 @@ class DemoTest(unittest.TestCase):
         seen.append(act)
       at += timedelta(seconds=1)
     self.assertEqual(seen, list(poker_tv.ACTS))
+
+  def test_the_table_waits_for_the_announcer(self):
+    long = announcer.UNTIL - announcer.FROM
+    self.assertTrue(long < demo.FINAL < long + 10)
+    # They have all sat down by then, and nothing happens until he is done.
+    self.assertEqual(
+      {kind for second, kind, _who in demo.SCRIPT if second < demo.FINAL}, {poker.BUY_IN}
+    )
+    self.assertLess(max(second for second, *_ in demo.SCRIPT if second < demo.FINAL), 10)
+    self.assertLess(max(second for second, *_ in demo.SCRIPT), demo.ROOM)
 
   def test_its_game_has_everything(self):
     start = datetime(2026, 12, 30, 9)

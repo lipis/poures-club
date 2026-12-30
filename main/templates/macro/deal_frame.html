@@ -1,0 +1,16 @@
+## The player of the announcer (announcer.py) in a frame of light bulbs that run around it: on
+## the screen of the host (poker/deal_show.html) and on Poures TV (tv/night/final.html).
+# macro frame()
+  <div class="deal-frame">
+    ## Down on the right is up on the left.
+    # for side, many, back in [('top', 15, false), ('right', 7, false), ('bottom', 15, true), ('left', 7, true)]
+      <span class="deal-bulbs is-{{side}}" aria-hidden="true">{% for n in range(many) %}<i style="--n: {{n}}; --step: {{2 - n % 3 if back else n % 3}}"></i>{% endfor %}</span>
+    # endfor
+    {{caller()}}
+  </div>
+# endmacro
+
+## Where his video is from.
+# macro credit(announcer)
+  <span class="bi bi-youtube" aria-hidden="true"></span> <a href="{{announcer.URL}}" target="_blank" rel="noopener">{{announcer.TITLE}}</a> · {{announcer.CHANNEL}}, YouTube
+# endmacro

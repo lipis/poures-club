@@ -38,7 +38,7 @@ few members, put them in Tennis and log some matches. Your data is in
 Every feature starts with a comment on top of its file that says how it works and why.
 Read that first: `branches.py`, `rating.py`, `live_score.py`, `match_story.py`, `press.py`,
 `slams.py`, `slam_race.py`, `bets.py`, `slips.py`, `chips.py`, `poker.py`, `poker_tour.py`,
-`poker_persona.py`, `poker_career.py`, `clubs.py`, `invites.py`, `tennis_profile.py`,
+`poker_persona.py`, `poker_career.py`, `announcer.py`, `clubs.py`, `invites.py`, `tennis_profile.py`,
 `chess_profile.py`, `chess_tour.py`, `chess_title.py`, `camps.py`, `teams.py`, `academy.py`,
 `branch_desk.py`, `newcomers.py`, `academy_calls.py`, `outings.py`, `blackboard.py`,
 `animals.py`, `bulldogs.py`, `instagram.py` and `push.py`.
