@@ -25615,7 +25615,7 @@ class AppTest(unittest.TestCase):
     self.login(self.alice)
     page = self.client.get(url).get_data(as_text=True)
     self.assertIn('<h1>Alicoσπιτο</h1>', page)
-    self.assertEqual(page.count('name="rule"'), 37)
+    self.assertEqual(page.count('name="rule"'), 33)
     # No rule yet, and all that a game needs is there until they say that it isn't. Where it
     # is, is a luck.
     luck = poker_turf.area_of(self.alice.key.id()).key
@@ -25624,7 +25624,7 @@ class AppTest(unittest.TestCase):
     self.assertIsNone(self.model.PokerHouses.get_by_id('poker'))
     # The cards go in the order of the taps, five of them, one for each topic.
     data = {
-      'rule': ['smoke-out', 'smoke-in', 'shoes-off', 'food-felt', 'pets-dog', 'late-wait', 'nope'],
+      'rule': ['smoke-out', 'smoke-in', 'shoes-off', 'until-dawn', 'pets-dog', 'late-wait', 'nope'],
       'order': 'late-wait,pets-dog,smoke-out',
       **{'deck': 'kem', 'chips': 'none', 'mat': 'nope'},
     }
@@ -25633,7 +25633,7 @@ class AppTest(unittest.TestCase):
     house = poker_house.of(self.alice)
     self.assertEqual(
       [rule.key for rule in house.rules],
-      ['late-wait', 'pets-dog', 'smoke-out', 'shoes-off', 'food-felt'],
+      ['late-wait', 'pets-dog', 'smoke-out', 'shoes-off', 'until-dawn'],
     )
     self.assertEqual(self.supplies_of(self.alice), ['kem', False, True])
     # Its first hand came with that, and no other save changes it.
@@ -25646,7 +25646,7 @@ class AppTest(unittest.TestCase):
     # kind of mat it has nobody has said.
     self.assertEqual(page.count('checked'), 9)
     self.assertIn('name="balcony" value="balcony" checked', page)
-    self.assertIn('name="order" value="late-wait,pets-dog,smoke-out,shoes-off,food-felt"', page)
+    self.assertIn('name="order" value="late-wait,pets-dog,smoke-out,shoes-off,until-dawn"', page)
     # Back to the night they came from, and never to another site.
     for back, where in (('/poker/12/', '/poker/12/'), ('https://evil.example/', None)):
       response = self.client.post(url, data={'rule': 'smoke-no', 'order': '', 'next': back})

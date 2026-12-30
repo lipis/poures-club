@@ -357,9 +357,10 @@ member can host.
 - The club's house rules are for its members, who can suggest a change and
   vote on it.
 - Every member's own place has rules too: smoking, shoes, pets and so on, five
-  at most, because it's poker. Whoever lives there taps them in once and they
-  show on every night there. The captain, the founders who are in the club and the admins
-  can do it for anybody, one place after the other, and change what is there, with an Undo.
+  at most, because it's poker. What there is to eat isn't one of them, as that is something
+  else every time. Whoever lives there taps them in once and they show on every night there.
+  The captain, the founders who are in the club and the admins can do it for anybody, one
+  place after the other, and change what is there, with an Undo.
 - A place can have one small photo too, from Google Photos. Whoever is invited there
   finds it next to its name on the page of the night, until it's over.
 - And a place says whether it has a balcony, and **a fireplace**, because everybody likes

@@ -411,7 +411,7 @@
     # call part('fire')
       <g class="home-glow" fill="#ff922b" stroke="none"><path d="M50 122H120Q198 150 204 214H50z" opacity=".3"/><path d="M50 128Q148 132 160 214H50z" opacity=".34"/><path d="M50 146Q116 148 124 214H50z" opacity=".4"/></g>
     # endcall
-    # for key, x in (('food-felt', 103), ('food-before', 103), ('smoke-ask', 129), ('smoke-no', 129), ('pets-feed', 197), ('late-start', 223))
+    # for key, x in (('smoke-ask', 129), ('smoke-no', 129), ('pets-feed', 197), ('late-start', 223))
       # call part(key)
         {{poster(key, x)}}
       # endcall
@@ -463,9 +463,6 @@
         # endfor
       # endcall
     # endfor
-    # call part('food-order')
-      <path d="M176 188l5-10h16l5 10z" fill="#fff"/><path d="M179.500 187l3.500-7.500h12l3.500 7.500z" fill="#ffd43b" stroke="#e8590c" stroke-width="1.500"/><path d="M185 184h.1M189 182h.1M193 184.500h.1" stroke="#fa5252" stroke-width="3"/>
-    # endcall
     # call part('smoke-in')
       <path d="M212 186h12l-2 4h-8z" fill="#e7f5ff" stroke-width="1.200"/><path d="M219 185l6-4" stroke="#fff" stroke-width="2.200"/><path class="home-ember" d="M226 180.500v.1" stroke="#ff922b" stroke-width="2.600"/><path class="home-puff" d="M227 176c-5-6 5-9 0-15s4-9 0-14" fill="none" stroke="#868e96" stroke-width="2.200"/>
     # endcall
@@ -540,12 +537,6 @@
         {{prop(340, 219, season, city)}}
       # endcall
     # endfor
-    # call part('food-order')
-      <g transform="translate(3 198)"><path d="M3 25Q3 13 13 13H20Q22 22 26 22H31L33 5H29V1h8v3L42 24q-5-4-10 2H14q-5-7-11-1z" fill="#fa5252"/><path d="M8 13H22" fill="none" stroke-width="4"/><rect x="2" y="22" width="12" height="12" rx="5.500" fill="#495057"/><rect x="31" y="22" width="12" height="12" rx="5.500" fill="#495057"/><path d="M0-5H17V10H0z" fill="#fff"/>{{thing('food-order', 2, -4, 13)}}</g>
-    # endcall
-    # call part('food-bring')
-      {{somebody(6, 192, '#1c7ed6', '#ffd43b')}}<path d="M9 224v8M19 224v8" fill="none" stroke-width="4.500"/>{{thing('food-bring', 20, 202, 24)}}
-    # endcall
     # call part('drunk-taxi')
       {{thing('drunk-taxi', 314, 192, 44)}}
     # endcall
