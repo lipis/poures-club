@@ -179,6 +179,9 @@ The short list. If you want to change something here, talk about it first.
 - An ad on Poures TV says why you see it, and nothing that you can't find on the site
   yourself, unless whoever it is about put it there. What you skip or open stays in your
   browser.
+- The paparazzi of Poures TV need a yes, because everybody watches it. The two of a bet have
+  to agree about their dinner, and whoever joins them speaks for their own name. No answer is
+  not a yes, and everybody can change their mind.
 - A message to members isn't kept anywhere.
 - No member data in the repository: code, tests, issues, pictures, anything.
 - What is hidden on the site stays hidden in the docs, the issues and the pull
