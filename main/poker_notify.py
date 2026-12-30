@@ -17,8 +17,8 @@ on its list hear on their phones and when. All of it from Lipis, 2026-12-27:
 - What shows on a locked screen never says what the night is.
 - Half an hour before the start whoever is coming hears to hurry up, and its host
   to check everything. It doesn't start by itself, and not a minute early: at
-  the start time the big button is there for its host to press, and that is the
-  last thing they hear.
+  the start time the big button is there for its host to press, and the last thing
+  that they hear is good luck, all of them at once.
 - When they bring their own drinks, whoever is coming hears it on that day at SHOPPING
   o'clock, while the shops are still open: until when they are, and what they said that they
   bring (bags.py).
@@ -85,7 +85,8 @@ def clean(night_db):
   night_db.actions = []
   night_db.brings, night_db.bags = {}, {}
   night_db.answers = night_db.answers_at = None
-  night_db.status, night_db.began, night_db.closed = 'open', None, None
+  night_db.status, night_db.closed = 'open', None
+  night_db.curtain = night_db.began = None
   night_db.seconds, night_db.forgotten = None, False
   night_db.gus = None
 
@@ -305,9 +306,9 @@ def with_place(line, night_db, changed):
   return '%s · %s' % (line, i18n.gettext('Γιάφκα: {place}', place=place)) if place else line
 
 
-def text(what, night_db, changed=(), before=None):
+def text(what, night_db, changed=(), before=None, name=''):
   """(title, body) of a message, in the language of the moment. changed: what is
-  different, who answered what, or what they have in their bag."""
+  different, who answered what, or what they have in their bag. name: of who reads it."""
   _ = i18n.gettext
   if what == 'invited':
     return _('Έχεις πρόσκληση'), _(poker_store.INVITATION)
@@ -334,7 +335,8 @@ def text(what, night_db, changed=(), before=None):
     title = _('Ξεκινάμε στις {time}', time=time)
     return title, _('Τσέκαρέ τα όλα. Τότε βγαίνει και το μεγάλο κουμπί.')
   if what == 'start':
-    return 'Shuffle up and deal!', with_place(_('Ξεκινήσαμε'), night_db, ())
+    line = _('Καλή τύχη, {name}!', name=name) if name else _('Καλή τύχη!')
+    return 'Shuffle up and deal!', with_place(line, night_db, ())
   return _(changed_title(night_db, changed, before or {})), when_and_where(night_db)
 
 
@@ -517,7 +519,7 @@ def _send(night_db, key, what, now, changed=(), before=None):
   if not user_db:
     return False
   with push.in_lang(user_db):
-    title, body = text(what, night_db, changed, before)
+    title, body = text(what, night_db, changed, before, user_db.nickname or user_db.name)
     # Who said what is on the night itself, also for an admin who is asked too.
     url = link(night_db, night=1 if what == 'answers' else None)
     if what in ('off', 'out'):
@@ -698,9 +700,22 @@ def ready(night_db, now):
   return 'check' if now >= night_db.starts_at - HURRY else ''
 
 
+def curtain(night_db, now, gone):
+  """Its host has pressed the big button, and for `gone` seconds now everybody in the room
+  hears the announcer: the screens there write what he says (room_screen.py). The night
+  begins on his last words, with start(). None: its host stopped him."""
+
+  def go(db):
+    if ready(db, now) != 'start':
+      return 'too-early'
+    db.curtain = None if gone is None else now - timedelta(seconds=min(max(gone, 0), 60))
+
+  return poker_store.change(night_db, go)[1]
+
+
 def start(night_db, now):
   """The host's big button. It never starts by itself: from here on there is
-  money on the table, and everybody who is coming hears it at once."""
+  money on the table, and every phone of the table rings at once."""
   started = []
 
   def go(db):
@@ -722,10 +737,15 @@ def start(night_db, now):
 
 
 def send_start(night_key, now=None):
+  """Good luck to each of them, also to its host: the button may be on another screen than
+  their phone. Returns how many heard."""
   club_notify.ensure_config()
   now = now or datetime.utcnow()
   night_db = _take_start(night_key)
-  return sum(_send(night_db, key, 'start', now) for key in coming(night_db)) if night_db else 0
+  if not night_db:
+    return 0
+  host = str(night_db.user_key.id())
+  return sum(_send(night_db, key, 'start', now) for key in [host, *coming(night_db)])
 
 
 @ndb.transactional()

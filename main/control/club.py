@@ -1,9 +1,8 @@
 """Club owners run their club's members (Lipis, 2026-12-19: "Title + runs
-members"): open the door to whoever is at it (invites.py), add or remove members.
-Tennis is the ranking, so whoever runs it puts members on it or takes them off.
-Matches and Elo stay with the admin. Nobody is added to a club that is by invitation
-only: whoever runs it calls them, like its other members, and has the last word. And
-nobody adds themselves where there is a captain to do it.
+members"): they open the door to whoever is at it, call whoever they want and take members
+out. Nobody is put in: whoever is called says yes or no (invites.py; Lipis, 2026-12-30:
+"There's no other way to get in"). Tennis is the ranking, so whoever gets in is on it.
+Matches and Elo stay with the admin.
 
 The captain can also hand the club over to another of its members (Lipis,
 2026-12-22), and send a message to everybody in it. The new captain hears of it ten
@@ -56,7 +55,7 @@ class ClubMessageForm(flask_wtf.FlaskForm):
   )
 
 
-ACTIONS = ('add', 'remove', 'captain')
+ACTIONS = ('remove', 'captain')
 
 HANDED = 'clubs-handed'  # in the session, by club: [who gave it away, who had it, who has it, when]
 
@@ -76,31 +75,23 @@ def club_for(key):
   return None
 
 
-def say_in(keys):
-  """To whoever just got into these clubs."""
-  for key in keys:
-    name = invites.club_name(key)
-    flask.flash(i18n.gettext('Είσαι μέσα στο club {club}.', club=name), category='success')
+def say_in(key):
+  """To whoever just got into this club."""
+  name = invites.club_name(key)
+  flask.flash(i18n.gettext('Είσαι μέσα στο club {club}.', club=name), category='success')
 
 
-def apply_action(member_db, key, action):
-  """Change one member; returns True when the ranking needs a recount.
-  Tennis is the ranking: adding to Tennis puts them on it, removing takes
-  them off (their matches and Elo stay)."""
-  tennis = key == clubs.TENNIS
-  if action == 'add' and key not in member_db.club_tags_keys():
-    member_db.put_in(key)
-    return tennis
-  elif action == 'remove' and key not in member_db.open_clubs:
-    # Whoever runs a club always stays in it. If they were only asked to, that goes with it.
-    branches.BRANCHES[key].put(member_db, False)
-    if tennis:
-      if member_db.is_player:
-        member_db.take_off_ranking()
-        return True
-      return False
+def take_out(member_db, key):
+  """The caller saves. Out of Tennis they are off the ranking too, and their matches and
+  Elo stay. Whoever runs a club always stays in it. If they were only asked to, that goes with
+  it."""
+  if key in member_db.open_clubs:
+    return
+  branches.BRANCHES[key].put(member_db, False)
+  if key == clubs.TENNIS:
+    member_db.take_off_ranking()
+  else:
     member_db.clubs = clubs.clean([c for c in member_db.clubs if c != key], owns=member_db.owns)
-  return False
 
 
 def hand_over(key, from_key, to_key, back=False):
@@ -223,7 +214,7 @@ def club_manage(key):
   club = club_for(key)
   if not club:
     flask.abort(404)
-  from .invite import door  # it imports this module
+  from .invite import call_list  # it imports this module
 
   me, now = auth.current_user_db(), datetime.utcnow()
   if not can_manage(me, key):
@@ -237,34 +228,26 @@ def club_manage(key):
     member_db = model.User.get_by_id(form.user_id.data or 0)
     if not member_db or member_db.outsider or form.action.data not in ACTIONS:
       flask.abort(400)
-    adds = form.action.data == 'add'
-    alone = member_db.key == me.key and not invites.opens(me, key)
-    if adds and (key in clubs.BY_INVITATION or alone):
-      flask.abort(400)
     if form.action.data == 'captain':
       return hand_over_page(me, key, member_db.key)
     was_in = key in member_db.club_tags_keys()
-    # From a page that was open since before they knocked: it is the yes they wait for.
-    if not adds or not invites.decide(key, me, member_db.key.id(), True, now):
-      recount = apply_action(member_db, key, form.action.data)
-      member_db.put()
-      if adds:
-        invites.forget([member_db.key.id()], [key])
-      if recount:
-        task.task_calculate_rank()
-    if was_in and key not in member_db.club_tags_keys():
-      flask.session['club-undo'] = [key, member_db.key.id()]
-      name = member_db.nickname or member_db.name
-      util.flash_undo(
-        i18n.gettext('{name}: εκτός βαθμολογίας.', name=name)
-        if key == clubs.TENNIS
-        else i18n.gettext('{name}: εκτός club.', name=name),
-        i18n.gettext('Αναίρεση'),
-        flask.url_for('club_member_back', key=key, user_id=member_db.key.id()),
-      )
-      # No #m...: the page stays at the top, where the Undo is.
-      return flask.redirect(flask.url_for('club_manage', key=key))
-    return flask.redirect(flask.url_for('club_manage', key=key) + '#m%d' % member_db.key.id())
+    take_out(member_db, key)
+    if not was_in or key in member_db.club_tags_keys():
+      return flask.redirect(flask.url_for('club_manage', key=key) + '#m%d' % member_db.key.id())
+    member_db.put()
+    if key == clubs.TENNIS:
+      task.task_calculate_rank()
+    flask.session['club-undo'] = [key, member_db.key.id()]
+    name = member_db.nickname or member_db.name
+    util.flash_undo(
+      i18n.gettext('{name}: εκτός βαθμολογίας.', name=name)
+      if key == clubs.TENNIS
+      else i18n.gettext('{name}: εκτός club.', name=name),
+      i18n.gettext('Αναίρεση'),
+      flask.url_for('club_member_back', key=key, user_id=member_db.key.id()),
+    )
+    # No #m...: the page stays at the top, where the Undo is.
+    return flask.redirect(flask.url_for('club_manage', key=key))
 
   tennis = key == clubs.TENNIS
   # The captain first, then founders, then the rest; Tennis goes by the ranking.
@@ -274,11 +257,6 @@ def club_manage(key):
     rank=(lambda db: (not db.is_player, db.rank or config.MAX_PLAYERS)) if tennis else None,
   )
   inside = [db for db in member_dbs if key in db.club_tags_keys()]
-  at_door = [] if key in clubs.BY_INVITATION else door(key, me, now)
-  known = {db.key for db in inside} | {row['user'].key for row in at_door}
-  if not invites.opens(me, key):
-    known.add(me.key)  # it is up to the captain, like for everybody else
-  outside = [db for db in member_dbs if db.key not in known]
   owner_db = clubs.owners([db for db in member_dbs if db.owns]).get(key)
 
   message_form = ClubMessageForm()
@@ -300,8 +278,8 @@ def club_manage(key):
     club=club,
     club_url=url_of(key),
     tennis=tennis,
-    invites_only=key in clubs.BY_INVITATION,
-    door=at_door,
+    # Who is at the door and whom they can call. The Agents have it on their own page.
+    guests=None if key in clubs.BY_INVITATION else call_list(key, me, now),
     form=form,
     owner_db=owner_db,
     me=me,
@@ -312,7 +290,6 @@ def club_manage(key):
     heirs=[db for db in inside if not owner_db or db.key != owner_db.key],
     mine=bool(owner_db) and owner_db.key == me.key,
     members=inside,
-    outside=outside,
   )
 
 
@@ -326,13 +303,13 @@ def club_member_back(key, user_id):
   if not can_manage(auth.current_user_db(), key):
     flask.abort(403)
   undoes = flask.session.pop('club-undo', None) == [key, user_id]
-  if key in clubs.BY_INVITATION and not undoes:
-    flask.abort(404)  # no other way in without an invitation
   member_db = model.User.get_by_id(user_id)
   if not member_db or member_db.outsider or not flask_wtf.FlaskForm().validate_on_submit():
     flask.abort(400)
   if key not in member_db.club_tags_keys():
-    member_db.clubs = clubs.clean(list(member_db.clubs) + [key], owns=member_db.owns)
+    if not undoes:
+      flask.abort(404)  # nobody is put in any other way
+    member_db.put_in(key)
     member_db.put()
     invites.forget([user_id], [key])
     if key == clubs.TENNIS:

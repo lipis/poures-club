@@ -65,9 +65,12 @@
       }
     }
   }
+  /* The number can be wider than the rest of the words: the veil waits for it. */
   .run-hero-text:has(~ .road-fans) {
     @media (--laptop-up) {
       grid-area: 1 / 1 / span 2;
+      margin-right: -80px;
+      padding-right: 80px;
     }
   }
   .road-fans {

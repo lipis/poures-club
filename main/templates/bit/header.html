@@ -60,7 +60,7 @@
 # macro push_bell(settings)
   # set bell_key = push_bell_key() if not looked_after()
   # if bell_key
-    <a class="push-bell" id="push-bell" href="{{settings}}#push" data-key="{{bell_key}}" data-label-on="{{_('Οι ειδοποιήσεις είναι ανοιχτές')}}" data-label-off="{{_('Άνοιξε τις ειδοποιήσεις')}}" data-label-ios="{{_('Στο iPhone έρχονται μόνο από την εφαρμογή στην αρχική οθόνη.')}}" data-label-denied="{{_('Είναι κλειστές για το site στις ρυθμίσεις του browser. Άνοιξέ τες από εκεί.')}}" hidden><span class="bi bi-bell-fill push-bell-on" aria-hidden="true"></span><span class="bi bi-bell-slash push-bell-off" aria-hidden="true"></span></a>
+    <a class="push-bell" id="push-bell" href="{{settings}}#push" data-key="{{bell_key}}" data-label-on="{{_('Οι ειδοποιήσεις είναι ανοιχτές')}}" data-label-off="{{_('Άνοιξε τις ειδοποιήσεις')}}" data-label-ios="{{_('Στο iPhone έρχονται μόνο από την εφαρμογή στην αρχική οθόνη.')}}" data-label-denied="{{push_denied()}}" hidden><span class="bi bi-bell-fill push-bell-on" aria-hidden="true"></span><span class="bi bi-bell-slash push-bell-off" aria-hidden="true"></span></a>
   # endif
 # endmacro
 
@@ -197,6 +197,9 @@
             # endif
             # if family_person()
               <a class="account-item {{'active' if in_family}}" href="{{url_for('family')}}"><span class="bi bi-fw bi-house-heart"></span> {{_('Η οικογένεια')}}</a>
+            # endif
+            # if has_streams()
+              <a class="account-item {{'active' if page == 'streams-page'}}" href="{{url_for('stream_wall')}}"><span class="bi bi-fw bi-images"></span> Google Photos</a>
             # endif
             ## For some it is the only thing they are in, so it can't be only in History.
             # set my_summits = account_summits(me)

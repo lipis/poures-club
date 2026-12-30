@@ -1,4 +1,5 @@
 import copy
+from datetime import datetime
 
 from google.appengine.ext import ndb
 import flask
@@ -28,6 +29,7 @@ import poker_persona
 import races
 import secret_pages
 import slam_store
+import stream_store
 import task
 import teams
 import tour
@@ -83,6 +85,7 @@ def user_list():
     total=len(user_dbs),
     player_view=member_views.player_view(view),
     addable_dbs=member_views.addable(user_dbs, view),
+    to_tennis=invites.states(clubs.TENNIS, datetime.utcnow()),
     view=view,
     order=order,
     main_chips=main_chips,
@@ -161,7 +164,7 @@ class UserUpdateForm(flask_wtf.FlaskForm):
     model.User.clubs._verbose_name,
     choices=clubs.choices(),
     validate_choice=False,
-    description='Tennis is the ranking: tick it to put them on, untick it to take them off (matches and Elo stay).',
+    description='To put right who is where, or for somebody who has never signed in: nobody is asked. The rest get in with a request that the owner of the club says yes to. Tennis is the ranking, and whoever comes off it keeps their matches and Elo.',
   )
   chess = wtforms.StringField(
     'chess.com username',
@@ -504,6 +507,7 @@ def user_merge():
     bulldogs.move(merged_user_db.key, deprecated_keys)
     secret_pages.move(merged_user_db.key, deprecated_keys)
     branch_talk.forget(deprecated_keys, kept=merged_user_db.key)
+    stream_store.forget([k.id() for k in deprecated_keys], kept=merged_user_db.key.id())
     task.task_calculate_rank()
     return flask.redirect(
       flask.url_for('user_update', user_id=merged_user_db.key.id()),

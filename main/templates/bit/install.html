@@ -1,31 +1,7 @@
-## Install the site as an app: one tap where the browser supports it
-## (Android, desktop Chrome/Edge), Share > Add to Home Screen steps on iPhone/iPad,
-## "open in your browser" inside in-app browsers (Instagram, Facebook, Gmail...).
-## The full guide lives at /app/ (app.html). Logic: script/site/install.ts.
-# set share_glyph
-<svg class="install-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" /><path d="M8 10.5H6.5A1.5 1.5 0 0 0 5 12v7.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V12a1.5 1.5 0 0 0-1.5-1.5H16" /></svg>
-# endset
-# set add_glyph
-<svg class="install-glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4" /><path d="M12 8.5v7M8.5 12h7" /></svg>
-# endset
-# set dots_glyph
-<svg class="install-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4" /></svg>
-# endset
-# set lines_glyph
-<svg class="install-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M4.5 12h15M4.5 17h15" /></svg>
-# endset
-## A tiny drawing of the browser's bar, the button to tap in lime: left and
-## right of the address, or in the row of buttons under it (older Safari).
-# macro browser_bar(left='', inside='', right='', row=false)
-<span class="install-bar" aria-hidden="true">
-  # if row
-  <i class="bi bi-chevron-left"></i><i class="bi bi-chevron-right"></i><b>{{share_glyph}}</b><i class="bi bi-book"></i><i class="bi bi-copy"></i>
-  # else
-  <span class="install-bar-address">{{'<b>%s</b>'|safe|format(left) if left}}<span>poures.club</span>{{'<b>%s</b>'|safe|format(inside) if inside}}</span>
-  {{'<b>%s</b>'|safe|format(right) if right}}
-  # endif
-</span>
-# endmacro
+## Install the site as an app: one tap where the browser supports it (Android, desktop
+## Chrome/Edge), "open in your browser" inside in-app browsers (Instagram, Facebook,
+## Gmail...), and on an iPhone, where it takes more than that, the way to /app/
+## (app.html, bit/iphone_guide.html). Logic: script/site/install.ts.
 # if install_state().show or html_class == 'app-page'
 <div class="install-sheet" id="install-sheet" hx-preserve role="dialog" aria-labelledby="install-title" hidden
   data-auto="{{1 if install_state().auto else 0}}" data-signed-in="{{1 if install_state().show else 0}}">
@@ -42,39 +18,13 @@
     <button type="button" class="install-btn" data-install-go>{{_('Εγκατάσταση')}}</button>
   </div>
 
-  <ol class="install-mode install-steps" data-install-mode="ios">
-    ## Where Share is, one line per browser: install.ts shows the right one. The
-    ## Greek name differs too: Apple says Κοινή χρήση, Chrome Κοινοποίηση.
-    <li data-install-share="safari">
-      {{_('Πάτα')}} <b>{{_('Κοινή χρήση')}}</b> {{share_glyph}}
-      <span class="install-hint">{{_('στη γραμμή του Safari, κάτω ή πάνω')}}</span>
-      {{browser_bar(row=true)}}
-    </li>
-    # for browser, glyph in (('safari26', dots_glyph), ('safari27', lines_glyph))
-    <li data-install-share="{{browser}}" hidden>
-      {{_('Πάτα')}} {{glyph}} {{_('δίπλα στη διεύθυνση και μετά')}} <b>{{_('Κοινή χρήση')}}</b> {{share_glyph}}
-      <span class="install-hint">{{_('Αν βλέπεις κατευθείαν το {icon}, πάτα αυτό.', icon=share_glyph|trim)|safe}}</span>
-      {{browser_bar(left=glyph) if browser == 'safari27' else browser_bar(right=glyph)}}
-    </li>
-    # endfor
-    <li data-install-share="chrome" hidden>
-      {{_('Πάτα')}} <b>{{_('Κοινοποίηση')}}</b> {{share_glyph}}
-      <span class="install-hint">{{_('δίπλα στη διεύθυνση, πάνω ή κάτω στην οθόνη')}}</span>
-      {{browser_bar(inside=share_glyph)}}
-    </li>
-    <li data-install-share="edge" hidden>
-      {{_('Πάτα')}} {{lines_glyph}} {{_('και μετά')}} <b>{{_('Κοινή χρήση')}}</b> {{share_glyph}}
-    </li>
-    <li>{{_('Επίλεξε')}} <b>{{_('Προσθήκη στην οθόνη Αφετηρίας')}}</b> {{add_glyph}}
-      <span class="install-hint">{{_('Αν δεν φαίνεται, πάτα το βελάκι ⌄ ή σύρε τη λίστα.')}}</span>
-    </li>
-    <li>{{_('Πάτα')}} <b>{{_('Προσθήκη')}}</b> {{_('πάνω δεξιά')}}</li>
-    <li class="install-note">{{_('Αν κρύφτηκε η γραμμή του browser, σύρε λίγο τη σελίδα προς τα κάτω.')}}</li>
-  </ol>
+  <div class="install-mode" data-install-mode="ios">
+    <a class="install-btn" href="{{url_for('pwa_install_page')}}" data-install-away>{{_('Δείξε μου πώς')}}</a>
+  </div>
 
   <div class="install-mode" data-install-mode="inapp">
     <div class="install-steps">
-      {{_('Είσαι μέσα σε άλλη εφαρμογή. Άνοιξε τη σελίδα στο')}} <b data-install-browser>Safari</b> {{_('και κάνε την εγκατάσταση από εκεί.')}}
+      {{_('Είσαι μέσα σε άλλη εφαρμογή. Άνοιξε τη σελίδα στο')}} <b>Chrome</b> {{_('και κάνε την εγκατάσταση από εκεί.')}}
     </div>
     <button type="button" class="install-btn install-btn-light" data-install-copy data-copied="{{_('Αντιγράφηκε ✓')}}">{{_('Αντιγραφή συνδέσμου')}}</button>
   </div>
@@ -87,7 +37,7 @@
     ✓ {{_('Έτοιμο! Θα το βρεις στην αρχική οθόνη σου.')}}
   </div>
 
-  <a class="install-more" href="{{url_for('pwa_install_page', _anchor='ways')}}">{{_('Όλοι οι τρόποι εγκατάστασης')}} ›</a>
+  <a class="install-more" href="{{url_for('pwa_install_page', _anchor='ways')}}" data-install-away>{{_('Όλοι οι τρόποι εγκατάστασης')}} ›</a>
 </div>
 # endif
 
