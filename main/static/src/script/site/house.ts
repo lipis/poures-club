@@ -135,10 +135,10 @@ const initStreet = (view: HTMLElement): void => {
     view.scrollLeft += at.left + at.width / 2 - left - width / 2;
   }
   view.addEventListener('click', (event) => {
-    const link =
-      event.target instanceof Element && event.target.closest('[href^="#"]');
-    const line = link && document.querySelector(link.getAttribute('href') || '');
-    const details = line && line.querySelector('details');
+    const link = (event.target as Element).closest('[href^="#"]');
+    if (!link) return;
+    const line = document.querySelector(link.getAttribute('href') || '');
+    const details = line?.querySelector('details');
     if (details) details.open = true;
   });
 };

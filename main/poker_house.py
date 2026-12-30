@@ -41,8 +41,9 @@ import poker_stats
 import poker_store
 import poker_turf
 
-# What of a place somebody says with their taps. The rest is its cards.
-SAID = ('rules', 'fire', 'balcony', 'area', *(key for key, _name in house_rules.SUPPLIES))
+# What of a place somebody says with their taps, and whose turf that makes it. The rest is
+# its cards.
+SAID = ('rules', 'fire', 'balcony', 'area', 'gang', *dict(house_rules.SUPPLIES))
 # The sizes of its photo: to look at, and for the pages.
 PHOTO_SIZES = ('full', 'small')
 SMALL = 480  # pixels

@@ -29,29 +29,48 @@ class PokerTurfTest(unittest.TestCase):
     self.assertEqual(poker_turf.area_of(1, 'queens'), lucks[0])
 
   def test_nobody_who_comes_later_takes_the_turf_of_another(self):
-    areas = {}
+    turfs = {}
     before = {}
     for user_id in range(1, len(BROOKLYN.gangs) + 1):
-      areas[user_id] = BROOKLYN
-      now = poker_turf.gangs(areas)
+      turfs[user_id] = (BROOKLYN, None)
+      now = poker_turf.gangs(turfs)
       self.assertEqual({one: now[one] for one in before}, before)
       before = now
     self.assertEqual(set(before.values()), set(BROOKLYN.gangs))
     # Then two of them share one, and another area has its own.
-    areas.update({90: BROOKLYN, 91: MANHATTAN})
-    now = poker_turf.gangs(areas)
+    turfs.update({90: (BROOKLYN, None), 91: (MANHATTAN, None)})
+    now = poker_turf.gangs(turfs)
     self.assertIn(now[90], before.values())
     self.assertIn(now[91], MANHATTAN.gangs)
 
+  def test_a_turf_is_kept_for_as_long_as_they_are_there(self):
+    luck = poker_turf.gangs({5: (BROOKLYN, None)})[5]
+    # Whoever has it keeps it, also from somebody who came before them.
+    turfs = {5: (BROOKLYN, None), 6: (BROOKLYN, luck)}
+    now = poker_turf.gangs(turfs)
+    self.assertEqual(now[6], luck)
+    self.assertNotEqual(now[5], luck)
+    # It isn't lost when the one with the same luck goes, and it is free after a move.
+    self.assertEqual(poker_turf.gangs({5: (BROOKLYN, now[5])}), {5: now[5]})
+    moved = poker_turf.gangs({5: (BROOKLYN, None), 6: (JERSEY, luck)})
+    self.assertEqual(moved[5], luck)
+    self.assertIn(moved[6], JERSEY.gangs)
+    # Two can't have the same one, whatever is said.
+    now = poker_turf.gangs({5: (BROOKLYN, luck), 6: (BROOKLYN, luck)})
+    self.assertEqual(now[5], luck)
+    self.assertNotEqual(now[6], luck)
+
   def test_the_street_goes_from_west_to_east(self):
-    def house(area, turf):
-      return SimpleNamespace(area=area, gang=area.gangs[turf])
+    def house(area, turf=None):
+      return SimpleNamespace(area=area, gang='' if turf is None else area.gangs[turf])
 
     far, near = house(BROOKLYN, 11), house(BROOKLYN, 0)
     first, last = house(JERSEY, 2), house(JERSEY, 10)
+    # One that isn't set up yet is after the others of its area.
+    closed = house(JERSEY)
     self.assertEqual(
-      poker_turf.street([last, far, near, first]),
-      [(JERSEY, [first, last]), (MANHATTAN, []), (BROOKLYN, [near, far])],
+      poker_turf.street([closed, last, far, near, first]),
+      [(JERSEY, [first, last, closed]), (MANHATTAN, []), (BROOKLYN, [near, far])],
     )
 
 

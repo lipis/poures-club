@@ -205,8 +205,8 @@
 # endmacro
 
 ## What the season has left on the pavement, or in the garden: `city` is whether it is one.
-# macro prop(season, city)
-  <g transform="translate(340 219)">
+# macro prop(x, y, season, city)
+  <g transform="translate({{x}} {{y}})">
     # if season == 'winter'
       <path d="M-11 0Q-14-14 0-15 14-14 11 0z" fill="#fff"/><path d="M-7-13Q-9-24 0-24.500T7-13Q0-10-7-13z" fill="#fff"/><path d="M-6-23h12M-4-23v-7h8v7z" fill="#343a40"/><path d="M-6.500-13.500Q0-10.500 6.500-13.500M4-12v5" fill="none" stroke="#fa5252" stroke-width="3"/><path d="M-2.500-19v.1M2.500-19v.1M0-6v.1" stroke-width="2.200"/><path d="M0-16.500l5 1" stroke="#ff922b" stroke-width="2.400"/>
     # elif season == 'spring'
@@ -517,7 +517,7 @@
     ## Outside.
     # for city in (true, false)
       # call part('!drunk-taxi ' ~ ('!jersey' if city else 'jersey'))
-        {{prop(season, city)}}
+        {{prop(340, 219, season, city)}}
       # endcall
     # endfor
     # call part('food-order')

@@ -3,7 +3,7 @@
    station with a black sign under each house, and the tunnel with the train. */
 .pstreet {
   --pavement: 10px;
-  --wall: 76px;
+  --wall: 84px;
   --tunnel: 78px;
   --under: calc(var(--wall) + var(--tunnel));
   position: relative;
@@ -117,7 +117,8 @@
 .pstreet-road {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
+  /* Not hidden, or the names of the areas wouldn't stay in sight. */
+  overflow: clip;
   display: flex;
   width: 100%;
   min-width: min-content;

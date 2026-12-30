@@ -327,12 +327,21 @@ member can host.
   can do it for anybody, one place after the other, and change what is there, with an Undo.
 - A place can have one small photo too, from Google Photos. Whoever is invited there
   finds it next to its name on the page of the night, until it's over.
-- And a place says whether it has **a fireplace**, because everybody likes them. Where
-  there is one it burns next to the name, and its light is on the felt.
+- And a place says whether it has a balcony, and **a fireplace**, because everybody likes
+  them. Where there is one it burns next to the name, and its light is on the felt.
 - All that a place says of itself is also drawn, as **a house of its own**. No two are the
   same: it is built in one of seven ways, in the colours of its owner's deck, and
   everything they tap has its spot in it. The shoes are at the door, whoever smokes is on
   the balcony, and the cat sleeps by the fire, or sits on the roof where there is none.
+- The house is in the New York of the club, before anybody played online: in Manhattan when
+  the real one is in the centre of a city, in Brooklyn when it is in a neighbourhood, in New
+  Jersey when it is in the suburbs. There it has **a gang of its own**, like the Bowery
+  Bluffers, on the sign of its subway stop, and nobody else gets the same one. The season
+  outside is the one of the day.
+- On the Poker page all the members' places are on **one street**, from New Jersey to
+  Brooklyn, with the subway under it. The lights are on where a night is coming, and the
+  train waits at the first of them with everybody who said yes. A place that isn't set up yet
+  is boarded up.
 - On a night there **the house fills up**. Whoever says yes is inside with their face,
   around the table or on the roof when that is full, and whoever hasn't yet finds the
   chair that is waiting for them.

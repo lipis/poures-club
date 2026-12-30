@@ -1,9 +1,10 @@
 ## All the places of the club on one street (control/poker_house.street()), from New Jersey
 ## through Manhattan to Brooklyn, and the subway that runs under it: the community of the
 ## crew, before anybody played online (Lipis, 2026-12-30). A house has the build and the two
-## colours of the big one (macro/poker_home.html), in the height of its part of the city. The
-## lights are on where a night is coming, and the train waits there with whoever said yes.
-## The looks and what moves are in poker-street.css.
+## colours of the big one (macro/poker_home.html), in the height of its part of the city, and
+## the season is outside. The lights are on where a night is coming, and the train waits there
+## with whoever said yes. The looks and what moves are in poker-street.css.
+# from 'macro/poker_home.html' import prop, tree
 
 ## What a window is like: `kind` of the house.
 # macro pane(x, y, kind)
@@ -51,7 +52,8 @@
 # endmacro
 
 ## `floors`: how many are over the one where they play. `closed`: it isn't set up yet.
-# macro front(house, floors, closed)
+## `corner`: with what the season has put between it and the one before it.
+# macro front(house, floors, closed, corner)
   # set look = home_look(house)
   # set kind, holds = look.kind, look.holds
   # set top = -58 - 32 * floors
@@ -107,6 +109,11 @@
       # for colour, x in (('#ff6b6b', 20), ('#ffd43b', 32), ('#74c0fc', 44), ('#51cf66', 56))
         <path class="home-bulbs {{('', 'is-second', 'is-third', '')[loop.index0]}}" d="M{{x}} {{top + 4}}v1.500M{{x + 48}} {{top + 4}}v1.500" stroke="{{colour}}" stroke-width="4.500"/>
       # endfor
+    # endif
+    # if corner and house.area.key == 'manhattan'
+      {{prop(0, 0, season_now(), true)}}
+    # elif corner
+      {{tree(1, 1, season_now(), 1.200)}}
     # endif
   </svg>
 # endmacro
@@ -200,7 +207,7 @@
                 # set url = '#house-%d' % user_id if house.gang else house_form_url(house.user)
                 <li class="pstreet-house {{'is-lit' if lit}} {{'is-mine' if user_id == my_id}} {{'is-stop' if house == stop}}" style="{{felt_css(house.user)}}">
                   <{{'a href="%s"'|safe|format(url) if url else 'span'}} class="pstreet-door">
-                    {{front(house, {'jersey': 1, 'brooklyn': 2, 'manhattan': 3}[area.key], closed)}}
+                    {{front(house, {'jersey': 1, 'brooklyn': 2, 'manhattan': 3}[area.key], closed, corner=not loop.first)}}
                     <span class="pstreet-sign"><b>{{house.name|e|replace('σπιτο', '<wbr>σπιτο'|safe)}}</b> <small>{{house.gang or _('Κλειστή ακόμα')}}</small></span>
                   </{{'a' if url else 'span'}}>
                   # if house == stop

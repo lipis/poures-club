@@ -422,7 +422,12 @@
   @media (--phone) {
     span {
       justify-content: center;
-      padding-inline: 6px;
+      gap: 6px;
+      padding-inline: 4px;
+    }
+    img {
+      width: 36px;
+      height: 36px;
     }
     i {
       position: absolute;

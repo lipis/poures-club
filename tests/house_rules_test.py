@@ -10,6 +10,7 @@ sys.path.insert(0, MAIN)
 import house_rules  # noqa: E402
 import i18n  # noqa: E402
 import poker_hands  # noqa: E402
+import poker_turf  # noqa: E402
 
 
 class HouseRulesTest(unittest.TestCase):
@@ -17,8 +18,9 @@ class HouseRulesTest(unittest.TestCase):
     drawings = {
       name.removesuffix('.svg') for name in os.listdir(os.path.join(MAIN, 'static', 'img', 'house'))
     }
-    fireplace = {'fire', 'fire-out'}
-    self.assertEqual({*house_rules.RULES, *dict(house_rules.SUPPLIES), *fireplace}, drawings)
+    # What else is said of a place, on its form.
+    more = {'fire', 'fire-out', 'balcony', *poker_turf.BY_KEY}
+    self.assertEqual({*house_rules.RULES, *dict(house_rules.SUPPLIES), *more}, drawings)
     words = [word for rule in house_rules.RULES.values() for word in (rule.topic, rule.text)]
     words += [name for _key, name in house_rules.SUPPLIES]
     words += [*poker_hands.NAMES.values(), *poker_hands.SUITS.values(), 'Τρεις {a}']

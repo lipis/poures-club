@@ -1401,6 +1401,7 @@
   @media (--phone) {
     .btn {
       width: 100%;
+      white-space: normal;
     }
   }
 }
