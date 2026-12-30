@@ -11,8 +11,9 @@ page of its own and somebody who runs it.
 3. The page of the Academy is for everybody (control/academy.py). It says who the two of them
    are, and of the others only how many they are and how far they have been: their names are
    on the pages of the clubs, where they said yes to that.
-4. What they run it from is for them and for the admins. It gives them nothing to change, and
-   there is no such page for anybody else.
+4. What they run it from is for them and for the admins, and there is no such page for anybody
+   else. It gives them nothing to change, except what is about themselves
+   (control/academy_own.py).
 
 The site opens with one branch, so there is no list of them yet. No App Engine here: the
 members come from academy_store.py."""
