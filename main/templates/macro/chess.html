@@ -103,25 +103,27 @@
   # set seats = {'white': (game.white, elos[0], 0), 'black': (game.black, elos[1], 1)}
   # set sides = ['black', 'white'] if game.side == 'white' else ['white', 'black']
   <div class="chess-replay" data-replay data-at="{{at}}" data-positions="{{game.positions|tojson|forceescape}}">
-    <div class="chess-live-table">
-      # for side in sides
-        # set member, elo, which = seats[side]
-        {{camera(member, side, elo=elo, text=now.clocks[which], on=now.by == side[0], replay='clock' if game.timed else 'move', href=chess_url(member) or '')}}
-        # if loop.first
-          <div class="chess-live-board">
-            <div class="chess-board-row" aria-hidden="true">
-              <div class="chess-eval {{'is-flipped' if game.side == 'black'}}" title="Stockfish"><span class="chess-eval-w" data-replay-white style="height: {{now.white}}%"></span></div>
-              <div class="chess-board" data-replay-board>
-                # for piece in now.board
-                  <span class="sq {{'dark' if (loop.index0 // 8 + loop.index0) % 2 else 'light'}} {{'moved' if loop.index0 in now.moved}} {{'check' if loop.index0 == now.check}} {{'fell' if loop.index0 == now.fell}} {{'good' if now.good and loop.index0 == now.moved[1]}}">
-                    {%- if piece != '.' %}<img src="/p/img/chess/{{'w' if piece.isupper() else 'b'}}{{piece|upper}}.svg" alt="">{% endif -%}
-                  </span>
-                # endfor
+    <div class="chess-live">
+      <div class="chess-live-table">
+        # for side in sides
+          # set member, elo, which = seats[side]
+          {{camera(member, side, elo=elo, text=now.clocks[which], on=now.by == side[0], replay='clock' if game.timed else 'move', href=chess_url(member) or '')}}
+          # if loop.first
+            <div class="chess-live-board">
+              <div class="chess-board-row" aria-hidden="true">
+                <div class="chess-eval {{'is-flipped' if game.side == 'black'}}" title="Stockfish"><span class="chess-eval-w" data-replay-white style="height: {{now.white}}%"></span></div>
+                <div class="chess-board" data-replay-board>
+                  # for piece in now.board
+                    <span class="sq {{'dark' if (loop.index0 // 8 + loop.index0) % 2 else 'light'}} {{'moved' if loop.index0 in now.moved}} {{'check' if loop.index0 == now.check}} {{'fell' if loop.index0 == now.fell}} {{'good' if now.good and loop.index0 == now.moved[1]}}">
+                      {%- if piece != '.' %}<img src="/p/img/chess/{{'w' if piece.isupper() else 'b'}}{{piece|upper}}.svg" alt="">{% endif -%}
+                    </span>
+                  # endfor
+                </div>
               </div>
             </div>
-          </div>
-        # endif
-      # endfor
+          # endif
+        # endfor
+      </div>
     </div>
     <p class="chess-said" aria-live="polite"><b data-replay-move>{{now.move}}</b> <span data-replay-text>{{now.text}}</span> <i title="Stockfish" data-replay-score>{{now.score}}</i></p>
     ## Who was winning, move by move: whoever won it is the light part, with some air over it.

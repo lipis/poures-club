@@ -24,6 +24,11 @@
   @media (--tablet-down) {
     grid-template-columns: 210px minmax(0, 1fr);
     gap: 0 24px;
+    .chess-title {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+    }
   }
   @media (--phone) {
     grid-template-columns: 38% minmax(0, 1fr);
@@ -243,7 +248,8 @@
   justify-content: flex-end;
   gap: 8px;
   aspect-ratio: 4 / 5;
-  min-width: 0;
+  width: 100%;
+  min-height: 180px;
   overflow: hidden;
   padding: 10px;
   border-radius: 14px;
@@ -298,6 +304,9 @@
     font-size: 14px;
     font-weight: 700;
     line-height: 1.25;
+    @media (--phone) {
+      font-size: 13px;
+    }
   }
   b {
     display: flex;
@@ -307,11 +316,10 @@
     font-family: var(--font-family-display);
     font-size: 19px;
     font-weight: 800;
-    line-height: 1.25;
-    > span:last-child {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    @media (--phone) {
+      font-size: 17px;
     }
   }
   .chess-flag {
@@ -342,14 +350,13 @@
 /* A game that is played again (site/replay.ts): the board with the two on camera, and next to
    it, or under it, what there is to say and the line of who was winning. */
 .chess-replay {
-  container: chess-live / inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   @media (--laptop-up) {
     grid-template: auto minmax(120px, 1fr) auto / minmax(0, 2.1fr) minmax(0, 1fr);
     gap: 14px 26px;
-    > .chess-live-table {
+    > .chess-live {
       grid-row: 1 / -1;
     }
     > .chess-graph {
