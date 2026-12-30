@@ -1,0 +1,113 @@
+## The crew on the way to the Finals (camps.py): where everybody prepares, and with whom.
+## one: a camps.Contender.
+# import 'macro/team.html' as box
+
+
+# macro view(camp)
+  <img class="camp-view" src="/p/img/camps/{{camp.key}}.svg?{{config.CURRENT_VERSION_ID}}" alt="" width="640" height="360">
+# endmacro
+
+
+## The place in words. A rumour isn't sure of anything.
+# macro place(where)
+  <p class="camp-says"><b>{{_('Μάλλον {place}', place=camp_name(where.camp, inside=true)) if where.rumour else camp_name(where.camp)}}.</b> {{_(where.camp.says)}}</p>
+# endmacro
+
+
+## A postcard from whoever has said where they are, with their flag for a stamp. Of anybody
+## else it is what the paparazzi have. edit: where they change it, on their own.
+# macro picture(one, edit=None)
+  <div class="camp-picture {{'is-rumour' if one.where.rumour}}">
+    {{view(one.where.camp)}}
+    # if one.where.rumour
+      <span class="camp-lens" aria-hidden="true"></span>
+      <span class="camp-credit"><span class="bi bi-camera-fill" aria-hidden="true"></span> {{_('Παπαράτσι')}}</span>
+    # else
+      <span class="camp-stamp" aria-hidden="true"><span class="fi fi-{{one.flag}}"></span></span>
+    # endif
+    # if edit
+      <a class="camp-edit" href="{{edit}}" title="{{_('Αλλαγές')}}" aria-label="{{_('Αλλαγές')}}"><span class="bi bi-pencil" aria-hidden="true"></span></a>
+    # endif
+  </div>
+# endmacro
+
+
+## Their coach, on the phone and nowhere else, and then the rest of the box. An empty seat for
+## a coach is a job, for whoever could take it.
+# macro team(one)
+  # set call = one.call
+  # if call
+    # set coach = worker_on(call.job)
+    # set tag = 'a' if coach else 'div'
+    <{{tag}} class="camp-call"{% if coach %} href="{{url_for('player_profile', username=coach.username)}}"{% endif %}>
+      <span class="camp-phone"><span class="bi bi-telephone-fill" aria-hidden="true"></span> {{box.flag(call.job.worker or call.job.db)}}</span>
+      <span class="camp-bubble">
+        <q>{{_(call.says)}}</q>
+        <small><b>{{name_on(call.job)}}</b>{% if call.missed %} <span title="{{_('Μία για κάθε μέρα χωρίς αγώνα')}}">{{call.missed}} {{plural(call.missed, 'αναπάντητη', 'αναπάντητες')}}</span>{% endif %}</small>
+      </span>
+    </{{tag}}>
+  # else
+    # set seat = coach_seat_url(one.user_db)
+    # set tag = 'a' if seat else 'span'
+    <{{tag}} class="camp-wanted"{% if seat %} href="{{seat}}"{% endif %}><span class="bi bi-telephone-x" aria-hidden="true"></span> {{_('Ζητείται προπονητής')}}</{{tag}}>
+  # endif
+  # set rest = one.team|rejectattr('ref', 'equalto', call.job.ref if call)|list
+  # if rest
+    <div class="camp-team">{{box.faces(rest)}}</div>
+  # endif
+# endmacro
+
+
+# macro form(one)
+  # if one.form
+    <span class="athlete-last camp-form" title="{{_('Τελευταίοι {n} αγώνες', n=one.form|length)}}">
+      # for result in one.form
+        <span class="is-{{result}}">{{_('Ν') if result == 'win' else _('Η') if result == 'loss' else '='}}</span>
+      # endfor
+    </span>
+  # endif
+# endmacro
+
+
+## Somebody with a place in the Finals. caller(): before the draw, what they have answered
+## and the tools of whoever runs them.
+# macro card(one)
+  # set user_db = one.user_db
+  # set url = url_for('player_profile', username=user_db.username)
+  # set hero = tennis_hero(user_db)
+  <li class="camp {{'slam-waiting' if not one.confirmed}}">
+    {{picture(one, camp_edit_url(user_db))}}
+    <div class="camp-who">
+      <a class="camp-photo" href="{{url}}" tabindex="-1" aria-hidden="true"><img src="{{user_db.avatar_url_size(256)}}" alt=""></a>
+      <div>
+        <a class="camp-name" href="{{url}}"><span class="slam-field-place" title="{{_('Θέση στο Race')}}">{{one.place or '–'}}</span> <span class="slam-who-name">{{founder_name(user_db, user_db.nickname or user_db.name)}}</span></a>
+        <p>{{box.flag(user_db)}} <span data-nation="{{one.flag}}">{{hero.nation}}</span>{% if hero.hand %} <span class="camp-hand">· {{_(hero.hand.says)}}</span>{% endif %}</p>
+      </div>
+    </div>
+    {{place(one.where)}}
+    {{team(one)}}
+    <div class="camp-foot">
+      <span class="slam-people-meta">{{_('{n} πόντοι', n=one.points|num)}}</span>
+      {{form(one)}}
+      # if caller
+        {{caller()}}
+      # endif
+    </div>
+  </li>
+# endmacro
+
+
+## Anybody else in the club: smaller, and with the box they sit in themselves.
+# macro row(one)
+  # set user_db = one.user_db
+  <li class="camp-row">
+    {{picture(one, camp_edit_url(user_db))}}
+    <div class="camp-row-text">
+      <a class="camp-row-name" href="{{url_for('player_profile', username=user_db.username)}}"><img src="{{user_db.avatar_url_size(96)}}" alt="" loading="lazy"> <b>{{user_db.nickname or user_db.name}}</b> {{box.flag(user_db)}}</a>
+      {{place(one.where)}}
+      # if one.works
+        <p class="camp-works"><span class="bi bi-{{one.works[0].role.icon}}" aria-hidden="true"></span> {{_('Στο box: {name}', name=one.works|map(attribute='user')|map(attribute='nickname')|join(', '))}}</p>
+      # endif
+    </div>
+  </li>
+# endmacro

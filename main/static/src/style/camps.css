@@ -1,0 +1,735 @@
+/* Where everybody prepares for the Finals, and with whom (camps.py): a postcard from each of
+   those who play, the rest of the crew under them, and the card that gets somebody ready.
+   The pictures are static/img/camps/. */
+
+.camps {
+  container-type: inline-size;
+  margin-bottom: 14px;
+  > .slam-card-head {
+    margin: 6px 2px 12px;
+    h2 {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+  }
+}
+
+/* The page of the Finals before the draw: the countdown, next to it whatever is still to do,
+   and under them everybody who plays. */
+.finals-ahead {
+  --slam-color: var(--finals-color);
+  @media (--laptop-up) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+    > :not(.slam-countdown, .slam-closed, .ready),
+    &:not(:has(> .ready)) > * {
+      grid-column: 1 / -1;
+    }
+    > .slam-countdown {
+      align-content: center;
+    }
+    /* On its own it is one line: the clock, and what it counts next to it. */
+    &:not(:has(> .ready)) .slam-countdown-text {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 0 20px;
+      .slam-countdown-clock {
+        grid-row: 1 / span 2;
+        margin: 0;
+      }
+      .slam-card-kicker {
+        align-self: end;
+      }
+    }
+  }
+}
+
+/* Two or four in a row, never three: there are four or eight of them. */
+.camp-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  @container (min-width: 600px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @container (min-width: 940px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.camp {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: 20px;
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow);
+}
+
+/* The picture of the place ------------------------------------------------------- */
+.camp-picture {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 2;
+  background: var(--oc-gray-2);
+}
+.camp-view {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 70%;
+}
+/* Their flag is the stamp of the postcard, with its teeth. */
+.camp-stamp {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 56px;
+  background:
+    linear-gradient(var(--oc-white), var(--oc-white)) center / calc(100% - 8px) calc(100% - 8px) no-repeat,
+    radial-gradient(transparent 2.3px, var(--oc-white) 2.8px) -4px -4px / 8px 8px;
+  filter: drop-shadow(0 2px 4px color-mix(in srgb, var(--oc-black) 35%, transparent));
+  transform: rotate(5deg);
+  .fi {
+    width: 44px;
+    line-height: 33px;
+  }
+}
+/* From far away, through a long lens. */
+.camp-lens {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(closest-side, transparent 62%, color-mix(in srgb, var(--oc-black) 62%, transparent) 150%);
+  /* The corners of what the camera has in focus. */
+  &::before {
+    --line: color-mix(in srgb, var(--oc-white) 92%, transparent);
+    content: '';
+    position: absolute;
+    inset: 25% 27% 16% 31%;
+    background:
+      linear-gradient(var(--line), var(--line)) 0 0 / 18px 2px,
+      linear-gradient(var(--line), var(--line)) 0 0 / 2px 18px,
+      linear-gradient(var(--line), var(--line)) 100% 0 / 18px 2px,
+      linear-gradient(var(--line), var(--line)) 100% 0 / 2px 18px,
+      linear-gradient(var(--line), var(--line)) 0 100% / 18px 2px,
+      linear-gradient(var(--line), var(--line)) 0 100% / 2px 18px,
+      linear-gradient(var(--line), var(--line)) 100% 100% / 18px 2px,
+      linear-gradient(var(--line), var(--line)) 100% 100% / 2px 18px;
+    background-repeat: no-repeat;
+  }
+}
+.camp-credit,
+.camp-edit {
+  position: absolute;
+  top: 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--oc-black) 58%, transparent);
+  color: var(--oc-white);
+  font-size: 12px;
+  font-weight: 700;
+}
+.camp-credit {
+  right: 12px;
+  padding: 4px 9px;
+}
+.camp-edit {
+  left: 12px;
+  width: 36px;
+  font-size: 15px;
+  line-height: 36px;
+  text-align: center;
+  &:hover,
+  &:focus {
+    background: var(--oc-black);
+    color: var(--oc-white);
+  }
+}
+
+/* Whose it is --------------------------------------------------------------------- */
+.camp-who {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  margin: -40px 16px 0;
+  > div {
+    flex: 1;
+    min-width: 0;
+    padding-top: 48px;
+  }
+  p {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 8px;
+    margin: 3px 0 0;
+    color: var(--ui-muted);
+    font-size: 14px;
+  }
+}
+.camp-photo {
+  flex: none;
+  img {
+    width: 92px;
+    height: 92px;
+    border: 4px solid var(--ui-card);
+    border-radius: 24px;
+    background: var(--oc-gray-2);
+    object-fit: cover;
+  }
+}
+.camp-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ui-text);
+  font-family: var(--font-family-display);
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  &:hover,
+  &:focus {
+    color: var(--finals-color);
+    text-decoration: none;
+  }
+  .slam-who-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+/* Four in a row on a laptop. */
+@container (min-width: 940px) and (max-width: 1400px) {
+  .camp-photo img {
+    width: 78px;
+    height: 78px;
+    border-radius: 21px;
+  }
+  .camp-who > div {
+    padding-top: 46px;
+  }
+  .camp-name {
+    font-size: 21px;
+  }
+  .camp-hand {
+    display: none;
+  }
+  .camp-answer {
+    flex-basis: 100%;
+  }
+}
+.camp-says {
+  margin: 12px 16px 0;
+  color: var(--ui-muted);
+  line-height: 1.45;
+  b {
+    color: var(--ui-text);
+  }
+}
+/* The coach calls. Nobody has ever seen their face. */
+.camp-call {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 14px 16px 0;
+  color: var(--ui-text);
+  a&:hover,
+  a&:focus {
+    color: var(--ui-text);
+    text-decoration: none;
+    b {
+      color: var(--finals-color);
+    }
+  }
+}
+.camp-phone {
+  position: relative;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: linear-gradient(160deg, var(--oc-green-5), var(--oc-green-7));
+  color: var(--oc-white);
+  font-size: 21px;
+  line-height: 40px;
+  text-align: center;
+  .team-flag {
+    position: absolute;
+    right: -6px;
+    bottom: -4px;
+    width: 22px;
+    box-shadow: 0 0 0 1.5px var(--ui-card);
+    font-size: 16px;
+    line-height: 16px;
+  }
+}
+.camp-bubble {
+  position: relative;
+  min-width: 0;
+  padding: 8px 12px 7px;
+  border-radius: 14px;
+  background: var(--oc-gray-1);
+  line-height: 1.35;
+  /* It comes out of the phone. */
+  &::before {
+    content: '';
+    position: absolute;
+    top: 14px;
+    left: -6px;
+    border: 7px solid transparent;
+    border-left: 0;
+    border-right-color: var(--oc-gray-1);
+  }
+  q {
+    display: block;
+    font-weight: 600;
+    quotes: none;
+  }
+  small {
+    display: block;
+    margin-top: 2px;
+    color: var(--ui-muted);
+    font-size: 12px;
+    b {
+      font-weight: 700;
+    }
+    span {
+      color: var(--oc-red-8);
+      font-weight: 700;
+      white-space: nowrap;
+      &::before {
+        content: '· ';
+        color: var(--ui-subtle);
+      }
+    }
+  }
+}
+.camp-team {
+  margin: 10px 16px 0 70px;
+  .h2h-box {
+    justify-content: flex-start;
+  }
+}
+.camp-wanted {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 7px;
+  margin: 14px 16px 0;
+  padding: 7px 12px;
+  border: 1.5px dashed var(--ui-border-strong);
+  border-radius: 10px;
+  color: var(--ui-muted);
+  font-size: 14px;
+  font-weight: 700;
+  a&:hover,
+  a&:focus {
+    border-color: var(--finals-color);
+    color: var(--finals-color);
+    text-decoration: none;
+  }
+}
+.camp-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: auto 16px 0;
+  padding: 14px 0;
+  .camp-form {
+    gap: 3px;
+    margin: 0;
+    > span {
+      width: 22px;
+      line-height: 22px;
+    }
+  }
+}
+.camp-answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-left: auto;
+}
+
+/* Under the cards ------------------------------------------------------------------ */
+.camp-notes {
+  display: grid;
+  gap: 6px;
+  margin: 14px 2px 0;
+  padding: 0;
+  color: var(--ui-muted);
+  font-size: 14px;
+  list-style: none;
+  li {
+    display: flex;
+    gap: 8px;
+  }
+  b {
+    color: var(--ui-text);
+  }
+}
+.camps > .slam-card {
+  margin-top: 14px;
+}
+
+/* The rest of the crew: smaller, with the picture on the side. */
+.camps-crew .slam-hint {
+  color: var(--ui-muted);
+  font-size: 14px;
+}
+.camp-rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.camp-row {
+  display: grid;
+  grid-template-columns: 38% minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: 16px;
+  background: var(--ui-card);
+  .camp-picture {
+    aspect-ratio: auto;
+    min-height: 118px;
+  }
+  .camp-view {
+    position: absolute;
+  }
+  .camp-lens::before {
+    inset: 24% 20% 16%;
+  }
+  .camp-credit {
+    top: 8px;
+    right: 8px;
+    padding: 2px 7px;
+    font-size: 0;
+    .bi {
+      font-size: 12px;
+    }
+  }
+  .camp-stamp {
+    top: 6px;
+    right: 6px;
+    scale: 0.72;
+    transform-origin: 100% 0;
+  }
+}
+.camp-row-text {
+  min-width: 0;
+  padding: 12px 14px;
+  .camp-says,
+  .camp-works {
+    margin: 6px 0 0;
+    font-size: 13px;
+  }
+  .camp-works {
+    color: var(--ui-muted);
+  }
+}
+.camp-row-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ui-text);
+  img {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--oc-gray-2);
+    object-fit: cover;
+  }
+  &:hover,
+  &:focus {
+    color: var(--finals-color);
+    text-decoration: none;
+  }
+}
+
+/* What is still to do before the draw (bit/get_ready.html), one thing at a time. */
+.ready {
+  container-type: inline-size;
+  margin-bottom: 14px;
+  padding: 18px 20px 20px;
+  border: 1px solid color-mix(in srgb, var(--finals-color) 30%, transparent);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--finals-color) 5%, var(--ui-card));
+  h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    text-align: left;
+  }
+  p {
+    margin: 4px 0 14px;
+    color: var(--ui-muted);
+  }
+  .team-ask {
+    margin: 0;
+  }
+  @media (--phone) {
+    padding: 16px 14px;
+  }
+}
+.ready-camps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  @container (min-width: 660px) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px;
+  }
+  button {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 0 0 8px;
+    overflow: hidden;
+    border: 1px solid var(--ui-border);
+    border-radius: 12px;
+    background: var(--ui-card);
+    color: var(--ui-text);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    transition: transform 0.15s;
+    &:hover,
+    &:focus-visible {
+      border-color: var(--finals-color);
+      transform: translateY(-2px);
+    }
+  }
+  .camp-view {
+    height: auto;
+    aspect-ratio: 1.6;
+  }
+}
+.ready-flags {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  @container (min-width: 900px) {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+}
+.ready-seats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 8px;
+  button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px 8px 8px;
+    border: 1px solid var(--ui-border);
+    border-radius: 14px;
+    background: var(--ui-card);
+    color: var(--ui-text);
+    text-align: left;
+    &:hover,
+    &:focus-visible {
+      border-color: var(--finals-color);
+    }
+    > :last-child {
+      margin-left: auto;
+      color: var(--finals-color);
+      font-size: 14px;
+      font-weight: 700;
+    }
+  }
+  img {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    background: var(--oc-gray-2);
+    object-fit: cover;
+  }
+}
+
+/* Everywhere else ----------------------------------------------------------------- */
+/* Next to whoever has a place (macro/team.html, finals). */
+.finals-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  max-width: 100%;
+  padding: 3px 10px;
+  border-radius: 8px;
+  background: var(--finals-color);
+  color: var(--oc-white);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.45;
+  &:hover,
+  &:focus {
+    background: color-mix(in srgb, var(--finals-color) 82%, var(--oc-black));
+    color: var(--oc-white);
+    text-decoration: none;
+  }
+}
+/* Over the flag that is behind everything there on phones. */
+.staff-hero-text > .finals-chip {
+  position: relative;
+}
+/* On top of what there is to know about them, on their profile. */
+.tennis-camp {
+  margin: 0 0 18px;
+  .camp-picture {
+    border-radius: 12px;
+  }
+  .camp-says {
+    margin: 10px 0 0;
+  }
+}
+
+/* The Finals on the homepage (bit/finals_card.html) ------------------------------- */
+.finals-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 8px 0 14px;
+  overflow: hidden;
+  border-radius: var(--ui-radius);
+  background: linear-gradient(120deg, var(--oc-grape-8), color-mix(in srgb, var(--oc-grape-9) 40%, var(--oc-gray-9)));
+  color: var(--oc-white);
+  box-shadow: var(--ui-shadow);
+  @media (--laptop-up) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  }
+  > .ready {
+    grid-column: 1 / -1;
+    margin: 0;
+    border-width: 1px 0 0;
+    border-radius: 0;
+  }
+}
+.finals-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 18px 20px;
+  color: inherit;
+  &:hover,
+  &:focus {
+    color: inherit;
+    text-decoration: none;
+    b {
+      text-decoration: underline 2px;
+      text-underline-offset: 4px;
+    }
+  }
+  @media (--phone) {
+    padding: 14px 14px 10px;
+  }
+}
+.finals-card-text {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  color: color-mix(in srgb, var(--oc-white) 82%, transparent);
+  > b {
+    color: var(--oc-white);
+    font-family: var(--font-family-display);
+    font-size: clamp(22px, 2.4vw, 30px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+  > strong {
+    margin-top: 6px;
+    color: var(--oc-lime-3);
+    font-weight: 700;
+  }
+}
+.finals-card-clock {
+  flex: none;
+  font-weight: 700;
+  &.led-clock {
+    --led-height: 34px;
+    gap: 7px;
+    margin: 0;
+    padding: 11px 13px 9px;
+    background: color-mix(in srgb, var(--oc-black) 46%, transparent);
+    @media (max-width: 359px) {
+      --led-height: 26px;
+    }
+  }
+}
+/* A small postcard of each, with their face on it. */
+.finals-card-field {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 16px 20px 14px 0;
+  list-style: none;
+  @media (--tablet-down) {
+    gap: 8px;
+    padding: 4px 14px 12px;
+  }
+  a {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    color: inherit;
+    &:hover,
+    &:focus {
+      text-decoration: none;
+      b {
+        text-decoration: underline;
+      }
+    }
+  }
+  .camp-view {
+    height: auto;
+    aspect-ratio: 1.75;
+    border-radius: 12px;
+  }
+  span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    max-width: 100%;
+    margin-top: 5px;
+    font-size: 14px;
+    b {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+}
+.finals-card-face {
+  width: 52px;
+  height: 52px;
+  margin-top: -32px;
+  border: 3px solid var(--oc-white);
+  border-radius: 16px;
+  background: var(--oc-gray-2);
+  object-fit: cover;
+  @media (--phone) {
+    width: 44px;
+    height: 44px;
+    margin-top: -28px;
+    border-width: 2px;
+    border-radius: 14px;
+  }
+}

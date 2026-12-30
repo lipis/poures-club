@@ -1,4 +1,6 @@
 ## Slam bits shared by the Slam page, the match lists and the match page.
+# import 'macro/team.html' as team
+
 
 ## The small label on a match that counts for a Slam: its name and round,
 ## linked to the Slam. wrap: the class of a box to put around it.
@@ -20,8 +22,6 @@
 # endmacro
 
 
-## A player: photo and name, linked to their page. A member who was deleted
-## since (former.py) has no page to link to.
 ## The small mark of whoever holds a place as a wildcard ('wc') or as an
 ## alternate ('alt'), the way a real draw writes them.
 # macro mark(kind)
@@ -33,11 +33,14 @@
 # endmacro
 
 
+## A player: photo, name and flag, linked to their page. A member who was
+## deleted since (former.py) has no page to link to.
 # macro who(user_db, size=64, seed=0, kind='')
   # if user_db and user_db.username
     <a class="slam-who" href="{{url_for('player_profile', username=user_db.username)}}">
       {% call founder_avatar(user_db) %}<img src="{{user_db.avatar_url_size(size)}}" alt="">{% endcall %}
       <span class="slam-who-name">{{founder_name(user_db, user_db.nickname or user_db.name)}}</span>
+      {{team.flag(user_db)}}
       # if seed
         <span class="slam-seed" title="{{_('Φαβορί Νο {n}', n=seed)}}">{{seed}}</span>
       # endif
@@ -68,6 +71,7 @@
       <a class="bm-player" href="{{url_for('player_profile', username=user_db.username)}}">
         <img src="{{user_db.avatar_url_size(64)}}" alt="">
         <span class="bm-name">{{user_db.nickname or user_db.name}}</span>
+        {{team.flag(user_db)}}
         # if shown in seeds
           <span class="slam-seed" title="{{_('Φαβορί Νο {n}', n=seeds.index(shown) + 1)}}">{{seeds.index(shown) + 1}}</span>
         # endif
@@ -148,6 +152,7 @@
                 <a class="gt-player" href="{{url_for('player_profile', username=user_db.username)}}">
                   <img src="{{user_db.avatar_url_size(64)}}" alt="">
                   <span class="gt-name">{{user_db.nickname or user_db.name}}</span>
+                  {{team.flag(user_db)}}
                 </a>
               # elif user_db
                 <span class="gt-player">
