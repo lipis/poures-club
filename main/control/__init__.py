@@ -79,6 +79,7 @@ from .live import *
 from .chess_tour import *
 from .chess_arbiter import *
 from .tv import *
+from .dinner_news import *
 from .gigs import *
 from .music import *
 from .tracks import *

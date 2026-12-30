@@ -6,7 +6,7 @@
 # from 'macro/bet.html' import csrf with context
 # set live = live_now()
 # if live and live.on
-  <a class="ll-tv home-live" href="{{live.url}}" data-surface="{{live.live_db.surface}}" data-live-tv="{{url_for('live_tv', ref=live.live_db.ref)}}">
+  <a class="ll-tv home-live" href="{{live.url}}" data-surface="{{live.live_db.surface}}" data-look="{{live.live_db.look}}" data-live-tv="{{url_for('live_tv', ref=live.live_db.ref)}}">
     {{live_board.board(live)}}
     <span class="home-live-in">
       {{live_board.on_air(live.live_db)}}
@@ -18,7 +18,7 @@
 ## The ones that everybody forgot, and so have closed by themselves (live_store.py), for
 ## whoever can say if they still play: their own, and all of them for whoever runs Tennis.
 # for hold in live_holds()
-  <section class="ll-tv home-live home-hold" data-surface="{{hold.live_db.surface}}" aria-label="{{hold.names|join(' – ')}}">
+  <section class="ll-tv home-live home-hold" data-surface="{{hold.live_db.surface}}" data-look="{{hold.live_db.look}}" aria-label="{{hold.names|join(' – ')}}">
     <a href="{{live_url(hold.live_db)}}">{{live_board.board(hold)}}</a>
     <form class="home-live-in" method="POST" action="{{url_for('live_act', ref=hold.live_db.ref)}}" hx-boost="false">
       {{csrf()}}
