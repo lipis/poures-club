@@ -35447,6 +35447,31 @@ class AppTest(unittest.TestCase):
     self.give('summits', None)
     self.assertEqual(self.statuses(self.carol, *pages), [404] * 7)
 
+  def test_nobody_reads_it_over_the_shoulder_of_the_sherpa(self):
+    """On a phone and on top of the other pages there is only what they are called."""
+    import branch_talk
+
+    self.stop_the_clock(branch_talk, 'control.branch', 'control.training')
+    listener = self.the_listener()
+    self.login(self.admin)
+    self.give('summits', self.carol, learnt=False)
+    self.assertEqual(self.later(minutes=11), [('carol', 'Σέρπα')])
+    self.assertEqual(self.heard[0].url, '/branches/summits/')
+    self.login(self.carol)
+    line = self.line()
+    self.assertIn('<b>Σέρπα</b>', line)
+    self.assertNotIn('Summits', line)
+    self.learn('summits', self.carol)
+    self.client.post('/branches/summits/say/', data={'text': 'We need a bigger bus.'})
+    self.assertEqual(self.later(minutes=2), [(listener.username, 'Carol · Σέρπα')])
+    [note_db] = self.model.BranchNote.query().fetch()
+    self.login(listener)
+    answer = '/admin/branches/notes/%d/answer/' % note_db.key.id()
+    self.client.post(answer, data={'text': 'You get one.'})
+    [(name, title)] = self.later(minutes=2)
+    self.assertEqual((name, title.partition(' · ')[2]), ('carol', 'Σέρπα'))
+    self.assertEqual(self.heard[0].url, '/summits/camp/')
+
   def test_the_omerta_comes_before_the_summits(self):
     import slam_store
 
@@ -35502,6 +35527,9 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.statuses(self.carol, 'race/', ''), [200, 404])
 
   def test_whoever_runs_the_summits_says_who_is_in_them(self):
+    import family_contacts
+    import teams
+
     self.summits_with_a_boss()
     self.coming_summit(30, self.bob)
     dave = self.make_user('dave')
@@ -35541,6 +35569,14 @@ class AppTest(unittest.TestCase):
     self.assertNotRegex(heard.title + heard.body, '(?i)summit')
     self.assertEqual(stands(dave)[1], True)
     self.assertEqual(self.client.get('/summits/').location, '/summits/omerta/?next=/summits/')
+    # In no club, they don't only look around any more, and aren't only written down.
+    erin = self.make_user('erin')
+    erin.populate(clubs=[], elo=0, rank=0, auth_ids=[])
+    erin.put()
+    for lets_in in (False, True):
+      tap(erin, lets_in=lets_in)
+      self.assertEqual(teams.looks_around(self.stored(erin)), not lets_in)
+      self.assertEqual(bool(family_contacts.on_paper([self.stored(erin)])), not lets_in)
     # Of whoever has been to none nothing is left when they go out.
     self.assertIn('Έξω: Dave.', tap(dave))
     self.assertEqual(stands(dave), ('', False))

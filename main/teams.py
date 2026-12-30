@@ -445,9 +445,9 @@ def knows(user_db, contract_db):
 def looks_around(user_db):
   """Whether they only signed in once to see what this is. With a contract they come from
   outside, like whoever has no account at all."""
-  if not user_db.in_lobby:
-    return False
   # Somebody from the summits can be in no club, and has something to lose.
+  if not user_db.in_lobby or user_db.summits:
+    return False
   return not model.Summit.query(model.Summit.user_keys == user_db.key).get(keys_only=True)
 
 

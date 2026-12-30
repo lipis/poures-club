@@ -12,7 +12,7 @@ of summits and me and the admins").
 4. Everybody in there has given their word once, the admins too: the omertà, on one page with the
    rules of the summits (control/summit_camp.py). It doesn't run out.
 5. A phone may lie on a table with others around it. So whatever goes to one says neither that it
-   is about a summit nor where that is.
+   is about a summit nor where that is, and what somebody runs is only its title (Branch.secret).
 
 One that is `apart` (control/summit.py) isn't a summit: whoever runs them doesn't hear of it."""
 
@@ -42,6 +42,7 @@ class Summits(branches.Branch, key=KEY):
   # The one who prepares a summit of presidents is called that too.
   title = 'Σέρπα'
   room = 'summit_camp'
+  secret = True
   can = (
     'Λες ποιος είναι μέσα. Μπαίνει και βγαίνει κανείς με ένα πάτημα.',
     'Στήνεις το επόμενο: διαλέγεις guest star και έχεις την τελευταία λέξη στο πού και στο πότε.',
