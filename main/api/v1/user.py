@@ -92,6 +92,7 @@ def delete_user_dbs(user_db_keys):
     ):
       leftover_keys += [bet_key, *bets.dinner_keys(str(bet_key.id()))]
     leftover_keys += model.Slip.keys_of(user_key)
+    leftover_keys += model.ChipBet.keys_of(user_key)
     leftover_keys += model.PushSubscription.query(
       model.PushSubscription.user_key == user_key
     ).fetch(keys_only=True)

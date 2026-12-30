@@ -3502,8 +3502,9 @@ class AppTest(unittest.TestCase):
       is_page = response.status_code in (200, 418) and '<html' in response.text
       if is_page and url not in listed and url + '</loc>' not in sitemap:
         forgotten.add(url)
-    # Nobody needs the one once they are in, and whoever runs the Slams finds the other.
-    self.assertEqual(forgotten, {'/signin/', '/slam/new/'})
+    # Nobody needs the first once they are in, and whoever runs the Slams or Stoixismash finds
+    # the others.
+    self.assertEqual(forgotten, {'/signin/', '/slam/new/', '/stoixismash/office/'})
 
   # Every run of one member -----------------------------------------------------
   def a_run(self, id, day, meters, pace=300, laps=True, **more):
@@ -15354,8 +15355,8 @@ class AppTest(unittest.TestCase):
       return self.ads_for(user_db, live_db and self.fresh(live_db)).get('smash')
 
     # For whoever can put money on it and hasn't, and not for a visitor.
-    for user_db in (None, neo):
-      self.assertIsNone(ad_for(user_db, self.live_db), user_db)
+    for user_db in (None, neo):  # these have the free chips
+      self.assertIn('δωρεάν μάρκες', self.ad(ad_for(user_db, self.live_db)))
     # The two who play see it too, and that it isn't for them.
     for user_db in (self.alice, self.bob):
       one = ad_for(user_db, self.live_db)
@@ -15377,7 +15378,7 @@ class AppTest(unittest.TestCase):
       self.assertEqual((one.near, one.url), ('mine', '/stoixismash/'))
       self.assertIn('Ανοίγει με το πρώτο σερβίς', self.ad(one))
       self.assertNotIn('€', self.ad(one))
-    self.assertIsNone(ad_for(neo, None))
+    self.assertIn('με δωρεάν μάρκες', self.ad(ad_for(neo, None)))
 
   def test_stoixismash_has_one_owner(self):
     import i18n
@@ -15388,7 +15389,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('δεν είναι εταιρεία', page)
     self.assertNotIn('smash-owner', page)
     self.login(neo)
-    self.assertEqual(self.client.get('/stoixismash/').status_code, 404)
+    self.assertNotIn('smash-owner', self.page('/stoixismash/'))
 
     def give(user_db, *clubs):
       self.login(self.admin)
@@ -15545,6 +15546,181 @@ class AppTest(unittest.TestCase):
     self.end_live(2, 0)
     self.assertEqual({told.to for told in self.about_slips()}, {'neo', 'trinity'})
 
+  # Its free chips (chips.py)
+  def put_chips(self, pick, other, chips=10, by=None, client=None):
+    """What the court sends in chips, from an account or from a visitor's browser."""
+    if by:
+      self.login(by)
+    form = {**self.slip_form(pick, other, pick), 'euros': chips}
+    return (client or self.client).post('/stoixismash/chips/', data=form)
+
+  def chip_bets(self):
+    ndb.get_context().clear_cache()
+    return self.model.ChipBet.query().order(self.model.ChipBet.at).fetch()
+
+  def chips_of(self, client=None):
+    """The wallet on the page."""
+    page = (client or self.client).get('/stoixismash/?chips=1').text
+    return int(re.search(r'smash-wallet.*?<strong>([\d.]+)', page, re.S).group(1).replace('.', ''))
+
+  def test_a_purse(self):
+    import chips
+
+    for start, rows, have in (
+      (100, [], 100),
+      (100, [(40, 80, 'on')], 60),
+      (100, [(40, 80, 'won')], 180),
+      (100, [(40, 80, 'lost')], 60),
+      (100, [(40, 80, 'even'), (30, 5, 'void')], 100),
+      (100, [(95, 10, 'lost')], 100),  # it ran out, and got 100 more
+      (100, [(100, 10, 'lost'), (100, 50, 'won')], 150),
+      (1000, [(10, 20, 'lost')], 990),
+      # After a correction there may have been fewer than they put in.
+      (100, [(50, 10, 'lost'), (80, 80, 'even')], 50),
+    ):
+      self.assertEqual(chips.purse(start, rows), have, rows)
+
+  def test_chips_are_the_ones_of_the_poker_nights(self):
+    import chips
+
+    for amount, pieces in (
+      (25, [25]),
+      (100, [100]),
+      (940, [500, 100, 100, 100, 100, 25, 25]),  # the 15 that are left are one more red
+      (2600, [1000, 1000, 500, 100]),
+      (13, [25]),
+    ):
+      self.assertEqual(chips.pieces(amount), pieces)
+    page = self.app.test_client().get('/stoixismash/').text
+    self.assertIn('chip-100', page)
+
+  def test_a_visitor_plays_with_free_chips(self):
+    self.slip_players()
+    visitor, other = self.app.test_client(), self.app.test_client()
+    page = visitor.get('/live/1/').text
+    self.assertIn('/stoixismash/alice/bob/?chips=1', page)
+    self.assertNotIn('€', visitor.get('/stoixismash/').text)
+    self.assertEqual(self.chips_of(visitor), 100)
+    self.put_chips(self.alice, self.bob, 101, client=visitor)  # more than there are
+    self.put_chips(self.alice, self.bob, 0, client=visitor)
+    self.assertEqual(self.chip_bets(), [])
+    self.put_chips(self.alice, self.bob, 40, client=visitor)
+    self.put_chips(self.bob, self.alice, 20, client=visitor)  # a second tap
+    self.put_chips(self.bob, self.alice, 100, client=other)
+    first, second = self.chip_bets()
+    self.assertEqual((first.chips, first.pick_key, first.who[0]), (40, self.alice.key, 'g'))
+    self.assertNotEqual(first.who, second.who)
+    self.assertEqual(self.chips_of(visitor), 60)
+    self.assertEqual(self.chips_of(other), 100)  # it had none left, so the house gives more
+    self.assertIn('ήδη μέσα', visitor.get('/stoixismash/').text)
+    self.end_live(2, 0)
+    self.assertEqual(self.chips_of(visitor), 100 + first.house)
+    self.assertEqual(self.chips_of(other), 100)
+    self.assertIn('Τα παίρνεις όλα', visitor.get('/stoixismash/').text)
+    self.assertIn('Τα παίρνει το μαγαζί', other.get('/stoixismash/').text)
+    self.put_chips(self.alice, self.bob, 10, client=visitor)  # nobody plays any more
+    self.assertEqual(len(self.chip_bets()), 2)
+
+  def test_chips_come_back_with_a_match_that_never_ends(self):
+    self.slip_players()
+    self.put_chips(self.alice, self.bob, 100, by=self.carol)
+    self.assertEqual(self.chips_of(), 900)
+    live_db = self.fresh(self.live_db)
+    live_db.status = 'over'  # forgotten, and closed by itself
+    live_db.put()
+    self.assertEqual(self.chips_of(), 1000)
+    live_db.status = 'on'  # and started again
+    live_db.put()
+    self.assertEqual(self.chips_of(), 900)
+    # The two on court have none on their own match.
+    self.put_chips(self.alice, self.bob, 10, by=self.alice)
+    self.assertEqual(len(self.chip_bets()), 1)
+
+  def test_the_owner_runs_the_roster(self):
+    dave, neo, owner = self.slip_players(), self.member_of('neo'), self.member_of('trinity')
+    owner.owns_smash = True
+    owner.put()
+    self.subscribe(owner, neo)
+    # What they had as a visitor comes along when they sign.
+    with self.client.session_transaction() as session:
+      session.clear()
+    self.assertEqual(self.client.get('/stoixismash/contract/').status_code, 302)
+    self.put_chips(self.alice, self.bob, 30)
+    self.login(neo)
+    self.assertIn('Υπογράφω', self.page('/stoixismash/contract/'))
+    self.client.post('/stoixismash/contract/')
+    self.client.post('/stoixismash/contract/')
+    self.assertEqual([one.who for one in self.chip_bets()], ['u%d' % neo.key.id()])
+    self.assertEqual(self.chips_of(), 70)
+    self.run_tasks()
+    self.assertEqual([told.to for told in self.heard if 'office' in told.url], ['trinity'])
+    self.assertIn('περιμένει', self.page('/stoixismash/'))
+
+    # The room is only for whoever runs it, and nobody lets themselves in.
+    yes = '/stoixismash/office/%d/in/' % neo.key.id()
+    for user_db in (neo, self.carol):
+      self.login(user_db)
+      self.assertEqual(self.client.get('/stoixismash/office/').status_code, 404)
+      self.assertEqual(self.client.post(yes).status_code, 404)
+      self.assertNotIn('/office/', self.page('/stoixismash/'))
+    self.assertEqual(self.fresh(neo).smash, 'asked')
+    self.login(owner)
+    self.assertIn('/office/', self.page('/stoixismash/'))
+    self.assertIn(yes, self.page('/stoixismash/office/'))
+    self.heard.clear()
+    self.client.post(yes)
+    self.run_tasks()
+    self.assertEqual([told.to for told in self.heard], ['neo'])
+
+    # On the roster: more chips and a place on the table, but no euros.
+    self.login(neo)
+    self.assertEqual(self.chips_of(), 970)
+    page = self.page('/stoixismash/')
+    self.assertIn('smash-table', page)
+    self.assertNotIn('€', page)
+    self.ask(neo, dave, self.alice, self.bob)
+    self.ask(self.carol, neo, self.alice, self.bob)
+    self.assertEqual(self.saved_slips(), [])
+
+    # A member who comes off it has only the chips of a visitor, and can't be asked.
+    self.login(owner)
+    out = '/stoixismash/office/%d/out/'
+    for user_db in (owner, self.admin):
+      self.assertEqual(self.client.post(out % user_db.key.id()).status_code, 404)
+    self.client.post(out % dave.key.id())
+    self.ask(self.carol, dave, self.alice, self.bob)
+    self.ask(dave, self.carol, self.alice, self.bob)
+    self.assertEqual(self.saved_slips(), [])
+    self.assertEqual(self.chips_of(), 100)
+    self.login(owner)
+    self.client.post('/stoixismash/office/%d/in/' % dave.key.id())
+    self.ask(self.carol, dave, self.alice, self.bob)
+    self.assertEqual(len(self.saved_slips()), 1)
+
+  def test_the_chips_read_in_every_language(self):
+    import i18n
+
+    neo = self.member_of('neo')
+    self.slip_players()
+    self.put_chips(self.alice, self.bob, by=neo)
+    self.client.post('/stoixismash/contract/')
+    for user_db in (neo, self.admin):
+      self.login(user_db)
+      paths = ['/stoixismash/', '/stoixismash/?chips=1', '/stoixismash/contract/']
+      paths += ['/stoixismash/office/'] if user_db is self.admin else []
+      for lang in i18n.LANGUAGES[1:]:
+        self.client.get('/lang/%s/' % lang)
+        for path in paths:
+          page = self.page(path).split('<div class="smash', 1)[-1].split('<footer')[0]
+          self.assertNotRegex(page, '[α-ωά-ώ]', '%s %s' % (lang, path))
+
+  def test_chips_go_with_whoever_is_on_them(self):
+    self.slip_players()
+    neo = self.member_of('neo')
+    self.put_chips(self.alice, self.bob, by=neo)
+    self.assertEqual(self.model.ChipBet.keys_of(neo.key), {self.chip_bets()[0].key})
+    self.assertEqual(self.model.ChipBet.keys_of(self.bob.key), {self.chip_bets()[0].key})
+
   def test_the_money_is_for_signed_in_members(self):
     dave = self.slip_players()
     slip_db = self.slip_on(self.carol, dave, self.alice, self.bob)
@@ -15554,7 +15730,7 @@ class AppTest(unittest.TestCase):
     pages += ('/live/1/', '/live/1/live/', '/tv/', '/tv/spots/?live=1')
 
     def money(path):
-      return re.search('class="slip|stoixismash', self.page(path), re.I)
+      return re.search('class="slip |class="slip-strip|smash-door|20 € στο φαβορί', self.page(path))
 
     for user_db in (None, neo):
       with self.client.session_transaction() as session:
@@ -15563,9 +15739,12 @@ class AppTest(unittest.TestCase):
         self.login(user_db)
       for path in pages:
         self.assertIsNone(money(path), path)
+      # They have the court too, but only with free chips.
       for path in ('/stoixismash/', '/stoixismash/alice/bob/'):
-        response = self.client.get(path)
-        self.assertEqual(response.status_code, 404 if user_db else 302, path)
+        page = self.page(path)
+        self.assertIn('action="/stoixismash/chips/"', page)
+        for text in ('€', 'Carol', 'Dave', 'name="with"'):
+          self.assertNotIn(text, page, path)
       for path in ('/stoixismash/', '/stoixismash/%d/yes/' % slip_db.key.id()):
         status = self.client.post(path, data={'pick': 'alice'}).status_code
         self.assertEqual(status, 404 if user_db else 302, path)
@@ -18703,19 +18882,19 @@ class AppTest(unittest.TestCase):
     kenji, _contract = self.in_team(self.alice)
     neo = self.member_of('neo')  # signed in, and in no club
     everybody = {'news', 'movie', 'weather', 'wanted', 'watch', 'perfume', 'archive', 'potatoes'}
-    everybody |= {'chess', 'run', 'ride', 'vhs', 'agents', 'winner', 'poures'}
+    everybody |= {'chess', 'run', 'ride', 'vhs', 'agents', 'winner', 'poures', 'smash'}
     crew = everybody | {'birthday'}
     for user_db, wanted in (
       (None, everybody | {'bet'}),
       (neo, everybody | {'bet'}),
       # The bet of the other two is over: they see the dinner that is owed.
-      (self.alice, crew | {'estate', 'debt', 'smash'}),
-      (self.bob, crew | {'estate', 'debt', 'medicine', 'smash'}),
-      (self.carol, crew | {'estate', 'bet', 'rust', 'smash'}),
+      (self.alice, crew | {'estate', 'debt'}),
+      (self.bob, crew | {'estate', 'debt', 'medicine'}),
+      (self.carol, crew | {'estate', 'bet', 'rust'}),
       # The dinners are for tennis people, and the nights of the Poker club on no TV.
-      (poker, crew | {'smash'}),
-      (runner, crew | {'smash'}),
-      (founder, crew | {'smash'}),
+      (poker, crew),
+      (runner, crew),
+      (founder, crew),
       # From the box of a player: the news of theirs, and nothing of the crew.
       (kenji, everybody | {'bet', 'estate'}),
     ):
@@ -18808,7 +18987,7 @@ class AppTest(unittest.TestCase):
     self.bob.elo = float(self.config.START_ELO)
     self.bob.put()
     self.assertEqual(
-      set(self.ads_for()), {'watch', 'vhs', 'agents', 'potatoes', 'winner', 'poures'}
+      set(self.ads_for()), {'watch', 'vhs', 'agents', 'potatoes', 'winner', 'poures', 'smash'}
     )
     self.assertEqual(self.on_the_channel(self.app.test_client()), '')
 

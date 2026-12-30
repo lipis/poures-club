@@ -47,6 +47,7 @@ from .rafters import *
 from .band import *
 from .bet import *
 from .slip import *
+from .smash_office import *
 from .champ import *
 from .foodie import *
 from .secret_page import *
