@@ -7658,6 +7658,7 @@ class AppTest(unittest.TestCase):
       self.assertIn('Late &lt;set&gt;', page)
       self.assertIn('data-dj-set="https://player-widget.mixcloud.com/', page)
       self.assertNotIn('<iframe', page)  # not before somebody wants to listen
+      self.assertIn('href="%s#deck"' % url, page)  # the way back from the rest of the site
       self.assertIn('<ul class="dj-crate" hidden>', page)  # it is on the turntable already
       said['title'] = 'Another'
       page = post('set/', url='https://youtu.be/abc_EFG-123')

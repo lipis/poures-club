@@ -553,7 +553,7 @@
   /* In reach under a long list, and only with somebody ticked. */
   .summit-pick .btn {
     position: sticky;
-    bottom: 12px;
+    bottom: calc(12px + var(--set-height, 0px));
     min-height: 44px;
     margin-top: 10px;
     @media (--phone) {

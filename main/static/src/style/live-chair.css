@@ -10,6 +10,10 @@
   .install-card {
     display: none;
   }
+  /* Music goes on behind it. */
+  .dj-set {
+    z-index: -1;
+  }
   body {
     padding: 0;
     overscroll-behavior: none;
