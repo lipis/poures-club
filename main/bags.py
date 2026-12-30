@@ -1,0 +1,117 @@
+"""What everybody has in their bag, on a poker night where they bring their own drinks: a
+bottle or two, and a tablet if they have one (Lipis, 2026-12-30).
+
+- Three kinds of drinks, and three bottles of each from one shop: a good one, a better one
+  and the best. Two taps say which one somebody brings, "easy options like tap tap tap", and
+  the others see it. Nothing is ordered or paid here, and whoever says nothing brings
+  whatever they like.
+- The prices are the shop's own, from its page in December 2026. When they change, or the
+  shop does, only the lists here do.
+- A tablet is for the clock and for Poures TV: "if they don't mind", and "the more the
+  better".
+- LAST_HOURS has the days on which the shops close early. Without one the page only says when
+  the shop closes on any week.
+
+A night keeps {player id: [keys]} in `bags`, and nobody gets a message about it."""
+
+import collections
+from datetime import date
+
+TABLET = 'tablet'
+
+# closes: on each day of the week, from Monday on.
+Shop = collections.namedtuple('Shop', 'name url phone closes')
+SHOP = Shop(
+  'Κάβα Διόνυσος', 'https://cavadionysos.gr/', '2310 938811', (22, 22, 22, 22, 23, 23, 22)
+)
+
+# The hour that the shops close, and the supermarkets.
+Hours = collections.namedtuple('Hours', 'shops markets')
+LAST_HOURS = {date(2026, 12, 31): Hours(18, 20)}
+
+LEVELS = ('Καλό', 'Πιο καλό', 'Το πιο καλό')
+# glass, cap, label and band: the colours of its drawing (macro/poker_bags.html).
+Bottle = collections.namedtuple('Bottle', 'key kind level name cents glass cap label band')
+KINDS = {'rum': 'Ρούμι', 'whiskey': 'Ουίσκι', 'wine': 'Κρασί'}
+_SHELF = {
+  'rum': (
+    ('havana-3', 'Havana Club 3 años', 1900, 'yellow-0', 'red-7', 'gray-0', 'red-7'),
+    (
+      'chairmans-spiced',
+      'Chairman’s Reserve Spiced',
+      3150,
+      'orange-6',
+      'gray-9',
+      'gray-9',
+      'red-6',
+    ),
+    (
+      'diplomatico',
+      'Diplomático Reserva Exclusiva',
+      3900,
+      'green-9',
+      'yellow-7',
+      'yellow-1',
+      'green-7',
+    ),
+  ),
+  'whiskey': (
+    ('jameson', 'Jameson', 2100, 'green-8', 'red-8', 'yellow-1', 'green-9'),
+    ('monkey-shoulder', 'Monkey Shoulder', 3600, 'orange-5', 'gray-8', 'gray-0', 'yellow-6'),
+    ('glenfiddich-15', 'Glenfiddich 15 Solera', 6000, 'yellow-7', 'gray-9', 'red-9', 'yellow-5'),
+  ),
+  'wine': (
+    ('paranga', 'Παράγκα, κόκκινο', 950, 'green-9', 'red-8', 'gray-0', 'red-8'),
+    (
+      'malagousia',
+      'Μαλαγουζιά Γεροβασιλείου, λευκό',
+      1800,
+      'lime-4',
+      'yellow-6',
+      'gray-0',
+      'lime-7',
+    ),
+    ('magiko-vouno', 'Μαγικό Βουνό, κόκκινο', 2750, 'gray-8', 'gray-9', 'yellow-2', 'grape-8'),
+  ),
+}
+BOTTLES = {
+  key: Bottle(key, kind, LEVELS[place], *rest)
+  for kind, shelf in _SHELF.items()
+  for place, (key, *rest) in enumerate(shelf)
+}
+FAVOURITE = 'chairmans-spiced'  # of the house
+
+
+def known(thing):
+  return thing == TABLET or thing in BOTTLES
+
+
+def pack(bags, player_id, thing, yes):
+  """One thing into the bag of a player, or out of it. A second tap changes nothing."""
+  bags = dict(bags or {})
+  bag = {key for key in bags.pop(player_id, ()) if key != thing} | ({thing} if yes else set())
+  if bag:
+    bags[player_id] = in_order(bag)
+  return bags
+
+
+def in_order(bag):
+  """The bottles as they stand on the shelf, and the tablet last. Whatever isn't on the shelf
+  any more isn't in the bag either."""
+  return [key for key in (*BOTTLES, TABLET) if key in bag]
+
+
+def names(bag):
+  """What is in it, in words."""
+  return ['Τάμπλετ' if key == TABLET else BOTTLES[key].name for key in in_order(bag or ())]
+
+
+def who_brings(bags, thing, views):
+  """Those of the table (their `views` by id) who bring it."""
+  return [view for key, view in views.items() if thing in (bags or {}).get(key, ())]
+
+
+def closing(day):
+  """(when the shop closes on this day, when all the others do if it is one of those on which
+  they close early, or None)."""
+  return SHOP.closes[day.weekday()], LAST_HOURS.get(day)

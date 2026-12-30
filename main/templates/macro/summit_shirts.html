@@ -1,0 +1,101 @@
+## The T-shirts of a summit (control/summit_shirts.py): on its own page, and of the next one where
+## it is decided. shirts: what shelf() says.
+# macro name_of(db)
+  {{-db.nickname or db.name-}}
+# endmacro
+
+## under: its colour until the picture is there.
+# macro close_up(id, url, name, under='')
+  <dialog class="ask summit-close-up" id="{{id}}" aria-label="{{name}}" {{('style="background: %s"' % under)|safe if under}}>
+    <button type="button" data-ask-close aria-label="{{_('Κλείσιμο')}}"><img src="{{url}}" alt="" width="1000" height="1400" loading="lazy"></button>
+  </dialog>
+# endmacro
+
+# macro tap(shirts, row, form)
+  <form method="POST" action="{{url_for('summit_shirt_say', ref=shirts.rack.ref)}}" hx-swap="show:none">
+    {{form.csrf_token}}
+    <input type="hidden" name="style" value="{{row.key}}">
+    {{caller()}}
+  </form>
+# endmacro
+
+## Asked with the first shirt that somebody wants, and never again: the size takes the shirt too.
+# macro sizes(shirts, row, form)
+  <dialog class="ask" id="shirt-size-{{row.key}}" aria-label="{{_('Τι νούμερο φοράς;')}}">
+    <p tabindex="-1" autofocus>{{_('Τι νούμερο φοράς;')}}</p>
+    <p class="ask-note">{{_('Μία φορά, για όλα τα summit.')}}</p>
+    # call tap(shirts, row, form)
+      <div class="shirt-sizes">
+        # for size in shirts.sizes
+          <button class="btn {{'btn-primary' if size == shirts.size else 'btn-default'}}" name="size" value="{{size}}">{{size}}</button>
+        # endfor
+      </div>
+    # endcall
+    <div class="ask-actions"><button type="button" class="btn btn-default" data-ask-close>{{_('Άκυρο')}}</button></div>
+  </dialog>
+# endmacro
+
+## poster: the one of the next summit, which has no other place yet.
+# macro rack(shirts, form, poster=None)
+  # set alone = shirts.rows|length == 1 and not poster
+  <div class="shirts {{'shirts-one' if alone}}">
+    # for row in shirts.rows
+      <article class="shirt {{'shirt-mine' if row.mine}}">
+        <button type="button" class="shirt-photo" data-ask="shirt-{{row.key}}" aria-haspopup="dialog">
+          <img data-drawn="{{row.photo}}" alt="{{_('Μπλουζάκι')}}: {{row.name}}" width="820" height="820">
+          # if alone
+            <img class="shirt-print" data-drawn="{{row.close}}" alt="" width="1000" height="1400">
+          # endif
+        </button>
+        {{close_up('shirt-' ~ row.key, row.close, _('Μπλουζάκι') ~ ': ' ~ row.name, row.cloth)}}
+        <div class="shirt-words">
+          <h3>{{row.name}}</h3>
+          <div class="shirt-faces">
+            # for db in row.people
+              <img class="avatar" src="{{db.avatar_url_size(64)}}" alt="{{name_of(db)}}" title="{{name_of(db)}}">
+            # endfor
+          </div>
+          # if row.mine
+            <div class="shirt-more">
+              # if shirts.can_take
+                <button type="button" data-ask="shirt-size-{{row.key}}" aria-haspopup="dialog">{{_('Νούμερο {size}', size=shirts.size or '?')}} <span class="bi bi-chevron-down" aria-hidden="true"></span></button>
+              # else
+                <span>{{_('Νούμερο {size}', size=shirts.size or '?')}}</span>
+              # endif
+              # if not shirts.rack.last_day
+                <a href="{{url_for('summit_shirt_print', ref=shirts.rack.ref, style=row.key)}}" download hx-boost="false"><span class="bi bi-printer"></span> {{_('Για εκτύπωση')}}</a>
+              # endif
+            </div>
+          # endif
+          # if shirts.can_take
+            # if row.mine or shirts.size
+              # call tap(shirts, row, form)
+                # if row.mine
+                  <button class="btn btn-primary" name="back" value="1" title="{{_('Πάρ’ το πίσω')}}"><span class="bi bi-check-lg"></span> {{_('Δικό μου')}}</button>
+                # else
+                  <button class="btn btn-default">{{_('Το θέλω')}}</button>
+                # endif
+              # endcall
+            # else
+              <button type="button" class="btn btn-default" data-ask="shirt-size-{{row.key}}" aria-haspopup="dialog">{{_('Το θέλω')}}</button>
+            # endif
+            # if row.mine or not shirts.size
+              {{sizes(shirts, row, form)}}
+            # endif
+          # endif
+        </div>
+      </article>
+    # endfor
+    # if poster
+      <article class="shirt shirt-poster">
+        <button type="button" class="shirt-photo" data-ask="next-poster" aria-haspopup="dialog">
+          <img data-drawn="{{poster}}" alt="{{_('Αφίσα')}}" width="1000" height="1400">
+        </button>
+        {{close_up('next-poster', poster, _('Αφίσα'))}}
+      </article>
+    # endif
+  </div>
+  # if shirts.can_order and shirts.many
+    <a class="shirt-orders" href="{{url_for('summit_shirt_orders')}}"><span class="bi bi-list-check"></span> {{_('Για την παραγγελία')}}: {{shirts.many}}</a>
+  # endif
+# endmacro

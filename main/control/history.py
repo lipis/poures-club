@@ -60,6 +60,7 @@ CLUBS = [
   ('agents', 'Agents', 'Πληρώνεις για AI agent; Μπαίνεις μόνο με πρόσκληση.', '/clubs/agents/'),
   ('marathon', 'Μαραθώνιος', 'Τα ρεκόρ μας στο τρέξιμο, από τα ρολόγια μας', '/clubs/marathon/'),
   ('cycling', 'Ποδήλατο', 'Τα ρεκόρ μας στο ποδήλατο, από τα ρολόγια μας', '/clubs/cycling/'),
+  ('bulldogs', 'Bulldogs', 'Οι θαμώνες. Μπίρα με κάθε αφορμή.', '/clubs/bulldogs/'),
   ('warcraft', 'Warcraft III', 'Εκεί που ξεκίνησαν όλα, το {year}', '/clubs/warcraft3/'),
   ('padel', 'Padel', '', None),
   ('beach-volley', 'Beach volley', '', None),
@@ -224,12 +225,14 @@ chess_members = club_elo.chess_members
 
 
 def chess_running(names):
-  """Running games between us, asked from chess.com at most every 5 minutes."""
+  """Running games between us, asked from chess.com at most every 5 minutes. For when it
+  doesn't answer, what it said last is kept for a day."""
   key = 'chess-running:' + ','.join(sorted(names))
   games = memcache.get(key)
   if games is None:
-    games = chess_club.running(names)
+    games = chess_club.running(names, before=memcache.get(key + ':last') or ())
     memcache.set(key, games, time=5 * 60)
+    memcache.set(key + ':last', games, time=24 * 60 * 60)
   return games
 
 

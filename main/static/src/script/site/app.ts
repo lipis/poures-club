@@ -6,7 +6,7 @@ import {initNav} from '../common/nav';
 import {pageSignal} from '../common/page';
 import {initCommon, initCommonPage} from '../common/util';
 import {initAgents} from './agents';
-import {initAuth} from './auth';
+import {initAuth, initAuthOnce} from './auth';
 import {initBackstage} from './backstage';
 import {initBand} from './band';
 import {initBets, initPolaroid} from './bets';
@@ -45,6 +45,7 @@ import {
   initFamilyRelations,
 } from './family';
 import {initFamilyBell} from './family-bell';
+import {initFamilyBox} from './family-box';
 import {initFamilyCohorts} from './family-cohorts';
 import {initFamilyCrooked} from './family-crooked';
 import {initFamilyDoor} from './family-door';
@@ -144,7 +145,7 @@ export const initPage = (): void => {
   const html = document.documentElement.classList;
   initCommonPage();
   installPage();
-  if (html.contains('auth')) initAuth();
+  initAuth();
   if (html.contains('user-list')) initUserList();
   if (html.contains('user-merge')) initUserMerge();
   initAgents();
@@ -161,6 +162,7 @@ export const initPage = (): void => {
   initHand();
   initEggsPage();
   initFamilyBell();
+  initFamilyBox();
   initFamilyCohorts();
   initFamilyCalls();
   initFamilyClocks();
@@ -244,5 +246,6 @@ export const initApp = (): void => {
   initSharePage();
   initBets();
   initPushOnce();
+  initAuthOnce();
   initPage();
 };

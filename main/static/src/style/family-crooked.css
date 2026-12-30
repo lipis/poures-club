@@ -473,6 +473,9 @@ svg.crooked-art {
   .cohorts-top {
     background: linear-gradient(160deg, color-mix(in srgb, var(--oc-violet-9) 80%, var(--oc-gray-9)), color-mix(in srgb, var(--oc-grape-9) 70%, var(--oc-gray-9)));
   }
+  .family-panel {
+    background: var(--timber);
+  }
   .family-form.account-panel {
     border-color: transparent;
     background: var(--parchment);
@@ -927,6 +930,13 @@ svg.crooked-art {
   font-size: 21px;
   line-height: 1.25;
   text-align: left;
+  /* The stamp of one that has gone out is above it, next to the signature (family-desk.css). */
+  + .desk-mark {
+    bottom: 58px;
+    @media (--phone) {
+      bottom: 84px;
+    }
+  }
 }
 
 /* The last evening of a year (family-midnight.css): the film is on the old television, and what

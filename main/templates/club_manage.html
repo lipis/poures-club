@@ -12,6 +12,20 @@
   </form>
 # endmacro
 
+## Which pub it is, only for its members (control/bulldog.py). It says so, and the front of the
+## pub on their page has its name over the door.
+# macro bulldogs_box()
+  <section class="cm-card" id="pub">
+    <h2>{{_('Το μαγαζί μας')}}</h2>
+    <form class="dogs-pub" method="POST" action="{{url_for('bulldogs_pub')}}">
+      {{form.csrf_token}}
+      <input class="form-control" name="pub" value="{{bulldogs_typed()}}" maxlength="120" autocomplete="off" placeholder="{{_('Όνομα, οδός, πόλη')}}" aria-label="{{_('Το όνομα και η διεύθυνση')}}">
+      <button class="btn btn-primary btn-loading" {{forms.data_loading_text()}}>{{_('Αποθήκευση')}}</button>
+    </form>
+    <p class="cm-empty">{{_('Το όνομα μπαίνει πάνω από την πόρτα και η διεύθυνση στον χάρτη. Τα βλέπουν μόνο τα μέλη.')}}</p>
+  </section>
+# endmacro
+
 # macro action(db, name, label, icon, style='default', ask='')
   <form method="POST" action="{{url_for('club_manage', key=club[0])}}">
     {{form.csrf_token}}
@@ -64,6 +78,10 @@
         </div>
       </header>
       {{branch.card(key)}}
+
+      # if key == 'bulldogs' and bulldogs_typed() is not none
+        {{bulldogs_box()}}
+      # endif
 
       ## Whoever asks to get in (invites.py). A no is theirs to take back for ten minutes.
       # if door

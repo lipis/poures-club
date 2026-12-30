@@ -1,0 +1,80 @@
+# extends 'base.html'
+# import 'macro/bulldogs.html' as dogs
+# import 'macro/forms.html' as forms
+
+## What an answer was when the form opened, so that one they didn't touch changes nothing.
+# macro was_input(name)
+  <input type="hidden" name="{{name}}_was" value="{{request.form.get(name ~ '_was', was[name])}}">
+# endmacro
+
+# block content
+  # if room.demo
+    {{dogs.sprites(room.members)}}
+  # endif
+  <div class="row history-page dogs-page">
+    <div class="col-xs-12">
+      <section class="story-card meeting-form dogs-form">
+        <a class="meeting-back" href="{{room.home}}">&larr; Bulldogs</a>
+        <h1>{{title}}</h1>
+        # if not one
+          <p class="meeting-intro">{{_('Φτάνει η μέρα. Τα υπόλοιπα, αν έχεις όρεξη.')}}</p>
+        # elif one.by
+          <p class="meeting-when">{{_('Ιδέα: {name}', name=one.by.nickname or one.by.name)}}</p>
+        # endif
+        <form method="POST" action=".">
+          {{form.csrf_token}}
+          # if old
+            <input type="hidden" name="old" value="1">
+          # endif
+          # if form.day
+            {{forms.date_field(form.day, min=form.between[0].isoformat(), max=form.between[1].isoformat())}}
+          # endif
+          # if form.at
+            {{was_input('at')}}
+            {{forms.select_field(form.at)}}
+            {{was_input('what')}}
+            <fieldset class="form-group dogs-what">
+              <legend class="control-label">{{_(form.what.label.text)}}</legend>
+              # for key, name in form.what.choices
+                <label>
+                  <input type="radio" name="what" value="{{key}}" {{'checked' if form.what.data == key}}>
+                  <span><img src="/p/img/bulldogs/{{key}}.svg" alt=""> {{name}}</span>
+                </label>
+              # endfor
+            </fieldset>
+            {{was_input('why')}}
+            {{forms.text_field(form.why, maxlength=60, autocomplete='off', placeholder=one.title if one and not was.why else _('Αλλιώς βρίσκουμε εμείς'))}}
+          # endif
+          # if form.there
+            <fieldset class="form-group dogs-there {{'has-error' if form.there.errors}}">
+              <legend class="control-label">{{_('Ποιοι είναι εκεί;') if one and one.coming else _(form.there.label.text)}}</legend>
+              # for id in request.form.getlist('there_was') or was.there
+                <input type="hidden" name="there_was" value="{{id}}">
+              # endfor
+              # for who in faces
+                <label>
+                  <input type="checkbox" name="there" value="{{who.key.id()}}" {{'checked' if who.key.id()|string in (form.there.data or ())}}>
+                  <span>{{dogs.face(who, 64)}} {{who.nickname or who.name}}</span>
+                </label>
+              # endfor
+              {{forms.field_errors(form.there)}}
+            </fieldset>
+          # endif
+          # if form.note
+            {{was_input('note')}}
+            {{forms.text_field(form.note, maxlength=120, autocomplete='off', placeholder=_('π.χ. να το ξαναπούμε'))}}
+          # endif
+          <div class="meeting-buttons">
+            <button class="btn btn-primary"><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Αποθήκευση') if one or old else _('Πάμε;')}}</button>
+          </div>
+        </form>
+        # if can_call_off
+          <form class="meeting-delete" method="POST" action="{{room.url('bulldogs_off', day=one.day.isoformat())}}">
+            {{tap.csrf_token}}
+            <button class="btn btn-default"><span class="bi bi-x-lg" aria-hidden="true"></span> {{_('Ακυρώνεται') if one.coming else _('Δεν έγινε ποτέ')}}</button>
+          </form>
+        # endif
+      </section>
+    </div>
+  </div>
+# endblock

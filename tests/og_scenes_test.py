@@ -43,6 +43,7 @@ class ScenesTest(unittest.TestCase):
       clubs.AGENTS,
       clubs.MARATHON,
       clubs.CYCLING,
+      clubs.BULLDOGS,
       clubs.WARCRAFT,
     ):
       self.assertIn(key, og_scenes.LOOKS)
