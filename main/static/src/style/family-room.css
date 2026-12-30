@@ -661,18 +661,22 @@
 }
 .family-ways {
   flex-wrap: wrap;
-  /* One under the other, as wide as the hand that holds it. */
+  /* The first one next to the button of the keeper, and the rest as wide as they fit. */
   @media (--phone) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
     a {
-      grid-column: 1 / -1;
+      flex: 1 1 auto;
     }
-    .ways-add:not(:first-child) {
-      grid-area: 1 / 2;
+    a:first-child:not(.ways-add) {
+      flex-basis: 100%;
+      order: -2;
     }
     &:has(.ways-add) a:first-child:not(.ways-add) {
-      grid-area: 1 / 1;
+      flex-basis: calc(100% - 56px);
+      width: 0;
+    }
+    .ways-add {
+      flex: none;
+      order: -1;
     }
   }
   .is-fresh {

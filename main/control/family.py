@@ -24,6 +24,7 @@ import family_card
 import family_clock
 import family_contacts
 import family_room
+import family_space
 import family_tour
 import family_years
 import google_contacts
@@ -500,6 +501,8 @@ def page(form=None, link=None):
     may_change={db.key.id() for db in photo_dbs if family.may_change(me, db, today)},
     cast=[*itertools.chain(*generations)],
     new_year=seasons.new_year(today),
+    santa=family_space.santa(now),
+    rockets=family_space.BY_KEY,
     in_a_row=summits.in_a_row,
     tap=TapForm(),
     me=me,
