@@ -118,6 +118,7 @@ def tv_set(channel=None, spots=(), is_page=False, again_db=None, in_window=False
   url_of = window_url if in_window else tv_programme.channel_url
   return {
     'channel': channel,
+    'bells': tv_guide.bells_of(channel),
     'channels': [
       (tv_guide.number_of(one), one, url_of(one)) for one in tv_guide.channels_for(in_crew)
     ],

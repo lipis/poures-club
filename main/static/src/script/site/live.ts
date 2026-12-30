@@ -23,6 +23,7 @@ import {Stage} from './live-stage';
 import {findVoices, hush, say} from './live-voice';
 import {wakeSound} from './pock';
 import {watchChannel} from './tv';
+import {paintBells} from './tv-bells';
 import {seatOf} from './tv-watching';
 import {connect, isOut} from './tv-window';
 
@@ -96,6 +97,7 @@ const initWatch = (root: HTMLElement): void => {
       if (mine !== turn) return;
     } else if (after !== before) stage.stop();
     live.replace(fresh);
+    paintBells();
     listen();
     director.again();
     stage.rest();

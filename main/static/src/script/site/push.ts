@@ -25,8 +25,25 @@ let busy = false;
 let ringing = false;
 // The device is saved again once per visit, so that "on" is true on the server too.
 let kept = false;
-// It rings for something else of theirs, and not for this.
+// It rings for something else of theirs, and not for this. The browser remembers it by itself:
+// the server forgets a device once the match that it rang for is over (tv_follows.py), and it
+// mustn't be taken for one that rings for the club then.
+const ELSEWHERE = 'push-elsewhere'; // in localStorage
 let elsewhere = false;
+try {
+  elsewhere = localStorage.getItem(ELSEWHERE) !== null;
+} catch {
+  // Private mode: nothing rings there.
+}
+const keepElsewhere = (is: boolean): void => {
+  elsewhere = is;
+  try {
+    if (is) localStorage.setItem(ELSEWHERE, '1');
+    else localStorage.removeItem(ELSEWHERE);
+  } catch {
+    // The same.
+  }
+};
 
 const nav = window.navigator;
 
@@ -85,8 +102,14 @@ const serverKey = (raw: string) =>
   );
 
 /** on: whether this device rings for what was asked. keeps: whether it still does for
- *  something else. rang: whether it does right now. */
-type Answer = {on?: boolean; keeps?: boolean; rang?: boolean};
+ *  something else. rang: whether it does right now. follows and club: see tv-bells.ts. */
+type Answer = {
+  on?: boolean;
+  keeps?: boolean;
+  rang?: boolean;
+  follows?: string[];
+  club?: boolean;
+};
 
 /** Tells the server about this device. A signed-out session answers with the sign-in page. */
 export const tell = (url: string, body: object): Promise<Answer> =>
@@ -139,12 +162,20 @@ export const subscribe = (key: string): Promise<PushSubscription> =>
       if (permission !== 'granted') throw new Error(permission);
       return registration();
     })
-    .then((reg) =>
-      reg.pushManager.subscribe({
+    .then(async (reg) => {
+      // A new one is for something else, until turnOn() says that it is for this.
+      if (!(await reg.pushManager.getSubscription())) keepElsewhere(true);
+      return reg.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey: serverKey(key),
-      }),
-    );
+      });
+    });
+
+/** The server knows of nothing that this device rings for. The browser lets go of it, unless it
+ *  is one of the club's that only got lost there. */
+export const letGo = async (sub: PushSubscription): Promise<void> => {
+  if (elsewhere) await sub.unsubscribe();
+};
 
 /** Turns off what that address turned on. The browser lets go of the device only when it
  *  rings for nothing else. */
@@ -166,7 +197,7 @@ const look = (): void => {
   subscription()
     .then((sub) => {
       if (busy) return;
-      if (sub && !kept) {
+      if (sub && !kept && !elsewhere) {
         kept = true;
         save({on: true, subscription: sub.toJSON(), quiet: true})
           .then(({on}) => {
@@ -192,7 +223,7 @@ const turnOn = (key: string): void => {
     .then((sub) => save({on: true, subscription: sub.toJSON()}))
     .then(() => {
       kept = true;
-      elsewhere = false;
+      keepElsewhere(false);
       ringOut();
     })
     .catch(() =>
@@ -205,7 +236,7 @@ const turnOff = (): void => {
   paint();
   drop('/app/push/')
     .then((keeps) => {
-      elsewhere = keeps;
+      keepElsewhere(keeps);
       set('off');
     })
     .catch(() => set('on'));

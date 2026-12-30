@@ -23,6 +23,7 @@ from datetime import timedelta
 from urllib.parse import parse_qs
 from urllib.parse import unquote
 from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo
 
 warnings.simplefilter('ignore')
 os.environ['POURES_TESTING'] = '1'
@@ -23895,6 +23896,532 @@ class AppTest(unittest.TestCase):
         self.assertEqual(found['counts']['tennis'], 0)
         self.assertIn('data-on=""', self.tv('/tv/2/', user_db).text)
 
+  # Who follows what on Poures TV (tv_follows.py, control/tv_bells.py) ------------
+  def follow(self, phone, *on, user_db=None, **more):
+    """A tap on these bells from a phone with that name, or with off=[...] on some that are lit.
+    user_db: whoever is signed in there. v: how their page is counted. What the site answers."""
+    self.login(user_db) if user_db else self.client.get('/signout/')
+    data = {'subscription': self.browser_of(phone), 'zone': 'Europe/Athens', 'on': on, **more}
+    response = self.client.post('/tv/follow/?v=%s' % more.get('v', phone), json=data)
+    self.assertEqual(response.status_code, 200)
+    self.assertEqual(response.headers['Cache-Control'], 'no-store')
+    return response.get_json()
+
+  def browser_of(self, phone):
+    """What the browser on it says that it is."""
+    keys = self.SUBSCRIPTION['keys']
+    return {'endpoint': 'https://fcm.googleapis.com/fcm/send/%s' % phone, 'keys': keys}
+
+  def rang(self, sent):
+    """[(the phone, the title, the text)] of all that has rung since the last time."""
+    self.run_tasks()
+    found = [(to.rsplit('/', 1)[1], one['title'], one['body']) for to, one, _how in sent]
+    sent.clear()
+    return sorted(found)
+
+  def strikes(self, sent, hour, day=None):
+    """It is that hour in Greece, and the bells ring for the shows that begin. What rang()."""
+    bells = importlib.import_module('control.tv_bells')
+    day = day or day_in_greece()
+    at = datetime.combine(day, time(hour), ZoneInfo('Europe/Athens'))
+    with self.on_day(day), self.assertNoLogs(level='ERROR'):
+      with self.app.test_request_context('/admin/cron/tv/'):
+        count = bells.ring_all(at.astimezone(UTC).replace(tzinfo=None))
+    found = self.rang(sent)
+    self.assertEqual(len(found), count)
+    return found
+
+  def test_a_bell_of_poures_tv_is_one_tap(self):
+    """For anybody, on the phone that they tap on, and one more turns it off."""
+    sent = self.mock_webpush()
+    answer = self.follow('blue', 'live', 'week')
+    self.assertEqual(answer, {'follows': ['live', 'week'], 'club': False, 'keeps': True})
+    # They see at once that it works.
+    [(_to, data, how)] = sent
+    self.assertEqual((data['title'], data['body']), ('🔔 Poures TV', 'Έτσι θα χτυπάω.'))
+    self.assertEqual((data['url'], how['ttl']), ('/tv/', 1800))
+    sent.clear()
+    # Only the first time, and nobody else's.
+    self.assertEqual(self.follow('blue', 'news')['follows'], ['live', 'week', 'news'])
+    self.assertEqual(self.follow('blue')['follows'], ['live', 'week', 'news'])
+    self.assertEqual(self.follow('red')['follows'], [])
+    self.assertEqual(self.rang(sent), [])
+    [follower_db] = self.model.TvFollower.query()
+    self.assertEqual((follower_db.user_key, follower_db.seat), (None, 'v:blue'))
+    # In the language that the page has now, and with the clock that is on that phone.
+    self.client.set_cookie('lang', 'da')
+    self.follow('blue', zone='Europe/Copenhagen')
+    self.assertEqual(
+      (self.fresh(follower_db).lang, self.fresh(follower_db).zone), ('da', 'Europe/Copenhagen')
+    )
+    self.follow('green', 'news')
+    self.assertEqual(self.rang(sent), [('green', '🔔 Poures TV', 'Sådan ringer jeg.')])
+    # With the last one off there is nothing left of it, here or in the browser.
+    self.assertEqual(self.follow('blue', off=['live', 'news'])['follows'], ['week'])
+    answer = self.follow('blue', off=['week'])
+    self.assertEqual(answer, {'follows': [], 'club': False, 'keeps': False})
+    self.follow('green', off=['news'])
+    self.assertEqual(self.model.TvFollower.query().count(), 0)
+    self.assertEqual(self.rang(sent), [])
+
+  def test_the_bells_are_on_the_page_of_every_channel_that_rings(self):
+    import tv_guide
+
+    for user_db in (None, self.alice):
+      for channel in tv_guide.channels_for(bool(user_db)):
+        page = self.tv('/tv/%s' % (channel.address and channel.address + '/'), user_db).text
+        [(best, bells)] = re.findall(r'id="tv-bell" data-tv-bell="(.*?)" data-tv-off="(.*?)"', page)
+        self.assertEqual(best.split(), list(channel.best))
+        self.assertEqual(bells.split(), tv_guide.bells_of(channel))
+        # Every one is hidden until the browser says that it can ring, and says when once.
+        self.assertRegex(page, r'data-tv-bell="live" aria-pressed="false" hidden')
+        self.assertEqual(page.count('data-tv-words'), 1)
+        self.assertRegex(page, r'data-url="/tv/follow/" data-key="[\w-]{80,}" data-app="/app/"')
+    rings = {one.key for one in tv_guide.CHANNELS if tv_guide.bells_of(one)}
+    self.assertEqual(rings, {tv_guide.TENNIS, tv_guide.CLUBS, tv_guide.CINEMA})
+
+  def test_a_live_match_has_a_bell_for_whoever_is_not_in_it(self):
+    live_db = self.open_live()
+    self.live_tap(live_db, 'appoint-%d' % self.admin.key.id(), 'serve-0', 'game-0')
+    bell = 'data-tv-bell="match:1"'
+    for path in ('/live/1/', '/live/1/live/', '/tv/'):
+      for user_db, has_one in (
+        (None, True),
+        (self.member_of('neo-%d' % len(path)), True),
+        (self.carol, True),
+        (self.alice, False),
+        (self.bob, False),
+        (self.admin, False),  # in the chair
+      ):
+        self.assertEqual(self.tv(path, user_db).text.count(bell), int(has_one), path)
+      self.assertNotIn(bell, self.small(live='1'))
+    self.assertIn('data-tv-words', self.tv('/live/1/').text)
+    # Not where they keep the score, and not once somebody has won.
+    self.assertNotIn(bell, self.page('/live/1/live/?as=chair'))
+    self.live_tap(live_db, *['game-0'] * 11, by=self.alice)
+    self.assertEqual(self.fresh(live_db).status, 'on')
+    self.assertNotIn(bell, self.tv('/live/1/').text)
+
+  def test_a_bell_knocks_on_no_other_door(self):
+    """There is no account in front of it, so it takes only what a browser says."""
+    from unittest import mock
+    import tv_follows
+
+    sent, good = self.mock_webpush(), self.browser_of('blue')
+    tap = lambda data: self.client.post('/tv/follow/', json=data).status_code
+    self.assertEqual(self.client.get('/tv/follow/').status_code, 404)
+    self.assertEqual(self.client.post('/tv/follow/', data={'on': 'live'}).status_code, 400)
+    for wrong in (
+      None,
+      [],
+      'live',
+      {},
+      {'subscription': 'blue'},
+      {'subscription': {'endpoint': good['endpoint']}},
+      {'subscription': {**good, 'keys': {'p256dh': 5, 'auth': ['x']}}},
+      {'subscription': {**good, 'endpoint': 'http://fcm.googleapis.com/fcm/send/blue'}},
+      {'subscription': {**good, 'endpoint': 'https://poures.club/admin/'}},
+      {'subscription': {**good, 'endpoint': 'https://fcm.googleapis.com.example.com/'}},
+      {'subscription': {**good, 'endpoint': 'https://notfcm.googleapis.com/'}},
+      {'subscription': {**good, 'endpoint': 'https://[fcm.googleapis.com/'}},
+      {'subscription': {**good, 'endpoint': 'https://example.com\\@fcm.googleapis.com/'}},
+      {'subscription': {**good, 'endpoint': 'https://example.com#@fcm.googleapis.com/'}},
+      {'subscription': {**good, 'endpoint': 'https://me:you@fcm.googleapis.com/'}},
+    ):
+      data = {**wrong, 'on': ['live']} if isinstance(wrong, dict) else wrong
+      self.assertEqual(tap(data), 400, wrong)
+    for endpoint in (
+      'https://updates.push.services.mozilla.com/wpush/v2/blue',
+      'https://web.push.apple.com/blue',
+      'https://db5p.notify.windows.com/w/?token=blue',
+    ):
+      self.assertIsNotNone(tv_follows.read({**good, 'endpoint': endpoint}), endpoint)
+    # What has no bell can't be followed.
+    odd = ['kids', 'finals', 'match:1', 'match:', 'match', '', 5, None, {'live': 1}, ['live']]
+    self.assertEqual(self.follow('blue', *odd)['follows'], [])
+    self.assertEqual(self.follow('blue', on='live')['follows'], [])
+    self.assertEqual((self.model.TvFollower.query().count(), sent), (0, []))
+    # Robots don't fill the site, and whoever is in already stays in.
+    self.follow('blue', 'live')
+    with mock.patch.object(tv_follows, 'MOST', 1):
+      self.assertEqual(tap({'subscription': self.browser_of('red'), 'on': ['live']}), 503)
+      self.assertEqual(tap({'subscription': self.browser_of('red')}), 200)
+      self.assertEqual(self.follow('blue', 'news')['follows'], ['live', 'news'])
+    self.assertEqual(self.model.TvFollower.query().count(), 1)
+
+  def test_whoever_follows_poures_tv_hears_that_a_match_is_on(self):
+    """Once, and not when they watch it, are in it or hear it from the club."""
+    sent = self.mock_webpush()
+    dave = self.make_user('dave')
+    self.follow('blue', 'live')
+    self.follow('red', 'live')
+    self.follow('week', 'week')
+    for user_db in (self.alice, self.bob, self.carol, self.admin, dave):
+      self.follow('of-%s' % user_db.username, 'live', user_db=user_db)
+    # Carol has the notifications of the club on that phone, and those tell her as well.
+    push = importlib.import_module('push')
+    push.subscribe(self.carol, self.browser_of('of-carol'))
+    self.assertTrue(self.follow('of-carol', user_db=self.carol)['club'])
+    push.subscribe(self.carol, self.browser_of('other-of-carol'))
+    self.rang(sent)
+    live_db = self.open_live()
+    self.live_tap(live_db, 'appoint-%d' % self.admin.key.id(), 'serve-0', 'game-0')
+    # Not before they have really played.
+    self.assertEqual([one for one in self.rang(sent) if one[1].startswith('LIVE')], [])
+    self.live_ago(live_db, minutes=5)
+    # Somebody has it on, at the first channel or at its own page.
+    self.room(v='red', c='tennis')
+    self.login(dave)
+    self.client.get('/live/1/live/')
+    self.live_tap(live_db, 'game-0', by=self.alice)
+    says = ('LIVE: Alice – Bob', '2–0 · Μπες στην κερκίδα')
+    hear = ('blue', 'of-carol', 'other-of-carol')
+    self.assertEqual(self.rang(sent), [(phone, *says) for phone in hear])
+    # And once more, when there is one set left.
+    self.live_tap(live_db, 'set-0-61', 'set-1-64')
+    says = ('LIVE: Alice – Bob', '6–1, 4–6 · Παίζουν το τελευταίο σετ')
+    self.assertEqual(self.rang(sent), [(phone, *says) for phone in hear])
+
+  def test_whoever_follows_a_match_hears_every_set(self):
+    """And how it ended, and then nothing more. The rest hear only that it is on."""
+    from google.appengine.api import memcache
+
+    sent = self.mock_webpush()
+    live_db = self.open_live()
+    self.follow('blue', 'live')
+    self.follow('red', 'match:1')
+    self.follow('green', 'live', 'match:1', v='here')
+    self.assertEqual(self.follow('red')['follows'], ['match:1'])
+    self.rang(sent)
+    self.live_tap(live_db, 'serve-0', *['game-0'] * 3, by=self.alice)
+    self.live_ago(live_db, minutes=20)
+    # Whoever has it in front of them has seen it.
+    self.client.get('/signout/')
+    self.client.get('/live/1/live/?v=here')
+    self.live_tap(live_db, 'game-0', by=self.alice)
+    says = ('LIVE: Alice – Bob', '4–0 · Μπες στην κερκίδα')
+    self.assertEqual(self.rang(sent), [('blue', *says), ('red', *says)])
+    self.live_tap(live_db, 'game-0', 'game-0')
+    says = ('LIVE: Alice – Bob', '6–0 · Το σετ το πήρε: Alice')
+    self.assertEqual(self.rang(sent), [('red', *says)])
+    # A tap that was wrong, and right again: nobody hears it twice.
+    self.live_tap(live_db, 'undo', 'redo')
+    self.assertEqual(self.rang(sent), [])
+    # The set that decides everything is for all of them, also for who has just left.
+    memcache.delete('live:here:%d' % live_db.key.id())
+    self.live_ago(live_db, minutes=30)
+    self.live_tap(live_db, *['game-1'] * 6)
+    says = ('LIVE: Alice – Bob', '6–0, 0–6 · Παίζουν το τελευταίο σετ')
+    self.assertEqual(self.rang(sent), [(phone, *says) for phone in ('blue', 'green', 'red')])
+    # And the end is only for whoever asked how it goes: with the winner first, in their language.
+    self.client.set_cookie('lang', 'es')
+    self.follow('red')
+    self.live_ago(live_db, minutes=30)
+    self.live_tap(live_db, *['game-1'] * 6, by=self.alice)
+    says = ('Bob 2–1 Alice', '0–6, 6–0, 6–0 · Game, set & match')
+    self.assertEqual(self.rang(sent), [('green', *says), ('red', *says)])
+    self.assertEqual(self.follow('red')['follows'], [])
+    self.assertEqual(self.follow('green')['follows'], ['live'])
+    # The club has nothing more to tell them, and neither has the match when it is saved.
+    self.live_tap(live_db, 'save', by=self.alice)
+    self.assertEqual(self.rang(sent), [])
+    self.assertEqual(self.follow('red', 'match:1')['follows'], [])
+
+  def test_a_set_that_somebody_takes_back_is_not_over(self):
+    sent = self.mock_webpush()
+    live_db = self.open_live()
+    self.follow('red', 'match:1')
+    self.live_tap(live_db, 'serve-0', *['game-0'] * 6, by=self.alice)
+    self.live_tap(live_db, 'undo')
+    self.assertEqual([one for one in self.rang(sent) if 'LIVE' in one[1]], [])
+    self.live_tap(live_db, 'game-1', 'game-0')
+    says = ('LIVE: Alice – Bob', '6–1 · Το σετ το πήρε: Alice')
+    self.assertEqual(self.rang(sent), [('red', *says)])
+
+  def test_a_match_that_never_ends_lets_go_of_whoever_follows_it(self):
+    sent, now = self.mock_webpush(), datetime.utcnow()
+    live_store = importlib.import_module('live_store')
+    # Nobody touches it any more. In the end it is saved as it was, and they hear that.
+    live_db = self.open_live()
+    self.follow('red', 'match:1')
+    self.live_tap(live_db, 'serve-0', *['game-1'] * 6, by=self.alice)
+    says = ('LIVE: Alice – Bob', '0–6 · Το σετ το πήρε: Bob')
+    self.assertIn(('red', *says), self.rang(sent))
+    self.assertEqual(self.forget_live(live_db), 'closed')
+    self.assertEqual(self.rang(sent), [])
+    self.assertEqual(self.follow('red')['follows'], ['match:1'])
+    live_store.close_forgotten(now + timedelta(days=2))
+    self.assertEqual(self.rang(sent), [('red', 'Bob 1–0 Alice', '6–0')])
+    self.assertEqual(self.model.TvFollower.query().count(), 0)
+    # They put this one off before a set was over: there is nothing to say.
+    live_db = self.open_live(players=(self.alice, self.carol))
+    self.follow('red', 'match:2')
+    self.rang(sent)
+    self.live_tap(live_db, 'serve-0', 'game-0', 'drop', by=self.alice)
+    self.assertEqual(importlib.import_module('control.tv_bells').ring_all(now), 0)
+    self.assertEqual((self.rang(sent), self.model.TvFollower.query().count()), ([], 0))
+
+  def test_the_end_of_a_match_is_told_once(self):
+    """The club tells its members some minutes later (push.club_match()), and not on the phone
+    that knows it from here."""
+    sent = self.mock_webpush()
+    push = importlib.import_module('push')
+    live_db = self.open_live()
+    for phone in ('of-carol', 'other-of-carol'):
+      push.subscribe(self.carol, self.browser_of(phone))
+    self.follow('of-carol', 'match:1', user_db=self.carol)
+    self.live_tap(live_db, 'serve-0', *['game-0'] * 12, by=self.alice)
+    self.assertIn(('of-carol', 'Alice 2–0 Bob', '6–0, 6–0 · Game, set & match'), self.rang(sent))
+    self.live_tap(live_db, 'save', by=self.alice)
+    ends = [phone for phone, title, _body in self.rang(sent) if title == 'Alice 2-0 Bob']
+    self.assertEqual(ends, ['other-of-carol'])
+
+  def test_a_match_that_plays_itself_rings_for_whoever_follows_it(self):
+    """All that happens in it is known when it begins, so that is when the bells are set. Nobody
+    else hears that it is on."""
+    import live_score
+    import live_store
+    import push
+
+    sent = self.mock_webpush()
+    self.login(self.admin)
+    self.client.post('/live/demo/')
+    live_db = self.model.LiveMatch.query().get()
+    self.follow('blue', 'live')
+    self.run_tasks()
+    self.follow('red', 'match:' + live_db.ref)
+    self.follow('red', 'live')
+    # When each set is over, and by how much.
+    ends, score = [], live_score.Score()
+    for action in self.fresh(live_db).actions:
+      score.apply(action)
+      if len(score.sets) > len(ends):
+        ends.append(live_score.parse(action['at']))
+    at = [task.eta.astimezone(UTC) for task in self.taskqueue.get_filtered_tasks()]
+    told = [end.replace(tzinfo=UTC) + timedelta(seconds=live_store.SURE) for end in ends]
+    self.assertEqual([when.timestamp() for when in sorted(at)], [when.timestamp() for when in told])
+    self.assertEqual(len(told), 3)
+    sent.clear()
+    # The first one has just ended.
+    self.taskqueue.FlushQueue('default')
+    self.live_ago(live_db, seconds=(ends[0] - datetime.utcnow()).total_seconds() + 5)
+    push.live_set(live_db.key, 1)
+    [(phone, title, body)] = self.rang(sent)
+    self.assertEqual((phone, title.partition(':')[0]), ('red', 'LIVE'))
+    self.assertRegex(body, r'^\d–\d · Το σετ το πήρε: \w+$')
+    self.live_ago(live_db, hours=5)
+    push.live_over(live_db.key)
+    [(phone, title, body)] = self.rang(sent)
+    self.assertRegex(title, r'^\w+ 2–1 \w+$')
+    self.assertTrue(body.endswith(' · Game, set & match'), body)
+    self.assertEqual(self.follow('red')['follows'], ['live'])
+
+  def test_a_show_rings_at_its_hour_with_something_new(self):
+    from unittest import mock
+
+    sent = self.mock_webpush()
+    bells = importlib.import_module('control.tv_bells')
+    today = day_in_greece()
+    self.follow('blue', 'news', 'live')
+    self.follow('red', 'decider')
+    self.rang(sent)
+    # Nobody has played: there is no news.
+    self.assertEqual(self.strikes(sent, 20), [])
+    self.submit(self.alice, self.alice, self.bob, 2, 1, day=today - timedelta(1))
+    self.assertEqual([self.strikes(sent, hour) for hour in (0, 8, 19, 21)], [[]] * 4)
+    [(phone, title, body)] = self.strikes(sent, 20)
+    self.assertEqual((phone, title), ('blue', '📺 Το δελτίο των οκτώ'))
+    self.assertTrue(body.startswith('Alice – Bob 2–1: '), body)
+    # The same match again, on the same evening and on the next one.
+    self.assertEqual(self.strikes(sent, 20), [])
+    self.assertEqual(self.strikes(sent, 20, today + timedelta(1)), [])
+    # Another one. Whoever begins to follow it now hears it as well.
+    self.submit(self.bob, self.bob, self.carol, 2, 0, day=today)
+    self.client.set_cookie('lang', 'en')
+    self.follow('green', 'news')
+    self.rang(sent)
+    blue, green = self.strikes(sent, 20)
+    self.assertTrue(blue[2].startswith('Bob – Carol 2–0: '), blue)
+    self.assertEqual(green[:2], ('green', '📺 The news at eight'))
+    self.assertTrue(green[2].startswith('Bob – Carol 2–0: '), green)
+    self.assertNotEqual(blue[2], green[2])
+    # After three days it is no news, and neither is it when somebody has taken the show out.
+    self.follow('late', 'news')
+    self.rang(sent)
+    self.assertEqual(self.strikes(sent, 20, today + timedelta(3)), [])
+    with mock.patch.object(bells.tv_desk, 'is_on', return_value=False):
+      self.assertEqual(self.strikes(sent, 20), [])
+    # One that is watching has seen it, and doesn't hear it tomorrow.
+    self.room(v='late', c='tennis')
+    self.assertEqual(self.strikes(sent, 20), [])
+    from google.appengine.api import memcache
+
+    memcache.flush_all()
+    self.assertEqual(self.strikes(sent, 20, today + timedelta(1)), [])
+
+  def test_a_bell_goes_by_the_clock_of_whoever_hears_it(self):
+    sent = self.mock_webpush()
+    bells = importlib.import_module('control.tv_bells')
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    for zone in ('Europe/Athens', 'America/New_York', 'Asia/Kolkata', 'Nowhere/At_all', '', '../x'):
+      self.follow(zone.rpartition('/')[2] or 'none', 'news', zone=zone)
+    self.follow('odd', 'news', zone=['Europe/Athens'])
+    self.rang(sent)
+    heard = {}
+    for hour in range(24):
+      with self.app.test_request_context('/admin/cron/tv/'):
+        bells.ring_all(datetime.combine(day_in_greece(), time(hour)))
+      heard.update((phone, hour) for phone, _title, _body in self.rang(sent))
+    athens = heard['Athens']
+    self.assertIn(athens, (17, 18))  # in UTC, in summer and in winter
+    self.assertIn(heard['New_York'], (0, 1))
+    self.assertEqual(heard['Kolkata'], 15)  # half past, there
+    # One that no computer knows is ours.
+    self.assertEqual([heard[phone] for phone in ('At_all', 'none', 'x', 'odd')], [athens] * 4)
+
+  def test_a_bell_is_silent_when_something_else_is_on(self):
+    """A match takes the first channel, and so does the special night for whoever may see it."""
+    from unittest import mock
+    import tv_guide
+
+    sent = self.mock_webpush()
+    bells = importlib.import_module('control.tv_bells')
+    self.follow('red', 'news', 'chess')
+    self.rang(sent)
+    says = [bells.News('Something new', '1')]
+    with mock.patch.object(bells, 'news_of', return_value=says):
+      live_db = self.open_live()
+      self.live_tap(live_db, 'serve-0', 'game-0')
+      self.assertEqual(self.strikes(sent, 20), [])
+      # Nothing has changed on the other channels, and it hasn't heard the news yet.
+      self.assertEqual(self.strikes(sent, 21), [('red', '📺 Βραδιά σκάκι', 'Something new')])
+      self.live_tap(live_db, 'drop')
+      evening = ('red', '📺 Το δελτίο των οκτώ', 'Something new')
+      self.assertEqual(self.strikes(sent, 20), [evening])
+    self.tv_night()
+    midnight = datetime(2026, 12, 31, 22)
+    for key, taken in ((tv_guide.TENNIS, [True, False, False]), (tv_guide.CLUBS, [False] * 3)):
+      with self.app.test_request_context('/admin/cron/tv/'):
+        channel, people = tv_guide.BY_KEY[key], (self.alice, self.carol, None)
+        self.assertEqual([bells.is_taken(channel, db, midnight) for db in people], taken)
+
+  def test_every_bell_has_news_in_every_language(self):
+    """In one line, and without the one who won what is played again."""
+    import flask
+    import i18n
+    import tv_guide
+
+    bells = importlib.import_module('control.tv_bells')
+    programme = importlib.import_module('control.tv_programme')
+    self.assertEqual(set(bells.NEWS), set(tv_guide.bells()))
+    found, names = {}, ('Το σερβίς ήρθε. Εγώ ακόμα έρχομαι.', '7 Θάλασσες', 'Φοίβη Νότα')
+
+    def look():
+      """At what every show says now, in every language."""
+      for lang in i18n.LANGUAGES:
+        with self.app.test_request_context('/'), self.assertNoLogs(level='ERROR'):
+          flask.g.lang = lang
+          viewer = programme.viewer_of(True, False)
+          for name in bells.NEWS:
+            for line, mark in bells.news_of(name, viewer):
+              found.setdefault((name, mark), {})[lang] = line
+
+    self.slam_with_a_final()
+    dave, erin, _sam = self.everything_on_tv()
+    self.whole_match(self.alice, self.bob, 'grass')
+    bet_db = self.bet_on(self.carol, erin)
+    bet_db.sets = bet_db.goals = [2, 2]
+    bet_db.put()
+    self.with_a_band()
+    self.backstage('gig/', stage='pub', where='The cellar', day='')
+    look()
+    with self.on_day(day_in_greece() + timedelta(days=60)):
+      self.make_slam([self.alice, self.bob, self.carol, dave], name='Cup of Nothing')
+      look()
+    self.assertEqual({name for name, _mark in found}, set(bells.NEWS))
+    for (name, mark), lines in found.items():
+      # It is the same piece of news in all of them, so it is told once.
+      self.assertEqual(set(lines), set(i18n.LANGUAGES), (name, mark, lines))
+      for lang, line in lines.items():
+        for one in names:
+          line = line.replace(one, '')
+        self.assertNotIn('None', line)
+        self.assertNotRegex(line, r'[<>{}]|&\w+;|\n')
+        if lang != 'el':
+          self.assertNotRegex(line, '[α-ωά-ώ]', (name, lang))
+        if name in ('replay', 'classics'):
+          self.assertNotRegex(line, r'\d[–-]\d', name)
+
+  def test_a_show_that_breaks_leaves_the_other_bells_alone(self):
+    from unittest import mock
+
+    sent = self.mock_webpush()
+    bells = importlib.import_module('control.tv_bells')
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    self.follow('blue', 'news', 'event')
+    self.rang(sent)
+    saturday = day_in_greece() + timedelta(days=(5 - day_in_greece().weekday()) % 7)
+    at = datetime.combine(saturday, time(20), ZoneInfo('Europe/Athens')).astimezone(UTC)
+    fresh = mock.patch.object(bells, 'FRESH', 10)
+    breaks = mock.patch.dict(bells.NEWS, {'event': mock.Mock(side_effect=ValueError('no'))})
+    with fresh, breaks, self.on_day(saturday), self.assertLogs(level='ERROR') as logs:
+      with self.app.test_request_context('/admin/cron/tv/'):
+        self.assertEqual(bells.ring_all(at.replace(tzinfo=None)), 1)
+    self.assertIn('tv.bell failed name=event', logs.output[0])
+    self.assertEqual([one[1] for one in self.rang(sent)], ['📺 Το δελτίο των οκτώ'])
+    # Only the clock of the site opens that door.
+    self.client.get('/signout/')
+    self.assertNotEqual(self.client.get('/admin/cron/tv/').status_code, 200)
+    self.login(self.bob)
+    self.assertEqual(self.client.get('/admin/cron/tv/').status_code, 403)
+    page = self.client.get('/admin/cron/tv/', headers={'X-Appengine-Cron': 'true'})
+    self.assertEqual((page.status_code, page.text), (200, 'cron.tv'))
+
+  def test_a_phone_that_rings_for_the_tv_rings_for_nothing_else(self):
+    """It is one phone for the browser, whatever it rings for."""
+    self.mock_webpush()
+    follows = lambda phone: self.follow(phone, user_db=self.carol)['follows']
+    self.assertEqual(self.follow('blue', 'live', user_db=self.carol)['club'], False)
+
+    def club(on, phone='blue', **more):
+      """The switch of their notifications, on that phone."""
+      browser = self.browser_of(phone)
+      data = {'on': on, 'subscription': browser, 'endpoint': browser['endpoint'], **more}
+      return self.client.post('/app/push/', json=data).get_json()
+
+    # A visit saves a phone again that is on already, and this one isn't, for that.
+    self.assertEqual(club(True, quiet=True), {'on': False})
+    self.assertEqual(self.model.PushSubscription.query().count(), 0)
+    self.assertEqual(club(True), {'on': True, 'keeps': True, 'devices': True})
+    self.assertEqual(club(True, quiet=True)['on'], True)
+    self.assertTrue(self.follow('blue', user_db=self.carol)['club'])
+    self.assertEqual(club(False), {'on': False, 'keeps': True, 'devices': False})
+    self.assertEqual(follows('blue'), ['live'])
+    # And the other way round.
+    club(True)
+    answer = self.follow('blue', off=['live'], user_db=self.carol)
+    self.assertEqual(answer, {'follows': [], 'club': True, 'keeps': True})
+    self.assertEqual(club(False)['keeps'], False)
+
+  def test_whoever_leaves_the_club_follows_nothing(self):
+    self.mock_webpush()
+    self.follow('of-carol', 'live', user_db=self.carol)
+    self.follow('of-bob', 'live', user_db=self.bob)
+    self.follow('blue', 'live')
+    self.login(self.admin)
+    keys = self.carol.key.urlsafe().decode()
+    self.client.delete('/api/v1/admin/user/?user_keys=' + keys)
+    self.run_tasks()
+    self.assertIsNone(self.fresh(self.carol))
+    left = {db.endpoint.rpartition('/')[2] for db in self.model.TvFollower.query()}
+    self.assertEqual(left, {'of-bob', 'blue'})
+
+  def test_a_browser_that_is_gone_follows_nothing(self):
+    self.mock_webpush(status=410)
+    self.follow('blue', 'live')
+    self.run_tasks()
+    self.assertEqual(self.model.TvFollower.query().count(), 0)
+
   def test_a_poker_night_is_in_no_number_of_poures_tv(self):
     """Not in what is saved, nor in how many watch now: there is no sign of it anywhere. Only an
     admin who may watch it sees how many do."""
@@ -37406,6 +37933,7 @@ class AppTest(unittest.TestCase):
       'push_subscription',
       'team_apply',  # a seat with another player, for them to say yes or no to
       'team_work',  # the ones they have, to leave
+      'tv_follow',  # what the phone in their hand rings for
       'tv_watched',  # that somebody watches TV, and not who
     }
     allowed = set()

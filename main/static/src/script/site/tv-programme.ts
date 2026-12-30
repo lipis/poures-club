@@ -13,6 +13,7 @@ import {every, later, pageSignal} from '../common/page';
 import {isCinema} from './cinema';
 import {runKidsCountdown} from './kids-countdown';
 import {clockText, isStill, learn, Spots, sing, Tube} from './tv';
+import {bellFor, paintBells, setChannel, setHour} from './tv-bells';
 import {prepare, Replay} from './tv-replay';
 import {hush, playIn} from './tv-sound';
 import {see} from './tv-tally';
@@ -47,6 +48,7 @@ type Zone = {
   ads: number;
   days: number[] | null;
   date: string | null;
+  bell: string | null;
 };
 type Channel = {
   key: string;
@@ -54,6 +56,9 @@ type Channel = {
   name: string;
   href: string;
   zones: Zone[];
+  // What its own bell turns on (tv-bells.ts), and all that can ring on it.
+  best: string[];
+  bells: string[];
 };
 type Show = {
   name: string;
@@ -740,8 +745,23 @@ const onPage = (list: HTMLElement): Channel[] =>
     number: index + 1,
     name: link.querySelector('.tv-name')?.firstChild?.textContent?.trim() || '',
     href: link.href,
-    zones: [{start: 0, title: '', shows: [], ads: 0, days: null, date: null}],
+    zones: [
+      {
+        start: 0,
+        title: '',
+        shows: [],
+        ads: 0,
+        days: null,
+        date: null,
+        bell: null,
+      },
+    ],
+    best: [],
+    bells: [],
   }));
+
+const hourOf = ({start}: Zone): string =>
+  `${String(start).padStart(2, '0')}:00`;
 
 /** "Sunday", "Friday and Saturday", or "31 December", in the language of the page. */
 const daysOf = ({days, date}: Zone): string => {
@@ -810,6 +830,14 @@ class Guide {
     }
   }
 
+  /** The bell of the channel, and when each of the others rings. */
+  drawBells({name, best, bells, zones}: Channel): void {
+    for (const zone of zones)
+      if (zone.bell) setHour(zone.bell, hourOf(zone), daysOf(zone));
+    setChannel(name, best, bells);
+    paintBells();
+  }
+
   /** All that the channel has today, under the set, and what comes on some other day. */
   drawDay(channel: Channel): void {
     const day = document.querySelector<HTMLElement>('[data-tv-day]');
@@ -833,6 +861,7 @@ class Guide {
       );
     day.hidden = zones.length < 2;
     week.hidden = !soon.length;
+    this.drawBells(channel);
   }
 
   private zoneLine(zone: Zone, day = ''): HTMLElement {
@@ -843,10 +872,10 @@ class Guide {
     const names = zone.shows.flatMap(
       (name) => this.programme.show(name)?.title || [],
     );
-    time.textContent = `${day}${String(zone.start).padStart(2, '0')}:00`;
+    time.textContent = day + hourOf(zone);
     title.textContent = zone.title;
     shows.textContent = [...new Set(names)].join(' · ');
-    line.append(time, title, shows);
+    line.append(time, title, shows, ...bellFor(zone.bell, zone.title));
     return line;
   }
 
@@ -946,6 +975,8 @@ const initList = async (list: HTMLElement): Promise<void> => {
   const signal = pageSignal();
   const guide = new Guide(list, await ask(list));
   if (signal.aborted) return;
+  const first = guide.programme.channel(TENNIS);
+  if (first) guide.drawBells(first);
   const draw = (): void => guide.draw();
   void guide.ask().then(draw);
   draw();

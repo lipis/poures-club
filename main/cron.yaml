@@ -42,6 +42,11 @@ cron:
   - description: live-forgotten
     url: /admin/cron/live-forgotten/
     schedule: every 1 hours
+  # The shows of Poures TV that begin now, by the clock of whoever follows them
+  # (control/tv_bells.py). Quiet when they have nothing new to say.
+  - description: tv-bells
+    url: /admin/cron/tv/
+    schedule: every 1 hours synchronized
   # The games of the chess championship that ended while nobody was watching
   # (chess_store.hourly). Quiet unless somebody plays for the title.
   - description: chess

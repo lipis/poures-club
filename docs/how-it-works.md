@@ -187,35 +187,43 @@ thing on the front page for whoever visits.
    breakfast everywhere. After midnight there are ads and the week that was. What comes back
    comes back at the same time: a whole match at four, what the next one can end at seven,
    the news at eight, the final of a Slam at ten, and on Sunday evening all of the week.
-6. **The shows are news, or jokes that nobody can take for news.** The results, what the two
+6. **It has bells**, and one tap is all there is to them, with an account or without one. The
+   one next to the name of a channel rings for the best of it: on the first one, when a match
+   starts and on Sunday evening. Every show with an hour of its own has one as well, and so has
+   a live match, which rings after every set and at the end. A show rings at its hour, by the
+   clock of whoever hears it, and only with something that they haven't heard: who played, what
+   the next match can decide, where the band plays next. Of an old match that is on it says who
+   is in it, and not who won. Nobody hears the same thing twice: not whoever is watching, not
+   the two on court, and not a member whose own notifications have said it already.
+7. **The shows are news, or jokes that nobody can take for news.** The results, what the two
    said after the match, where every bet stands and who has paid, where everybody gets ready
    for the Finals and with whom, the last moves of a game of chess. The paparazzi know what
    the site does, and for how long you have been on your sofa. A show with nothing to tell
    isn't on, and the others close the gap.
-7. **It is dressed for what is on:** the Finals, or a Slam in the colours of its season. A
+8. **It is dressed for what is on:** the Finals, or a Slam in the colours of its season. A
    red light in its corner says "Match point" for as long as the next match can end a bet, a
    Slam or the Finals.
-8. **A Slam looks like the real one.** On clay it is in Paris and on grass in London, and on
+9. **A Slam looks like the real one.** On clay it is in Paris and on grass in London, and on
    a hard court in Melbourne from the winter on, in New York from the summer on: the ground,
    the walls, the city behind the stand and the hat of the potato in the chair. The Poures
    Finals are in a dark arena with rings of light, and the crown that hangs in them comes
    down on whoever wins. The scoreboard, the homepage, the header and the pictures go with
    it, and so does a match that is played again. Any other one is on a normal court.
-9. **A match can be played again**, from the first point to the last, once somebody has
-   counted all of them. It takes some minutes, with a fast forward that lets go by itself
-   when a set or the match is about to end. The finals of the Slams come first. The list of
-   them doesn't say who won. A match without its points is never called a replay: it has a
-   score, and that is news.
-10. **The kids' channel** has a potato that dances, counts, hides and goes to bed before
+10. **A match can be played again**, from the first point to the last, once somebody has
+    counted all of them. It takes some minutes, with a fast forward that lets go by itself
+    when a set or the match is about to end. The finals of the Slams come first. The list of
+    them doesn't say who won. A match without its points is never called a replay: it has a
+    score, and that is news.
+11. **The kids' channel** has a potato that dances, counts, hides and goes to bed before
     nine. There are no ads on it, no bets and nobody by name, nobody has to know how to read,
     and nothing asks them for anything. On the last day of the year it counts down to midnight
     every time that it is midnight somewhere, so whoever sleeps early has had a new year too.
-11. **The screen says how many are watching it right now**, to everybody: next to the clock,
+12. **The screen says how many are watching it right now**, to everybody: next to the clock,
     on the page, on a phone and on the whole screen. It is always the real number, so whoever
     is alone with it reads that it is a private screening. Somebody who has the channel and
     the page of the match open is one. The members see who as well, of the ones who have
     signed in, but not on the kids' channel. To everybody else they are a number.
-12. **It has ratings.** The site keeps how many watched on each day, for how long, at what
+13. **It has ratings.** The site keeps how many watched on each day, for how long, at what
     hour, and which channel, show and ad. A viewer is somebody who stayed for five seconds,
     once a day. It is how many and never who: a day is a handful of numbers. The admins have
     them on a page, with how many are watching each channel now.

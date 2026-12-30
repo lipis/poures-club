@@ -41,6 +41,11 @@
   # if not show.over
     {{tv.sound()}}
   # endif
+  # if bell
+    ## After every set and at the end, on the phone of whoever asks (tv_follows.py). The script
+    ## keeps it as it is.
+    <button type="button" class="btn btn-default" id="live-bell" data-tv-bell="{{bell}}" data-keep aria-pressed="false" hidden><span class="bi bi-bell" aria-hidden="true"></span> {{_('Πες μου πώς πάει')}}</button>
+  # endif
   # if helps
     ## Whoever plays tennis in the club can count along (Lipis, 2026-12-28: "easily, but not
     ## prominent"), and goes on watching: the buttons open in place on a phone too.
