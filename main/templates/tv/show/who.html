@@ -1,0 +1,13 @@
+## One of the characters. Who they are, nobody says.
+# import 'macro/persona.html' as cast
+<div class="sh-suspect" aria-hidden="true">{{cast.portrait(show.persona)}}</div>
+<div class="ts-say">
+  <p class="ts-top">{{show.top or _('Τα πρόσωπα του υπογείου')}}</p>
+  <p class="ts-line">{{show.persona.first}} “{{show.persona.nick}}”</p>
+  <p class="ts-head">{{show.persona.last}}</p>
+  # if show.elo
+    <p class="ts-line sh-elo"><b>{{show.elo|round|int|num}}</b> Elo{% if show.place %} · No. {{show.place}}{% endif %}</p>
+  # else
+    <p class="ts-note">{{_('Δεν έχει παίξει ακόμα. Έτσι λέει.')}}</p>
+  # endif
+</div>

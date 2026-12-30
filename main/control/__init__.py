@@ -91,6 +91,7 @@ from .live_forgotten import *
 from .chess_tour import *
 from .chess_arbiter import *
 from .tv import *
+from .tv_replay import *
 from .dinner_news import *
 from .gigs import *
 from .music import *

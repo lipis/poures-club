@@ -1,0 +1,27 @@
+## A postcard from where somebody gets ready for the Finals, or what the paparazzi have of them.
+## one: a camps.Contender. coach: who calls them, once that is signed.
+# set user_db = show.one.user_db
+<img class="sh-camp-view" src="/p/img/camps/{{show.one.where.camp.key}}.svg" alt="">
+# if show.one.where.rumour
+  <span class="sh-camp-lens" aria-hidden="true"></span>
+# endif
+<figure class="sh-camp-face">
+  <img src="{{user_db.avatar_url_size(320)}}" alt="">
+  <figcaption><span class="fi fi-{{show.one.flag}}" aria-hidden="true"></span> {{user_db.nickname}}</figcaption>
+</figure>
+<div class="ts-say">
+  <p class="ts-top">
+    # if show.one.where.rumour
+      <span class="bi bi-camera-fill" aria-hidden="true"></span> {{_('Παπαράτσι')}}
+    # elif show.one.place
+      {{_('Θέση {n} στο Race', n=show.one.place)}}
+    # else
+      {{_('Χαιρετίσματα')}}
+    # endif
+  </p>
+  <p class="ts-head">{{show.head}}</p>
+  <p class="ts-line">{{_(show.one.where.camp.says)}}</p>
+  # if show.coach
+    <p class="sh-camp-call"><i class="bi bi-telephone-fill" aria-hidden="true"></i> <span>«{{_(show.one.call.says)}}» <small>{{show.coach.nickname or show.coach.name}}{% if show.one.call.missed %} · {{show.one.call.missed}} {{plural(show.one.call.missed, 'αναπάντητη', 'αναπάντητες')}}{% endif %}</small></span></p>
+  # endif
+</div>

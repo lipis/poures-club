@@ -1,0 +1,12 @@
+## A show (item) or an ad (spots) on a small screen of its own, round and round, for whoever
+## decides if it goes on (control/tv_desk.preview(), site/tv-programme.ts).
+<div class="tv-preview" data-tv-preview aria-hidden="true">
+  <div class="tv-tube" data-tv-tube></div>
+  # if item
+    # include 'tv/ready.html'
+  # else
+    <template>
+      # include 'tv/spots.html'
+    </template>
+  # endif
+</div>
