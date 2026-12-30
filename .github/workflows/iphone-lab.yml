@@ -5,7 +5,7 @@ name: iPhone lab
 on:
   push:
     branches: [iphone-install]
-    paths: ['lab/**', '.github/workflows/iphone-lab.yml']
+    paths: ['lab/again']
 
 permissions:
   contents: read

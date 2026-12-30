@@ -5,7 +5,7 @@ name: iPhone words
 on:
   push:
     branches: [iphone-install]
-    paths: ['words/**', '.github/workflows/iphone-words.yml']
+    paths: ['words/again']
 
 permissions:
   contents: read

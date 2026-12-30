@@ -1,19 +1,26 @@
-name: iPhone share
+name: iPhone place
 
-# Temporary: does the share sheet that a page opens have Add to Home Screen on iOS 27?
+# Temporary: where the first button is on the biggest and on the smallest iPhone.
 
 on:
   push:
     branches: [iphone-install]
-    paths: ['.github/workflows/iphone-share.yml']
+    paths: ['.github/workflows/iphone-place.yml']
 
 permissions:
   contents: read
 
 jobs:
-  share:
-    runs-on: xcode-27
-    timeout-minutes: 25
+  place:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: xcode-27, phone: 'iPhone 17 Pro Max'}
+          - {runner: xcode-27, phone: 'iPhone SE (3rd generation)'}
+          - {runner: macos-26, phone: 'iPhone SE (3rd generation)'}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
     env:
       LAB_OUT: /tmp/lab
       HOMEBREW_NO_AUTO_UPDATE: 1
@@ -23,8 +30,8 @@ jobs:
       - name: Drive it
         run: |
           mkdir -p $LAB_OUT
-          read UDID IOS NAME ROOT < <(python3 lab/pick.py)
-          echo "LAB $NAME iOS $IOS"
+          read UDID IOS < <(python3 lab/make.py "${{ matrix.phone }}")
+          echo "LAB ${{ matrix.phone }} iOS $IOS"
           xcrun simctl boot "$UDID"
           (brew install xcodegen 2>&1 | tail -1; cd lab && xcodegen generate --quiet && xcodebuild build-for-testing -project Lab.xcodeproj -scheme Lab \
             -destination "id=$UDID" -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO > $LAB_OUT/build.log 2>&1 || tail -40 $LAB_OUT/build.log)
@@ -34,10 +41,7 @@ jobs:
           sleep 15
           cd lab
           TEST_RUNNER_LAB_OUT=$LAB_OUT xcodebuild test-without-building -project Lab.xcodeproj -scheme Lab \
-            -only-testing:LabUITests/ShareTests/test1Page \
+            -only-testing:LabUITests/PlaceTests/test5Place \
             -destination "id=$UDID" -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO \
             > $LAB_OUT/xcodebuild.log 2>&1 || tail -40 $LAB_OUT/xcodebuild.log
           grep '^LAB' $LAB_OUT/xcodebuild.log || true
-      - name: What the page noticed
-        if: always()
-        run: cut -c1-400 $LAB_OUT/page.log | grep -v paused
