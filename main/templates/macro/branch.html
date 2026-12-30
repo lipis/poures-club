@@ -67,7 +67,7 @@
 
 ## Something they said, and what they heard back. of_step: under the step that it is about.
 # macro said(note, listener, of_step=false)
-  # set text = [step_of(note) if not of_step else '', note.text]|select|join(' ') or _('Δεν το κατάλαβα')
+  # set text = [about_step(note) if not of_step else '', note.text]|select|join(' ') or _('Δεν το κατάλαβα')
   <p class="branch-said is-mine"><span>{{text}}</span> <small>{{note.created|local_day|date_text('tiny')}}</small></p>
   # if note.answered
     <p class="branch-said"><img src="{{listener.avatar_url_size(96)}}" alt="{{listener.nickname or listener.name}}"> <span>{{note.answer}}</span></p>
@@ -77,6 +77,11 @@
 ## How far somebody is with a training (training.Progress), and what is next.
 # macro far(seen)
   {{_('{n} από {all}. Μετά: {step}', n=seen.did, all=seen.rows|length, step=_(seen.next.title)) if seen.did else _('{n} βήματα. Πρώτα: {step}', n=seen.rows|length, step=_(seen.next.title))}}
+# endmacro
+
+## The same as a bar, with a piece for each step.
+# macro bar(seen)
+  <span class="training-bar" aria-hidden="true">{% for row in seen.rows %}<i {{'class="is-done"'|safe if loop.index0 < seen.did}}></i>{% endfor %}</span>
 # endmacro
 
 ## The way into its room, on the page of the branch: for whoever has it and the admins. While it

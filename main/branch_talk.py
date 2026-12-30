@@ -32,7 +32,8 @@ LONGEST = 1000  # letters of what somebody says
 ON_A_PHONE = 300  # and of what a notification has room for
 LAST = 3  # of what they have said, in their room
 
-Said = collections.namedtuple('Said', 'db user_db branch')
+# step: of the training, for whoever didn't get it.
+Said = collections.namedtuple('Said', 'db user_db branch step')
 
 
 ###############################################################################
@@ -59,7 +60,7 @@ def given(key, user_key, by_key):
       title = '%s: %s' % (i18n.gettext(branch.title), i18n.gettext(branch.name))
       body = i18n.gettext('Σου το έδωσε: {name}.', name=name_of(by_db))
     url = branch.url()
-    if branch in training.todo(user_db):
+    if branch.is_locked(user_db):
       body += ' ' + i18n.gettext('Πρώτα λίγα βήματα: με το τελευταίο ανοίγει η πίσω πόρτα.')
       url = flask.url_for('branch_training', key=key)
   push.send(user_db, title, body, url or '/', tag='branch-%s' % key)
@@ -111,7 +112,7 @@ def said(note_key):
     return
   with push.in_lang(listener_db):
     title = title_of(user_db, note_db.branch)
-    text = ' '.join(filter(None, (step_of(note_db), note_db.text)))
+    text = ' '.join(filter(None, (about(note_db), note_db.text)))
     url = flask.url_for('admin_branches', _anchor='note-%d' % note_key.id())
   push.send(listener_db, title, short(text), url, tag='branch-note-%d' % note_key.id())
 
@@ -141,11 +142,16 @@ def title_of(user_db, key):
 
 
 def step_of(note_db):
-  """Which step of the training they didn't get, '' when it is about something else."""
+  """The step of the training that they didn't get, None when it is about something else."""
   branch = branches.BRANCHES.get(note_db.branch)
   steps = training.steps_of(branch) if branch and note_db.step else ()
-  title = next((step.title for step in steps if step.key == note_db.step), None)
-  return i18n.gettext('Δεν το κατάλαβα: «{step}».', step=i18n.gettext(title)) if title else ''
+  return next((step for step in steps if step.key == note_db.step), None)
+
+
+def about(note_db):
+  """The same in a sentence, '' for the rest."""
+  step = step_of(note_db)
+  return i18n.gettext('Δεν το κατάλαβα: «{step}».', step=i18n.gettext(step.title)) if step else ''
 
 
 def short(text):
@@ -173,7 +179,7 @@ def everything():
   )
   note_dbs.sort(key=lambda db: (not db.answered, db.answered or db.created), reverse=True)
   return [
-    Said(db, user_dbs[db.user_key], branches.BRANCHES.get(db.branch))
+    Said(db, user_dbs[db.user_key], branches.BRANCHES.get(db.branch), step_of(db))
     for db in note_dbs
     if user_dbs[db.user_key]
   ]

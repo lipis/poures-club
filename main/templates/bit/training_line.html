@@ -16,6 +16,6 @@
       {{branch.back()}}
       <button aria-label="{{_('Αργότερα')}}" title="{{_('Αργότερα')}}"><span class="bi bi-x-lg" aria-hidden="true"></span></button>
     </form>
-    <span class="training-bar" aria-hidden="true">{% for row in line.rows %}<i {{'class="is-done"'|safe if row.done}}></i>{% endfor %}</span>
+    {{branch.bar(line)}}
   </div>
 # endif

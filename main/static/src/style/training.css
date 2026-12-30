@@ -169,7 +169,7 @@
     align-items: start;
     .training-side {
       position: sticky;
-      top: calc(var(--topbar-height) + 28px);
+      top: calc(var(--topbar-height) + 10px);
     }
   }
 }
@@ -225,7 +225,8 @@
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius);
   background: var(--ui-card);
-  box-shadow: var(--ui-shadow);
+  /* What goes by under it doesn't show again over it. */
+  box-shadow: 0 -18px 0 var(--ui-bg), var(--ui-shadow);
   b {
     flex: none;
     font-family: var(--font-family-display);

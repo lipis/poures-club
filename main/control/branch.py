@@ -2,9 +2,9 @@
 room and the taps of the card in there.
 
 /admin/branches/ has every branch with whoever runs it, and for the one who listens what the
-others said, which no other admin hears of. /admin/branches/<key>/ has the rules of one and the
-faces to give it to. One tap gives it, and the Undo on top of the page puts everybody back
-exactly as they were. A branch that isn't for the eyes of an admin (Branch.shows_to) is on
+others said, which no other admin hears of. /admin/branches/<key>/ has the rules of one, how far
+they are with its training and the faces to give it to. One tap gives it, and the Undo on top of
+the page puts everybody back exactly as they were. A branch that isn't for the eyes of an admin (Branch.shows_to) is on
 neither."""
 
 import collections
@@ -37,7 +37,7 @@ from .team import tapped_or_400
 UNDO = 'branch-undo'  # in the session: [the branch, whoever changed with what they had]
 
 app.jinja_env.filters['local_day'] = slam_store.local_date
-app.jinja_env.globals['step_of'] = branch_talk.step_of
+app.jinja_env.globals['about_step'] = branch_talk.about
 
 # What the card needs. mine: whether it is theirs, or they are only an admin or a founder.
 # seen: how far they are with its training, None once that is over. read, before: when they read
@@ -245,6 +245,7 @@ def admin_branch(key):
     heirs=[db for db in heirs if db is not row.holder],
     detail=branch.detail_of(user_dbs),
     longest=academy.LONGEST,
+    steps=row.seen or training.progress(branch),
     url=branch.url(),
   )
 

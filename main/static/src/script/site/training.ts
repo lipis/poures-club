@@ -27,19 +27,22 @@ const initTry = (box: HTMLElement): void => {
     callFor(box, Boolean(chosen));
   };
   for (const button of all('[data-try-do]', box)) {
-    button.addEventListener('click', () => {
+    button.addEventListener('click', (event) => {
       if (text && said) {
         said.textContent = text.value.trim() || text.defaultValue;
       }
       show(button);
-      undo?.focus({preventScroll: true});
+      // Whoever goes by the keyboard goes on from the button that is there now.
+      if (event.detail === 0) undo?.focus({preventScroll: true});
     });
   }
-  undo?.addEventListener('click', () => {
+  undo?.addEventListener('click', (event) => {
     show(null);
-    box
-      .querySelector<HTMLElement>('[data-try-do]')
-      ?.focus({preventScroll: true});
+    if (event.detail === 0) {
+      box
+        .querySelector<HTMLElement>('[data-try-do]')
+        ?.focus({preventScroll: true});
+    }
   });
 };
 

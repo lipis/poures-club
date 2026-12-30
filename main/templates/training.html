@@ -99,7 +99,7 @@
     # else
       <form method="POST" action="{{url_for('training_did', key=one.key)}}" hx-swap="innerHTML show:none" {{'data-step-phone' if step.key == 'phone' and mine}}>
         {{hidden(step)}}
-        <button class="btn btn-lg btn-loading {{'btn-default' if step.tap or step.say else 'btn-primary'}}" {{'disabled' if not mine}}><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Το διάβασα') if step.key == 'can' else _('Το έκανα')}}</button>
+        <button class="btn btn-lg btn-loading {{'btn-primary' if step.key == 'can' else 'btn-default'}}" {{'disabled' if not mine}}><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Το διάβασα') if step.key == 'can' else _('Το έκανα')}}</button>
       </form>
     # endif
     {{ask(step)}}
@@ -158,7 +158,7 @@
           <p class="training-preview"><span class="bi bi-eye-fill" aria-hidden="true"></span> <span>{{_('Έτσι το βλέπει όποιος το έχει. Εσύ δεν έχεις τίποτα να κάνεις.')}}</span></p>
         # endif
         <p class="training-role">{{branch.icon(one, 'training-icon')}} <span>{{_(one.title)}} · {{_(one.name)}}</span></p>
-        <h1>{{_('Η εκπαίδευσή σου')}}</h1>
+        <h1>{{_('Όλα στα χέρια σου') if seen.over else _('Η εκπαίδευσή σου')}}</h1>
         <p>
           # if seen.over
             {{_('Τα έκανες όλα και είπες ναι στους κανόνες στις {date}.', date=seen.over|date_text('day'))}}
@@ -171,7 +171,7 @@
       </header>
       <div class="training-far {{'is-open' if seen.over or not seen.locked}}">
         <b>{{_('{n} από {all}', n=seen.did, all=all)}}</b>
-        <span class="training-bar" aria-hidden="true">{% for row in seen.rows %}<i {{'class="is-done"'|safe if row.done}}></i>{% endfor %}</span>
+        {{branch.bar(seen)}}
         <span class="bi bi-{{'lock-fill' if seen.locked and not seen.over else 'door-open-fill'}}" aria-hidden="true"></span>
       </div>
       # if seen.over

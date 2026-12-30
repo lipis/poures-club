@@ -57,7 +57,10 @@ def line_on(page):
     me = viewer()
     if not me or (page or '').split(' ')[0] in BUSY:
       return None
-    return training.line(me, datetime.utcnow(), slam_store.today())
+    line = training.line(me, datetime.utcnow(), slam_store.today())
+    if line and line.branch.is_room(flask.request.path):
+      return None  # the card in there says the same (macro/branch.html)
+    return line
   except Exception:
     app.logger.exception('training.line failed')
     return None
