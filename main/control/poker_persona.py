@@ -21,6 +21,7 @@ import config
 from i18n import gettext as _
 import model
 import og_cards
+import poker_career
 import poker_cast
 import poker_persona
 import poker_stats
@@ -51,6 +52,7 @@ def persona(key):
   if at is None:
     return flask.redirect(flask.url_for('club_poker'))  # nobody is this one now
   me = viewer()
+  career = poker_persona.careers(nights, among).get(key)
   inside = None
   if poker_store.is_member(me):
     inside = for_the_club(among[at], nights, me)
@@ -66,6 +68,8 @@ def persona(key):
     og_image=flask.url_for('og_persona', key=key, v=2),
     og_image_alt=_('Ένας από τους χαρακτήρες του υπογείου, μπροστά στη σημαία του.'),
     player=player,
+    career=career,
+    hand=poker_career.hand(player.persona.hand, career),
     ranked=sum(one.place is not None for one in among),
     owner=owner,
     around=(among[at - 1] if at else None, among[at + 1] if at + 1 < len(among) else None),

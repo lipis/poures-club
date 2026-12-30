@@ -28,6 +28,10 @@ photos in one stream, year by year, with the days worth remembering in each
 (family_years.py). The keeper adds them, and whoever the keeper lets (adds_photos()):
 of those they added they fix the year and take them out.
 
+How small all of us are, and the rockets that may take us further, are on a page of their
+own (family_space.py). In the last days of the year there are rockets all around the house
+too, and Santa is on his way in one of them.
+
 Until somebody is 16 the keeper does everything for them, in the clubs too, if
 they are in any: they look around and change nothing (looked_after()). Their parents
 have the card of their own kids as well, until those are 17 (runs()). And whoever is

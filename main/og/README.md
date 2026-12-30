@@ -35,6 +35,7 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
   the teams. The envelope and the lights say how they are taken in their own SVG.
   `poker-door.png` is a browser screenshot of `front()` in `templates/macro/poker_door.html`, 570px
   wide, with the tenth of it that the street goes on for on both sides and no background.
+  `academy.png` is one of `logo(words=false)` in `templates/macro/academy.html`, 640px wide.
 - `road/*.png`: the potato and its things on the stories of `road_story.py`. Each SVG is next
   to its PNG but for `top` and `rider`, which are on the page too and so in
   `static/img/road/`. `bicycle` is the one of Bootstrap Icons (MIT) in white at 160px, the
