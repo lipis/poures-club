@@ -727,7 +727,7 @@ def highlights(viewer):
 def again(viewer, one, is_short=False):
   """A replays.Replay between the two who play it and how it ended."""
   live_db = live_store.by_ref(one.ref) if one else None
-  if live_db:
+  if live_db and replays.is_one(live_db):
     yield from whole(live_db, one.cup, one.day, is_short)
 
 

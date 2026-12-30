@@ -224,7 +224,7 @@ def shelf():
   found = []
   for one in replays.known()[:ON_THE_SHELF]:
     live_db = live_store.by_ref(one.ref)
-    if live_db:
+    if live_db and replays.is_one(live_db):
       shown, minutes = live.show(live_db), max(1, round(film(live_db)['length'] / 60))
       found.append(dict(shown, one=one, slam=cup_of(shown, one.cup), minutes=minutes))
   return found

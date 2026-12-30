@@ -1,5 +1,6 @@
 """What the desk of Poures TV (tv_desk.py) has on it, for the page that it stands on: every show,
-ad and mood, if it is in, if it has anything to tell now, and who has turned it by hand.
+ad, mood and old match, if it is in, if it has anything to tell now, and who has turned it by
+hand.
 
 There is no page here, and nobody is asked who they are: the room that has the desk does both.
 What is on now and what comes next is in the list of the channels (tv/channels.html), which goes
@@ -11,13 +12,18 @@ from datetime import datetime
 import flask
 import markupsafe
 
+from i18n import format_date
 from i18n import gettext as _
+import live_store
 import model
+import replays
 import seasons
 import tv_desk
 import tv_guide
 
+from . import live
 from . import tv_programme
+from . import tv_replay
 from . import tv_spots
 from .tv_shows import SHOWS
 
@@ -104,6 +110,38 @@ def moods():
       [],
     )
     for mood, name in names
+  ]
+
+
+def repeats():
+  """The matches that can be played again (replays.py), the finals of the Slams first, and before
+  them all the one that the channel takes by itself. name: for tv_desk.pick_replay(). tag: what
+  it was for, or when."""
+  change, chosen = tv_desk.changes().get('replay'), tv_desk.replay()
+  found = [('', _('Μόνο του'), '', '')]
+  for one in replays.known():
+    live_db = live_store.by_ref(one.ref)
+    if live_db and replays.is_one(live_db):
+      shown = live.show(live_db)
+      cup = tv_replay.cup_of(shown, one.cup)
+      tag = '%s · %s' % (cup['name'], cup['round']) if cup else format_date(one.day, 'long')
+      icon = 'trophy-fill' if one.cup else 'rewind-fill'
+      found.append((one.ref, ' – '.join(shown['names']), tag, icon))
+  # It may have been a match that has every point no more.
+  chosen = chosen if chosen in [name for name, *_rest in found] else ''
+  return [
+    Item(
+      'replay',
+      name,
+      title,
+      tag,
+      icon,
+      name == chosen,
+      True,
+      turned(change) if name and name == chosen else None,
+      [],
+    )
+    for name, title, tag, icon in found
   ]
 
 

@@ -40,7 +40,12 @@ def saved(live_db):
 def is_one(live_db):
   """Whether it can be played again. The demo can, for whoever may see it, before it is over:
   all of its points are there from the beginning."""
-  has_all = live_score.has_every_point(live_score.replay(live_db.actions))
+
+  def count():
+    return live_score.has_every_point(live_score.replay(live_db.actions))
+
+  # Once, until somebody touches it: there are many of them on a page.
+  has_all = match_cache.cached('replay:' + live_db.ref, count, extra=live_db.step)
   return has_all and bool(live_db.demo or saved(live_db))
 
 
