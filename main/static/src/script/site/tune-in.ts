@@ -97,7 +97,8 @@ const initHeader = (slot: HTMLElement): void => {
   const first = box();
   if (first) welcome(first);
   every(() => {
-    const isOn = Boolean(box());
+    // One that everybody forgot about is as good as none.
+    const isOn = Boolean(slot.querySelector('a:not(.is-hold)'));
     if (document.hidden) return;
     if (Date.now() - askedAt < (isOn ? SCORE_MS : LOOK_MS)) return;
     if (!isOn && ++looks > LOOKS) return;

@@ -4,15 +4,22 @@
 ## by themselves when they change ends.
 # import 'live/board.html' as board
 # import 'live/buttons.html' as buttons with context
+# import 'live/switch.html' as switches
 # set over = score.winner is not none
 ## The same field in every form of the page, so without an id.
 # set token = form.csrf_token(id=False) if form.csrf_token else ''
 
 ## One line that is always as high: the break they are in, what the next point is worth, and
-## what the umpire says now.
+## what the umpire says now. When everybody forgot the match, that it has closed.
 # macro status()
   <div class="pad-now {{'is-rest' if pause and not over}}">
-    # if pause and not over
+    # if not on
+      <p>
+        <b>{{_('Έκλεισε μόνος του')}}</b>
+        <small>{{switches.why(live_db)}}</small>
+      </p>
+      <button class="pad-extra is-end" id="pad-over" form="pad-end">{{_('Τελείωσε')}}</button>
+    # elif pause and not over
       <time class="pad-clock" data-until="{{pause.until}}" data-length="{{pause.seconds}}"></time>
       <p>
         # if pause.kind == 'set'

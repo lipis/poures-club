@@ -311,6 +311,25 @@
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
   }
+  /* On a phone they stand next to each other and slide, so that what follows isn't three
+     boards further down. */
+  @media (--phone) {
+    &:not(.is-1) {
+      grid-template-columns: none;
+      grid-auto-columns: 88%;
+      grid-auto-flow: column;
+      gap: 14px;
+      margin: 0 -12px;
+      padding: 2px 12px;
+      overflow-x: auto;
+      scroll-padding: 0 12px;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+      > * {
+        scroll-snap-align: start;
+      }
+    }
+  }
 }
 .chess-live {
   container: chess-live / inline-size;
@@ -334,8 +353,10 @@
     .chess-cam {
       grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
     }
+    /* It takes the height that the board leaves it, and never asks for more. */
     .chess-cam-photo {
-      height: 100%;
+      height: 0;
+      min-height: 100%;
     }
   }
 }
