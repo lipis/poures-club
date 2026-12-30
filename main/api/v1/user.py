@@ -15,6 +15,7 @@ import model
 import poker_house
 import poker_persona
 import press
+import stream_store
 import teams
 import util
 
@@ -79,12 +80,12 @@ def delete_user_dbs(user_db_keys):
   refused = admins.refusal(admin_dbs, {key: (False, False) for key in user_db_keys})
   if refused:
     raise exceptions.Conflict(refused)
-  usernames = {user_db.username for user_db in ndb.get_multi(user_db_keys) if user_db}
+  names = {user_db.known_as for user_db in ndb.get_multi(user_db_keys) if user_db}
   delete_users(user_db_keys)
   match_photos.forget(user_db_keys)  # the matches stay, without their faces
   press.forget(user_db_keys)  # and without their words
   leftover_keys = []
-  if usernames & {side.username for side in bet.SIDES}:
+  if names & {side.username for side in bet.SIDES}:
     leftover_keys += bets.dinner_keys(bets.FIRST)
   for user_key in user_db_keys:
     for bet_key in (
@@ -94,9 +95,8 @@ def delete_user_dbs(user_db_keys):
       leftover_keys += [bet_key, *bets.dinner_keys(str(bet_key.id()))]
     leftover_keys += model.Slip.keys_of(user_key)
     leftover_keys += model.ChipBet.keys_of(user_key)
-    leftover_keys += model.PushSubscription.query(
-      model.PushSubscription.user_key == user_key
-    ).fetch(keys_only=True)
+    for kind in (model.PushSubscription, model.TvFollower):
+      leftover_keys += kind.query(kind.user_key == user_key).fetch(keys_only=True)
     leftover_keys += model.Watch.keys_of(user_key.id())
     leftover_keys.append(ndb.Key(model.PokerPortrait, user_key.id()))
   ndb.delete_multi(leftover_keys)
@@ -107,6 +107,7 @@ def delete_user_dbs(user_db_keys):
   teams.forget(user_db_keys)
   bets.forget_guests([user_key.id() for user_key in user_db_keys])
   branch_talk.forget(user_db_keys)
+  stream_store.forget([user_key.id() for user_key in user_db_keys])
 
 
 @ndb.transactional(xg=True)

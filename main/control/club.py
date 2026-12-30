@@ -1,14 +1,17 @@
 """Club owners run their club's members (Lipis, 2026-12-19: "Title + runs
-members"): open the door to whoever is at it (invites.py), add or remove members.
-Tennis is the ranking, so whoever runs it puts members on it or takes them off.
-Matches and Elo stay with the admin. Nobody is added to a club that is by invitation
-only: whoever runs it calls them, like its other members, and has the last word. And
-nobody adds themselves where there is a captain to do it.
+members"): they open the door to whoever is at it, call whoever they want and take members
+out. Nobody is put in: whoever is called says yes or no (invites.py; Lipis, 2026-12-30:
+"There's no other way to get in"). Tennis is the ranking, so whoever gets in is on it.
+Matches and Elo stay with the admin.
 
 The captain can also hand the club over to another of its members (Lipis,
-2026-12-22), who gets a notification, and send a message to everybody in it.
+2026-12-22), and send a message to everybody in it. The new captain hears of it ten
+minutes later, like whoever gets anything else that they run (branch_talk.py), and until
+then whoever gave it away takes it back with one tap (Lipis, 2026-12-30). What a captain
+can do opens for them at the end of their training (training.py).
 Founders do all of this too, in every club (Lipis, 2026-12-25; clubs.runs)."""
 
+import collections
 from datetime import datetime
 
 import flask
@@ -17,8 +20,10 @@ from google.appengine.ext import ndb
 import wtforms
 
 import auth
-import club_notify
+import branch_talk
+import branches
 import captains
+import club_notify
 import clubs
 import config
 import i18n
@@ -26,10 +31,12 @@ import invites
 import model
 import push
 import task
+import training
 import util
 
 from main import app
 from .club_home import page_of
+from .club_home import url_of
 
 
 class ClubMemberForm(flask_wtf.FlaskForm):
@@ -48,7 +55,13 @@ class ClubMessageForm(flask_wtf.FlaskForm):
   )
 
 
-ACTIONS = ('add', 'remove', 'captain')
+ACTIONS = ('remove', 'captain')
+
+HANDED = 'clubs-handed'  # in the session, by club: [who gave it away, who had it, who has it, when]
+
+# A club that somebody gave away: the keys of whoever had it, None for nobody, and of whoever
+# has it now, who hears of it at `heard`. open: whether it can still be taken back.
+Handed = collections.namedtuple('Handed', 'had has heard open')
 
 
 def can_manage(user_db, key):
@@ -62,52 +75,42 @@ def club_for(key):
   return None
 
 
-def say_in(keys):
-  """To whoever just got into these clubs."""
-  for key in keys:
-    name = invites.club_name(key)
-    flask.flash(i18n.gettext('Είσαι μέσα στο club {club}.', club=name), category='success')
+def say_in(key):
+  """To whoever just got into this club."""
+  name = invites.club_name(key)
+  flask.flash(i18n.gettext('Είσαι μέσα στο club {club}.', club=name), category='success')
 
 
-def apply_action(member_db, key, action):
-  """Change one member; returns True when the ranking needs a recount.
-  Tennis is the ranking: adding to Tennis puts them on it, removing takes
-  them off (their matches and Elo stay)."""
-  tennis = key == clubs.TENNIS
-  if action == 'add' and key not in member_db.club_tags_keys():
-    member_db.put_in(key)
-    return tennis
-  elif action == 'remove' and key not in (member_db.owns or []):
-    # Owners always stay in the club they own.
-    if tennis:
-      if member_db.is_player:
-        member_db.take_off_ranking()
-        return True
-      return False
+def take_out(member_db, key):
+  """The caller saves. Out of Tennis they are off the ranking too, and their matches and
+  Elo stay. Owners always stay in the club they own."""
+  if key in member_db.owns:
+    return
+  if key == clubs.TENNIS:
+    member_db.take_off_ranking()
+  else:
     member_db.clubs = clubs.clean([c for c in member_db.clubs if c != key], owns=member_db.owns)
-  return False
 
 
-def hand_over(key, from_key, to_key):
-  """Make to_key the captain in place of from_key (None: nobody was). Returns
-  (from_db, to_db), or None when it can't be done any more: the club changed
-  hands in the meantime, or the new captain isn't an active member of it."""
+def hand_over(key, from_key, to_key, back=False):
+  """Make to_key the captain in place of from_key, who stays in the club. Either of them may be
+  None, for nobody. back: it was theirs, so they have nothing to learn. Returns whether it was
+  done: not once the club has changed hands in the meantime, nor to somebody who isn't an active
+  member of it."""
+  club = branches.BRANCHES[key]
 
   def txn():
-    to_db = to_key.get()
-    from_db = from_key.get() if from_key else None
-    if not to_db or not to_db.active or key not in to_db.club_tags_keys():
-      return None
-    if from_key and (from_key == to_key or not from_db or key not in from_db.owns):
-      return None
-    to_db.owns = clubs.clean(list(to_db.owns) + [key])
-    to_db.clubs = clubs.clean(to_db.clubs, owns=to_db.owns)
-    if from_db:
-      # The last captain stays in the club as a member.
-      from_db.clubs = from_db.club_tags_keys()
-      from_db.owns = [k for k in from_db.owns if k != key]
-    ndb.put_multi([db for db in (from_db, to_db) if db])
-    return from_db, to_db
+    from_db, to_db = (one and one.get() for one in (from_key, to_key))
+    if from_key == to_key or (from_key and not (from_db and club.has(from_db))):
+      return False
+    if to_key and not (to_db and club.may_have(to_db)):
+      return False
+    for user_db in filter(None, (from_db, to_db)):
+      club.put(user_db, user_db is to_db)
+      if user_db is to_db and not back:
+        training.give(user_db, key, datetime.utcnow())
+      user_db.put()
+    return True
 
   return ndb.transaction(txn, xg=True)
 
@@ -129,32 +132,55 @@ def as_founder(key):
 app.jinja_env.globals['as_founder'] = as_founder
 
 
-def hand_over_page(me, club, to_key):
+def hand_over_page(me, key, to_key):
   """The tap of whoever runs the club on "Make captain", after the confirm."""
-  key, _icon, name = club
   # A captain gives away their own; founders and admins move it from whoever has it.
   from_db = me if key in me.owns else captain_of(key)
-  done = hand_over(key, from_db.key if from_db else None, to_key)
-  if not done:
+  from_key = from_db.key if from_db else None
+  if hand_over(key, from_key, to_key):
+    branch_talk.queue_given(branches.BRANCHES[key], to_key.get(), me)
+    ids = [one.id() if one else None for one in (me.key, from_key, to_key)]
+    last = [*ids, datetime.utcnow().isoformat()]
+    flask.session[HANDED] = {**flask.session.get(HANDED, {}), key: last}
+  else:
     flask.flash(i18n.gettext('Δεν έγινε. Δοκίμασε ξανά.'), category='danger')
-    return flask.redirect(flask.url_for('club_manage', key=key))
-  to_db = done[1]
-  if to_db.key != me.key:
-    club_notify.queue_new_captain(to_db, key, me)
-  flask.flash(
-    i18n.gettext(
+  return flask.redirect(room_of(me.key, key))
+
+
+def room_of(me_key, key):
+  """The room of a club, or the page of them all: whoever gave it away may have no business in
+  there any more."""
+  runs = can_manage(me_key.get(), key)
+  return flask.url_for('club_manage', key=key) if runs else flask.url_for('clubs')
+
+
+def handed_over(me, key):
+  """What they did when they gave this club away, None when it wasn't them."""
+  by_id, had_id, has_id, at = flask.session.get(HANDED, {}).get(key) or (None,) * 4
+  if by_id != me.key.id():
+    return None
+  had, has = (ndb.Key(model.User, one) if one else None for one in (had_id, has_id))
+  heard = datetime.fromisoformat(at) + branch_talk.QUIET
+  return Handed(had, has, heard, datetime.utcnow() < heard)
+
+
+def say_handed(me, keys=clubs.KEYS):
+  """On top of the page, for whoever gave one of these clubs away and can still take it back:
+  who has it now, when they hear of it and the Undo."""
+  for key in keys:
+    handed = handed_over(me, key)
+    to_db = handed.has.get() if handed and handed.open else None
+    if not to_db or not branches.BRANCHES[key].has(to_db):
+      continue  # or somebody else has moved it since
+    text = i18n.gettext(
       '{New} στο club {club}: {name}.',
-      club=i18n.gettext(name),
+      club=invites.club_name(key),
       name=to_db.nickname or to_db.name,
       **captains.words(key),
-    ),
-    category='success',
-  )
-  # Whoever gave it away may have no business on the manage page any more.
-  me = me.key.get()
-  return flask.redirect(
-    flask.url_for('club_manage', key=key) if can_manage(me, key) else flask.url_for('clubs')
-  )
+    )
+    if to_db.key != me.key:
+      text += ' ' + club_notify.hears(to_db, handed.heard)
+    util.flash_undo(text, i18n.gettext('Αναίρεση'), flask.url_for('club_captain_back', key=key))
 
 
 def send_to_club(me, key, text, to_dbs):
@@ -185,10 +211,12 @@ def club_manage(key):
   club = club_for(key)
   if not club:
     flask.abort(404)
-  from .invite import door  # it imports this module
+  from .invite import call_list  # it imports this module
 
   me, now = auth.current_user_db(), datetime.utcnow()
   if not can_manage(me, key):
+    if (handed := handed_over(me, key)) and handed.open:
+      return flask.redirect(flask.url_for('clubs'))  # where they can take it back
     flask.abort(403)
 
   form = ClubMemberForm()
@@ -197,34 +225,26 @@ def club_manage(key):
     member_db = model.User.get_by_id(form.user_id.data or 0)
     if not member_db or member_db.outsider or form.action.data not in ACTIONS:
       flask.abort(400)
-    adds = form.action.data == 'add'
-    alone = member_db.key == me.key and not invites.opens(me, key)
-    if adds and (key in clubs.BY_INVITATION or alone):
-      flask.abort(400)
     if form.action.data == 'captain':
-      return hand_over_page(me, club, member_db.key)
+      return hand_over_page(me, key, member_db.key)
     was_in = key in member_db.club_tags_keys()
-    # From a page that was open since before they knocked: it is the yes they wait for.
-    if not adds or not invites.decide(key, me, member_db.key.id(), True, now):
-      recount = apply_action(member_db, key, form.action.data)
-      member_db.put()
-      if adds:
-        invites.forget([member_db.key.id()], [key])
-      if recount:
-        task.task_calculate_rank()
-    if was_in and key not in member_db.club_tags_keys():
-      flask.session['club-undo'] = [key, member_db.key.id()]
-      name = member_db.nickname or member_db.name
-      util.flash_undo(
-        i18n.gettext('{name}: εκτός βαθμολογίας.', name=name)
-        if key == clubs.TENNIS
-        else i18n.gettext('{name}: εκτός club.', name=name),
-        i18n.gettext('Αναίρεση'),
-        flask.url_for('club_member_back', key=key, user_id=member_db.key.id()),
-      )
-      # No #m...: the page stays at the top, where the Undo is.
-      return flask.redirect(flask.url_for('club_manage', key=key))
-    return flask.redirect(flask.url_for('club_manage', key=key) + '#m%d' % member_db.key.id())
+    take_out(member_db, key)
+    if not was_in or key in member_db.club_tags_keys():
+      return flask.redirect(flask.url_for('club_manage', key=key) + '#m%d' % member_db.key.id())
+    member_db.put()
+    if key == clubs.TENNIS:
+      task.task_calculate_rank()
+    flask.session['club-undo'] = [key, member_db.key.id()]
+    name = member_db.nickname or member_db.name
+    util.flash_undo(
+      i18n.gettext('{name}: εκτός βαθμολογίας.', name=name)
+      if key == clubs.TENNIS
+      else i18n.gettext('{name}: εκτός club.', name=name),
+      i18n.gettext('Αναίρεση'),
+      flask.url_for('club_member_back', key=key, user_id=member_db.key.id()),
+    )
+    # No #m...: the page stays at the top, where the Undo is.
+    return flask.redirect(flask.url_for('club_manage', key=key))
 
   tennis = key == clubs.TENNIS
   # The captain first, then founders, then the rest; Tennis goes by the ranking.
@@ -234,11 +254,6 @@ def club_manage(key):
     rank=(lambda db: (not db.is_player, db.rank or config.MAX_PLAYERS)) if tennis else None,
   )
   inside = [db for db in member_dbs if key in db.club_tags_keys()]
-  at_door = [] if key in clubs.BY_INVITATION else door(key, me, now)
-  known = {db.key for db in inside} | {row['user'].key for row in at_door}
-  if not invites.opens(me, key):
-    known.add(me.key)  # it is up to the captain, like for everybody else
-  outside = [db for db in member_dbs if db.key not in known]
   owner_db = clubs.owners([db for db in member_dbs if db.owns]).get(key)
 
   message_form = ClubMessageForm()
@@ -251,15 +266,17 @@ def club_manage(key):
     on = push.on_keys()  # a device that is gone was just deleted
     hear = [db for db in others if db.key in on]
   off = [db for db in others if db.key not in on]
+  say_handed(me, [key])
 
   return flask.render_template(
     'club_manage.html',
     html_class='club-manage',
     title=i18n.gettext('Διαχείριση: {club}', club=i18n.gettext(club[2])),
     club=club,
+    club_url=url_of(key),
     tennis=tennis,
-    invites_only=key in clubs.BY_INVITATION,
-    door=at_door,
+    # Who is at the door and whom they can call. The Agents have it on their own page.
+    guests=None if key in clubs.BY_INVITATION else call_list(key, me, now),
     form=form,
     owner_db=owner_db,
     me=me,
@@ -270,7 +287,6 @@ def club_manage(key):
     heirs=[db for db in inside if not owner_db or db.key != owner_db.key],
     mine=bool(owner_db) and owner_db.key == me.key,
     members=inside,
-    outside=outside,
   )
 
 
@@ -284,15 +300,35 @@ def club_member_back(key, user_id):
   if not can_manage(auth.current_user_db(), key):
     flask.abort(403)
   undoes = flask.session.pop('club-undo', None) == [key, user_id]
-  if key in clubs.BY_INVITATION and not undoes:
-    flask.abort(404)  # no other way in without an invitation
   member_db = model.User.get_by_id(user_id)
   if not member_db or member_db.outsider or not flask_wtf.FlaskForm().validate_on_submit():
     flask.abort(400)
   if key not in member_db.club_tags_keys():
-    member_db.clubs = clubs.clean(list(member_db.clubs) + [key], owns=member_db.owns)
+    if not undoes:
+      flask.abort(404)  # nobody is put in any other way
+    member_db.put_in(key)
     member_db.put()
     invites.forget([user_id], [key])
     if key == clubs.TENNIS:
       task.task_calculate_rank()
   return flask.redirect(flask.url_for('club_manage', key=key) + '#m%d' % user_id)
+
+
+@app.route('/clubs/<key>/manage/captain/back/', methods=['POST'])
+@auth.login_required
+def club_captain_back(key):
+  """The Undo of giving a club away, for whoever did: it is with whoever had it again, and
+  nobody hears a thing. Once the new captain has heard of it, it is theirs to give."""
+  if not flask_wtf.FlaskForm().validate_on_submit():
+    flask.abort(400)
+  me = auth.current_user_db()
+  if handed := handed_over(me, key):  # not after a second tap
+    given = flask.session[HANDED]
+    flask.session[HANDED] = {one: given[one] for one in given if one != key}
+    if not handed.open or not hand_over(key, handed.has, handed.had, back=True):
+      text = i18n.gettext(
+        'Δεν παίρνεται πια πίσω: το γυρίζουν μόνο {new}, οι ιδρυτές ή ο admin.',
+        **captains.words(key),
+      )
+      flask.flash(text, category='danger')
+  return flask.redirect(room_of(me.key, key))

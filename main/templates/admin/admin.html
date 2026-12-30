@@ -1,4 +1,5 @@
 # extends 'base.html'
+# import 'admin/bit/to_tennis.html' as calls
 
 # block content
   <div class="page-header admin-head">
@@ -22,6 +23,15 @@
       <span class="bi bi-shield-exclamation"></span>
       <span><strong>{{admins_note[0]}}</strong> {{admins_note[1]}}</span>
       <a href="{{url_for('user_list', view='admins')}}">Admins</a>
+    </div>
+  # endif
+
+  ## Left for one of the pages that are made of a file (control/page_files.py).
+  # if files_waiting()
+    <div class="admin-note">
+      <span class="bi bi-inbox-fill"></span>
+      <span><strong>Something new</strong> waits for one of the hidden pages.</span>
+      <a href="{{url_for('admin_hidden')}}">See it</a>
     </div>
   # endif
 
@@ -50,6 +60,12 @@
       </button>
     </div>
   </div>
+
+  ## How many watch anything of ours right now (control/tv_ratings.py). It asks again by itself.
+  <section class="tw-line" data-tv-again="{{url_for('admin_tv_watching')}}" aria-label="Poures TV">
+    {{admin_watching()}}
+    <a class="tw-more" href="{{url_for('admin_tv')}}">Poures TV <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
+  </section>
 
   # set people = room.people
   # set next = room.next
@@ -103,7 +119,7 @@
                     <img class="ul-avatar" src="{{db.avatar_url_size(80)}}" alt="" loading="lazy">
                     <span class="ul-text">
                       <span class="ul-title"><b>{{db.nickname or db.name}}</b></span>
-                      <span class="ul-sub">{{'Signed in for the first time' if row.what == 'connected' else 'Joined'}} · @{{db.username}}</span>
+                      <span class="ul-sub">{{'Signed in for the first time' if row.what == 'connected' else 'Joined'}}</span>
                     </span>
                 # elif row.kind == 'slams'
                   # set champion = users.get(db.champion_key) if row.what == 'finished'
@@ -186,10 +202,12 @@
               <div class="what">
                 <a href="{{url_for('user_update', user_id=user_db.key.id())}}"><strong>{{user_db.name}}</strong></a>
                 <small class="text-muted">{{user_db.email}} &middot; joined {{user_db.created.strftime('%d %b %Y')}}</small>
+                # set asks = asking.get(user_db.key.id())
+                # if asks
+                  <small class="admin-door"><span class="bi bi-door-open-fill"></span> At the door of {% for key in asks %}<a href="{{door_url(key)}}">{{club_names[key]}}</a>{{', ' if not loop.last}}{% endfor %}</small>
+                # endif
               </div>
-              <form action="{{url_for('admin_make_player', user_id=user_db.key.id())}}" method="POST">
-                <button class="btn btn-primary btn-sm"><img class="club-svg" src="/p/img/clubs/tennis.svg" alt=""> Add to Tennis</button>
-              </form>
+              {{calls.to_tennis(user_db, to_tennis)}}
             </div>
           # endfor
         </section>
@@ -287,6 +305,7 @@
       <h3>Club &amp; setup</h3>
       {{admin_link('Poker', 'suit-spade', url_for('admin_poker'), 'Every night and the demo')}}
       {{admin_link('Summits', 'flag', url_for('admin_summit_list'), 'And who was there')}}
+      {{admin_link('Poures TV', 'tv', url_for('admin_tv'), 'How many watch, now and every day')}}
       {{admin_link('Sign-in', 'key', url_for('admin_auth'), 'Google')}}
     </section>
     <section class="admin-group">

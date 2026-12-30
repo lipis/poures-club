@@ -1,0 +1,8 @@
+## Five potatoes, dressed for something else each.
+# from 'macro/potato.html' import dressed
+<ul class="sh-dancers" aria-hidden="true">
+  # for dress in show.dresses
+    <li style="--n: {{loop.index0}}">{{dressed(dress, 'dance-' ~ dress)}}</li>
+  # endfor
+</ul>
+<i class="sh-floor" aria-hidden="true"></i>

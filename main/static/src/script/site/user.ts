@@ -110,7 +110,6 @@ export const initUserList = (): void => {
 
 interface MergeUser {
   key: string;
-  username: string;
   name: string;
   email: string;
 }
@@ -146,7 +145,6 @@ export const initUserMerge = (): void => {
       const user = users.find((u) => u.key === input.value);
       if (!user) return;
       setField('user_key', user.key);
-      setField('username', user.username);
       setField('name', user.name);
       setField('email', user.email);
     });

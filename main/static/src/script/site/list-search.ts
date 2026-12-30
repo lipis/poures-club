@@ -1,17 +1,25 @@
 // The search over a list of people (#ul-search): Admin > Members, and Google Contacts,
 // on a page of their own or in the sheet of a form (site/contact-pick.ts). Accents don't
-// matter, and Greek letters find Latin ones.
+// matter, and Greek and Russian letters find Latin ones.
 import {all} from '../common/dom';
 import {pageSignal} from '../common/page';
 
-const GREEK = 'αβγδεζηθικλμνξοπρσςτυφχψω';
-const LATIN = 'a v g d e z i th i k l m n x o p r s s t y f ch ps o'.split(' ');
+const OTHERS = 'αβγδεζηθικλμνξοπρσςτυφχψωабвгдежзиклмнопрстуфхцчшщыэюя';
+const LATIN = [
+  'a v g d e z i th i k l m n x o p r s s t y f ch ps o',
+  'a b v g d e zh z i k l m n o p r s t u f kh ts ch sh sch y e yu ya',
+]
+  .join(' ')
+  .split(' ');
 
 const plain = (text: string): string =>
   text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 const latin = (text: string): string =>
-  Array.from(text, (c) => LATIN[GREEK.indexOf(c)] ?? c).join('');
+  Array.from(
+    text.replace(/[ъь]/g, ''),
+    (c) => LATIN[OTHERS.indexOf(c)] ?? c,
+  ).join('');
 
 /** Which of the rows have a word in them, as it is or in Latin letters. */
 export const finds = (search: string): ((typed: string) => boolean) => {

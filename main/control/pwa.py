@@ -9,12 +9,18 @@ import flask
 import auth
 import clubs as club_keys
 import config
+import family
 import i18n
+import iphone
 import og_image
 import slam_store
+import util
 
 from main import app
+from .family import family_guest
+from .family import looked_after
 from .logo import logo_url
+from .notify import push_bell_key
 
 _ = i18n.gettext
 
@@ -25,14 +31,15 @@ def install_state():
   """Who sees the install prompts: signed-in members who haven't installed the
   app. show: the header chip and the menu item, always there until they install.
   auto: the homepage card and the phone popup, which stay away for
-  APP_HIDE_DAYS after they close one."""
+  APP_HIDE_DAYS after they close one. Nothing pops up in the house of a family."""
   if not auth.is_logged_in():
     return {'show': False, 'auto': False}
   user_db = auth.current_user_db()
   if not user_db or user_db.app_installed:
     return {'show': False, 'auto': False}
   hidden = user_db.app_hidden
-  return {'show': True, 'auto': not hidden or (slam_store.today() - hidden).days >= APP_HIDE_DAYS}
+  auto = not hidden or (slam_store.today() - hidden).days >= APP_HIDE_DAYS
+  return {'show': True, 'auto': auto and not flask.request.path.startswith(family.HOME)}
 
 
 app.jinja_env.globals['install_state'] = install_state
@@ -54,6 +61,43 @@ def pwa_install_state():
     user_db.app_installed = slam_store.today()
   user_db.put()
   return flask.jsonify({'state': state})
+
+
+def app_signin_url():
+  """In with one tap, and back to this page."""
+  service = 'google' if config.CONFIG_DB.has_google else 'gae'
+  return auth.url_for_signin(service, flask.request.path)
+
+
+def app_rings():
+  """Whether there are notifications of the club for whoever is looking."""
+  return bool(push_bell_key()) and not looked_after()
+
+
+def app_last():
+  """The step that is left in the app of an iPhone (bit/app_last.html): 'signin', 'push' or ''."""
+  if not iphone.maybe_app(flask.request.user_agent.string):
+    return ''
+  # Not over a page that asks for something itself.
+  asks = flask.request.endpoint in ('signin', 'club_tour')
+  if asks or flask.request.path.startswith(family.HOME):
+    return ''
+  if app_rings():
+    return 'push'
+  return '' if auth.account_db() or family_guest() else 'signin'
+
+
+def push_denied(in_app=False):
+  """Where the notifications open again, for whoever has said no to them on this device.
+  in_app: in the app of an iPhone or an iPad."""
+  if in_app or iphone.browser_of(flask.request.user_agent.string):
+    return _('Ανοίγουν όποτε θες από τις Ρυθμίσεις: Γνωστοποιήσεις › Poures.')
+  return _('Είναι κλειστές για το site στις ρυθμίσεις του browser. Άνοιξέ τες από εκεί.')
+
+
+app.jinja_env.globals.update(
+  app_last=app_last, app_signin_url=app_signin_url, push_denied=push_denied
+)
 
 
 def brand():
@@ -199,10 +243,17 @@ def pwa_install_picture(shape):
 
 @app.route('/app/')
 def pwa_install_page():
+  """step=screen: the way to the Home Screen of an iPhone, for whoever doesn't sign in."""
+  agent, accepted = flask.request.user_agent.string, flask.request.accept_languages
+  signed_in = auth.account_db() or family_guest()
   return flask.render_template(
     'app.html',
     title=_('Εφαρμογή'),
     html_class='app-page',
+    guide=iphone.guide(agent, accepted.values()),
+    signed_in=bool(signed_in),
+    rings=not signed_in or app_rings(),
+    no_signin=util.param('step') == 'screen',
     description=_(
       'Βάλε το {brand} στην οθόνη του κινητού σου: iPhone, Android και υπολογιστής.', brand=brand()
     ),

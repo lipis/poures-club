@@ -1,0 +1,18 @@
+## Who has a tablet for the clock and for Poures TV, and one tap to say so (bags.py). Nobody
+## has to say no. The other button is how it becomes that clock (poker/room_box.html).
+# import 'macro/poker_bags.html' as cards
+<div class="bag-tablet">
+  # if packs and not preview
+    <form method="POST" action="{{act_url}}" data-poker-form>
+      {{action_form.csrf_token}}
+      <input type="hidden" name="do" value="pack">
+      <button type="submit" class="btn btn-default {{'is-mine' if my_tablet}}" name="{{'out' if my_tablet else 'thing'}}" value="tablet" aria-pressed="{{'true' if my_tablet else 'false'}}"><span class="bi bi-{{'check' if my_tablet else 'plus'}}-lg" aria-hidden="true"></span> {{(_('Έχεις ένα') if at_home else _('Φέρνεις ένα')) if my_tablet else (_('Έχω ένα') if at_home else _('Φέρνω ένα'))}}</button>
+    </form>
+  # endif
+  # if tablets
+    <span class="bag-count">{{_('Ως τώρα')}} <b>{{tablets|length}}</b> {{cards.faces(tablets)}}</span>
+  # endif
+  # if room and not preview
+    <button type="button" class="btn btn-default" data-ask="room-box" aria-haspopup="dialog"><span class="bi bi-qr-code" aria-hidden="true"></span> {{_('Ρολόι σε τάμπλετ')}}</button>
+  # endif
+</div>

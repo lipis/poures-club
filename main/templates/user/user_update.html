@@ -27,12 +27,12 @@
         <img class="account-card-avatar" src="{{user_db.avatar_url_size(256)}}" alt="Avatar of {{user_db.name}}">
       </div>
       <div class="account-card-text">
-        <strong class="account-card-nickname" data-preview="nickname">{{user_db.nickname or 'Nickname'}}</strong>
+        <strong class="account-card-nickname" data-preview="nickname">{{user_db.nickname or 'Username'}}</strong>
         <span class="account-card-name" data-preview="name">{{user_db.name or 'Name'}}</span>
         # if user_db.key and user_db.username
-          <a class="account-card-url" href="{{url_for('player_profile', username=user_db.username)}}" title="Player page">{{request.host}}/<b data-preview="username">{{user_db.username}}</b> <span class="bi bi-box-arrow-up-right"></span></a>
+          <a class="account-card-url" href="{{url_for('player_profile', username=user_db.username)}}" title="Player page">{{request.host}}/<b data-username-link>{{user_db.username}}</b> <span class="bi bi-box-arrow-up-right"></span></a>
         # else
-          <span class="account-card-url">{{request.host}}/<b data-preview="username">{{user_db.username or 'username'}}</b></span>
+          <span class="account-card-url">{{request.host}}/<b data-username-link>…</b></span>
         # endif
       </div>
       # if user_db.key
@@ -109,10 +109,9 @@
         <fieldset class="account-panel">
           <legend>Member</legend>
           <div class="account-pair">
-            {{forms.text_field(form.nickname, beside=google.pick('member', english='Contacts') if not user_db.key else '', autocomplete='off', autofocus=not user_db.key, **{'data-preview-input': 'nickname'})}}
+            {{forms.username_field(form.nickname, user_db, label='Username', says='What everybody sees. Their page:', beside=google.pick('member', english='Contacts') if not user_db.key else '', autocomplete='off', autofocus=not user_db.key)}}
             {{forms.text_field(form.name, autocomplete='off', **{'data-preview-input': 'name'})}}
           </div>
-          {{forms.text_field(form.username, autocomplete='off', autocapitalize='none', spellcheck='false', prefix=request.host + '/', **{'data-preview-input': 'username'})}}
           <div class="account-pair">
             ## Once they have signed in with Google the email is locked.
             # if email_locked
@@ -306,7 +305,7 @@
       chessBox.hidden = !chessPick.checked && !chessBox.querySelector('input').value;
     });
   }
-  // The Garmin profile shows once Marathon or Cycling is picked.
+  // The Garmin profile shows once one of the clubs that take one is picked.
   var garminBox = document.getElementById('garmin-box');
   var garminPicks = Array.from(document.querySelectorAll('.account-clubs input[name="clubs"]')).filter(function (pick) {
     return {{garmin_clubs | list | tojson}}.includes(pick.value);
@@ -324,15 +323,6 @@
       raceBox.hidden = !warcraftPick.checked;
     });
   }
-  // Live preview: the card follows what you type.
-  document.querySelectorAll('[data-preview-input]').forEach(function (input) {
-    var target = document.querySelector('[data-preview="' + input.dataset.previewInput + '"]');
-    if (!target) return;
-    var original = target.textContent;
-    input.addEventListener('input', function () {
-      target.textContent = input.value.trim() || original;
-    });
-  });
 })();
 </script>
 # endblock

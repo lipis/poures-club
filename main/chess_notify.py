@@ -9,6 +9,7 @@ from datetime import timedelta
 import flask
 from google.appengine.ext import deferred
 
+import branches
 import chess_club
 import chess_store
 import chess_title
@@ -63,7 +64,7 @@ def audience(title_db, kind, data):
   """The ids of whoever hears it."""
   field = chess_store.field(title_db)
   if kind == 'field':
-    arbiter_db = chess_store.arbiter()
+    arbiter_db = branches.runner('chess-tour')
     ids = [*field.candidates, field.champion, arbiter_db.key.id() if arbiter_db else None]
   elif kind == 'nudge' or (kind == 'open' and data['key'] != chess_title.TITLE):
     ids = data['players']

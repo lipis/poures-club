@@ -532,7 +532,7 @@
   .academy-waiting li {
     display: grid;
     grid-template-columns: 48px minmax(0, 1fr) auto;
-    > .academy-news-text:not(:has(+ .academy-number)) {
+    > .academy-news-text:not(:has(+ :is(.academy-number, .academy-pencil))) {
       grid-column: 2 / -1;
     }
     > .academy-send {
@@ -552,6 +552,84 @@
   > small {
     color: var(--oc-gray-6);
     font-size: 13px;
+  }
+}
+
+/* To the everyday details of somebody (academy/details.html). */
+.academy-pencil {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  color: var(--oc-gray-6);
+  &:hover,
+  &:focus {
+    background: var(--oc-gray-1);
+    color: var(--oc-teal-9);
+    text-decoration: none;
+  }
+  .academy-board & {
+    color: color-mix(in srgb, var(--oc-white) 78%, transparent);
+    font-size: 19px;
+    vertical-align: middle;
+    &:hover,
+    &:focus {
+      background: color-mix(in srgb, var(--oc-white) 16%, transparent);
+      color: var(--oc-white);
+    }
+  }
+}
+/* Who misses what: a row of faces that goes on to the next line. */
+.academy-gaps {
+  > h2 > small {
+    color: var(--oc-gray-6);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  > ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: 6px;
+    margin: 0 -8px;
+    padding: 0;
+    list-style: none;
+  }
+  a {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 3px;
+    height: 100%;
+    padding: 10px 4px;
+    border-radius: 14px;
+    color: var(--ui-text);
+    font-size: 14px;
+    line-height: 1.25;
+    text-align: center;
+    overflow-wrap: break-word;
+    &:hover,
+    &:focus {
+      background: var(--oc-teal-0);
+      color: var(--oc-teal-9);
+      text-decoration: none;
+    }
+  }
+  .academy-face {
+    width: 60px;
+    height: 60px;
+    margin-bottom: 3px;
+    border-radius: 16px;
+  }
+  b {
+    max-width: 100%;
+  }
+  a small {
+    display: flex;
+    gap: 7px;
+    color: var(--oc-orange-9);
+    font-size: 15px;
   }
 }
 
@@ -787,6 +865,74 @@
     }
   }
 }
+/* What is missing from their details, under the rest. */
+.academy-gap {
+  display: flex;
+  gap: 9px;
+  align-items: baseline;
+  width: fit-content;
+  margin-top: 14px;
+  color: var(--oc-lime-3);
+  font-weight: 600;
+  &:hover,
+  &:focus {
+    color: var(--oc-white);
+  }
+  > .bi {
+    font-size: 14px;
+  }
+}
+/* The form for them. */
+.academy-ask {
+  margin-top: 16px;
+}
+.account-panel.academy-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 24px;
+  margin-bottom: 24px;
+  padding: 22px 24px;
+  @media (--phone) {
+    padding: 18px 16px;
+  }
+  @media (--tablet-up) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    > * {
+      grid-column: 1 / -1;
+    }
+    > :nth-child(-n + 2 of .form-group) {
+      grid-column: auto;
+    }
+    > .btn {
+      justify-self: start;
+      padding-right: 44px;
+      padding-left: 44px;
+    }
+  }
+  /* The birthday and the phone next to each other too. */
+  @media (--laptop-up) {
+    > :nth-child(-n + 4 of .form-group) {
+      grid-column: auto;
+    }
+  }
+  > .btn {
+    margin: 6px 0 14px;
+  }
+}
+.academy-born {
+  > .control-label {
+    display: block;
+  }
+  > div {
+    display: grid;
+    grid-template-columns: minmax(74px, 1fr) minmax(0, 2fr);
+    gap: 8px;
+    &:has(> input) {
+      grid-template-columns: minmax(74px, 1fr) minmax(0, 2fr) minmax(82px, 1fr);
+    }
+  }
+}
+
 /* In a row that goes on to the side on a phone. */
 .academy-faces {
   display: flex;

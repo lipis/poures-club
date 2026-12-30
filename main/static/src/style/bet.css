@@ -1830,8 +1830,8 @@
     }
   }
 }
-/* The sushi, here and in the ads of Poures TV. */
-:is(.bet, .ts-food) {
+/* The sushi, here and on Poures TV. */
+:is(.bet, .ts-food, .sh-plate) {
   .bet-rice {
     fill: var(--oc-gray-0);
     stroke: var(--oc-gray-3);

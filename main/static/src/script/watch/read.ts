@@ -2,7 +2,7 @@
 // an iPhone, or the download of Strava. Which of the two it is, the file says.
 //
 // All of it is read here, on their device. What goes to the site is a line for
-// each run and each ride (Outing in track.ts) and one number for all the sports
+// each run, ride and hike (Outing in track.ts) and one number for all the sports
 // together. No names, no heart rate, no places, and nothing else of their health.
 import {Export, fromApple} from './apple';
 import {readFit} from './fit';
@@ -19,7 +19,7 @@ import {
   whole,
 } from './zip';
 
-/** Why there is nothing to bring: another file, or no runs and no rides in it. */
+/** Why there is nothing to bring: another file, or none of our sports in it. */
 export type Trouble = 'file' | 'empty';
 
 export class Nothing extends Error {
@@ -143,7 +143,8 @@ export const read = async (
   }
 
   if (!brought) throw new Nothing('file');
-  if (!brought.runs.length && !brought.rides.length) throw new Nothing('empty');
+  const {runs, rides, hikes} = brought;
+  if (![...runs, ...rides, ...hikes].length) throw new Nothing('empty');
   brought.total = Math.round(brought.total);
   return brought;
 };

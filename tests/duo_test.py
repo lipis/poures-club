@@ -35,8 +35,8 @@ def clean(runs, rides=(), **more):
 class DuoTest(unittest.TestCase):
   def test_who_adds_to_it(self):
     class Member:
-      def __init__(self, username, admin=False, active=True):
-        self.username, self.admin, self.active = username, admin, active
+      def __init__(self, known_as, admin=False, active=True):
+        self.known_as, self.admin, self.active = known_as, admin, active
 
     maker, rider = Member('lipis', admin=True), Member(duo.RIDER, admin=True)
     self.assertTrue(duo.can_add(maker))

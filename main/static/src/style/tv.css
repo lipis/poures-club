@@ -21,6 +21,11 @@
   overflow: hidden;
   background: var(--oc-black);
 }
+/* One show or one ad alone, for whoever decides if it goes on (tv/preview.html). */
+.tv-preview .tv-tube {
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+}
 /* Why this one, and the way out of it. */
 .tv-under {
   display: flex;
@@ -48,6 +53,9 @@
   background: color-mix(in srgb, var(--oc-white) 14%, transparent);
   color: var(--oc-white);
   font-weight: 700;
+  &[hidden] {
+    display: none;
+  }
   &:hover {
     background: color-mix(in srgb, var(--oc-white) 24%, transparent);
   }
@@ -122,11 +130,39 @@
     }
   }
 }
+/* The set: a screen and its channels, each in its own colour. */
+.tv,
+[data-tv-channel] {
+  --chan: var(--oc-lime-4);
+  &:is([data-channel='clubs'], [data-tv-channel='clubs']) {
+    --chan: var(--oc-cyan-4);
+  }
+  &:is([data-channel='kids'], [data-tv-channel='kids']) {
+    --chan: var(--oc-pink-3);
+  }
+  &:is([data-channel='new-york'], [data-tv-channel='new-york']) {
+    --chan: var(--oc-yellow-5);
+  }
+  &:is([data-channel='cinema'], [data-tv-channel='cinema']) {
+    --chan: var(--oc-grape-3);
+  }
+  &:is([data-channel='shop'], [data-tv-channel='shop']) {
+    --chan: var(--oc-orange-5);
+  }
+}
 .tv {
   display: grid;
-  gap: 18px 24px;
+  gap: 14px 22px;
+  margin-bottom: 26px;
   @media (--laptop-up) {
-    grid-template-columns: minmax(0, 1fr) minmax(250px, 300px);
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+  @media (--desktop-up) {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+  /* Nobody is looking: nothing has to move. */
+  &.is-away * {
+    animation-play-state: paused !important;
   }
 }
 .tv-screen {
@@ -146,41 +182,81 @@
       max-height: calc(100dvh - var(--topbar-height) - 292px);
     }
   }
-  /* High enough for the longest reason, so that nothing moves when the ad changes. */
+  /* High enough for the longest line, so that nothing moves when it changes. */
   > .tv-under {
-    min-height: 60px;
+    min-height: 62px;
     padding: 8px 14px;
   }
   @media (--phone) {
     margin-inline: calc(50% - 50vw);
     border-radius: 0;
-    /* The reason, on two lines at most, and under it the two buttons. */
+    /* What is on, on two lines at most, and under it whatever there is to press. */
     > .tv-under {
-      display: grid;
-      grid-template: 36px 38px / repeat(2, minmax(0, 1fr));
+      flex-wrap: wrap;
       gap: 8px;
-      align-items: center;
+      padding: 9px 12px 10px;
       font-size: 14px;
-      line-height: 1.28;
-      .tv-why {
-        grid-column: 1 / -1;
+      line-height: 1.3;
+      .tv-what {
+        flex: 1 0 100%;
+        height: 2.6em;
+        -webkit-line-clamp: 2;
       }
-      :is(.tv-skip, .tv-full) {
+      .tv-skip {
+        flex: 1 1 0;
         justify-content: center;
-        height: 100%;
+        height: 40px;
+        padding: 0 6px;
+        font-size: 14px;
+      }
+      &:not(:has(.tv-skip:not([hidden]))) {
+        flex-wrap: nowrap;
+        .tv-what {
+          flex: 1;
+        }
+      }
+      /* Turning the phone does the same, so its sign is enough. */
+      .tv-full {
+        width: 48px;
+        margin-left: auto;
+        padding: 0;
+        font-size: 0;
+        .bi {
+          display: inline;
+          margin: 0;
+          font-size: 17px;
+        }
       }
     }
   }
 }
-/* Its name, over everything that it shows. */
+.tv-what {
+  display: -webkit-box;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  b {
+    margin-right: 0.35em;
+    color: var(--oc-white);
+    font-weight: 800;
+  }
+}
+/* The numbers of the channels, on the whole screen only. */
+.tv-keys {
+  display: none;
+}
+/* Its name, over everything that it shows. In a show only the sign stays, after the first
+   moments: there is somebody's name in that corner now and then. */
 .tv-bug {
   position: absolute;
   top: 14px;
   right: 14px;
   display: flex;
   align-items: center;
-  gap: 0.45em;
-  padding: 0.3em 0.7em 0.3em 0.35em;
+  padding: 0.3em 0.35em;
   border-radius: 9px;
   background: color-mix(in srgb, var(--oc-gray-9) 72%, transparent);
   font-family: var(--font-family-display);
@@ -191,8 +267,23 @@
     width: 1.75em;
     height: 1.75em;
   }
-  /* Not on an old tape, which has its own clock there. */
-  .tv-screen:has(.tv-vhs.is-on) & {
+  span {
+    max-width: 11em;
+    margin: 0 0.35em 0 0.45em;
+    overflow: hidden;
+    white-space: nowrap;
+    transition:
+      max-width 0.5s,
+      margin 0.5s,
+      opacity 0.3s;
+  }
+  .tv:is([data-mode='show'], [data-mode='midnight']) .tv-screen:not(:has(.sh-title.is-on)) & span {
+    max-width: 0;
+    margin-inline: 0;
+    opacity: 0;
+  }
+  /* Not on an old tape, which has its own clock there, nor in the dark of a trailer. */
+  .tv-screen:has(:is(.tv-vhs, .sh-reel, .sh-snap, .sh-sofa).is-on) & {
     visibility: hidden;
   }
   /* On a phone it stands right over the screen in the page's title. */
@@ -202,7 +293,33 @@
     }
   }
 }
-/* Between the ads. */
+/* The match that is on, where the set isn't on its page. */
+.tv-tube > .tv-match {
+  position: absolute;
+  inset: 0;
+  display: none;
+  grid-template-columns: minmax(0, 460px) auto;
+  margin: 0;
+  padding: 6%;
+  border-radius: 0;
+  .tv[data-channel='tennis'] & {
+    display: grid;
+  }
+  /* There is room for the whole court, on a phone too, from closer. */
+  &::before {
+    display: block;
+    background-position: 54% 58%;
+    background-size: auto 250%;
+    mask-image: none;
+  }
+  @media (--phone) {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: 22px;
+    padding: 16px;
+  }
+}
+/* Before every show. */
 .tv-ident {
   position: absolute;
   inset: 0;
@@ -212,7 +329,7 @@
   align-items: center;
   justify-content: center;
   gap: 14px;
-  /* It falls over the ad before it. */
+  /* It falls over what was on before it. */
   background: var(--tv-bars);
   clip-path: inset(0 0 100% 0);
   visibility: hidden;
@@ -237,6 +354,170 @@
     img {
       animation: tv-hello 2.2s cubic-bezier(0.3, 1.6, 0.5, 1) both;
     }
+  }
+}
+/* The first channel has the test card, and the others their own colour. */
+.tv:not([data-channel='tennis']) .tv-ident {
+  background: repeating-linear-gradient(
+    115deg,
+    var(--chan) 0 70px,
+    color-mix(in srgb, var(--chan) 78%, var(--oc-gray-9)) 70px 140px
+  );
+}
+/* The first one when something is played for a cup: its court from above, and its name. in,
+   out: the two colours of the ground, as on the court of its matches (courts.css). glow: what
+   goes with them. */
+.tv {
+  &[data-look='finals'] {
+    --in: color-mix(in srgb, var(--oc-indigo-7) 50%, var(--oc-blue-7));
+    --out: color-mix(in srgb, var(--oc-indigo-9) 58%, var(--oc-black));
+    --glow: var(--oc-grape-2);
+  }
+  &[data-look='melbourne'] {
+    --in: var(--oc-blue-8);
+    --out: color-mix(in srgb, var(--oc-blue-4) 72%, var(--oc-cyan-6));
+    --glow: var(--oc-yellow-4);
+  }
+  &[data-look='paris'] {
+    --in: color-mix(in srgb, var(--oc-orange-8) 84%, var(--oc-gray-6));
+    --out: color-mix(in srgb, var(--oc-orange-9) 84%, var(--oc-gray-6));
+    --glow: var(--oc-orange-1);
+  }
+  &[data-look='london'] {
+    --in: color-mix(in srgb, var(--oc-green-8) 76%, var(--oc-lime-9));
+    --out: color-mix(in srgb, var(--oc-green-9) 76%, var(--oc-lime-9));
+    --glow: var(--oc-violet-2);
+    --mown: color-mix(in srgb, var(--oc-green-7) 74%, var(--oc-lime-7));
+  }
+  &[data-look='new-york'] {
+    --in: color-mix(in srgb, var(--oc-blue-9) 74%, var(--oc-gray-6));
+    --out: color-mix(in srgb, var(--oc-lime-9) 48%, var(--oc-gray-6));
+    --glow: var(--oc-yellow-4);
+  }
+}
+:is(.tv-court, .tv-event) {
+  display: none;
+}
+.tv[data-look][data-channel='tennis'] .tv-ident {
+  background: var(--out);
+  /* The lights of an arena, or the sun of a summer. */
+  &::before {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: radial-gradient(ellipse at 50% 42%, transparent 18%, color-mix(in srgb, var(--oc-black) 72%, transparent) 88%);
+    content: '';
+  }
+  &:has(.tv-event:not(:empty)) [data-tv-name] {
+    display: none;
+  }
+  :is(img, b) {
+    position: relative;
+    z-index: 2;
+  }
+  .tv-event:not(:empty) {
+    display: block;
+    background: var(--glow);
+    color: var(--oc-gray-9);
+    text-align: center;
+  }
+  .tv-court {
+    position: absolute;
+    inset: -30%;
+    display: block;
+    width: 160%;
+    height: 160%;
+    transform: rotate(-14deg);
+  }
+  &.is-on .tv-court {
+    animation: tv-court 2.2s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  }
+}
+.tv:is([data-look='melbourne'], [data-look='paris'], [data-look='london']) .tv-ident::before {
+  background: linear-gradient(115deg, color-mix(in srgb, var(--oc-yellow-1) 46%, transparent), transparent 46%) !important;
+}
+.tv-court-in {
+  fill: var(--in);
+}
+.tv-court-mown {
+  fill: var(--mown, transparent);
+}
+:is(.tv-court-line, .tv-court-net) {
+  fill: none;
+  stroke: var(--oc-white);
+  stroke-width: 1.2;
+}
+.tv-court-net {
+  stroke-width: 2;
+}
+@keyframes tv-court {
+  from {
+    transform: rotate(-22deg) scale(1.35);
+  }
+}
+/* From one channel to another: for a moment there is only snow, as on every old TV, and the
+   number stays a little longer, in a corner that is dark enough to read it. */
+.tv-zap {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: none;
+  overflow: hidden;
+  pointer-events: none;
+  &.is-on {
+    display: block;
+    animation: tv-gone 0.3s 1.9s both;
+  }
+  i {
+    position: absolute;
+    inset: 0;
+    background:
+      repeating-radial-gradient(
+          circle at 17% 32%,
+          var(--oc-gray-9),
+          var(--oc-gray-3) 0.00085px,
+          var(--oc-gray-9) 0.0021px
+        )
+        50% 0 / 2500px 2500px,
+      var(--oc-gray-7);
+    animation:
+      tv-snow 0.18s steps(3) infinite,
+      tv-gone 0.12s 0.38s both;
+  }
+  p {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    margin: 0;
+    padding: clamp(14px, 3vw, 36px) clamp(18px, 4vw, 48px);
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--oc-black) 92%, transparent) 18%,
+      transparent 50%
+    );
+    color: var(--oc-green-4);
+    font-family: var(--font-family-display);
+    font-size: clamp(20px, 2.6vw, 34px);
+    font-weight: 800;
+    line-height: 1;
+    text-shadow: 0 0 0.3em var(--oc-black);
+  }
+  b {
+    display: block;
+    margin-bottom: 0.12em;
+    font-size: clamp(56px, 9vw, 118px);
+    line-height: 0.9;
+  }
+}
+@keyframes tv-snow {
+  to {
+    background-position: 38% 71%, 0 0;
+  }
+}
+@keyframes tv-gone {
+  to {
+    opacity: 0;
+    visibility: hidden;
   }
 }
 @keyframes tv-hello {
@@ -287,7 +568,7 @@
   display: flex;
   align-items: stretch;
   height: 40px;
-  background: var(--oc-lime-4);
+  background: var(--chan, var(--oc-lime-4));
   color: var(--oc-gray-9);
   font-weight: 700;
   time {
@@ -296,11 +577,43 @@
     align-items: center;
     padding: 0 14px;
     background: var(--oc-gray-9);
-    color: var(--oc-lime-4);
+    color: var(--chan, var(--oc-lime-4));
     font-family: var(--font-family-display);
     font-size: 18px;
     font-weight: 800;
     font-variant-numeric: tabular-nums;
+  }
+}
+/* How many watch, next to the clock: always, and for everybody. */
+.tv-watching {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0 16px 0 14px;
+  background: color-mix(in srgb, var(--oc-gray-9) 88%, var(--chan, var(--oc-lime-4)));
+  color: var(--oc-white);
+  font-family: var(--font-family-display);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  b {
+    font-size: 1.15em;
+  }
+  small {
+    color: var(--oc-gray-3);
+    font-size: 0.86em;
+    font-weight: 700;
+  }
+  /* For a moment, before the first answer. */
+  &:not(:has(b:not(:empty))) {
+    visibility: hidden;
+  }
+  @media (--phone) {
+    padding: 0 11px;
+    small {
+      display: none;
+    }
   }
 }
 .tv-lines {
@@ -317,11 +630,39 @@
     animation: tv-run calc(12s + var(--letters, 200) * 0.13s) -10s linear infinite;
   }
   span + span::before {
-    margin: 0 18px;
-    color: var(--oc-green-8);
-    content: '●' / '';
-    font-size: 0.6em;
-    vertical-align: 0.2em;
+    display: inline-block;
+    width: 0.5em;
+    height: 0.5em;
+    margin: 0 20px;
+    background: currentcolor;
+    content: '';
+    vertical-align: 0.12em;
+    transform: rotate(45deg);
+  }
+  /* What it is about, before the line. */
+  b {
+    margin-right: 0.35em;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+}
+/* They can't read yet: a parade goes by, in place of the news. */
+.tv-lines .tv-parade {
+  display: none;
+  .bi {
+    margin-right: 34px;
+    font-size: 1.5em;
+    line-height: inherit;
+    vertical-align: top;
+  }
+}
+.tv[data-channel='kids'] .tv-lines {
+  p {
+    display: none;
+  }
+  .tv-parade {
+    display: inline-block;
+    animation-delay: -17s;
   }
 }
 @keyframes tv-run {
@@ -329,78 +670,366 @@
     transform: translateX(-100%);
   }
 }
+/* The red light in the corner. It stays on until the bet or the cup is somebody's. */
+.tv-light {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.55em;
+  padding: 0 16px 0 14px;
+  background: var(--oc-red-8);
+  color: var(--oc-white);
+  font-family: var(--font-family-display);
+  font-size: 0.94em;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  &[hidden] {
+    display: none;
+  }
+  &:is(:hover, :focus) {
+    background: var(--oc-red-9);
+    color: var(--oc-white);
+    text-decoration: none;
+  }
+  i {
+    width: 0.72em;
+    height: 0.72em;
+    border-radius: 0.16em;
+    background: var(--oc-red-1);
+    box-shadow: 0 0 0.7em 0.2em var(--oc-red-4);
+    animation: tv-lamp 1.1s ease-in-out infinite;
+  }
+  span {
+    max-width: 15em;
+    overflow: hidden;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-overflow: ellipsis;
+  }
+  @media (--phone) {
+    padding: 0 11px;
+    font-size: 12.5px;
+    span {
+      display: none;
+    }
+  }
+}
+@keyframes tv-lamp {
+  50% {
+    background: var(--oc-red-5);
+    box-shadow: 0 0 0.2em 0 var(--oc-red-4);
+  }
+}
 
-/* The programme, to the second. */
-.tv-guide {
-  padding: 18px 20px 16px;
-  border-radius: var(--ui-radius);
+/* The channels: next to the set, and a strip under it where there is no room. */
+.tv-channels {
+  min-width: 0;
+  .live + & {
+    margin-top: 16px;
+  }
+  ul {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+.tv-channel {
+  display: grid;
+  grid-template: 'key name eyes' auto 'key on on' auto 'key bar bar' auto 'key then then' auto / 44px minmax(
+      0,
+      1fr
+    ) auto;
+  gap: 0 12px;
+  padding: 9px 13px 8px 9px;
+  border-radius: 13px;
   background: var(--ui-card);
   box-shadow: var(--ui-shadow);
-  h2 {
-    margin: 0 0 10px;
+  color: var(--ui-text);
+  font-size: 14px;
+  line-height: 1.32;
+  transition: transform 0.15s;
+  &:hover {
+    color: var(--ui-text);
+    text-decoration: none;
+    transform: translateX(3px);
   }
-  /* As many lines as fit next to the screen: the rest are in a second column that nobody
-     sees. */
-  ol {
+  &[aria-current] {
+    background: var(--oc-gray-9);
+    color: var(--oc-white);
+  }
+}
+/* What one presses for it. */
+.tv-key {
+  display: grid;
+  place-items: center;
+  background: var(--chan);
+  color: var(--oc-gray-9);
+  font-family: var(--font-family-display);
+  font-weight: 800;
+  clip-path: polygon(20% 0, 100% 0, 80% 100%, 0 100%);
+  .tv-channel & {
+    grid-area: key;
+    align-self: center;
+    height: 46px;
+    font-size: 25px;
+  }
+}
+.tv-name {
+  grid-area: name;
+  overflow: hidden;
+  font-family: var(--font-family-display);
+  font-size: 16.5px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A match is on: nothing comes next until it is over. */
+.tv-live-sign {
+  display: none;
+  grid-area: then;
+  width: fit-content;
+  padding: 0 0.5em;
+  border-radius: 5px;
+  background: var(--oc-red-7);
+  color: var(--oc-white);
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.5;
+  animation: live-blink 1.6s steps(2, jump-none) infinite;
+  .is-live & {
+    display: block;
+  }
+  .is-live & + .tv-then {
+    display: none;
+  }
+}
+.tv-eyes {
+  grid-area: eyes;
+  color: color-mix(in srgb, currentcolor 66%, transparent);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+:is(.tv-on, .tv-then) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tv-on {
+  grid-area: on;
+  font-weight: 600;
+}
+.tv-then {
+  grid-area: then;
+  color: color-mix(in srgb, currentcolor 62%, transparent);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.tv-bar {
+  grid-area: bar;
+  height: 4px;
+  margin: 3px 0 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: color-mix(in srgb, currentcolor 14%, transparent);
+  i {
+    display: block;
+    height: 100%;
+    background: color-mix(in srgb, var(--chan) 82%, var(--oc-gray-9));
+    transform: scaleX(var(--done, 0));
+    transform-origin: 0 0;
+    transition: transform 1s linear;
+  }
+  [aria-current] & i {
+    background: var(--chan);
+  }
+}
+.tv-room {
+  margin: 12px 4px 0;
+  color: var(--ui-muted);
+  font-size: 14px;
+  line-height: 1.35;
+  b {
+    color: var(--ui-text);
+    font-weight: 800;
+  }
+  small {
+    display: block;
+    font-size: 13px;
+  }
+  b:empty + small {
+    display: inline;
+  }
+}
+.tv-enough {
+  display: none;
+  align-items: center;
+  gap: 0.45em;
+  width: fit-content;
+  margin-top: 12px;
+  padding: 9px 15px;
+  border-radius: 13px;
+  background: var(--chan);
+  color: var(--oc-gray-9);
+  font-size: 15px;
+  font-weight: 600;
+  &:hover {
+    background: color-mix(in srgb, var(--chan) 84%, var(--oc-white));
+    color: var(--oc-gray-9);
+    text-decoration: none;
+  }
+  b {
+    font-weight: 800;
+  }
+  .tv[data-channel='tennis'] &[data-of='tennis'],
+  .tv[data-channel='clubs'] &[data-of='clubs'],
+  .tv[data-channel='new-york'] &[data-of='new-york'] {
     display: flex;
-    flex-flow: column wrap;
-    height: 262px;
-    margin: 0 -8px;
+  }
+}
+@media (--tablet-down) {
+  .tv-channels ul {
+    position: relative;
+    display: flex;
+    margin-inline: calc(50% - 50vw);
+    padding: 2px 16px 8px;
+    overflow-x: auto;
+    scroll-padding: 16px;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+  .tv-channels li {
+    flex: 0 0 166px;
+    min-width: 0;
+    scroll-snap-align: start;
+  }
+  .tv-channel {
+    grid-template: 'key name name' 34px 'on on on' auto 'bar bar bar' auto 'then then eyes' auto / 34px minmax(
+        0,
+        1fr
+      ) auto;
+    gap: 0 8px;
+    align-items: center;
+    height: 100%;
+    padding: 9px 12px 8px;
+    .tv-key {
+      height: 28px;
+      font-size: 17px;
+    }
+    .tv-name {
+      font-size: 15px;
+    }
+    &:hover {
+      transform: none;
+    }
+  }
+  .tv-room {
+    margin-top: 6px;
+  }
+}
+@media (--tablet-up) and (--tablet-down) {
+  .tv-channels li {
+    flex: 1 0 190px;
+  }
+}
+
+/* What a channel has all day. */
+.tv-day {
+  h2 {
+    margin-top: 8px;
+  }
+  ol {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+    gap: 8px;
+    margin: 0;
     padding: 0;
-    overflow: hidden;
     list-style: none;
   }
   li {
-    width: 100%;
-  }
-  @media (--laptop-up) {
-    display: flex;
-    flex-direction: column;
-    ol {
-      flex: 1 1 262px;
-      height: 0;
+    display: grid;
+    grid-template-columns: 54px minmax(0, 1fr);
+    gap: 0 10px;
+    padding: 10px 14px 11px;
+    border-radius: 13px;
+    background: var(--ui-card);
+    box-shadow: var(--ui-shadow);
+    align-content: start;
+    line-height: 1.35;
+    &.is-now {
+      background: var(--oc-gray-9);
+      color: var(--oc-white);
+      time {
+        color: var(--oc-lime-4);
+      }
+      > span {
+        color: var(--oc-gray-4);
+      }
     }
-  }
-  button {
-    display: flex;
-    align-items: baseline;
-    gap: 12px;
-    width: 100%;
-    padding: 8px;
-    border: 0;
-    border-radius: 9px;
-    background: none;
-    color: var(--ui-text);
-    font-weight: 600;
-    text-align: left;
-    &:hover {
-      background: var(--ui-hover);
+    /* Its bell is for tomorrow. */
+    &.is-over {
+      > :not(.tv-bell) {
+        opacity: 0.55;
+      }
+      @media (--phone) {
+        &:not(:has(> .tv-bell:not([hidden]))) {
+          display: none;
+        }
+      }
     }
   }
   time {
-    flex: none;
-    width: 62px;
+    grid-row: 1 / 3;
     color: var(--ui-muted);
-    font-size: 14px;
-    font-weight: 500;
+    font-family: var(--font-family-display);
+    font-size: 17px;
+    font-weight: 800;
     font-variant-numeric: tabular-nums;
   }
-  .is-now {
-    button {
-      background: var(--oc-lime-2);
-      font-weight: 800;
-    }
-    time {
-      color: var(--oc-red-8);
-      font-size: 12px;
-      font-weight: 800;
-    }
+  b {
+    font-weight: 700;
   }
-  p {
-    margin: 12px 0 0;
+  li > span {
+    grid-column: 2;
     color: var(--ui-muted);
-    font-size: 14px;
+    font-size: 13.5px;
   }
+}
+/* Not today: the day comes first, over all of it. */
+[data-tv-week] {
+  h3 {
+    margin: 22px 0 10px;
+    font-size: 17px;
+  }
+  li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  time {
+    grid-row: auto;
+    font-size: 14px;
+    &::first-letter {
+      text-transform: uppercase;
+    }
+  }
+  li > span {
+    grid-column: 1;
+  }
+}
+.tv-day-note {
+  margin: 12px 0 0;
+  color: var(--ui-muted);
+  font-size: 14px;
+}
+/* The matches are under the first channel only, and nothing at all is under the one of the
+   kids that isn't for them. */
+.tv-page:has(.tv:not([data-channel='tennis'])) :is(.tv-rest, .tv-day-note) {
+  display: none;
+}
+.tv-page:has(.tv[data-channel='kids']) .tv-head .btn {
+  visibility: hidden;
 }
 
 /* Next to a match: the small TV ------------------------------------------------- */
@@ -727,6 +1356,51 @@
       @media (--phone) {
         padding-block: 8px;
       }
+      /* A phone on its side: width for one row, and no height for two. */
+      @media (max-height: 480px) and (orientation: landscape) {
+        flex-wrap: nowrap;
+        min-height: 0;
+        padding-block: 5px;
+        .tv-what {
+          flex: 1;
+          height: auto;
+        }
+        .tv-skip {
+          flex: none;
+          height: 34px;
+          padding-inline: 11px;
+        }
+        .tv-full {
+          margin-left: 0;
+        }
+        /* On the smallest one the buttons of a break are enough. */
+        @media (max-width: 640px) {
+          &:has([data-tv-skip]:not([hidden])) .tv-what {
+            visibility: hidden;
+          }
+        }
+      }
+    }
+  }
+  /* First in their row, so that they stay where they are when a button comes or goes. */
+  .tv-keys {
+    display: flex;
+    flex: none;
+    gap: 4px;
+    order: -1;
+    @media (--phone) and (orientation: portrait) {
+      order: 0;
+    }
+    .tv-key {
+      width: 2.1em;
+      height: 2.1em;
+      background: color-mix(in srgb, var(--oc-white) 18%, transparent);
+      color: var(--oc-white);
+      &:is(:hover, [aria-current]) {
+        background: var(--chan);
+        color: var(--oc-gray-9);
+        text-decoration: none;
+      }
     }
   }
   .tv-bug {
@@ -781,8 +1455,14 @@
     padding-left: 14px;
     animation: none;
   }
+  .tv-zap i {
+    display: none;
+  }
   .tv-ident,
   .tv-ident img,
+  .tv-live-sign,
+  .tv-light i,
+  .tv-bar i,
   .tv-set,
   .tv-half,
   .live-stage .ct {

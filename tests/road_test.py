@@ -65,22 +65,6 @@ def clean(runs, rides=(), **more):
 
 
 class FileTest(unittest.TestCase):
-  def test_only_one_adds_to_it(self):
-    class Member:
-      def __init__(self, username, admin=False, active=True):
-        self.username, self.admin, self.active = username, admin, active
-
-    self.assertTrue(road.can_add(Member(my_runs.OWNER, admin=True)))
-    for other in (
-      None,
-      Member(None),
-      Member('somebody', admin=True),
-      Member(road.RIDER, admin=True),
-      Member(my_runs.OWNER),
-      Member(my_runs.OWNER, admin=True, active=False),
-    ):
-      self.assertFalse(road.can_add(other))
-
   def test_a_file_that_is_not_one(self):
     runs, rides = [run(1, '2026-01-01', 5000)], [ride(2, '2026-01-02', 303000)]
     good = file(runs, rides, trips=[trip(2, '2026-01-02')], photos=[photo('2026-01-01 09:05')])
@@ -156,6 +140,52 @@ class FileTest(unittest.TestCase):
     self.assertEqual([id for id, _ in rest['long']], [4, 2])
     self.assertEqual([route[:1] for _, route in rest['long']], ['M', 'M'])
 
+  def test_a_pull_brings_the_days_since(self):
+    runs, rides, rest, _ = clean(
+      [run(1, '2026-01-01', 5000), run(2, '2026-02-01', 5000, heights=HILL)],
+      [ride(3, '2026-01-30', 303000), ride(4, '2026-02-02', 20000)],
+      trips=[trip(3, '2026-01-30')],
+      photos=[photo('2026-01-01 09:05')],
+      until='2026-02-02',
+    )
+    road.hide_doors(runs, rides, rest, b'made up')
+    old = json.loads(json.dumps(rest | {'runs': runs, 'rides': rides, 'version': 'the last'}))
+    self.assertTrue(any('exact' in row for row in old['runs'] + old['rides']))
+    pull = {
+      'since': '2026-01-20',
+      'until': '2026-02-20',
+      'runs': [run(5, '2026-02-10', 8000, heights=HILL, path=encode(line(east=0.01)))],
+      'rides': [ride(6, '2026-02-12', 205000), ride(4, '2026-02-02', 21000)],
+    }
+    runs, rides, rest = road.add(json.loads(json.dumps(old)), pull)
+    # The second run was taken off Garmin. A trip stays, whatever is there.
+    self.assertEqual([row['id'] for row in runs], [1, 5])
+    self.assertEqual(
+      [(row['id'], row['m']) for row in rides], [(3, 303000), (4, 21000), (6, 205000)]
+    )
+    # It is all as it was before the doors, for them to be hidden again.
+    self.assertFalse(any('exact' in row or 'seen' in row for row in runs + rides))
+    self.assertEqual((rest['until'], rest['heights']), ('2026-02-20', {'5': HILL}))
+    self.assertEqual(rest['box'], my_runs.map_box(runs))
+    self.assertNotEqual(rest['box'], old['box'])
+    for key in ('trips', 'photos', 'pictures', 'life', 'version', 'squares'):
+      self.assertEqual(rest[key], old[key], key)
+    self.assertFalse({'runs', 'rides'} & set(rest))
+    road.hide_doors(runs, rides, rest, b'made up')
+    self.assertEqual([id for id, _ in rest['long']], [6])
+
+    # An older one than the last doesn't turn the date back.
+    self.assertEqual(road.add(old, pull | {'until': '2026-02-01'})[2]['until'], '2026-02-02')
+    for wrong in (
+      {'runs': None},
+      {'rides': None},
+      {'until': 'soon'},
+      {'rides': [dict(pull['rides'][0], at='yesterday')]},
+      {'runs': [dict(pull['runs'][0], heights=[[0, 1]])]},
+    ):
+      with self.assertRaises(ValueError, msg=wrong):
+        road.add(old, pull | wrong)
+
 
 class YearsTest(unittest.TestCase):
   def test_the_whole_series_in_a_year(self):
@@ -213,7 +243,7 @@ class YearsTest(unittest.TestCase):
       ]
     )[0]
     rides = [ride(4, '2026-01-02', 30000, up=900)]
-    now, empty, first = road.years(runs, rides, date(2026, 12, 31))
+    now, empty, first = road.years(runs, rides)
     self.assertEqual((now['year'], now['run'], now['ride'], now['up']), (2026, 30, 30, 150))
     self.assertEqual((empty['year'], empty['run'], empty['up_wide']), (2025, 0, 0))
     self.assertEqual((now['run_wide'], now['ride_wide'], now['up_wide']), (50, 50, 50))

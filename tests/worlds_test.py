@@ -335,6 +335,24 @@ class ClubsTest(unittest.TestCase):
     runs = [when.number for when, _note in worlds._marathon_marks()]
     self.assertIn(round(10000 * 42.195), runs)
 
+  def test_on_trails_a_life_goes_up_a_metre_a_week(self):
+    world = one('trails')
+    self.assertEqual((world.today.number, world.today.what), ('2.383', 'μέτρα'))
+    self.assertEqual(world.today.line, '2.383 μέτρα')
+    self.assertEqual(
+      [(spot.name, spot.done) for spot in world.today.distances],
+      [('Ο Όλυμπος', '81%'), ('Το Mont Blanc', '49%'), ('Το Έβερεστ', '26%')],
+    )
+    # The mountains of a life, each one when it gets as high.
+    self.assertEqual(world.passed[0].note, 'Άθως')
+    self.assertEqual(
+      [(mark.title, mark.note) for mark in world.coming[:2]],
+      [('2.407 εβδομάδες', 'Ταΰγετος'), ('2.456 εβδομάδες', 'Ψηλορείτης')],
+    )
+    self.assertEqual([metres for metres, _name in worlds.PEAKS], sorted(dict(worlds.PEAKS)))
+    self.assertEqual(worlds.trails_today(life(7)).line, '1 μέτρο')
+    self.assertEqual(worlds.trails_today(life(2918 * 7)).distances[0].done, '1,0×')
+
   def test_warcraft_levels(self):
     def hero(weeks):
       today = worlds.warcraft_today(life(weeks * 7))
@@ -348,6 +366,26 @@ class ClubsTest(unittest.TestCase):
     for years, upkeep in ((50, '50/100, No'), (51, '51/100, Low'), (81, '81/100, High')):
       note = worlds.warcraft_today(worlds.Life(datetime(2026 - years, 5, 1, 12), NOW)).note
       self.assertIn('%s Upkeep' % upkeep, note)
+
+  def test_dog_years(self):
+    def years(*day, hour=12):
+      world = one('bulldogs', now=panta_rhei.to_utc(datetime(*day, hour)))
+      return world.today.number, world.today.what
+
+    # Seven for each of ours, so the seventh one comes with the cake.
+    self.assertEqual(years(2026, 4, 18), ('315', 'σκυλίσια χρόνια'))
+    self.assertEqual(years(2026, 4, 18, hour=11), ('314', 'σκυλίσια χρόνια'))
+    self.assertEqual(years(2026, 6, 9), ('316', 'σκυλίσια χρόνια'))
+    self.assertEqual(years(2026, 6, 8), ('315', 'σκυλίσια χρόνια'))
+    today = one('bulldogs').today
+    self.assertEqual((today.number, today.line), ('319', '319 σκυλίσια χρόνια'))
+    self.assertIn('γενέθλια κάθε 52 μέρες. Τα επόμενα σε 11 μέρες.', today.note)  # 4 January
+    that_morning = panta_rhei.to_utc(datetime(2027, 1, 4, 9))
+    self.assertIn('Τα επόμενα είναι σήμερα.', one('bulldogs', now=that_morning).today.note)
+    # A puppy of two months is one already.
+    self.assertEqual(worlds.bulldogs_today(life(60)).what, 'σκυλίσιος χρόνος')
+    passed = [mark.title for mark in one('bulldogs').passed]
+    self.assertIn('300 σκυλίσια χρόνια', [*passed, *(mark.note for mark in one('bulldogs').passed)])
 
   def test_courts_points_and_games(self):
     self.assertEqual(one('padel').today.line, '11 γήπεδα')

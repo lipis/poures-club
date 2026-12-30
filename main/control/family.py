@@ -2,9 +2,9 @@
 exists, the admins and the other families too: signed out they lead to the sign-in,
 whatever they are, and signed in they are not found. Only an invitation opens before
 that. The rooms of the small ones are in control/family_room.py, what rings on their phones
-every morning is in control/family_morning.py, space is in
-control/family_space.py, the generations by name are in control/family_cohorts.py, and
-the list of all the houses is in control/family_homes.py."""
+every morning is in control/family_morning.py, the box for their ideas is in
+control/family_box.py, space is in control/family_space.py, the generations by name are in
+control/family_cohorts.py, and the list of all the houses is in control/family_homes.py."""
 
 from datetime import datetime
 from datetime import timedelta
@@ -23,6 +23,7 @@ import avatars
 import clubs
 import config
 import family
+import family_box
 import family_card
 import family_clock
 import family_cohorts
@@ -30,6 +31,7 @@ import family_contacts
 import family_crooked
 import family_homes
 import family_midnight
+import family_notes
 import family_phones
 import family_room
 import family_space
@@ -106,6 +108,13 @@ def lives_in(home):
   else:
     people = [one for one in [family_guest()] if one]
   return next((one for one in people if one.home == home), None)
+
+
+def move_into(me):
+  """From here on they are in that house of theirs. The first time its keeper has come in."""
+  if family.is_new(me.db):
+    keep(me.db, came=datetime.utcnow())
+  flask.session[HOUSE] = me.home
 
 
 def has_key(keeper):
@@ -285,6 +294,9 @@ class RelationForm(flask_wtf.FlaskForm):
       if person and not self.is_submitted() and kin.question(person.relation) == asked:
         known = kin.parent_of(person, people) or kin.married_to(person, people)
         field.data = known and known.id
+      # Nobody has to say that the keeper's children are of whoever they are married to.
+      if asked == 'child' and len(one_of) == 1 and not person and not self.is_submitted():
+        field.data = one_of[0].id
 
   def answer(self, asked):
     return self[kept_in(asked)]
@@ -436,7 +448,7 @@ class ContactPicker(Picker, name='family'):
       return Row(news, person.nickname, person.id, url)
     user_db = self.known.member(contact)
     if user_db:  # they come in as the member they are, from the list under the form
-      return Row({}, '@' + user_db.username)
+      return Row({}, '@' + user_db.nickname)
     return Row(
       {
         'nickname': family_contacts.nickname_for(contact, self.taken),
@@ -554,7 +566,7 @@ def cards_of(me, people, today):
   return {person.id for person in people if family.runs(me, person, people, today)}
 
 
-FRESH = 3  # days that a new drawing is on top of the page for
+FRESH = 3  # days that a new drawing, or an idea, is on top of the page for
 
 
 # {a relation: what is next to it}, those that fill most of a new house.
@@ -605,6 +617,9 @@ def page(form=None, link=None):
   eve = family_midnight.eve(now) if len(people) > 1 else None
   cast = [*itertools.chain(*generations)]
   kids = [one for one in cast if family.has_room(one, today)]
+  box = family_notes.box(me, people, now)
+  ideas = family_notes.ideas(me, cast, now, has_box=bool(box))
+  has_new = bool(ideas and ideas.last) and (today - ideas.day).days < FRESH
   return private(
     'family.html',
     'santa-page' if santa else '',
@@ -641,6 +656,10 @@ def page(form=None, link=None):
     ],
     bell=family_phones.bell(me, people, now),
     mornings=family_phones.mornings(cast, photo_dbs, now) if me.is_keeper else None,
+    box=box,
+    ideas=ideas,
+    wrote=family_notes.whose(ideas.last) if has_new else [],
+    family_box=family_box,
     rockets=family_space.BY_KEY,
     in_a_row=summits.in_a_row,
     tap=TapForm(),
@@ -708,6 +727,7 @@ def family_add():
   family.settle(people)
   begin()
   person_db.put()
+  family.give_children(person_db, people)
   # The page says so next to the form, where they are, for the next one.
   flask.session[ADDED] = person_db.key.id()
   return back()
@@ -771,6 +791,7 @@ def family_edit(person_id):
   if person.user_db and not me.is_keeper:
     flask.abort(404)
   form = MemberForm(people, person) if person.user_db else EditForm(people, person, me)
+  was = person.db.relation
   if form.validate_on_submit():
     family.settle(people)
     if person.user_db:
@@ -782,6 +803,8 @@ def family_edit(person_id):
     if 'adds_photos' in form:
       person.db.adds_photos = form.adds_photos.data
     person.db.put()
+    if person.db.relation != was:
+      family.give_children(person.db, people)
     flask.flash(_('Αποθηκεύτηκε: {name}.', name=person.nickname), category='success')
     return back()
   return private(
@@ -804,11 +827,14 @@ def family_remove(person_id):
   _people, me, person = whose_card(person_id)
   for person_db in model.FamilyPerson.of(me.home):
     if person_db.gone:
-      theirs = model.FamilyDrawing.person == person_db.key.id()
-      drawings = model.FamilyDrawing.query(theirs).fetch(keys_only=True)
+      theirs = [
+        key
+        for kind in (model.FamilyDrawing, model.FamilyNote)
+        for key in kind.query(kind.person == person_db.key.id()).fetch(keys_only=True)
+      ]
       phones = model.FamilyDevice.query(model.FamilyDevice.person == person_db.key)
       face = ndb.Key(model.FamilyFace, person_db.key.id())
-      ndb.delete_multi([*drawings, *phones.fetch(keys_only=True), face, person_db.key])
+      ndb.delete_multi([*theirs, *phones.fetch(keys_only=True), face, person_db.key])
   person.db.gone = True
   person.db.put()
   util.flash_undo(
@@ -951,6 +977,10 @@ def family_invitation(token):
   if not person:
     return back()
   me, today = lives_in(person.home), slam_store.today()
+  # Signed in from this very letter: on inside, as those who are only in the family.
+  if flask.session.pop(auth.LETTER, None) == token and me and me.id == person.id:
+    move_into(me)
+    return back() if me.is_keeper else flask.redirect(flask.url_for('family_tour'))
   here = family_person()
   if not me and here and here.home == person.home:
     me = here  # with a key, as its keeper

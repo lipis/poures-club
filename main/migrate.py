@@ -10,6 +10,7 @@ from google.appengine.ext import ndb
 import chess_club
 import clubs
 import model
+import own_pages
 import secret_pages
 import util
 
@@ -74,6 +75,37 @@ def band_page(config_db):
   config_db.put()
 
 
+def one_username(config_db):
+  """Members had a nickname, which everybody saw, and a username of its own for the address of
+  their page. Now they have one username, what everybody saw, and the address is made from it
+  (User.rename). If two make the same address, the one who has it already keeps it, or else
+  whoever came first, and the other gets a number. The old addresses are gone."""
+  if config_db.one_username_done:
+    return
+  import main  # the addresses of the site's own pages are nobody's
+
+  # A closed account that was merged into another one is not somebody, and has no page.
+  user_dbs = [db for db in model.User.query() if not (db.username or '').startswith('_')]
+  called = lambda user_db: user_db.nickname or user_db.name or ''
+  fits = lambda user_db: user_db.username == model.User.link_of(called(user_db))
+  # What the code calls somebody stays theirs, whoever else would like it.
+  known = {db.known_as: db for db in user_dbs if db.known_as in own_pages.NAMES}
+  taken, changed = set(), []
+  with main.app.app_context():
+    for user_db in sorted(user_dbs, key=lambda db: (not fits(db), db.created or datetime.max)):
+      others = {name for name, known_db in known.items() if known_db.key != user_db.key}
+      before = user_db.nickname, user_db.username
+      user_db.rename(model.User.free_name(called(user_db), taken | others))
+      taken.add(user_db.username)
+      if (user_db.nickname, user_db.username) != before:
+        changed.append(user_db)
+  if changed:
+    ndb.put_multi(changed)
+  config_db.one_username_done = True
+  config_db.put()
+  logging.info('One username: %d members updated', len(changed))
+
+
 # The personal pages (secret_pages.py) whose member told us in person that everybody may see
 # theirs.
 SAID_YES = ('champ',)
@@ -88,7 +120,7 @@ def said_yes(config_db):
   for key in keys:
     page_db = model.SecretPage.get_by_id(key) or model.SecretPage(id=key)
     # An empty site, or one of another club, has nobody who said so.
-    if model.User.get_by('username', secret_pages.member_of(key)) and not page_db.open:
+    if secret_pages.person_of(key) and not page_db.open:
       page_db.populate(open=True, opened=datetime.utcnow())
       page_db.put()
   config_db.said_yes += keys

@@ -9,15 +9,18 @@ a site show the numbers of its people only to themselves, so neither can fill a
 ranking. But everybody can download all of their own, whenever they like, and what
 they do with it is up to them. So they pick that file on their profile or on the page
 of the club, and it stays where it is: their own device reads it
-(static/src/script/watch) and sends us a line for each run and each ride.
+(static/src/script/watch) and sends us a line for each run, each ride and each hike.
 
-    {source, total, runs: [{at, m, s, up, best, laps, off}, ...], rides: [...]}
+    {source, total, runs: [{at, m, s, up, best, laps, trail, top, off}, ...],
+     rides: [...], hikes: [...]}
 
 at is when, on the clocks of the place, m the metres, s the seconds, up the metres
 of climb and best the fewest seconds over each distance of the records, wherever in
-it they were. A marathon has its laps too, [metres, seconds] for every kilometre. off is
-for what counts in the total but not for a record: indoors, with a motor, or typed in
-by hand. total is of all their sports, like the one of Garmin.
+it they were. A marathon has its laps too, [metres, seconds] for every kilometre. A run
+that the watch calls a trail says so, and what was on a mountain has top, how high its
+highest point is (trails.py). off is for what counts in the total but not for a record:
+indoors, with a motor, or typed in by hand. total is of all their sports, like the one of
+Garmin.
 
 Such a file always goes back to the beginning, so a new one takes the place of the
 last (model/watch.py). Then they are in the rankings like everybody else: mix()
@@ -32,6 +35,7 @@ from datetime import timedelta
 
 import garmin_club
 import my_runs
+import trails
 
 GARMIN = 'garmin'
 APPLE = 'apple'
@@ -45,7 +49,8 @@ SOURCES = (
 NAMES = {key: name for key, _, name in SOURCES}
 FILES = (APPLE, STRAVA)  # those that come in a file
 
-MOST = 12000  # runs, or rides, in one
+LISTS = ('runs', 'rides', 'hikes')
+MOST = 12000  # runs, rides or hikes in one
 MOST_LAPS = 1000
 MOST_BYTES = 8 * 1024 * 1024  # for all of them
 
@@ -63,22 +68,25 @@ MOST_OF = ((7, 'runs', 'm'), (8, 'rides', 'm'), (9, 'rides', 'up'))
 # What the device sends
 ###############################################################################
 def clean(data, today):
-  """The runs and rides of a file, oldest first, or ValueError."""
+  """The runs, rides and hikes of a file, oldest first, or ValueError."""
   latest = today + timedelta(days=1)  # it can be tomorrow there
   try:
     if data['source'] not in FILES:
       raise ValueError('Not from there')
     log = {'source': data['source'], 'total': max(0, int(data['total']))}
-    for sport in ('runs', 'rides'):
-      if len(data[sport]) > MOST:
+    for sport in LISTS:
+      # A page that was open before the hikes came doesn't send any.
+      rows = data.get(sport, []) if sport == 'hikes' else data[sport]
+      if len(rows) > MOST:
         raise ValueError('Too many')
-      log[sport] = sorted(clean_rows(data[sport], latest), key=lambda row: row['at'])
+      log[sport] = sorted(clean_rows(rows, latest), key=lambda row: row['at'])
   except (ArithmeticError, AttributeError, LookupError, TypeError, ValueError) as error:
     raise ValueError('Not what a watch says') from error
-  if not log['runs'] and not log['rides']:
+  rows = [row for sport in LISTS for row in log[sport]]
+  if not rows:
     raise ValueError('Nothing in it')
   # What is not in the total can't be either.
-  log['total'] = max(log['total'], sum(row['m'] for row in log['runs'] + log['rides']))
+  log['total'] = max(log['total'], sum(row['m'] for row in rows))
   return log
 
 
@@ -89,11 +97,16 @@ def clean_rows(rows, latest):
     outing = {key: int(row[key]) for key in LIMITS}
     best = {int(metres): int(seconds) for metres, seconds in (row.get('best') or {}).items()}
     laps = [(int(metres), int(seconds)) for metres, seconds in row.get('laps') or []]
+    top = int(row.get('top') or 0)
     if at.year < 1980 or at.date() > latest or min(outing['m'], outing['s']) <= 0:
       continue
     if any(not 0 <= outing[key] <= most for key, most in LIMITS.items()):
       continue
     outing['at'] = at.strftime('%Y-%m-%d %H:%M')
+    if row.get('trail'):
+      outing['trail'] = True
+    if 0 < top <= trails.HIGHEST:
+      outing['top'] = top
     if row.get('off'):
       outing['off'] = True
       best = {}
@@ -150,22 +163,24 @@ def whose(member_id):
 
 def mix(members, files, data=None):
   """([(whose, member)] of everybody with something to show, the data of
-  garmin_club.py with the files in it). members are [(member id, their Garmin id or '',
+  garmin_club.py and trails.py with the files in it). members are [(member id, their Garmin id or '',
   member)], files {member id: model.Watch}. Whoever has a file is in with that alone."""
   data = garmin_club.load() if data is None else data
   linked = []
   people = dict(data.get('people') or {})
   totals = dict(data.get('totals') or {})
+  mountains = dict(data.get('trails') or {})
   for member_id, garmin_id, member in members:
     file_db = files.get(member_id)
     if file_db:
       key = whose(member_id)
       people[key] = file_db.records
       totals[key] = {'lifetime': file_db.total}
+      mountains[key] = file_db.trails or {}
       linked.append((key, member))
     elif garmin_id:
       linked.append((garmin_id, member))
-  return linked, data | {'people': people, 'totals': totals}
+  return linked, data | {'people': people, 'totals': totals, 'trails': mountains}
 
 
 ###############################################################################

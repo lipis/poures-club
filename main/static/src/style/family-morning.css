@@ -1,7 +1,9 @@
 /* The good morning of the small ones (macro/family_morning.html): their animal asks whether
    to ring, on the walls of their room, and the keeper of the house sees what the next one
-   says, as a phone would show it. No text under 15px, and nothing to tap under 44. */
-.family-morning {
+   says, as a phone would show it. No text under 15px, and nothing to tap under 44. The box
+   of a Sunday hangs on the same walls (family-box.css). */
+.family-morning,
+.family-box {
   container-type: inline-size;
   position: relative;
   isolation: isolate;
@@ -41,7 +43,8 @@
     padding: 20px 26px 24px;
   }
 }
-.morning-who {
+.morning-who,
+.box-who {
   position: relative;
   font-size: clamp(58px, 18cqw, 88px);
   line-height: 1;
@@ -57,7 +60,8 @@
     transform-origin: 50% 10%;
   }
 }
-.morning-says {
+.morning-says,
+.box-says {
   position: relative;
   min-width: 0;
   padding: 12px 16px;
@@ -88,7 +92,8 @@
   }
 }
 .morning-yes,
-.morning-no {
+.morning-no,
+.box-drop {
   display: none;
   align-items: center;
   justify-content: center;
@@ -109,7 +114,8 @@
     outline-offset: 3px;
   }
 }
-.morning-yes {
+.morning-yes,
+.box-drop {
   background: var(--oc-yellow-4);
   box-shadow: 0 6px 0 var(--oc-yellow-7);
   color: var(--oc-gray-9);
@@ -135,16 +141,16 @@
   font-weight: 700;
 }
 /* What it says, by what the phone answers (site/family-morning.ts). */
-.family-morning[data-state='off'] .morning-asks,
-.family-morning[data-state='ios'] .morning-ios,
-.family-morning[data-state='denied'] .morning-denied,
-.family-morning[data-state='on'] .morning-rings,
-.family-morning[data-state='done'] .morning-done {
+[data-morning][data-state='off'] .morning-asks,
+[data-morning][data-state='ios'] .morning-ios,
+[data-morning][data-state='denied'] .morning-denied,
+[data-morning][data-state='on'] .morning-rings,
+[data-morning][data-state='done'] .morning-done {
   display: block;
 }
-.family-morning[data-state='off'] button.morning-yes,
-.family-morning[data-state='ios'] a.morning-yes,
-.family-morning.is-in-room:is([data-state='on'], [data-state='done']) .morning-no {
+[data-morning][data-state='off'] button.morning-yes,
+[data-morning][data-state='ios'] a.morning-yes,
+:is(.is-in-room, .ideas-bell):is([data-state='on'], [data-state='done']) .morning-no {
   display: inline-flex;
 }
 .family-morning[data-state='done'] .morning-says {
@@ -197,13 +203,14 @@
   }
 }
 
-/* What the next one says, for the keeper ----------------------------------------------- */
-.family-mornings {
+/* What the next one says, for the keeper, and the ideas of the small ones for their uncles:
+   behind a tap ------------------------------------------------------------------------- */
+.family-panel {
   margin-bottom: 24px;
   border-radius: 18px;
   background: var(--oc-gray-9);
   color: var(--oc-white);
-  summary {
+  > summary {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -235,7 +242,7 @@
       transition: rotate 0.2s;
     }
   }
-  &[open] summary > .bi {
+  &[open] > summary > .bi {
     rotate: 180deg;
   }
   > p {
@@ -246,6 +253,14 @@
     line-height: 1.45;
     text-wrap: pretty;
   }
+  @media (--phone) {
+    > p,
+    > summary {
+      padding-left: 14px;
+    }
+  }
+}
+.family-mornings {
   ul {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
@@ -253,18 +268,12 @@
     margin: 0;
     padding: 14px 18px 20px;
     list-style: none;
+    @media (--phone) {
+      padding: 12px 12px 16px;
+    }
   }
   li {
     max-width: 480px;
-  }
-  @media (--phone) {
-    ul {
-      padding: 12px 12px 16px;
-    }
-    > p,
-    summary {
-      padding-left: 14px;
-    }
   }
 }
 .mornings-who {

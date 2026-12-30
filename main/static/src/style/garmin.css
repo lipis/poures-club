@@ -1,7 +1,8 @@
-/* Marathon and Cycling club pages (/clubs/marathon/, /clubs/cycling/): */
-/* the same page, one fun ranking per Garmin personal record. Only the */
+/* The pages of Marathon, Cycling and Trails (/clubs/marathon/, /clubs/cycling/, */
+/* /clubs/trails/): the same page, one fun ranking per record. Only the */
 /* colours change: Marathon runs hot (orange to red), Cycling rides cool */
-/* (indigo to violet). */
+/* (indigo to violet) and Trails is a wood (green to teal), with a picture of */
+/* its own (trails.css). */
 
 .garmin-marathon {
   .club-invite-icon {
@@ -55,6 +56,32 @@
   }
 }
 
+.garmin-trails {
+  .club-invite-icon {
+    color: var(--oc-green-7);
+  }
+  .garmin-hero {
+    background: linear-gradient(135deg, var(--oc-green-8) 0%, var(--oc-teal-9) 100%);
+    .history-kicker {
+      background: var(--oc-yellow-4);
+      color: var(--oc-gray-9);
+    }
+  }
+  .garmin-top {
+    background: var(--oc-green-0);
+    .garmin-value {
+      color: var(--oc-green-9);
+    }
+  }
+  .garmin-board h2:before {
+    background: var(--oc-green-7);
+  }
+  .garmin-rows a:hover,
+  .garmin-rows a:focus {
+    background: var(--oc-green-0);
+  }
+}
+
 .garmin-page {
   /* The club's captain, under the club's own title: coach, road captain. */
   /* In the header's bottom right corner; on phones on its own row there. */
@@ -100,7 +127,7 @@
       font-size: 18px;
     }
   }
-  /* Marathon | Cycling: from one club's records to the other's. */
+  /* Marathon | Cycling | Trails: from one club's records to the others'. */
   .garmin-switch {
     display: inline-flex;
     max-width: 100%;
@@ -137,6 +164,42 @@
     grid-template-columns: repeat(auto-fill, minmax(min(400px, 100%), 1fr));
     gap: 16px;
     margin-bottom: 20px;
+    container: boards / inline-size;
+  }
+  /* The last one fills what is left of its row, with its people next to each other, if they */
+  /* are more than a few. */
+  .garmin-total {
+    @container boards (min-width: 816px) and (max-width: 1231px) {
+      &:nth-child(2n + 1) {
+        grid-column: 1 / -1;
+      }
+    }
+    @container boards (min-width: 1232px) and (max-width: 1647px) {
+      &:nth-child(3n + 1) {
+        grid-column: 1 / -1;
+      }
+      &:nth-child(3n + 2) {
+        grid-column: span 2;
+      }
+    }
+    @container boards (min-width: 1648px) {
+      &:nth-child(4n + 1) {
+        grid-column: 1 / -1;
+      }
+      &:nth-child(4n + 2) {
+        grid-column: span 3;
+      }
+      &:nth-child(4n + 3) {
+        grid-column: span 2;
+      }
+    }
+    .garmin-rows:has(li:nth-child(3)) {
+      columns: 340px;
+      column-gap: 20px;
+    }
+    .garmin-rows li {
+      break-inside: avoid;
+    }
   }
   .garmin-board {
     margin: 0;
@@ -183,6 +246,7 @@
       min-width: 0;
       flex: 1;
       b {
+        overflow-wrap: anywhere;
         font-size: 16px;
       }
       small {
@@ -236,12 +300,29 @@
       font-weight: 700;
       text-align: right;
     }
-    .garmin-name {
+    /* The name comes first: what doesn't fit next to it goes to a second line, that */
+    /* nobody sees. */
+    .garmin-about {
+      display: flex;
       flex: 1;
+      flex-wrap: wrap;
+      align-content: flex-start;
+      align-items: center;
+      gap: 0 10px;
       min-width: 0;
+      height: 28px;
+      overflow: hidden;
+      line-height: 28px;
+    }
+    .garmin-name {
+      max-width: 100%;
+      margin-right: auto;
       overflow: hidden;
       white-space: nowrap;
       text-overflow: ellipsis;
+    }
+    .garmin-race {
+      line-height: 18px;
     }
     .garmin-year {
       color: var(--oc-gray-5);
@@ -267,8 +348,9 @@
   }
   .garmin-line {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 2px 8px;
   }
   .garmin-stats {
     display: flex;
@@ -321,6 +403,46 @@
   }
 }
 
+/* A narrow phone: a smaller number leaves room for a long name, and when it was may take two */
+/* lines. */
+@media (max-width: 389px) {
+  .garmin-page .garmin-top {
+    .garmin-value {
+      font-size: 22px;
+    }
+    .garmin-who small {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      white-space: normal;
+    }
+  }
+}
+
+/* The smallest ones: three words fit in the switch and nothing else. */
+@media (max-width: 359px) {
+  .garmin-page {
+    .garmin-switch .bi {
+      display: none;
+    }
+    .garmin-board {
+      padding: 14px 10px;
+    }
+    .garmin-top {
+      gap: 8px;
+      padding: 10px;
+      .garmin-avatar {
+        width: 40px;
+        height: 40px;
+      }
+    }
+    .garmin-rows a {
+      gap: 8px;
+      padding: 6px;
+    }
+  }
+}
+
 /* Profile: the Garmin id and how to make the records public. */
 .garmin-steps {
   margin: 8px 0 0;
@@ -348,10 +470,6 @@
   margin: 10px 0 0;
   color: var(--oc-gray-6);
   font-size: 13px;
-}
-/* It says what comes after the tap over it. */
-.history-page .club-invite .club-join + .garmin-public {
-  margin-top: 0;
 }
 .garmin-missing {
   margin: 8px 0;

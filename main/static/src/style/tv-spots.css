@@ -1880,6 +1880,94 @@
   }
 }
 
+/* The jar -------------------------------------------------------------------------------- */
+.tv-air {
+  --ink: var(--oc-gray-9);
+  background: linear-gradient(var(--oc-cyan-3), var(--oc-teal-0) 78%, var(--oc-lime-2));
+  &::before {
+    position: absolute;
+    inset: auto 0 0;
+    height: 14cqh;
+    background: var(--oc-teal-8);
+    mask: url('/p/img/trails/pines.svg') bottom left / auto 100% repeat-x;
+    content: '';
+    opacity: 0.4;
+  }
+  .ts-in {
+    padding-bottom: 12cqh;
+  }
+  .ts-top {
+    color: var(--oc-teal-9);
+  }
+  .ts-head {
+    font-size: 4.2em;
+    letter-spacing: -0.02em;
+  }
+  .ts-pic {
+    position: relative;
+    filter: drop-shadow(0 1.5cqh 2.5cqh color-mix(in srgb, var(--oc-teal-9) 35%, transparent));
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    .ts-in {
+      padding-bottom: 5cqh;
+    }
+    .ts-top {
+      display: none;
+    }
+    .ts-head {
+      font-size: 2.3em;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    .ts-head {
+      font-size: 3em;
+    }
+  }
+}
+.ts-wind {
+  stroke-dasharray: 140 60;
+  animation: ts-wind 5s ease-in-out infinite alternate;
+}
+@keyframes ts-wind {
+  from {
+    stroke-dashoffset: 36;
+  }
+}
+
+/* The pub at night ----------------------------------------------------------------------- */
+.tv-regulars {
+  background: url('/p/img/tour/bulldogs.jpg') 100% 0 / cover;
+  .ts-in {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--oc-indigo-9) 34%, var(--oc-gray-9)) 30%, transparent 70%);
+  }
+  .ts-top {
+    padding: 0.2em 0.7em;
+    border-radius: 0.3em;
+    background: var(--oc-yellow-4);
+    color: var(--oc-gray-9);
+  }
+  .ts-head {
+    color: var(--oc-yellow-4);
+    font-size: 2.9em;
+  }
+  @container spot (max-width: 420px) {
+    .ts-head {
+      font-size: 1.5em;
+    }
+  }
+  /* The words under the lights. */
+  @container spot (max-aspect-ratio: 3/2) {
+    .ts-in {
+      grid-template-columns: minmax(0, 1fr);
+      background: linear-gradient(transparent 30%, color-mix(in srgb, var(--oc-indigo-9) 30%, var(--oc-gray-9)) 72%);
+    }
+    .ts-say {
+      grid-row: 2;
+    }
+  }
+}
+
 /* The tape ----------------------------------------------------------------------------- */
 .tv-vhs {
   background: url('/p/img/tour/warcraft3.jpg') 100% 0 / cover;

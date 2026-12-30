@@ -32,6 +32,7 @@ from .family import invitation_url
 from .family import keep
 from .family import letter_of
 from .family import lives_in
+from .family import move_into
 from .family import private
 from .family import ways
 
@@ -73,6 +74,7 @@ class Families(branches.Branch, key='families'):
   nobody = 'Nobody yet, so it is yours to run.'
   first = 'It goes with a house. Tick it on that house, in the list of the families.'
   fixed = True
+  quiet = True
   can = (
     'Λες ποιος έχει οικογένεια και ποια είναι η επόμενη.',
     'Ανοίγεις σπίτια και γράφεις την πρόσκλησή τους.',
@@ -88,6 +90,19 @@ class Families(branches.Branch, key='families'):
     'Πριν ανοίξεις ένα σπίτι, ρώτα την οικογένεια αν το θέλει.',
     'Ό,τι δεις σε ένα σπίτι μένει εκεί.',
     'Για τα παιδιά αποφασίζουν οι γονείς τους.',
+  )
+  steps = (
+    branches.Step(
+      'open',
+      'Άνοιξε ένα σπίτι',
+      'Ρώτα πρώτα την οικογένεια αν το θέλει. Μετά γράφεις την πρόσκλησή της.',
+      tap=branches.Tap(
+        'Άνοιξε το σπίτι',
+        'Περιμένει την πρόσκληση',
+        (('Οι Πατάτες', 'Τρεις σε ένα συρτάρι, και το θέλουν.'),),
+      ),
+      at='#next',
+    ),
   )
 
   def has(self, user_db):
@@ -112,7 +127,8 @@ def to_list(anchor=''):
 
 
 class OpenForm(flask_wtf.FlaskForm):
-  """Whose the next house is: a member of the club, or somebody by name."""
+  """Whose the next house is: a member of the club, or somebody by name. And how it looks, so
+  that their letter comes in the same colours."""
 
   user_id = wtforms.IntegerField(validators=[wtforms.validators.Optional()])
   nickname = wtforms.StringField(
@@ -121,6 +137,7 @@ class OpenForm(flask_wtf.FlaskForm):
     filters=[util.strip_filter],
   )
   sex = wtforms.RadioField(choices=[('f', 'Εκείνη'), ('m', 'Εκείνος')])
+  look = wtforms.RadioField(choices=list(family_homes.LOOKS_BY_KEY), default='')
 
 
 ###############################################################################
@@ -200,7 +217,7 @@ def family_homes_open(me):
   if not user_db and not family.username_of(form.nickname.data or ''):
     return to_list('next')
   begin()
-  keeper_db = family_homes.open_home(me, form.sex.data, user_db, form.nickname.data)
+  keeper_db = family_homes.open_home(me, form.sex.data, user_db, form.nickname.data, form.look.data)
   board_db = family_homes.board()
   if user_db and user_db.key.id() == board_db.coming:
     board_db.coming = None
@@ -287,11 +304,12 @@ def family_homes_enter():
     flask.abort(400)
   home = flask.request.form.get('home', '')
   mine = lives_in(home)
-  if not mine and not has_key(family_homes.keeper_of(home)):
+  if mine:
+    move_into(mine)
+  elif has_key(family_homes.keeper_of(home)):
+    flask.session[HOUSE] = home
+  else:
     flask.abort(404)
-  if mine and family.is_new(mine.db):
-    keep(mine.db, came=datetime.utcnow())
-  flask.session[HOUSE] = home
   return flask.redirect(flask.url_for('family'))
 
 

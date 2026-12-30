@@ -4,7 +4,7 @@
 // It stops at zero, because the host starts the night by hand. Once it is on,
 // the time counts up.
 import htmx from 'htmx.org';
-import {every, pageSignal} from '../common/page';
+import {every, pageSignal, whenSeen} from '../common/page';
 import {wordFor} from '../common/plural';
 
 const HOUR = 3600;
@@ -15,7 +15,33 @@ const LAST = 10 * 60;
 const AGAIN_MS = 60_000;
 const AT_ZERO_MS = 15_000;
 
+// What everybody brings is asked on the page of the night ([data-bag]). Until they have
+// seen it the box has a mark, and leads there. This device remembers that they have, so
+// whoever has nothing to bring doesn't have to say so.
+const BAG_SEEN = 'poures-bag-seen';
+
 const chip = (): HTMLElement | null => document.getElementById('night-chip');
+
+const bagSeen = (): string | null => {
+  try {
+    return localStorage.getItem(BAG_SEEN);
+  } catch {
+    return null;
+  }
+};
+
+/** Once the question about the bag is on the screen of this night, the mark can go. */
+export const seeBag = (live: HTMLElement, night: string): void => {
+  const bag = live.querySelector('[data-bag]');
+  if (!bag || bagSeen() === night) return;
+  whenSeen(bag, 0.3, () => {
+    try {
+      localStorage.setItem(BAG_SEEN, night);
+    } catch {
+      // The mark stays until they say something.
+    }
+  });
+};
 
 /** 5ω 20λ, or the days while there are any. */
 const lengthText = (
@@ -35,7 +61,8 @@ const tick = (): void => {
   const box = chip();
   const time = box?.querySelector('time');
   if (!box || !time) return;
-  const {at, since, units} = box.dataset;
+  const {asks, at, since, units} = box.dataset;
+  box.classList.toggle('has-news', Boolean(asks) && bagSeen() !== asks);
   const isOn = box.classList.contains('is-on');
   // On, with nobody at the table right now: the server's words stay.
   if (isOn && !since) return;

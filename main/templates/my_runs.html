@@ -45,7 +45,7 @@
               {% call founder_avatar(owner) %}<img src="{{owner.avatar_url_size(96)}}" alt="" width="48" height="48">{% endcall %}
               {{founder_name(owner, owner.nickname or owner.name)}}
             </a>
-            <h1>{{total.km|num}} <small>{{_('χλμ.')}}</small></h1>
+            <h1>{{total.km|num}}&nbsp;<small>{{_('χλμ.')}}</small></h1>
             <p>{{description}}</p>
             # for run in page.today[:1]
               <a class="run-today" {{activity.at(run)|trim|safe}}>

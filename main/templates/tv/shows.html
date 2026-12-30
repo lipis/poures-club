@@ -1,0 +1,7 @@
+## All that is on Poures TV today (control/tv_shows.py), for site/tv-programme.ts, which plays
+## it by the clock of whoever watches: the shows with their scenes, what the channels have at
+## every hour, and what runs along the bottom of each.
+# for item in ready
+  # include 'tv/ready.html'
+# endfor
+<script type="application/json" data-tv-channels>{{ {'tag': tag, 'channels': channels, 'tickers': tickers, 'midnights': midnights, 'repeats': repeats, 'special': special}|tojson }}</script>

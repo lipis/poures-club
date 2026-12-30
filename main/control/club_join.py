@@ -1,14 +1,15 @@
-"""At the door of a club, on the club's own page (Lipis, 2026-12-23 and 27).
+"""At the door of a club, on the club's own page and in the lobby (Lipis, 2026-12-23, 27
+and 30).
 
 One tap asks to get in, another takes it back, and both bring back the same page
-(macro/club_join.html). Its captain opens (invites.py). For Marathon and Cycling a
-Garmin profile is the key: whoever puts theirs in, on that page, is in at once. A locked
-club (clubs.LOCKED) has no door: its page only says so.
+(macro/club_join.html). Its captain opens (invites.py). Whoever was called finds there who
+wants them in, and says yes or no (invite.py). A locked club (clubs.LOCKED) has no door: its
+page only says so.
 
-Once they are in, Chess needs a chess.com username, and Marathon and Cycling a Garmin
+Once they are in, Chess needs a chess.com username, and the clubs of the watches a Garmin
 profile or a file in its place (watch.py): their pages ask for it right there, and it
 can wait. Poker asks where they play online, and "nowhere" will do (poker_online.py).
-The Agents are by invitation only (invite.py). Leaving a club is on the profile."""
+The Agents are by invitation only. Leaving a club is on the profile."""
 
 from datetime import datetime
 
@@ -24,6 +25,7 @@ import garmin_club
 import i18n
 import invites
 import meetings
+import model
 import poker_online
 import poker_store
 import push
@@ -37,6 +39,7 @@ from .club_home import url_of
 from .profile import check_chess
 from .profile import check_garmin
 from .profile import check_poker_username
+from . import watch
 
 # The field of the member each club can't do without.
 NEEDS = {key: 'garmin' for key in clubs.GARMIN}
@@ -52,34 +55,51 @@ def club_page(key):
 
 
 def club_door(key):
-  """The door of a club, for whoever is outside: how they stand (invites.stand()),
-  whether it opens with the knock or takes a Garmin, and who opens it. Whoever hasn't
-  signed in may well have a Garmin, and that opens the doors of its clubs."""
+  """The door of a club, for whoever is outside: how they stand (invites.stand())."""
   me, now = auth.current_user_db() if auth.is_logged_in() else None, datetime.utcnow()
-  stand = invites.stand(me, key, invites.of(me, key, now), now)
-  waits = stand.how == 'waits'
+  return door_of(me, key, invites.stand(me, key, invites.of(me, key, now), now))
+
+
+def door_of(me, key, stand):
+  """What macro/club_join.html says to somebody who stands there like this: whether it
+  opens with the knock, who called them (by, and caller to start a sentence with) and who has
+  the last word (captain). For whoever was called there is a captain only when their yes isn't
+  the end of it. The captain of a closed club has no name out here (hushed)."""
+  how = stand.how
+  by_db = model.User.get_by_id(stand.by) if how == 'called' else None
+  if how == 'called' and not by_db:
+    how = 'out'  # whoever wanted them in is gone, and with a knock they are in just the same
+  waits = how == 'waits'
+  asks = waits or (by_db and invites.needs_captain(key, stand.by))
   return {
-    'how': stand.how,
+    'how': how,
+    'name': invites.club_name(key),
     'again': stand.again and meetings.to_local(stand.again),
-    'opens': stand.how == 'out' and (invites.opens(me, key) if me else key in clubs.GARMIN),
-    'takes_garmin': takes_garmin(key, stand),
-    'captain': invites.captain(key) if waits else None,
+    'opens': how == 'out' and invites.opens(me, key),
+    'by': by_db,
+    'caller': invites.caller(key, by_db) if by_db else None,
+    'captain': invites.captain(key) if asks else None,
+    'hushed': key in poker_store.closed_clubs(me),
     'deaf': waits and not push.has_devices(me),
   }
 
 
-def takes_garmin(key, stand):
-  """Whether a Garmin is the key for somebody who stands there like this: not in a
-  locked club, and not after the captain's no."""
-  return key in clubs.GARMIN and not clubs.is_locked(key) and stand.how in ('out', 'waits')
+def hears_of(me, key, now):
+  """Whether there is such a club for them. A closed one is only for the crew to hear of,
+  and for whoever it has called."""
+  if key not in poker_store.unheard_clubs(me):
+    return True
+  how = invites.stand(me, key, invites.of(me, key, now), now).how
+  return how in ('called', 'waits', 'shut')
 
 
 @app.route('/clubs/<key>/join/', methods=['POST'])
 @auth.login_required
 def club_join(key):
-  """They want in, or not any more (off)."""
+  """They want in, or not any more (off). back=lobby: they ask from there, and maybe not
+  only for this one."""
   me, now = auth.current_user_db(), datetime.utcnow()
-  if not club_for(key) or key in clubs.BY_INVITATION or key in poker_store.unheard_clubs(me):
+  if not club_for(key) or key in clubs.BY_INVITATION or not hears_of(me, key, now):
     flask.abort(404)
   if not ClubTapForm().validate_on_submit():
     flask.abort(400)
@@ -88,22 +108,26 @@ def club_join(key):
   else:
     invite = invites.knock(key, me, now)
     if invite and invite.state == invites.IN:
-      say_in([key])
+      say_in(key)
+      return club_page(key)
+  if flask.request.form.get('back') == 'lobby':
+    return flask.redirect(flask.url_for('welcome'))
+  if key in poker_store.unheard_clubs(me):  # there is no other page of it for them
+    return flask.redirect(flask.url_for('club_invitation', key=key))
   return club_page(key)
 
 
 @app.route('/clubs/<key>/connect/', methods=['POST'])
 @auth.login_required
 def club_connect(key):
-  """The chess.com username or the Garmin profile, typed on the club's page."""
+  """The chess.com username or the Garmin profile of a member, typed on the club's page."""
   field = NEEDS.get(key)
   if not field:
     flask.abort(404)
   if not ClubTapForm().validate_on_submit():
     flask.abort(400)
-  user_db, now = auth.current_user_db(), datetime.utcnow()
-  stand = invites.stand(user_db, key, invites.of(user_db, key, now), now)
-  if stand.how != 'in' and not takes_garmin(key, stand):
+  user_db = auth.current_user_db()
+  if not invites.is_member(user_db, key):
     return club_page(key)
   typed = flask.request.form.get('value') or ''
   if field == 'chess':
@@ -124,7 +148,6 @@ def club_connect(key):
   saved_db = save_need(user_db.key, **needed)
   if field == 'garmin':
     push.queue_garmin(saved_db, before)
-    say_in(invites.bring_key(saved_db, now, club=key))
   flask.session['club-connect'] = {'key': key, 'done': True}
   return club_page(key)
 
@@ -178,18 +201,18 @@ def save_need(user_key, **needed):
   return user_db
 
 
-def garmin_step(user_db):
-  """The state 'It's public now' was said for: a new pull or another Garmin
-  brings the button back."""
+def garmin_step(user_db, club):
+  """The state 'It's public now' was said for, on the page of this club: a new pull or
+  another Garmin brings the button back."""
   return '%s %s %s' % (
     user_db.garmin,
-    garmin_club.missing(user_db.garmin),
+    watch.ranks_of(club).missing(user_db.garmin),
     garmin_club.updated() or '',
   )
 
 
-def garmin_told(user_db):
-  return flask.session.get('garmin-told') == garmin_step(user_db)
+def garmin_told(user_db, club):
+  return flask.session.get('garmin-told') == garmin_step(user_db, club)
 
 
 @app.route('/clubs/garmin/public/', methods=['POST'])
@@ -200,14 +223,14 @@ def garmin_public():
   if not ClubTapForm().validate_on_submit():
     flask.abort(400)
   user_db = auth.current_user_db()
-  if garmin_club.missing(user_db.garmin):
-    step = garmin_step(user_db)
-    if memcache.add('garmin-told-%s-%s' % (user_db.key.id(), step), 1, time=push.JOINED_QUIET):
-      deferred.defer(push.garmin_opened, user_db.key)
-    flask.session['garmin-told'] = step
   key = next((key for key in clubs.GARMIN if key in user_db.club_tags_keys()), clubs.MARATHON)
   if flask.request.form.get('club') in clubs.GARMIN:
     key = flask.request.form['club']
+  if watch.garmin_missing(user_db, key):
+    step = garmin_step(user_db, key)
+    if memcache.add('garmin-told-%s-%s' % (user_db.key.id(), step), 1, time=push.JOINED_QUIET):
+      deferred.defer(push.garmin_opened, user_db.key)
+    flask.session['garmin-told'] = step
   return club_page(key)
 
 
@@ -226,7 +249,6 @@ app.jinja_env.globals.update(
   club_door=club_door,
   clubs_open=clubs.any_open,
   is_locked=clubs.is_locked,
-  garmin_opens=clubs.garmin_opens,
   connect_answer=connect_answer,
   garmin_told=garmin_told,
 )

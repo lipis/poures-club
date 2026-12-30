@@ -27,9 +27,11 @@ from google.appengine.ext import ndb
 
 import auth
 from auth.google import google_config
+from auth.google import heads_up
+from auth.google import said_yes
 import config
 import google_contacts
-import greek
+import i18n
 import member_views
 import model
 import task
@@ -91,7 +93,17 @@ def contacts_now():
 
 def ask_google(asked, here):
   """Off to Google, for the page whose name this is among the PERMISSIONS of
-  auth/google.py. None when Google can't be reached."""
+  auth/google.py. The first time a page of ours says why. None when Google can't be
+  reached."""
+  first = heads_up(
+    'contacts',
+    i18n.gettext(
+      'Για να διαλέξεις κάποιον από τις επαφές σου. Μόνο τις διαβάζουμε, και κρατάμε '
+      'μόνο όποιον διαλέξεις.'
+    ),
+  )
+  if first:
+    return first
   other = flask.request.form.get('other')
   state = generate_token()
   flask.session[asked] = {'state': state, 'where': here}
@@ -124,6 +136,7 @@ def google_said(asked):
   except OAuthError, KeyError:
     logging.exception('google contacts')
     return question['where'], False
+  said_yes('contacts')
   return question['where'], True
 
 
@@ -137,7 +150,8 @@ def user_contacts_ask():
   here = where()
   if allowed() and not flask.request.form.get('other'):
     return flask.redirect(flask.url_for('user_contacts', **here))
-  return ask_google(ASKED, here) or sorry(here)
+  with i18n.speaking('en'):
+    return ask_google(ASKED, here) or sorry(here)
 
 
 def sorry(here):
@@ -214,17 +228,15 @@ def fill_in(user_key, news):
 
 def come_in(contact, members, news, club_keys):
   """A new member, like the ones an admin types in."""
-  nickname = members.nickname_for(contact)
   user_db = model.User(
     name=contact.name,
-    nickname=nickname,
-    username=model.User.free_username(greek.latin(nickname)),
     country=contact.country,
     clubs=club_keys,
     elo=float(config.START_ELO),
     verified=bool(news.get('email')),
     **{name: value for name, value in news.items() if value},
   )
+  user_db.rename(model.User.free_name(members.nickname_for(contact)))
   user_db.put()
   members.add(user_db)
   return user_db

@@ -285,7 +285,7 @@ def signout():
 # Helpers
 ###############################################################################
 def url_for_signin(service_name, next_url):
-  return flask.url_for('signin_%s' % service_name, next=next_url)
+  return flask.url_for('signin_%s' % service_name, next=next_url, remember='true')
 
 
 def urls_for_oauth(next_url):
@@ -341,6 +341,21 @@ def save_request_params():
   }
 
 
+def not_signed_in(message):
+  """Back from Google without an account: to the page they came from when it has its own
+  button, or else to the sign-in page. Where they were going stays with them: whoever came
+  with an invitation and lost it here would sign up for the club instead."""
+  next_url = flask.session.get('auth-params', {}).get('next') or ''
+  path = urlsplit(next_url).path
+  if is_logged_in() or flask.session.get(FAMILY) or current_outsider_db():
+    # In already: they went back to Google's page after it, or tapped twice.
+    return flask.redirect(util.is_trusted_url(next_url) or flask.url_for('welcome'))
+  flask.flash(i18n.gettext(message), category='info')
+  if family.INVITATION.match(path) or path.startswith(teams.CONTRACTS):
+    return flask.redirect(path)
+  return flask.redirect(flask.url_for('signin', next=next_url or None))
+
+
 def save_oauth1_request_token(token):
   flask.session['oauth_token'] = token
 
@@ -367,6 +382,9 @@ def signin_oauth(oauth_app, scheme=None):
 # The family (family.py): they are not members, so flask-login never knows them
 ###############################################################################
 FAMILY = 'family'  # flask.session[FAMILY]: [the id of their FamilyPerson, their Google account]
+# flask.session[LETTER]: the invitation that a member has signed in from. It was open in front
+# of them, so it doesn't close again (control/family.py).
+LETTER = 'family_letter'
 
 
 def leave_family():
@@ -388,16 +406,24 @@ def family_sign_in(auth_id, email, verified, picture=''):
   if to:  # a member of the club: the sign-in goes on, and then there
     flask.session['auth-params'] = {**flask.session['auth-params'], 'next': to}
     return None
+  opened = family.INVITATION.match(path)
   # Somebody from the family with another Google account than the one they came in
   # with must not become a member of the club, where everyone sees them.
   if path.startswith(family.HOME) and not (
     model.User.get_by('auth_ids', auth_id) or (verified and email and model.User.with_email(email))
   ):
-    message = 'Αυτός ο λογαριασμός δεν μπορεί να μπει.'
-    if family.INVITATION.match(path):
+    message, then = 'Αυτός ο λογαριασμός δεν μπορεί να μπει.', family.HOME
+    asked = opened and family.invited(family.everywhere(), opened[1])
+    if asked and asked.user_key:
+      # It still opens, with the right one.
+      message = 'Αυτή η πρόσκληση είναι για τον λογαριασμό σου στο club. Μπες με εκείνον.'
+      then = path
+    elif opened:
       message = 'Αυτή η πρόσκληση άνοιξε ήδη με άλλον λογαριασμό Google. Μπες με εκείνον.'
     flask.flash(i18n.gettext(message), category='danger')
-    return flask.redirect(flask.url_for('signin', next=family.HOME))
+    return flask.redirect(flask.url_for('signin', next=then))
+  if opened:
+    flask.session[LETTER] = opened[1]
   return None
 
 
@@ -554,7 +580,7 @@ def guest_sign_in(auth_id, email, verified, name, picture=''):
 ###############################################################################
 # User related stuff
 ###############################################################################
-def create_user_db(auth_id, name, username, email='', verified=False, **props):
+def create_user_db(auth_id, name, email='', verified=False, **props):
   email = email.lower() if email else ''
   # A member already has this email (the admin added them): the sign-in joins
   # them, no duplicate, and from now on their email is locked.
@@ -574,22 +600,19 @@ def create_user_db(auth_id, name, username, email='', verified=False, **props):
         task.new_user_notification(user_db, connected=True)
       return user_db
 
-  if isinstance(username, bytes):
-    username = username.decode('utf-8')
-
-  # New sign-ups are in the lobby (User.in_lobby), not players: whoever runs a club puts
-  # them in it. They still start from the club's initial Elo.
+  # New sign-ups are in the lobby (User.in_lobby), not players: they ask for a club, and its
+  # captain lets them in (invites.py). They still start from the club's initial Elo.
   props.setdefault('permissions', [])
   props.setdefault('elo', float(config.START_ELO))
   user_db = model.User(
     name=name,
-    nickname=name,
     email=email,
-    username=model.User.free_username(username.split('@')[0]),
     auth_ids=[auth_id] if auth_id else [],
     verified=verified,
     **props,
   )
+  # Their name, until they pick something else. Never out of the email, which nobody sees.
+  user_db.rename(model.User.free_name(name))
   user_db.put()
   task.new_user_notification(user_db)
   flask.session['first-sign-in'] = True
@@ -620,8 +643,12 @@ def signin_user_db(user_db):
     user_db.put_async()
     task.sign_in_notification(user_db)
     next_url = util.get_next_url(auth_params['next'])
-    # The first time in opens the tour of the clubs; closing it goes on.
-    if is_first:
+    # The first time in opens the tour of the clubs; closing it goes on. Not for whoever is on
+    # the way to the family, where the one of the house is, or to the app (iphone.py): it
+    # waits on the homepage then.
+    path = urlsplit(next_url).path
+    elsewhere = path.startswith(family.HOME) or path == flask.url_for('pwa_install_page')
+    if is_first and not elsewhere:
       return flask.redirect(flask.url_for('club_tour', first=1, next=next_url))
     return flask.redirect(next_url)
   flask.flash(i18n.gettext('Αυτός ο λογαριασμός δεν μπορεί να μπει.'), category='danger')

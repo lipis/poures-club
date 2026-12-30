@@ -30,22 +30,30 @@ few members, put them in Tennis and log some matches. Your data is in
       config.py      the club's name and numbers
       i18n.py        the English for every Greek text
       i18n_es.py     the Spanish, i18n_da.py the Danish and i18n_ru.py the Russian
-      cron.yaml      the daily and weekly jobs
+      cron.yaml      the jobs of every hour, day and week
       old/           the 2023 site, read-only
     tests/           one file per feature
     bin/             scripts you run by hand
 
 Every feature starts with a comment on top of its file that says how it works and why.
-Read that first: `branches.py`, `rating.py`, `live_score.py`, `match_story.py`, `press.py`,
-`slams.py`, `slam_race.py`, `bets.py`, `slips.py`, `chips.py`, `poker.py`, `poker_tour.py`,
-`poker_persona.py`, `poker_career.py`, `clubs.py`, `invites.py`, `tennis_profile.py`,
-`chess_profile.py`, `chess_tour.py`, `chess_title.py`, `camps.py`, `teams.py`, `academy.py`,
-`animals.py`, `instagram.py`, `push.py`, and `control/tv_spots.py` for the ads of Poures TV.
+Read that first: `branches.py`, `training.py`, `rating.py`, `live_score.py`, `match_story.py`,
+`press.py`, `slams.py`, `slam_race.py`, `bets.py`, `slips.py`, `chips.py`, `poker.py`,
+`poker_tour.py`, `poker_persona.py`, `poker_career.py`, `announcer.py`, `clubs.py`,
+`invites.py`, `tennis_profile.py`, `chess_profile.py`, `chess_tour.py`, `chess_title.py`,
+`camps.py`, `teams.py`, `academy.py`, `animals.py`, `bulldogs.py`, `instagram.py` and `push.py`.
 
-The music of Poures TV is in `gigs.py`, `tracks.py` and `flyers.py`, and `mp3.py` reads an MP3
-without a library.
+Poures TV is many small files. `tv_guide.py` has the channels and what is on at every hour,
+`control/tv_shows.py` the shows, `control/tv_kids.py` the ones for the kids, `replays.py` and
+`control/tv_replay.py` the matches that are played again, and `control/tv_spots.py` the ads.
+`control/tv_programme.py` puts all of it on a page, and `tv_desk.py` is what somebody has
+changed by hand. `site/tv-window.ts` takes it out of the browser. `tv_follows.py` is who follows
+what, and `control/tv_bells.py` is what their phones say. `audience.py` counts who is watching
+now, and `tv_ratings.py` keeps how many they were on each day. The music is in `gigs.py`,
+`tracks.py` and `flyers.py`, and `mp3.py` reads an MP3 without a library.
 
 The T-shirt of the tour is in `tour_shirt.py`.
+
+How the app gets on an iPhone is in `iphone.py`.
 
 ## The data model
 
@@ -137,15 +145,30 @@ anything that needs a manual step in the Google Cloud console.
   somebody else has just said waits for a second tap (`live_score.already()`). Nothing
   about the score is saved but the taps: `live_score.replay()` works out the rest. What
   happens to the match besides them goes in its log (`live_store.happened()`).
+- **A show of Poures TV is made once, for everybody**, as for somebody without an account, and
+  kept for some minutes. So it never asks who is signed in: what it may know is in its
+  `viewer`. What can't wait goes into `tv_programme.pulse()`. A new one is a function with
+  `@show` in `control/tv_shows.py`, a template for each kind of picture in `tv/show/`, and its
+  name in a zone of `tv_guide.py`.
+- **A bell of Poures TV rings with news**, never because it is that time again. A new one is
+  `bell` on a zone of `tv_guide.py`, and a function in `control/tv_bells.py` that says all that
+  its show has. Each piece of news has a mark, the same for as long as it is the same news:
+  without one that is its text in Greek, so nothing in there may count the days.
 - **Nothing in the browser is called an ad**, or a blocker hides it. On Poures TV they are
   spots, in the addresses and the classes too. A new one is a function in
   `control/tv_spots.py`, a template in `tv/spot/` and its look in `tv-spots.css`, and it
   asks the same check as the page that it opens.
+- **Whatever is on the screen of Poures TV is also in a window of 432 by 270**, that somebody
+  sees from the corner of an eye. It is the same template, so look at it there too:
+  `/tv/window/`. A match in it is `live/part.html` with `alone`, and what is under the
+  screen of a match goes in `live/under.html`, which isn't in there.
 - **The court of a live match has a look**, once it is of a Slam: that of the real one, from
   `seasons.LOOKS`. Everything that shows a match says its `data-surface` and its `data-look`,
   and has the colours of `courts.css`. The pictures have the same ones in `og_courts.py`, and
   a test says when the two aren't the same any more. What only the court of a Slam has is
   drawn in `live/looks.html`.
+- **`:is(b, span)` weighs as much as a class** once it is built, because of the copy for older
+  browsers. A rule for `span` alone that comes after it loses.
 - **A changed rule on the poker rules page** adds one to `rule_changes.EDITION`.
   The rules of a member's own place are another thing: `house_rules.py`. A new one needs
   its drawing in `img/house/`, and its spot in the house: `macro/poker_home.html`. The ones
@@ -153,7 +176,18 @@ anything that needs a manual step in the Google Cloud console.
   place is saved by its name, so a changed one in `poker_turf.py` is lost to whoever had it.
   The links to order a deck, chips or a mat go to the page with the endpoint `poures_chips`,
   and without one they aren't there.
+- **The bottles that people bring to a poker night, their shop and its hours** are all in
+  `bags.py`. A day on which the shops close early goes in its `LAST_HOURS`, and without one
+  the page has only the hours of any week.
+- **The clock for the tablets of a poker night** (`templates/poker/room.html`) is a page on its
+  own, written the way it was in 2015: old tablets have to run it. No arrow functions, no `let`,
+  no `gap` in there, and a test looks. It takes nothing from the rest of the site, so a change
+  to the styles doesn't reach it either.
 - **Club keys and usernames are addresses.** Never rename a key in `clubs.py`.
+- **A member has one username, in two fields.** `User.nickname` is how they wrote it, and
+  what everybody sees. `User.username` is the address that comes out of it. Only
+  `User.rename()` changes them, both at once. A member that the code calls by name, such as
+  the mentor, comes from `User.known()`, because they can pick another username too.
 - **Whoever comes from outside for a team has an account too** (`User.outsider`), but is no
   member. Whatever goes through everybody asks `User.members()`, never all the users, and
   `auth.login_required` doesn't let them in. What is theirs as well asks for
@@ -164,17 +198,22 @@ anything that needs a manual step in the Google Cloud console.
   contracts. It may also be no contract yet, when somebody has only asked for the seat
   (`Contract.applied`): that is for the two of them alone, in `teams.applicants()` and
   `teams.applications()`.
+- **The records of the clubs with a watch** are worked out in `garmin_club.py`, and those of
+  the mountains, which no watch keeps, in `trails.py`.
 - **The flag next to a name** is `teams.flag_of()`, whoever it is, and on the pages of chess
   `chess_profile.flag_of()`. `User.country` of a member is where they live, and nobody else
   sees it.
-- **Nobody gets into a club by themselves**, only through `invites.py`, and not even
-  there while the club is in `clubs.LOCKED`. Where somebody who runs a club puts a
-  member in directly, `invites.forget()` goes with it.
-- **Whatever somebody runs without being an admin is a branch**: a class with its rules in
-  `branches.py` or next to its pages, and `{{branch.card(key)}}` in the room that it is run
-  from. `branches.runs()` says who may, and the admins give it in Admin > Branches, so it
-  needs no field and no page for that. When the code lets them do more or less than before,
-  their rules change with it.
+- **Nobody gets into a club by themselves, and nobody is put in one.** Both go through
+  `invites.py`: whoever wants in says yes, and so does whoever `keeps()` the club. Where an
+  admin puts right by hand who is in which club, `invites.forget()` goes with it.
+- **Whatever somebody runs without being an admin is a branch**: a class with its rules and
+  the `steps` of its training in `branches.py` or next to its pages, `{{branch.card(key)}}` in
+  the room that it is run from and `{{branch.door(key)}}` on its page. The admins give it in
+  Admin > Branches, so it needs no field and no page for that. When the code lets them do more
+  or less than before, their rules change with it.
+- **Who may do something there?** `branches.runs()`, never the field that says whose it is:
+  it is theirs before the training is over, and they can't do anything with it yet. For the
+  clubs that is `clubs.runs()`, for the poker nights `poker_store.runs_club()`.
 - **A new club** needs its line in `clubs.py` and its sign for the back of the cards
   in `card_shapes.py`, and for the badge of a founder its line in `founders.py` and an outfit
   in `macro/potato.html`; one with a page also needs its icon in `club_home.py`, a stop in
@@ -184,6 +223,9 @@ anything that needs a manual step in the Google Cloud console.
   to its page says what goes in which field (`control/contact_pick.py`), and `pick()` of
   `macro/google_contacts.html` is the button next to the name.
 - **Private pages**: read the comment on top of the file before you touch one. Never
-  write in the repository whose it is or where it is.
+  write in the repository whose it is or where it is. What such a page says comes in a file,
+  from the form at the bottom of the page or with `bin/page_file.py`. The script only leaves
+  it at the door of the site, with a signature, and it goes on the page when whoever may add
+  it says so in the admin (`control/page_files.py`).
 - **What's new** is for things members will enjoy, not for admin work.
 - **Python packages**: `uv add`, then the `uv export` line in `pyproject.toml`.

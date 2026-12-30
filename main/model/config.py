@@ -20,11 +20,16 @@ class Config(model.Base, model.ConfigAuth):
   band_given = ndb.BooleanProperty(default=False, indexed=False)
   # One-time look at chess.com for the flags of whoever is in the chess club (migrate.py)
   chess_flags_done = ndb.BooleanProperty(default=False, indexed=False)
+  # One-time look at everybody's username, for the address of their page (migrate.py)
+  one_username_done = ndb.BooleanProperty(default=False, indexed=False)
   # The personal pages that a deploy has made public for their member (migrate.SAID_YES)
   said_yes = ndb.StringProperty(repeated=True, indexed=False)
   # Until when in a live match the till of Stoixismash is open: one of stakes.UNTIL. Its owner
   # says so in their control room (control/smash_office.py).
   smash_until = ndb.StringProperty(default='set', indexed=False)
+  # The pub of the Bulldogs, its name and its street, as whoever runs that club has typed it
+  # (bulldogs.pub). It is for the members, so it is in here and not in the code.
+  bulldogs_pub = ndb.StringProperty(default='', indexed=False)
   # Last time the ranking was recalculated (daily cron or Admin > Run now)
   rank_calculated = ndb.DateTimeProperty(verbose_name='Ranking calculated')
   # Phone notifications (push.py): the club's own VAPID key pair, made on the

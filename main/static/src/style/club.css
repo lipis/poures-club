@@ -1,10 +1,17 @@
 /* Club owners' page (/clubs/<key>/manage/, control/club.py): members of one club. */
 .club-manage {
+  .cm-back {
+    display: inline-block;
+    padding: 6px 0;
+    color: var(--ui-muted);
+    font-size: 14px;
+    font-weight: 600;
+  }
   .cm-hero {
     display: flex;
     align-items: center;
     gap: 18px;
-    margin: 10px 0 22px;
+    margin: 4px 0 22px;
     h1 {
       margin: 2px 0 6px;
       font-weight: 800;
@@ -163,6 +170,13 @@
       border-radius: 10px;
       background: var(--oc-gray-1);
     }
+    .club-svg {
+      width: 20px;
+      height: 20px;
+      border-radius: 0;
+      background: none;
+      vertical-align: middle;
+    }
     span {
       min-width: 0;
     }
@@ -205,14 +219,18 @@
     .cm-who {
       flex: 1 1 180px;
       font-size: 16px;
-      img {
+      > img {
         width: 56px;
         height: 56px;
         border-radius: 14px;
       }
+      b,
+      small {
+        overflow-wrap: anywhere;
+        white-space: normal;
+      }
       small {
         font-size: 13px;
-        white-space: normal;
       }
     }
     .is-refused .cm-who {
@@ -228,6 +246,17 @@
           width: 100%;
         }
       }
+    }
+  }
+  /* Whoever is out of the club: how it goes with each of them is under the name. */
+  .cm-calls {
+    .cm-empty {
+      margin-bottom: 6px;
+      font-size: 14px;
+    }
+    .cm-who :is(b, small) {
+      overflow-wrap: anywhere;
+      white-space: normal;
     }
   }
   .cm-owner {
@@ -322,9 +351,40 @@
     color: var(--oc-green-7);
   }
 }
+/* The club, and whoever wants them in. */
+.club-sign {
+  position: relative;
+  img {
+    display: block;
+    width: 44px;
+    height: 44px;
+  }
+  .club-sign-face {
+    position: absolute;
+    right: -8px;
+    bottom: -8px;
+    width: 28px;
+    height: 28px;
+    border: 2px solid var(--ui-card);
+    border-radius: 9px;
+    background: var(--ui-card);
+    object-fit: cover;
+  }
+}
 .club-invite-text {
   flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* Two answers side by side, as wide as each other on a phone. */
+.club-yes-no {
+  display: flex;
+  gap: 8px;
+  @media (--phone) {
+    .btn {
+      flex: 1;
+    }
+  }
 }
 .club-invite-more {
   flex: 1 0 100%;
@@ -335,13 +395,6 @@
   margin: 0 0 20px;
   color: var(--ui-muted);
   font-size: 14px;
-}
-/* The other way in, for whoever has nothing to connect: quiet, under the first. */
-.club-no-key {
-  margin-top: 8px;
-  padding-left: 0;
-  text-align: left;
-  white-space: normal;
 }
 .club-connect {
   .form-group {
@@ -385,4 +438,64 @@
       border-radius: 0 0 10px 10px !important;
     }
   }
+}
+
+/* An invitation has a page of its own (club_invitation.html): one card, big enough for a
+   thumb. */
+.club-letter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  max-width: 480px;
+  margin: 32px auto;
+  padding: 36px 24px 24px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow);
+  text-align: center;
+  h2 {
+    margin: 0 0 8px;
+    font-size: 24px;
+    font-weight: 800;
+    text-align: center;
+    text-wrap: balance;
+  }
+  p {
+    margin: 0;
+    color: var(--oc-gray-7);
+    text-wrap: pretty;
+  }
+  .club-sign {
+    img {
+      width: 96px;
+      height: 96px;
+    }
+    .club-sign-face {
+      right: -14px;
+      bottom: -10px;
+      width: 52px;
+      height: 52px;
+      border-width: 3px;
+      border-radius: 16px;
+    }
+  }
+  .club-join {
+    width: 100%;
+    .btn {
+      flex: 1;
+      width: 100%;
+      min-height: 48px;
+      font-size: 17px;
+    }
+  }
+}
+.club-letter-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 20px;
+  margin-top: 6px;
+  font-size: 14px;
 }

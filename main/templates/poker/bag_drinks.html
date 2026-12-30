@@ -1,0 +1,50 @@
+## The drinks on the invitation and on the night (control/poker.bag_context): one of three
+## kinds, then one of three bottles, which goes in the bag with a tap and out of it with
+## another. Which kind is open stays as it was left when the page is swapped (site/poker.ts).
+## The faces are of those who bring it. In a preview there is nothing to tap, nor for whoever
+## isn't at the table.
+# import 'macro/poker_bags.html' as cards
+
+# macro row(it, taps)
+  # set bottle = it.bottle
+  {{cards.bottle(bottle)}}
+  <span class="bag-name"><b>{{_(bottle.name)}}</b>
+    <small>{{_(bottle.level)}} · {{bottle.cents|poker_money}}</small>
+    # if it.favourite
+      <small class="bag-love"><span class="bi bi-suit-heart-fill" aria-hidden="true"></span> {{_('Το αγαπημένο του σπιτιού')}}</small>
+    # endif
+  </span>
+  {{cards.faces(it.by)}}
+  # if taps
+    <span class="bag-mark bi bi-{{'check-lg' if it.mine else 'plus-lg'}}" aria-hidden="true"></span>
+  # endif
+# endmacro
+
+# set taps = packs and not preview
+<div class="bag-shelf" role="group" aria-label="{{_('Ποτά')}}">
+  # for kind in shelf
+    <input type="radio" name="bag-kind" id="bag-{{kind.kind}}" value="{{kind.kind}}" {{'checked' if kind.open}}>
+    <label for="bag-{{kind.kind}}">{{_(kind.name)}}
+      # if kind.bottles|selectattr('mine')|list
+        <span class="bi bi-check-lg" aria-hidden="true"></span>
+      # endif
+    </label>
+  # endfor
+  # for kind in shelf
+    # if taps
+      <form class="bag-row bag-row-{{kind.kind}}" method="POST" action="{{act_url}}" data-poker-form>
+        {{action_form.csrf_token}}
+        <input type="hidden" name="do" value="pack">
+        # for it in kind.bottles
+          <button type="submit" class="bag-bottle {{'is-mine' if it.mine}}" name="{{'out' if it.mine else 'thing'}}" value="{{it.bottle.key}}" aria-pressed="{{'true' if it.mine else 'false'}}">{{row(it, true)}}</button>
+        # endfor
+      </form>
+    # else
+      <div class="bag-row bag-row-{{kind.kind}}">
+        # for it in kind.bottles
+          <div class="bag-bottle">{{row(it, false)}}</div>
+        # endfor
+      </div>
+    # endif
+  # endfor
+</div>

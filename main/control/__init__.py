@@ -13,6 +13,7 @@ from .welcome import *
 from .birthday import *
 from .family import *
 from .family_bell import *
+from .family_box import *
 from .family_cohorts import *
 from .family_contacts import *
 from .family_homes import *
@@ -37,7 +38,9 @@ from .chess_profile import *
 from .tour import *
 from .google_photos import *
 from .summit import *
+from .summit_posters import *
 from .summit_vote import *
+from .summit_shirts import *
 from .world import *
 from .legend import *
 from .egg import *
@@ -51,6 +54,7 @@ from .my_year import *
 from .my_runs import *
 from .road import *
 from .road_own import *
+from .garmin_pull import *
 from .duo import *
 from .rafters import *
 from .band import *
@@ -64,13 +68,18 @@ from .whats_new import *
 from .club import *
 from .club_join import *
 from .branch import *
+from .training import *
 from .meeting import *
 from .invite import *
+from .bulldog import *
+from .bulldog_demo import *
 from .team import *
 from .tennis import *
 from .camps import *
 from .academy import *
 from .athletes import *
+from .athlete_details import *
+from .username import *
 from .page_qr import *
 from .rule_change import *
 from .slam import *
@@ -80,6 +89,9 @@ from .live_forgotten import *
 from .chess_tour import *
 from .chess_arbiter import *
 from .tv import *
+from .tv_replay import *
+from .tv_bells import *
+from .tv_ratings import *
 from .dinner_news import *
 from .gigs import *
 from .music import *
@@ -87,6 +99,7 @@ from .tracks import *
 from .flyers import *
 from .backstage import *
 from .poker import *
+from .room_screen import *
 from .poures_chips import *
 from .card_back import *
 from .poker_house import *
@@ -95,6 +108,7 @@ from .poker_cameras import *
 from .poker_news import *
 from .poker_office import *
 from .gus_story import *
+from .stream import *
 from .hidden_page import *
 from .robots import *
 from . import notify

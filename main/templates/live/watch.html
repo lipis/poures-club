@@ -4,6 +4,7 @@
 # import 'live/stage.html' as court
 # import 'live/poster.html' as posters with context
 # import 'macro/story.html' as stories with context
+# import 'tv/bell.html' as bells
 # block head
   # if live_db.demo
     <meta name="robots" content="noindex, nofollow">
@@ -11,13 +12,14 @@
 # endblock
 
 # block content
-  <div class="live {{'is-keeping' if is_keeping}}" id="live" data-live="watch" data-part="{{url_for('live_part', ref=live_db.ref)}}" data-watch="{{url_for('live_seen', ref=live_db.ref)}}" data-claps="{{url_for('live_clap', ref=live_db.ref)}}" data-spots="{{url_for('tv_more', live=live_db.ref) if live_db.status == 'on'}}" data-camera="{{stage.CAMERA|join(',')}}">
+  <div class="live {{'is-keeping' if is_keeping}}" id="live" data-live="watch" data-part="{{url_for('live_part', ref=live_db.ref)}}" data-watch="{{url_for('live_seen', ref=live_db.ref)}}" data-claps="{{url_for('live_clap', ref=live_db.ref)}}" data-spots="{{url_for('tv_more', live=live_db.ref) if live_db.status == 'on'}}" data-tally="{{tally_of(live_db)}}" data-camera="{{stage.CAMERA|join(',')}}">
     {{form.csrf_token(id='live-csrf') if form.csrf_token}}
     <h1 class="sr-only">{{names|join(' – ')}}, live</h1>
     {{court.scenery(stage)}}
     <div data-live-part>{{part}}</div>
   </div>
 
+  {{bells.words()}}
   {{posters.poster(live_db, show, watch_link)}}
 
   ## Its picture is the match as it is at the tap: the button is in the live part.

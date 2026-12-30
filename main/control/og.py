@@ -1,6 +1,7 @@
 """Share images for every page, drawn on request from live data (og_image.py)."""
 
 import collections
+import contextlib
 import hashlib
 import importlib
 import threading
@@ -19,7 +20,6 @@ import club_elo
 import clubs as club_keys
 import config
 import former
-import garmin_club
 import i18n
 import match_cache
 import model
@@ -63,7 +63,7 @@ PAGES = {
   'default': (
     'Ό,τι παίζεται',
     'Από το {year}',
-    'Τένις, σκάκι, τρέξιμο, ποδήλατο και Warcraft III.',
+    'Τένις, σκάκι, τρέξιμο, ποδήλατο, βουνό και Warcraft III.',
   ),
 }
 
@@ -78,7 +78,7 @@ PAGE_CLUBS = {
   'race-page': club_keys.TENNIS,
 }
 # Goes up when these pictures change, so chat apps fetch the new ones.
-PAGES_VERSION = 8
+PAGES_VERSION = 10
 
 
 @app.template_global()
@@ -114,7 +114,16 @@ def jpg(data, max_age, private=False):
 # How many are drawn at the same time: a page with a lot of them asks for all at once,
 # and an instance is a small one.
 DRAWING = threading.BoundedSemaphore(2)
+_BIG = threading.Lock()
 KEEP = 7 * 24 * 3600
+
+
+@contextlib.contextmanager
+def drawing_alone():
+  """For what is as big as its print. That takes a third of an instance, so nothing else is drawn
+  next to it."""
+  with _BIG, DRAWING, DRAWING:
+    yield
 
 
 def drawn(card, *args, **kwargs):
@@ -139,7 +148,7 @@ def og_teapot():
 
 @app.route('/og/tv.jpg')
 def og_tv():
-  line = 'Το κανάλι της παρέας. Αγώνες live, και στα διαλείμματα διαφημίσεις μόνο για σένα.'
+  line = 'Αγώνες live, εκπομπές όλο το 24ωρο, διαφημίσεις που δεν πουλάνε τίποτα.'
   return jpg(drawn(og_cards.tv_card, 'Poures TV', line, brand()), 86400)
 
 
@@ -621,7 +630,7 @@ def og_warcraft():
   )
 
 
-# Marathon and Cycling: (title, subtitle, the records to show as the club's
+# Marathon, Cycling and Trails: (title, subtitle, the records to show as the club's
 # best, first three that somebody has: (record key, short label)).
 GARMIN_CARDS = {
   club_keys.MARATHON: (
@@ -634,6 +643,11 @@ GARMIN_CARDS = {
     'Τα ρεκόρ μας στο ποδήλατο, από τα ρολόγια μας.',
     [('40k', '40 χλμ.'), ('climb', 'Ανάβαση'), ('farthest', 'Διαδρομή')],
   ),
+  club_keys.TRAILS: (
+    'Trails',
+    'Βουνά, trail και πεζοπορία. Μετράμε υψομετρικά.',
+    [('climb', 'Υψομετρικά'), ('top', 'Πιο ψηλά'), ('hike', 'Πεζοπορία'), ('run', 'Trail')],
+  ),
 }
 
 
@@ -641,8 +655,8 @@ def og_garmin(club):
   """The club's best in each record (one that nobody has is not there to show)."""
   title, subtitle, wanted = GARMIN_CARDS[club]
   member_dbs = importlib.import_module('control.history').garmin_members(club)
-  linked, data = importlib.import_module('control.watch').linked(member_dbs)
-  boards = {b['key']: b['rows'] for b in garmin_club.rankings(club, linked, data)}
+  rankings = importlib.import_module('control.watch').rankings
+  boards = {board['key']: board['rows'] for board in rankings(club, member_dbs)}
   stats = []
   for key, label in wanted:
     if boards.get(key):
@@ -669,6 +683,26 @@ def og_marathon():
 @app.route('/og/cycling.png')
 def og_cycling():
   return og_garmin(club_keys.CYCLING)
+
+
+@app.route('/og/trails.png')
+def og_trails():
+  return og_garmin(club_keys.TRAILS)
+
+
+@app.route('/og/bulldogs.png')
+def og_bulldogs():
+  """The same for everybody: a link in a chat says nothing of what goes on in there."""
+  return png(
+    og_image.render(
+      'Bulldogs',
+      kicker='Club · Οι θαμώνες',
+      subtitle='Ένα μαγαζί μάς ξέρει όλους με το μικρό μας.',
+      theme=club_keys.BULLDOGS,
+      brand=brand(),
+    ),
+    3600,
+  )
 
 
 @app.route('/og/records.png')

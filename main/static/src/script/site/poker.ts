@@ -5,9 +5,12 @@
 // in. Every tap posts its form with fetch and gets the live part back, so the
 // page never reloads. With no signal the page says so, and sends the tap again
 // by itself. Without scripts the forms still post and come back.
+import {all} from '../common/dom';
 import {refresh} from '../common/nav';
 import {every, later, pageSignal} from '../common/page';
+import {celebrate, showDeal} from './deal-show';
 import {initGus, showGus} from './gus';
+import {seeBag} from './night-chip';
 
 export const initPoker = (): void => {
   const root = document.querySelector<HTMLElement>('[data-poker]');
@@ -22,6 +25,7 @@ export const initPoker = (): void => {
   const AGAIN = 2000; // before a lost tap is sent again
   const GIVE_UP = 60000; // on a lost tap
   const STAYS = 15000; // the news that it never went, once there is signal
+  const HEADER = 72; // pixels at the top that the page's own header takes
   let step = root.dataset.step || '0';
   let polling = false;
   let waiting = 0; // taps on their way
@@ -253,6 +257,7 @@ export const initPoker = (): void => {
     tick();
     showFace();
     showGus(live);
+    seeBag(live, root.dataset.made || '');
     catchUp();
   };
 
@@ -372,8 +377,10 @@ export const initPoker = (): void => {
   let taps = 0; // how many were ever sent
   const poll = async (): Promise<void> => {
     // Not under an open question either: its button would be gone. The QR
-    // code can stay open while people sit down.
-    const asking = document.querySelector('dialog[open]:not(#poker-qr)');
+    // codes can stay open while people sit down.
+    const asking = document.querySelector(
+      'dialog[open]:not(#poker-qr, #room-box)',
+    );
     if (polling || waiting || asking || document.hidden || typing()) return;
     if (catchUp()) return;
     polling = true;
@@ -430,46 +437,11 @@ export const initPoker = (): void => {
     return null;
   };
 
-  // The big start button of a special night counts down first, as everybody
-  // hears it at once. Until zero, Stop (or Esc, or Back) takes it back.
-  const COUNT = 10;
-  const countDown = async (): Promise<boolean> => {
-    const box = root.querySelector<HTMLDialogElement>('[data-poker-countdown]');
-    const number = box?.querySelector('[role="timer"]');
-    if (!box || !number) return true;
-    let left = COUNT;
-    number.textContent = String(left);
-    box.returnValue = '';
-    box.showModal();
-    const timer = every(() => {
-      left -= 1;
-      if (left > 0) number.textContent = String(left);
-      else box.close('go');
-    }, 1000);
-    await new Promise((resolve) =>
-      box.addEventListener('close', resolve, {once: true}),
-    );
-    window.clearInterval(timer);
-    return box.returnValue === 'go';
-  };
-
   // One tap at a time, in the order they were made.
   let queue: Promise<void> = Promise.resolve();
-  live.addEventListener('submit', (event: SubmitEvent) => {
-    const target = event.target as Element | null;
-    const form = target?.closest<HTMLFormElement>('[data-poker-form]');
-    if (!form) return;
-    event.preventDefault();
-    if (form.dataset.pokerCount === '') {
-      void countDown().then((go) => {
-        if (!go) return;
-        form.dataset.pokerCount = 'done';
-        form.requestSubmit();
-      });
-      return;
-    }
+  const tap = (form: HTMLFormElement, by?: HTMLElement | null): void => {
     editedAt = 0;
-    const data = new FormData(form, event.submitter);
+    const data = new FormData(form, by);
     const done = form.closest('details')?.id || '';
     const keyboard =
       form.hasAttribute('data-poker-add') &&
@@ -490,6 +462,53 @@ export const initPoker = (): void => {
       }
       for (const button of buttons) button.disabled = false;
     });
+  };
+
+  // The big start of a special night (deal-show.ts), with whoever plays as they are at this
+  // moment. The night begins in the middle of it, and until then one tap stops it all. The
+  // screens in the room hear of the announcer apart from it: nothing waits for their answer.
+  const deal = async (form: HTMLFormElement | null): Promise<void> => {
+    const box = root.querySelector<HTMLDialogElement>('[data-deal]');
+    if (!box) {
+      if (form) tap(form);
+      return;
+    }
+    for (const part of all<HTMLTemplateElement>('[data-deal-part]', live)) {
+      box
+        .querySelector(`[data-deal-${part.dataset.dealPart}]`)
+        ?.replaceChildren(part.content.cloneNode(true));
+    }
+    await showDeal(
+      box,
+      form && {
+        curtain: (gone) => {
+          const data = new FormData(form);
+          data.set('do', 'curtain');
+          data.set('gone', gone === null ? '' : gone.toFixed(2));
+          void ask(form.action, data);
+        },
+        begin: () => tap(form),
+      },
+    );
+    if (form) {
+      // The felt first, and right under it the buy-in of whoever pressed the button.
+      const top = live.getBoundingClientRect().top + window.scrollY - HEADER;
+      window.scrollTo({top, behavior: 'instant'});
+    }
+    catchUp();
+  };
+
+  live.addEventListener('submit', (event: SubmitEvent) => {
+    const target = event.target as Element | null;
+    const form = target?.closest<HTMLFormElement>('[data-poker-form]');
+    if (!form) return;
+    event.preventDefault();
+    if (form.hasAttribute('data-poker-count')) void deal(form);
+    else tap(form, event.submitter);
+  });
+  live.addEventListener('click', (event: MouseEvent) => {
+    if ((event.target as Element | null)?.closest('[data-deal-try]'))
+      void deal(null);
   });
 
   every(poll, EVERY);
@@ -528,6 +547,8 @@ export const initPoker = (): void => {
   }
 
   initGus(live);
+  seeBag(live, root.dataset.made || '');
+  celebrate(root);
   if (root.hasAttribute('data-poker-big')) initBig(root);
 };
 

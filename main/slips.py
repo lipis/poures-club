@@ -489,7 +489,7 @@ def can_delete(shown, user_db):
   mistake, and never one that they are on."""
   if shown.stage in ('asked', 'no'):
     return shown.starter.key == user_db.key
-  return bool(user_db.admin or user_db.owns_smash) and not is_in(shown, user_db)
+  return user_db.runs_smash and not is_in(shown, user_db)
 
 
 @ndb.transactional()

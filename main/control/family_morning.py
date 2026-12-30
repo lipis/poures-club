@@ -1,6 +1,7 @@
 """The good morning of the small ones (family_morning.py): the bell that turns it on, for the
 phone it is tapped on (macro/family_morning.html, site/family-morning.ts), and the job that
-rings them all at ten. Its keeper can hear the next one of each of them first."""
+rings them all at ten. Its keeper can hear the next one of each of them first. The bell of
+their uncles, for the ideas out of the box of a Sunday, is the same one."""
 
 from datetime import datetime
 import logging
@@ -9,6 +10,7 @@ import flask
 
 import auth
 import family
+import family_notes
 import family_phones
 import i18n
 import model
@@ -35,21 +37,23 @@ def tapped_on(person, data):
 @small_too
 def family_mornings():
   """{"on": true, "subscription": {...}} or {"on": false, "endpoint": "..."}."""
-  people, me = at_home()
-  if me.guest or not family.wakes(me, people, slam_store.today()):
+  (people, me), today = at_home(), slam_store.today()
+  wakes = not me.guest and family.wakes(me, people, today)
+  if not wakes and not family_notes.hears(me, people, today):
     flask.abort(404)
   data = flask.request.get_json(silent=True) or {}
   if data.get('on'):
     device_db = tapped_on(me, data)
     device_db.put()
-    family_phones.hello(device_db)
+    family_phones.hello(device_db, is_uncle=not wakes)
   else:
     phone = push.subscription_id(data.get('endpoint') or '')
     device_db = model.FamilyDevice.get_by_id(phone)
     if device_db and device_db.person == me.db.key:
       device_db.key.delete()
-    # A member's may still ring for their clubs.
-    return flask.jsonify(on=False, keeps=bool(model.PushSubscription.get_by_id(phone)))
+    # It may still ring for their clubs, or for something on the TV.
+    keeps = bool(push.rings_for(data.get('endpoint')) - {'family'})
+    return flask.jsonify(on=False, keeps=keeps)
   return flask.jsonify(on=True)
 
 

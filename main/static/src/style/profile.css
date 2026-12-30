@@ -328,6 +328,22 @@
       font-weight: 600;
     }
   }
+  /* The general manager of whoever runs and rides (academy.py). */
+  .tag-manager {
+    background: var(--oc-blue-0);
+    &:hover {
+      background: var(--oc-blue-1);
+    }
+    a {
+      padding-left: 8px;
+      color: var(--oc-blue-9);
+      font-weight: 700;
+    }
+    .tag-owner-word {
+      color: var(--oc-blue-8);
+      font-weight: 600;
+    }
+  }
   /* The music director of Poures TV (control/backstage.py). */
   .tag-director {
     background: var(--oc-grape-0);
@@ -392,6 +408,10 @@
     border-color: var(--oc-teal-2);
     background: var(--oc-teal-0);
   }
+  .tag-manager {
+    border-color: var(--oc-blue-2);
+    background: var(--oc-blue-0);
+  }
   .tag-director {
     border-color: var(--oc-grape-2);
     background: var(--oc-grape-0);
@@ -415,27 +435,6 @@
     margin-top: 14px;
     .form-group {
       margin-bottom: 0;
-    }
-  }
-  /* The Garmin address is long: on phones it sits on top of its box, or there is no
-     room left to type. */
-  @media (--phone) {
-    .account-garmin .input-group {
-      display: block;
-      .input-group-addon {
-        display: block;
-        width: auto;
-        padding: 6px;
-        border-bottom: 0;
-        border-radius: 10px 10px 0 0;
-        font-size: 12px;
-        text-align: left;
-      }
-      .form-control {
-        display: block;
-        float: none;
-        border-radius: 0 0 10px 10px;
-      }
     }
   }
   legend {
@@ -492,9 +491,16 @@
       background: var(--oc-yellow-0);
       color: var(--ui-text);
     }
+    /* Somebody wants them in, and a tap says yes. */
+    &[data-stand='called'] span {
+      border-color: var(--oc-green-6);
+      background: var(--oc-green-0);
+    }
+    .club-pick-called,
     .club-pick-waits {
       text-transform: lowercase;
     }
+    &:not([data-stand='called']) .club-pick-called,
     &:not([data-stand='waits']) .club-pick-waits {
       display: none;
     }
@@ -657,6 +663,28 @@
     }
     .btn {
       flex: 1;
+    }
+  }
+}
+
+/* The Garmin address is long: on phones it sits on top of its box, or there is no room left to
+   type. */
+@media (--phone) {
+  :is(.account-clubs .account-garmin, .account-panel.academy-details) .input-group {
+    display: block;
+    .input-group-addon {
+      display: block;
+      width: auto;
+      padding: 6px;
+      border-bottom: 0;
+      border-radius: 10px 10px 0 0;
+      font-size: 12px;
+      text-align: left;
+    }
+    .form-control {
+      display: block;
+      float: none;
+      border-radius: 0 0 10px 10px;
     }
   }
 }

@@ -173,6 +173,14 @@
   --from: var(--oc-indigo-9);
   --to: var(--oc-blue-8);
 }
+.tour-trails {
+  --from: color-mix(in srgb, var(--oc-green-9) 50%, var(--oc-gray-9));
+  --to: color-mix(in srgb, var(--oc-teal-9) 85%, var(--oc-gray-9));
+}
+.tour-bulldogs {
+  --from: color-mix(in srgb, var(--oc-red-9) 48%, var(--oc-gray-9));
+  --to: color-mix(in srgb, var(--oc-indigo-9) 30%, var(--oc-gray-9));
+}
 .tour-warcraft3 {
   --from: color-mix(in srgb, var(--oc-gray-9) 58%, var(--oc-indigo-9));
   --to: var(--oc-gray-9);
@@ -667,6 +675,7 @@ canvas.tour-scene {
       background: color-mix(in srgb, var(--oc-white) 22%, transparent);
     }
     &:not([data-stand='out']) .tour-tile-out,
+    &:not([data-stand='called']) .tour-tile-called,
     &:not([data-stand='waits']) .tour-tile-waits,
     &:not([data-stand='in']) .tour-tile-in {
       display: none;
@@ -677,6 +686,10 @@ canvas.tour-scene {
     small {
       color: var(--oc-lime-3);
     }
+  }
+  /* Somebody wants them in, and a tap says yes. */
+  &[data-stand='called'] {
+    box-shadow: inset 0 0 0 2px var(--oc-white);
   }
   &[data-stand='waits'] {
     box-shadow: inset 0 0 0 2px var(--oc-yellow-4);
@@ -706,6 +719,7 @@ canvas.tour-scene {
       font-size: 11px;
     }
     /* The word alone fills the tile. */
+    .tour-tile-called .bi,
     .tour-tile-waits .bi {
       display: none;
     }
@@ -1146,8 +1160,9 @@ canvas.tour-scene {
   animation: agents-blink 1s steps(1) infinite;
 }
 
-/* Marathon and Cycling ----------------------------------------------------- */
-.tour-marathon {
+/* Marathon, Cycling and Trails --------------------------------------------- */
+.tour-marathon,
+.tour-trails {
   --tour-accent: var(--oc-yellow-3);
 }
 .tour-records li {
@@ -1712,5 +1727,59 @@ canvas.tour-scene {
   img {
     width: 30px;
     height: 30px;
+  }
+}
+
+/* The blackboard of the Bulldogs (bulldogs.css). --was is how full a glass is, --then with
+   yours in it. */
+.tour-dogs {
+  --wood: color-mix(in srgb, var(--oc-orange-9) 62%, var(--oc-gray-9));
+  --beer: var(--oc-yellow-6);
+  position: relative;
+  .dogs-glass {
+    --level: var(--was);
+  }
+  [aria-pressed='true'] .dogs-glass {
+    --level: var(--then);
+  }
+  .tour-example {
+    top: -21px;
+    font-family: var(--font-family-base);
+  }
+}
+.tour-dogs-title {
+  display: block;
+  margin-bottom: 12px;
+  font-size: 30px;
+  font-weight: 400;
+  text-align: center;
+  @media (--phone) {
+    display: none;
+  }
+}
+.tour-dogs-then,
+[aria-pressed='true'] .tour-dogs-was,
+.tour-dogs-me {
+  display: none;
+}
+[aria-pressed='true'] .tour-dogs-then,
+.tour-dogs:has(li:first-child [aria-pressed='true']) .tour-dogs-me {
+  display: contents;
+}
+.tour-dogs-in {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 14px 6px 0;
+  font-size: 18px;
+  b {
+    margin-right: 6px;
+    color: var(--oc-yellow-3);
+    font-weight: 400;
+  }
+  .tour-face {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
   }
 }

@@ -714,7 +714,7 @@ class DinnerPicker(Picker, name='dinner'):
   def row(self, contact):
     user_db = self.members.called(contact)
     if user_db:
-      return Row({}, '@' + user_db.username)
+      return Row({}, '@' + user_db.nickname)
     name = contact.nickname or contact.first_name
     return Row({'name': name[: bets.NAME].strip(), 'phone': contact.phone})
 
@@ -913,6 +913,9 @@ class DinnerPhoto(Place, name='dinner'):
 
   def may_add(self):
     return bets.may_add_dinner(self.shown, auth.current_user_db())
+
+  def about(self):
+    return [user_db.key.id() for user_db in self.shown.players]
 
   def add(self, picked):
     full, thumb, size = photo.full_and_thumb(picked.jpeg())

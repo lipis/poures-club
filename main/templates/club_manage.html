@@ -12,6 +12,20 @@
   </form>
 # endmacro
 
+## Which pub it is, only for its members (control/bulldog.py). It says so, and the front of the
+## pub on their page has its name over the door.
+# macro bulldogs_box()
+  <section class="cm-card" id="pub">
+    <h2>{{_('Το μαγαζί μας')}}</h2>
+    <form class="dogs-pub" method="POST" action="{{url_for('bulldogs_pub')}}">
+      {{form.csrf_token}}
+      <input class="form-control" name="pub" value="{{bulldogs_typed()}}" maxlength="120" autocomplete="off" placeholder="{{_('Όνομα, οδός, πόλη')}}" aria-label="{{_('Το όνομα και η διεύθυνση')}}">
+      <button class="btn btn-primary btn-loading" {{forms.data_loading_text()}}>{{_('Αποθήκευση')}}</button>
+    </form>
+    <p class="cm-empty">{{_('Το όνομα μπαίνει πάνω από την πόρτα και η διεύθυνση στον χάρτη. Τα βλέπουν μόνο τα μέλη.')}}</p>
+  </section>
+# endmacro
+
 # macro action(db, name, label, icon, style='default', ask='')
   <form method="POST" action="{{url_for('club_manage', key=club[0])}}">
     {{form.csrf_token}}
@@ -21,16 +35,32 @@
   </form>
 # endmacro
 
-# macro row(db, anchor=True)
+## Calls somebody, or takes it back (off).
+# macro call(who, off=False)
+  # set name = who.nickname or who.name
+  <form method="POST" action="{{url_for('club_invite', key=club[0])}}" hx-swap="innerHTML show:none">
+    {{form.csrf_token}}
+    <input type="hidden" name="user_id" value="{{who.key.id()}}">
+    # if off
+      <button class="btn btn-default btn-sm" name="off" value="1" title="{{_('Πάρ’ την πίσω')}}" aria-label="{{_('Πάρ’ την πίσω')}}: {{name}}"><span class="bi bi-x-lg"></span></button>
+    # else
+      <button class="btn btn-default btn-sm" aria-label="{{_('Κάλεσε')}}: {{name}}"><span class="bi bi-envelope"></span> {{_('Κάλεσε')}}</button>
+    # endif
+  </form>
+# endmacro
+
+## note: what to say under the username in the place of their name.
+# macro row_of(db, anchor=True, note='')
   <li class="cm-row" {% if anchor %}id="m{{db.key.id()}}"{% endif %}>
     <a class="cm-who" href="{{url_for('player_profile', username=db.username)}}">
       <img src="{{db.avatar_url_size(80)}}" alt="">
       <span>
         <b>{{db.nickname or db.name}}</b>
         <small>
-          @{{db.username}}
+          # set note = note or (db.name if db.name != db.nickname else '')
+          {{note}}
           # if owner_db and owner_db.key == db.key
-            · <span class="cm-owner"><span class="bi bi-lightning-charge-fill"></span> {{captain_title(club[0])}}</span>
+            {{'·' if note}} <span class="cm-owner"><span class="bi bi-lightning-charge-fill"></span> {{captain_title(club[0])}}</span>
           # endif
         </small>
       </span>
@@ -46,42 +76,51 @@
   # set words = captain_words(key)
   <div class="row">
     <div class="col-xs-12">
+      <a class="cm-back" href="{{club_url}}">&larr; {{_('Τα club μας') if club_url == url_for('clubs') else _(name)}}</a>
       <header class="cm-hero">
         <img class="cm-icon" src="/p/img/clubs/{{icon}}.svg" alt="">
         <div>
-          <div class="cm-kicker">{% if mine %}<span class="bi bi-lightning-charge-fill"></span> {{captain_title(key)}}{% else %}{{_('Διαχείριση')}}{% endif %}</div>
+          <div class="cm-kicker">{% if mine %}<span class="bi bi-lightning-charge-fill"></span> {{captain_title(key)}}{% else %}{{_('Το πίσω δωμάτιο')}}{% endif %}</div>
           <h1>{{_(name)}}</h1>
           <p>
-            # if tennis
-              {{_('Όποιος είναι στο Τένις είναι στη βαθμολογία. Βάλε ή βγάλε παίχτες: οι αγώνες και τα Elo τους μένουν.')}}
-            # elif invites_only
+            # if not guests
               {{_('Μπαίνουν μόνο με πρόσκληση, και τον τελευταίο λόγο τον έχεις εσύ.')}} <a href="{{url_for('club_' ~ key)}}#invite">{{_('Στείλε πρόσκληση')}}</a>
             # else
-              {{_('Πρόσθεσε ή βγάλε μέλη από το club.')}}
+              {{_('Όποιος θέλει να μπει το ζητάει, και τον τελευταίο λόγο τον έχεις εσύ.')}}{% if tennis %} {{_('Μαζί μπαίνει και στη βαθμολογία. Αν βγει, οι αγώνες και το Elo του μένουν.')}}{% endif %}
             # endif
           </p>
           {{founder_note(key)}}
         </div>
       </header>
-      {{branch.card(key)}}
-
       ## Whoever asks to get in (invites.py). A no is theirs to take back for ten minutes.
-      # if door
-        <section class="cm-card cm-door" id="requests">
-          <h2>{{_('Ποιος είναι στην πόρτα;')}} <span class="cm-count">{{door|rejectattr('refused')|list|length}}</span></h2>
+      # if guests
+        <section class="cm-card {{'cm-door' if guests.door}}" id="requests">
+          <h2>{{_('Ποιος είναι στην πόρτα;')}} <span class="cm-count">{{guests.door|rejectattr('refused')|list|length}}</span></h2>
+          # if not guests.door
+            <p class="cm-empty">{{_('Κανείς τώρα. Όποιος ζητήσει να μπει θα είναι εδώ.')}}</p>
+          # endif
           <ul>
-            # for row in door
+            # for row in guests.door
               # set db = row.user
               <li class="{{'is-refused' if row.refused}}">
                 <a class="cm-who" href="{{url_for('player_profile', username=db.username)}}">
                   <img src="{{db.avatar_url_size(128)}}" alt="">
                   <span>
                     <b>{{db.nickname or db.name}}</b>
+                    # if db.nickname and db.nickname != db.name
+                      <small>{{db.name}}</small>
+                    # endif
                     <small>
                       # if row.refused
                         {{_('Θα το μάθει στις {time}', time=row.leaves.strftime('%H:%M'))}}
                       # else
-                        {{plural(row.days, '1 μέρα στο site', '{n} μέρες στο site').format(n=row.days|num)}}
+                        {{row.days}}
+                        # for _key, icon, name in row.clubs
+                          <img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt="{{_(name)}}" title="{{_(name)}}">
+                        # endfor
+                        # if row.by
+                          · {{_('Πρόσκληση από: {name}', name=row.by)}}
+                        # endif
                       # endif
                     </small>
                   </span>
@@ -100,9 +139,15 @@
         </section>
       # endif
 
+      # if key == 'bulldogs' and bulldogs_typed() is not none
+        {{bulldogs_box()}}
+      # endif
+
+      {{branch.card(key)}}
+
       # if hear or off_names
         ## It looks like the notification it becomes (push.club_signature).
-        <section class="cm-card cm-send">
+        <section class="cm-card cm-send" id="send">
           <h2>{{_('Στείλε στο club')}}</h2>
           # if hear
             <form method="POST" action="{{url_for('club_manage', key=key)}}">
@@ -133,7 +178,7 @@
         # if members
           <ul class="cm-list">
             # for db in members
-              # call row(db)
+              # call row_of(db)
                 # if db.key != me.key and me.sees_phone_of(db) and db.whatsapp_url()
                   <a class="btn btn-whatsapp btn-sm" href="{{db.whatsapp_url()}}" target="_blank" rel="noopener" title="WhatsApp" aria-label="WhatsApp: {{db.nickname or db.name}}"><span class="bi bi-whatsapp"></span></a>
                 # endif
@@ -152,25 +197,50 @@
         # endif
       </section>
 
-      # if not invites_only
-      <section class="cm-card">
-        <h2>{{_('Πρόσθεσε στη βαθμολογία') if tennis else _('Πρόσθεσε στο club')}} <span class="cm-count">{{outside|length}}</span></h2>
-        # if outside
-          <ul class="cm-list">
-            # for db in outside
-              # call row(db)
-                # if tennis
-                  {{action(db, 'add', _('Στη βαθμολογία'), 'trophy', 'primary')}}
-                # else
-                  {{action(db, 'add', _('Πρόσθεσε'), 'plus-lg')}}
-                # endif
-              # endcall
-            # endfor
-          </ul>
-        # else
-          <p class="cm-empty">{{_('Όλοι είναι ήδη μέσα.')}}</p>
-        # endif
-      </section>
+      ## Everybody else. Nobody is put in: they are called, and say yes or no.
+      # if guests
+        <section class="cm-card cm-calls" id="invite">
+          <h2>{{_('Κάλεσε στο club')}} <span class="cm-count">{{guests.calls|length}}</span></h2>
+          # if guests.calls
+            <p class="cm-empty">{{_('Φεύγει σε δέκα λεπτά και ως τότε την παίρνεις πίσω.')}} {{_('Όποιος σου πει ναι, μπαίνει αμέσως.') if guests.opens else _('Μετά το ναι αποφασίζει {the} {title}.', **words)}}</p>
+            <ul class="cm-list">
+              # for row in guests.calls
+                # set db = row.user
+                # set called = row.state == 'asked'
+                # set note
+                  # if row.leaves
+{{_('φεύγει στις {time}', time=row.leaves.strftime('%H:%M'))}}
+                  # elif called
+{{_('περιμένουμε απάντηση')}}
+                  # elif row.state == 'no'
+{{_('είπε όχι')}}
+                  # elif row.state == 'refused'
+{{_('η πόρτα έμεινε κλειστή')}}
+                  # elif not db.public_club_keys
+{{row.days}}
+                  # endif
+                  # if row.deaf
+· {{_('χωρίς ειδοποιήσεις στο κινητό')}}
+                  # endif
+                # endset
+                # call row_of(db, note=note|trim)
+                  # if row.deaf
+                    ## The words and the link are ready, for a phone that hears nothing from us.
+                    # set chat = db.whatsapp_url() if me.sees_phone_of(db) else ''
+                    <a class="btn btn-whatsapp btn-sm" href="{{chat or 'https://wa.me/'}}?text={{(guests.words ~ ' ' ~ guests.link)|urlencode}}" target="_blank" rel="noopener" title="WhatsApp" aria-label="WhatsApp: {{db.nickname or db.name}}"><span class="bi bi-whatsapp"></span></a>
+                  # endif
+                  # if row.can_take_back
+                    {{call(db, off=True)}}
+                  # elif not called
+                    {{call(db)}}
+                  # endif
+                # endcall
+              # endfor
+            </ul>
+          # else
+            <p class="cm-empty">{{_('Όλοι είναι ήδη μέσα.')}}</p>
+          # endif
+        </section>
       # endif
 
       # if heirs
@@ -178,17 +248,17 @@
           <summary><span class="bi bi-lightning-charge-fill"></span> {{_('Παράδωσε το club') if mine else _('Άλλαξε {whom}', **words)}}</summary>
           <p class="cm-empty">
             # if mine
-              {{_('Διάλεξε ποιος από το club παίρνει τη θέση σου. Θα λάβει ειδοποίηση.')}}
+              {{_('Διάλεξε ποιος από το club παίρνει τη θέση σου. Θα το μάθει στο κινητό σε δέκα λεπτά.')}}
             # else
-              {{_('Διάλεξε από τα μέλη ποιος παίρνει τη θέση. Θα λάβει ειδοποίηση.')}}
+              {{_('Διάλεξε από τα μέλη ποιος παίρνει τη θέση. Θα το μάθει στο κινητό σε δέκα λεπτά.')}}
             # endif
           </p>
           <ul class="cm-list">
             # for db in heirs
               # set who = db.nickname or db.name
-              # call row(db, anchor=False)
+              # call row_of(db, anchor=False)
                 # if mine
-                  {{action(db, 'captain', _('Όρισε {whom}', **words), 'lightning-charge-fill', ask=_('{New} στο club {club} θα είναι: {name}. Εσύ μένεις μέλος, και μόνο {new}, οι ιδρυτές ή ο admin το γυρίζουν πίσω. Σίγουρα;', club=_(name), name=who, **words))}}
+                  {{action(db, 'captain', _('Όρισε {whom}', **words), 'lightning-charge-fill', ask=_('{New} στο club {club} θα είναι: {name}. Εσύ μένεις μέλος, κι έχεις δέκα λεπτά για να το πάρεις πίσω. Σίγουρα;', club=_(name), name=who, **words))}}
                 # else
                   {{action(db, 'captain', _('Όρισε {whom}', **words), 'lightning-charge-fill', ask=_('{New} στο club {club} θα είναι: {name}. Σίγουρα;', club=_(name), name=who, **words))}}
                 # endif

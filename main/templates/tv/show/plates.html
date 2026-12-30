@@ -1,0 +1,20 @@
+## How far the two of a bet are: every piece of food is a set that they still need, and whoever
+## has nothing left on their plate pays for the dinner.
+# import 'tv/art.html' as art
+<div class="sh-plates">
+  <p class="sh-plates-head">{% if show.is_point %}<b class="sh-lamp">MATCH POINT</b> {% endif %}<span>{{show.top}}</span></p>
+  <ul>
+    # for user_db, piece, pieces, left in show.rows
+      <li class="{{'is-close' if show.is_point and left <= 3}}" style="--n: {{loop.index0}}">
+        <img src="{{user_db.avatar_url_size(160)}}" alt="">
+        <span>{{user_db.nickname}}</span>
+        <i class="sh-plate" style="--many: {{pieces}}" aria-hidden="true">{{art.food([piece], pieces)}}</i>
+        <b>{{left}}</b>
+      </li>
+    # endfor
+  </ul>
+</div>
+<div class="sh-says">
+  <p class="ts-head">{{show.head}}</p>
+  <p class="ts-line">{{show.text}}</p>
+</div>

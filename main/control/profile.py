@@ -25,7 +25,6 @@ import watches
 
 from main import app
 from . import watch
-from .club import say_in
 from .instagram import valid_name
 
 
@@ -33,17 +32,14 @@ from .instagram import valid_name
 # Profile: one page that shows your details and lets you change them
 ###############################################################################
 class ProfileUpdateForm(flask_wtf.FlaskForm):
+  nickname = wtforms.StringField(
+    'Username', [wtforms.validators.DataRequired()], filters=[util.strip_filter]
+  )
   name = wtforms.StringField(
     model.User.name._verbose_name,
     [wtforms.validators.DataRequired()],
     filters=[util.strip_filter],
     description='Στη σελίδα σου.',
-  )
-  nickname = wtforms.StringField(
-    'Παρατσούκλι',
-    [wtforms.validators.DataRequired()],
-    filters=[util.strip_filter],
-    description='Στην κατάταξη και στους αγώνες.',
   )
   phone = wtforms.StringField(
     'Κινητό (WhatsApp)',
@@ -53,12 +49,6 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
     ],
     filters=[util.phone_filter],
     description='Μόνο για τα μέλη των Πουρέδων, για να σε βρίσκουν στο WhatsApp. Δεν φαίνεται δημόσια.',
-  )
-  username = wtforms.StringField(
-    'Διεύθυνση σελίδας',
-    [wtforms.validators.DataRequired(), wtforms.validators.Length(min=2)],
-    filters=[util.email_filter],
-    description='Μικρά λατινικά γράμματα, αριθμοί και τελείες.',
   )
   birthday = wtforms.DateField(
     model.User.birthday._verbose_name,
@@ -154,8 +144,8 @@ def check_poker_username(site, username, user_db):
 @auth.login_required
 def profile():
   """The clubs are not in the form: a tap on one is saved at once (tap_club())."""
-  user_db, now = auth.current_user_db(), datetime.datetime.utcnow()
-  stands = invites.stands(user_db, now)
+  user_db = auth.current_user_db()
+  stands = invites.stands(user_db, datetime.datetime.utcnow())
   # In them or at their door: what is typed for the rest goes.
   theirs = [key for key in clubs.KEYS if stands[key].how in ('in', 'waits')]
   form = ProfileUpdateForm(obj=user_db)
@@ -181,16 +171,9 @@ def profile():
       error = check_poker_username(form.poker_site.data, form.poker_username.data, user_db)
       if error:
         form.poker_username.errors.append(error)
-    if not util.is_valid_username(form.username.data):
-      form.username.errors.append(
-        i18n.gettext('Μόνο μικρά λατινικά γράμματα, αριθμοί και τελείες.')
-      )
-    elif model.User.is_username_reserved(form.username.data):
-      form.username.errors.append(
-        i18n.gettext('Αυτή η διεύθυνση είναι σελίδα του site. Διάλεξε άλλη.')
-      )
-    elif not model.User.is_username_available(form.username.data, user_db.key):
-      form.username.errors.append(i18n.gettext('Αυτή η διεύθυνση είναι πιασμένη.'))
+    error = model.User.name_problem(form.nickname.data, user_db.key)
+    if error:
+      form.nickname.errors.append(i18n.gettext(error))
 
     if not form.errors:
       had_garmin, had_watch = user_db.garmin, user_db.watch
@@ -199,6 +182,7 @@ def profile():
       )
       user_db.instagram_no = instagram.says_no(user_db, form.instagram.data)
       form.populate_obj(user_db)
+      user_db.rename(form.nickname.data)
       user_db.lang = i18n.get_lang()
       user_db.country = countries.clean(user_db.country)
       if clubs.CHESS not in theirs:
@@ -215,8 +199,6 @@ def profile():
       # Back from a file, the last pulls went without them.
       push.queue_garmin(user_db, had_garmin if had_watch == watches.GARMIN else '')
       flask.flash(i18n.gettext('Αποθηκεύτηκε.'), category='success')
-      # It opens the doors they are waiting at.
-      say_in(invites.bring_key(user_db, now))
       # Show them their page with the changes, not the form again.
       return flask.redirect(flask.url_for('player_profile', username=user_db.username))
 
@@ -230,13 +212,15 @@ def profile():
     tennis=clubs.TENNIS,
     chess=clubs.CHESS,
     warcraft=clubs.WARCRAFT,
-    garmin_clubs=clubs.GARMIN,
+    garmin_clubs=[club for club in clubs.CLUBS if club[0] in clubs.GARMIN],
+    # What they brought in a file stays theirs, to take away, also out of the clubs.
+    garmin_shows=bool(watch.file_of(user_db))
+    or any(stands[key].how == 'in' for key in clubs.GARMIN),
     poker=clubs.POKER,
     poker_sites=poker_online.SITES,
     stands=stands,
-    has_key=lambda key: invites.has_key(user_db, key),
     to_local=meetings.to_local,
-    garmin_missing=watch.garmin_missing(user_db),
+    garmin_notice=watch.garmin_notice(user_db),
     watch_file=watch.file_of(user_db),
     watch_waits=watch.waiting(user_db),
     brought=watch.just_brought(),
@@ -276,19 +260,21 @@ def profile_auto():
 
 
 def tap_club(user_db, key, on):
-  """On is a knock at the club's door, off takes it back or leaves the club. Returns
-  how they stand with it now (invites.Stand), None for what a tap can't do."""
+  """On is a knock at the club's door, or a yes to whoever called them there. Off takes it
+  back or leaves the club. Returns how they stand with it now (invites.Stand), None for what
+  a tap can't do."""
   is_in, now = invites.is_member(user_db, key), datetime.datetime.utcnow()
-  # The Agents call you, nobody asks a locked club, and only whoever runs the ranking
-  # takes a player off it.
-  if key not in clubs.KEYS or (on and (key in clubs.BY_INVITATION or clubs.is_locked(key))):
+  known = [club for club, _icon, _name in poker_store.known_clubs(user_db)]
+  # The Agents call you, and only whoever runs the ranking takes a player off it.
+  if key not in known or (on and key in clubs.BY_INVITATION):
     return None
   if is_in and not on:
     if key == clubs.TENNIS:
       return None
     user_db = leave_club(user_db.key, key)
   elif on:
-    invites.knock(key, user_db, now)
+    if not invites.knock(key, user_db, now) and clubs.is_locked(key):
+      return None  # nobody asks a locked club
     user_db = user_db.key.get(use_cache=False)
   else:
     invites.walk_away(key, user_db, now)

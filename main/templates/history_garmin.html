@@ -1,5 +1,6 @@
 # extends 'base.html'
 # import 'macro/athlete_animal.html' as zoo
+# import 'macro/branch.html' as branch with context
 # import 'macro/club_join.html' as joining
 # import 'macro/one_of.html' as picks
 # import 'macro/team.html' as box
@@ -18,6 +19,7 @@
         # endif
         <nav class="history-toc">
           <a href="{{url_for('clubs')}}">&larr; {{_('Τα club μας')}}</a>
+          {{branch.door(club)}}
         </nav>
         <nav class="garmin-switch" aria-label="{{_('Τα ρεκόρ μας')}}">
           # for key, other in pages.items()
@@ -35,21 +37,31 @@
         # endif
       </header>
 
+      # if skyline
+        # include 'bit/skyline.html'
+      # endif
+
       # set me = current_user.user_db
       # set joined = me and club in me.club_tags_keys()
       # set answer = connect_answer(club) if me else {}
-      # set door = club_door(club)
       # set mine = watch_file(me) if joined else none
       # if mine and me.watch == mine.source
+        ## It is from before we read what a mountain needs (model/watch.py).
+        # set is_old = club == 'trails' and mine.trails is none
         <section class="story-card club-invite watch-mine" id="join">
           <span class="club-invite-icon bi bi-{{'check-square-fill' if brought else mine.source}}" aria-hidden="true"></span>
           <div class="club-invite-text" {{'role="status"'|safe if brought}}>
-            <h2>{{_('Τα ρεκόρ σου μπήκαν') if brought else _('Τα ρεκόρ σου έρχονται από το {source}', source=watch_names[mine.source])}}</h2>
-            <p>{{watch_count(mine)}}. {{_('Τα έφερες στις {date}.', date=mine.brought|date_text)}}
-              # if watch_page(me)
-                <a href="{{url_for(watch_page(me))}}">{{_('Πήγαν και στη δική σου σελίδα.')}}</a>
-              # endif
-            </p>
+            # if is_old
+              <h2>{{_('Φέρε ξανά το αρχείο σου')}}</h2>
+              <p>{{_('Όταν το έφερες, στις {date}, δεν διαβάζαμε ακόμα βουνά.', date=mine.brought|date_text)}}</p>
+            # else
+              <h2>{{_('Τα ρεκόρ σου μπήκαν') if brought else _('Τα ρεκόρ σου έρχονται από το {source}', source=watch_names[mine.source])}}</h2>
+              <p>{{watch_count(mine)}}. {{_('Τα έφερες στις {date}.', date=mine.brought|date_text)}}
+                # if watch_page(me)
+                  <a href="{{url_for(watch_page(me))}}">{{_('Πήγαν και στη δική σου σελίδα.')}}</a>
+                # endif
+              </p>
+            # endif
           </div>
           # if brought and my_places
             <ul class="watch-places">
@@ -60,26 +72,25 @@
           # endif
           {{watch.file_box(mine.source, mine)}}
         </section>
-      ## A Garmin opens this door, so whoever may have one is asked for it right here.
-      # elif not joined and (not door.takes_garmin or not me or me.garmin or me.watch != 'garmin')
+      # elif not joined
         {% call joining.door_card(club, page.icon, me) %}
-          <h2>{{_('Κρατάς ρεκόρ; Μπες στο club!')}}</h2>
-          <p>{{_('Έρχονται από το Garmin, το Apple Watch ή το Strava σου και μπαίνουν στην κατάταξη.')}}</p>
+          <h2>{{_(page.ask)}}</h2>
+          <p>{{_('Τα ρεκόρ σου έρχονται από το Garmin, το Apple Watch ή το Strava σου και μπαίνουν στην κατάταξη.')}}</p>
         {% endcall %}
-      # elif not joined or not me.garmin or answer.done or garmin_missing
+      # elif not me.garmin or answer.done or garmin_missing
         <section class="story-card club-invite" id="join">
-          <span class="club-invite-icon bi bi-{{'check-square-fill' if answer.done else 'eye-slash' if joined and garmin_missing == 'records' else 'smartwatch'}}" aria-hidden="true"></span>
+          <span class="club-invite-icon bi bi-{{'check-square-fill' if answer.done else 'eye-slash' if garmin_missing in ('records', 'outings') else 'smartwatch'}}" aria-hidden="true"></span>
           # if answer.done
             <div class="club-invite-text" role="status">
               <h2>{{_('Το Garmin σου μπήκε')}}</h2>
-              <p>{{_('Τα δημόσια ρεκόρ σου μπαίνουν στην κατάταξη με το επόμενο τράβηγμα.')}}{% if garmin_missing %} {{joining.garmin_missing_text(garmin_missing)}}{% endif %}</p>
+              <p>{{_('Τα δημόσια ρεκόρ σου μπαίνουν στην κατάταξη με το επόμενο τράβηγμα.')}}{% if garmin_missing %} {{joining.garmin_missing_text(garmin_missing, club)}}{% endif %}</p>
             </div>
-          # elif joined and me.garmin
+          # elif me.garmin
             <div class="club-invite-text">
               <h2>{{joining.garmin_missing_title(garmin_missing)}}</h2>
-              <p>{{joining.garmin_missing_text(garmin_missing)}}</p>
+              <p>{{joining.garmin_missing_text(garmin_missing, club)}}</p>
             </div>
-          # elif joined
+          # else
             <div class="club-invite-text">
               <h2>{{_('Βάλε τα ρεκόρ σου')}}</h2>
               <p>{{_('Αν δεν τα έχεις πρόχειρα, τα βάζεις κι αργότερα.')}}</p>
@@ -90,42 +101,21 @@
                   <div>
                     <p>{{_('Τα δημόσια ρεκόρ σου μπαίνουν στην κατάταξη με το επόμενο τράβηγμα.')}}</p>
                     {{joining.connect_form(club, answer, _('Βάλε το Garmin σου'), 'connect.garmin.com/modern/profile/', _('το id σου'))}}
-                    {{joining.garmin_steps()}}
-                    {{joining.garmin_public()}}
+                    {{joining.garmin_steps(club=club)}}
+                    {{joining.garmin_public(club)}}
                   </div>
                   <div>{{watch.file_box('apple', mine)}}</div>
                   <div>{{watch.file_box('strava', mine)}}</div>
                 </div>
               {% endcall %}
             </div>
-          # else
-            # if door.how == 'waits'
-              {{joining.at_door(club, door)}}
-            # else
-              <div class="club-invite-text">
-                <h2>{{_('Έχεις Garmin; Μπες στο club!')}}</h2>
-                <p>{{_('Με το Garmin σου μπαίνεις αμέσως.')}} {{_('Τα δημόσια ρεκόρ σου μπαίνουν στην κατάταξη με το επόμενο τράβηγμα.')}}</p>
-              </div>
-            # endif
-            <div class="club-invite-more">
-              # if door.how == 'waits'
-                <p>{{_('Με το Garmin σου μπαίνεις αμέσως.')}} {{_('Έχεις Apple Watch ή Strava; Τα ρεκόρ σου τα βάζεις μόλις μπεις.')}}</p>
-              # endif
-              {{joining.connect_form(club, answer, _('Βάλε το Garmin σου'), 'connect.garmin.com/modern/profile/', _('το id σου'))}}
-              {{joining.garmin_steps()}}
-              {{joining.garmin_public()}}
-              # if door.how == 'out'
-                {{joining.knock(club, me, _('Δεν έχω Garmin, ζητάω να μπω'), class='btn btn-link club-no-key')}}
-                <p class="garmin-public">{{_('Έχεις Apple Watch ή Strava; Τα ρεκόρ σου τα βάζεις μόλις μπεις.')}}</p>
-              # endif
-            </div>
           # endif
-          # if joined and me.garmin and garmin_missing
+          # if me.garmin and garmin_missing
             <a class="btn btn-primary" href="{{profile_url(me.garmin)}}" target="_blank" rel="noopener">{{_('Άνοιξε το Garmin σου')}} <span class="bi bi-box-arrow-up-right" aria-hidden="true"></span></a>
             <div class="club-invite-more">
-              {{joining.garmin_steps(linked=true, open=garmin_missing == 'records')}}
-              {{joining.garmin_public_now(club, garmin_told(me))}}
-              {{joining.garmin_public()}}
+              {{joining.garmin_steps(linked=true, open=garmin_missing in ('records', 'outings'), club=club)}}
+              {{joining.garmin_public_now(club, garmin_told(me, club))}}
+              {{joining.garmin_public(club)}}
             </div>
           # endif
         </section>
@@ -140,7 +130,7 @@
               # if board.note
                 <p class="garmin-counts">{{_(board.note)}}</p>
               # endif
-              <a class="garmin-top" href="{{athlete_url(top.member)}}">
+              <a class="garmin-top" href="{{face_url(top.member)}}">
                 {% call founder_avatar(top.member) %}<img class="garmin-avatar" src="{{top.member.avatar_url_size(96)}}" alt="" loading="lazy" {{'data-sub3' if top is sameas egg}}>{% endcall %}
                 <span class="garmin-who">
                   <span class="garmin-line"><b>{{founder_name(top.member, top.member.nickname or top.member.name)}}</b>
@@ -171,22 +161,31 @@
                   <li><span class="bi bi-globe-europe-africa"></span> {{_('{count} φορές τον γύρο της Γης', count=top.earth)}}</li>
                 </ul>
               # endif
+              # if top.everest
+                <ul class="garmin-stats">
+                  <li><span class="bi bi-triangle-fill"></span> {{_('{count} φορές το Έβερεστ', count=top.everest)}}</li>
+                </ul>
+              # endif
               # if board.rows | length > 1
                 <ol class="garmin-rows" start="2">
                   # for row in board.rows[1:]
                     <li>
-                      <a href="{{athlete_url(row.member)}}" title="{{row.name or ''}}">
+                      <a href="{{face_url(row.member)}}" title="{{row.name or ''}}">
                         <span class="garmin-rank">{{loop.index + 1}}</span>
                         {% call founder_avatar(row.member) %}<img class="garmin-avatar" src="{{row.member.avatar_url_size(48)}}" alt="" loading="lazy" {{'data-sub3' if row is sameas egg}}>{% endcall %}
-                        <span class="garmin-name">{{founder_name(row.member, row.member.nickname or row.member.name)}}</span>
-                        # if row.race
-                          <span class="garmin-race" title="{{row.name}}"><span class="bi bi-flag-fill"></span></span>
-                        # endif
-                        # if row.earth
-                          <span class="garmin-year" title="{{_('{count} φορές τον γύρο της Γης', count=row.earth)}}"><span class="bi bi-globe-europe-africa"></span> {{row.earth}}×</span>
-                        # else
-                          <span class="garmin-year">{{row.date.year if row.date}}</span>
-                        # endif
+                        <span class="garmin-about">
+                          <span class="garmin-name">{{founder_name(row.member, row.member.nickname or row.member.name)}}</span>
+                          # if row.race
+                            <span class="garmin-race" title="{{row.name}}"><span class="bi bi-flag-fill"></span></span>
+                          # endif
+                          # if row.earth
+                            <span class="garmin-year" title="{{_('{count} φορές τον γύρο της Γης', count=row.earth)}}"><span class="bi bi-globe-europe-africa"></span> {{row.earth}}×</span>
+                          # elif row.everest
+                            <span class="garmin-year" title="{{_('{count} φορές το Έβερεστ', count=row.everest)}}"><span class="bi bi-triangle-fill"></span> {{row.everest}}×</span>
+                          # else
+                            <span class="garmin-year">{{row.date.year if row.date}}</span>
+                          # endif
+                        </span>
                         <span class="garmin-value">{{row.shown}}<small>{{row.unit}}</small></span>
                       </a>
                     </li>
@@ -219,35 +218,39 @@
           # if hidden
             <p><span class="bi bi-eye-slash"></span> {{_('Κρυφά ρεκόρ')}}:
               # for member in hidden
-                <a href="{{athlete_url(member)}}">{{member.nickname or member.name}}</a>{{', ' if not loop.last}}
+                <a href="{{face_url(member)}}">{{member.nickname or member.name}}</a>{{', ' if not loop.last}}
               # endfor
             </p>
           # endif
           # if pending
             <p><span class="bi bi-hourglass-split"></span> {{_('Περιμένουν το επόμενο τράβηγμα από το Garmin')}}:
               # for member in pending
-                <a href="{{athlete_url(member)}}">{{member.nickname or member.name}}</a>{{', ' if not loop.last}}
+                <a href="{{face_url(member)}}">{{member.nickname or member.name}}</a>{{', ' if not loop.last}}
               # endfor
             </p>
           # endif
           # if without
             <p><span class="bi bi-slash-square"></span> {{_('Χωρίς ρεκόρ ακόμα')}}:
               # for member in without
-                <a href="{{athlete_url(member)}}">{{member.nickname or member.name}}</a>{{', ' if not loop.last}}
+                <a href="{{face_url(member)}}">{{member.nickname or member.name}}</a>{{', ' if not loop.last}}
               # endfor
             </p>
           # endif
           # if unlinked
             <p><span class="bi bi-smartwatch"></span> {{_('Δεν έχουν πει ακόμα από πού έρχονται τα δικά τους')}}:
               # for member in unlinked
-                <a href="{{athlete_url(member)}}">{{member.nickname or member.name}}</a>{{', ' if not loop.last}}
+                <a href="{{face_url(member)}}">{{member.nickname or member.name}}</a>{{', ' if not loop.last}}
               # endfor
             </p>
           # endif
         </section>
       # endif
 
-      <p class="garmin-note">{{_('Από το Garmin, μόνο ό,τι είναι δημόσιο εκεί. Από το Apple Watch και το Strava, ό,τι φέρνει ο καθένας.')}}</p>
+      <p class="garmin-note">{{_('Από το Garmin, μόνο ό,τι είναι δημόσιο εκεί. Από το Apple Watch και το Strava, ό,τι φέρνει ο καθένας.')}}
+        # if club == 'trails'
+          {{_('Μετράει ό,τι λέει trail ή πεζοπορία το ρολόι, κι ό,τι άλλο ανεβαίνει βουνό: από 150 μέτρα και πάνω, με 30 στο χιλιόμετρο.')}}
+        # endif
+      </p>
 
       <nav class="clubs-next">
         # for key, other in pages.items() if key != club

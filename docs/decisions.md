@@ -12,6 +12,9 @@ The short list. If you want to change something here, talk about it first.
 - **As few options as possible.** The site works out what it can (the date, who,
   the usual values) and asks only the rest. No settings pages; a number that
   rarely changes is a constant in the code.
+- **One name for each member: their username.** They write it the way they like, in any
+  letters, and that is what everybody sees. The address of their page comes out of it by
+  itself, in small Latin letters with dots. When they change it, the old address is gone.
 - **As few taps as possible, phones first.** Most people are on a phone, next to
   a court or a table.
 - **Photos come from Google Photos, or not at all.** Nobody uploads them. The
@@ -22,8 +25,9 @@ The short list. If you want to change something here, talk about it first.
 - **Instagram is one question, once, for everything.** Yes or no, and never again for each
   club or picture. Nobody is there to be tagged before they say yes.
 - **Undo instead of "are you sure?"** Only what is gone for good asks first.
-- **Ten minutes to change your mind.** Nobody hears that they are invited, or that
-  somebody said no, before that. What was sent by a slip was never sent.
+- **Ten minutes to change your mind.** Nobody hears that they are invited, that something
+  is theirs to run, or that somebody said no, before that. What was sent by a slip was never
+  sent.
 - **Not everything is worth a notification.** The poker night happens anyway, so nobody
   gets one about a missing deck. Whoever looks sees it, and one tap says who brings it, theirs
   or the host's.
@@ -70,6 +74,10 @@ The short list. If you want to change something here, talk about it first.
   on the Greek pages and English on the others, and the screen writes it in English for
   everybody, as on the tour. After a game to love it has one word more: Πουρές! The page of
   the umpire never says a thing.
+- **A real voice is the real one.** The announcer who opens a poker night is in a video that
+  his own people put on YouTube, in the player of YouTube, with the link to it. We never
+  imitate the voice or the face of somebody, we don't keep a copy, and what we add goes
+  around the picture, never on it.
 - **"You have to beat the champ to be the champ."** The World Champion of chess has the
   title until somebody wins it from them in a match. The points of the year only say who gets
   to try, the Elo says nothing, and a level match changes nothing.
@@ -77,6 +85,23 @@ The short list. If you want to change something here, talk about it first.
   the moment that the button is pressed, and no page has one before its time.
 - **The headlines tease the match, not the person.** They come from the scores, so what
   they say is true, and they read right whoever the two are.
+- **The TV is on all day and has no remote.** Skip the ads, see more of them, or turn to
+  another channel: that is all there is to press. What is on comes from the hour, from the
+  season and from what has happened, so nobody has to fill it in.
+- **It is on while they do something else.** On a computer one tap takes it out of the
+  browser, on top of whatever they work on. In there is the picture and nothing else, and what
+  one can press shows only with the mouse.
+- **A bell of the TV is one tap, and it only rings with news.** There is nothing to set up and
+  nothing to choose, and nobody has one on without having tapped it. A show with nothing new
+  stays silent, however often it is on.
+- **How many watch is always on the screen, and it is always true.** "It always shows how many
+  people are actually watching", also when it is only one. Nobody counts twice, and a robot
+  doesn't count at all.
+- **A replay has every point in it.** Of a match that nobody counted to the end there is a
+  score, and that is news. It is never called a replay.
+- **A joke on Poures TV can't be taken for news.** What hurts somebody, why they stopped and
+  where they are is what they have said themselves, or a rumour that says so.
+- **The kids' channel asks for nothing.** No ads, no bets, no names, and nobody has to read.
 - **The ads on Poures TV are ours.** They are news of the clubs, with no advertiser behind
   them. They are picked for whoever watches, and nobody fills in what they like.
 - **Music is of whoever made it.** A song is on Poures TV only once they have said yes to that
@@ -95,10 +120,16 @@ The short list. If you want to change something here, talk about it first.
 - **Whoever runs something gets rules, not settings.** What they can do, what isn't theirs
   and what we ask of them: a few short lines on their own page, read once, and the same for
   whoever has it next. Who runs what is given in one place.
+- **"You have to read the rules and say accept."** Whoever gets something to run learns it
+  first, in a few steps on one page, and it opens when they say yes. They try it on somebody
+  who doesn't exist. Nobody has a date for it, "I didn't get it" is an answer, and nobody
+  loses what they run already.
 - **"Just a simple thing to talk to me."** Whoever runs something has one box to say what is
   missing or what happened. Nothing else to fill in, and somebody answers.
-- **Whoever runs a club puts people in it.** Anybody can sign up and look around, and
-  nobody gets into a club alone. For now they can't even ask: every club is locked.
+- **"The owner has to approve. There's no other way to get in."** Anybody can sign up and
+  look around, and a club is for whoever its captain says yes to. It works both ways: nobody
+  is put in a club without their own yes. One tap asks and one tap answers, and nobody has to
+  say why.
 - **"We are the chess gods."** Which one somebody is comes out of their games, and nobody
   chooses it. Every number that says why is one that anybody can count again. What we write
   about the real ones, and about whoever we watch, is their chess and nothing else.
@@ -133,23 +164,25 @@ The short list. If you want to change something here, talk about it first.
   never written over. An admin sees which of them are members by email and phone too,
   everybody else only by the name.
 - Phone numbers show only to the people who need them: tennis players, founders
-  and admins, and a captain for their own club.
+  and admins, a captain for their own club, and the owner of the Academy for whoever
+  runs or rides.
 - The Instagram name of a member is here only after their yes, and then everybody sees it.
   Nothing of the poker club ever goes out with one.
 - Members see the day and month of a birthday, and new users don't. The year, and the
   hour if you gave it, are for you and the admins, unless you open your Panta Rhei page.
 - The notebook of a player is for them, for whoever sits in their box and for the admins.
   That somebody asked them for a seat, and what they said, stays between the two.
-- **What goes on downstairs stays downstairs.** The poker club is a closed one: who is
-  in it, its nights, the money, the places and the names its members play with online are
-  for its members and the admins, and nobody else hears a word of it, on no page, picture,
-  ad or link. Only the game comes out, once it is over: the Elo and how they finished, next
-  to the character that each of them is out there, never to their name or to the night it
-  was. The story of a night stays inside too, until the captain or an admin lets that one
-  out, with the characters in it, no money and no day. All that comes out is for the crew:
+- **What goes on downstairs stays downstairs.** The poker club is a closed one: who is in
+  it, its nights, the money, the places and the names its members play with online are for
+  its members and the admins, and nobody else hears a word of it, on no page, picture, ad
+  or link. Only the game comes out, once it is over: the Elo and how they finished, next to
+  the character that each of them is out there, never to their name or to the night it was.
+  The story of a night stays inside too, until the captain or an admin lets that one out,
+  with the characters in it, no money and no day. All that comes out is for the crew:
   nobody tells a visitor, or whoever is still in the lobby, that there is a club like that,
-  and that goes for its chips too. A founder who isn't in it can put
-  people in, and watch what the club puts on for them, with the characters and without a
+  and that goes for its chips too. The one exception is whoever the club calls. Whoever
+  waits at its door isn't told who decides. A founder who isn't in it has a word on who
+  gets in, and can watch what the club puts on for them, with the characters and without a
   name, an amount or a place.
 - What somebody puts on a bet, wins or owes is for signed-in tennis people, and what they
   put on a live match is for every signed-in member. The bill of
@@ -157,12 +190,20 @@ The short list. If you want to change something here, talk about it first.
 - Whoever comes to a dinner without being on the site has a link that opens that dinner
   and nothing else. Their phone is for the two who invited them, and goes when it's over.
 - The page of the Academy has nobody by name but whoever runs it and their coach. Whoever
-  runs it knows of the others only what the site shows to everybody.
+  runs it knows how the others run and ride only from what the site shows to everybody.
+- The owner of the Academy fills in the everyday details of its athletes: what we call them,
+  their birthday, their phone and their Garmin. Never how they sign in, their photo, their
+  address or their clubs. The year of a birthday stays hidden there too, and the one it is
+  about hears of every change and has the last word.
 - Garmin records count only if they are public there. No public, no data. The file
   of an Apple Watch or of Strava is read on the member's own device: only their runs,
-  their rides and the total of the rest leave it, never a route or a heart rate.
+  their rides, their hikes and the total of the rest leave it, never a route or a heart rate.
+  Of an outing in the mountains there is never the name either, which often says where
+  somebody lives.
 - No map says where somebody lives: a route on it begins and ends a little way from the
   door (`doors.py`).
+- Which pub the Bulldogs go to, when, and who is in there is for them alone. Its name and its
+  street are typed on the site, and are nowhere in the code.
 - The photo of somebody's poker place is for whoever is invited to a night there, until
   it's over, and for whoever runs the club. The rest see that the place has rules, and no
   photo.
@@ -180,11 +221,18 @@ The short list. If you want to change something here, talk about it first.
   they are fans with a number, and about a fan the site keeps nothing but that number and
   what they watched, until they sign in. Of an umpire who isn't on the site it keeps only
   the name, and not the number that the chair was sent to.
-- The same goes for the World Championship of chess: the members see who is watching, the
-  rest only how many, and whoever is signed in reads there that the members see them.
+- The same goes for the channels of Poures TV and for the World Championship of chess: the
+  members see who is watching, the rest only how many, and whoever is signed in reads there
+  that the members see them. On the kids' channel everybody is only a number. What the site
+  keeps of a day of Poures TV is how many watched, for how long and what, and never who.
+- Whoever follows something on Poures TV is a phone or a computer. The site keeps what it takes
+  to ring it, nobody sees whose it is, and with its last bell off there is nothing left of it.
+- Everybody gets the same shows on Poures TV, and they are made as for somebody without an
+  account, so what isn't public can't be on. Whoever doesn't see the bets on the site has no
+  bets on their TV either.
 - An ad on Poures TV says why you see it, and nothing that you can't find on the site
   yourself, unless whoever it is about put it there. What you skip or open stays in your
-  browser.
+  browser, and the site only counts how many did.
 - The paparazzi of Poures TV need a yes, because everybody watches it. The two of a bet have
   to agree about their dinner, and whoever joins them speaks for their own name. No answer is
   not a yes, and everybody can change their mind.
@@ -204,9 +252,11 @@ The short list. If you want to change something here, talk about it first.
   the same numbers may be elsewhere, but we stay in here.
 - Whoever runs or rides is an animal, and no two are the same. It comes out of what they have
   done, so nobody chooses one, and the page about it has more love than numbers.
-- Everybody's running and cycling records come from one place, never two: Garmin,
-  unless they pick an Apple Watch or Strava. Those two let no site show somebody's
+- Everybody's records in running, in cycling and on the trails come from one place, never two:
+  Garmin, unless they pick an Apple Watch or Strava. Those two let no site show somebody's
   numbers to the others, so there the members bring their own file.
+- On the trails it's how much and how high, never how fast, and a hike is worth as much as a
+  run.
 
 ## The look
 
@@ -234,6 +284,7 @@ The short list. If you want to change something here, talk about it first.
 
 - Python, Flask and Google's datastore: boring, cheap and they work.
 - Pages from the server, swapped in place with htmx. No big front-end framework.
+- Whoever signs in stays in on that device: there is no box to tick for it.
 - Google is the only sign-in, and phone notifications are the only messages. No
   passwords, no email.
 - The CSS base and the scripts are our own and small. No jQuery, no Bootstrap.

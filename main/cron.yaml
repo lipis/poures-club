@@ -42,6 +42,11 @@ cron:
   - description: live-forgotten
     url: /admin/cron/live-forgotten/
     schedule: every 1 hours
+  # The shows of Poures TV that begin now, by the clock of whoever follows them
+  # (control/tv_bells.py). Quiet when they have nothing new to say.
+  - description: tv-bells
+    url: /admin/cron/tv/
+    schedule: every 1 hours synchronized
   # The games of the chess championship that ended while nobody was watching
   # (chess_store.hourly). Quiet unless somebody plays for the title.
   - description: chess
@@ -57,6 +62,12 @@ cron:
   # (club_notify.dinners_today). Quiet on most days.
   - description: dinners
     url: /admin/cron/dinners/
+    schedule: every day 11:00
+    timezone: Europe/Athens
+  # The evening of the Bulldogs that is today, for whoever is in (bulldogs_notify.today).
+  # Quiet on most days.
+  - description: bulldogs
+    url: /admin/cron/bulldogs/
     schedule: every day 11:00
     timezone: Europe/Athens
   # Good morning to the small ones who have tapped the bell for it (family_morning.py).

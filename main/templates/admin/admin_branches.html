@@ -4,7 +4,7 @@
 # import 'macro/branch.html' as branch with context
 
 # block admin_header
-  <p class="text-muted">Who runs what, and what they can do. Tap one to see its rules, to give it to somebody or to take it back.</p>
+  <p class="text-muted">Who runs what, what they can do and how far they are with learning it. Tap one to give it to somebody or to take it back.</p>
 # endblock
 
 ## Somebody who can do more than one branch.
@@ -35,7 +35,12 @@
         <b>{{one.user_db.nickname or one.user_db.name}}</b>
         <small>{% if one.branch %}<a href="{{url_for('admin_branch', key=one.branch.key)}}">{{in_english(one.branch.name)}}</a> · {% endif %}{{one.db.created|local_day|date_text('tiny')}}</small>
       </p>
-      <p class="branch-note-text">{{one.db.text}}</p>
+      # if one.db.step
+        <p class="branch-note-step">Didn’t get {{'“%s”'|format(in_english(one.step.title)) if one.step else 'it'}}.</p>
+      # endif
+      # if one.db.text
+        <p class="branch-note-text">{{one.db.text}}</p>
+      # endif
       # if one.db.answered
         <p class="branch-note-text is-answer"><span class="bi bi-reply-fill" aria-hidden="true"></span> {{one.db.answer}}</p>
       # else
@@ -107,7 +112,10 @@
                 <img src="{{row.holder.avatar_url_size(80)}}" alt="">
                 <span>
                   <b>{{row.holder.nickname or row.holder.name}}</b>
-                  # if row.read
+                  # if row.seen and not row.seen.over
+                    <small class="is-new">{% if row.seen.locked %}<span class="bi bi-lock-fill" aria-hidden="true" title="Locked until the last one"></span> {% endif %}{{row.seen.did}} of {{row.seen.rows|length}} steps</small>
+                    {{branch.bar(row.seen)}}
+                  # elif row.read
                     <small><span class="bi bi-check-lg" aria-hidden="true"></span> Knows the rules</small>
                   # else
                     <small class="is-new">Hasn’t read the rules yet</small>

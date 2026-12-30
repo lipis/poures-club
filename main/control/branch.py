@@ -1,14 +1,15 @@
-"""The control room of who runs what (branches.py), and the taps of the card in each room
-(macro/branch.html).
+"""The control room of who runs what (branches.py), and in macro/branch.html the way into each
+room and the taps of the card in there.
 
 /admin/branches/ has every branch with whoever runs it, and for the one who listens what the
-others said, which no other admin hears of. /admin/branches/<key>/ has the rules of one and the
-faces to give it to. One tap gives it, and the Undo on top of the page puts everybody back
-exactly as they were. A branch that isn't for the eyes of an admin (Branch.shows_to) is on
-neither."""
+others said, which no other admin hears of. /admin/branches/<key>/ has the rules of one, how far
+they are with its training and the faces to give it to. One tap gives it, and the Undo on top of
+the page puts everybody back exactly as they were. A branch that isn't for the eyes of an admin
+(Branch.shows_to) is on neither."""
 
 import collections
 import copy
+from datetime import datetime
 
 import flask
 from google.appengine.ext import ndb
@@ -21,7 +22,9 @@ import branches
 import clubs
 import i18n
 import model
+import push
 import slam_store
+import training
 import util
 
 from i18n import gettext as _
@@ -34,15 +37,20 @@ from .team import tapped_or_400
 UNDO = 'branch-undo'  # in the session: [the branch, whoever changed with what they had]
 
 app.jinja_env.filters['local_day'] = slam_store.local_date
+app.jinja_env.globals['about_step'] = branch_talk.about
 
 # What the card needs. mine: whether it is theirs, or they are only an admin or a founder.
-# read, before: when they read these rules, and whether they had read the ones before them.
-# listener: whom they can talk to, or None. notes: what they have said. longest: how much of
-# it fits.
-Card = collections.namedtuple('Card', 'branch mine read before listener notes longest')
+# seen: how far they are with its training, None once that is over. read, before: when they read
+# these rules, and whether they had read the ones before them. listener: whom they can talk to, or
+# None. notes: what they have said. longest: how much of it fits.
+Card = collections.namedtuple('Card', 'branch mine seen read before listener notes longest')
 
-# A branch in the control room, with whoever has it and when they read its rules.
-Row = collections.namedtuple('Row', 'branch holder read')
+# The door on the page of a branch. locked: for whoever has it, until its training is over.
+Door = collections.namedtuple('Door', 'url locked')
+
+# A branch in the control room, with whoever has it, how far they are with its training and when
+# they read its rules.
+Row = collections.namedtuple('Row', 'branch holder seen read')
 
 
 class LineForm(TeamTapForm):
@@ -71,12 +79,24 @@ def card_of(key):
   return Card(
     branch,
     mine,
+    training.progress(branch, me) if training.waits(branch, me) else None,
     branch.read_on(me),
     branch.read_before(me),
     listener_db,
     branch_talk.last_of(branch, me) if listener_db else [],
     branch_talk.LONGEST,
   )
+
+
+@app.template_global('branch_door')
+def door_of(key):
+  """The door on the page of a branch, None for whoever doesn't have the key."""
+  branch, me = branches.BRANCHES[key], viewer()
+  if not branch.has_key(me) or not branch.url():
+    return None
+  if branch.is_locked(me):
+    return Door(flask.url_for('branch_training', key=key), True)
+  return Door(branch.url(), False)
 
 
 def theirs_or_404(key):
@@ -163,9 +183,13 @@ def everybody():
   return model.User.query().fetch()
 
 
-def row_of(branch, user_dbs):
+def row_of(branch, user_dbs, phones=None):
   holder_db = branch.holder(user_dbs)
-  return Row(branch, holder_db, branch.read_on(holder_db) if holder_db else None)
+  if not holder_db:
+    return Row(branch, None, None, None)
+  has_it = training.takes(branch, holder_db)
+  seen = training.progress(branch, holder_db, phones) if has_it else None
+  return Row(branch, holder_db, seen, branch.read_on(holder_db))
 
 
 def by_name(user_dbs):
@@ -176,8 +200,9 @@ def by_name(user_dbs):
 @app.route('/admin/branches/')
 @auth.admin_required
 def admin_branches():
-  me, user_dbs = auth.current_user_db(), everybody()
-  rows = [row_of(one, user_dbs) for one in branches.BRANCHES.values() if one.shows_to(me)]
+  me, user_dbs, phones = auth.current_user_db(), everybody(), push.on_keys()
+  shown = [one for one in branches.BRANCHES.values() if one.shows_to(me)]
+  rows = [row_of(one, user_dbs, phones) for one in shown]
   active = by_name(db for db in user_dbs if db.active and not db.outsider)
   return flask.render_template(
     'admin/admin_branches.html',
@@ -220,6 +245,7 @@ def admin_branch(key):
     heirs=[db for db in heirs if db is not row.holder],
     detail=branch.detail_of(user_dbs),
     longest=academy.LONGEST,
+    steps=row.seen or training.progress(branch),
     url=branch.url(),
   )
 
@@ -237,9 +263,10 @@ def hand_to(branch, to_db, detail, user_dbs):
   changed = {user_id: fields for user_id, fields in changed.items() if fields != had[user_id]}
   if not changed:
     return here  # a second tap
-  save(changed)
+  is_new = bool(to_db) and to_db is not was_db
+  save(changed, (branch.key, to_db.key.id()) if is_new else None)
   branch.moved()
-  if to_db and to_db is not was_db:
+  if is_new:
     branch_talk.queue_given(branch, to_db, auth.current_user_db())
   flask.session[UNDO] = [branch.key, [[user_id, had[user_id]] for user_id in changed]]
   if to_db is was_db:
@@ -257,12 +284,15 @@ def fields_of(branch, user_db):
 
 
 @ndb.transactional(xg=True)
-def save(changed):
-  """{the id of a member: {field: value}}, over whatever else they have by now."""
+def save(changed, given=None):
+  """{the id of a member: {field: value}}, over whatever else they have by now. given: the key
+  of a branch and the id of whoever just got it, who has its training in front of them."""
   user_dbs = ndb.get_multi([ndb.Key(model.User, user_id) for user_id in changed])
   for user_db in filter(None, user_dbs):
     for name, value in changed[user_db.key.id()].items():
       setattr(user_db, name, value)
+    if given and given[1] == user_db.key.id():
+      training.give(user_db, given[0], datetime.utcnow())
   ndb.put_multi([db for db in user_dbs if db])
 
 

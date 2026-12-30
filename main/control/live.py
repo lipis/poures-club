@@ -29,6 +29,7 @@ from google.appengine.api import memcache
 from google.appengine.ext import ndb
 import markupsafe
 
+import audience
 import auth
 import avatars
 import bet_places
@@ -50,10 +51,12 @@ import model
 import og_live
 import press
 import push
+import replays
 import seasons
 import slam_notify
 import slam_store
 import teams
+import tv_follows
 import util
 
 from control import og
@@ -65,8 +68,6 @@ from .contact_pick import Row
 SURFACES = ('hard', 'clay', 'grass')
 NAME_MAX = 24  # letters of an umpire without an account
 DEMO = 'live-demo'  # flask.session[DEMO]: the demo this browser has started
-# What opens a page by itself is no fan, and nobody's view.
-ROBOTS = re.compile('bot|crawl|spider|preview', re.IGNORECASE)
 NAMES = 6  # of the ones who watch, under the eye
 BIG = {'match': 'MATCH POINT', 'set': 'SET POINT', 'break': 'BREAK POINT'}
 
@@ -425,17 +426,11 @@ def before(live_db):
 # Who is in the stand
 ###############################################################################
 def viewer_of(user_db, live_db):
-  """Who is asking, as live_store.here() counts them. The two players are on the
-  court, not in the stand."""
+  """Who is asking, as audience.py counts them. The two players are on the court, not in the
+  stand."""
   if user_db and user_db.key in live_db.player_keys:
     return None
-  if user_db:
-    return 'u%d' % user_db.key.id()
-  fan_db = live_store.my_fan(None)
-  if fan_db:
-    return 'f%d' % fan_db.number
-  visitor = (flask.request.values.get('v') or '')[:16]
-  return 'v:' + visitor if visitor else None
+  return audience.who_asks(user_db)
 
 
 def stand(here, user_db):
@@ -495,9 +490,10 @@ def tag_of(live_db, here, now, pulse):
 def part(live_db, user_db, now=None, here=None, place='watch', error=None, pulse=None):
   """The live part of a page: that of the match ('watch'), its chair ('chair') or the
   channel ('tv'), which has the screen and leaves everything under it to the page of the
-  match."""
+  match. The small window that stays on top of everything ('window') has only the screen, and
+  nobody keeps the score in there."""
   now = now or datetime.utcnow()
-  here = live_store.here(live_db) if here is None else here
+  here = audience.of_match(live_db) if here is None else here
   pulse = pulse or live_store.pulse(live_db)
   seen = show(live_db, now, place == 'chair')
   counter_db = counter_of(live_db)
@@ -513,11 +509,13 @@ def part(live_db, user_db, now=None, here=None, place='watch', error=None, pulse
     is_seated=pulse['chair'],
     counter_db=counter_db,
     helping=helping_text(live_db, not seen['over'], now, counter_db),
-    can_tap=live_store.can_tap(user_db, live_db),
+    can_tap=place != 'window' and live_store.can_tap(user_db, live_db),
     can_sit=live_store.can_sit(user_db, live_db),
     helps=only_helps(user_db, live_db),
-    again=again_text(user_db, live_db, seen['score']),
+    again=again_text(user_db, live_db, seen['score']) if place != 'window' else '',
+    bell=bell_of(user_db, live_db, seen['score']),
     is_fresh=is_fresh(user_db, live_db, now),
+    has_replay=seen['over'] and not live_db.demo and replays.is_one(live_db),
     runs=live_store.runs_club(user_db),
     form=LiveForm(),
     error=words(error, live_db, seen['names']) if error else None,
@@ -600,6 +598,15 @@ def only_helps(user_db, live_db):
   if live_store.in_charge(user_db, live_db) or live_store.is_umpire(user_db, live_db):
     return False
   return live_store.can_help(user_db, live_db)
+
+
+def bell_of(user_db, live_db, score):
+  """What rings after every set of it (tv_follows.py), for whoever isn't there, or '' when there
+  is nothing more to hear."""
+  if live_db.status != 'on' or score.winner is not None:
+    return ''
+  is_there = bool(user_db) and user_db.key in tv_follows.in_it(live_db)
+  return '' if is_there else tv_follows.MATCH % live_db.ref
 
 
 def again_text(user_db, live_db, score):
@@ -1020,7 +1027,7 @@ def live_part(ref):
   if is_chair and not has_chair(user_db, live_db):
     say_who_counts(live_db)
     return no_store(('', 403))
-  here = live_store.here(live_db, None if is_chair else viewer_of(user_db, live_db))
+  here = audience.of_match(live_db, None if is_chair else viewer_of(user_db, live_db))
   pulse = live_store.pulse(live_db, live_store.is_umpire(user_db, live_db))
   if flask.request.args.get('tag') == tag_of(live_db, here, now, pulse):
     response = no_store(('', 204))
@@ -1059,7 +1066,7 @@ def name_from(values):
 def place_of(values):
   """Which page asks for its live part."""
   place = values.get('as')
-  return place if place in ('chair', 'tv') else 'watch'
+  return place if place in ('chair', 'tv', 'window') else 'watch'
 
 
 def has_chair(user_db, live_db):
@@ -1084,14 +1091,15 @@ def live_seen(ref):
   if not LiveForm().validate_on_submit():
     flask.abort(400)
   user_db = me_db()
-  is_robot = ROBOTS.search(flask.request.user_agent.string)
-  if live_db.demo or is_robot or (user_db and user_db.key in live_db.player_keys):
+  is_player = bool(user_db) and user_db.key in live_db.player_keys
+  # What opens a page by itself is no fan, and nobody's view.
+  if live_db.demo or audience.is_robot() or is_player:
     return no_store(('', 204))
   fan_db = live_store.fan_for(user_db, live_db)
   viewer, at_once = None, 0
   if live_db.status == 'on':
     viewer = 'u%d' % user_db.key.id() if user_db else 'f%d' % fan_db.number
-    at_once = len(live_store.here(live_db, viewer))
+    at_once = len(audience.of_match(live_db, viewer))
   try:
     live_store.count_view(live_db.key, viewer, at_once)
   except Exception:
@@ -1231,7 +1239,7 @@ def live_story_picture(ref):
       clock,
       (big['what'], big['side'], big['text']) if big and big['what'] in BIG else None,
       (live_db.court, seen['sign']),
-      len(live_store.here(live_db)),
+      len(audience.of_match(live_db)),
       short_link(live_db),
       live_db.demo,
     )
@@ -1595,8 +1603,8 @@ def _live_now():
     live_dbs = [live_db for live_db in on_hold(only_mine=True) if live_db.ref != here]
   if not live_dbs:
     return None
-  counts = {live_db.key: len(live_store.here(live_db)) for live_db in live_dbs}
-  live_db = max(live_dbs, key=lambda live_db: counts[live_db.key])
+  live_db = max(live_dbs, key=lambda live_db: len(live_store.here(live_db)))
+  viewers = len(audience.of_match(live_db))
   user_db = me_db()
   now = datetime.utcnow()
   # It opens the chair for whoever keeps the score, and the stand for the rest.
@@ -1604,10 +1612,10 @@ def _live_now():
   url = flask.url_for('live_chair', ref=live_db.ref) if is_mine else live_url(live_db)
   seen = show(live_db, now)
   playing = playing_in(live_dbs, now)
-  parts = [live_db.ref, live_store.version(live_db, now), str(counts[live_db.key]), *playing]
+  parts = [live_db.ref, live_store.version(live_db, now), str(viewers), *playing]
   return dict(
     seen,
-    viewers=counts[live_db.key],
+    viewers=viewers,
     url=url,
     mine=is_mine,
     more=len(live_dbs) - 1,
