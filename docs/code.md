@@ -50,7 +50,8 @@ the public figures (`control/tv_figures.py`) are a show and an ad each. So are t
 art of `paintings.py` (`control/tv_gallery.py`), and at the end of every second break the
 browser puts one more of them on by itself (`site/tv-programme.ts`). What the shop has is in
 `control/tv_shop.py`, the blackboard of the pub in `control/tv_board.py` and the real ads in
-`control/tv_friends.py`.
+`control/tv_friends.py`. What is for sale is never on twice in a row: the browser keeps it apart
+(`site/tv-turns.ts`), because only the browser knows what has really been on.
 `control/tv_programme.py` puts all of it on a page, `tv_desk.py` is what somebody has changed
 by hand, and `control/tv_owner.py` the control room that they do it from. `site/tv-window.ts`
 takes the picture out of the browser. `tv_follows.py` is who follows what, and

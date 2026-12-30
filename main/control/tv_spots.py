@@ -1004,9 +1004,10 @@ def ready(kind, found):
 
 def spots(viewer, dice=random):
   """The ads for a viewer in the order that they go on: what everybody has to see, one about
-  them, one from their clubs, one about the two on the court and one of the rest, and again
-  from the start. So the first ones are the ones that matter to them, and no two of the same
-  club come one after the other when it can be helped."""
+  them, one from their clubs, one about the two on the court, one of what is for sale and one of
+  the rest, and again from the start. So the first ones are the ones that matter to them, and no
+  two of the same club come one after the other when it can be helped. What is for sale comes on
+  less often than that (site/tv-turns.ts)."""
   piles = {near: [] for near in (LIVE, ME, MINE, COURT, SALE, REST)}
   for kind in KINDS:
     ready = spot_of(kind, viewer)
