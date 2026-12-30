@@ -17609,10 +17609,17 @@ class AppTest(unittest.TestCase):
     self.assertIn('data-viewers>2<', page)
     # The members see who is there. Visitors see that somebody is.
     self.assertRegex(page, r'<li><img[^>]*> Carol</li>')
-    self.assertNotIn('Carol', visitor.get('/live/1/live/?v=me').text)
+    names = re.search(r'class="live-names">(.*?)</p>', page, re.S).group(1)
+    self.assertIn('<span>Carol</span> <b>+1</b>', names)
+    self.assertIn('Επισκέπτης', page)
+    new_db = self.member_of('neo')  # signed in, in no club
+    self.login(new_db)
+    for page in (visitor.get('/live/1/live/?v=me').text, self.page('/live/1/live/')):
+      for text in ('Carol', 'live-names', 'live-people'):
+        self.assertNotIn(text, page)
     # The two on the court are not in the stand.
     self.login(self.alice)
-    self.assertIn('data-viewers>2<', self.page('/live/1/live/'))
+    self.assertIn('data-viewers>3<', self.page('/live/1/live/'))
     for path in ('/live/1/qr.svg', '/live/1/tv/', '/live/1/live/?as=tv', '/live/header/'):
       self.assertEqual(visitor.get(path).status_code, 200, path)
     for path in ('/live/9/', '/live/nope/', '/live/demo-1/', '/live/-1/', '/live/%s/' % ('9' * 30)):
@@ -18009,8 +18016,8 @@ class AppTest(unittest.TestCase):
     self.assertIn('Tennis fan No. 1<', page)
     self.assertNotIn('/live/1/chair/', page)
     page = visitor.get('/live/1/live/').text
-    self.assertIn('is-here', page)
-    self.assertRegex(page, r'<li><img[^>]*> Kenji Drop\s+<span class="team-flag fi fi-jp"')
+    self.assertNotIn('is-here', page)  # who watches is for the members
+    self.assertNotRegex(page, r'<li><img[^>]*> Kenji Drop')
     # The umpire's chair is not for them, whoever shows them its code.
     chair = self.client.get('/live/1/chair/?k=%s' % live_db.token).location
     self.assertEqual(self.client.get(chair).location, '/live/1/')
@@ -18018,16 +18025,17 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('/live/1/chair/', self.page('/live/1/live/'))
     self.client.post('/live/1/act/', data={'do': 'sit', 'name': 'Kenji'})
     self.assertFalse(self.fresh(live_db).has_umpire)
-    # Who else is in the box is for everybody, and that a member of it is here for the
-    # members.
+    # Who is in the box is for everybody, and who of them is here for the members.
     self.login(self.carol)
     self.client.post('/live/1/watch/')
     here = lambda page: re.findall(r'class="is-here" href="/(.+?)/"', page)
     page = visitor.get('/live/1/live/').text
     self.assertIn('href="/carol/"', page)
-    self.assertEqual(here(page), ['kenji.drop'])
+    self.assertEqual(here(page), [])
     self.login(self.alice)
-    self.assertEqual(here(self.page('/live/1/live/')), ['kenji.drop', 'carol'])
+    page = self.page('/live/1/live/')
+    self.assertEqual(here(page), ['kenji.drop', 'carol'])
+    self.assertRegex(page, r'<li><img[^>]*> Kenji Drop\s+<span class="team-flag fi fi-jp"')
 
   def tuned_in(self, path, client=None):
     """Where the header of that page leads for the match that is on, or None."""

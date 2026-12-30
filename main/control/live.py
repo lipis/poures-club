@@ -64,6 +64,7 @@ NAME_MAX = 24  # letters of an umpire without an account
 DEMO = 'live-demo'  # flask.session[DEMO]: the demo this browser has started
 # What opens a page by itself is no fan, and nobody's view.
 ROBOTS = re.compile('bot|crawl|spider|preview', re.IGNORECASE)
+NAMES = 6  # of the ones who watch, under the eye
 BIG = {'match': 'MATCH POINT', 'set': 'SET POINT', 'break': 'BREAK POINT'}
 
 # Why a tap didn't count: the words for the codes of live_score.check() and
@@ -428,16 +429,14 @@ def viewer_of(user_db, live_db):
 
 
 def stand(here, user_db):
-  """The people of the stand: members with their face, for the members only, whoever is
-  in a team from outside with theirs, which everybody knows, and the rest by the number on
-  their ticket. [{'id': one of their own, 'number': for the shade of a potato, 'db', 'fan'}]"""
+  """The people of the stand: whoever has an account with their face, for the members
+  only, and the rest by the number on their ticket. [{'id': one of their own, 'number': for the shade of a potato, 'db', 'fan'}]"""
   ids = sorted(int(who[1:]) for who in here if who[0] == 'u')
-  sees_faces = live_store.is_member(user_db)
+  is_known = live_store.is_member(user_db)
   found = []
   member_dbs = ndb.get_multi([ndb.Key(model.User, user_id) for user_id in ids])
   for number, member_db in enumerate(member_dbs, 1):
     if member_db:
-      is_known = sees_faces or member_db.outsider
       # Nobody else learns who is who from an address.
       name = 'u%d' % member_db.key.id() if is_known else 'm%d' % number
       db = member_db if is_known else None
@@ -448,6 +447,15 @@ def stand(here, user_db):
   others = len([who for who in here if who[0] == 'v'])
   found += [{'id': 'v%d' % n, 'number': n, 'db': None, 'fan': None} for n in range(others)]
   return found
+
+
+def names_of(seats, user_db):
+  """(the names of who watches, how many more there are) for the line under the eye, or None
+  for whoever isn't a member: they only get how many (Lipis, 2026-12-30)."""
+  if not live_store.is_member(user_db):
+    return None
+  names = [one['db'].nickname for one in seats if one['db']][:NAMES]
+  return (names, len(seats) - len(names)) if names else None
 
 
 def boxes(live_db):
@@ -516,6 +524,8 @@ def part(live_db, user_db, now=None, here=None, place='watch', error=None, pulse
     stage=live_stage,
     spots=live_stage.spots(score),
     stand=seats,
+    watching=names_of(seats, user_db) if seen['on'] else None,
+    sees_people=live_store.is_member(user_db),
     # A box shows who of it is here, as far as the stand tells the same to this reader.
     seated={one['db'].key.id() for one in seats if one['db']},
     boxes=boxes(live_db),
