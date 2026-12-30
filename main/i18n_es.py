@@ -4375,6 +4375,8 @@ ES = {
   'Κάτι άλλαξε από την τελευταία φορά.': 'Algo ha cambiado desde la última vez.',
   'Διάβασέ τους μία φορά και μετά κλείνουν.': 'Léelas una vez y luego se pliegan.',
   'Εντάξει, τους διάβασα': 'Vale, las he leído',
+  'Κάτι σε περιμένει': 'Algo te espera',
+  '{n} πράγματα σε περιμένουν': '{n} cosas te esperan',
   'Στα χέρια σου': 'En tus manos',
   'Όχι στα χέρια σου': 'No en tus manos',
   'Τι σου ζητάμε': 'Lo que te pedimos',

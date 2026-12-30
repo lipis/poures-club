@@ -1,4 +1,5 @@
 {%- import 'macro/team.html' as box -%}
+{%- import 'macro/branch.html' as branch -%}
 {%- set page = html_class or '' -%}
 {%- set in_family = page.split(' ')[0] == 'family-page' -%}
 {%- set sections = [
@@ -105,7 +106,8 @@
       ## takes the place of the Agents' meeting, as a phone has room for one sign.
       # set door = header_door()
       # set contract = header_contract() if not door
-      # set coming = header_meeting() if not door and not contract
+      # set waiting = header_waits() if not door and not contract
+      # set coming = header_meeting() if not door and not contract and not waiting
       # if door
         <a class="meeting-sign" href="{{door.url}}" title="{{door.label}}" aria-label="{{door.label}}"><img src="/p/img/clubs/{{door.icon}}.svg" alt="">{% if door.waiting %}<b>{{door.waiting}}</b>{% endif %}</a>
       # endif
@@ -113,6 +115,10 @@
       ## box (teams.py).
       # if contract
         <a class="meeting-sign" href="{{contract.url}}" title="{{contract.text}}" aria-label="{{contract.text}}"><img src="/p/img/contract.svg" alt=""></a>
+      # endif
+      ## What there is to do for whoever runs a part of the club (branch_desk.py).
+      # if waiting
+        <a class="meeting-sign" href="{{waiting.url}}" title="{{waiting.text}}" aria-label="{{waiting.text}}">{{branch.icon(waiting.branch, 'meeting-sign-icon')}}<b>{{waiting.count}}</b></a>
       # endif
       ## The Agents' coming meeting, once somebody asked for it: only its members get the sign.
       ## The rain of its icon falls until they say "I'm in"; then it is still, with a green mark.

@@ -4983,6 +4983,8 @@ EN = {
   'Κάτι άλλαξε από την τελευταία φορά.': 'Something has changed since the last time.',
   'Διάβασέ τους μία φορά και μετά κλείνουν.': 'Read them once, and then they fold away.',
   'Εντάξει, τους διάβασα': 'OK, I’ve read them',
+  'Κάτι σε περιμένει': 'Something is waiting for you',
+  '{n} πράγματα σε περιμένουν': '{n} things are waiting for you',
   'Στα χέρια σου': 'In your hands',
   'Όχι στα χέρια σου': 'Not in your hands',
   'Τι σου ζητάμε': 'What we ask of you',

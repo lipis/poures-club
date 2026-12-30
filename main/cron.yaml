@@ -65,6 +65,12 @@ cron:
     url: /admin/cron/teams/
     schedule: every day 10:15
     timezone: Europe/Athens
+  # What waits for whoever runs a part of the club and came without anybody doing
+  # anything, like a new record (branch_desk.tell_all). Quiet on most days.
+  - description: branches
+    url: /admin/cron/branches/
+    schedule: every day 10:20
+    timezone: Europe/Athens
   # Half an hour before the Agents' slot (meetings.SLOTS): quiet unless a
   # meeting is on.
   - description: meetings-soon

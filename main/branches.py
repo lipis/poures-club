@@ -122,6 +122,21 @@ class Branch:
     """It is saved: whatever has to know."""
 
   #############################################################################
+  # What there is to do (branch_desk.py)
+  #############################################################################
+  def waits(self, user_db):
+    """The branch_desk.Things that wait for user_db, who has it."""
+    return []
+
+  def waits_at(self):
+    """Where they are, in its room."""
+    return self.url()
+
+  def told_of(self, things):
+    """(title, body) of the one notification for all of them, in the language of the moment."""
+    raise NotImplementedError
+
+  #############################################################################
   # The rules
   #############################################################################
   @property

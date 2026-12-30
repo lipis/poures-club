@@ -4375,6 +4375,8 @@ DA = {
   'Κάτι άλλαξε από την τελευταία φορά.': 'Noget er ændret siden sidst.',
   'Διάβασέ τους μία φορά και μετά κλείνουν.': 'Læs dem én gang, så folder de sig sammen.',
   'Εντάξει, τους διάβασα': 'OK, jeg har læst dem',
+  'Κάτι σε περιμένει': 'Noget venter på dig',
+  '{n} πράγματα σε περιμένουν': '{n} ting venter på dig',
   'Στα χέρια σου': 'I dine hænder',
   'Όχι στα χέρια σου': 'Ikke i dine hænder',
   'Τι σου ζητάμε': 'Det beder vi dig om',

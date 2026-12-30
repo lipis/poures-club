@@ -13613,6 +13613,104 @@ class AppTest(unittest.TestCase):
       self.assertEqual(response.status_code, 404)
     self.assertEqual(self.stored(self.alice).branches, ['cafe'])
 
+  def a_busy_branch(self, *cups):
+    """A branch where these wait, until somebody sees to them."""
+    import branch_desk
+
+    def waits(_branch, _user_db):
+      seen = branch_desk.seen_to('cafe')
+      return [branch_desk.Thing(cup, 'cup', self.alice) for cup in self.cups if cup not in seen]
+
+    self.cups = list(cups)
+    told_of = lambda _branch, things: ('Καφέδες', ', '.join(thing.key for thing in things))
+    self.a_branch(waits=waits, told_of=told_of)
+    self.login(self.admin)
+    self.give('cafe', self.bob)
+    self.run_tasks()
+
+  def sign_of(self, user_db):
+    """What the sign on top of every page says to them: (its number, its words, where it leads
+    to). None without one."""
+    self.login(user_db)
+    sign = r'<a class="meeting-sign" href="([^"]+)" title="([^"]+)"[^>]*>.*?<b>(\d+)</b></a>'
+    found = re.search(sign, self.page('/rules/'), flags=re.S)
+    return found and (int(found[3]), found[2], found[1])
+
+  def test_the_sign_of_what_waits_in_a_branch(self):
+    import branch_desk
+
+    self.a_busy_branch('latte', 'mocha')
+    two = (2, 'Το καφενείο: 2 πράγματα σε περιμένουν', '/clubs/')
+    self.assertEqual(self.sign_of(self.bob), two)
+    for user_db in (self.alice, self.admin):  # an admin runs it too, and it isn't theirs
+      self.assertIsNone(self.sign_of(user_db), user_db)
+    branch_desk.see_to('cafe', ['latte'], day_in_greece())
+    self.assertEqual(self.sign_of(self.bob)[:2], (1, 'Το καφενείο: Κάτι σε περιμένει'))
+    branch_desk.see_to('cafe', ['mocha'], day_in_greece())
+    self.assertIsNone(self.sign_of(self.bob))
+    branch_desk.bring_back('cafe', ['latte'])
+    self.assertEqual(self.sign_of(self.bob)[0], 1)
+    # The next one finds it as it was left.
+    self.login(self.admin)
+    self.give('cafe', self.carol)
+    self.assertIsNone(self.sign_of(self.bob))
+    self.assertEqual(self.sign_of(self.carol)[0], 1)
+    # What was seen to long ago is forgotten.
+    branch_desk.see_to('cafe', ['latte'], day_in_greece() + branch_desk.KEPT + timedelta(1))
+    self.assertEqual(list(branch_desk.seen_to('cafe')), ['latte'])
+
+  def test_what_waits_in_a_branch_is_news_once(self):
+    from unittest import mock
+
+    import branch_desk
+
+    def heard():
+      """What they have been told since the last time."""
+      self.run_tasks()
+      found = [(one.to, one.title, one.body, one.url) for one in self.heard]
+      self.heard.clear()
+      return found
+
+    self.a_busy_branch('latte')
+    heard()
+    with mock.patch.object(branch_desk.deferred, 'defer') as defer:
+      branch_desk.queue_tell('cafe')
+    defer.assert_called_once_with(branch_desk.tell, 'cafe', _countdown=600)
+    branch_desk.queue_tell('cafe')
+    self.assertEqual(heard(), [('bob', 'Καφέδες', 'latte', '/clubs/')])
+    # They know of it by now, in the morning as well.
+    branch_desk.queue_tell('cafe')
+    branch_desk.tell_all()
+    self.assertEqual(heard(), [])
+    # Everything that waits is in one, and what was seen to in the meantime is no news.
+    self.cups.append('mocha')
+    self.subscribe(self.bob)
+    self.mock_webpush()
+    self.login(self.bob)
+    job = '/admin/cron/branches/'
+    self.assertEqual(self.client.get(job).status_code, 403)
+    morning = self.client.get(job, headers={'X-Appengine-Cron': 'true'})
+    self.assertEqual(morning.text, 'cron.branches told=1')
+    self.assertEqual(heard(), [('bob', 'Καφέδες', 'latte, mocha', '/clubs/')])
+    with open(os.path.join(os.path.dirname(__file__), '..', 'main', 'cron.yaml')) as jobs:
+      self.assertIn(
+        job + '\n    schedule: every day 10:20\n    timezone: Europe/Athens', jobs.read()
+      )
+    self.cups.append('cortado')
+    branch_desk.queue_tell('cafe')
+    branch_desk.see_to('cafe', ['cortado', 'latte'], day_in_greece())
+    self.assertEqual(heard(), [])
+    # What comes back is news again.
+    branch_desk.bring_back('cafe', ['latte'])
+    branch_desk.tell_all()
+    self.assertEqual(heard(), [('bob', 'Καφέδες', 'latte, mocha', '/clubs/')])
+    # There is nobody to tell.
+    self.login(self.admin)
+    self.give('cafe', None)
+    self.cups.append('ristretto')
+    branch_desk.tell_all()
+    self.assertEqual(heard(), [])
+
   def test_what_they_run_and_said_goes_with_a_member(self):
     import branches
 
