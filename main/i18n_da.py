@@ -1088,6 +1088,18 @@ DA = {
   'Σου έλειψε το τένις;': 'Savner du tennis?',
   'Σήμερα στο κανάλι': 'I dag på kanalen',
   'Και μέσα στη βδομάδα': 'Og i løbet af ugen',
+  'Ξανά, από την αρχή': 'Igen, fra begyndelsen',
+  'Μεγάλοι τελικοί': 'Store finaler',
+  'Χωρίς κύπελλο': 'Uden pokal',
+  'Μόνο του': 'Af sig selv',
+  # A match that is played again (control/tv_replay.py)
+  'Στα γήπεδα': 'På banerne',
+  'Όπως παίχτηκε': 'Som den blev spillet',
+  'Μόνο οι πόντοι που έκριναν τον αγώνα.': 'Kun de point, der afgjorde kampen.',
+  'Όλοι οι πόντοι, από τον πρώτο ως τον τελευταίο. Αν ξέρεις ποιος κέρδισε, μην το πεις.': 'Alle point, fra det første til det sidste. Ved du, hvem der vandt, så sig det ikke.',
+  'Από τον πρώτο πόντο ως τον τελευταίο. Ποιος κέρδισε, δεν το λέμε.': 'Fra første til sidste point. Hvem der vandt, siger vi ikke.',
+  'Γρήγορα': 'Hurtigt',
+  'Πήγαινε πίσω ή μπροστά': 'Gå tilbage eller frem',
   # Its shows (control/tv_shows.py, templates/tv/show/)
   'Οι ειδήσεις': 'Nyhederne',
   'Η κατάταξη σήμερα': 'Ranglisten i dag',

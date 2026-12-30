@@ -14,6 +14,12 @@
       # endwith
     </template>
   # endif
+  # if tv.asked
+    ## A match that they came to see again, before the channel (control/tv_replay.py).
+    # with item = tv.asked
+      # include 'tv/ready.html'
+    # endwith
+  # endif
   <section class="tv-screen" aria-label="Poures TV">
     <div class="tv-tube" data-tv-tube>
       # if tv.live
@@ -47,6 +53,8 @@
           <a class="tv-key" href="{{url}}" data-tv-channel="{{one.key}}" title="{{_(one.name)}}" {% if one == tv.channel %}aria-current="true"{% endif %}>{{number}}</a>
         # endfor
       </span>
+      ## Only when a match is played again.
+      <button type="button" class="tv-skip tv-fast" data-tv-fast aria-pressed="false" hidden><span class="bi bi-fast-forward-fill" aria-hidden="true"></span> <span>{{_('Γρήγορα')}}</span></button>
       <button type="button" class="tv-skip" data-tv-skip hidden><span>{{_('Παράλειψη')}}</span> <span class="bi bi-skip-forward-fill" aria-hidden="true"></span></button>
       <button type="button" class="tv-skip tv-more" data-tv-more><span class="bi bi-plus-lg" aria-hidden="true"></span> <span>{{_('Διαφημίσεις')}}</span></button>
       {{screen.full()}}

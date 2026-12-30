@@ -10,9 +10,10 @@ running all the time").
 3. After midnight there are only ads and the week that was. Tennis has the afternoons and the
    evenings, and before that there is something for the kids, the cats and whoever is hungry.
 4. Whatever comes back, comes back at the same time (Lipis, the same day: "have shows like
-   specific times"): at seven, every evening, what the next match can end, at eight the news,
-   and on Sunday the week from its beginning. A show for one day of the week says so under
-   the set, so that somebody can wait for it.
+   specific times"): at four a match from its first point to its last, at seven what the next
+   one can end, at eight the news, at ten the final of a Slam, and on Sunday the week from its
+   beginning. A show for one day of the week says so under the set, so that somebody can wait
+   for it. Without a match that has all of its points there is no such hour (replays.py).
 5. Whoever has had enough tennis turns to New York with one tap, and that is where their TV
    opens the next time. It is their own browser that remembers it. Poker is for us alone
    (Lipis, the same day: "nothing public. Underground, think underground"), so to anybody else
@@ -22,9 +23,10 @@ running all the time").
    introduce the kids channel"). It goes to bed before nine, except on the last night of the
    year.
 
-What is in a show is in control/tv_shows.py and control/tv_kids.py. One with nothing to tell isn't on, and nobody
-notices: the programme closes the gap by itself. So a show that is only for some weeks of the
-year, or that somebody else fills in now and then, is just one more name in here.
+What is in a show is in control/tv_shows.py and control/tv_kids.py. One with nothing to tell
+isn't on, and nobody notices: the programme closes the gap by itself. So a show that is only
+for some weeks of the year, or that somebody else fills in now and then, is just one more name
+in here.
 
 Plain module: no App Engine imports. Tests in tests/tv_guide_test.py."""
 
@@ -33,8 +35,8 @@ from collections import namedtuple
 # start: the hour that it begins. shows: names of tv_shows.SHOWS, in the order they go round.
 # ads: how many after each. days: only on these, as Python counts them (Monday is 0), and
 # every day without any. date: only on this one, (month, day), and then nothing but the zones
-# of that date is on.
-Zone = namedtuple('Zone', 'start title shows ads days date', defaults=(3, None, None))
+# of that date is on. needs: the show that it is there for. Without it the one before goes on.
+Zone = namedtuple('Zone', 'start title shows ads days date needs', defaults=(3, None, None, None))
 
 # key: what the browser knows it by, and its colours (tv-shows.css). address: what comes after
 # /tv/, nothing for the first one. is_closed: only for us (User.in_crew).
@@ -56,16 +58,31 @@ CHANNELS = (
       Zone(0, 'Μετά τα μεσάνυχτα', ('week',), 7),
       Zone(6, 'Πρωινό με πατάτα', ('morning', 'news', 'archive'), 2),
       Zone(9, 'Άγρια ζωή', ('wild', 'cats', 'archive'), 2),
-      Zone(11, 'Πριν από το φαγητό', ('highlights', 'wild', 'paparazzi')),
+      Zone(11, 'Πριν από το φαγητό', ('courts', 'wild', 'paparazzi')),
       Zone(13, 'Στο τραπέζι', ('dinner', 'news', 'rivals')),
       Zone(15, 'Απόγευμα με παπαράτσι', ('paparazzi', 'camps', 'press', 'off-season', 'beach')),
-      Zone(17, 'Η ώρα του σπορ', ('finals', 'ski', 'highlights', 'event', 'rivals', 'archive')),
-      Zone(19, 'Match point', ('decider', 'highlights', 'rivals', 'event')),
+      Zone(16, 'Ξανά, από την αρχή', ('replay', 'rivals', 'press', 'camps'), needs='replay'),
+      Zone(
+        17,
+        'Η ώρα του σπορ',
+        ('finals', 'ski', 'highlights', 'courts', 'event', 'rivals', 'archive'),
+      ),
+      Zone(19, 'Match point', ('decider', 'courts', 'rivals', 'event')),
       Zone(20, 'Το δελτίο των οκτώ', ('news', 'decider', 'press', 'dinner', 'champion')),
       Zone(
         21,
         'Prime time',
-        ('finals', 'highlights', 'camps', 'event', 'paparazzi', 'champion', 'never', 'sequel'),
+        (
+          'finals',
+          'highlights',
+          'camps',
+          'courts',
+          'event',
+          'paparazzi',
+          'champion',
+          'never',
+          'sequel',
+        ),
       ),
       Zone(
         21,
@@ -74,6 +91,7 @@ CHANNELS = (
         3,
         (SUNDAY,),
       ),
+      Zone(22, 'Μεγάλοι τελικοί', ('classics', 'finals', 'event', 'champion'), needs='classics'),
       Zone(23, 'Singles & Mingles', ('mingles', 'music', 'press', 'music'), 4),
       Zone(23, 'Πάρτι', ('music', 'mingles', 'music', 'cats'), 3, WEEKEND),
     ),
@@ -166,24 +184,6 @@ def number_of(channel):
   return CHANNELS.index(channel) + 1
 
 
-def zones_of(channel, day, date=None):
-  """The zones of a day, in their order. day: as in WEEKEND. date: (month, day). Of two that
-  begin together the one that is only for some days wins on them."""
-  found = {zone.start: zone for zone in channel.zones if zone.date and zone.date == date}
-  for zone in channel.zones if not found else ():
-    if zone.date:
-      continue
-    if zone.days is None:
-      found.setdefault(zone.start, zone)
-    elif day in zone.days:
-      found[zone.start] = zone
-  return [found[start] for start in sorted(found)]
-
-
-def zone_at(channel, day, hour, date=None):
-  return [zone for zone in zones_of(channel, day, date) if zone.start <= hour][-1]
-
-
 def for_page(channels, on, say, address_of):
   """The channels as the browser takes them, with the shows that are on(name) today. say:
   what puts a text in the language of the page."""
@@ -204,6 +204,7 @@ def for_page(channels, on, say, address_of):
           'date': '%d-%d' % zone.date if zone.date else None,
         }
         for zone in channel.zones
+        if not zone.needs or on(zone.needs)
       ],
     }
     for channel in channels

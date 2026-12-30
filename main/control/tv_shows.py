@@ -53,12 +53,14 @@ import match_point
 import model
 import poker_persona
 import poker_store
+import replays
 import slam_race
 import slam_store
 import slams
 import teams
 
 from . import live
+from . import tv_replay
 from . import tv_spots
 from .bet import bet_url
 from .bet import dinner_url
@@ -79,7 +81,7 @@ from .welcome import rank_moves
 
 # Days. How far back a show looks.
 WEEK = 7
-CLIPS = 60  # the highlights
+RESULTS = 60  # the last matches
 SEEN = 60  # the paparazzi
 ROWS = 5  # of a table on the screen
 SAID = 4  # answers in one press conference
@@ -695,26 +697,73 @@ def contender(user_db, place, points):
   )
 
 
+@show('courts', 'Στα γήπεδα', 'RESULTS', 'newspaper')
+def courts(viewer):
+  """The last matches as the papers have them, and nothing more: there is a score, and that is
+  news. What can be played again has shows of its own."""
+  for match_db in since(viewer, RESULTS)[-4:][::-1]:
+    yield story(match_db, 10)
+
+
+@show('replay', 'Πόντο πόντο', 'REPLAY', 'rewind-fill')
+def replay(viewer):
+  """A whole match, from the first serve to the last word of the umpire. Another one every
+  day."""
+  yield from again(viewer, replays.of_the_day(viewer.today, is_final=False))
+
+
+@show('classics', 'Μεγάλοι τελικοί', 'REPLAY', 'trophy-fill')
+def classics(viewer):
+  """The same, and there is a cup at the end of it."""
+  yield from again(viewer, replays.of_the_day(viewer.today, is_final=True))
+
+
 @show('highlights', 'Στιγμιότυπα', 'HIGHLIGHTS', 'film')
 def highlights(viewer):
-  """The last match that was live, set by set, and the ones before it."""
-  recent = since(viewer, CLIPS)
-  live_db = next(iter(live_store.finished()), None)
-  if live_db and live_db.match_key and live_db.match_key in {db.key for db in recent}:
-    shown = live.show(live_db)
-    if shown['columns']:
-      yield scene(
-        'sets',
-        13,
-        match_url(live_db.match_key.get()),
-        ' – '.join(shown['names']),
-        sides=shown['sides'],
-        columns=shown['columns'],
-        surface=live_db.surface,
-        views=live_store.crowd(live_db).views,
-      )
-  for match_db in recent[-3:][::-1]:
-    yield story(match_db, 10)
+  """The points that decided the last match, and the score that each of them made."""
+  yield from again(viewer, replays.last(), is_short=True)
+
+
+def again(viewer, one, is_short=False):
+  """A replays.Replay between the two who play it and how it ended."""
+  live_db = live_store.by_ref(one.ref) if one else None
+  if live_db:
+    yield from whole(live_db, one.cup, one.day, is_short)
+
+
+def whole(live_db, cup='', day=None, is_short=False):
+  shown, day = live.show(live_db), day or slam_store.local_date(live_db.created)
+  names, slam = ' – '.join(shown['names']), tv_replay.cup_of(shown, cup)
+  if slam and slam['final']:
+    top, head = slam['round'], slam['name']
+  elif slam:
+    top, head = slam['name'], slam['round']
+  else:
+    top, head = _('Όπως παίχτηκε'), format_date(day, 'long')
+  line = (
+    _('Μόνο οι πόντοι που έκριναν τον αγώνα.')
+    if is_short
+    else _('Όλοι οι πόντοι, από τον πρώτο ως τον τελευταίο. Αν ξέρεις ποιος κέρδισε, μην το πεις.')
+  )
+  yield duel(*(side['db'] for side in shown['sides']), head, line, top=top, seconds=7)
+  yield scene(
+    'replay',
+    tv_replay.film(live_db, is_short)['length'],
+    line='%s, %s' % (names, head),
+    address=tv_replay.address(live_db, is_short),
+    surface=live_db.surface,
+    sign='HIGHLIGHTS' if is_short else 'REPLAY',
+  )
+  yield scene(
+    'sets',
+    9,
+    live.live_url(live_db),
+    names,
+    sides=shown['sides'],
+    columns=shown['columns'],
+    surface=live_db.surface,
+    views=live_store.crowd(live_db).views,
+  )
 
 
 @show('rivals', 'Οι αιώνιοι', 'RIVALS', 'lightning-charge-fill')
@@ -739,7 +788,7 @@ def rivals(viewer):
     )
 
 
-@show('archive', 'Από το αρχείο', 'REPLAY', 'clock-history')
+@show('archive', 'Από το αρχείο', 'ARCHIVE', 'clock-history')
 def archive(viewer):
   """This day in another year, and the very first one."""
   yield from from_spot('archive', viewer)

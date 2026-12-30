@@ -1329,6 +1329,18 @@ EN = {
   'Σου έλειψε το τένις;': 'Missing the tennis?',
   'Σήμερα στο κανάλι': 'Today on the channel',
   'Και μέσα στη βδομάδα': 'And during the week',
+  'Ξανά, από την αρχή': 'Again, from the start',
+  'Μεγάλοι τελικοί': 'Great finals',
+  'Χωρίς κύπελλο': 'No trophy',
+  'Μόνο του': 'By itself',
+  # A match that is played again (control/tv_replay.py)
+  'Στα γήπεδα': 'On the courts',
+  'Όπως παίχτηκε': 'As it was played',
+  'Μόνο οι πόντοι που έκριναν τον αγώνα.': 'Only the points that decided the match.',
+  'Όλοι οι πόντοι, από τον πρώτο ως τον τελευταίο. Αν ξέρεις ποιος κέρδισε, μην το πεις.': 'Every point, from the first to the last. If you know who won, keep it to yourself.',
+  'Από τον πρώτο πόντο ως τον τελευταίο. Ποιος κέρδισε, δεν το λέμε.': 'From the first point to the last. We’re not saying who won.',
+  'Γρήγορα': 'Faster',
+  'Πήγαινε πίσω ή μπροστά': 'Go back or ahead',
   # Its shows (control/tv_shows.py, templates/tv/show/)
   'Οι ειδήσεις': 'The news',
   'Η κατάταξη σήμερα': 'The ranking today',
