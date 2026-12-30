@@ -14,7 +14,7 @@
     # if one.gone
       <button class="btn btn-default btn-sm btn-loading"><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> {{_('Αναίρεση')}}</button>
     # else
-      <button class="dj-off btn-loading" title="{{_('Βγάλ’ το')}}" aria-label="{{_('Βγάλ’ το: {name}', name=name)}}"><span class="bi bi-trash3" aria-hidden="true"></span></button>
+      <button class="dj-off btn-loading" title="{{_('Βγάλε το')}}" aria-label="{{_('Βγάλε το: {title}', title=name)}}"><span class="bi bi-trash3" aria-hidden="true"></span></button>
     # endif
   </form>
 # endmacro
@@ -160,7 +160,7 @@
             <h3>{{_('Φωτογραφίες')}}</h3>
             <p>{{_('Ανάβουν στον τοίχο, ένα φωτάκι για κάθε κουκκίδα. Η φωτογραφία η ίδια δεν μένει πουθενά.')}}</p>
             # if room > 0
-              {{google.button('dj', _('Από το Google Photos'))}}
+              {{google.button('dj', _('Πρόσθεσε από το Google Photos'))}}
             # endif
             # if saved.photos
               <ul class="dj-shots">
@@ -194,7 +194,7 @@
                   </select>
                 </span>
               </label>
-              <button class="btn btn-primary btn-loading">{{_('Εντάξει')}}</button>
+              <button class="btn btn-primary btn-loading">{{_('Αποθήκευση')}}</button>
             </form>
           </div>
         </div>

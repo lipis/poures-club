@@ -93,9 +93,7 @@ def ask(site, url):
   """What the site says about an address of its own: {} when it doesn't answer, None when
   there is nothing there for the rest of us."""
   try:
-    answer = requests.get(
-      SITES[site].ask, params={'url': url, 'format': 'json'}, timeout=TIMEOUT
-    )
+    answer = requests.get(SITES[site].ask, params={'url': url, 'format': 'json'}, timeout=TIMEOUT)
     # On YouTube the other two are a video that is private, or that plays only there. The
     # rest may mean us, and not the set.
     if answer.status_code == 404 or (site == 'youtube' and answer.status_code in (401, 403)):

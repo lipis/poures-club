@@ -40,7 +40,10 @@ PAGES = {  # username: the endpoints of their pages
 }
 for side in bet.SIDES:
   PAGES.setdefault(side.username, []).append('bet_page')
-GIVEN = {'band': 'band_page', 'dj': 'dj_page'}  # and those whose member isn't in the code, by their key
+GIVEN = {
+  'band': 'band_page',
+  'dj': 'dj_page',
+}  # and those whose member isn't in the code, by their key
 
 
 def pages_of(user_db):

@@ -124,7 +124,10 @@ def page(wrong=(), typed=None):
       saved=data,
       room=dj.PHOTOS - len(photos),
       today=tonight().isoformat(),
-      flags=[(flags.OURS, '%s %s' % (flags.emoji(flags.OURS), nation(flags.OURS))), *flags.choices()],
+      flags=[
+        (flags.OURS, '%s %s' % (flags.emoji(flags.OURS), nation(flags.OURS))),
+        *flags.choices(),
+      ],
       wrong=dict([wrong]) if wrong else {},
       typed=typed or {},
     )
