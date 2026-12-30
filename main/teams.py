@@ -413,8 +413,7 @@ def ranking(people, record_of):
 # Who may do what
 ###############################################################################
 def can_hire(user_db):
-  """The crew: whoever is in the lobby isn't in it yet."""
-  return bool(user_db and user_db.active and not user_db.outsider and not user_db.in_lobby)
+  return bool(user_db and user_db.in_crew)
 
 
 def crew():

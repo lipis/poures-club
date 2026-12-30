@@ -95,7 +95,8 @@
     margin-top: -66px;
   }
   @media (--phone) {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 12px;
     padding: 0 16px 16px;
     > .zoo-photo {
       margin-top: -52px;

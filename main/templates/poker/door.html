@@ -5,7 +5,7 @@
 # import 'macro/poker_career.html' as careers with context
 # from 'macro/poker_news.html' import bar with context
 
-## The address of the Poker club, for everybody who isn't in it (control/history.poker_door()):
+## The address of the Poker club, for all of us who aren't in it (control/history.poker_door()):
 ## the local pub, the closed door under it with somebody in front, what the owner of the place
 ## lets the paper say, and the characters who play down there with their Elo. Nothing here says
 ## who they are, or anything else of what goes on.
@@ -26,9 +26,6 @@
             # if is_in
               <a href="{{url_for('club_poker')}}"><span class="bi bi-door-open"></span> {{_('Μπες μέσα')}}</a>
             # else
-              # if not me and not current_outsider_db()
-                <a href="{{url_for('signin', next=url_for('club_poker'))}}"><span class="bi bi-key"></span> {{_('Είσαι μέλος; Σύνδεση')}}</a>
-              # endif
               <a href="{{url_for('rules')}}#elo-poker"><span class="bi bi-graph-up-arrow"></span> {{_('Πώς κινείται το Elo')}}</a>
               <a href="{{url_for('clubs')}}">&larr; {{_('Τα club μας')}}</a>
             # endif

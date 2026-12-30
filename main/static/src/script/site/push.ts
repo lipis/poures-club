@@ -25,6 +25,8 @@ let busy = false;
 let ringing = false;
 // The device is saved again once per visit, so that "on" is true on the server too.
 let kept = false;
+// It rings for something else of theirs, and not for this.
+let elsewhere = false;
 
 const nav = window.navigator;
 
@@ -82,24 +84,36 @@ const serverKey = (raw: string) =>
     (c) => c.charCodeAt(0),
   );
 
-const save = (body: object): Promise<void> =>
+/** on: whether this device rings for what was asked. keeps: whether it still does for
+ *  something else. rang: whether it does right now. */
+type Answer = {on?: boolean; keeps?: boolean; rang?: boolean};
+
+/** Tells the server about this device. A signed-out session answers with the sign-in page. */
+export const tell = (url: string, body: object): Promise<Answer> =>
   window
-    .fetch('/app/push/', {
+    .fetch(url, {
       method: 'POST',
       credentials: 'same-origin',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify(body),
     })
     .then((response) => {
-      if (!response.ok) throw new Error(String(response.status));
+      if (!response.ok || response.redirected) {
+        throw new Error(String(response.status));
+      }
+      return response.json();
     });
+
+const save = (body: object): Promise<Answer> => tell('/app/push/', body);
 
 const registration = () =>
   nav.serviceWorker
     .register('/sw.js', {scope: '/'})
     .then(() => nav.serviceWorker.ready);
 
-const look = (): void => {
+/** What is in the way of notifications here: an iPhone outside the app, or a no in the
+ *  settings. '' when nothing is, and null where they never come. */
+export const inTheWay = (): 'ios' | 'denied' | '' | null => {
   const isIOS =
     /iphone|ipad|ipod/i.test(nav.userAgent) ||
     (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1);
@@ -110,36 +124,16 @@ const look = (): void => {
     'serviceWorker' in nav &&
     'PushManager' in window &&
     'Notification' in window;
-  if (!supported) {
-    if (isIOS && !standalone) set('ios');
-    return;
-  }
-  if (window.Notification.permission === 'denied') {
-    set('denied');
-    return;
-  }
-  registration()
-    .then((reg) => reg.pushManager.getSubscription())
-    .then((sub) => {
-      if (busy) return;
-      if (sub && !kept) {
-        kept = true;
-        save({on: true, subscription: sub.toJSON(), quiet: true}).catch(() => {
-          kept = false;
-        });
-      }
-      set(sub ? 'on' : 'off');
-    })
-    .catch(() => {
-      if (!busy) set('off');
-    });
+  if (!supported) return isIOS && !standalone ? 'ios' : null;
+  return window.Notification.permission === 'denied' ? 'denied' : '';
 };
 
-const turnOn = (key: string): void => {
-  wakeSound();
-  busy = true;
-  paint();
-  // Ask in the tap itself: Safari only asks from a tap.
+/** What the browser has given to this device, if it rings for anything. */
+export const subscription = (): Promise<PushSubscription | null> =>
+  registration().then((reg) => reg.pushManager.getSubscription());
+
+/** Asks for one. In the tap itself: Safari doesn't ask at any other time. */
+export const subscribe = (key: string): Promise<PushSubscription> =>
   window.Notification.requestPermission()
     .then((permission) => {
       if (permission !== 'granted') throw new Error(permission);
@@ -150,10 +144,55 @@ const turnOn = (key: string): void => {
         userVisibleOnly: true,
         applicationServerKey: serverKey(key),
       }),
-    )
+    );
+
+/** Turns off what that address turned on. The browser lets go of the device only when it
+ *  rings for nothing else. */
+export const drop = async (url: string): Promise<boolean> => {
+  const sub = await subscription();
+  if (!sub) return false;
+  const {keeps} = await tell(url, {on: false, endpoint: sub.endpoint});
+  if (!keeps) await sub.unsubscribe();
+  return Boolean(keeps);
+};
+
+const look = (): void => {
+  const way = inTheWay();
+  if (way === null) return;
+  if (way) {
+    set(way);
+    return;
+  }
+  subscription()
+    .then((sub) => {
+      if (busy) return;
+      if (sub && !kept) {
+        kept = true;
+        save({on: true, subscription: sub.toJSON(), quiet: true})
+          .then(({on}) => {
+            elsewhere = !on;
+            if (elsewhere && !busy) set('off');
+          })
+          .catch(() => {
+            kept = false;
+          });
+      }
+      set(sub && !elsewhere ? 'on' : 'off');
+    })
+    .catch(() => {
+      if (!busy) set('off');
+    });
+};
+
+const turnOn = (key: string): void => {
+  wakeSound();
+  busy = true;
+  paint();
+  subscribe(key)
     .then((sub) => save({on: true, subscription: sub.toJSON()}))
     .then(() => {
       kept = true;
+      elsewhere = false;
       ringOut();
     })
     .catch(() =>
@@ -164,14 +203,11 @@ const turnOn = (key: string): void => {
 const turnOff = (): void => {
   busy = true;
   paint();
-  registration()
-    .then((reg) => reg.pushManager.getSubscription())
-    .then((sub) => {
-      if (!sub) return null;
-      const endpoint = sub.endpoint;
-      return sub.unsubscribe().then(() => save({on: false, endpoint}));
+  drop('/app/push/')
+    .then((keeps) => {
+      elsewhere = keeps;
+      set('off');
     })
-    .then(() => set('off'))
     .catch(() => set('on'));
 };
 

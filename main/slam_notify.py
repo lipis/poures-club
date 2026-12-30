@@ -117,13 +117,6 @@ def nick(user_db):
   return (user_db.nickname or user_db.name) if user_db else '?'
 
 
-def listed(names):
-  """'a, b και c', in the current language."""
-  if len(names) < 2:
-    return ''.join(names)
-  return i18n.gettext('{names} και {last}', names=', '.join(names[:-1]), last=names[-1])
-
-
 def saved_text(found):
   """What to tell whoever just logged a match that counts for a Slam, in
   the current language. found is what slam_store.match_saved() returned."""
@@ -296,7 +289,7 @@ def build(slam_db, kind, user_db, data):
     names = slam_store.people(others)
     return _(
       'Παίζεις με {names}. Κανονίστε τα ματς μόνοι σας και καταγράψτε τα όπως πάντα.',
-      names=listed([nick(names.get(other)) for other in others]),
+      names=i18n.listed([nick(names.get(other)) for other in others]),
     )
 
   if kind == 'wildcard':
@@ -357,7 +350,7 @@ def build(slam_db, kind, user_db, data):
         _(
           '{group}: παίζεις με {names}. Κανονίστε τα ματς μόνοι σας και καταγράψτε τα όπως πάντα.',
           group=round_text(slot),
-          names=listed([nick(names.get(other)) for other in others]),
+          names=i18n.listed([nick(names.get(other)) for other in others]),
         ),
         url,
       )

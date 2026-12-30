@@ -40,27 +40,25 @@
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>{{root}}{{url_for('poures_chips')}}</loc>
-    <lastmod>{{lastmod}}</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.4</priority>
-  </url>
-  <url>
     <loc>{{root}}{{url_for('club_chess')}}</loc>
     <lastmod>{{lastmod}}</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>{{root}}{{url_for('club_warcraft')}}</loc>
-    <lastmod>{{lastmod}}</lastmod>
-    <changefreq>yearly</changefreq>
+    <loc>{{root}}{{url_for('chess_tour')}}</loc>
+    <changefreq>weekly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>{{root}}{{url_for('club_poker')}}</loc>
+    <loc>{{root}}{{url_for('chess_championship')}}</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>{{root}}{{url_for('club_warcraft')}}</loc>
     <lastmod>{{lastmod}}</lastmod>
-    <changefreq>monthly</changefreq>
+    <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>

@@ -2,8 +2,8 @@
 
 Every game is in chess/games.pgn (refresh it with bin/chess_update.py). The
 head-to-head table is counted from the PGN headers once per instance.
-Stockfish's evaluation of each game's last position is in chess/evals.json
-(bin/chess_evals.py fills it in).
+What Stockfish says about every position of the games that are over is in chess/evals.json
+(chess_reading.py says how, bin/chess_evals.py fills it in).
 """
 
 import collections
@@ -43,6 +43,24 @@ def parse(text):
   if current:
     games.append(current)
   return games
+
+
+def moves_of(game):
+  """The board that a game of games.pgn starts from and its moves, for python-chess, or None
+  when they can't be read."""
+  import io
+  import chess.pgn
+
+  start = ''.join(
+    '[%s "%s"]\n' % (name, game[name]) for name in ('Variant', 'SetUp', 'FEN') if game.get(name)
+  )
+  try:
+    read = chess.pgn.read_game(io.StringIO('%s\n%s' % (start, game.get('_moves') or '')))
+  except Exception:
+    return None
+  if not read or read.errors:
+    return None
+  return read.board(), list(read.mainline_moves())
 
 
 def last_move(moves):
@@ -262,6 +280,7 @@ def defeats(name, names):
 ELO_START = 1500
 TOP = 6  # players in the head-to-head table, by club Elo
 ELO_K = 32
+SCORES = {'1-0': 1.0, '0-1': 0.0, '1/2-1/2': 0.5}  # of whoever has White
 CHALLENGE_URL = 'https://www.chess.com/play/online/new?opponent=%s'
 
 
@@ -270,23 +289,33 @@ def is_daily(game):
   return game.get('TimeControl', '').startswith('1/')
 
 
-def elo(games, names=None, k=ELO_K, start=ELO_START):
-  """Club Elo from the daily games between us, oldest first, one game at a
-  time (a draw is half a win). {username: {'elo', 'peak', 'games', 'last'}}."""
-  names = set(names or [])
-  scores = {'1-0': 1.0, '0-1': 0.0, '1/2-1/2': 0.5}
-  rated = [
+def rated(games, names):
+  """The games that count, for the club Elo and for the tour (chess_tour.py): the daily ones
+  between these lower-case usernames that are over, the oldest first."""
+  names = set(names)
+  found = [
     g
     for g in games
     if is_daily(g)
-    and g.get('Result') in scores
+    and g.get('Result') in SCORES
     and g.get('White', '').lower() in names
     and g.get('Black', '').lower() in names
     and g.get('White', '').lower() != g.get('Black', '').lower()
   ]
-  rated.sort(key=lambda g: (game_date(g) or date.min, g.get('EndTime', '')))
+  return sorted(found, key=lambda g: (game_date(g) or date.min, g.get('EndTime', '')))
+
+
+def all_rated(names):
+  """rated() of every game we have."""
+  load()
+  return rated(_games, names)
+
+
+def elo_by_game(games, names=None, k=ELO_K, start=ELO_START):
+  """elo() after every one of the games: (the day it ended, the players so far). The dicts are
+  the same ones all the time."""
   players = {}
-  for game in rated:
+  for game in rated(games, names or []):
     white, black = game['White'].lower(), game['Black'].lower()
     for name in (white, black):
       players.setdefault(
@@ -294,14 +323,49 @@ def elo(games, names=None, k=ELO_K, start=ELO_START):
       )
     a, b = players[white], players[black]
     expected = 1.0 / (1 + 10 ** ((b['elo'] - a['elo']) / 400.0))
-    diff = k * (scores[game['Result']] - expected)
+    diff = k * (SCORES[game['Result']] - expected)
     a['elo'] += diff
     b['elo'] -= diff
     for player in (a, b):
       player['games'] += 1
       player['peak'] = max(player['peak'], player['elo'])
       player['last'] = game_date(game) or player['last']
+    yield game_date(game), players
+
+
+def elo(games, names=None, k=ELO_K, start=ELO_START):
+  """Club Elo from the daily games between us, oldest first, one game at a
+  time (a draw is half a win). {username: {'elo', 'peak', 'games', 'last'}}."""
+  players = {}
+  for _, players in elo_by_game(games, names, k, start):
+    pass
   return players
+
+
+def leader(names, until=None):
+  """(username, day) of whoever leads the club Elo, and since when without a break, or None
+  before the first game. until: as it was at the end of that day."""
+  load()
+  first, since, today = None, None, None
+
+  def close(day):
+    """The end of a day: whoever leads only for some hours of it never did."""
+    nonlocal first, since
+    best = max(sorted(elos), key=elos.get)
+    if best != first and elos[best] > elos.get(first, 0):
+      first, since = best, day
+
+  elos = {}
+  for day, players in elo_by_game(_games, names):
+    if until and day and day > until:
+      break
+    if today and day != today:
+      close(today)
+    today = day or today
+    elos = {name: player['elo'] for name, player in players.items()}
+  if today:
+    close(today)
+  return (first, since) if first else None
 
 
 def elo_table(players=None, everyone=False):
@@ -437,20 +501,24 @@ def eval_bar(entry, result=None):
   return {'white': share(cp), 'text': '0.0' if not pawns else '%+.1f' % pawns}
 
 
+def finished():
+  """Every game of games.pgn that is over, the first one first."""
+  load()
+  over = [game for game in _games if game.get('Result') in ('1-0', '0-1', '1/2-1/2')]
+  return sorted(over, key=lambda game: (game_date(game) or date.min, game.get('EndTime', '')))
+
+
 def recent(names, count=4):
   """The last finished games between us, newest first: dicts with white,
   black, fen, result, date, url and the text of the moves."""
-  load()
   names = set(names)
   done = [
     g
-    for g in _games
-    if g.get('Result') in ('1-0', '0-1', '1/2-1/2')
-    and g.get('CurrentPosition')
+    for g in reversed(finished())
+    if g.get('CurrentPosition')
     and g.get('White', '').lower() in names
     and g.get('Black', '').lower() in names
   ]
-  done.sort(key=lambda g: (game_date(g) or date.min, g.get('EndTime', '')), reverse=True)
   return [
     {
       'white': g['White'].lower(),
@@ -461,7 +529,7 @@ def recent(names, count=4):
       'url': g.get('Link'),
       'moves': g.get('_moves'),
       'last': last_move(g.get('_moves')),
-      'eval': eval_bar(evals().get(g.get('Link')), g['Result']),
+      'eval': eval_bar(last_eval(g.get('Link')), g['Result']),
     }
     for g in done[:count]
   ]
@@ -472,8 +540,9 @@ _summaries = {}
 _evals = None
 
 
-def evals():
-  """The evals.json entries by game link, read once per instance."""
+def readings():
+  """Every line of evals.json by the link of its game (chess_reading.py), read once per
+  instance."""
   global _evals
   if _evals is None:
     try:
@@ -482,6 +551,14 @@ def evals():
     except OSError, ValueError:
       _evals = {}
   return _evals
+
+
+def last_eval(link):
+  """What the last position of a game is worth, for eval_bar(), or None."""
+  import chess_reading
+
+  reading = readings().get(link)
+  return chess_reading.entry(reading['evals'][-1]) if reading else None
 
 
 def load(names=None):

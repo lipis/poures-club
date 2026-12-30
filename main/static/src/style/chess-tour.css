@@ -1,0 +1,1689 @@
+/* The Poures Chess Tour and its World Championship (templates/chess/, macro/chess_title.html).
+   They stand in the hall of the broadcast (chess-stage.css), on the cards of the Slams
+   (slam.css) and the table of the Race (slam-race.css). gm is for grandmaster. Open Color only,
+   and no circles. */
+
+.gm-page {
+  /* The pieces look right on a card and in the hall. */
+  --gm-ink: var(--ui-text);
+  --gm-dim: var(--ui-muted);
+  --gm-line: var(--ui-border);
+  --gm-paper: var(--ui-card);
+  --gm-soft: var(--oc-gray-1);
+  --gm-lit: var(--oc-teal-7);
+  padding-bottom: 24px;
+}
+.gm-hall {
+  --gm-ink: var(--oc-white);
+  --gm-dim: color-mix(in srgb, var(--oc-white) 72%, transparent);
+  --gm-line: color-mix(in srgb, var(--oc-white) 22%, transparent);
+  --gm-paper: color-mix(in srgb, var(--oc-gray-9) 62%, transparent);
+  --gm-soft: color-mix(in srgb, var(--oc-white) 12%, transparent);
+  --gm-lit: var(--lit);
+  margin: 12px 0 14px;
+  padding: 28px 32px 30px;
+  @media (--phone) {
+    padding: 20px 14px;
+  }
+  h2 {
+    text-align: left;
+  }
+  h1 {
+    margin: 10px 0 0;
+    color: inherit;
+    font-size: clamp(31px, 5.2vw, 60px);
+    font-weight: 900;
+    letter-spacing: -0.04em;
+    line-height: 1.02;
+    text-wrap: balance;
+    b {
+      color: var(--lit);
+      font-weight: inherit;
+    }
+  }
+}
+.gm-king {
+  width: 1.5em;
+  height: 1.5em;
+  margin: -0.35em 0;
+  vertical-align: middle;
+}
+
+/* On top of both pages ----------------------------------------------------------- */
+.gm-kickers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.gm-status,
+.gm-eyes {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: var(--lit);
+  color: var(--oc-gray-9);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.gm-eyes {
+  background: color-mix(in srgb, var(--oc-white) 16%, transparent);
+  color: var(--oc-white);
+  font-variant-numeric: tabular-nums;
+}
+.gm-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+  .btn {
+    flex: 1 1 auto;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  @media (--tablet-up) {
+    position: absolute;
+    top: 24px;
+    right: 32px;
+    margin: 0;
+    .btn {
+      padding: 6px 12px;
+      font-size: 14px;
+    }
+  }
+}
+.gm-lead {
+  max-width: 640px;
+  margin: 12px 0 0;
+  color: color-mix(in srgb, var(--oc-white) 86%, transparent);
+  font-size: 17px;
+  line-height: 1.5;
+  @media (--phone) {
+    font-size: 16px;
+  }
+}
+.gm-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 16px 0 0;
+  padding: 0;
+  color: color-mix(in srgb, var(--oc-white) 88%, transparent);
+  font-size: 14px;
+  list-style: none;
+  .bi {
+    margin-right: 4px;
+    color: var(--lit);
+  }
+}
+.gm-tour {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px 36px;
+  align-items: center;
+  .btn {
+    max-width: 100%;
+    margin-top: 18px;
+    border-radius: 10px;
+    font-weight: 700;
+    white-space: normal;
+  }
+  @media (--tablet-up) {
+    grid-template-columns: minmax(0, 1fr) minmax(250px, 320px);
+  }
+}
+
+/* The World Champion on a camera of their own: next to the words, and on phones a strip with
+   the picture on its left. */
+.gm-champ {
+  display: grid;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--oc-gray-0);
+  box-shadow: 0 0 0 2px var(--lit), 0 18px 44px -14px color-mix(in srgb, var(--lit) 55%, transparent);
+  color: var(--oc-gray-9);
+  &:hover,
+  &:focus {
+    color: var(--oc-gray-9);
+    text-decoration: none;
+    b {
+      text-decoration: underline;
+    }
+  }
+  @media (--phone) {
+    grid-template-columns: 112px minmax(0, 1fr);
+  }
+}
+.gm-champ-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: 5 / 4;
+  object-fit: cover;
+  object-position: 50% 28%;
+  background: var(--oc-gray-3);
+  @media (--phone) {
+    aspect-ratio: auto;
+  }
+}
+.gm-champ-plate {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: 12px 14px 14px;
+  small {
+    color: var(--oc-teal-9);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    /* On the smallest phones a long word needs the place of the king. */
+    @media (max-width: 359px) {
+      .gm-king {
+        display: none;
+      }
+    }
+  }
+  b {
+    max-width: 100%;
+    font-family: var(--font-family-display);
+    font-size: 26px;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    @media (--phone) {
+      font-size: clamp(20px, 6.6vw, 26px);
+    }
+    .chess-flag {
+      width: 22px;
+      height: 16px;
+      vertical-align: middle;
+    }
+  }
+  > span {
+    color: var(--oc-gray-7);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+}
+.gm-years {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+  i {
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: var(--oc-teal-9);
+    color: var(--oc-white);
+    font-size: 12px;
+    font-style: normal;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* The way to the title ------------------------------------------------------------ */
+.gm-way {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+  @media (--tablet-up) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+  li {
+    display: flex;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    background: var(--ui-card);
+  }
+  li > .bi {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--oc-teal-7) 12%, transparent);
+    color: var(--oc-teal-8);
+    font-size: 18px;
+  }
+  div {
+    min-width: 0;
+  }
+  b {
+    display: block;
+    color: var(--ui-text);
+    font-family: var(--font-family-display);
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1.25;
+  }
+  small {
+    display: block;
+    color: var(--oc-teal-8);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  p {
+    margin: 4px 0 0;
+    color: var(--ui-muted);
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  @media (--phone) {
+    gap: 8px;
+    li {
+      align-items: center;
+      padding: 10px 14px;
+    }
+    p {
+      display: none;
+    }
+  }
+  .is-now {
+    border-color: var(--oc-teal-6);
+    box-shadow: 0 0 0 1px var(--oc-teal-6);
+    > .bi {
+      background: var(--oc-teal-7);
+      color: var(--oc-white);
+    }
+  }
+}
+
+/* A player in a list -------------------------------------------------------------- */
+.gm-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  color: var(--gm-ink);
+  font-weight: 700;
+  img {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    object-fit: cover;
+    background: var(--oc-gray-2);
+  }
+  &:is(a):hover,
+  &:is(a):focus {
+    color: var(--ui-accent);
+    text-decoration: none;
+  }
+}
+.gm-who-name {
+  overflow: hidden;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  small {
+    display: block;
+    overflow: hidden;
+    color: var(--gm-dim);
+    font-size: 13px;
+    font-weight: 500;
+    text-overflow: ellipsis;
+  }
+}
+.gm-who-name,
+.gm-row-name {
+  .chess-flag {
+    margin-top: -2px;
+    vertical-align: middle;
+  }
+}
+
+/* The tour ------------------------------------------------------------------------ */
+.gm-mine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  > img,
+  .gm-mine-icon {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    object-fit: cover;
+    background: var(--oc-gray-2);
+  }
+  .gm-mine-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--oc-teal-7) 12%, transparent);
+    color: var(--oc-teal-8);
+    font-size: 20px;
+  }
+  p {
+    flex: 1 1 160px;
+    min-width: 0;
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .btn {
+    flex: 1 1 100%;
+    border-radius: 10px;
+    font-weight: 700;
+  }
+}
+.gm-standings {
+  .rc-table .rc-player .rc-who {
+    flex-wrap: nowrap;
+  }
+  .slam-chip {
+    flex: none;
+    @media (--phone) {
+      display: none;
+    }
+  }
+  /* On a phone a long name takes a second line, so that it is never cut. */
+  @media (--phone) {
+    .gm-who {
+      gap: 8px;
+      img {
+        width: 32px;
+        height: 32px;
+      }
+    }
+    .gm-who-name {
+      overflow-wrap: anywhere;
+      line-height: 1.15;
+      white-space: normal;
+    }
+  }
+  .rc-badge .gm-king {
+    width: 22px;
+    height: 22px;
+    margin: -3px 0 0;
+  }
+  .gm-row-champ {
+    .rc-badge {
+      background: var(--oc-lime-3);
+    }
+    .rc-bar {
+      opacity: 0.45;
+    }
+  }
+}
+.gm-bar-drawn {
+  background: var(--oc-teal-3);
+}
+.gm-events {
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li + li {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--ui-border);
+  }
+}
+.gm-event {
+  display: block;
+  color: var(--ui-text);
+  &:hover,
+  &:focus {
+    color: var(--ui-accent);
+    text-decoration: none;
+  }
+  b {
+    display: block;
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1.3;
+  }
+  small {
+    color: var(--ui-muted);
+    font-size: 13px;
+  }
+}
+.gm-event-rows {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  > span {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-width: 0;
+  }
+  strong {
+    color: var(--oc-teal-8);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Who plays for the title --------------------------------------------------------- */
+.gm-field {
+  display: grid;
+  gap: 14px 22px;
+  align-items: center;
+  margin-top: 22px;
+  h2 {
+    margin: 0 0 10px;
+    color: inherit;
+    font-size: 20px;
+    font-weight: 900;
+  }
+  @media (--laptop-up) {
+    grid-template-columns: minmax(230px, 300px) auto minmax(0, 1fr);
+    &.is-open {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+.gm-vs {
+  color: var(--lit);
+  font-family: var(--font-family-display);
+  font-size: 34px;
+  font-weight: 900;
+  line-height: 1;
+  text-align: center;
+}
+.gm-cams {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  @media (--tablet-up) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    &.is-1,
+    &.is-2,
+    &.is-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  /* The whole name fits when the title is on the picture. */
+  .chess-cam {
+    position: relative;
+  }
+  .chess-title {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+  }
+}
+.gm-count {
+  display: grid;
+  gap: 12px 30px;
+  align-items: center;
+  margin-top: 20px;
+  .led-clock {
+    --led-height: clamp(44px, 7vw, 86px);
+    @media (--phone) {
+      --led-height: 14.5vw;
+      display: flex;
+      justify-content: center;
+      margin: 0;
+    }
+  }
+  p {
+    max-width: 420px;
+    margin: 0;
+    color: var(--gm-dim);
+    font-size: 17px;
+    line-height: 1.45;
+    b {
+      display: block;
+      color: var(--oc-white);
+      font-family: var(--font-family-display);
+      font-size: 24px;
+      font-weight: 900;
+      line-height: 1.25;
+    }
+  }
+  @media (--laptop-up) {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+}
+.gm-answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  border-color: var(--oc-teal-5);
+  p {
+    flex: 1 1 260px;
+    margin: 0;
+  }
+  .btn {
+    border-radius: 10px;
+    font-weight: 700;
+  }
+  /* The names are in the draw: it is too late for an answer. */
+  .gm-page:not([data-phase='field']) > & {
+    display: none;
+  }
+}
+
+/* The show of the draw ------------------------------------------------------------ */
+.gm-show {
+  display: grid;
+  gap: 20px 28px;
+  align-items: center;
+  margin-top: 20px;
+  @media (--laptop-up) {
+    grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+  }
+}
+.gm-reveal {
+  .chess-cam {
+    animation: gm-in 0.6s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+    box-shadow: 0 0 0 3px var(--lit), 0 18px 44px -14px color-mix(in srgb, var(--lit) 60%, transparent);
+  }
+  .chess-cam-name {
+    font-size: 22px;
+  }
+  p {
+    display: grid;
+    place-items: center;
+    min-height: 180px;
+    margin: 0;
+    border: 2px dashed var(--gm-line);
+    border-radius: 12px;
+    font-size: 18px;
+    font-weight: 700;
+    text-align: center;
+  }
+  @media (--tablet-down) {
+    .chess-cam {
+      grid-template: auto / 120px minmax(0, 1fr);
+    }
+    .chess-cam-photo {
+      height: 120px;
+      aspect-ratio: auto;
+    }
+    p {
+      min-height: 120px;
+    }
+  }
+}
+@keyframes gm-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.94);
+  }
+}
+@keyframes gm-wait {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gm-reveal .chess-cam {
+    animation: none;
+  }
+}
+
+/* The bracket: a column for every round, and lines from a match to the next one. On phones
+   the rounds are one under the other. */
+.gm-bracket {
+  display: grid;
+  gap: 18px;
+  @media (--tablet-up) {
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 0 32px;
+  }
+}
+.gm-round {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  @media (min-width: 540px) and (max-width: 767px) {
+    &:not(.is-1) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (--tablet-up) {
+    grid-auto-rows: 1fr;
+    align-items: center;
+    &:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: -17px;
+      bottom: 0;
+      width: 2px;
+    }
+    &.is-2:not(:last-child)::after {
+      background: linear-gradient(transparent 25%, var(--gm-line) 25% 75%, transparent 75%);
+    }
+    &.is-4:not(:last-child)::after {
+      background: linear-gradient(transparent 12.5%, var(--gm-line) 12.5% 37.5%, transparent 37.5% 62.5%, var(--gm-line) 62.5% 87.5%, transparent 87.5%);
+    }
+  }
+}
+.gm-box {
+  position: relative;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--gm-line);
+  border-radius: 12px;
+  background: var(--gm-paper);
+  h3 {
+    margin: 0 0 6px;
+    color: var(--gm-dim);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+  }
+  &.is-on {
+    border-color: var(--gm-lit);
+    box-shadow: 0 0 0 1px var(--gm-lit);
+  }
+  &.is-title h3 {
+    color: var(--gm-ink);
+  }
+  @media (--tablet-up) {
+    .gm-round:not(:last-child) > &::after,
+    .gm-round + .gm-round > &::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      width: 16px;
+      height: 2px;
+      background: var(--gm-line);
+    }
+    .gm-round:not(:last-child) > &::after {
+      left: calc(100% + 1px);
+    }
+    .gm-round + .gm-round > &::before {
+      right: calc(100% + 1px);
+    }
+  }
+}
+.gm-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  color: var(--gm-ink);
+  font-weight: 600;
+  + .gm-row {
+    border-top: 1px solid var(--gm-line);
+  }
+  > img,
+  .gm-blank {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    object-fit: cover;
+    background: var(--gm-soft);
+  }
+  > b {
+    margin-left: auto;
+    font-family: var(--font-family-display);
+    font-size: 18px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  &.is-won {
+    font-weight: 800;
+    > b {
+      color: var(--gm-lit);
+    }
+  }
+  &.is-lost {
+    color: var(--gm-dim);
+    > img {
+      opacity: 0.6;
+    }
+  }
+}
+/* Here and in the score a name that doesn't fit takes a second line, and is never cut. */
+.gm-row-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: inherit;
+  line-height: 1.15;
+  &:is(a):hover,
+  &:is(a):focus {
+    color: inherit;
+    text-decoration: underline;
+  }
+}
+.gm-row-from {
+  color: var(--gm-dim);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: normal;
+}
+.gm-row-mark {
+  flex: none;
+  color: var(--gm-lit);
+  font-size: 13px;
+}
+.gm-blank {
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--gm-line);
+  color: var(--gm-dim);
+  font-weight: 800;
+}
+.gm-row-wait {
+  flex: 1;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+}
+.is-next {
+  .gm-blank {
+    border-color: var(--gm-lit);
+    color: var(--gm-lit);
+  }
+  /* How long to the next name (chess_title.STEP). */
+  .gm-row-wait {
+    background: var(--gm-soft);
+    &::after {
+      content: '';
+      display: block;
+      height: 100%;
+      background: var(--gm-lit);
+      transform-origin: 0 50%;
+      animation: gm-wait 5s linear both;
+    }
+  }
+}
+.gm-box-note {
+  margin: 8px 0 0;
+  color: var(--gm-dim);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+/* The games of a match. */
+.gm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.gm-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px 3px 4px;
+  border-radius: 7px;
+  background: var(--gm-soft);
+  color: var(--gm-dim);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  small {
+    min-width: 17px;
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--gm-ink) 12%, transparent);
+    font-size: 11px;
+    font-weight: 800;
+    text-align: center;
+  }
+  b {
+    font-weight: 800;
+  }
+  &.is-over {
+    color: var(--gm-ink);
+  }
+  &.is-on {
+    background: var(--oc-red-8);
+    color: var(--oc-white);
+  }
+  &:is(a):hover,
+  &:is(a):focus {
+    outline: 2px solid var(--gm-lit);
+    color: var(--gm-ink);
+    text-decoration: none;
+  }
+  &.is-on:is(a):hover,
+  &.is-on:is(a):focus {
+    color: var(--oc-white);
+  }
+}
+
+/* A match as on the broadcast ------------------------------------------------------ */
+.gm-tables {
+  display: grid;
+  gap: 32px 26px;
+  margin-top: 22px;
+  @media (--laptop-up) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    &.is-1 {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+.gm-table {
+  container: gm-table / inline-size;
+  min-width: 0;
+  .chess-live-now {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 18px;
+    margin-top: 12px;
+  }
+  .gm-chips {
+    justify-content: center;
+    margin-top: 12px;
+  }
+  .gm-chip {
+    padding: 5px 12px 5px 6px;
+    font-size: 15px;
+    @container gm-table (max-width: 300px) {
+      gap: 4px;
+      padding: 4px 7px 4px 4px;
+      font-size: 13px;
+    }
+  }
+  /* Alone it doesn't say it again: the page says it on top. */
+  .is-1 > & .chess-on-air {
+    display: none;
+  }
+}
+.gm-table-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  h2 {
+    margin: 0;
+    color: inherit;
+    font-size: 20px;
+    font-weight: 900;
+  }
+}
+.gm-table-game {
+  margin-left: auto;
+  color: var(--gm-dim);
+  font-size: 14px;
+  font-weight: 600;
+}
+.gm-score {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 12px;
+  padding: 6px 14px;
+  border-radius: 10px;
+  background: var(--gm-paper);
+  font-family: var(--font-family-display);
+  b {
+    font-size: 34px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+  }
+  i {
+    color: var(--gm-dim);
+    font-size: 24px;
+    font-style: normal;
+  }
+  @container gm-table (max-width: 360px) {
+    gap: 7px;
+    padding: 6px 10px;
+    b {
+      font-size: 28px;
+    }
+    i {
+      font-size: 18px;
+    }
+  }
+  @container gm-table (max-width: 300px) {
+    gap: 5px;
+    padding: 6px;
+    b {
+      font-size: 24px;
+    }
+  }
+}
+.gm-score-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.15;
+  &:first-child {
+    text-align: right;
+  }
+  @container gm-table (max-width: 360px) {
+    font-size: 15px;
+  }
+  @container gm-table (max-width: 300px) {
+    font-size: 14px;
+    letter-spacing: -0.02em;
+  }
+}
+/* A camera is a strip over the board and one under it, White below as on the board. With a lot
+   of room they are big, and the board is in the middle. */
+.gm-set {
+  display: grid;
+  grid-template: 'black' auto 'board' auto 'white' auto / minmax(0, 1fr);
+  gap: 8px;
+  max-width: max(500px, 74cqw);
+  margin-inline: auto;
+  .gm-board {
+    grid-area: board;
+    min-width: 0;
+    > a {
+      display: block;
+    }
+  }
+  .gm-cam {
+    grid-area: black;
+    min-width: 0;
+    &.is-white {
+      grid-area: white;
+    }
+  }
+  .chess-cam {
+    grid-template: minmax(80px, auto) / 80px minmax(0, 1fr);
+  }
+  /* As tall as what is next to it. */
+  .chess-cam-photo {
+    height: 0;
+    min-height: 100%;
+    aspect-ratio: auto;
+  }
+  /* The title is next to the name where both of them fit, and on the picture where they don't. */
+  @container gm-table (max-width: 1100px) {
+    .chess-cam {
+      position: relative;
+    }
+    .chess-title {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+    }
+  }
+  @container gm-table (max-width: 300px) {
+    .chess-cam {
+      grid-template: minmax(72px, auto) / 72px minmax(0, 1fr);
+    }
+  }
+  @container gm-table (min-width: 440px) {
+    .chess-cam {
+      grid-template: minmax(92px, auto) / 92px minmax(0, 1fr);
+    }
+    .chess-cam-name {
+      font-size: 19px;
+    }
+  }
+  @container gm-table (min-width: 900px) {
+    grid-template: 'first board last' auto / minmax(0, 1fr) min(540px, 52cqw) minmax(0, 1fr);
+    align-items: center;
+    gap: 24px;
+    max-width: none;
+    .gm-cam.is-first {
+      grid-area: first;
+    }
+    .gm-cam.is-last {
+      grid-area: last;
+    }
+    .chess-cam {
+      grid-template: auto auto / minmax(0, 1fr);
+    }
+    .chess-cam-photo {
+      height: auto;
+      min-height: 0;
+      aspect-ratio: 1;
+    }
+  }
+  @container gm-table (min-width: 1000px) {
+    .chess-cam-name {
+      font-size: 22px;
+    }
+  }
+  /* On the widest screens the board takes what the height has, and stays bigger than a face. */
+  @container gm-table (min-width: 1300px) {
+    grid-template-columns: minmax(0, 1fr) clamp(540px, 100svh - 440px, 820px) minmax(0, 1fr);
+    gap: 32px;
+    .gm-cam {
+      width: 100%;
+      max-width: 440px;
+      &.is-first {
+        justify-self: end;
+      }
+    }
+  }
+}
+.gm-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 18px;
+  margin-top: 14px;
+  color: var(--gm-dim);
+  text-align: center;
+  p {
+    margin: 0;
+  }
+  b {
+    color: var(--gm-ink);
+  }
+  .btn {
+    border-radius: 10px;
+    border-color: transparent;
+    background: var(--lit);
+    color: var(--oc-gray-9);
+    font-weight: 800;
+  }
+}
+
+/* The end -------------------------------------------------------------------------- */
+.gm-winner {
+  display: grid;
+  gap: 24px 40px;
+  align-items: center;
+  margin-top: 22px;
+  @media (--tablet-up) {
+    grid-template-columns: minmax(240px, 340px) minmax(0, 1fr);
+  }
+  @media (--desktop-up) {
+    grid-template-columns: minmax(240px, 340px) minmax(0, 1fr) minmax(0, 340px);
+  }
+  h2 {
+    margin: 0;
+    color: inherit;
+    font-size: 24px;
+    font-weight: 900;
+  }
+  .gm-chip {
+    padding: 5px 12px 5px 6px;
+    font-size: 15px;
+  }
+  p {
+    margin: 12px 0 0;
+    color: var(--gm-dim);
+  }
+}
+/* How the last game stood when it ended. */
+.gm-winner-end {
+  margin: 0;
+  figcaption {
+    margin-top: 8px;
+    color: var(--gm-dim);
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+  }
+  a {
+    display: block;
+  }
+  @media (--tablet-up) and (max-width: 991px) {
+    display: none;
+  }
+}
+.gm-score.is-big {
+  display: flex;
+  gap: 18px;
+  padding: 0;
+  background: none;
+  > span {
+    display: grid;
+    min-width: 0;
+    color: var(--gm-dim);
+  }
+  b {
+    font-size: clamp(54px, 9vw, 92px);
+    line-height: 1;
+  }
+  small {
+    overflow: hidden;
+    font-size: 17px;
+    font-weight: 800;
+    text-overflow: ellipsis;
+  }
+  i {
+    align-self: start;
+    font-size: clamp(38px, 7vw, 70px);
+    line-height: 1.2;
+  }
+  .is-won {
+    color: var(--oc-white);
+    b {
+      color: var(--lit);
+    }
+  }
+}
+
+/* Under it ------------------------------------------------------------------------- */
+.gm-watching {
+  margin: 0 4px 14px;
+  color: var(--ui-muted);
+  font-size: 14px;
+  .bi {
+    margin-right: 4px;
+    color: var(--oc-teal-7);
+  }
+  small {
+    display: block;
+    color: var(--ui-subtle);
+    font-size: 12px;
+  }
+}
+.gm-decisions ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  @media (--laptop-up) {
+    columns: 420px;
+    column-gap: 36px;
+  }
+  li {
+    padding: 5px 0;
+    break-inside: avoid;
+    font-size: 15px;
+  }
+  time {
+    display: inline-block;
+    min-width: 116px;
+    color: var(--ui-subtle);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+.gm-champions {
+  ol {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 9px 12px;
+    border: 1px solid var(--ui-border);
+    border-radius: 12px;
+  }
+}
+.gm-champions-year {
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: var(--oc-teal-9);
+  color: var(--oc-white);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  &:hover,
+  &:focus {
+    background: var(--oc-teal-7);
+    color: var(--oc-white);
+    text-decoration: none;
+  }
+}
+.gm-page .rc-years {
+  margin-top: 14px;
+}
+
+/* The room of the arbiter (chess/arbiter.html) --------------------------------------- */
+.gm-desk {
+  .gm-hall h2 {
+    margin: 16px 0 0;
+    color: inherit;
+    font-size: 24px;
+    font-weight: 900;
+  }
+  .gm-hall .btn-primary {
+    border-color: transparent;
+    background: var(--lit);
+    color: var(--oc-gray-9);
+  }
+  .slam-card h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn {
+    border-radius: 10px;
+    font-weight: 700;
+  }
+  details {
+    margin-top: 10px;
+    p {
+      margin: 8px 0 0;
+      color: var(--ui-muted);
+      font-size: 14px;
+    }
+  }
+  summary {
+    color: var(--ui-accent);
+    font-weight: 700;
+    cursor: pointer;
+  }
+}
+.gm-demo-bar {
+  flex-wrap: wrap;
+  align-items: center;
+  p {
+    flex: 1 1 200px;
+    margin: 0;
+  }
+}
+.gm-taps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 12px;
+  form {
+    max-width: 100%;
+    margin: 0;
+  }
+  .btn {
+    max-width: 100%;
+    white-space: normal;
+  }
+  details {
+    flex: 1 1 100%;
+    margin-top: 2px;
+  }
+}
+.gm-now {
+  display: grid;
+  gap: 16px 32px;
+  @media (--tablet-up) {
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  }
+  h2 {
+    margin: 0 0 4px;
+    .bi {
+      color: var(--oc-teal-7);
+    }
+  }
+  p {
+    margin: 0;
+    color: var(--ui-muted);
+  }
+}
+.gm-people {
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 7px 0;
+  }
+  li + li {
+    border-top: 1px solid var(--ui-border);
+  }
+  form {
+    flex: none;
+    margin: 0 0 0 auto;
+  }
+}
+.gm-match {
+  &.is-open {
+    border-color: var(--oc-teal-5);
+  }
+}
+.gm-match-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 18px;
+  font-weight: 600;
+  b {
+    color: var(--ui-text);
+    font-family: var(--font-family-display);
+    font-size: 24px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+  }
+  .is-won {
+    color: var(--oc-teal-8);
+    font-weight: 800;
+  }
+}
+.gm-match-note {
+  margin: 4px 0 0;
+  color: var(--ui-muted);
+  font-size: 13px;
+}
+.gm-results {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    padding: 8px 0;
+    border-top: 1px solid var(--ui-border);
+  }
+  form {
+    display: flex;
+    gap: 6px;
+    margin: 0 0 0 auto;
+  }
+  .btn-sm {
+    min-width: 44px;
+    min-height: 36px;
+  }
+  .btn-link {
+    min-width: 32px;
+  }
+}
+.gm-results-who {
+  display: grid;
+  min-width: 0;
+  font-weight: 600;
+  small {
+    color: var(--ui-subtle);
+    font-size: 12px;
+    b {
+      color: var(--oc-red-8);
+    }
+  }
+}
+/* The last thing they did, with the way back, always in reach. */
+.gm-undo {
+  position: sticky;
+  z-index: 5;
+  bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 6px auto 0;
+  padding: 8px 8px 8px 16px;
+  border-radius: 12px;
+  background: var(--oc-gray-9);
+  box-shadow: 0 10px 30px -8px var(--oc-gray-9);
+  color: var(--oc-white);
+  font-size: 14px;
+  font-weight: 600;
+  /* Over the bar of the phones. */
+  @media (--phone) {
+    bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + 10px);
+  }
+  > span {
+    overflow: hidden;
+    min-width: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  form {
+    flex: none;
+    margin: 0;
+  }
+}
+
+/* The way in from the chess page (chess/door.html): the World Champion, the last championship
+   and the tour that is open. On phones one is under the other, and on tablets the champion
+   stands next to the two of them. */
+.gm-door {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin: 0 0 18px;
+  padding: 14px;
+  @media (--tablet-up) {
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 16px;
+    padding: 20px;
+  }
+  @media (--desktop-up) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .gm-champ {
+    @media (--tablet-up) {
+      grid-row: span 2;
+      grid-template-rows: minmax(0, 1fr) auto;
+    }
+    @media (--desktop-up) {
+      grid-row: auto;
+      grid-template: minmax(0, 1fr) / 44% minmax(0, 1fr);
+    }
+  }
+  .gm-champ-photo {
+    aspect-ratio: auto;
+  }
+  .gm-champ-plate {
+    justify-content: center;
+  }
+}
+.gm-in {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--gm-line);
+  border-radius: 14px;
+  background: var(--gm-paper);
+  color: var(--gm-ink);
+  &:hover,
+  &:focus {
+    border-color: var(--lit);
+    color: var(--gm-ink);
+    text-decoration: none;
+  }
+  p {
+    margin: 0;
+    color: var(--gm-dim);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  img {
+    flex: none;
+    border-radius: 8px;
+    object-fit: cover;
+    background: var(--oc-gray-3);
+  }
+}
+.gm-in-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+  justify-items: start;
+  margin-bottom: 4px;
+  h2 {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: inherit;
+    font-size: clamp(16px, 5.4vw, 20px);
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    b {
+      color: var(--lit);
+      font-weight: inherit;
+    }
+  }
+  > .bi {
+    color: var(--gm-dim);
+    font-size: 15px;
+  }
+}
+/* The candidates, four in a row. */
+.gm-in-faces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  span {
+    flex: 0 1 calc((100% - 24px) / 4);
+    min-width: 0;
+    max-width: 112px;
+  }
+  img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+  }
+  small {
+    display: block;
+    overflow: hidden;
+    margin-top: 4px;
+    font-size: clamp(11px, 3.4vw, 13px);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+.gm-in-duel,
+.gm-in-match,
+.gm-in-row {
+  font-size: 15px;
+  font-weight: 700;
+  b {
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+}
+/* A match on its own: the two of them with the score between them. */
+.gm-in-duel {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: center;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  > small {
+    grid-column: 1 / -1;
+    margin-bottom: 6px;
+    color: var(--gm-dim);
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+  }
+  > span {
+    display: grid;
+    grid-template: 'face score' 'name name' / auto minmax(0, 1fr);
+    gap: 5px 8px;
+    align-items: center;
+    padding-right: 14px;
+  }
+  > span:last-child {
+    grid-template: 'score face' 'name name' / minmax(0, 1fr) auto;
+    padding: 0 0 0 14px;
+    border-left: 2px solid var(--gm-line);
+    text-align: right;
+    b {
+      text-align: left;
+    }
+  }
+  img {
+    grid-area: face;
+    width: clamp(56px, 20vw, 92px);
+    aspect-ratio: 1;
+  }
+  > span > span {
+    grid-area: name;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  b {
+    grid-area: score;
+    font-size: clamp(27px, 9vw, 34px);
+    line-height: 1;
+    text-align: right;
+  }
+}
+.gm-in-match {
+  display: grid;
+  gap: 6px;
+  > span {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  > span > span {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  img {
+    width: 34px;
+    height: 34px;
+  }
+  b {
+    font-size: 19px;
+  }
+  & + & {
+    padding-top: 8px;
+    border-top: 1px solid var(--gm-line);
+  }
+}
+.gm-in .is-over {
+  > span:not(.is-won) {
+    color: var(--gm-dim);
+  }
+  .is-won b {
+    color: var(--lit);
+  }
+}
+.gm-in-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  i {
+    flex: none;
+    width: 1.1em;
+    color: var(--gm-dim);
+    font-style: normal;
+    font-weight: 600;
+    text-align: center;
+  }
+  img {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+  }
+  span {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

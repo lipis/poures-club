@@ -37,7 +37,6 @@ from og_scenes import TEAL_1
 from og_scenes import TEAL_7
 from og_scenes import TEAL_9
 from og_scenes import WHITE
-from og_scenes import INDIGO_9
 from og_scenes import YELLOW_4
 from og_scenes import mix
 
@@ -201,149 +200,6 @@ def tv_card(title, line, brand):
   _put(img, _open('tv.png').rotate(-5, Image.BICUBIC, expand=True), 672, 40)
   palette = Palette(LIME_4, GRAY_9, WHITE, BARS[0])
   _words(img, title, '', line, palette, brand, size=104, width=560, top=216, most=1)
-  return og_image.jpeg(img)
-
-
-NIGHT_OUT = Palette(YELLOW_4, GRAY_9, WHITE, BARS[0])
-
-
-def _new_york():
-  """The night over it, as on the page (poker-door.css)."""
-  return _slope(mix(INDIGO_9, og_image.NIGHT, 0.6), mix(ORANGE_9, GRAY_9, 0.8))
-
-
-def _neon(img, x, y, name, size):
-  """The name of the pub as on its bricks (macro/poker_door.html): a shamrock that is a club,
-  and then letters by hand. y: the middle of them."""
-  font, wide = og_image._font('hand', size), round(size * 0.68)
-  club = Image.new('L', (size * 4, size * 4), 0)
-  draw = ImageDraw.Draw(club)
-  for left, top in ((1.12, 0.3), (0.3, 1.5), (1.94, 1.5)):
-    box = [left * size, top * size, (left + 1.76) * size, (top + 1.76) * size]
-    draw.rounded_rectangle(box, size * 0.86, 255)
-  draw.polygon([(k * size, v * size) for k, v in ((2, 1.4), (2.7, 3.84), (1.3, 3.84))], 255)
-  letters, leaf = (Image.new('L', img.size, 0) for _ in range(2))
-  ImageDraw.Draw(letters).text((x + round(size * 0.86), y), name, font=font, fill=255, anchor='lm')
-  leaf.paste(club.resize((wide, wide), Image.LANCZOS), (x, y - wide // 2))
-  for mask, glow, fill in ((leaf, GREEN_5, GREEN_1), (letters, YELLOW_5, WHITE)):
-    for blur in (0.3, 0.12, 0.04):
-      img.paste(glow, (0, 0), mask.filter(ImageFilter.GaussianBlur(size * blur)))
-    img.paste(fill, (0, 0), mask)
-
-
-def poker_door_card(pub, kicker, line, brand):
-  """The local pub at night, and what is under it: the drawing of macro/poker_door.html, up
-  to the edge."""
-  img = _new_york()
-  front = _open('poker-door.png')
-  img.alpha_composite(front, (WIDTH - front.width, HEIGHT - front.height))
-  _header(img, brand, WHITE)
-  draw = ImageDraw.Draw(img)
-  pill, font = og_image._fit(draw, og_image._caps(kicker), 'bold', 22, 470, 18)
-  og_image._pill(draw, PAD, 178, pill, font, YELLOW_4, GRAY_9, height=44)
-  _neon(img, PAD, 304, pub, 100)
-  font = og_image._font('medium', 32)
-  for n, row in enumerate(og_image._wrap(draw, line, font, 440)[:4]):
-    draw.text((PAD, 396 + 44 * n), row, font=font, fill=NIGHT_OUT.muted, anchor='lt')
-  return og_image.jpeg(img)
-
-
-def _printed(photo):
-  """In black and white and in dots, the way that a newspaper prints it."""
-  photo = ImageOps.autocontrast(ImageOps.grayscale(photo), cutoff=1)
-  rows = [row * (photo.width // 4 + 1) for row in (b'\xff\xff\xff\xff', b'\xff\x9b\x9b\xff')]
-  dots = b''.join(rows[n % 4 in (1, 2)][: photo.width] for n in range(photo.height))
-  return ImageChops.multiply(photo, Image.frombytes('L', photo.size, dots))
-
-
-def front_page_card(name, over, date, head, keys, star):
-  """The front page of a big night of the Poker club, on the bar of the pub
-  (macro/poker_news.html). keys: the characters on its photo (og/personas.zip), star: whether
-  the first one of them won it."""
-  wood, grain = mix(ORANGE_9, GRAY_9, 0.6), mix(ORANGE_9, GRAY_9, 0.73)
-  img = Image.new('RGB', SIZE, wood)
-  draw = ImageDraw.Draw(img)
-  for y in range(74, HEIGHT, 90):
-    draw.rectangle([0, y, WIDTH, y + 3], fill=grain)
-  light = Image.radial_gradient('L').resize((WIDTH * 2, HEIGHT * 2)).point(lambda v: (255 - v) // 3)
-  img.paste(YELLOW_5, (-WIDTH // 2, -HEIGHT), light)
-
-  wide, high, edge = 1090, 700, 40
-  sheet = Image.new('RGB', (wide, high), mix(GRAY_1, YELLOW_0, 0.45))
-  draw, ink, inside = ImageDraw.Draw(sheet), GRAY_9, wide - 2 * edge
-  draw.text((edge, 62), name.upper(), font=og_image._font('news', 88), fill=ink, anchor='lm')
-  draw.text((wide - edge, 72), over, font=og_image._font('bold', 26), fill=ink, anchor='rm')
-  draw.rectangle([edge, 108, wide - edge, 113], fill=ink)
-  font = og_image._font('medium', 23)
-  for x, text, side in ((edge, 'New York', 'l'), (wide // 2, date, 'm'), (wide - edge, '25¢', 'r')):
-    draw.text((x, 131), text, font=font, fill=ink, anchor=side + 'm')
-  draw.rectangle([edge, 148, wide - edge, 149], fill=ink)
-
-  # On one line or on two that are about as long, whichever makes it bigger.
-  words, font = og_image._caps(head).split(), og_image._font('news', 100)
-  splits = [[' '.join(words[:n]), ' '.join(words[n:])] for n in range(1, len(words))]
-  long = lambda rows: max(draw.textlength(row, font=font) for row in rows)
-  best = lambda rows: min(150, 100 * inside / long(rows), 214 / len(rows) / 0.88)
-  rows = max([[' '.join(words)], *sorted(splits, key=long)[:1]], key=best)
-  font = og_image._font('news', int(best(rows)))
-  leading = font.size * 0.86
-  top = 158 + (214 - leading * len(rows)) / 2
-  for n, row in enumerate(rows):
-    draw.text((wide / 2, top + leading * (n + 0.52)), row, font=font, fill=ink, anchor='mm')
-
-  # Whoever was there, next to each other, and whoever won it takes more of the space.
-  top, bottom, gap = 384, 620, 8
-  parts = [1.7 if star and not n else 1 for n in range(len(keys))]
-  each = (inside - gap * (len(keys) - 1)) / (sum(parts) or 1)
-  wides = [min(round(each * part), 400) for part in parts]
-  x = (wide - sum(wides) - gap * (len(wides) - 1)) // 2
-  if not keys:
-    draw.rectangle([edge, top, wide - edge, bottom], fill=GRAY_6, outline=ink, width=2)
-    font = og_image._font('bold', 44)
-    draw.text((wide // 2, (top + bottom) // 2), 'NO COMMENT', font=font, fill=ink, anchor='mm')
-  with zipfile.ZipFile(os.path.join(og_image.ASSETS, 'personas.zip')) as cast:
-    for key, room in zip(keys, wides):
-      face = Image.open(io.BytesIO(cast.read(key + '.webp'))).convert('RGB')
-      sheet.paste(_printed(ImageOps.fit(face, (room, bottom - top), Image.LANCZOS)), (x, top))
-      draw.rectangle([x, top, x + room - 1, bottom], outline=ink, width=2)
-      x += room + gap
-  page = sheet.convert('RGBA').rotate(1.4, Image.BICUBIC, expand=True)
-  img = img.convert('RGBA')
-  _put(img, page, (WIDTH - page.width) // 2, 34, shade=150)
-  return og_image.jpeg(img)
-
-
-def _framed(img, side, border=20, radius=34):
-  """A picture in the golden frame that they all have on the wall of the cellar
-  (persona.css). Four times over, for its corners."""
-  big, full = 4, side + 2 * border
-
-  def plate(inset):
-    """What is so far from the edge of the frame, with its corners."""
-    mask = Image.new('L', (full * big,) * 2, 0)
-    box = [inset * big, inset * big, (full - inset) * big - 1, (full - inset) * big - 1]
-    ImageDraw.Draw(mask).rounded_rectangle(box, (radius - inset * 3 // 4) * big, 255)
-    return mask.resize((full, full), Image.LANCZOS)
-
-  art = Image.new('RGBA', (full, full), (0, 0, 0, 0))
-  for color, inset in ((YELLOW_9, 0), (YELLOW_6, 3), (YELLOW_9, border - 3)):
-    art.paste(color, (0, 0, full, full), plate(inset))
-  photo = Image.new('RGB', (full, full))
-  photo.paste(img.resize((side, side), Image.LANCZOS), (border, border))
-  art.paste(photo, (0, 0), plate(border))
-  return art
-
-
-def persona_card(key, name, nick, brand):
-  """One of the characters who play poker down there (poker_cast.py), as on its wall. og/personas.zip has
-  all of them by their key, 400px wide, over their flag."""
-  img = _new_york()
-  with zipfile.ZipFile(os.path.join(og_image.ASSETS, 'personas.zip')) as cast:
-    face = Image.open(io.BytesIO(cast.read(key + '.webp')))
-  art = _framed(face, 400).rotate(-3, Image.BICUBIC, expand=True)
-  _put(img, art, WIDTH - art.width - 72, (HEIGHT - art.height) // 2, shade=150)
-  line = '“%s”' % nick
-  _words(img, name, 'Underground Poker', line, NIGHT_OUT, brand, size=92, width=540, top=190)
   return og_image.jpeg(img)
 
 
@@ -804,6 +660,40 @@ def champ_card(name, kicker, days, line, photo, brand):
   draw.text((PAD, HEIGHT - 32), days, WHITE, og_image._font('bold', 64), 'ls')
   after = PAD + draw.textlength(days, font=og_image._font('bold', 64)) + 16
   draw.text((after, HEIGHT - 32), line, WHITE, og_image._font('bold', 32), 'ls')
+  return og_image.jpeg(img)
+
+
+###############################################################################
+# A chess player, and the god of chess that they are
+###############################################################################
+HALL, LIT = mix(GRAY_9, TEAL_9, 0.3), mix(GRAY_9, TEAL_9, 0.75)  # as .chess-stage has them
+
+
+def god_card(name, tag, kicker, photo, flag, god, brand):
+  """The top of their page: the player in colour, and next to them the champion in black and
+  white, coming out of the dark. og/gods/ has each one by its key, 504x630. god: None for
+  whoever has played too little to be one, and is still a pawn."""
+  img = _slope(LIT, HALL)
+  if god:
+    art = Image.open(os.path.join(og_image.ASSETS, 'gods', god + '.jpg')).convert('RGBA')
+    out_of_the_dark = Image.linear_gradient('L').rotate(90).resize(art.size)
+    art.putalpha(out_of_the_dark.point(lambda v: min(255, v * 255 // 130)))
+    img.alpha_composite(art, (WIDTH - art.width, 0))
+  else:
+    pawn = Image.open(os.path.join(og_image.ASSETS, 'chess', 'wP.png')).convert('RGBA')
+    pawn = pawn.resize((480, 480), Image.LANCZOS)
+    _put(img, pawn, WIDTH - pawn.width - 30, (HEIGHT - pawn.height) // 2)
+  _header(img, brand, WHITE)
+  draw = ImageDraw.Draw(img)
+  og_image._pill(draw, PAD, 146, kicker, og_image._font('bold', 26), LIME_4, GRAY_9, height=48)
+  rows, font = _lines(draw, name, 96, 600, most=1)
+  draw.text((PAD, 306), rows[0], WHITE, font, 'ls')
+  rows, font = _lines(draw, tag, 46, 610, most=1, least=30)
+  draw.text((PAD, 366), rows[0], LIME_4, font, 'ls')
+  size = 176
+  top = HEIGHT - 48 - size
+  _faces(img, [(PAD, top, photo, name)], size, border=6)
+  _put(img, _flag(flag, 76), PAD + size + 26, top + size - 57)
   return og_image.jpeg(img)
 
 
