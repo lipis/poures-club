@@ -8,6 +8,7 @@ them and tell_all() what the page has. Nothing is drawn before its draw().
 """
 
 import collections
+import zlib
 
 import garmin_club
 import greek
@@ -27,6 +28,12 @@ from i18n import gettext as _
 Story = collections.namedtuple('Story', 'spots title draw who more pictures', defaults=((), '', ()))
 
 MONTHS = 72  # in the barcode of the bill, the latest ones
+
+
+def mark(text):
+  """Something short for `more` that changes with a text that doesn't come with the file, as
+  they can change their own lines (road_own.py)."""
+  return '%x' % zlib.crc32(text.encode())
 
 
 def tell(which, data, rider_db, friend, life):
@@ -351,7 +358,7 @@ def today(life, rider_db):
       **top,
     )
   else:
-    title, more = said['text'], said['day']
+    title, more = said['text'], '%s-%s' % (said['day'], mark(said['text']))
     draw = lambda photos, **top: road_life_story.line_story(
       figure=photos[0],
       label=_('Η κουβέντα της ημέρας'),
@@ -388,7 +395,8 @@ def steps(life, rider_db):
     says=told.get('says'),
     **top,
   )
-  return Story(['steps'], told['title'], draw, pictures=[row['picture'] for row in rows])
+  more = mark(told.get('says') or '')
+  return Story(['steps'], told['title'], draw, more=more, pictures=[row['picture'] for row in rows])
 
 
 def news(life, rider_db):

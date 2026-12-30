@@ -13,6 +13,7 @@
     # for line in shop.says
       {{says(line)}}
     # endfor
+    {{photos_of('shop')}}
     <p class="road-shop-ways">
       <a class="btn btn-primary" href="{{shop.map}}" target="_blank" rel="noopener"><span class="bi bi-geo-alt-fill" aria-hidden="true"></span> {{shop.address}}</a>
       <a class="btn btn-default" href="tel:{{shop.phone}}"><span class="bi bi-telephone-fill" aria-hidden="true"></span> {{_('Τηλέφωνο')}}</a>
