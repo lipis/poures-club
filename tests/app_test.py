@@ -3977,11 +3977,7 @@ class AppTest(unittest.TestCase):
     """The form of that page, with a file of runs and rides."""
     import io
 
-    words = {
-      lang: {'kicker': 'Kicker %s' % lang, 'letter': '%s <b> {n}' % lang, 'sign': 'Sign'}
-      for lang in ('el', 'en')
-    }
-    data = {'until': '2026-06-30', 'runs': runs, 'rides': rides, 'words': words, **more}
+    data = {'until': '2026-06-30', 'runs': runs, 'rides': rides, **more}
     return self.client.post(
       self.at('road'),
       data={'road': (io.BytesIO(json.dumps(data).encode()), 'road.json')},
@@ -4449,11 +4445,12 @@ class AppTest(unittest.TestCase):
     """Whoever gets the link sees all of that page, and a chat its picture. It stays private
     for the rest."""
     import html
+    import importlib
     from unittest import mock
 
-    import run_story
     import secret_pages
 
+    control = importlib.import_module('control.road')
     self.fill_the_pages()
     links = self.links_to_the_pages()
     self.assertEqual(set(links), set(secret_pages.PAGES))
@@ -4489,7 +4486,7 @@ class AppTest(unittest.TestCase):
             self.assertNotIn(tap, page)
           self.assertEqual(self.client.post(link).status_code, 404)
     # A picture to post has the address of the page on it, not the link to it.
-    with mock.patch.object(run_story, 'runs_story', wraps=run_story.runs_story) as story:
+    with mock.patch.object(control, 'fans_story', wraps=control.fans_story) as story:
       self.assertEqual(self.client.get(links['road'] + 'story.jpg').status_code, 200)
     self.assertEqual(story.call_args.kwargs['link'], 'localhost' + self.at('road')[:-1])
 
@@ -4953,8 +4950,10 @@ class AppTest(unittest.TestCase):
       self.assertEqual(self.client.get(url).status_code, 404, url)
 
   def test_road(self):
+    from unittest import mock
     import my_runs
     import road
+    import slam_store
 
     friend = self.make_user(my_runs.OWNER, admin=True)
     rider = self.make_user(road.RIDER)
@@ -4983,7 +4982,7 @@ class AppTest(unittest.TestCase):
     page = self.put_road(**file).get_data(as_text=True)
     self.assertIn('4 runs and 3 rides are in.', page)
     main = page[page.index('data-road') : page.index('class="footer"')]
-    for part in ('road-letter', 'road-races', 'road-together'):
+    for part in ('road-races', 'road-together'):
       self.assertNotIn(part, main)
     self.assertIn('Λείπουν τα δικά σου τρεξίματα', main)
 
@@ -4992,14 +4991,18 @@ class AppTest(unittest.TestCase):
       self.a_run(12, '2025-06-10', 42200, pace=250, name='The same race'),
     )
     self.login(rider)
-    for lang in ('el', 'en'):
+    first = rider.name.split()[0]
+    for lang, ready in (('el', 'Ετοιμαστείτε για το'), ('en', 'Get ready for')):
       self.client.get('/lang/%s/' % lang)
-      page = self.client.get(self.at('road')).get_data(as_text=True)
+      with mock.patch.object(slam_store, 'today', return_value=date(2026, 7, 11)):
+        page = self.client.get(self.at('road')).get_data(as_text=True)
       main = page[page.index('data-road') : page.index('class="footer"')]
-      self.assertIn('Kicker %s' % lang, main)
-      # They had run once before the first run of the other.
-      self.assertIn('%s &lt;b&gt; 1<' % lang, main)
-      self.assertNotIn('<b> 1', main)
+      # On top a word to the fans, with nobody else in it.
+      top = main[: main.index('</header>')]
+      self.assertIn('<p class="road-ready">%s 2027.</p>' % ready, top)
+      self.assertEqual(re.findall(r'--letters: \d+">([^<]+)<', top), ['2027', first])
+      self.assertEqual(top.count('<img'), 1)
+      self.assertNotIn(friend.name, top)
       for part, count in (
         ('class="road-ridges"', 1),
         ('class="road-days"', 1),
@@ -5020,9 +5023,8 @@ class AppTest(unittest.TestCase):
       if lang == 'en':
         self.assertNotRegex(main, '[α-ωά-ώ]')
         self.assertIn('Start – End', main)
-        # Only the letter speaks to the one who rides, all the rest is for anybody.
-        self.assertNotRegex(main[main.index('road-sign') :], r'(?i)\byour?\b')
-        self.assertIn('At this pace I catch up with you in 2028.', main)
+        # It is for anybody who looks, not for the one who rides.
+        self.assertNotRegex(main, r'(?i)\byour?\b')
       else:
         self.assertIn('Αρχή – Τέλος', main)
     replay = self.client.get(self.at('road') + 'replay.json').json
@@ -5034,6 +5036,81 @@ class AppTest(unittest.TestCase):
       + [('Ride', True, True)]
       + [('', True, False)] * 2,
     )
+
+  def test_road_says_it_in_words(self):
+    from unittest import mock
+    import my_runs
+    import road
+    import road_life_test as made_up
+    import slam_store
+
+    from google.appengine.api import memcache
+
+    rider = self.make_user(road.RIDER)
+    self.login(self.make_user(my_runs.OWNER, admin=True))
+    trips = [self.a_trip(3, '2022-08-01'), self.a_trip(4, '2023-08-01')]
+    file = dict(runs=made_up.RUNS, rides=made_up.RIDES, trips=trips, photos=[self.ROAD_PHOTO])
+    parts = ('today', 'steps', 'news', 'wall', 'shop')
+    ids = lambda page: re.findall(r'<section class="[^"]*" id="([^"]*)"', page)
+    page = self.put_road(**file).text
+    for part in parts:  # it does without them
+      self.assertNotIn(part, ids(page))
+    self.assertNotIn('data-road-nudge', page)
+
+    page = self.put_road(**file, life=made_up.LIFE, pictures=made_up.PICTURES).text
+    self.assertIn('2 runs and 2 rides are in.', page)
+    self.share('road')
+    self.client.get('/signout/')
+    for lang in ('el', 'en'):
+      self.client.get('/lang/%s/' % lang)
+      with mock.patch.object(slam_store, 'today', return_value=made_up.NEW_YEAR):
+        page = self.client.get(self.at('road')).text
+      # The trip that others followed from home is on their wall, after the papers.
+      shown = [part for part in ids(page) if part in parts or part.startswith('trip-')]
+      self.assertEqual(
+        shown, ['today', 'steps', 'trip-2023-08-01', 'news', 'wall', 'trip-2022-08-01', 'shop']
+      )
+      top = page[page.index('data-road>') :].partition('</header>')[0]
+      self.assertIn('Owner-' + lang, top)
+      self.assertIn('class="road-fireworks"', top)
+      for said, count in (
+        ('To 2027-', 1),
+        ('Cheers-', 1),
+        ('Line 0-', 0),
+        ('Far away-', 1),
+        ('Headline 5-', 1),
+        ('A run-', 1),
+        ('Lost-', 1),
+        ('a smile-', 1),
+        ('Go out-', 1),
+        ('Up-', 0),  # there is no such part on this page
+      ):
+        self.assertEqual(page.count('>%s%s' % (said, lang)), count, said)
+      self.assertIn('42 km, 700 up, 3:30:00', page)
+    with mock.patch.object(slam_store, 'today', return_value=made_up.ANY_DAY):
+      page = self.client.get(self.at('road')).text
+    self.assertRegex(page, 'road-bubble">Line [012]-en')
+    for part in ('road-fireworks', 'Cheers-en'):
+      self.assertNotIn(part, page)
+
+    # The logo of the Academy leads to its page, once there is one.
+    logo = lambda: self.client.get(self.at('road')).text.partition('class="road-academy"')[2]
+    self.assertNotIn('<a ', logo().partition('</h3>')[0])
+    rider.academy = 'Hilltown'
+    rider.put()
+    memcache.flush_all()
+    self.assertIn('<a href="/academy/">', logo().partition('</h3>')[0])
+
+    # Its pictures, each as what it is and as nothing else.
+    urls = set(re.findall(r'src="(%s[^"?]*\.(?:png|webp|jpg))"' % self.at('road'), page))
+    types = {'png': 'image/png', 'webp': 'image/webp', 'jpg': 'image/jpeg'}
+    self.assertEqual({url.rpartition('.')[2] for url in urls}, set(types))
+    for url in urls:
+      name, _, kind = url.rpartition('.')
+      response = self.client.get(url)
+      self.assertEqual((response.status_code, response.mimetype), (200, types[kind]), url)
+      other = 'png' if kind != 'png' else 'jpg'
+      self.assertEqual(self.client.get('%s.%s' % (name, other)).status_code, 404)
 
   def test_road_goes_up_a_mountain_the_day_after(self):
     import my_runs
@@ -5112,13 +5189,19 @@ class AppTest(unittest.TestCase):
     self.assertEqual({name: db.data for name, db in stored().items()}, data)
 
   def test_stories_of_the_hidden_pages(self):
+    import importlib
     import io
     from unittest import mock
     from PIL import Image
     import my_runs
     import road
+    import road_life_story
+    import road_life_test as made_up
     import road_story
     import run_story
+    import slam_store
+
+    control = importlib.import_module('control.road')
 
     def picture(url, **query):
       response = self.client.get(url, query_string=query)
@@ -5192,6 +5275,17 @@ class AppTest(unittest.TestCase):
       picture('/fluffy-moose/story-2024-08-01.jpg', lang='en')
       self.assertEqual(story.call_count, 3)
       self.assertEqual(story.call_args.kwargs['link'], 'localhost/fluffy-moose')
+    # The one for the fans is drawn again for another year, and once the holidays are over.
+    with mock.patch.object(control, 'fans_story', wraps=control.fans_story) as story:
+      for day in (date(2026, 12, 31), date(2027, 1, 1), date(2027, 1, 8), date(2027, 7, 1)):
+        with mock.patch.object(slam_store, 'today', return_value=day):
+          picture('/fluffy-moose/story.jpg', lang='en')
+      self.assertEqual(
+        [(call.kwargs['year'], call.kwargs['party']) for call in story.call_args_list],
+        [(2027, True), (2027, False), (2028, False)],
+      )
+      self.assertEqual(story.call_args.kwargs['title'], ['919 km', 'was the warm-up'])
+      self.assertEqual(story.call_args.kwargs['first'], rider.name.split()[0])
     download = picture(self.at('road') + 'story.jpg', download=1).headers['Content-Disposition']
     self.assertEqual(download, 'attachment; filename="1.jpg"')
 
@@ -5200,6 +5294,26 @@ class AppTest(unittest.TestCase):
     boxes = re.findall(r'<dialog class="ask picture-box story-box" id="([^"]*)"', page)
     parts = ['story-days', 'story-crazy', 'story-2025-08-05', 'story-2024-08-01']
     self.assertCountEqual(boxes, ['story', *parts])
+
+    # What it says in words has its own: a new one every day, but for the toast.
+    self.login(owner)
+    self.put_road(made_up.RUNS, made_up.RIDES, life=made_up.LIFE, pictures=made_up.PICTURES)
+    self.client.get('/signout/')
+    for name, days, count in (
+      ('toast', (date(2026, 12, 30), date(2026, 12, 31)), 1),
+      ('line', (date(2027, 1, 8), date(2027, 1, 9), date(2027, 1, 9)), 2),
+    ):
+      name += '_story'
+      drawn = mock.patch.object(road_life_story, name, wraps=getattr(road_life_story, name))
+      with drawn as story:
+        for day in days:
+          with mock.patch.object(slam_store, 'today', return_value=day):
+            picture('/fluffy-moose/story-today.jpg', lang='en')
+        self.assertEqual(story.call_count, count, name)
+        self.assertEqual(story.call_args.kwargs['link'], 'localhost/fluffy-moose')
+        self.assertTrue(story.call_args.kwargs['figure'].startswith((b'RIFF', b'\x89PNG')))
+    picture('/fluffy-moose/story-steps.jpg', lang='da')
+    picture('/fluffy-moose/story-news.jpg', lang='es')
     self.assertEqual(set(re.findall(r'data-ask="(story[^"]*)"', page)), set(boxes))
     self.assertEqual(page.count('data-ask="story-2025-08-05"'), 2)
     for spot in ('days', 'crazy', 'trip-2025-08-05', 'trip-2024-08-01'):
