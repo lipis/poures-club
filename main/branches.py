@@ -9,19 +9,20 @@ what they can do ... and have that in their pages as well").
    what the code does, so the two of them change together, and nobody has a switch for it.
 3. The admins give a branch to somebody, move it and take it back (control/branch.py). Whoever
    gets one hears it ten minutes later: what was a slip was never said.
-4. The same rules are in the room that they run it from (macro/branch.html). They stay open
-   there until they say that they have read them, and are open again once a rule changes. The
-   way in is a door on its own page, for them and for the admins.
+4. The rules are what stands on the contract of whoever has it (hiring.py), one tap away from
+   the room that they run it from for as long as it is theirs. Whoever may do the same without
+   having it, like an admin, has the rules in there. The way in is a door on its own page, for
+   them and for the admins.
 5. In there they also have a line to LISTENS ("Just a simple thing to talk to me"): what is
    missing, what happened. It rings on the phone and gets a line back. It is between the two of
    them, so the other admins don't hear of it (branch_talk.py).
-6. Each has a training: a few steps on one page, and at the end a yes to its rules. A new one is
-   locked until then (training.py).
+6. Each has a training: a few steps on one page, and at the end the contract to sign. A new one
+   is locked until then, and nobody else sees whose it is going to be (training.py).
 
 A new branch is a class with its rules, here or next to its pages, and nothing else. Its key in
 User.branches says whose it is, runs() who may, {{branch.card(key)}} is what goes in its room and
 {{branch.door(key)}} on its page. Whatever else asks whether it is somebody's to run goes by
-runs(), or by User.in_training()."""
+runs(), or by User.in_training(), and whatever says to the others whose it is by runner()."""
 
 import collections
 from datetime import date
@@ -68,6 +69,7 @@ class Branch:
   can = ()
   cannot = ()
   asks = ()
+  small = 'Διάβασες ως εδώ κάτω; Τότε έχεις ήδη τα προσόντα.'  # the small print of its contract
   steps = ()  # of its training, besides the ones of every branch
   fields = ('branches',)  # of the User, where it says whose it is
   # For the admins, in English like the rest of their pages: how it is without anybody, what
@@ -80,6 +82,9 @@ class Branch:
   fixed = False
   # Nothing about it is said outside its own room, not even on their own pages.
   quiet = False
+  # Everybody may hear that there is such a job (hiring.py): it says so on the picture that a chat
+  # shows of its contract, and it can be an open position. For the rest that picture says nothing.
+  known = False
   # Others may be looking at a phone, or at the top of a page. There its name isn't said, only
   # its title.
   secret = False
@@ -188,22 +193,33 @@ class Branch:
   # The rules
   #############################################################################
   @property
+  def lines(self):
+    return [*self.can, *self.cannot, *self.asks]
+
+  @property
   def edition(self):
     """Another number for every other set of rules."""
-    return zlib.crc32('\n'.join([*self.can, *self.cannot, *self.asks]).encode())
+    return number('\n'.join(self.lines))
 
   def read_on(self, user_db):
-    """The day that they said they had read these. None before that, and once a rule changes."""
-    edition, day = user_db.rules_read.get(self.key) or (None, None)
+    """The day that they signed these. None before that, and once a rule changes."""
+    edition, day, *_lines = user_db.rules_read.get(self.key) or (None, None)
     return date.fromisoformat(day) if edition == self.edition else None
 
-  def read_before(self, user_db):
-    """Whether they had read the ones that were there before these."""
-    return self.key in user_db.rules_read and not self.read_on(user_db)
+  def new_lines(self, user_db):
+    """The ones that weren't there when they signed."""
+    _edition, _day, *lines = user_db.rules_read.get(self.key) or (None, None)
+    return [line for line in self.lines if number(line) not in lines[0]] if lines else []
 
   def read(self, user_db, day):
     """The caller saves."""
-    user_db.rules_read = {**user_db.rules_read, self.key: [self.edition, day.isoformat()]}
+    signed = [self.edition, day.isoformat(), [number(line) for line in self.lines]]
+    user_db.rules_read = {**user_db.rules_read, self.key: signed}
+
+
+def number(text):
+  """Of a rule, or of many, to tell later whether it is still the same."""
+  return zlib.crc32(text.encode())
 
 
 def runs(user_db, key):
@@ -325,6 +341,23 @@ MORE_STEPS = {
 }
 
 
+# And for the small print of their contract.
+SMALL = {
+  clubs.TENNIS: 'Το δίχτυ δεν διαπραγματεύεται.',
+  clubs.POKER: 'Αν μπλοφάρεις ότι το διάβασες, τα βλέπουμε.',
+  clubs.CHESS: 'Κομμάτι που έπιασες, παίζεται. Το ίδιο και το στιλό.',
+  clubs.AGENTS: 'Το συμβόλαιο το έγραψε AI. Το υπογράφει άνθρωπος.',
+  clubs.MARATHON: 'Το συμβόλαιο έχει 42.195 λέξεις. Οι υπόλοιπες είναι στη διαδρομή.',
+  clubs.CYCLING: 'Στην ανηφόρα αλλάζεις ταχύτητα, όχι γνώμη.',
+  clubs.TRAILS: 'Το μονοπάτι βγάζει κάπου. Συνήθως.',
+  clubs.BULLDOGS: 'Τον πρώτο γύρο τον κερνάει η διοίκηση. Η διοίκηση είσαι εσύ.',
+  clubs.WARCRAFT: 'Όταν τελειώνεις κάτι, λες «Job’s done!».',
+  'padel': 'Αν κάτι πάει στον τοίχο, συνεχίζουμε.',
+  'beach-volley': 'Η άμμος στα παπούτσια είναι δική σου.',
+  '3on3': 'Τα φάουλ τα λες εσύ. Εμείς σε πιστεύουμε.',
+}
+
+
 class Club(Branch):
   """A club and its captain. The founders can do what the captain of any club does
   (clubs.runs)."""
@@ -364,6 +397,8 @@ class Club(Branch):
       'Τα τηλέφωνα είναι για το club και για τίποτα άλλο.',
       'Δεν προλαβαίνεις; Παράδωσέ το. Δεν παρεξηγείται κανείς.',
     )
+    self.small = SMALL.get(key, self.small)
+    self.known = key not in clubs.CLOSED
     self.steps = (
       Step(
         'invite',
@@ -441,6 +476,7 @@ class Smash(Branch, key='stoixismash'):
   icon = '/p/img/stoixismash.svg'
   room = 'smash_office'
   fields = ('owns_smash',)
+  known = True
   can = (
     'Το μαγαζί έχει το όνομά σου.',
     'Υπογράφεις ποιος μπαίνει στο ρόστερ και βγάζεις όποιον θέλεις, εκτός από τους admin.',
@@ -456,6 +492,7 @@ class Smash(Branch, key='stoixismash'):
     'Όποιος υπέγραψε το συμβόλαιο περιμένει εσένα. Μην αργείς.',
     'Σβήνεις ό,τι ήταν λάθος, όχι ό,τι χάθηκε.',
   )
+  small = 'Αποδόσεις για το πόσο θα αντέξεις δεν δίνουμε.'
   steps = (
     Step(
       'sign',
@@ -483,13 +520,14 @@ class Smash(Branch, key='stoixismash'):
 
 
 class Academy(Branch, key='academy'):
-  """Its owner, with the runners and the riders. They have it in a place, which opens the
-  Academy there, and without an owner it is closed."""
+  """Its owner, with the runners and the riders. They have it in a place, and their signature
+  opens the Academy there. Without an owner it is closed."""
 
   name = 'Poures Academy'
   icon = '/p/img/academy/mark.svg'
   room = 'academy_bench'
   fields = 'academy', 'academy_tennis'
+  known = True
   nobody = 'Nobody, so the Academy is closed.'
   detail = 'The place'
   can = (
@@ -518,6 +556,7 @@ class Academy(Branch, key='academy'):
     'Στο προφίλ τους γράφεις μόνο ό,τι ξέρεις σίγουρα. Το μαθαίνουν, και το αλλάζουν αν θέλουν.',
     'Τα τηλέφωνα είναι για το club και για τίποτα άλλο.',
   )
+  small = 'Όποιος διάβασε ως εδώ έκανε ήδη ζέσταμα.'
   steps = (
     Step(
       'sheet',
@@ -602,6 +641,7 @@ class AcademyTennis(Academy, key='academy-tennis'):
     'Τη βαθμολογία και τα Slam τα έχει ο αρχηγός στο Τένις.',
   )
   asks = ('Όποιος λείπει καιρό από το γήπεδο θέλει ένα μήνυμα.',)
+  small = 'Τα μάτια στην μπάλα. Μετά στην υπογραφή.'
   waits, waits_at, told_of = Branch.waits, Branch.waits_at, Branch.told_of
   steps = (
     Step(

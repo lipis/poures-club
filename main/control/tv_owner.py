@@ -75,6 +75,8 @@ class Tv(branches.Branch, key='tv'):
     'Δεν χρειάζεται να κάνεις τίποτα. Ό,τι δεν πειράζεις παίζει μόνο του.',
     'Πριν βγάλεις κάτι, δες το πρώτα στο μόνιτορ.',
   )
+  small = 'Αυτό το συμβόλαιο δεν διακόπτεται για διαφημίσεις.'
+  known = True
   steps = (
     branches.Step(
       'off',
@@ -106,9 +108,10 @@ def door():
 @app.template_global()
 def tv_tag(user_db):
   """What somebody is called on Poures TV and the page that it opens, None for whoever has nothing
-  to do with it. Its director is one like the captains, and the music has its own rules about who
-  may know (music.py)."""
-  if branches.BRANCHES['tv'].has(user_db):
+  to do with it. Its director is one like the captains, from the day that they sign, and the music
+  has its own rules about who may know (music.py)."""
+  tv = branches.BRANCHES['tv']
+  if tv.has(user_db) and not tv.is_locked(user_db):
     return Tv.title, 'tv_control' if door() else 'tv_home'
   if directs(user_db) and shows_director():
     return Music.title, 'backstage' if has_backstage() else 'tv_home'
@@ -182,7 +185,7 @@ def tv_control(me_db):
     'tv/control.html',
     html_class='tv-page',
     title=_('Κοντρόλ'),
-    director=branches.holder('tv'),
+    director=branches.runner('tv'),
     walls=[
       (tv_guide.number_of(channel), channel, tv_programme.channel_url(channel), shows)
       for channel, shows in walls

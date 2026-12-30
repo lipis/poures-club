@@ -188,7 +188,7 @@ def club_bulldogs():
 
 
 def owner_of(room):
-  return next((db for db in room.members if bulldogs.CLUB in (db.owns or [])), None)
+  return next((db for db in room.members if bulldogs.CLUB in db.open_clubs), None)
 
 
 def shelf_of(room):

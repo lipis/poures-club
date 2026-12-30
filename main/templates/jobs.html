@@ -1,0 +1,68 @@
+## The open positions (hiring.py), for whoever may have one: what each of them is about, and "I want
+## it" with as many words as they like. The last one is for a job that nobody has thought of. is_boss:
+## it is the CEO who looks, so the taps do nothing.
+# extends 'base.html'
+# import 'macro/branch.html' as branch with context
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+# set they = boss.nickname or boss.name
+
+# macro ask(job, label, placeholder, must=false)
+  # if job.asked
+    <div class="hire-asked">
+      <p class="branch-said is-mine"><span>{{[about_step(job.asked), job.asked.text]|select|join(' ')}}</span></p>
+      <form method="POST" action="{{url_for('branch_note_back', note_id=job.asked.key.id(), next=request.path)}}" hx-swap="innerHTML show:none">
+        {{undo_form().csrf_token}}
+        <span>{{_('Το έχει: {name}. Η απάντηση έρχεται στο κινητό σου.', name=they)}}</span>
+        <button class="btn btn-default"><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> {{_('Αναίρεση')}}</button>
+      </form>
+    </div>
+  # else
+    <form class="hire-want" method="POST" action="{{url_for('job_want', key=job.key)}}" hx-swap="innerHTML show:none">
+      {{undo_form().csrf_token}}
+      <textarea class="form-control" name="text" rows="1" maxlength="{{longest}}" {{'required' if must}} aria-label="{{placeholder}}" placeholder="{{placeholder}}"></textarea>
+      <button class="btn btn-primary btn-loading" {{'disabled' if is_boss}}><span class="bi bi-{{'send' if must else 'hand-index-thumb'}}" aria-hidden="true"></span> {{label}}</button>
+    </form>
+  # endif
+# endmacro
+
+# block content
+  <header class="hire-top">
+    <img src="/p/img/seal.svg" alt="">
+    <h1>{{_('Προσλαμβάνουμε')}}</h1>
+    <p>{{_('Το Poures Club μεγαλώνει και ψάχνει ανθρώπους. Διάλεξε τι θέλεις να τρέχεις εσύ, και αν ταιριάζουμε έρχεται το συμβόλαιό σου.')}}</p>
+  </header>
+  <ul class="hire-list">
+    # for job in jobs
+      # set one = job.branch
+      <li class="hire-job-card">
+        <div class="hire-job">
+          {{branch.icon(one, 'hire-icon')}}
+          <div>
+            <h2>{{_(one.title)}}</h2>
+            <p>{{_('Τμήμα')}}: {{_(one.name)}}</p>
+          </div>
+        </div>
+        <details>
+          <summary>{{_('Τι θα κάνεις')}} <span class="bi bi-chevron-down" aria-hidden="true"></span></summary>
+          {{branch.rules(one, _)}}
+        </details>
+        {{ask(job, _('Τη θέλω'), _('Γιατί εσύ; Στέλνεται και άδειο.'))}}
+      </li>
+    # endfor
+    <li class="hire-job-card">
+      <div class="hire-job">
+        <span class="hire-icon bi bi-lightbulb" aria-hidden="true"></span>
+        <div>
+          <h2>{{_('Κάτι άλλο;')}}</h2>
+          <p>{{_('Τμήμα')}}: {{_('δεν υπάρχει ακόμα')}}</p>
+        </div>
+      </div>
+      <p>{{_('Αν λείπει κάτι από το club και θα ήθελες να το τρέχεις εσύ, πες το.')}}</p>
+      {{ask(idea, _('Στείλε'), _('Τι θέλεις να τρέχεις;'), must=true)}}
+    </li>
+  </ul>
+# endblock

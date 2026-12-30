@@ -66,7 +66,10 @@ RESTING = 3  # people to send a word to, on top of the desk of the tennis
 SPORT_ICONS = {garmin_club.MARATHON: 'person-walking', garmin_club.CYCLING: 'bicycle'}
 
 app.jinja_env.globals.update(
-  academy_branch=academy_store.branch, academy_title=academy.title, manages_athletes=academy.manages
+  academy_branch=academy_store.branch,
+  academy_title=academy.title,
+  has_academy=academy.has_signed,
+  manages_athletes=academy.manages,
 )
 
 

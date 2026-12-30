@@ -58,7 +58,7 @@ def _back(user_db):
     signs=card_backs.signs(user_db.public_club_keys, race and race[0]),
     stars=_stars(user_db),
     pearls=len(match_cache.player_matches(user_db.key)) // card_backs.PEARL,
-    crown=bool(clubs.in_public(user_db.owns)),
+    crown=bool(clubs.in_public(user_db.open_clubs)),
     potato=user_db.founder,
   )
 

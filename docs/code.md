@@ -55,6 +55,8 @@ takes the picture out of the browser. `tv_follows.py` is who follows what, and
 Who comes to its concerts is in `control/band_tour.py`, and the T-shirt of whoever was there in
 `tour_shirt.py`.
 
+The contract at the end of a training is in `hiring.py`, with the jobs that are open.
+
 How the app gets on an iPhone is in `iphone.py`.
 
 What whoever runs the Academy has in their room is in `branch_desk.py`, `newcomers.py`,
@@ -217,14 +219,17 @@ anything that needs a manual step in the Google Cloud console.
 - **Nobody gets into a club by themselves, and nobody is put in one.** Both go through
   `invites.py`: whoever wants in says yes, and so does whoever `keeps()` the club. Where an
   admin puts right by hand who is in which club, `invites.forget()` goes with it.
-- **Whatever somebody runs without being an admin is a branch**: a class with its rules and
-  the `steps` of its training in `branches.py` or next to its pages, `{{branch.card(key)}}` in
-  the room that it is run from and `{{branch.door(key)}}` on its page. The admins give it in
-  Admin > Branches, so it needs no field and no page for that. When the code lets them do more
-  or less than before, their rules change with it.
+- **Whatever somebody runs without being an admin is a branch**: a class with its rules, the
+  `small` print of its contract and the `steps` of its training in `branches.py` or next to its
+  pages, `{{branch.card(key)}}` in the room that it is run from and `{{branch.door(key)}}` on
+  its page. The admins give it in Admin > Branches, so it needs no field and no page for that.
+  With `known` everybody may hear of it: it can be an open position, and the share image of its
+  contract says which job it is. When the code lets them do more or less than before, their
+  rules change with it, and they are asked to sign again.
 - **Who may do something there?** `branches.runs()`, never the field that says whose it is:
-  it is theirs before the training is over, and they can't do anything with it yet. For the
-  clubs that is `clubs.runs()`, for the poker nights `poker_store.runs_club()`.
+  it is theirs before they have signed for it, and they can't do anything with it yet. For the
+  clubs that is `clubs.runs()`, for the poker nights `poker_store.runs_club()`. A page that
+  says to the others whose it is asks `branches.runner()`, or `User.open_clubs`.
 - **A new club** needs its line in `clubs.py` and its sign for the back of the cards
   in `card_shapes.py`, and for the badge of a founder its line in `founders.py` and an outfit
   in `macro/potato.html`; one with a page also needs its icon in `club_home.py`, a stop in
