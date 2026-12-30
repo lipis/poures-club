@@ -1,0 +1,52 @@
+## Everybody who runs or rides, each as the animal that they are (control/athletes.py).
+# extends 'base.html'
+# import 'macro/athlete_animal.html' as zoo
+# import 'macro/athlete_scene.html' as land
+
+# macro card(one, why, at)
+  <li>
+    <a class="story-card zoo-card" href="{{athlete_url(one.member)}}">
+      <span class="zoo-cover">{{land.scene(one.animal.key, 'land-%d'|format(at))}}{{zoo.animal(one.animal.key, 'one-%d'|format(at))}}</span>
+      <img class="zoo-photo" src="{{one.member.avatar_url_size(192)}}" alt="" loading="lazy">
+      <span class="zoo-card-text">
+        <small>{{_(one.animal.name)}}</small>
+        <b>{{founder_name(one.member, one.member.nickname or one.member.name)}}</b>
+        <span>{{why}}</span>
+      </span>
+    </a>
+  </li>
+# endmacro
+
+# block content
+  <div class="row history-page zoo-page">
+    <div class="col-xs-12">
+      <header class="zoo-top">
+        <h1>{{_('Το κοπάδι')}}</h1>
+        <p>{{_('Όποιος τρέχει ή κάνει ποδήλατο έχει ένα ζώο μέσα του. Και κανείς δεν έχει το ίδιο με άλλον.')}}</p>
+      </header>
+      # if herd
+        <ul class="zoo-cards">
+          # for one, why in herd
+            {{card(one, why, loop.index)}}
+          # endfor
+        </ul>
+      # endif
+      # if eggs
+        <section class="zoo-nest" aria-labelledby="eggs">
+          <h2 id="eggs">{{_('Στη φωλιά')}}</h2>
+          <p>{{_('Τα ρεκόρ τους δεν φαίνονται ακόμα, οπότε κανείς δεν ξέρει τι θα βγει.')}}</p>
+          <ul>
+            # for one in eggs
+              <li><a href="{{athlete_url(one.member)}}">{{zoo.animal('egg', 'egg-%d'|format(loop.index))}} <span>{{one.member.nickname or one.member.name}}</span></a></li>
+            # endfor
+          </ul>
+        </section>
+      # endif
+      <nav class="clubs-next">
+        # for club, icon, title in (('marathon', 'person-walking', 'Marathon'), ('cycling', 'bicycle', 'Cycling'))
+          <a href="{{url_for('club_%s' % club)}}"><span class="bi bi-{{icon}}"></span> <span class="clubs-next-text"><b>{{_(title)}}</b> <small>{{_('Τα ρεκόρ μας')}}</small></span> <span class="bi bi-chevron-right"></span></a>
+        # endfor
+      </nav>
+    </div>
+  </div>
+# endblock

@@ -1,0 +1,141 @@
+## The page of whoever runs or rides (control/athletes.py): the animal that they are where it
+## lives, what the guide to the animals says about it with their numbers in it, and their records.
+## Whoever doesn't play tennis has it in the place of their own page, with the rest of that one.
+# extends 'base.html'
+# import 'macro/academy_desk.html' as desk with context
+# import 'macro/athlete_animal.html' as zoo
+# import 'macro/athlete_scene.html' as land
+
+# block content
+  <div class="row history-page zoo-page">
+    <div class="col-xs-12">
+      <header class="zoo-hero">
+        <div class="zoo-cover">
+          {{land.scene(animal.key)}}
+          {{zoo.animal(animal.key)}}
+          <p class="zoo-plate"><b>{{_(animal.name)}}</b> <i lang="la">{{animal.latin}}</i></p>
+        </div>
+        <div class="zoo-who">
+          <img class="zoo-photo" src="{{user_db.avatar_url_size(512)}}" alt="" {% if eggs_on() %}data-photo="{{url_for('photo_tapped', username=user_db.username)}}"{% endif %}>
+          <div class="zoo-text">
+            <h1>{{user_db.name}} {% if user_db.nickname and user_db.nickname != user_db.name %}<small>{{user_db.nickname}}</small>{% endif %}</h1>
+            # if kinds
+              {{desk.chips(kinds)}}
+            # endif
+            <p class="zoo-line">{{line}}</p>
+            # if why
+              <p class="zoo-why">{{why}}</p>
+            # endif
+            # if hatch
+              <a class="btn btn-primary" href="{{hatch}}">{{_('Πώς σπάει;')}}</a>
+            # endif
+          </div>
+          <div class="zoo-actions">
+            # if plays
+              <a class="pick-chip player-chip" href="{{url_for('player_profile', username=user_db.username)}}"><span class="bi bi-chevron-left" aria-hidden="true"></span> {{_('Τενιστικό προφίλ')}}</a>
+            # else
+              # include 'bit/player_chips.html'
+            # endif
+          </div>
+        </div>
+        # if numbers
+          <ul class="zoo-numbers">
+            # for number, what in numbers
+              <li><b>{{number}}</b> {{what}}</li>
+            # endfor
+          </ul>
+        # endif
+        # if not plays
+          # set tags_class = 'player-tags zoo-tags'
+          # include 'bit/user_tags.html'
+        # endif
+      </header>
+
+      # if not plays
+        # include 'bit/team_news.html'
+      # endif
+
+      # if guide
+        <section class="zoo-guide" aria-labelledby="guide">
+          <h2 id="guide">{{_('Από τον οδηγό των ζώων')}}</h2>
+          <dl>
+            # for fact, text in guide
+              <div>
+                <dt><span class="bi bi-{{fact.icon}}" aria-hidden="true"></span> {{_(fact.name)}}</dt>
+                <dd>{{text}}
+                  # if fact.more
+                    <q>{{_(fact.more)}}</q>
+                  # endif
+                </dd>
+              </div>
+            # endfor
+            # set enemy, close = rival
+            <div>
+              <dt><span class="bi bi-eye" aria-hidden="true"></span> {{_('Φυσικός εχθρός')}}</dt>
+              <dd>
+                # if enemy
+                  <a class="zoo-enemy" href="{{athlete_url(enemy)}}"><img src="{{enemy.avatar_url_size(96)}}" alt=""> {{enemy.nickname or enemy.name}}</a>
+                # endif
+                {{close}}
+              </dd>
+            </div>
+          </dl>
+        </section>
+      # endif
+
+      ## Only they see it: what whoever trains them has on their sheet.
+      # if coach
+        <section class="zoo-coach" aria-labelledby="coach">
+          <h2 id="coach">{{_('Τι λέει ο πάγκος για σένα')}} <small><span class="bi bi-lock" aria-hidden="true"></span> {{_('Το βλέπεις μόνο εσύ.')}}</small></h2>
+          <div class="academy-row">
+            {{desk.goal_card(coach.goal)}}
+            {{desk.week_card(coach.week)}}
+          </div>
+        </section>
+      # endif
+
+      # if records
+        <section class="zoo-records" aria-labelledby="records">
+          <h2 id="records">{{_('Τα ρεκόρ')}}</h2>
+          <ul>
+            # for row in records
+              <li>
+                <a class="story-card" href="{{row.url}}">
+                  <span class="zoo-record-name"><span class="bi bi-{{row.icon}}" aria-hidden="true"></span> {{row.name}}</span>
+                  <span class="zoo-place place-{{row.place if row.place <= 3 else 'other'}}">{{_('#{place} από {n}', place=row.place, n=row.of)}}</span>
+                  <b>{{row.shown}}</b>
+                  <small>{{row.pace}}</small>
+                  <span class="zoo-record-when">
+                    # if row.race
+                      <span class="garmin-race"><span class="bi bi-flag-fill" aria-hidden="true"></span> {{_('Κούρσα')}}</span>
+                    # endif
+                    {{row.date|date_text if row.date}}
+                    # if row.activity
+                      <span>{{row.activity}}</span>
+                    # endif
+                  </span>
+                </a>
+              </li>
+            # endfor
+          </ul>
+        </section>
+      # endif
+
+      # if not plays
+        # include 'bit/member_more.html'
+      # endif
+
+      ## The others, with one tap.
+      # if herd|length > 1
+        <nav class="zoo-herd" aria-label="{{_('Το κοπάδι')}}">
+          <h2><a href="{{url_for('athletes')}}">{{_('Το κοπάδι')}} <span class="bi bi-chevron-right" aria-hidden="true"></span></a></h2>
+          <ul>
+            # for other, here in herd
+              <li><a href="{{athlete_url(other.member)}}"{% if here %} aria-current="page"{% endif %}>{{zoo.animal(other.animal.key, 'herd-%d'|format(loop.index))}} <span>{{other.member.nickname or other.member.name}}</span></a></li>
+            # endfor
+          </ul>
+        </nav>
+      # endif
+    </div>
+  </div>
+# endblock

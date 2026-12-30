@@ -1,7 +1,6 @@
 ## The sheet of somebody who runs or rides, for whoever trains them (control/academy.py): what to
 ## go for, the week, what the numbers say, and the numbers.
 # extends 'base.html'
-# import 'macro/academy_crew.html' as crew
 # import 'macro/academy_desk.html' as desk with context
 
 # block content
@@ -28,28 +27,8 @@
       </header>
 
       <div class="academy-row">
-        # if goal
-          <section class="story-card academy-goal">
-            <h2><span class="bi bi-bullseye" aria-hidden="true"></span> {{_('Ο στόχος')}}</h2>
-            <p class="academy-goal-title">{{goal.title}}</p>
-            <p>{{goal.now}}</p>
-            <q>{{goal.advice}}</q>
-            <div class="academy-way is-{{goal.scene}}" style="--way: {{goal.way}}%" aria-hidden="true">
-              <span class="academy-way-potato">{{crew.alone(goal.scene)}}</span>
-              <span class="academy-way-flag"></span>
-            </div>
-          </section>
-        # endif
-        <section class="story-card academy-week">
-          <h2><span class="bi bi-calendar-week" aria-hidden="true"></span> {{_('Η βδομάδα')}}</h2>
-          <ol>
-            # for day in week
-              <li><span class="bi bi-{{day.icon}}" aria-hidden="true"></span> <span><b>{{day.day}} <small>{{day.name}}</small></b> {{day.text}}</span></li>
-            # endfor
-          </ol>
-          <p class="academy-small">{{_('Τις άλλες μέρες ξεκούραση. Κι αυτή προπόνηση είναι.')}}</p>
-          {{desk.send(week_url, _('Στείλε τη βδομάδα'), 'btn-primary')}}
-        </section>
+        {{desk.goal_card(goal)}}
+        {% call desk.week_card(week) %}{{desk.send(week_url, _('Στείλε τη βδομάδα'), 'btn-primary')}}{% endcall %}
       </div>
 
       # if notes
