@@ -8,7 +8,7 @@ Tennis always comes first; the rest are the undercard.
 | Club | What it has |
 | --- | --- |
 | Tennis | ranking, matches, live broadcasts, head-to-heads, records, bets, Slams, the Race |
-| Poker | live nights on everybody's phone, an Elo ranking and records. It is underground: all of it is for its members only, and everybody else gets as far as the pub upstairs, with its paper and the characters they are out there |
+| Poker | live nights on everybody's phone, an Elo ranking and records. It is underground: all of it is for its members only, the rest of the crew gets as far as the pub upstairs, with its paper and the characters they are out there, and whoever isn't signed in doesn't hear of it |
 | Chess | games between members on chess.com, refreshed every week |
 | Marathon, Cycling | rankings of the members' personal records, from their watches |
 | Agents | a page for the ones who play with AI, by invitation only |
@@ -22,7 +22,7 @@ Some more are only a name so far: padel, beach volley, 3 on 3.
 | --- | --- | --- |
 | Visitor | not signed in | look at everything that is public |
 | Tennis fan | came to watch a live match | the same, and add a photo of it once they sign in |
-| New user | signed in, and in no club yet | the same, starting from the lobby: every club, with whoever is first in it |
+| New user | signed in, and in no club yet | the same, starting from the lobby: every club but Poker, with whoever is first in it |
 | Member | in a club | see what is only for the crew too, like the birthdays and Panta Rhei |
 | Player | a member of the Tennis club | log matches, bet, enter Slams, play for any country |
 | Captain | one per club | run that club: who gets in, its members, its events, a message to everybody |
@@ -179,9 +179,11 @@ The crew's own channel, at `/tv/`. It's on all day, for everybody.
    exceptions. One is what is on the match on court (Stoixismash): every member who
    is signed in sees who has put how much on whom, the two who play too. The other is the
    dinner of a bet with paparazzi (Bets), and only as much of it as they want.
-6. **It has music too.** A band puts its concerts on it, and sometimes a line on its
-   blackboard, the same for everybody. A poster with a day is a real concert: come. One
-   without a day is a concert in another universe, and it says so.
+6. **It has music too.** A band puts its concerts on it, its songs, flyers with what it has
+   to say, and sometimes a line on its blackboard, the same for everybody. A poster with a
+   day is a real concert: come. One without a day is a concert in another universe, and it
+   says so. A song is silent until you tap it. Then half a minute of it plays, and so does
+   the next one that comes on, until you stop it.
 
 ## Bets
 
@@ -348,17 +350,18 @@ out. After the draw the postcards are of whoever is still in.
 **The poker club plays underground.** It is New York in the first years of the century,
 everybody has just learned Texas Hold'em, and the old gang is back in the basement of the
 local pub, O'Poures. What goes on down there is for its members and the admins: the nights,
-who plays and who won, the stakes, the money, the places, the talk. Everybody else finds a
-steel door in the cellar, with a potato in a leather jacket in front of it that says they're
+who plays and who won, the stakes, the money, the places, the talk. The rest of the crew finds
+a steel door in the cellar, with a potato in a leather jacket in front of it that says they're
 closed tonight, and so does a founder who isn't in the club. Nothing comes out but the Elo
 and how a tournament ended for each of them, once it is over, and whatever the owner of the
-place lets the paper say.
+place lets the paper say. **And nothing of it leaves the crew:** whoever isn't signed in, or is
+still in the lobby, finds no page of it, no picture, no ad and no word.
 
 **Every big night makes the front page** of The Daily Peel, the paper on the bar: a
 tournament, or a night with a name of its own. Nobody writes it. The headline, the photo and
 what happened, line by line, come out of what everybody tapped at the table, about the
-characters and with no money in it. The club reads it as soon as the night is over. For
-everybody else it is there from the moment that the captain or an admin lets it out by the
+characters and with no money in it. The club reads it as soon as the night is over. For the
+rest of the crew it is there from the moment that the captain or an admin lets it out by the
 back door, with one tap, and gone with another. Then it doesn't say which day it was, nor who
 asked for more chips.
 
@@ -411,11 +414,11 @@ member can host.
   name there, so that the others in the club find them.
 - The club's house rules are for its members, who can suggest a change and
   vote on it.
-- Every member's own place has rules too: smoking, shoes, pets and so on, five
-  at most, because it's poker. What there is to eat isn't one of them, as that is something
-  else every time. Whoever lives there taps them in once and they show on every night there.
-  The captain, the founders who are in the club and the admins can do it for anybody, one
-  place after the other, and change what is there, with an Undo.
+- Every member's own place has rules too: smoking, shoes, pets and so on, as many as they
+  like. What there is to eat isn't one of them, as that is something else every time. Whoever
+  lives there taps them in once and they show on every night there. The captain, the founders
+  who are in the club and the admins can do it for anybody, one place after the other, and
+  change what is there, with an Undo.
 - A place can have one small photo too, from Google Photos. Whoever is invited there
   finds it next to its name on the page of the night, until it's over.
 - And a place says whether it has a balcony, and **a fireplace**, because everybody likes
@@ -449,18 +452,22 @@ member can host.
   when somebody has a better one. Nobody has to confirm it.
 - The goal is that everybody ends up with their own. Next to what is missing there is a quiet
   link to order it online, for whoever lives there and for the host, until somebody brings it.
-- The five rules sit on five cards, on a felt with the two colours of the deck of
-  whoever lives there. All the places share one deck, so no two have the same card, and
-  a table ranks them by their hand. The first hand is a poor one and nobody picks it: a
-  card changes only when they beat Gus Hansen.
+- The five rules that matter most sit on five cards, on a felt with the two colours of the
+  deck of whoever lives there: smoking, shoes, drinks, the quiet hours and until when it goes
+  on. Where one of them has no answer, the next one of the form gets its card. **The rest are
+  around the table**, on a smaller deck with only the drawings, and a tap says what each of
+  them means. The dog and the cat are around it too.
+- All the places share one deck, so no two have the same card, and a table ranks them by
+  their hand. The first hand is a poor one and nobody picks it: a card changes only when they
+  beat Gus Hansen.
 
 **The chips are our own**, the same on the site and, once somebody makes them, on the table:
 red 25, white and blue 100, green 500, black 1000. One side is the potato of the logo, the
 other one is purée. A night shows in piles what everybody starts with, and the free chips of
-Stoixismash lie in the same piles. They have a page for everybody, with a small link at the
-bottom of the site: each of them in 3D, to toss like a coin, all of them in their case and what
-each stack starts with. Whoever has a place without a deck, chips or a mat finds the shop for it
-there. How they are made is in [chips](chips/README.md).
+Stoixismash lie in the same piles. They have a page for whoever is signed in, with a small link
+at the bottom of the site: each of them in 3D, to toss like a coin, all of them in their case and
+what each stack starts with. Whoever has a place without a deck, chips or a mat finds the shop
+for it there. How they are made is in [chips](chips/README.md).
 
 The site only counts. The money is on the table, in real life.
 
@@ -521,13 +528,25 @@ most, and who sits in their box. What else they do in the club is at the end of 
 We play on chess.com, mostly with days for each move, and the page of the club has the
 ranking, the tables and every game.
 
+- **Each of us is one of the gods.** Whoever leads the Elo of the club is our Magnus, and the
+  others are the champion of the world that they play like: Kasparov, Karpov, Fischer,
+  Kramnik, Anand, Gukesh or Sindarov, no two of us the same. Nobody picks one. It comes out of
+  all the games between us, so it can change on a Monday. It takes five games to get one, and
+  until then you are a pawn.
+- **They have a page,** which says why that one, with the average of all of us next to each
+  number, how they play, their openings, whoever they meet and their points in the tour. The
+  nicest game that they've won is their Immortal, to play again move by move, with the time
+  that each of the two took. The posters of all of us on the page of the club lead there, and
+  so does a card on their own page.
+- **Whoever is in the chess club** also sees there how it goes between the two of them, and how
+  to beat them.
 - **The games that are on** are there live, as on the broadcast of a tour: both of them on
   camera, the board, and a clock that runs to the deadline of whoever is to move. It is at
   most five minutes behind.
 - **Everybody plays under a flag,** any in the world. It starts as the one of their account
   on chess.com, and one tap changes it.
-- **Every Monday** the new games come in by themselves, with Stockfish's opinion on how each
-  of them ended.
+- **Every Monday** the new games come in by themselves, and Stockfish reads every move of
+  them.
 
 ### The Poures Chess Tour
 
@@ -633,4 +652,7 @@ at the bottom of every page.
 - **Summits**, the crew's trips, with a map and photos. Only for those who have
   been to one, and the admins.
 - **A tour** of the clubs, and pictures to share of matches, draws and players.
+- **Instagram**, one question on the homepage for the whole site. With a yes the name of a
+  member is on their page, and in the box of every story that they are in, ready for a tag.
+  With a no they see no buttons for stories either. It changes in their profile.
 - **Christmas on the poker pages**: trees and lights until January 7. A look only.

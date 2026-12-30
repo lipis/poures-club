@@ -1,9 +1,12 @@
 """Countries a member can live in (User.country), in this order.
 
 ISO codes stored on User.country and used for the flag-icons flag
-(fi fi-<key>), so never rename one. Public pages show the flag only
-(Lipis: if you don't know the flag, you're not Poures); the profile picker
-adds the name in the country's own language, whatever the site language.
+(fi fi-<key>), so never rename one. Nobody else sees where a member lives;
+the profile picker adds the name in the country's own language, whatever the
+site language.
+
+A new one also needs its airport (summit_cities.HOMES) and the language of its
+name (profile/profile.html).
 """
 
 NATIVE = [
@@ -13,6 +16,7 @@ NATIVE = [
   ('de', 'Deutschland'),
   ('ch', 'Schweiz'),
   ('es', 'España'),
+  ('sg', 'Singapore'),
 ]
 
 COUNTRIES = [key for key, _ in NATIVE]

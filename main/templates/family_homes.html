@@ -1,4 +1,5 @@
 # extends 'base.html'
+# import 'macro/branch.html' as branch with context
 # import 'macro/family.html' as fam with context
 
 ## The list of the houses of the families (family_homes.py), for the two who open them. On a
@@ -90,6 +91,7 @@
         <p class="list-head"><span aria-hidden="true">👑</span> <b>{{_('Αρχηγός των οικογενειών: {name}', name=home.keeper.nickname)}}</b></p>
       # endfor
     </header>
+    {{branch.card('families')}}
 
     <section class="list-part is-street" id="homes">
       <ul class="list-street">

@@ -25,6 +25,17 @@
   # endif
 # endmacro
 
+## The GOAT of running is on the road too, ahead of you. All of it opens his page.
+# macro goat()
+  <a class="tour-rival tour-goat" href="{{url_for('legend', key=rival_pages.Kipchoge)}}">
+    <img src="/p/img/tour/players/kipchoge-wide.jpg?{{config.CURRENT_VERSION_ID}}" alt="" loading="lazy">
+    <small><span aria-hidden="true">🐐</span> {{_('Ο GOAT του τρεξίματος')}}</small>
+    <b>Eliud Kipchoge</b>
+    <span class="tour-goat-time">1:59:40</span>
+    <span class="bi bi-arrow-right" aria-hidden="true"></span>
+  </a>
+# endmacro
+
 ## The photos of the made-up summit (static/img/tour/summit/).
 # macro summit_photo(n)
   {{- '/p/img/tour/summit/%d.jpg?%s' % (n, config.CURRENT_VERSION_ID) -}}
@@ -111,6 +122,9 @@
     {{pdoor.front([_('Απόψε έχουμε κλειστά.')])}}
 
   # elif slide.art == 'cover'
+    # if slide.club == 'marathon'
+      {{goat()}}
+    # endif
     <div class="tour-member">
       {{face(160)}}
       <span class="tour-member-text">
@@ -381,7 +395,7 @@
       <div class="tour-needs" data-tour-picks="{{url_for('profile_auto')}}">
         {{club_tap_form().csrf_token}}
         <p data-tour-failed role="alert" hidden>{{_('Δεν αποθηκεύτηκε. Δοκίμασε ξανά.')}}</p>
-        # if not me.poker_site
+        # if not me.poker_site and 'poker' not in unheard_clubs()
           <a class="tour-open" href="{{url_for('club_poker')}}" data-tour-needs="poker" data-tour-at="in" {{'hidden' if 'poker' not in mine}}>{{_('Παίζεις πόκερ online;')}} <span class="bi bi-arrow-right"></span></a>
         # endif
         # if not me.chess

@@ -1,6 +1,6 @@
 Photos of the players in the club tour's examples (/tour/), all from Wikimedia
-Commons. Only change: cropped to the face and made smaller. The cropped
-versions have the same licence as the originals.
+Commons. Only changes: cropped, nearly all of them to the face, and made smaller.
+The cropped versions have the same licence as the originals.
 
 - federer.jpg: Tatiana from Moscow, CC BY-SA 2.0,
   https://commons.wikimedia.org/wiki/File:Roger_Federer_2015_(cropped).jpg
@@ -14,6 +14,8 @@ versions have the same licence as the originals.
   https://commons.wikimedia.org/wiki/File:Hikaru_Nakamura_(2016)_crop.jpg
 - gus.jpg: Nicolas Richoffer, CC BY-SA 4.0,
   https://commons.wikimedia.org/wiki/File:Gus_Hansen_2008.jpg
+- kipchoge.jpg, and kipchoge-wide.jpg with more of him: Desitlicheresguruweil,
+  CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Eliud_Kipchoge_in_Berlin.jpg
 
 CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
 CC BY-SA 2.0: https://creativecommons.org/licenses/by-sa/2.0/

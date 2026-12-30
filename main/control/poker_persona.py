@@ -1,9 +1,10 @@
 """The pages of the characters of the Poker club (poker_persona.py), like the ATP has them for
 its players.
 
-1. /clubs/poker/players/<key>/ is for everybody: the flag, the name on the stage, the place
+1. /clubs/poker/players/<key>/ is for all of us: the flag, the name on the stage, the place
    and the Elo, the hand they like the most and who they look up to. Whoever is in the club
-   finds there who it is as well, with their year, their career and their last nights.
+   finds there who it is as well, with their year, their career and their last nights. A
+   visitor doesn't get to any of them.
 2. The others get all of them without the members behind them (poker_persona.masked()), so
    nothing in what they are sent can give one away.
 3. /profile/poker/ picks another one and nothing else. A tap on a face, and they are it.
@@ -17,10 +18,8 @@ import random
 import flask
 
 import auth
-import config
 from i18n import gettext as _
 import model
-import og_cards
 import poker_career
 import poker_cast
 import poker_persona
@@ -30,8 +29,6 @@ import poker_tour
 
 from main import app
 from .history import viewer
-from .og import drawn
-from .og import jpg
 from .team import TeamTapForm
 from .team import tapped_or_400
 
@@ -42,6 +39,7 @@ LAST = 5  # nights on the page of one of them, for the club
 # The page of one of them
 ###############################################################################
 @app.route('/clubs/poker/players/<key>/')
+@auth.crew_required
 def persona(key):
   if key not in poker_cast.BY_KEY:
     flask.abort(404)
@@ -63,10 +61,6 @@ def persona(key):
     'poker/persona.html',
     html_class='clubs-page',
     title=player.persona.name,
-    share_title=_('{name}, πόκερ στο υπόγειο', name=player.persona.name),
-    description=_('Το όνομα είναι καλλιτεχνικό. Το Elo είναι αληθινό.'),
-    og_image=flask.url_for('og_persona', key=key, v=2),
-    og_image_alt=_('Ένας από τους χαρακτήρες του υπογείου, μπροστά στη σημαία του.'),
     player=player,
     career=career,
     hand=poker_career.hand(player.persona.hand, career),
@@ -145,16 +139,6 @@ def edit_url(user_db, me):
   if poker_store.runs_club(me):
     return flask.url_for('persona_pick', of=user_db.username)
   return None
-
-
-@app.route('/og/poker/<key>.jpg')
-def og_persona(key):
-  """Everybody can see it, so it is only about the persona, whoever that is."""
-  one = poker_cast.BY_KEY.get(key)
-  if not one:
-    flask.abort(404)
-  card = drawn(og_cards.persona_card, one.key, one.short, one.nick, config.BRAND_NAME)
-  return jpg(card, 86400)
 
 
 ###############################################################################

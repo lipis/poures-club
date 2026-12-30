@@ -14,6 +14,7 @@ import invites
 import match_cache
 import meetings
 import og_scenes
+import poker_store
 import races
 import rating
 import slam_store
@@ -40,6 +41,7 @@ RIVAL_PAGES = {
   'Djokovic': 'nole',
   'Magnus': 'magnus',
   'Gus': 'gus',
+  'Kipchoge': 'kipchoge',
 }
 # How Magnus Carlsen beat Sergey Karjakin for the 2016 world title: 50.Qh6+
 # and Black, the reader here, resigned. Then the squares of that move, and the
@@ -64,7 +66,7 @@ RECORDS = {
 STAFF = [
   ('Nadal', 'es', 'main', club_keys.TENNIS, ''),
   ('Gus', 'dk', 'agent', club_keys.TENNIS, ''),
-  ('Magnus', 'no', 'pacemaker', club_keys.MARATHON, 'Ζήτησε και πατάτες.'),
+  ('Kipchoge', 'ke', 'pacemaker', club_keys.MARATHON, 'Ζήτησε και πατάτες.'),
 ]
 
 
@@ -123,7 +125,7 @@ def club_tour():
     scenes=og_scenes.LOOKS,
     me=me,
     you=(me.nickname or me.name) if me else i18n.gettext('Εσύ'),
-    all_clubs=club_keys.CLUBS,
+    all_clubs=poker_store.known_clubs(me),
     club_of={club[0]: club for club in club_keys.CLUBS},
     founder=founder,
     founders=founder_members() if founder else [],

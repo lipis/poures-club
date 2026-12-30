@@ -871,6 +871,7 @@ def slam_view(ref):
         poster_download=poster_url(slam_db, download=1),
         poster_file=poster_file(slam_db),
         poster_page=flask.url_for('slam_view', ref=slam_db.ref, _external=True),
+        poster_dbs=slam_store.people(slam_db.draw['lines']).values(),
       )
   if slam_db.draw:
     context.update(

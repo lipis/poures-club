@@ -43,7 +43,7 @@
       <span class="camp-phone"><span class="bi bi-telephone-fill" aria-hidden="true"></span> {{box.flag(call.job.worker or call.job.db)}}</span>
       <span class="camp-bubble">
         <q>{{_(call.says)}}</q>
-        <small><b>{{name_on(call.job)}}</b>{% if call.missed %} <span title="{{_('Μία για κάθε μέρα χωρίς αγώνα')}}">{{call.missed}} {{plural(call.missed, 'αναπάντητη', 'αναπάντητες')}}</span>{% endif %}</small>
+        <small class="dotted"><b>{{name_on(call.job)}}</b>{% if call.missed %} <span title="{{_('Μία για κάθε μέρα χωρίς αγώνα')}}">{{call.missed}} {{plural(call.missed, 'αναπάντητη', 'αναπάντητες')}}</span>{% endif %}</small>
       </span>
     </{{tag}}>
   # else
@@ -81,7 +81,7 @@
       <a class="camp-photo" href="{{url}}" tabindex="-1" aria-hidden="true"><img src="{{user_db.avatar_url_size(256)}}" alt=""></a>
       <div>
         <a class="camp-name" href="{{url}}"><span class="slam-field-place" title="{{_('Θέση στο Race')}}">{{one.place or '–'}}</span> <span class="slam-who-name">{{founder_name(user_db, user_db.nickname or user_db.name)}}</span></a>
-        <p>{{box.flag(user_db)}} <span data-nation="{{one.flag}}">{{hero.nation}}</span>{% if hero.hand %} <span class="camp-hand">· {{_(hero.hand.says)}}</span>{% endif %}</p>
+        <p class="dotted"><span class="camp-land">{{box.flag(user_db)}} <span data-nation="{{one.flag}}">{{hero.nation}}</span></span>{% if hero.hand %} <span class="camp-hand">{{_(hero.hand.says)}}</span>{% endif %}</p>
       </div>
     </div>
     {{place(one.where)}}

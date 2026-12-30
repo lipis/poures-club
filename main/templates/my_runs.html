@@ -72,7 +72,7 @@
             </dl>
           </div>
         </header>
-        {{stories.story_box('story', page.share, share_title, url_for('my_runs_page', _external=True))}}
+        {{stories.story_box('story', page.share, share_title, url_for('my_runs_page', _external=True), tags=instagram_tags([owner]))}}
 
         <section class="run-big">
           # for key, name, n, step, note in [
