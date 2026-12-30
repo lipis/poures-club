@@ -1,0 +1,432 @@
+## The house of a poker place (poker_home.py), cut open where they play: whatever it says of
+## itself is somewhere in it, and nothing is there that it doesn't say. The drawings of the
+## rules hang on its walls or stand where they would, and what has a life of its own is
+## drawn here. The looks and what moves are in poker-home.css.
+
+# macro thing(key, x, y, size)
+  <image href="/p/img/house/{{key}}.svg" x="{{x}}" y="{{y}}" width="{{size}}" height="{{size}}"/>
+# endmacro
+
+## A drawing of a rule, framed on the wall.
+# macro poster(key, x)
+  <rect x="{{x}}" y="127" width="21" height="20" rx="3" fill="#fff"/>{{thing(key, x + 2.5, 129, 16)}}
+# endmacro
+
+## Somebody in the cold, from the head to the knees.
+# macro somebody(x, y, coat, hat)
+  <g transform="translate({{x}} {{y}})">
+    <path d="M-1 32V20Q-1 12 8 12T17 20V32z" fill="{{coat}}"/><path d="M3 6a5 5 0 0 1 10 0v2.500a5 5 0 0 1-10 0z" fill="#ffd8a8"/><path d="M2 5.500Q2-3 8-3T14 5.500z" fill="{{hat}}"/><path d="M2.500 13.500h11" stroke="#fa5252" stroke-width="3.500"/><path d="M8 7.500v.1M11.500 7.500v.1" stroke-width="1.700"/>
+  </g>
+# endmacro
+
+## The three windows upstairs, in the shape that goes with the house.
+# macro glass(x, kind)
+  # if kind in ('townhouse', 'temple')
+    M{{x}} 109V90a16 16 0 0 1 32 0v19z
+  # elif kind == 'castle'
+    M{{x + 2}} 109V92q0-12 14-18 14 6 14 18v17z
+  # else
+    M{{x}} 77h32v32h-32z
+  # endif
+# endmacro
+
+# macro window(x, kind, light)
+  <path d="{{glass(x, kind)|trim}}" fill="{{light}}"/>
+# endmacro
+
+# macro panes(x)
+  <path d="M{{x + 16}} 77v32M{{x}} 94h32" fill="none" stroke-width="1.500"/>
+# endmacro
+
+# macro sills(kind)
+  # for x in (66, 164, 262)
+    # if kind in ('cottage', 'chalet', 'island')
+      <path class="home-felt" d="M{{x - 11}} 77h9v32h-9zM{{x + 34}} 77h9v32h-9z"/>
+    # endif
+    <path d="M{{x - 3}} 109h38v4h-38z" fill="#fff"/>
+  # endfor
+# endmacro
+
+# macro awnings()
+  # for x in (66, 164, 262)
+    <path class="home-felt" d="M{{x - 3}} 75H{{x + 35}}L{{x + 40}} 87H{{x - 8}}z"/><path d="M{{x + 5}} 76l-2 10M{{x + 16}} 76v10M{{x + 27}} 76l2 10" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="butt"/>
+  # endfor
+# endmacro
+
+## The roofs, with a white one of snow on top (.home-snow).
+# macro roof(kind)
+  # if kind == 'cottage'
+    <path class="home-felt" d="M26 71L180 13 334 71 328 77H32z"/><path class="home-tiles" d="M70 66h16M104 66h16M140 66h16M206 66h16M242 66h16M278 66h16M88 57h16M122 57h16M222 57h16M258 57h16M124 47h14M224 47h14M150 36h14M196 36h14"/>
+    <path d="M168 62V48a12 12 0 0 1 24 0v14z" fill="#ffd43b"/><path d="M180 36v26M168 50h24" fill="none" stroke-width="1.500"/>
+    <path class="home-snow" d="M30 69L180 13 330 69"/>
+  # elif kind == 'chalet'
+    <path class="home-line" d="M60 72L180 18 300 72z"/><path class="home-grain" d="M92 60h176M112 50h136M134 40h92"/>
+    <path d="M180 62c-10-7-13-11-13-15 0-7 9-9 13-2 4-7 13-5 13 2 0 4-3 8-13 15z" fill="#ffd43b"/>
+    <path class="home-felt" d="M20 85L180 8 340 85 333 93 180 21 27 93z"/>
+    <path class="home-snow" d="M22 82L180 7 338 82"/>
+  # elif kind == 'townhouse'
+    <path class="home-felt" d="M40 71Q52 54 58 28H302Q308 54 320 71z"/><path class="home-line" d="M52 22H308V29H52z"/>
+    <path class="home-tiles" d="M66 60h14M76 44h14M150 60h14M178 60h14M206 60h14M164 44h14M192 44h14M282 60h14M272 44h14"/>
+    # for x in (102, 228)
+      <path class="home-line" d="M{{x}} 71V52a15 15 0 0 1 30 0v19z"/><path d="M{{x + 6}} 68V53a9 9 0 0 1 18 0v15z" fill="#ffd43b"/><path d="M{{x + 15}} 44v24" fill="none" stroke-width="1.500"/>
+    # endfor
+    <path class="home-snow" d="M54 21H306"/>
+  # elif kind == 'flats'
+    <path d="M200 58V24M189 29h22M193 35h14" fill="none" stroke="#adb5bd"/>
+    <path d="M238 60L250 42H290L278 60z" fill="#1c7ed6"/><path d="M263 42L251 60M277 42L265 60M244 51H284" fill="none" stroke="#a5d8ff" stroke-width="1.200"/><rect x="246" y="32" width="46" height="11" rx="5" fill="#f8f9fa"/>
+    <path class="home-line" d="M36 59H324V72H36z"/><path class="home-felt" d="M36 59H324V63H36z"/>
+    <path d="M118 58V38M168 58V38M118 41Q143 46 168 41" fill="none" stroke="#adb5bd" stroke-width="1.500"/><path d="M126 42.500h9v10h-9z" fill="#fff"/><path d="M141 43.500h6v5h4v5h-10z" fill="#fa5252"/><path d="M155 43h7v8h-7z" fill="#ffd43b"/>
+    <path class="home-snow" d="M38 58H110M172 58H234M296 58H322"/>
+  # elif kind == 'temple'
+    <path class="home-line" d="M44 62L180 18 316 62z"/><path class="home-felt" d="M84 58L180 27 276 58z"/><path class="home-line" d="M180 34c5 6 11 9 11 14a5 5 0 0 1-9 3l2 5h-8l2-5a5 5 0 0 1-9-3c0-5 6-8 11-14z" stroke-width="1.200"/>
+    # for x, y in ((44, 62), (180, 18), (316, 62))
+      <path d="M{{x - 6}} {{y}}q-4-9 6-13 10 4 6 13z" fill="#fff"/>
+    # endfor
+    <path d="M34 62H326V73H34z" fill="#fff"/><path d="M40 67H320" fill="none" stroke-width="5" stroke-dasharray="3 5" stroke="#ced4da"/>
+    # for x in (46, 126, 224, 304)
+      <path d="M{{x}} 75h11V122H{{x}}z" fill="#fff"/><path d="M{{x + 3.7}} 79v40M{{x + 7.4}} 79v40" fill="none" stroke="#ced4da" stroke-width="1.200"/>
+    # endfor
+    <path class="home-snow" d="M50 58L180 17 310 58"/>
+  # elif kind == 'island'
+    <path class="home-line" d="M254 60L260 33H292L298 60z"/><path class="home-felt" d="M255 34L276 14 297 34z"/>
+    <g class="home-sails" transform="translate(276 36)"><g><path d="M0-25V25M-25 0H25" fill="none" stroke="#ced4da"/><path d="M0-25h6V-9H0zM25 0v6H9V0zM0 25h-6V9h6zM-25 0v-6H-9v6z" fill="#fff" stroke-width="1.200"/><path d="M0-20h6M0-14h6M20 0v6M14 0v6M0 20h-6M0 14h-6M-20 0v-6M-14 0v-6" stroke-width=".800"/></g></g><path d="M276 36v.1" stroke-width="5"/>
+    <path class="home-felt" d="M140 45a32 28 0 0 1 64 0z"/><path d="M172 17v-7" fill="none"/>
+    <path class="home-line" d="M42 72V64Q42 57 50 57H106Q113 57 113 51 113 44 121 44H222Q230 44 230 51 230 57 237 57H310Q318 57 318 64V72z"/>
+    <path class="home-snow" d="M48 56H104M122 43H220M240 56H258M300 56H312"/>
+  # else
+    <path d="M273 18V3" fill="none" stroke="#ced4da"/><path class="home-felt" d="M274 3q7-3 12 0t11 0v9q-5 3-11 0t-12 0z"/>
+    <path class="home-line" d="M250 60V17h9v7h9v-7h10v7h9v-7h9V60z"/><path d="M268 43V34q0-4 5-6 5 2 5 6v9z" fill="#ffd43b"/>
+    <path class="home-line" d="M35 73V47h18v10h16V47h18v10h16V47h18v10h16V47h18v10h16V47h18v10h16V47h18v10h16V47h18v10h16V47h18v10h16V47h18V73z"/>
+    <path class="home-snow" d="M38 46h12M72 46h12M106 46h12M140 46h12M174 46h12M208 46h12M242 46h12M310 46h12"/>
+  # endif
+# endmacro
+
+## What the walls are made of.
+# macro walls(kind)
+  # if kind in ('chalet', 'island')
+    # if kind == 'chalet'
+      <path class="home-grain" d="M46 84H314M46 96H314M46 108H314M266 134H314M266 146H314M266 158H314M266 170H314M266 182H314M266 194H314M266 206H314"/>
+    # endif
+  # elif kind == 'cottage' or kind == 'castle'
+    <path class="home-grain" d="M112 84h12M118 89h12M218 100h12M212 105h12M130 115h12M236 82h12M48 118h10M302 116h12M266 134h12M300 140h12M268 200h6M306 178h8"/>
+  # elif kind == 'townhouse'
+    # for x in (44, 306)
+      <path d="M{{x}} 78h10v7H{{x}}zM{{x}} 92h10v7H{{x}}zM{{x}} 106h10v7H{{x}}z" fill="#fff" stroke-width="1.200"/>
+    # endfor
+  # endif
+# endmacro
+
+## A mug of the house, a bottle of their own, a glass that stands on its coaster.
+# macro drink(what, x, other)
+  <g transform="translate({{x}} 172)" stroke-width="1.200">
+    # if what == 'house'
+      <path d="M8 4h3v5H8" fill="none"/><path d="M0 2h8v10H0z" fill="#fcc419"/><path d="M-1 3Q0-1 3 0 6-2 9 3z" fill="#fff"/>
+    # elif what == 'bring'
+      <path d="M2-4h4v6q2 1 2 4v6H0V6q0-3 2-4z" fill="{{'#ffa94d' if other else '#40c057'}}"/><path d="M0 7h8v3H0z" fill="#fff"/>
+    # else
+      <path d="M-2 12h12v2.500H-2z" fill="#ffa94d"/><path d="M0 1h8l-1 11H1z" fill="#e7f5ff"/><path d="M.5 5h7L7 12H1z" fill="#ff8787" stroke="none"/><path d="M5 6l3-9" fill="none"/>
+    # endif
+  </g>
+# endmacro
+
+## At the door, a pair for everyone who is in.
+# macro shoes(pairs)
+  # for fill in ('#fa5252', '#339af0', '#ffd43b', '#51cf66', '#f783ac', '#ced4da')[:pairs]
+    # set x = 262 + loop.index0 % 3 * 19
+    # set y = 221 + loop.index0 // 3 * 8
+    <path transform="translate({{x}} {{y}})" d="M0 5V0h4l2 2.300 4 .9V5zM6 7V2h4l2 2.300 4 .9V7z" fill="{{fill}}" stroke-width="1.200"/>
+  # endfor
+# endmacro
+
+## Asleep by the fire. Where there is none it is up on the tiles, with its eyes open.
+# macro sleeping_cat(coat)
+  <g transform="translate(104 195)">
+    <g class="home-breath"><path d="M2 17Q-3 3 13 1T31 13Q31 18 26 18H6Q3 18 2 17z" fill="{{coat[0]}}"/><path d="M14 1.500v4M18.500 2v4M23 4l-1 3" stroke="{{coat[1]}}" stroke-width="2.200"/></g>
+    <path d="M30 15Q34 9 30 5" fill="none" stroke-width="5"/><path d="M30 15Q34 9 30 5" fill="none" stroke="{{coat[0]}}" stroke-width="2"/>
+    <path d="M-4 17Q-7 12-5 8L-5 3-1 6Q3 5 6 6L10 3V9Q12 13 8 17 2 20-4 17z" fill="{{coat[0]}}"/><path d="M-2 11.500q1.500 1.500 3 0M4.500 11.500q1.500 1.500 3 0" fill="none" stroke-width="1.300"/>
+  </g>
+# endmacro
+
+# macro cat_on_the_tiles(at, coat)
+  <g transform="translate({{at[0]}} {{at[1]}})">
+    <path class="home-wag" d="M6-2Q14 0 13-9" fill="none" stroke-width="5"/><path class="home-wag" d="M6-2Q14 0 13-9" fill="none" stroke="{{coat[0]}}" stroke-width="2"/>
+    <path d="M-6 0Q-8-9-4-12L-5-20-1-17H3L7-20 6-12Q10-8 8 0z" fill="{{coat[0]}}"/><path d="M-1.500-13v.1M3.500-13v.1" stroke="#ffe066" stroke-width="2.600"/><path d="M-1.500-13v.1M3.500-13v.1" stroke-width="1"/>
+  </g>
+# endmacro
+
+## It has its eyes on the table, and where the shoes stay at the door it has one of them.
+# macro dog(coat, has_shoe)
+  <g transform="translate(144 189)">
+    <path class="home-wag" d="M20 19Q29 18 28 9" fill="none" stroke="{{coat[1]}}" stroke-width="4"/>
+    <path d="M2 25Q1 13 8 11H16Q23 14 22 25z" fill="{{coat[0]}}"/><path d="M8 25v-6M15 25v-6" fill="none" stroke-width="1.300"/>
+    <path d="M1 8Q0-5 12-5T23 8 12 15 1 8z" fill="{{coat[0]}}"/><path d="M3-2Q-5-3-4 6 -2 10 1 8zM21-2Q29-3 28 6 26 10 23 8z" fill="{{coat[1]}}"/>
+    <path d="M8 2.500v.1M16 2.500v.1" stroke-width="3"/><path d="M9.500 6h5l-2.500 3z" fill="#343a40"/>
+    # if has_shoe
+      <path d="M5 15V9.500h5l2 2 7 1V15z" fill="#fa5252" stroke-width="1.300"/>
+    # else
+      <path d="M10.500 10.500h3v3q-1.500 2-3 0z" fill="#ff8787" stroke-width="1.200"/>
+    # endif
+  </g>
+# endmacro
+
+## `who`: a control/poker.player_view(). Not in yet: they are only asked, and their seat is
+## waiting for them. The ones high up are on the roof.
+# macro face(seat, who, in=true)
+  <g class="home-face {{'is-asked' if not in}}" {{('data-home-face="%s"'|safe|format(who.id)) if in}} transform="translate({{seat.x}} {{seat.y}})">
+    # if in
+      <title>{{who.name}}</title>
+    # endif
+    # if seat.y < 100
+      <path class="home-felt" d="M-8 22V12H8v10z"/><path d="M-4 22v6M4 22v6" fill="none" stroke-width="4"/>
+    # endif
+    # if who.user_db
+      <image href="{{who.user_db.avatar_url_size(96)}}" x="-12.500" y="-12.500" width="25" height="25" preserveAspectRatio="xMidYMid slice"/>
+    # else
+      <path d="M-12-12h24v24h-24z" fill="#e9ecef" stroke="none"/><path d="M-9 12Q-9 4 0 4T9 12zM-5-3a5 5 0 0 1 10 0v2a5 5 0 0 1-10 0z" fill="#868e96" stroke="none"/>
+    # endif
+    <rect x="-12.500" y="-12.500" width="25" height="25" rx="7" fill="none"/>
+    # if not in
+      <g class="home-question"><rect x="4" y="-19" width="14" height="14" rx="5" fill="#ffd43b" stroke-width="1.500"/><path d="M9-13.500q0-2.500 2.200-2.500t2.200 2.200-2.200 2.700v.6M11.200-8.200v.1" fill="none" stroke-width="1.700"/></g>
+    # endif
+  </g>
+# endmacro
+
+## All of it. `people`: who is inside (control/poker.player_view()), and `asked`: the member
+## who looks, when they have a chair there but haven't said yes. `every`: with the parts that
+## aren't there too, for the form where they come and go with the taps (site/house.ts).
+## `party`: with fireworks over the roof.
+# macro home(house, people=(), asked=none, every=false, party=false)
+  # set look = home_look(house)
+  # set kind = look.kind
+  # set christmas = poker_christmas()
+  # macro part(when)
+    # set there = when is home_part(look.holds)
+    # if there or every
+      <g data-home="{{when}}" {{'class="is-off"'|safe if not there}}>{{caller()}}</g>
+    # endif
+  # endmacro
+  <svg class="home {{'is-snowy' if christmas}}" viewBox="0 0 360 240" style="{{felt_css(house.user)}}" aria-hidden="true" stroke="#343a40" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    ## The sky and the ground go on at both sides, for the wide places that it stands in.
+    <path class="home-sky" d="M-400 0H760V240H-400z" stroke="none"/>
+    <path d="M16 30v.1M22 96v.1M44 14v.1M66 34v.1M112 10v.1M222 8v.1M326 58v.1M346 92v.1M12 140v.1M350 130v.1M34 60v.1M-24 44v.1M-52 110v.1M-80 22v.1M-118 74v.1M-150 34v.1M-196 96v.1M-230 20v.1M-280 62v.1M384 30v.1M410 86v.1M438 18v.1M474 60v.1M506 110v.1M540 26v.1M590 80v.1M632 40v.1" stroke="#fff" opacity=".85"/>
+    # call part('!until-dawn')
+      <path d="M328 10a13 13 0 1 0 14 18.500A12.500 12.500 0 0 1 328 10z" fill="#ffe066"/>
+    # endcall
+    # call part('until-dawn')
+      <g stroke="none"><path d="M-400 0H760V240H-400z" fill="#7048e8"/>
+        # for y, colour in ((46, '#be4bdb'), (90, '#f06595'), (132, '#ff922b'), (168, '#ffd43b'))
+          <path d="M-400 {{y}}Q-200 {{y + 20}} 0 {{y + 6}}T360 {{y - 6}} 760 {{y}}V240H-400z" fill="{{colour}}"/>
+        # endfor
+      </g>
+      <g transform="translate(336 184)"><path class="home-rays" d="M-32 0H-40M-28-16l-7-4M-16-28l-4-7M0-32V-40M16-28l4-7" fill="none" stroke="#fff3bf" stroke-width="3.500"/><path d="M-24 6V0a24 24 0 0 1 48 0v6z" fill="#fff3bf" stroke="#ffd43b"/></g>
+    # endcall
+    # if party
+      # for x, y, colour in ((32, 46, '#ff8787'), (336, 66, '#74c0fc'), (228, 20, '#ffd43b'), (-60, 60, '#8ce99a'), (424, 52, '#faa2c1'))
+        <g transform="translate({{x}} {{y}})"><path class="home-firework" d="M0-7V-17M5-5L12-12M7 0H17M5 5L12 12M0 7V17M-5 5L-12 12M-7 0H-17M-5-5L-12-12" stroke="{{colour}}" stroke-width="2.600"/></g>
+      # endfor
+    # endif
+    # if christmas
+      <path class="home-snowfall" d="M20 10v.1M64 40v.1M110 90v.1M150 20v.1M200 60v.1M244 110v.1M300 30v.1M340 80v.1M30 130v.1M90 170v.1M170 150v.1M320 160v.1M260 200v.1M8 210v.1M-40 60v.1M-90 140v.1M-140 20v.1M-190 180v.1M-250 90v.1M400 50v.1M450 150v.1M500 20v.1M560 110v.1M620 190v.1M-40-180v.1M-90-100v.1M-140-220v.1M-190-60v.1M-250-150v.1M400-190v.1M450-90v.1M500-220v.1M560-130v.1M620-50v.1M20-230v.1M64-200v.1M110-150v.1M150-220v.1M200-180v.1M244-130v.1M300-210v.1M340-160v.1M30-110v.1M90-70v.1M170-90v.1M320-80v.1M260-40v.1M8-30v.1" stroke="#fff" stroke-width="2.600"/>
+    # endif
+    <path class="home-hill" d="M-400 184Q-250 160-130 184T0 194Q34 172 84 186T230 180Q310 166 360 188T520 176 760 190V240H-400z" stroke="none"/>
+    <path class="home-pines" d="M-34 204l11-34 11 34zM-66 206l8-26 8 26zM-128 204l13-42 13 42zM-160 206l9-28 9 28zM-236 204l12-38 12 38zM386 202l11-34 11 34zM424 204l8-26 8 26zM476 202l13-42 13 42zM556 204l10-30 10 30zM590 206l8-24 8 24z"/>
+    <path class="home-ground" d="M-400 210Q-150 200 0 212 60 204 130 211T360 208Q520 200 760 212V240H-400z" stroke="none"/>
+    <path d="M52 218H262L272 240H42z" fill="#ffd43b" stroke="none" opacity=".28"/>
+    # call part('fire')
+      <g transform="translate(76 {{look.chimney}})">
+        <path class="home-smoke" d="M10-11v.1" stroke="#e9ecef" stroke-width="10"/><path class="home-smoke is-second" d="M14-13v.1" stroke="#e9ecef" stroke-width="8"/><path class="home-smoke is-third" d="M8-12v.1" stroke="#e9ecef" stroke-width="7"/>
+        <path d="M0 0H20V44H0z" fill="#e8590c"/><path d="M0 10h8M12 10h8M5 18h10M0 26h8M12 26h8" stroke="#a61e4d" stroke-width="1.200"/><path d="M-3-5h26v6H-3z" fill="#fff"/>
+      </g>
+    # endcall
+    <path class="home-line" d="M44 68H316V216H44z"/><path d="M45 72H315V81H45z" fill="#212529" stroke="none" opacity=".16"/>
+    {{walls(kind)}}
+    {{roof(kind)}}
+
+    ## Upstairs. On the left a balcony, for whoever smokes there.
+    {{sills(kind)}}
+    # call part('!smoke-out')
+      {{window(66, kind, '#ffd43b')}}{{panes(66)}}
+    # endcall
+    # call part('smoke-out')
+      {{window(66, kind, '#ffe066')}}<path d="M82 77v32" fill="none" stroke-width="1.500"/>
+      {{somebody(91, 86, '#495057', '#e03131')}}
+      <path d="M103 95.500l7-1.500" stroke="#fff" stroke-width="2.200"/><path class="home-ember" d="M110.500 94v.1" stroke="#ff922b" stroke-width="3.600"/>
+      <path class="home-puff" d="M113 89c-4-5 4-7 0-12s3-7 0-11" fill="none" stroke="#f1f3f5" stroke-width="2.200"/>
+      <path d="M52 103v14M60 103v14M68 103v14M76 103v14M84 103v14M92 103v14M100 103v14M108 103v14M116 103v14" fill="none"/><path d="M48 99h72v5H48z" fill="#fff"/><path class="home-felt" d="M46 115h76v6H46z"/>
+    # endcall
+    # call part('!drunk-sofa')
+      {{window(164, kind, '#ffd43b')}}{{panes(164)}}
+    # endcall
+    # call part('drunk-sofa')
+      {{window(164, kind, '#e5dbff')}}{{thing('drunk-sofa', 166, 82, 28)}}<path d="M172 97q5-4 12-1l7 2v3h-19z" fill="#74c0fc" stroke-width="1.300"/><path d="M190 96v-5M194 97v-5" stroke-width="5"/><path d="M190 96v-5M194 97v-5" stroke="#ffd43b" stroke-width="2.600"/>
+      <path class="home-zzz" d="M177 84h4l-4 5h4M184 78h3l-3 4h3" fill="none" stroke-width="1.400"/>
+    # endcall
+    # call part('!noise-quiet !noise-kids !noise-loud')
+      {{window(262, kind, '#ffd43b')}}{{panes(262)}}
+    # endcall
+    # call part('noise-quiet')
+      {{window(262, kind, '#364fc7')}}{{panes(262)}}
+    # endcall
+    # call part('noise-kids')
+      {{window(262, kind, '#fcc2d7')}}<path d="M278 77v6" fill="none" stroke-width="1.200"/><path d="M278 81l1.700 3.400 3.800.5-2.700 2.700.6 3.700-3.400-1.800-3.400 1.800.6-3.700-2.700-2.700 3.800-.5z" fill="#ffd43b" stroke-width="1.100"/>
+      <path d="M270 97a4 4 0 0 1 8 0v3h-8z" fill="#ffd8a8" stroke-width="1.200"/><path d="M276 100q1-4 6-3.500t7 4z" fill="#74c0fc" stroke-width="1.200"/><path d="M266 109V99h24v10M272 100v9M278 100v9M284 100v9" fill="none" stroke="#fff"/>
+    # endcall
+    # call part('noise-loud')
+      {{window(262, kind, '#ff6b6b')}}<g class="home-beat"><path d="M269 83h18v26h-18z" fill="#343a40"/><rect x="274" y="86" width="8" height="8" rx="3.500" fill="#ced4da"/><rect x="273" y="96" width="10" height="10" rx="4.500" fill="#ced4da"/></g>
+    # endcall
+    # if kind == 'flats'
+      {{awnings()}}
+    # endif
+    # call part('noise-quiet')
+      <path class="home-zzz" d="M282 90h7l-7 9h7M292 78h5l-5 7h5M300 68h4l-4 5h4" fill="none" stroke="#fff"/>
+    # endcall
+    # call part('noise-loud')
+      <g class="home-notes" fill="none" stroke-width="5.500"><path d="M298 101v-13l8-2v13M297 101h1.500M305 99h1.500M311 82V71l8-2v11M310 82h1.500M318 80h1.500"/><g stroke="#ffe066" stroke-width="2"><path d="M298 101v-13l8-2v13M311 82V71l8-2v11"/><path d="M297 101h1.500M305 99h1.500M310 82h1.500M318 80h1.500" stroke-width="4"/></g></g>
+    # endcall
+    # for hour, hand in (('one', 'l3.500-6'), ('three', 'h6.500'))
+      # call part('until-' ~ hour)
+        <path d="M316 108h12" fill="none" stroke-width="3.500"/><rect x="320" y="94" width="29" height="29" rx="11" fill="#fff"/><path d="M334.500 98.500v.1M344.500 108.500h.1M334.500 118.500v.1M324.500 108.500h.1" stroke="#868e96"/><path d="M334.500 101v7.500{{hand}}" fill="none" stroke-width="2.600"/>
+      # endcall
+    # endfor
+
+    ## Where they play.
+    <path d="M50 122H264V214H50z" fill="#ffe8cc"/><path class="home-paper" d="M51 161H263" stroke-width="76" stroke-dasharray="7 7" stroke-linecap="butt"/>
+    <path d="M50 200H264V214H50z" fill="#a47551"/>
+    # call part('fire')
+      <g class="home-glow" fill="#ff922b" stroke="none"><path d="M50 122H120Q198 150 204 214H50z" opacity=".3"/><path d="M50 128Q148 132 160 214H50z" opacity=".34"/><path d="M50 146Q116 148 124 214H50z" opacity=".4"/></g>
+    # endcall
+    # for key, x in (('food-felt', 103), ('food-before', 103), ('smoke-ask', 129), ('smoke-no', 129), ('pets-feed', 197), ('late-start', 223))
+      # call part(key)
+        {{poster(key, x)}}
+      # endcall
+    # endfor
+    # call part('fire')
+      {{thing('fire', 50, 157, 48)}}
+    # endcall
+    # call part('!fire')
+      <path d="M53 164H95V209H53z" fill="#a47551"/><path d="M57 168H91V178H57zM57 182H91V192H57zM57 196H91V206H57z" fill="#5c3a1e" stroke-width="1.200"/>
+      <g stroke-width="3" stroke-linecap="butt"><path d="M60 178v-7M64 178v-8M68 178v-6M84 192v-7M80 192v-8M60 206v-7M64 206v-8M68 206v-7M72 206v-6" stroke="#fa5252"/><path d="M73 178v-7M77 178v-8M62 192v-8M66 192v-6M80 206v-8M84 206v-7" stroke="#51cf66"/><path d="M82 178v-7M86 178v-6M71 192v-7M88 192v-6M88 206v-8" stroke="#ffd43b"/></g>
+    # endcall
+    # for key, x in (('late-wait', 53), ('late-round', 53), ('broke-luck', 75))
+      # call part(key)
+        {{thing(key, x, 143, 20)}}
+      # endcall
+    # endfor
+    <path d="M158 140L110 200H236L188 140z" fill="#ffd43b" stroke="none" opacity=".3"/><path class="home-felt" d="M157 140Q159 129 173 129T189 140z"/>
+
+    ## Whoever is in has a face, and the rest of the chairs are waiting.
+    # set taken = home_taken(people, house)
+    # set free = home_seats[taken|length:]
+    # for seat in free if seat.y > 100
+      <g transform="translate({{seat.x}} {{seat.y}})"><path d="M-9 14V-1q0-7 9-7t9 7V14z" fill="#c2255c"/><path d="M-3-3v14M3-3v14" stroke-width="1.300"/></g>
+    # endfor
+    # for seat, who in taken
+      {{face(seat, who)}}
+    # endfor
+    # if asked and free
+      {{face(free[0], {'user_db': asked}, in=false)}}
+    # endif
+    <path d="M124 194v17M222 194v17" fill="none" stroke-width="6"/>
+    <path d="M97 183Q97 170 111 170H235Q249 170 249 183T235 197H111Q97 197 97 183z" fill="#343a40"/>
+    # call part('mat')
+      <path class="home-felt" d="M103 182Q103 174 113 174H233Q243 174 243 182T233 190H113Q103 190 103 182z" stroke="none"/><path class="home-stitch" d="M107 182Q107 177 114 177H232Q239 177 239 182T232 187H114Q107 187 107 182z" fill="none" stroke-width="1"/>
+    # endcall
+    # call part('!mat')
+      <path d="M103 182Q103 174 113 174H233Q243 174 243 182T233 190H113Q103 190 103 182z" fill="#e9c08a" stroke="none"/><path d="M112 179h40M170 178h50M124 185h60M200 185h32" fill="none" stroke="#a47551" stroke-width="1"/>
+    # endcall
+    # call part('chips')
+      <g stroke-width="3.200"><path d="M119 186h6M127 187h6M226 187h6" stroke="#fa5252"/><path d="M119 183h6M226 184h6" stroke="#fff"/><path d="M119 180h6M127 184h6M226 181h6" stroke="#339af0"/><path d="M119 177h6" stroke="#fcc419"/></g>
+    # endcall
+    # call part('deck')
+      <path d="M150 178h7.500v10h-7.500zM159.500 178h7.500v10h-7.500zM169 178h7.500v10H169z" fill="#fff" stroke-width="1.200"/><path d="M153.700 182.500v1M172.700 182.500v1" stroke="#e03131" stroke-width="2.800"/><path d="M163.200 182.500v1" stroke-width="2.800"/>
+    # endcall
+    # for what in ('house', 'bring', 'coaster')
+      # call part('drinks-' ~ what)
+        # for x in (106, 137, 203, 234)
+          {{drink(what, x, loop.index is even)}}
+        # endfor
+      # endcall
+    # endfor
+    # call part('food-order')
+      <path d="M176 188l5-10h16l5 10z" fill="#fff"/><path d="M179.500 187l3.500-7.500h12l3.500 7.500z" fill="#ffd43b" stroke="#e8590c" stroke-width="1.500"/><path d="M185 184h.1M189 182h.1M193 184.500h.1" stroke="#fa5252" stroke-width="3"/>
+    # endcall
+    # call part('smoke-in')
+      <path d="M212 186h12l-2 4h-8z" fill="#e7f5ff" stroke-width="1.200"/><path d="M219 185l6-4" stroke="#fff" stroke-width="2.200"/><path class="home-ember" d="M226 180.500v.1" stroke="#ff922b" stroke-width="2.600"/><path class="home-puff" d="M227 176c-5-6 5-9 0-15s4-9 0-14" fill="none" stroke="#868e96" stroke-width="2.200"/>
+    # endcall
+
+    ## On the floor.
+    # call part('pets-cat fire')
+      {{sleeping_cat(look.coat)}}
+    # endcall
+    # call part('pets-dog !shoes-off')
+      {{dog(look.coat, false)}}
+    # endcall
+    # call part('pets-dog shoes-off')
+      {{dog(look.coat, true)}}
+    # endcall
+    # call part('pets-feed')
+      <path d="M138 206h20l3 7h-26z" fill="#fa5252"/><path d="M138 206q10-3 20 0" fill="#fff"/>
+    # endcall
+    # call part('broke-pay')
+      {{thing('broke-pay', 188, 191, 23)}}
+    # endcall
+    # for key in ('tidy-all', 'tidy-out', 'tidy-leave')
+      # call part(key)
+        {{thing(key, 232, 183, 30)}}
+      # endcall
+    # endfor
+    <path d="M50 122H264V214H50z" fill="none" stroke-width="3"/>
+    # call part('pets-cat !fire')
+      {{cat_on_the_tiles(look.tiles, look.coat)}}
+    # endcall
+
+    ## Its name.
+    # set wide = [house.name|length * 6.800 + 18, 200]|min
+    <rect class="home-felt" x="{{'%.1f'|format(180 - wide / 2)}}" y="112" width="{{'%.1f'|format(wide)}}" height="16" rx="4"/><text class="home-name" x="180" y="124" text-anchor="middle" stroke="none" {{'textLength="184" lengthAdjust="spacingAndGlyphs"'|safe if wide == 200}}>{{house.name}}</text>
+
+    ## The door.
+    <path d="M286 131h8l2 9h-12z" fill="#ffe066" stroke-width="1.500"/><path d="M290 127v4" fill="none" stroke-width="1.500"/>
+    <path d="M264 213H316V219H264z" fill="#ced4da"/>
+    # call part('!guests-yes')
+      <path class="home-felt" d="M272 213V163a18 18 0 0 1 36 0v50z"/>
+    # endcall
+    # call part('!guests-yes !guests-ask !guests-no')
+      <path d="M281 178V165a9 9 0 0 1 18 0v13z" fill="#ffd43b"/><path d="M290 156v22" fill="none" stroke-width="1.500"/><path d="M302 190v.1" stroke="#ffd43b" stroke-width="4"/>
+    # endcall
+    # call part('guests-yes')
+      <path d="M264 219L250 240H332L318 219z" fill="#ffd43b" stroke="none" opacity=".5"/><path d="M272 213V163a18 18 0 0 1 36 0v50z" fill="#ffe066"/><path class="home-felt" d="M272 213V163Q272 154 276 150L262 157V219z"/><path d="M266 190v.1" stroke="#ffd43b" stroke-width="3.500"/>
+    # endcall
+    # call part('guests-ask')
+      <path d="M279 184V165a11 11 0 0 1 22 0v19z" fill="#ffd43b"/><path d="M286 167q0-5 4.500-5t4.500 4.500-4.500 5.500v2.500M290.500 179.500v.1" fill="none" stroke-width="2.800"/><path d="M302 194v.1" stroke="#ffd43b" stroke-width="4"/>
+    # endcall
+    # call part('guests-no')
+      <rect x="277" y="163" width="26" height="12" rx="3" fill="#212529" stroke="#ffd43b" stroke-width="1.500"/><g class="home-eyes" stroke="none"><rect x="281" y="166" width="7" height="6" rx="2.500" fill="#fff"/><rect x="292" y="166" width="7" height="6" rx="2.500" fill="#fff"/><rect x="283" y="167" width="3" height="4" rx="1.300" fill="#212529"/><rect x="294" y="167" width="3" height="4" rx="1.300" fill="#212529"/></g>
+      <path class="home-line" d="M290 184c4 5 9 7.500 9 11.500a4.200 4.200 0 0 1-7.500 2.500l1.700 4.500h-6.400l1.700-4.500a4.200 4.200 0 0 1-7.500-2.500c0-4 5-6.500 9-11.500z" stroke-width="1.200"/>
+    # endcall
+    # call part('shoes-off')
+      {{shoes([taken|length, 3]|max)}}
+    # endcall
+    # call part('shoes-on')
+      ## A heel and a sole, and again.
+      <g fill="none" stroke="#5c3a1e" stroke-width="3.400" stroke-dasharray=".1 4.200 2.600 8"><path d="M356 237.500Q314 238 290 222M260 208.500H172"/><path d="M356 231.500Q318 231 299 221M260 212.500H172" stroke-dashoffset="7.500"/></g>
+    # endcall
+    # if christmas
+      <path d="M44 74q17 9 34 0t34 0 34 0 34 0 34 0 34 0 34 0 34 0" fill="none" stroke="#2b8a3e"/>
+      # for colour, start in (('#ff6b6b', 52), ('#ffd43b', 69), ('#74c0fc', 86), ('#51cf66', 103))
+        <path class="home-bulbs {{('', 'is-second', 'is-third', '')[loop.index0]}}" d="M{{start}} 79v2M{{start + 68}} 79v2M{{start + 136}} 79v2M{{start + 204}} 79v2" stroke="{{colour}}" stroke-width="5"/>
+      # endfor
+      <image href="/p/img/christmas/tree.svg" x="2" y="162" width="40" height="58"/>
+    # endif
+
+    ## Outside.
+    # call part('food-order')
+      <g transform="translate(3 198)"><path d="M3 25Q3 13 13 13H20Q22 22 26 22H31L33 5H29V1h8v3L42 24q-5-4-10 2H14q-5-7-11-1z" fill="#fa5252"/><path d="M8 13H22" fill="none" stroke-width="4"/><rect x="2" y="22" width="12" height="12" rx="5.500" fill="#495057"/><rect x="31" y="22" width="12" height="12" rx="5.500" fill="#495057"/><path d="M0-5H17V10H0z" fill="#fff"/>{{thing('food-order', 2, -4, 13)}}</g>
+    # endcall
+    # call part('food-bring')
+      {{somebody(6, 192, '#1c7ed6', '#ffd43b')}}<path d="M9 224v8M19 224v8" fill="none" stroke-width="4.500"/>{{thing('food-bring', 20, 202, 24)}}
+    # endcall
+    # call part('drunk-taxi')
+      {{thing('drunk-taxi', 314, 192, 44)}}
+    # endcall
+  </svg>
+# endmacro

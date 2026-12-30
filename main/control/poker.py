@@ -991,7 +991,7 @@ def invitation_context(night_db, user_db, state, error=None):
     'late': poker_store.small_hours(local),
     'place': poker_store.place_name(night_db),
     'place_text': poker_store.place_text(night_db),
-    'home': night_house(night_db, user_db),  # for its photo and its fireplace
+    'home': night_house(night_db, user_db),  # as it is drawn, its photo and its fireplace
     'max_now': max_now,
     'later_max': night_db.later_max if (night_db.later_max or 0) > max_now else 0,
     'later_hours': poker.LATER,

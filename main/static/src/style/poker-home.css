@@ -1,0 +1,331 @@
+/* The house of a poker place as it is drawn (macro/poker_home.html, poker_home.py): its
+   colours are those of its owner's deck (control/card_back.felt_css()), and the fire, the
+   smoke, the pets and the lights move a little. */
+
+.home {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  border-radius: 16px;
+  .is-off {
+    display: none;
+  }
+}
+.home-felt {
+  fill: color-mix(in srgb, var(--felt) 88%, var(--oc-gray-9));
+}
+.home-line {
+  fill: var(--line);
+}
+.home-sky {
+  fill: color-mix(in srgb, var(--oc-indigo-9) 42%, var(--oc-gray-9));
+}
+.home-hill {
+  fill: color-mix(in srgb, var(--oc-green-9) 55%, var(--oc-gray-9));
+}
+.home-ground {
+  fill: var(--oc-green-9);
+}
+.home-pines {
+  fill: color-mix(in srgb, var(--oc-green-9) 80%, var(--oc-gray-9));
+}
+.home-snow {
+  display: none;
+  fill: none;
+  stroke: var(--oc-white);
+  stroke-width: 6;
+}
+.home.is-snowy {
+  .home-snow {
+    display: inline;
+  }
+  .home-hill {
+    fill: color-mix(in srgb, var(--oc-indigo-3) 60%, var(--oc-indigo-9));
+  }
+  .home-ground {
+    fill: var(--oc-indigo-0);
+  }
+}
+.home-tiles {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 2;
+  opacity: 0.4;
+}
+.home-grain {
+  fill: none;
+  stroke: var(--felt);
+  stroke-width: 1.5;
+  opacity: 0.35;
+}
+.home-paper {
+  stroke: var(--line);
+  opacity: 0.5;
+}
+.home-stitch {
+  stroke: var(--line);
+  opacity: 0.7;
+}
+.home-name {
+  fill: var(--line);
+  font: 800 11px / 1 'Manrope Variable', sans-serif;
+  letter-spacing: 0.02em;
+}
+.home-face {
+  image {
+    clip-path: inset(0 round 7px);
+  }
+  /* Not in yet: only their chair is waiting. */
+  &.is-asked {
+    > :not(.home-question) {
+      opacity: 0.42;
+    }
+    > rect {
+      stroke-dasharray: 4 4;
+      opacity: 1;
+    }
+    .home-question {
+      transform-box: fill-box;
+      transform-origin: 50% 50%;
+      animation: home-call 1.6s ease-in-out infinite alternate;
+    }
+  }
+}
+@keyframes home-call {
+  to {
+    transform: scale(1.18) rotate(8deg);
+  }
+}
+.home-glow {
+  animation: home-glow 2.6s ease-in-out infinite alternate;
+}
+@keyframes home-glow {
+  30% {
+    opacity: 0.75;
+  }
+  55% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0.65;
+  }
+}
+.home-smoke,
+.home-puff {
+  animation: home-smoke 4.5s linear infinite;
+  &.is-second {
+    animation-delay: -1.5s;
+  }
+  &.is-third {
+    animation-delay: -3s;
+  }
+}
+@keyframes home-smoke {
+  0% {
+    opacity: 0;
+    translate: 0 6px;
+  }
+  25% {
+    opacity: 0.8;
+  }
+  to {
+    opacity: 0;
+    translate: 5px -16px;
+  }
+}
+.home-breath {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: home-breath 2.4s ease-in-out infinite alternate;
+}
+@keyframes home-breath {
+  to {
+    transform: scaleY(1.07);
+  }
+}
+.home-wag {
+  transform-box: fill-box;
+  transform-origin: 0 100%;
+  animation: home-wag 0.45s ease-in-out infinite alternate;
+}
+@keyframes home-wag {
+  to {
+    transform: rotate(16deg);
+  }
+}
+.home-sails > g {
+  animation: home-turn 16s linear infinite;
+}
+@keyframes home-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.home-zzz,
+.home-notes {
+  animation: home-float 3s ease-in-out infinite;
+}
+@keyframes home-float {
+  50% {
+    translate: 1px -4px;
+    opacity: 0.55;
+  }
+}
+.home-beat {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: home-breath 0.5s ease-in-out infinite alternate;
+}
+.home-ember {
+  animation: home-glow 1.8s ease-in-out infinite alternate;
+}
+.home-eyes {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: home-blink 5s linear infinite;
+}
+@keyframes home-blink {
+  93%,
+  97% {
+    transform: none;
+  }
+  95% {
+    transform: scaleY(0.1);
+  }
+}
+.home-bulbs {
+  animation: home-bulbs 2.4s steps(1) infinite;
+  &.is-second {
+    animation-delay: -0.8s;
+  }
+  &.is-third {
+    animation-delay: -1.6s;
+  }
+}
+@keyframes home-bulbs {
+  66% {
+    opacity: 0.45;
+  }
+}
+.home-snowfall {
+  animation: home-snowfall 16s linear infinite;
+}
+@keyframes home-snowfall {
+  to {
+    transform: translateY(240px);
+  }
+}
+.home-firework {
+  animation: home-firework 2.4s ease-out infinite;
+  g:nth-of-type(2n) > & {
+    animation-delay: -0.9s;
+  }
+}
+@keyframes home-firework {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  25% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.15) translateY(4px);
+  }
+}
+
+/* Where it stands. In the table of the places and on the bigger screens it is wide, with
+   its neighbourhood. */
+.home-view {
+  position: relative;
+}
+.house-list .home {
+  aspect-ratio: 2;
+}
+.house-list .home-view {
+  margin: 2px 0 10px;
+}
+/* A new one has its housewarming. */
+.home-warm {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 4px 12px 5px;
+  border-radius: 8px;
+  background: var(--oc-yellow-4);
+  box-shadow: 0 3px 0 var(--oc-yellow-7);
+  color: var(--oc-gray-9);
+  font: 800 16px / 1.2 'Manrope Variable', sans-serif;
+  rotate: -5deg;
+}
+
+/* On its form it is built as the taps go, and stays in sight. */
+.house-edit {
+  .home-view {
+    margin-bottom: 12px;
+  }
+  .home [data-home] {
+    animation: home-in 0.4s ease-out;
+  }
+  @media (--tablet-down) {
+    .home-view {
+      position: sticky;
+      top: calc(var(--topbar-height) + env(safe-area-inset-top) + 6px);
+      z-index: 5;
+      border-radius: 16px;
+      box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--oc-gray-9) 60%, transparent);
+    }
+    .home {
+      height: clamp(130px, 22vh, 230px);
+      aspect-ratio: auto;
+    }
+  }
+}
+@keyframes home-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+/* On the page of a night it is over the cards, or on their left where there is room. */
+.night-house .home {
+  @media (--tablet-up) {
+    aspect-ratio: 3;
+  }
+  @media (--laptop-up) {
+    aspect-ratio: 4;
+    .home-view:has(+ .house-felt) > & {
+      aspect-ratio: 3 / 2;
+    }
+  }
+}
+/* Whoever has just said yes walks in. */
+.home-face.is-new {
+  animation: home-walk 0.7s ease-out;
+}
+@keyframes home-walk {
+  from {
+    opacity: 0;
+    translate: 60px 20px;
+  }
+  60% {
+    opacity: 1;
+    translate: 0 -8px;
+  }
+}
+
+.invite-cover .home-view {
+  width: min(100%, 400px);
+  margin: 18px auto 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .home * {
+    animation: none;
+  }
+}

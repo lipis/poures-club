@@ -2,7 +2,8 @@
 the mat and whether it has a fireplace, all with taps, and its photo (/poker/house/), and
 the swap of one card of its hand (/poker/house/swap/). They are read on the page of a
 night there (poker/night_house.html) and in the table of the places on the Poker page
-(poker/houses.html). How it all goes is in poker_house.py.
+(poker/houses.html). How it all goes is in poker_house.py. What is said of a place is
+also drawn, as a house of its own (poker_home.py).
 
 Whoever runs the club has the same page for anybody's place (/poker/house/<id>/), and
 goes from one that isn't set up to the next. The swap of a card is only for whoever won
@@ -16,6 +17,7 @@ import house_rules
 import model
 import photo
 import poker_hands
+import poker_home
 import poker_house
 import poker_store
 import util
@@ -30,6 +32,11 @@ from .poker import night_house
 from .poker import NightActionForm
 
 app.jinja_env.filters['poker_card'] = poker_hands.face
+# For the drawing of a house (macro/poker_home.html).
+app.jinja_env.globals.update(
+  home_look=poker_home.look, home_taken=poker_home.seats, home_seats=poker_home.SEATS
+)
+app.jinja_env.tests['home_part'] = poker_home.shows
 
 
 UNDO = 'house-undo'  # flask.session[UNDO]: [whose place, what was said of it before]
@@ -75,21 +82,25 @@ def whose(me, user_id):
   return user_db
 
 
-def show_open(house, undo=''):
+def show_open(house, new, undo=''):
   """In the table of the places this one is open, with the Undo of what was just changed
-  (poker/houses.html)."""
-  flask.flash({'user': house.user.key.id(), 'url': undo}, category='house')
+  (poker/houses.html). One that has just got its rules has its housewarming there."""
+  flask.flash({'user': house.user.key.id(), 'url': undo, 'new': new}, category='house')
 
 
-def say_changed(house, back):
+def say_changed(house, new, back):
   """Somebody else's place was just changed, and here is the Undo. In the table of the
   places it is next to that one. Anywhere else it is a message on top like the others,
   and `back` is where its tap goes."""
   undo = flask.url_for('poker_house_back', user_id=house.user.key.id(), next=back)
   if back:
-    util.flash_undo(_('Το {place} είναι έτοιμο.', place=house.name), _('Αναίρεση'), undo)
+    if new:
+      words = _('Καλορίζικο το {place}!', place=house.name)
+    else:
+      words = _('Το {place} είναι έτοιμο.', place=house.name)
+    util.flash_undo(words, _('Αναίρεση'), undo)
   else:
-    show_open(house, undo)
+    show_open(house, new, undo)
 
 
 def say_dealt(house):
@@ -120,14 +131,15 @@ def poker_house_rules(user_id=None):
       fire = 'fire' in data
     dealt = poker_house.save(user_db, rules, data.getlist('has'), fire)
     house = poker_house.of(user_db)
+    new = bool(house.rules) and not (was or {}).get('rules')
     to = form_url(rest[0]) if rest and 'on' in data else back
     if mine and dealt:
       say_dealt(house)
     if not mine:
       flask.session[UNDO] = [user_db.key.id(), was]
-      say_changed(house, to and (back or form_url(user_db)))
+      say_changed(house, new, to and (back or form_url(user_db)))
     elif not to:
-      show_open(house)
+      show_open(house, new)
     return flask.redirect(util.get_next_url(to or table_url()))
   house = poker_house.of(user_db)
   if 'order' in flask.request.args:

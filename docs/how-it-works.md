@@ -321,7 +321,14 @@ member can host.
 - A place can have one small photo too, from Google Photos. Whoever is invited there
   finds it next to its name on the page of the night, until it's over.
 - And a place says whether it has **a fireplace**, because everybody likes them. Where
-  there is one it burns next to the name and next to the cards, and lights up the felt.
+  there is one it burns next to the name, and its light is on the felt.
+- All that a place says of itself is also drawn, as **a house of its own**. No two are the
+  same: it is built in one of seven ways, in the colours of its owner's deck, and
+  everything they tap has its spot in it. The shoes are at the door, whoever smokes is on
+  the balcony, and the cat sleeps by the fire, or sits on the roof where there is none.
+- On a night there **the house fills up**. Whoever says yes is inside with their face,
+  around the table or on the roof when that is full, and whoever hasn't yet finds the
+  chair that is waiting for them.
 - Next to them is what the house covers: **a proper deck, chips and a poker mat**. If
   something is missing, whoever is coming can tap that they bring it, on the page of the
   night. From then on everybody sees that it's covered, and nobody is asked any more.

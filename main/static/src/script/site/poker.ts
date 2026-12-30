@@ -219,8 +219,13 @@ export const initPoker = (): void => {
   // Keep open what was open (a player's buttons), except the one just tapped
   // in: done for that player, it folds away (Lipis, 2026-12-20). A box stays
   // as it was tapped too: the rules of the house that are open on a phone,
-  // and what whoever lives there tapped off but hasn't saved yet.
+  // and what whoever lives there tapped off but hasn't saved yet. Whoever has come
+  // in since then walks into the house (macro/poker_home.html).
+  const inside = (): HTMLElement[] => [
+    ...live.querySelectorAll<HTMLElement>('[data-home-face]'),
+  ];
   const swap = (html: string, done = ''): void => {
+    const were = new Set(inside().map((face) => face.dataset.homeFace));
     const open = [...live.querySelectorAll('details[open][id]')]
       .map((el) => el.id)
       .filter((id) => id !== done);
@@ -228,6 +233,9 @@ export const initPoker = (): void => {
       ...live.querySelectorAll<HTMLInputElement>('[type="checkbox"][id]'),
     ].filter((box) => box.checked !== box.defaultChecked);
     live.innerHTML = html;
+    for (const face of inside()) {
+      face.classList.toggle('is-new', !were.has(face.dataset.homeFace));
+    }
     for (const id of open) {
       const el = document.getElementById(id);
       if (el instanceof HTMLDetailsElement) el.open = true;

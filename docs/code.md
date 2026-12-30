@@ -129,7 +129,8 @@ anything that needs a manual step in the Google Cloud console.
   `control/tv_spots.py`, a template in `tv/spot/` and its look in `tv-spots.css`, and it
   asks the same check as the page that it opens.
 - **A changed rule on the poker rules page** adds one to `rule_changes.EDITION`.
-  The rules of a member's own place are another thing: `house_rules.py`.
+  The rules of a member's own place are another thing: `house_rules.py`. A new one needs
+  its drawing in `img/house/`, and its spot in the house: `macro/poker_home.html`.
 - **Club keys and usernames are addresses.** Never rename a key in `clubs.py`.
 - **Whoever comes from outside for a team has an account too** (`User.outsider`), but is no
   member. Whatever goes through everybody asks `User.members()`, never all the users, and

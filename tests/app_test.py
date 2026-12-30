@@ -24850,7 +24850,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.supplies_of(self.alice), [True, False, False])
     self.assertEqual(len(poker_house.of(self.alice).cards), 5)
     page = self.client.get(url(self.bob)).get_data(as_text=True)
-    self.assertIn('Το Alicoσπιτο είναι έτοιμο.', page)
+    self.assertIn('Καλορίζικο το Alicoσπιτο!', page)
     self.assertIn('action="%sback/?next=%s"' % (url(self.alice), url(self.alice)), page)
     # The last one goes to the table, open there and with its Undo next to it.
     self.assertNotIn('Αποθήκευση και πάμε', page)
@@ -24859,9 +24859,15 @@ class AppTest(unittest.TestCase):
     page = poker_page()
     self.assertEqual(missing(page), [])
     self.assertEqual(page.count('<details open>'), 1)
-    self.assertNotIn('είναι έτοιμο.', page)
+    self.assertNotIn('Καλορίζικο το', page)
     undo = url(self.bob) + 'back/'
     self.assertIn('action="%s"' % undo, page)
+    # Its housewarming is there, only this once.
+    line = page.split('<details open>')[1].split('</details>')[0]
+    for words in ('Καλορίζικο!', 'home-firework'):
+      self.assertIn(words, line)
+      self.assertNotIn(words, page.replace(line, ''))
+      self.assertNotIn(words, poker_page())
     # It goes away with it, and its cards are back in the deck.
     self.client.post(undo)
     self.assertEqual(
@@ -24869,6 +24875,11 @@ class AppTest(unittest.TestCase):
       {str(db.key.id()) for db in (neo, self.alice)},
     )
     self.assertEqual(missing(poker_page()), [url(self.bob)])
+    # One that had its rules already has only changed.
+    self.client.post(url(self.alice), data={**data, 'fire': '1'})
+    page = poker_page()
+    self.assertIn('<details open>', page)
+    self.assertNotIn('Καλορίζικο', page)
 
   def test_poker_captain_changes_a_house_and_takes_it_back(self):
     import poker_house
@@ -25158,6 +25169,92 @@ class AppTest(unittest.TestCase):
     self.send_news(night_db)
     self.assertEqual(burning(self.bob, '/poker/2026/'), (['Alicoσπιτο'], 0))
     self.assertIn('Ξέρεις πού είναι. Έχει τζάκι.', self.page('/poker/2026/'))
+
+  def home_on(self, page):
+    """The house that a page draws: the parts that are there and those that aren't, who is
+    in it, and whether a chair is waiting for whoever looks."""
+    home = re.search(r'(?s)<svg class="home .*?</svg>', page)[0]
+    parts = re.findall(r'<g data-home="(.*?)" (class="is-off")?', home)
+    there = [when for when, off in parts if not off]
+    gone = [when for when, off in parts if off]
+    return there, gone, re.findall(r'data-home-face="(.*?)"', home), 'is-asked' in home
+
+  def test_poker_house_has_a_spot_for_everything_that_is_said_of_it(self):
+    import house_rules
+    import poker_house
+
+    self.poker_players()
+    self.login(self.alice)
+    url = '/poker/house/'
+    there, gone, _in, _asked = self.home_on(self.page(url))
+    words = ' '.join(there + gone).split()
+    everything = {*house_rules.RULES, *dict(house_rules.SUPPLIES), 'fire'}
+    self.assertEqual({word for word in words if word[0] != '!'}, everything)
+    self.assertEqual({word[1:] for word in words if word[0] == '!'} - everything, set())
+    # Nothing is said yet: what a game needs, and no more.
+    self.assertEqual([when for when in there if when[0] != '!'], ['mat', 'chips', 'deck'])
+    # On the form the rest is there too, to come with a tap. Everywhere else it is left out.
+    poker_house.save(self.alice, ['pets-cat', 'smoke-out'], has=['deck'], fire=False)
+    there, gone, _in, _asked = self.home_on(self.page(url))
+    for part in ('pets-cat !fire', 'smoke-out', 'deck', '!mat', '!fire'):
+      self.assertIn(part, there)
+    for part in ('pets-cat fire', '!smoke-out', 'chips', 'mat', 'fire'):
+      self.assertIn(part, gone)
+    self.assertEqual(self.home_on(self.page('/clubs/poker/'))[:2], (there, []))
+    # With a fireplace the cat comes down from the roof.
+    poker_house.save(self.alice, fire=True)
+    there, gone, _in, _asked = self.home_on(self.page('/clubs/poker/'))
+    self.assertIn('pets-cat fire', there)
+    self.assertNotIn('pets-cat !fire', there + gone)
+
+  def test_poker_house_fills_up_with_whoever_says_yes(self):
+    import poker_house
+
+    self.poker_players()
+    poker_house.save(self.alice, ['pets-dog'])
+    night_db = self.new_night(place='')
+    url = '/poker/%d/' % night_db.key.id()
+    alice, bob = ('u%d' % db.key.id() for db in (self.alice, self.bob))
+
+    def inside(user_db):
+      self.login(user_db)
+      return self.home_on(self.page(url))[2:]
+
+    self.assertEqual(inside(self.alice), ([alice], False))
+    # Bob finds his chair, with a yes he is in it, and without one it waits again.
+    self.assertEqual(inside(self.bob), ([alice], True))
+    self.assertEqual(self.home_on(self.act(url, do='in'))[2:], ([alice, bob], False))
+    self.assertEqual(self.home_on(self.act(url, do='leave', player=bob))[2:], ([alice], True))
+    self.act(url, do='in')
+    # So is somebody without an account, who has no photo.
+    self.login(self.alice)
+    page = self.act(url, do='guest', name='Uncle Fester')
+    self.assertEqual(len(self.home_on(page)[2]), 3)
+    self.assertIn('<title>Uncle Fester</title>', page)
+    # While they play no chair waits for anybody.
+    self.act(url, do='buy', player=alice, amount='20')
+    neo = self.member_of('neo', 'poker')
+    self.assertEqual(night_db.key.get(use_cache=False).status, 'live')
+    self.assertEqual(len(inside(neo)[0]), 3)
+    self.assertFalse(inside(neo)[1])
+
+  def test_poker_house_of_an_invitation_waits_only_for_whoever_reads_it(self):
+    self.poker_players()
+    night_db = self.new_year_night()
+    url = '/poker/2026/'
+    self.login(self.alice)
+    form = {'starts_at': '2027-01-01T02:00', 'blinds': '0.25/0.50', 'max_buy_in': '50'}
+    self.client.post(url + 'edit/', data=dict(form, where='Alicoσπιτο'))
+    self.act(url, do='guest', user=self.bob.key.id())
+    self.send_news(night_db)
+    self.login(self.bob)
+    # Nobody else is in it, not even their name, until they say yes.
+    page = self.page(url)
+    self.assertEqual(self.home_on(page)[2:], ([], True))
+    self.assertNotIn('<title>Alice</title>', page)
+    faces = ['u%d' % db.key.id() for db in (self.alice, self.bob)]
+    self.assertEqual(self.home_on(self.act(url, do='yes'))[2:], (faces, False))
+    self.assertNotIn('class="home ', self.act(url, do='no'))
 
   def test_poker_house_rules_show_on_the_nights_there(self):
     import poker_house

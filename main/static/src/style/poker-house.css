@@ -28,28 +28,21 @@
   }
 }
 
-/* Where there is a fireplace the lights are low: it burns next to the cards, wherever
-   they leave it room, and its light on the felt is never still. On the form it comes
-   with the tap that lights it. */
+/* Where there is a fireplace the lights are low: it burns in the house, that is over the
+   cards or on their left (.home-view), and its light on the felt is never still. On the
+   form it comes with the tap that lights it. */
 .house-felt.has-fire,
 .house-edit:has([name='fire']:checked) .house-felt {
   isolation: isolate;
   background: color-mix(in srgb, var(--felt) 64%, var(--oc-gray-9));
-  &:has(.house-extras) {
-    --under: 82px;
-  }
-  &:has(.house-photo) {
-    --under: 142px;
-  }
   &::before {
-    --at: calc(100% - 39px) calc(100% - 32px);
     content: '';
     position: absolute;
     inset: 0;
     z-index: -1;
     border-radius: 19px;
     background: radial-gradient(
-      ellipse max(220px, 40cqi) 250px at var(--at),
+      ellipse max(220px, 40cqi) 250px at var(--fire, 28% 0),
       color-mix(in srgb, var(--oc-yellow-4) 88%, transparent),
       color-mix(in srgb, var(--oc-orange-6) 66%, transparent) 30%,
       color-mix(in srgb, var(--oc-orange-8) 26%, transparent) 62%,
@@ -57,57 +50,8 @@
     );
     animation: house-light 0.8s ease-out, house-glow 2.8s 0.8s ease-in-out infinite alternate;
     pointer-events: none;
-    @container house-felt (max-width: 469px) {
-      --at: calc(100% - 30px) calc(100% - var(--under, 32px));
-    }
-    @container house-felt (min-width: 880px) {
-      --at: calc(75% + 167px) 72%;
-    }
     @media (prefers-reduced-motion: reduce) {
       animation: none;
-    }
-  }
-  .house-hand {
-    position: relative;
-  }
-  .house-hand::after,
-  .house-extras::after {
-    background: url('/p/img/house/fire.svg') no-repeat 50% 100% / contain;
-  }
-  .house-hand:has(> li)::after {
-    @container house-felt (max-width: 469px) {
-      content: '';
-      grid-area: 2 / 6;
-      align-self: end;
-      height: 48px;
-      margin-right: -5px;
-    }
-  }
-  /* On a phone the form has the five in a row. */
-  @media (--phone) {
-    .house-edit & .house-hand::after {
-      content: none;
-    }
-  }
-  .house-hand::after {
-    @container house-felt (min-width: 880px) {
-      --size: min(124px, 50cqi - 366px);
-      content: '';
-      position: absolute;
-      right: calc(25% - 175px - var(--size) / 2);
-      bottom: 0;
-      width: var(--size);
-      height: var(--size);
-    }
-  }
-  .house-extras::after {
-    @container house-felt (min-width: 470px) {
-      content: '';
-      position: absolute;
-      right: 18px;
-      bottom: 11px;
-      width: 42px;
-      height: 42px;
     }
   }
 }
@@ -517,8 +461,9 @@
   }
 }
 
-/* The form: the hand stays in sight while the answers are tapped. On a phone it
-   is a strip under the header, only the drawings; the words are on the buttons. */
+/* The form: the house and the hand stay in sight while the answers are tapped, and up to
+   a tablet only the house, under the header. The hand is a strip with only the drawings:
+   the words are on the buttons. */
 .house-edit {
   h1 {
     margin-bottom: 2px;
@@ -535,48 +480,46 @@
     grid-template-columns: 424px minmax(0, 1fr);
     gap: 0 32px;
   }
-  @media (--tablet-down) {
-    .house-felt {
-      position: sticky;
-      top: calc(var(--topbar-height) + env(safe-area-inset-top) + 6px);
-      z-index: 5;
+  .house-felt {
+    --pad: 11px;
+    border-width: 5px;
+    border-radius: 20px;
+    &::after {
+      border-radius: 12px;
     }
+  }
+  .house-hand:has(> li) {
+    grid-template-columns: repeat(5, minmax(0, 70px));
+    gap: 6px;
+    > li:nth-child(n) {
+      grid-column: auto;
+    }
+  }
+  .house-card {
+    --top: 20px;
+    --side: 4px;
+    --bottom: 4px;
+  }
+  .house-card-mark {
+    top: 5px;
+    left: 5px;
+    b {
+      font-size: 14px;
+    }
+    .bi {
+      font-size: 11px;
+    }
+  }
+  .house-card-pip {
+    font-size: 22px;
+  }
+  .house-card-rule :is(small, b) {
+    display: none;
   }
   @media (--phone) {
     .house-felt {
       --pad: 7px;
       border-radius: 18px;
-      &::after {
-        border-radius: 12px;
-      }
-    }
-    .house-hand:has(> li) {
-      grid-template-columns: repeat(5, minmax(0, 60px));
-      gap: 6px;
-      > li:nth-child(n) {
-        grid-column: auto;
-      }
-    }
-    .house-card {
-      --top: 20px;
-      --side: 4px;
-      --bottom: 4px;
-    }
-    .house-card-mark {
-      top: 5px;
-      left: 5px;
-      b {
-        font-size: 14px;
-      }
-      .bi {
-        font-size: 11px;
-      }
-    }
-    .house-card-pip {
-      font-size: 22px;
-    }
-    .house-card-rule :is(small, b) {
-      display: none;
     }
   }
 }
@@ -1112,10 +1055,6 @@
   .bi-chevron-down {
     transition: rotate 0.15s;
   }
-  > .house-felt {
-    display: none;
-    flex: 0 0 100%;
-  }
   > :checked + label {
     .night-house-signs {
       display: none;
@@ -1124,9 +1063,6 @@
       margin-left: auto;
       rotate: 180deg;
     }
-  }
-  > :checked ~ .house-felt {
-    display: block;
   }
   @media (--tablet-up) {
     &.is-open {
@@ -1137,9 +1073,32 @@
       .bi-chevron-down {
         display: none;
       }
-      > .house-felt {
-        display: block;
-      }
+    }
+  }
+}
+/* The house, and the cards next to it or under it. On a phone the cards wait for the tap. */
+.night-house-in {
+  display: none;
+  flex: 0 0 100%;
+  gap: 12px 14px;
+  min-width: 0;
+  .is-open > &,
+  :checked ~ & {
+    display: grid;
+  }
+  @media (--phone) {
+    .is-open > input:not(:checked) ~ & > .house-felt {
+      display: none;
+    }
+  }
+  @media (--laptop-up) {
+    &:has(> .house-felt) {
+      grid-template-columns: 372px minmax(0, 1fr);
+    }
+    > .house-felt {
+      --fire: 0 82%;
+      display: grid;
+      align-content: center;
     }
   }
 }

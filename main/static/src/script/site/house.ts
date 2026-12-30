@@ -1,12 +1,28 @@
 // A member's own poker place (control/poker_house.py). On its form a rule that is
-// tapped is dealt on the next card of the hand, and tapped again it goes: one of
-// each subject, and as many as the cards. On the page of the swap, what the hand
-// would be with the two cards that are picked. Without scripts both forms work
-// the same, only blind.
+// tapped moves into the house and is dealt on the next card of the hand, and tapped
+// again it goes: one of each subject, and as many as the cards. On the page of the
+// swap, what the hand would be with the two cards that are picked. Without scripts
+// both forms work the same, only blind.
 import {all} from '../common/dom';
 import {becomePage} from '../common/nav';
 
 const subject = (rule: string): string => rule.split('-')[0];
+
+// The parts of the house that go with what is tapped (poker_home.shows()).
+const build = (form: HTMLFormElement): void => {
+  const tapped = '[name=rule]:checked, [name=has]:checked';
+  const holds = new Set(
+    all<HTMLInputElement>(tapped, form).map((box) => box.value),
+  );
+  if (form.querySelector('[name=fire]:checked')) holds.add('fire');
+  for (const part of all<SVGGElement>('[data-home]')) {
+    const words = (part.dataset.home || '').split(' ');
+    const there = words.every(
+      (word) => word.startsWith('!') !== holds.has(word.replace('!', '')),
+    );
+    part.classList.toggle('is-off', !there);
+  }
+};
 
 const initRules = (form: HTMLFormElement): void => {
   const most = Number(form.dataset.house);
@@ -77,6 +93,7 @@ const initRules = (form: HTMLFormElement): void => {
       else picked[at] = box.value;
       update();
     }
+    build(form);
     keepTaps();
   });
   update();

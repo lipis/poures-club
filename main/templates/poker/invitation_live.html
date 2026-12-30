@@ -1,5 +1,6 @@
 ## What the invitation says and asks (poker/invitation.html, control/poker.py).
 # import 'macro/poker_house.html' as places
+# import 'macro/poker_home.html' as homes
 # macro answer(what, label, icon, class, ask='')
   # if preview
     <a class="btn btn-lg {{class}}" href="{{url_for('poker_invitation', ref=night_db.ref, said='in' if what == 'yes' else 'no')}}"><span class="bi bi-{{icon}}"></span> {{label}}</a>
@@ -43,6 +44,11 @@
       # endif
       <h1>{{name}}</h1>
       <p class="invite-reader">{{_('Προς')}} <b>{{reader}}</b>. {{_('Μόνο με πρόσκληση.')}}</p>
+      ## The house where it is, and in it nobody but the chair of whoever reads this. The
+      ## others are there once they say yes.
+      # if home
+        <div class="home-view">{{homes.home(home, players, asked=current_user.user_db if state == 'asked', party=night_db.special)}}</div>
+      # endif
     </header>
     <div class="invite-inside">
       <dl class="invite-facts">
@@ -55,7 +61,7 @@
         <div class="invite-place"><dt>{{_('Γιάφκα')}}</dt><dd>{{place or '…'}} {{places.fire(home) if home}} <small>{{_('Ξέρεις πού είναι.') if place else place_text}} {{_('Έχει τζάκι') ~ '.' if home and home.fire}}</small>
           # if home and home.photo
             {{places.photo(home, night_db)}}
-          # else
+          # elif not home
             <img src="/p/img/christmas/house.svg" alt="" width="70" height="64">
           # endif
         </dd></div>
