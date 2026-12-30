@@ -90,11 +90,10 @@ def of_match(live_db, viewer=None):
   return found
 
 
-def everybody(now=None):
-  """Who watches any of what is for all to see, each of them once: the channels, and every live
-  match."""
+def everybody(channels=tv_guide.CHANNELS, now=None):
+  """Who watches any of these channels, or a live match, each of them once."""
   now = now or time.time()
-  names = [KEY % (CHANNEL % channel.key) for channel in tv_guide.CHANNELS]
+  names = [KEY % (CHANNEL % channel.key) for channel in channels]
   found = {who for seen in memcache.get_multi(names).values() for who in _still(seen, now)}
   return found.union(*(live_store.here(live_db) for live_db in live_store.on()))
 

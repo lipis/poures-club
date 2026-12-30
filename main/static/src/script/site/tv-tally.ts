@@ -4,8 +4,7 @@
 //
 // The set (tv-programme.ts) and the director of a live match (live-director.ts) say many times a
 // second what is on, for as long as somebody can see it. Whoever sees the same thing twice on one
-// day is no new viewer of it, and which ones those are is kept in their own browser, and nowhere
-// else.
+// day is no new viewer of it, and it is their own browser that remembers which ones those are.
 
 const ALL = 'tv'; // whatever is on
 const LOOK = 5; // seconds of something, and they have seen it

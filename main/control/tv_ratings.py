@@ -126,9 +126,9 @@ def names_of(live_db):
   return ' – '.join(live.player_names(live_db))
 
 
-def lines_now():
-  """[Line]: the channels, with the match that is on the first one, and every other match."""
-  channels, shown_db = tv_guide.channels_for(in_crew()), live_store.on_channel()
+def lines_now(channels):
+  """[Line]: these channels, with the match that is on the first one, and every other match."""
+  shown_db = live_store.on_channel()
   counts = audience.counts([audience.CHANNEL % channel.key for channel in channels])
   lines = []
   for channel in channels:
@@ -145,8 +145,10 @@ def lines_now():
 
 
 def now_part(is_admin=False):
-  """Who watches right now, as HTML (tv/watching.html): how many in all, and what for the admins."""
-  lines, here = lines_now() if is_admin else [], audience.everybody()
+  """Who watches right now, as HTML (tv/watching.html): how many in all, and what for the admins.
+  A channel that somebody can't see is not in their number either."""
+  channels = tv_guide.channels_for(in_crew())
+  lines, here = lines_now(channels) if is_admin else [], audience.everybody(channels)
   night = poker_tv.on_now() if is_admin else None
   if night and not night.demo:
     seen = {'u%s' % user_id for user_id in poker_tv.here(night)}
