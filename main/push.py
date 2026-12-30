@@ -75,8 +75,8 @@ def subscription_id(endpoint):
   return hashlib.sha256(endpoint.encode()).hexdigest()
 
 
-def subscribe(user_db, data):
-  """Saves a browser's PushSubscription JSON for user_db. None if it's bad."""
+def read(data):
+  """What to save of a browser's PushSubscription JSON. None if it's bad."""
   try:
     endpoint = data['endpoint']
     p256dh, auth = data['keys']['p256dh'], data['keys']['auth']
@@ -84,9 +84,15 @@ def subscribe(user_db, data):
     return None
   if not isinstance(endpoint, str) or not endpoint.startswith('https://') or len(endpoint) > 1000:
     return None
-  sub_db = model.PushSubscription(
-    id=subscription_id(endpoint), user_key=user_db.key, endpoint=endpoint, p256dh=p256dh, auth=auth
-  )
+  return {'id': subscription_id(endpoint), 'endpoint': endpoint, 'p256dh': p256dh, 'auth': auth}
+
+
+def subscribe(user_db, data):
+  """Saves it for user_db. None if it's bad."""
+  device = read(data)
+  if not device:
+    return None
+  sub_db = model.PushSubscription(user_key=user_db.key, **device)
   sub_db.put()
   return sub_db
 
@@ -122,13 +128,18 @@ def reachable():
 
 def send(user_db, title, body='', url='/', tag='', ttl=TTL, again=False, session=None):
   """Sends to every device of user_db. True if at least one took it: the push
-  service, that is, which keeps it for ttl seconds until the phone does.
-  Devices the push service says are gone (404/410) are deleted. A newer
+  service, that is, which keeps it for ttl seconds until the phone does. A newer
   notification takes the place of the one with the same tag without a sound;
   with again the phone rings for it too. session: see send_all()."""
   if not user_db or not user_db.active:
     return False
   sub_dbs = model.PushSubscription.of(user_db.key)
+  return deliver(sub_dbs, user_db.key.id(), title, body, url, tag, ttl, again, session)
+
+
+def deliver(sub_dbs, who, title, body='', url='/', tag='', ttl=TTL, again=False, session=None):
+  """The same to these devices, whoever they are of (who, for the log). Those the
+  push service says are gone (404/410) are deleted."""
   if not sub_dbs:
     return False
   from pywebpush import WebPushException
@@ -150,16 +161,16 @@ def send(user_db, title, body='', url='/', tag='', ttl=TTL, again=False, session
         requests_session=session,
       )
       delivered = True
-      logging.info('push.sent user=%s tag=%s', user_db.key.id(), tag)
+      logging.info('push.sent user=%s tag=%s', who, tag)
     except WebPushException as error:
       status = error.response.status_code if error.response is not None else None
       if status in (404, 410):
         sub_db.key.delete()
-        logging.info('push.gone user=%s status=%s', user_db.key.id(), status)
+        logging.info('push.gone user=%s status=%s', who, status)
       else:
-        logging.warning('push.failed user=%s status=%s error=%r', user_db.key.id(), status, error)
+        logging.warning('push.failed user=%s status=%s error=%r', who, status, error)
     except Exception as error:  # a push service that's down mustn't stop the rest
-      logging.warning('push.failed user=%s error=%r', user_db.key.id(), error)
+      logging.warning('push.failed user=%s error=%r', who, error)
   return delivered
 
 
@@ -180,7 +191,8 @@ def send_all(user_dbs, write):
 
 @contextlib.contextmanager
 def in_lang(user_db):
-  """Texts and URLs for user_db, in their language, outside a request too."""
+  """Texts and URLs for user_db, or whatever has a `lang`, in their language, outside a
+  request too."""
   from main import app
 
   with app.app_context(), app.test_request_context('/', base_url=config.CANONICAL_ROOT):

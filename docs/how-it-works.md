@@ -198,6 +198,12 @@ The crew's own channel, at `/tv/`. It's on all day, for everybody.
    day is a real concert: come. One without a day is a concert in another universe, and it
    says so. A song is silent until you tap it. Then half a minute of it plays, and so does
    the next one that comes on, until you stop it.
+7. **A Slam looks like the real one.** On clay it is in Paris and on grass in London, and on
+   a hard court in Melbourne from the winter on, in New York from the summer on: the ground,
+   the walls, the city behind the stand and the hat of the potato in the chair. The Poures
+   Finals are in a dark arena with rings of light, and the crown that hangs in them comes
+   down on whoever wins. The scoreboard, the homepage, the header and the pictures go with
+   it. Any other match is on a normal court.
 
 ## Bets
 
@@ -536,13 +542,25 @@ most, and who sits in their box. What else they do in the club is at the end of 
 We play on chess.com, mostly with days for each move, and the page of the club has the
 ranking, the tables and every game.
 
+- **Each of us is one of the gods.** Whoever leads the Elo of the club is our Magnus, and the
+  others are the champion of the world that they play like: Kasparov, Karpov, Fischer,
+  Kramnik, Anand, Gukesh or Sindarov, no two of us the same. Nobody picks one. It comes out of
+  all the games between us, so it can change on a Monday. It takes five games to get one, and
+  until then you are a pawn.
+- **They have a page,** which says why that one, with the average of all of us next to each
+  number, how they play, their openings, whoever they meet and their points in the tour. The
+  nicest game that they've won is their Immortal, to play again move by move, with the time
+  that each of the two took. The posters of all of us on the page of the club lead there, and
+  so does a card on their own page.
+- **Whoever is in the chess club** also sees there how it goes between the two of them, and how
+  to beat them.
 - **The games that are on** are there live, as on the broadcast of a tour: both of them on
   camera, the board, and a clock that runs to the deadline of whoever is to move. It is at
   most five minutes behind.
 - **Everybody plays under a flag,** any in the world. It starts as the one of their account
   on chess.com, and one tap changes it.
-- **Every Monday** the new games come in by themselves, with Stockfish's opinion on how each
-  of them ended.
+- **Every Monday** the new games come in by themselves, and Stockfish reads every move of
+  them.
 
 ### The Poures Chess Tour
 

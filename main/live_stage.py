@@ -14,6 +14,7 @@ chair is at the near end.
 """
 
 import math
+import random
 
 WIDTH, HEIGHT = 1600, 900
 SQUARE = 900
@@ -28,6 +29,8 @@ NET, NET_MIDDLE, POST = 1.07, 0.914, 6.4
 SIDE_WALL, BACK_WALL, FRONT = 9.6, 18.5, -20  # the ground around it
 WALL = 1.15  # how high the boards are
 CHAIR = 7.1
+LANES = 13  # of the mower, from wall to wall
+LANE = 2 * SIDE_WALL / LANES
 
 SEATS, ROWS = 14, 3  # in the stand behind the far baseline
 FAR_ROWS = 14  # and the empty ones above them
@@ -122,6 +125,19 @@ class Camera:
         self.path((x, BACK_WALL), (x, FRONT), (x, FRONT, WALL), (x, BACK_WALL, WALL))
         for x in (-SIDE_WALL, SIDE_WALL)
       ),
+      # The edge of the boards, and the way that the grass of Centre Court is mown.
+      'trim': ' '.join(
+        self.path((*a, WALL), (*b, WALL), (*b, WALL - 0.1), (*a, WALL - 0.1))
+        for a, b in (
+          ((-SIDE_WALL, BACK_WALL), (SIDE_WALL, BACK_WALL)),
+          ((-SIDE_WALL, BACK_WALL), (-SIDE_WALL, FRONT)),
+          ((SIDE_WALL, BACK_WALL), (SIDE_WALL, FRONT)),
+        )
+      ),
+      'lanes': ' '.join(
+        self.box(-SIDE_WALL + LANE * lane, FRONT, -SIDE_WALL + LANE * (lane + 1), BACK_WALL)
+        for lane in range(0, LANES, 2)
+      ),
     }
 
 
@@ -149,17 +165,67 @@ def seats():
   ]
 
 
-def empty_seats():
+def empty_seats(rows=FAR_ROWS):
   """The far stand, from one edge to the other."""
   row = sorted(seats()[:SEATS])
   x, _y, size = row[0]
   step = row[1][0] - x
   first = x - step * math.ceil((x + ROUND) / step)
-  for number in range(FAR_ROWS):
+  for number in range(rows):
     top = row[0][1] - number * step + size * 0.36
     for seat in range(math.ceil((WIDTH + 2 * ROUND) / step) + 1):
       left, wide, high = first + seat * step + size * 0.14, size * 0.72, size * 0.64
       yield 'M%.0f %.0fh%.0fv%.0fh-%.0fz' % (left, top, wide, high, wide)
+
+
+def terrace(people):
+  """The far stand of a court with a city behind it (live/looks.html): only the rows that
+  so many people need. The path of the seats, and where the first of the rows starts."""
+  rows = min(ROWS, max(1, math.ceil(people / SEATS)))
+  return ' '.join(empty_seats(rows)), seats()[SEATS * (rows - 1)][1] - 7
+
+
+def lettering(words, y, tall, most):
+  """The SVG matrix of words that are painted on the ground, y meters from the net, in
+  letters so many meters tall. For a font of 100 pixels, whose capitals are 72 of them and
+  as wide with the space after them. Many letters get narrower, to fit in most meters."""
+  middle, foot, meter = place(0, y)
+  high = foot - place(0, y + tall)[1]
+  wide = min(tall / 72, most / (76 * len(words)))
+  return 'matrix(%.3f 0 0 %.3f %.1f %.1f)' % (meter * wide, high / 72, middle, foot)
+
+
+def worn():
+  """Where the grass wears out: (x, y, half the width, half the height), behind each of the
+  baselines."""
+  for y in (12.5, -12.5):
+    x, middle, meter = place(0, y)
+    yield x, middle, 4.4 * meter, (place(0, y - 1.3)[1] - place(0, y + 1.3)[1]) / 2
+
+
+def marks(score, most=96):
+  """What the ball and the feet leave on clay, until they sweep it after the set: the path of
+  the far half and that of the near one. Each mark stays where it is for the whole set."""
+  dice = random.Random(len(score.sets))
+  found = [], []
+  for number in range(min(most, 6 * sum(score.games) + sum(score.points))):
+    end = dice.choice((-1, 1))
+    if number % 4:
+      x, y = dice.uniform(-4.6, 4.6), dice.choice((dice.uniform(3, 6.6), dice.uniform(8, 12.4)))
+      away = dice.uniform(-0.08, 0.08), 0.3
+    else:
+      # Somebody slides into a shot.
+      x, y = dice.uniform(-4.5, 4.5), dice.uniform(11.8, 13.2)
+      away = dice.choice((-1, 1)) * dice.uniform(0.5, 1.1), dice.uniform(-0.1, 0.1)
+    line = place(x, end * y)[:2], place(x + away[0], end * y + away[1])[:2]
+    found[end < 0].append('M%.0f %.0fL%.0f %.0f' % (*line[0], *line[1]))
+  return [''.join(half) for half in found]
+
+
+def crown(spot):
+  """Where the crown of the Finals sits on whoever stands there: the CSS transform of it."""
+  x, y, meter = place(*spot[:2])
+  return 'translate(%.0fpx, %.0fpx) scale(%.2f)' % (x, y - 1.96 * meter, meter / 56)
 
 
 def side_seats():
