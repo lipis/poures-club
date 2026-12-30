@@ -18,6 +18,10 @@ knocks.
 3. With a yes to the captain they are in. With a yes to anybody else they are at the door,
    and the captain hears at once.
 
+Whoever isn't on the site yet is called by hand, on WhatsApp, with a way in that is only theirs
+(academy_calls.py). Only whoever has the last word sends one, so a yes to it is a yes to the
+captain: welcome().
+
 At the door it is the same for everybody. The captain says yes or no. Founders and admins
 can answer in the captain's place, but nobody answers for themselves; the admins hear of it
 when no captain does. A no, of either, can be taken back for QUIET. Then the others hear.
@@ -363,14 +367,13 @@ def ask(club, by_db, user_id, now):
 
 
 def welcome(keys, by_db, user_db, now):
-  """They said yes to a call that whoever opens these doors sent by hand (academy_calls.py), so
-  they are in. The one who sent it hears it once for all of them."""
+  """They said yes to a call that whoever keeps these clubs sent by hand, so they are in.
+  Whoever sent it hears it once for all of them."""
   by_id, heard = by_db.key.id(), False
   for club in keys:
     if user_db.outsider or is_member(user_db, club) or needs_captain(club, by_id):
       continue
-    captain_db = captain(club)
-    told = heard and (not captain_db or captain_db.key == by_db.key)
+    told = heard and all(db.key == by_db.key for db in keepers(club))
     invite = Invite(by_id, IN, now, told)
     _change(club, user_db.key.id(), lambda _was, invite=invite: invite, now, user_db)
     heard = True

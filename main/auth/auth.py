@@ -423,7 +423,9 @@ def come_in_with_call(secret, user_db):
   # A new account: whatever else they were here is theirs in the club too.
   family.arrive(user_db.auth_ids[-1], user_db.email, user_db.verified, user_db.google_photo)
   now = datetime.utcnow()
-  academy_calls.say_yes(academy_calls.by_secret(secret, now), user_db, now)
+  call_db = academy_calls.by_secret(secret, now)
+  if call_db:  # somebody else may have been faster, and its page says so
+    academy_calls.say_yes(call_db, user_db, now)
   return academy_calls.address(secret)
 
 

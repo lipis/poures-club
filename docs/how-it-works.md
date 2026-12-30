@@ -40,7 +40,7 @@ whoever wants in, and whoever has the club.
 - **Or they call you**, from the same page, and you say yes or no. A no changes nothing. The
   captain's own call needs only your yes. The founders and the admins can call you too, and
   answer in the captain's place. For Marathon and Cycling the owner of the Academy is as good
-  as the captain.
+  as the captain, and can also call somebody who isn't on the site yet.
 - **There is no other way in.** Nobody is put in a club, nobody answers for themselves, and
   a watch opens nothing: its records come after. While a club has no captain, its door is for
   the founders and the admins.
@@ -665,6 +665,11 @@ at the bottom of every page.
   to ride, or leaves them for later, and answers whoever asks to get into Marathon or
   Cycling. Nobody is put in a club from there: they get in with a yes of their own. A new
   record waits there too, for a good word.
+- **Somebody who isn't here yet is called on WhatsApp.** The owner says who, by name or out of
+  their Google Contacts, and what for, and the message is written for them. They change it as
+  they like and send it by hand. The link in it opens for one person, for a month, and whoever
+  says yes there with their Google account is in. It can be taken back, and a no needs no
+  reason.
 - **Somebody else can co-own it and have the tennis,** and until then the admins have it. Both
   have the badge of the Academy next to their other titles, whatever else they are in the
   clubs.

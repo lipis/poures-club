@@ -167,6 +167,9 @@ The short list. If you want to change something here, talk about it first.
   about hears of every change and has the last word.
 - Whoever is new is known to the owner of the Academy by their name, their photo and the day
   they came, and by nothing else.
+- Of somebody who is called to run or to ride before they are on the site, the name and the
+  phone are for whoever wrote them, and not even for the admins. Both go when they say yes, and
+  in a month at the latest.
 - Garmin records count only if they are public there. No public, no data. The file
   of an Apple Watch or of Strava is read on the member's own device: only their runs,
   their rides and the total of the rest leave it, never a route or a heart rate.

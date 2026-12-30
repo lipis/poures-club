@@ -40,8 +40,8 @@ Read that first: `branches.py`, `rating.py`, `live_score.py`, `match_story.py`, 
 `slams.py`, `slam_race.py`, `bets.py`, `slips.py`, `chips.py`, `poker.py`, `poker_tour.py`,
 `poker_persona.py`, `poker_career.py`, `clubs.py`, `invites.py`, `tennis_profile.py`,
 `chess_profile.py`, `chess_tour.py`, `chess_title.py`, `camps.py`, `teams.py`, `academy.py`,
-`branch_desk.py`, `newcomers.py`, `animals.py`, `instagram.py`, `push.py`, and
-`control/tv_spots.py` for the ads of Poures TV.
+`branch_desk.py`, `newcomers.py`, `academy_calls.py`, `animals.py`, `instagram.py`, `push.py`,
+and `control/tv_spots.py` for the ads of Poures TV.
 
 The music of Poures TV is in `gigs.py`, `tracks.py` and `flyers.py`, and `mp3.py` reads an MP3
 without a library.

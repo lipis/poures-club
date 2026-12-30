@@ -14620,9 +14620,23 @@ class AppTest(unittest.TestCase):
   def answers_call(self, path, word):
     return self.client.post(path, data={'say': word}).location
 
-  def test_whoever_is_called_gets_in_with_their_own_yes(self):
-    import push
+  def comes_with_call(self, path, email, **more):
+    """Somebody who isn't signed in says yes, and Google says who they are. Returns where they
+    land."""
+    self.assertRegex(self.answers_call(path, 'yes'), r'/signin/\w+/\?next=%s&' % path)
+    return self.google(email, next_url=path, **more).location
 
+  def whoever_called(self, path):
+    """What is kept of the call behind a link."""
+    return self.model.AcademyCall.get_by_id(path.split('/')[-2])
+
+  def calls_out(self):
+    """The names in the card of the calls, as whoever is signed in sees it."""
+    page = self.page(self.BENCH)
+    card = page.split(' id="call">')[1].split('</section>')[0] if ' id="call">' in page else ''
+    return re.findall(r'<span class="call-who">\s*<b>([^<]+)</b>', card)
+
+  def test_whoever_is_called_gets_in_with_their_own_yes(self):
     mia = self.runs_the_athletes()
     sent = self.mock_webpush()
     self.subscribe(mia)
@@ -14631,26 +14645,304 @@ class AppTest(unittest.TestCase):
     # Anybody who has the link reads who calls and what for, and nothing changes with that.
     self.sign_out()
     page = self.page(path)
-    self.assertIn('Νίκο, πάμε έξω;', page)
-    self.assertIn('Mia σε περιμένει.', page)
-    self.assertIn('noindex', page)
+    for text in ('Νίκο, πάμε έξω;', 'Mia σε περιμένει.', 'content="noindex, nofollow"'):
+      self.assertIn(text, page)
     self.assertNotIn('Βουνίσιος', page)
-    # Google asks who they are only after the yes.
-    self.assertRegex(self.answers_call(path, 'yes'), r'/signin/\w+/\?next=%s&' % path)
-    self.assertEqual(
-      self.google('nikos@example.com', next_url=path).location, '/clubs/marathon/#join'
-    )
-    nikos = self.model.User.with_email('nikos@example.com')[0]
+    # Google asks who they are only after the yes, and they come back to the same page.
+    self.assertEqual(self.comes_with_call(path, 'nikos@example.com', name='Nikos Potamos'), path)
+    [nikos] = self.model.User.with_email('nikos@example.com')
     self.assertEqual(nikos.clubs, ['marathon', 'cycling'])
-    self.assertIn('Είσαι μέσα.', self.page('/clubs/marathon/'))
-    self.assertFalse(nikos.in_lobby)
+    page = self.page(path)
+    for text in ('Nikos, είσαι μέσα.', 'Προς το παρόν είσαι αυγό.', 'href="/clubs/marathon/#join"'):
+      self.assertIn(text, page)
+    self.assertNotIn('name="say"', page)
     # Whoever called them hears it once, and has them in the card of today.
     self.run_tasks()
     [news] = [one for one in self.pushes(sent, 'mia') if nikos.name in one['body']]
     self.assertTrue(news['url'].endswith(self.BENCH + '#now'))
     self.login(mia)
     self.assertIn('Μέσα: τρέξιμο, ποδήλατο', dict(self.who_waits())[nikos.name])
-    self.assertNotIn('Βουνίσιος', self.page(self.BENCH))
+    self.assertEqual(self.calls_out(), [])
+    call_db = self.whoever_called(path)
+    self.assertEqual((call_db.name, call_db.phone, call_db.who_key), ('', '', nikos.key))
+
+  def test_a_call_opens_for_one_and_not_for_ever(self):
+    mia = self.runs_the_athletes()
+    opens = lambda path: self.client.get(path).status_code == 200
+    self.login(mia)
+    path, other, old = (self.call_out(name) for name in ('Νίκος', 'Άννα', 'Μάκης'))
+    self.assertEqual(self.calls_out(), ['Μάκης', 'Άννα', 'Νίκος'])
+    self.assertEqual(len({path, other, old}), 3)
+    # Two have the same link and both say yes. The second one is as new as anybody.
+    self.sign_out()
+    self.answers_call(path, 'yes')
+    with self.client.session_transaction() as session:
+      second = dict(session)
+    self.assertEqual(self.google('nikos@example.com', next_url=path).location, path)
+    self.sign_out()
+    with self.client.session_transaction() as session:
+      session.update(second)
+    self.assertIn('first=1', self.google('petros@example.com', next_url=path).location)
+    [petros] = self.model.User.with_email('petros@example.com')
+    self.assertTrue(petros.in_lobby)
+    page = self.client.get(path)
+    self.assertEqual(page.status_code, 404)
+    self.assertIn('Αυτός ο σύνδεσμος δεν ανοίγει πια.', page.text)
+    self.assertEqual(self.answers_call(path, 'yes'), path)
+    self.assertTrue(self.stored(petros).in_lobby)
+    # Nor after a month, nor once it is taken back.
+    call_db = self.whoever_called(old)
+    call_db.at -= timedelta(30)
+    call_db.put()
+    self.assertEqual((opens(old), opens(other)), (False, True))
+    self.login(mia)
+    self.assertEqual(self.calls_out(), ['Άννα'])
+    off = self.BENCH + 'call/%s/off/' % other.split('/')[-2]
+    self.assertEqual(self.client.post(off).location, self.BENCH + '#call')
+    [undo] = re.findall(r'action="(%scall/[^"]+/undo/)"' % self.BENCH, self.page(self.BENCH))
+    self.assertEqual((opens(other), self.calls_out()), (False, []))
+    self.client.post(undo)
+    self.assertEqual((opens(other), self.calls_out()), (True, ['Άννα']))
+    # Whoever loses the Academy calls nobody.
+    self.login(self.admin)
+    self.give('academy', self.bob, 'Hilltown')
+    self.assertFalse(opens(other))
+    self.assertEqual(self.client.get('/academy/join/nothing/').status_code, 404)
+
+  def test_who_calls_somebody_to_run(self):
+    mia = self.runs_the_athletes()
+    call = lambda **data: self.client.post(self.BENCH + 'call/', data=data)
+    out = lambda: self.model.AcademyCall.query().count()
+    self.login(mia)
+    path = self.call_out('Νίκος')
+    off = self.BENCH + 'call/%s/off/' % path.split('/')[-2]
+    self.assertIn('href="#call"', self.page(self.BENCH))
+    # Not even an admin sees whom they call.
+    for user_db in (self.admin, self.bob, None):
+      self.login(user_db) if user_db else self.sign_out()
+      self.assertEqual(call(name='Άννα', clubs='marathon').status_code, 404)
+      self.assertEqual(self.client.post(off).status_code, 404)
+    self.login(self.admin)
+    page = self.page(self.BENCH)
+    self.assertNotIn('Νίκος', page)
+    self.assertNotIn('#call', page)
+    # Somebody by name, and one of the two that are theirs.
+    self.login(mia)
+    for data in ({}, {'name': 'Άννα'}, {'name': ' ', 'clubs': 'marathon'}):
+      self.assertEqual(call(**data).location, self.BENCH + '#call')
+      self.assertIn('Γράψε ποιον καλείς', self.page(self.BENCH))
+    call(name='Άννα', clubs='tennis')
+    self.assertEqual(out(), 1)
+    long = self.call_out('Μαρία ' + 'Α' * 60, 'tennis', 'cycling')
+    self.assertEqual((self.whoever_called(long).clubs, out()), (['cycling'], 2))
+    self.assertEqual(len(self.whoever_called(long).name), 40)
+    # Whoever sent it reads there what they will see.
+    page = self.page(path)
+    self.assertIn('Έτσι το βλέπει όποιος πατήσει τον σύνδεσμο.', page)
+    self.assertNotIn('name="say"', page)
+    self.answers_call(path, 'yes')
+    self.assertEqual(self.whoever_called(path).state, 'open')
+
+  def test_the_message_of_a_call(self):
+    import academy_calls
+
+    mia = self.runs_the_athletes()
+    self.login(mia)
+    links = lambda: [
+      unquote(url) for url in re.findall(r'href="(https://wa\.me/[^"]*)"', self.calls_card())
+    ]
+    path = self.call_out('Νίκος', phone='694 000 0001')
+    [link] = links()
+    # In a chat with them, and up to them to send it.
+    self.assertTrue(link.startswith('https://wa.me/306940000001?text=Νίκο, '), link)
+    self.assertTrue(link.endswith('Ανοίγει μόνο για σένα:\nhttp://localhost' + path), link)
+    self.assertIn(
+      link.split('=', 1)[1].split('\n')[0], self.calls_card('?call=' + path.split('/')[-2])
+    )
+    # Without a phone WhatsApp asks who it is for. The next one gets other words.
+    self.call_out('Άννα')
+    second, first = links()
+    self.assertTrue(second.startswith('https://wa.me/?text=Άννα, '), second)
+    self.assertNotEqual(
+      second.split(', ', 1)[1].split('\n')[0], first.split(', ', 1)[1].split('\n')[0]
+    )
+    # Only the last one is open in the card.
+    self.assertEqual(self.calls_card().count('call-bubble'), 0)
+    self.assertEqual(self.calls_card('?call=' + path.split('/')[-2]).count('call-bubble'), 1)
+    for clubs, lines in academy_calls.LINES.items():
+      self.assertEqual(len(set(lines)), len(lines), clubs)
+      for line in lines:
+        self.assertTrue(line.startswith('{name}, '), line)
+
+  def calls_card(self, more=''):
+    from html import unescape
+
+    return unescape(self.page(self.BENCH + more).split(' id="call">')[1].split('</section>')[0])
+
+  def test_a_no_to_a_call_can_become_a_yes(self):
+    mia = self.runs_the_athletes()
+    self.login(mia)
+    path = self.call_out('Νίκος')
+    self.sign_out()
+    self.assertEqual(self.answers_call(path, 'no'), path)
+    page = self.page(path)
+    self.assertIn('Εντάξει, άλλη φορά.', page)
+    self.assertEqual(re.findall(r'name="say" value="(\w+)"', page), ['yes'])
+    # Nobody hears of it. It is in the card of whoever called them, and that is all.
+    self.run_tasks()
+    self.login(mia)
+    self.assertIn('Όχι αυτή τη φορά', self.calls_card())
+    self.sign_out()
+    self.assertEqual(self.comes_with_call(path, 'nikos@example.com'), path)
+    [nikos] = self.model.User.with_email('nikos@example.com')
+    self.assertEqual(nikos.clubs, ['marathon'])
+    self.assertEqual(self.client.post(path, data={'say': 'dance'}).location, path)
+
+  def test_members_say_yes_to_a_call_as_well(self):
+    mia = self.runs_the_athletes()
+    inside = 'Είσαι ήδη μέσα.'
+    self.login(mia)
+    path, late, both = (
+      self.call_out('Τόμης'),
+      self.call_out('Τόμης'),
+      self.call_out('Άννα', 'marathon', 'cycling'),
+    )
+    # Whoever is in another club is in with one tap.
+    tom = self.model.User.get_by('username', 'tom')
+    self.login(tom)
+    self.assertNotIn('Μπαίνεις με το Google σου', self.page(path))
+    self.assertEqual(self.answers_call(path, 'yes'), path)
+    self.assertEqual(self.stored(tom).clubs, ['chess', 'marathon'])
+    self.assertIn('Tom, είσαι μέσα.', self.page(path))
+    self.assertIn('Το ρολόι σου το ξέρουμε ήδη.', self.page(path))
+    # There is nothing in it for whoever runs already, and it stays good for somebody else.
+    self.assertIn(inside, self.page(late))
+    self.answers_call(late, 'yes')
+    self.assertEqual(self.whoever_called(late).state, 'open')
+    # In one of the two: the other one is what they get.
+    ann = self.model.User.get_by('username', 'ann')
+    self.login(ann)
+    self.assertNotIn(inside, self.page(both))
+    self.answers_call(both, 'yes')
+    self.assertEqual(self.stored(ann).clubs, ['marathon', 'cycling'])
+    # Somebody of a team, from outside, gets into no club with that account.
+    kenji, _contract = self.in_team(self.bob)
+    self.as_outsider(kenji)
+    page = self.page(late)
+    self.assertIn('με αυτόν δεν μπαίνεις στο club', page)
+    self.assertNotIn('name="say"', page)
+    self.answers_call(late, 'yes')
+    self.google(kenji.email, next_url=late)
+    self.assertEqual(self.stored(kenji).clubs, [])
+    self.assertEqual(self.whoever_called(late).state, 'open')
+
+  def test_somebody_who_is_here_for_something_else_is_called(self):
+    self.start_family()
+    self.google('rena@example.com', next_url='/family/')
+    mia = self.runs_the_athletes()
+    self.login(mia)
+    path = self.call_out('Ρένα')
+    self.sign_out()
+    self.assertEqual(self.comes_with_call(path, 'rena@example.com'), path)
+    [rena] = self.model.User.with_email('rena@example.com')
+    self.assertEqual((rena.clubs, rena.outsider), (['marathon'], False))
+    self.assertEqual(self.rena().user_key, rena.key)
+
+  def test_the_captain_hears_who_came_with_a_call(self):
+    mia = self.runs_the_athletes()
+    self.save_member(self.carol, clubs=['cycling'])
+    self.give('cycling', self.carol)
+    self.run_tasks()
+    self.login(mia)
+    path = self.call_out('Νίκος', 'marathon', 'cycling')
+    self.heard.clear()
+    self.sign_out()
+    self.comes_with_call(path, 'nikos@example.com', name='Nikos Potamos')
+    self.run_tasks()
+    heard = sorted((one.to, one.body) for one in self.heard if one.to in ('mia', 'carol'))
+    self.assertEqual([to for to, _body in heard].count('carol'), 1)
+    self.assertIn(('carol', 'Nikos Potamos είναι μέσα.'), heard)
+    self.assertIn(('mia', 'Nikos Potamos είναι μέσα.'), heard)
+
+  def test_what_is_left_of_a_call(self):
+    from api.v1.user import delete_user_dbs
+
+    mia = self.runs_the_athletes()
+    out = lambda: sorted(db.name for db in self.model.AcademyCall.query())
+    morning = lambda: self.client.get('/admin/cron/branches/', headers={'X-Appengine-Cron': 'true'})
+    self.login(mia)
+    old, off, _new = (self.call_out(name) for name in ('Μάκης', 'Άννα', 'Νίκος'))
+    # The name and the phone are here for as long as somebody can say yes.
+    call_db = self.whoever_called(old)
+    call_db.at -= timedelta(31)
+    call_db.put()
+    self.client.post(self.BENCH + 'call/%s/off/' % off.split('/')[-2])
+    self.assertIn('calls_over=2', morning().text)
+    self.assertEqual(out(), ['Νίκος'])
+    self.assertIn('calls_over=0', morning().text)
+    # Two accounts of the same member: the calls are of the one that stays.
+    self.login(self.admin)
+    data = {
+      'user_keys': ','.join(u.key.urlsafe().decode() for u in (self.carol, mia)),
+      'user_key': self.carol.key.urlsafe().decode(),
+      'name': 'Carol',
+      'username': 'carol',
+      'email': 'carol@example.com',
+    }
+    self.assertEqual(self.client.post('/admin/user/merge/', data=data).status_code, 302)
+    self.login(self.stored(self.carol))
+    self.assertEqual(self.calls_out(), ['Νίκος'])
+    delete_user_dbs([self.carol.key])
+    self.assertEqual(out(), [])
+
+  def test_a_call_out_of_the_contacts(self):
+    mia = self.runs_the_athletes()
+    for name in ('ian', 'tom'):
+      user_db = self.model.User.get_by('username', name)
+      user_db.name = '%s Kerasias' % name.title()
+      user_db.put()
+    self.login(mia)
+    people = (
+      person('c1', 'Σταύρος Αστεριάδης', nickname='Σταυράκης', phones=['6940000001']),
+      person('c2', 'Nikos Potamos', emails=['nikos@example.com']),
+      person('c3', 'Ίαν Κερασιάς'),  # runs and rides
+      person('c4', 'Τομ Κερασιάς'),  # does neither
+      # Whose email it is only an admin hears.
+      person('c5', 'Somebody Else', emails=['ian@example.com']),
+    )
+    google, rows = self.sheet(*people, name='athlete', path=self.BENCH)
+    self.assertEqual(
+      {id: row[0] for id, row in rows().items()},
+      {
+        'c1': {'name': 'Σταυράκης', 'phone': '+306940000001'},
+        'c2': {'name': 'Nikos Potamos'},
+        'c3': {},
+        'c4': {'name': 'Τομ Κερασιάς'},
+        'c5': {'name': 'Somebody Else'},
+      },
+    )
+    self.assertEqual(google.page().count('>@ian<'), 1)
+    self.assertNotIn('@tom', google.page())
+    self.login(self.bob)
+    self.assertEqual(self.client.get('/contacts/athlete/').status_code, 404)
+
+  def test_a_call_in_every_language(self):
+    mia = self.runs_the_athletes()
+    self.login(mia)
+    # Two for each, so that every one of the messages is there.
+    paths = [
+      self.call_out('Nikos', *clubs)
+      for clubs in (['marathon'], ['cycling'], ['marathon', 'cycling'])
+      for _turn in range(3)
+    ]
+    cards = [self.BENCH + '?call=' + path.split('/')[-2] for path in paths]
+    self.assert_in_every_language(*cards, *paths[::3])
+    self.sign_out()
+    self.assert_in_every_language(*paths[::3])
+    self.answers_call(paths[0], 'no')
+    self.assert_in_every_language(paths[0])
+    self.comes_with_call(paths[0], 'nikos@example.com', name='Nikos Potamos')
+    self.assert_in_every_language(paths[0], paths[1])
 
   def test_what_they_run_and_said_goes_with_a_member(self):
     import branches
