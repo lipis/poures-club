@@ -1,6 +1,7 @@
 # extends 'base.html'
 # import 'macro/club_join.html' as joining
 # from 'macro/persona.html' import portrait
+# import 'macro/support.html' as support with context
 
 ## The homepage of whoever is in no club, so of every new user (control/lobby.py): where
 ## they are, whoever wants them in a club, and all the clubs with whoever is first in each.
@@ -106,6 +107,8 @@
       </div>
     # endfor
   </div>
+
+  {{support.ask('', _('Κόλλησες;'), _('Μίλα με το support.'))}}
 
   # include 'bit/club_home_cards.html'
 # endblock

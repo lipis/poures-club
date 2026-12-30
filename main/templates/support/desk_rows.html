@@ -1,0 +1,28 @@
+## The conversations on the desk (control/support.py, desk_rows): what waits, in the order that it
+## gets its answer, what has one, and what is solved.
+# import 'macro/support.html' as support with context
+
+# macro cards_of(cards)
+  # for card in cards
+    {{support.card(card, url_for('support_answer', number=card.talk.number), who=names(card.talk, card.user_db), flag=flags.get(card.talk.lang))}}
+  # endfor
+# endmacro
+
+# for key, title, cards in groups
+  # if cards or key == 'waits'
+    <section class="support-list is-{{key}}">
+      # if key == 'solved'
+        <details>
+          <summary><h2>{{title}} <span>{{cards|length}}</span></h2> <span class="bi bi-chevron-down" aria-hidden="true"></span></summary>
+          {{cards_of(cards)}}
+        </details>
+      # else
+        <h2>{{title}} {% if cards %}<span>{{cards|length}}</span>{% endif %}</h2>
+        {{cards_of(cards)}}
+      # endif
+      # if not cards
+        <p class="support-quiet"><span class="bi bi-cup-hot-fill" aria-hidden="true"></span> {{_('Ησυχία. Καμία κλήση δεν περιμένει.')}}</p>
+      # endif
+    </section>
+  # endif
+# endfor

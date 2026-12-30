@@ -532,7 +532,8 @@ GRAY_4 = (206, 212, 218)  # oc-gray-4
 def _mark_of(job):
   """The picture of a job: that of its page, which og/ has in the same place."""
   _title, _name, icon = job
-  path = os.path.join(og_image.ASSETS, icon.replace('/p/img/', '').replace('.svg', '.png'))
+  name = icon.replace('/p/img/', '').removesuffix('.svg')
+  path = os.path.join(og_image.ASSETS, name + '.png')
   return Image.open(path).convert('RGBA') if os.path.exists(path) else og_image._logo(240)
 
 

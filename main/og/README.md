@@ -35,6 +35,8 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
   founders' photos in their player card.
 - `trophy.png`: Bootstrap Icons' `trophy-fill.svg` (MIT) in white at 320px,
   for the poster of a Slam's draw (`slam_poster.py`), which tints it.
+- `headset.png`: Bootstrap Icons' `headset.svg` (MIT) in blue at 240px, for the
+  share image of the contract of the support, next to `stoixismash.png`.
 - `races/*.png`: the Bootstrap Icons (MIT) of the four Warcraft III races in
   `races.py` (`shield-fill`, `hammer`, `snow2`, `moon-stars-fill`) in white
   at 160px, for the banners of the Warcraft III share image (`og_scenes.py`).

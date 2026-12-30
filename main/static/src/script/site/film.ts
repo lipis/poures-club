@@ -6,6 +6,7 @@
 // A film is drawn from nothing but its time, so it can stand still or go anywhere. It
 // plays from a tap and so does its sound, and it waits when nobody can see it.
 import {all} from '../common/dom';
+import {musicStarts} from '../common/music';
 import {later, pageSignal} from '../common/page';
 import {animate, calm} from './my-runs';
 import {type Colors, clamp, ocColors, sharpen} from './paint';
@@ -187,6 +188,7 @@ export const playFilm = (root: HTMLElement, film: Film): void => {
     void context?.suspend().catch(() => {});
   };
   const play = (): void => {
+    musicStarts();
     wake();
     stand('playing');
   };

@@ -32,6 +32,10 @@
           {{_('Σε θέλουν σε μια ομάδα; Μπες με το Google που τους έδωσες και το συμβόλαιο σε περιμένει.')}}
         </p>
       # endif
+      <p class="auth-note">
+        <span class="bi bi-headset"></span>
+        {{_('Δεν μπορείς να μπεις;')}} <a href="{{url_for('support_home', about='')}}">{{_('Μίλα με το support.')}}</a>
+      </p>
     # else
       <div class="auth-card auth-done">
         <div class="auth-head">

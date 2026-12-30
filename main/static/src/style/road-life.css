@@ -61,7 +61,7 @@
     position: fixed;
     z-index: 1029;
     right: 12px;
-    bottom: calc(72px + env(safe-area-inset-bottom)); /* over the tabs */
+    bottom: calc(var(--tabbar-height) + 10px + env(safe-area-inset-bottom)); /* over the tabs */
     max-width: calc(100% - 24px);
     padding: 0;
     border: 0;
