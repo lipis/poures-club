@@ -7340,6 +7340,7 @@ EN = {
   'Η βελόνα': 'The needle',
   'Βάλ’ το να παίζει': 'Put it on',
   'Σήκωσε τη βελόνα': 'Lift the needle',
+  'Πίσω στα sets': 'Back to the sets',
   'Άνοιξέ το στο': 'Open it on',
   'Πού παίζει': 'Where next',
   'Στην πίστα δεν βγάζουμε φωτογραφίες. Ό,τι έγινε, το λένε τα φωτάκια.': 'No photos on the dance floor. What happened there, the lights will tell you.',

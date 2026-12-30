@@ -20,6 +20,10 @@ body > .container-fluid {
   color: var(--oc-gray-6);
   background: var(--oc-white);
   font-size: 14px;
+  @media (--tablet-up) {
+    /* What plays is over this corner (dj.css). */
+    padding-bottom: calc(32px + var(--set-height, 0px));
+  }
 
   p {
     margin: 0;
