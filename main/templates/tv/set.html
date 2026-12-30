@@ -2,7 +2,8 @@
 ## and on top of the homepage of whoever visits and of the lobby. site/tv-programme.ts plays
 ## it, by the clock of whoever watches. tv: tv_set() of control/tv.py.
 ##
-## One can skip the ads, ask for more of them or turn to another channel, and that is all.
+## One can skip the ads, ask for more of them, turn to another channel or have it in a small window
+## of its own, and that is all.
 # import 'tv/screen.html' as screen
 # import 'live/board.html' as live_board
 <div class="tv" id="tv" data-tv data-channel="{{tv.channel.key}}" data-spots="{{url_for('tv_more')}}" data-on="{{tv.on}}" {% if tv.look %}data-look="{{tv.look}}"{% endif %} {{'data-tv-page' if tv.is_page}}>
@@ -47,16 +48,12 @@
     <span class="tv-bug" aria-hidden="true"><img src="/p/img/tv/logo.svg" alt=""> <span data-tv-name>{{_(tv.channel.name)}}</span></span>
     <div class="tv-under">
       <p class="tv-what"><b data-tv-what>{{_(tv.channel.name)}}</b> <span class="tv-why" data-tv-why></span></p>
-      ## On the whole screen there is no list: the numbers are enough.
-      <span class="tv-keys" hx-boost="false">
-        # for number, one, url in tv.channels
-          <a class="tv-key" href="{{url}}" data-tv-channel="{{one.key}}" title="{{_(one.name)}}" {% if one == tv.channel %}aria-current="true"{% endif %}>{{number}}</a>
-        # endfor
-      </span>
+      {{screen.keys(tv)}}
       ## Only when a match is played again.
       <button type="button" class="tv-skip tv-fast" data-tv-fast aria-pressed="false" hidden><span class="bi bi-fast-forward-fill" aria-hidden="true"></span> <span>{{_('Γρήγορα')}}</span></button>
       <button type="button" class="tv-skip" data-tv-skip hidden><span>{{_('Παράλειψη')}}</span> <span class="bi bi-skip-forward-fill" aria-hidden="true"></span></button>
       <button type="button" class="tv-skip tv-more" data-tv-more><span class="bi bi-plus-lg" aria-hidden="true"></span> <span>{{_('Διαφημίσεις')}}</span></button>
+      {{screen.pop(tv.window)}}
       {{screen.full()}}
     </div>
     <div class="tv-ticker">
@@ -70,6 +67,7 @@
       # set names, url = tv.points[0] if tv.points else ('', '')
       <a class="tv-light" data-tv-light href="{{url}}" {{'hidden' if not tv.points}}><i aria-hidden="true"></i> MATCH POINT <span>{{names}}</span></a>
     </div>
+    {{screen.gone()}}
   </section>
   # include 'tv/channels.html'
 </div>

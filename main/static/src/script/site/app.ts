@@ -83,6 +83,7 @@ import {initTeams} from './teams';
 import {initTour} from './tour';
 import {initTuneIn} from './tune-in';
 import {initTv} from './tv-programme';
+import {initTvWindow, initTvWindowOnce} from './tv-window';
 import {initUserList, initUserMerge} from './user';
 import {initWatch} from './watch';
 
@@ -180,6 +181,7 @@ export const initPage = (): void => {
   initHouse();
   initKidsCountdown();
   initListSearch();
+  initTvWindow();
   initCinema();
   initLive();
   initMatches();
@@ -236,5 +238,6 @@ export const initApp = (): void => {
   initSharePage();
   initBets();
   initPushOnce();
+  initTvWindowOnce();
   initPage();
 };

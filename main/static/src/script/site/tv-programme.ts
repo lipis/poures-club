@@ -14,8 +14,9 @@ import {isCinema} from './cinema';
 import {runKidsCountdown} from './kids-countdown';
 import {clockText, isStill, learn, Spots, sing, Tube} from './tv';
 import {prepare, Replay} from './tv-replay';
-import {playIn} from './tv-sound';
+import {hush, playIn} from './tv-sound';
 import {seatOf, showWatching} from './tv-watching';
+import {connect, isOut} from './tv-window';
 
 const TENNIS = 'tennis';
 const KIDS = 'kids';
@@ -85,6 +86,10 @@ const sum = (numbers: number[]): number =>
 const after = (slots: Slot[], index: number): Show =>
   slots[(index + 1) % slots.length].show;
 
+/** Which of its scenes is a match that is played again. */
+const filmOf = ({scenes}: Show): number =>
+  scenes.findIndex((one) => one.querySelector('[data-replay]'));
+
 /** A show as the page has it (templates/tv/ready.html). */
 const readShow = (found: HTMLTemplateElement): Show => {
   const {dataset, content, innerHTML} = found;
@@ -123,7 +128,14 @@ class Programme {
       data?.textContent || '{}',
     );
     this.tag = tag || '';
-    this.channels = channels || onPage;
+    // In the small window they have other addresses (tv-window.ts).
+    const hrefOf = (key: string): string | undefined =>
+      onPage.find((one) => one.key === key)?.href;
+    this.channels =
+      channels?.map((one: Channel) => ({
+        ...one,
+        href: hrefOf(one.key) ?? one.href,
+      })) || onPage;
     this.tickers = tickers || {};
     this.repeats = repeats || [];
     this.midnights = this.withOurs(midnights || []);
@@ -306,8 +318,9 @@ class Player {
     this.tune();
   }
 
-  /** This one from its beginning, whatever the clock says, and then the channel. */
-  open(show: Show): void {
+  /** This one, whatever the clock says, and then the channel. at: how many seconds of an old
+   * match they have seen already. */
+  open(show: Show, at = 0): void {
     const {zone} = this.now;
     this.now = {
       zone: {...zone, title: show.title, ads: 0},
@@ -317,7 +330,13 @@ class Player {
       isSpecial: true,
     };
     this.isAsked = true;
-    this.startShow();
+    this.startShow(at ? filmOf(show) : 0, at);
+  }
+
+  /** How many seconds of it they have seen, until it is over. */
+  get seen(): number | undefined {
+    if (!this.isAsked || this.scene > filmOf(this.show) + 1) return undefined;
+    return this.replay?.at ?? this.back?.late ?? 0;
   }
 
   /** Another programme, because something new has happened, or somebody took something off the
@@ -941,7 +960,8 @@ const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
   const first = guide.programme.channel(root.dataset.channel);
   if (!first) return;
   // The channel of the address, or the last one they were on. A match comes before both.
-  const isFree = first.key === TENNIS && !on;
+  const args = new URLSearchParams(location.search);
+  const isFree = first.key === TENNIS && !on && !args.has('c');
   const start = (isFree && guide.programme.channel(lastOne())) || first;
   const player = new Player(root, guide.programme, start);
   // A match that they came to see again: it has an address of its own.
@@ -975,14 +995,15 @@ const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
     if (!lamp) return;
     const turn = Math.floor(Date.now() / LIGHT) % points.length;
     const [names, href] = points[turn] || ['', ''];
-    lamp.hidden = !names || player.channel.key === KIDS;
+    lamp.hidden = !names || root.dataset.channel === KIDS;
     if (!names) return;
     write(lamp.querySelector('span'), names);
     if (lamp.getAttribute('href') !== href) lamp.setAttribute('href', href);
   };
 
   /** Everything around the picture that says which channel it is. */
-  const dress = ({key, name, href}: Channel): void => {
+  const dress = (channel: Channel): void => {
+    const {key, name, href} = channel;
     root.dataset.channel = key;
     for (const link of all('[data-tv-channel]', root)) {
       const isOn = link.dataset.tvChannel === key;
@@ -997,15 +1018,17 @@ const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
     for (const one of all('[data-tv-name]')) write(one, name);
     tell(key);
     light();
-    guide.drawDay(player.channel);
-    if (!isPage || isShowing || pathIs(href)) return;
+    guide.drawDay(channel);
+    if (!isPage || isShowing || isHere(href)) return;
     becomePage(href);
     const bare = document.title.replace(/^.* · (?=Poures TV)/, '');
     document.title = key === TENNIS ? bare : `${name} · ${bare}`;
   };
 
-  const pathIs = (href: string): boolean =>
-    new URL(href, location.href).pathname === location.pathname;
+  const isHere = (href: string): boolean => {
+    const {pathname, search} = new URL(href, location.href);
+    return pathname + search === location.pathname + location.search;
+  };
 
   let isAsking = false;
   let asked = 0; // when
@@ -1094,7 +1117,7 @@ const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
   };
 
   const isWatching = (): boolean =>
-    !document.hidden && (isInView || isCinema());
+    !document.hidden && !isOut() && (isInView || isCinema());
 
   const eye = new IntersectionObserver(
     (entries) => {
@@ -1118,6 +1141,7 @@ const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
     else if (target.closest('[data-tv-more]')) player.more();
     else if (spot?.dataset.kind) learn(spot, 1);
     if (!link || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    if (isOut()) return; // it turns the one in the small window
     event.preventDefault();
     press(guide.programme.channel(link.dataset.tvChannel));
     guide.draw(player);
@@ -1168,6 +1192,7 @@ const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
   };
 
   const draw = (): void => {
+    if (isOut() && !document.hidden) guide.draw();
     if (!isWatching()) return;
     guide.draw(player);
     light();
@@ -1175,23 +1200,56 @@ const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
     if (Date.now() > since) void renew();
   };
 
-  const leave = (): void => guide.leave(player.channel);
+  const leave = (): void => {
+    if (!isOut()) guide.leave(player.channel);
+  };
   signal.addEventListener('abort', leave);
   window.addEventListener('pagehide', leave, {signal});
 
+  /** From where they are: the channel by the clock, or the old match that they came for. */
+  const play = (at?: number): void => {
+    if (picked && at !== undefined) player.open(picked, at);
+    else player.tune();
+    guide.draw(player);
+    tick();
+  };
+
+  // The small window (tv-window.ts), and what this one does meanwhile.
+  connect({
+    on: () => ({channel: player.channel.key, at: player.seen}),
+    left: () => hush(),
+    follow: (one) => {
+      const channel = guide.programme.channel(one.channel);
+      if (channel && channel.key !== root.dataset.channel) dress(channel);
+    },
+    back: (one) => {
+      const channel = guide.programme.channel(one.channel) ?? player.channel;
+      const isElsewhere = channel !== player.channel || player.isAsked;
+      away = 0;
+      if (one.at === undefined && isElsewhere) {
+        turnTo(channel);
+        return;
+      }
+      play(one.at);
+      void look();
+    },
+    turn: (key) => press(guide.programme.channel(key)),
+  });
+
   dress(start);
   guide.draw();
-  void look();
+  if (isOut()) void guide.ask().then(() => guide.draw());
+  else void look();
   later(
     () => {
-      if (picked) player.open(picked);
-      else player.tune();
-      guide.draw(player);
-      tick();
+      if (!isOut()) play(picked ? Number(args.get('at')) : undefined);
       every(tick, 250);
       every(() => void (isWatching() && player.roll()), ROLL_EVERY);
       every(draw, 1000);
-      every(() => void (isWatching() && look()), ROOM_EVERY);
+      every(() => {
+        if (isWatching()) void look();
+        else if (isOut() && !document.hidden) void guide.ask();
+      }, ROOM_EVERY);
     },
     Math.max(0, HELLO - (Date.now() - hello)),
   );
