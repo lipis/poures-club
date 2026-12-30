@@ -30,13 +30,13 @@
       <p><span>{{'Stoixismash' if stage == 'in' else ''}}</span><small>{{_('Η ιδιοκτησία')}}{{', %s' % me_db.smash_agreed|date_text('tiny') if stage == 'in' and me_db.smash_agreed}}</small></p>
     </div>
     # if stage == 'in'
-      <a class="btn btn-primary btn-lg btn-block" href="{{url_for('stoixismash')}}">{{_('Στο ταμείο')}}</a>
+      <a class="btn btn-primary btn-lg btn-block" href="{{url_for('stoixismash')}}">{{_('Πάμε στο ταμείο')}}</a>
     # elif stage == 'asked'
       <p class="smash-said">{{_('Υπέγραψες. Λείπει μόνο η υπογραφή της ιδιοκτησίας, κι ως τότε παίζεις με όσες μάρκες έχεις.')}}</p>
-      <a class="btn btn-default btn-lg btn-block" href="{{url_for('stoixismash')}}">{{_('Στο ταμείο')}}</a>
+      <a class="btn btn-default btn-lg btn-block" href="{{url_for('stoixismash')}}">{{_('Πάμε στο ταμείο')}}</a>
     # elif stage == 'out'
       <p class="smash-said">{{_('Η ιδιοκτησία είπε όχι. Οι δωρεάν μάρκες παίζουν κανονικά.')}}</p>
-      <a class="btn btn-default btn-lg btn-block" href="{{url_for('stoixismash')}}">{{_('Στο ταμείο')}}</a>
+      <a class="btn btn-default btn-lg btn-block" href="{{url_for('stoixismash')}}">{{_('Πάμε στο ταμείο')}}</a>
     # else
       <form method="POST" action="{{url_for('smash_contract')}}">
         {{csrf()}}

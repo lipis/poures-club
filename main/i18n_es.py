@@ -4088,7 +4088,7 @@ ES = {
   'Στην τύχη': 'Al azar',
   'Στο ρόστερ': 'En la plantilla',
   'Στο ρόστερ: {name}.': 'En la plantilla: {name}.',
-  'Στο ταμείο': 'A la caja',
+  'Πάμε στο ταμείο': 'A la caja',
   'Στον αγώνα που παίζεις εσύ δεν ποντάρεις.': 'No apuestas en un partido que juegas tú.',
   'Στον επόμενο live αγώνα παίζεις κι εσύ, με δωρεάν μάρκες.': 'En el próximo partido en directo juegas tú también, con fichas gratis.',
   'Τα παίρνει το μαγαζί': 'Se las lleva la casa',

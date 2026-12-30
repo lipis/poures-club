@@ -4088,7 +4088,7 @@ DA = {
   'Στην τύχη': 'Tilfældigt',
   'Στο ρόστερ': 'På holdlisten',
   'Στο ρόστερ: {name}.': 'På holdlisten: {name}.',
-  'Στο ταμείο': 'Til kassen',
+  'Πάμε στο ταμείο': 'Til kassen',
   'Στον αγώνα που παίζεις εσύ δεν ποντάρεις.': 'Du spiller ikke på en kamp, du selv er med i.',
   'Στον επόμενο live αγώνα παίζεις κι εσύ, με δωρεάν μάρκες.': 'I næste live kamp spiller du også med, med gratis jetoner.',
   'Τα παίρνει το μαγαζί': 'Huset tager dem',

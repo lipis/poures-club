@@ -4693,7 +4693,7 @@ EN = {
   'Στην τύχη': 'At random',
   'Στο ρόστερ': 'On the roster',
   'Στο ρόστερ: {name}.': 'On the roster: {name}.',
-  'Στο ταμείο': 'To the till',
+  'Πάμε στο ταμείο': 'To the till',
   'Στον αγώνα που παίζεις εσύ δεν ποντάρεις.': 'You never bet on a match that you play.',
   'Στον επόμενο live αγώνα παίζεις κι εσύ, με δωρεάν μάρκες.': 'On the next live match you play too, with free chips.',
   'Τα παίρνει το μαγαζί': 'The house takes them',
