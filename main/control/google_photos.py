@@ -2,7 +2,7 @@
 but for the camera on a profile (Lipis, 2026-12-27). Step by step:
 
 1. The button (macro/google_photos.html) asks Google for the permission, once for
-   everyone, and never at sign-in. The answer comes to the address sign-in has
+   everyone, and never at sign-in. The first time a page of ours says why (heads_up). The answer comes to the address sign-in has
    (auth/google.py), so nothing more has to be set up at Google.
 2. Back on the page the button opens Google's own page to pick in.
 3. site/google-photos.ts asks here until they are done, then for one photo at a
@@ -24,6 +24,8 @@ from authlib.integrations.flask_client import OAuthError
 
 import auth
 from auth.google import google_config
+from auth.google import heads_up
+from auth.google import said_yes
 import config
 import google_photos
 from i18n import gettext as _
@@ -136,6 +138,11 @@ def google_photos_ask():
     flask.abort(400)
   if not config.CONFIG_DB.has_google:
     flask.abort(404)
+  first = heads_up(
+    'photos', _('Για να διαλέξεις φωτογραφίες. Βλέπουμε μόνο όσες διαλέξεις, και μόνο τώρα.')
+  )
+  if first:
+    return first
   back = util.get_next_url()  # the page with the button
   state = generate_token()
   flask.session[ASKED] = {'state': state, 'where': where, 'back': back}
@@ -163,6 +170,7 @@ def google_photos_back():
   except OAuthError, google_photos.GooglePhotosError, KeyError:
     logging.exception('google photos')
     return sorry(asked['back'])
+  said_yes('photos')
   flask.session[PICKING] = {
     'user': who(),
     'where': asked['where'],

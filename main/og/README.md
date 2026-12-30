@@ -66,6 +66,16 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
   (`shapely`) and photographed in Blender, by scripts that aren't here. The name of the band is
   in New Rocker by Pablo Impallari, Brenda Gallo and Rodrigo Fuenzalida, SIL Open Font License
   1.1 (https://fonts.google.com/specimen/New+Rocker).
+- `summit_shirts/*`: the T-shirts of `summit_shirts.py`. `rock.png`, `poker.png`, `tennis.png` and
+  `first.png` are what is the same on every shirt of a style, as big as it is printed (28
+  centimetres wide, 300 dots to the inch), and every pixel is the number of an ink (`INKS`).
+  `black.webp`, `green.webp`, `cream.webp` and `navy.webp` are the empty shirts, `light.webp` how
+  light a print is on each part of the chest, and `shirt.json` which part of a print goes where.
+  They were drawn with Python (`shapely`) and photographed in Blender, by scripts that aren't
+  here. The letters are New Rocker (see above), Rye by Nicole Fally for Sorkin Type
+  (https://fonts.google.com/specimen/Rye) and Shrikhand by Jonny Pinhorn
+  (https://fonts.google.com/specimen/Shrikhand), all three SIL Open Font License 1.1, and those
+  of the posters and of `match_story.py`.
 - `summit_posters/crew.png`: the potatoes on the posters of the summits (`summit_posters.py`),
   one next to the other with the twelve colours of `TONES`, and `crew.json` which one is where:
   its left, top, width and height, and the spot between its feet. They were drawn with Python
