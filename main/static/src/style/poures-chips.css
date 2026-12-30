@@ -1,0 +1,353 @@
+/* Poures Chips (poures_chips.html): an advert for crisps, as yellow as its pictures
+   (bin/poker_chips_scene.py), and under it what is in the case and what is missing. */
+
+.chips-page {
+  .chips-card {
+    margin-bottom: 18px;
+    border: 1px solid var(--oc-gray-2);
+    border-radius: 18px;
+    background: var(--oc-white);
+    box-shadow: 0 1px 3px color-mix(in srgb, var(--oc-gray-9) 6%, transparent);
+    overflow: hidden;
+  }
+  .chips-title {
+    margin: 34px 0 14px;
+  }
+}
+
+/* The advert ---------------------------------------------------------------- */
+.chips-hero {
+  margin: 12px 0 18px;
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--oc-yellow-4) 86%, var(--oc-orange-4));
+  color: var(--oc-gray-9);
+  overflow: hidden;
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    /* Its own yellow comes out of the one behind the words. */
+    mask: linear-gradient(transparent, var(--oc-black) 9%);
+  }
+}
+.chips-hero-text {
+  display: grid;
+  gap: 4px 40px;
+  padding: 24px 20px 6px;
+  @media (--tablet-up) {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: end;
+    padding: 34px 40px 4px;
+  }
+  h1 {
+    grid-column: 1;
+    margin: 4px 0 0;
+    font-size: clamp(44px, 7vw, 84px);
+    letter-spacing: -0.05em;
+    line-height: 0.95;
+  }
+  p {
+    max-width: 26em;
+    margin: 8px 0;
+    font-size: clamp(17px, 1.5vw, 20px);
+    font-weight: 600;
+    line-height: 1.4;
+    text-wrap: balance;
+  }
+}
+.chips-soon {
+  grid-column: 1 / -1;
+  justify-self: start;
+  padding: 5px 12px;
+  border-radius: 8px;
+  background: var(--oc-gray-9);
+  color: var(--oc-yellow-4);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  rotate: -2deg;
+}
+
+/* The four of them, to toss --------------------------------------------------- */
+.chips-page .chips-toss {
+  position: relative;
+  z-index: 1;
+  padding: 26px 12px 18px;
+  text-align: center;
+  /* A chip in the air goes over whatever is above. */
+  overflow: visible;
+  h2 {
+    margin: 0 0 4px;
+    font-size: clamp(24px, 3vw, 34px);
+  }
+  p {
+    margin: 0;
+    color: var(--oc-gray-6);
+  }
+}
+.chips-four {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 10px 0 12px;
+  @media (--tablet-up) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 20px 0 22px;
+  }
+}
+/* A chip is as thick as it really is next to how wide it is. Between its two sides are discs,
+   the ones of the small picture, for their fries to run down the edge. */
+.toss {
+  --size: clamp(116px, 15vw, 184px);
+  --thick: calc(var(--size) * 0.082);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 18px 0 8px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--oc-gray-9);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  &:focus-visible {
+    outline: 3px solid var(--oc-blue-4);
+  }
+  b {
+    margin-top: 22px;
+    font-family: var(--font-family-display);
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+  /* What it stands on. */
+  &:before {
+    content: '';
+    position: absolute;
+    top: calc(18px + var(--size) * 0.99);
+    width: calc(var(--size) * 0.8);
+    height: calc(var(--size) * 0.09);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--oc-gray-9) 34%, transparent);
+    filter: blur(7px);
+  }
+}
+.toss-up,
+.toss-chip,
+.toss-turn {
+  display: block;
+  width: var(--size);
+  height: var(--size);
+}
+.toss-chip,
+.toss-turn {
+  transform-style: preserve-3d;
+}
+.toss-chip {
+  transform: perspective(1100px) rotateX(-14deg) rotateY(-26deg);
+  animation: toss-sway 5s ease-in-out infinite alternate;
+  .toss:nth-child(2) & {
+    animation-delay: -3.1s;
+  }
+  .toss:nth-child(3) & {
+    animation-delay: -6.4s;
+  }
+  .toss:nth-child(4) & {
+    animation-delay: -8.7s;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@keyframes toss-sway {
+  from {
+    transform: perspective(1100px) rotateX(-14deg) rotateY(-32deg);
+  }
+  to {
+    transform: perspective(1100px) rotateX(-14deg) rotateY(32deg);
+  }
+}
+.toss-turn {
+  position: relative;
+  img,
+  i {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background-size: 100%;
+  }
+  i {
+    transform: translateZ(calc(var(--thick) * (var(--layer) / 8 - 0.5)));
+  }
+  img {
+    transform: rotateX(180deg) translateZ(calc(var(--thick) / 2 + 0.2px));
+  }
+  i + img {
+    transform: translateZ(calc(var(--thick) / 2 + 0.2px));
+  }
+}
+.toss-says {
+  position: absolute;
+  top: -14px;
+  z-index: 1;
+  padding: 3px 12px;
+  border-radius: 9px;
+  background: var(--oc-gray-9);
+  color: var(--oc-yellow-4);
+  font-family: var(--font-family-display);
+  font-size: 18px;
+  font-weight: 800;
+  &:empty {
+    display: none;
+  }
+}
+.chips-page .chips-toss .chips-fries {
+  max-width: 34em;
+  margin: 0 auto;
+  font-size: 14px;
+  text-wrap: balance;
+}
+
+/* All of them ----------------------------------------------------------------- */
+.chips-few {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  li {
+    display: inline-flex;
+    gap: 7px;
+    align-items: center;
+    white-space: nowrap;
+  }
+  img {
+    width: 26px;
+    height: 26px;
+  }
+}
+.chips-case {
+  display: grid;
+  align-items: center;
+  @media (--tablet-up) {
+    grid-template-columns: minmax(0, 1fr) minmax(250px, 27%);
+  }
+  > img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  > div {
+    padding: 20px 22px;
+    @media (--tablet-up) {
+      padding: 24px 30px;
+    }
+  }
+  h2 {
+    margin: 0 0 6px;
+    text-align: left;
+    font-size: clamp(24px, 2.6vw, 34px);
+  }
+  p {
+    margin: 0 0 16px;
+    color: var(--oc-gray-6);
+  }
+  .chips-few {
+    font-size: 17px;
+    @media (--tablet-up) {
+      flex-direction: column;
+      gap: 12px;
+      font-size: 20px;
+      img {
+        width: 39px;
+        height: 39px;
+      }
+    }
+  }
+}
+.chips-stacks {
+  display: grid;
+  gap: 0 18px;
+  @media (--tablet-up) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  > figure > img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    align-items: center;
+    padding: 12px 18px 14px;
+    > b {
+      font-family: var(--font-family-display);
+      font-size: 26px;
+      font-weight: 800;
+      line-height: 1;
+    }
+  }
+}
+
+/* What is missing ------------------------------------------------------------- */
+.chips-missing {
+  display: grid;
+  gap: 0 18px;
+  @media (--tablet-up) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.chips-page .chips-thing {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 16px;
+  align-content: start;
+  padding: 18px 20px;
+  scroll-margin-top: 80px;
+  > img {
+    grid-row: span 2;
+    width: 64px;
+    height: 64px;
+  }
+  > :not(img, h3, .chips-what) {
+    grid-column: 1 / -1;
+  }
+  h3 {
+    align-self: end;
+    margin: 0;
+  }
+  p {
+    margin: 0;
+  }
+  .chips-price {
+    margin-top: 12px;
+    font-family: var(--font-family-display);
+    font-size: 24px;
+    font-weight: 800;
+  }
+  .btn {
+    justify-self: start;
+    margin: 8px 0 12px;
+  }
+  .chips-why {
+    color: var(--oc-gray-6);
+    font-size: 14px;
+  }
+  &:target {
+    border-color: var(--oc-yellow-5);
+    box-shadow: 0 0 0 4px var(--oc-yellow-2);
+  }
+}
+.chips-small {
+  margin: 0 0 6px;
+  color: var(--oc-gray-6);
+  font-size: 14px;
+}

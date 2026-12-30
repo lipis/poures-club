@@ -405,6 +405,13 @@ member can host.
   have the same card, and a table ranks them by their hand. The first hand is a
   poor one and nobody picks it: a card changes only when they beat Gus Hansen.
 
+**The chips are our own**, the same on the site and, once somebody makes them, on the table:
+red 25, white and blue 100, green 500, black 1000. One side is the potato of the logo, the
+other one is purée. They have a page for everybody, with a small link at the bottom of the
+site: each of them in 3D, to toss like a coin, all of them in their case and what each stack
+starts with. Whoever has a place without a deck, chips or a mat finds the shop for it there.
+How they are made is in [chips](chips/README.md).
+
 The site only counts. The money is on the table, in real life.
 
 ## Running and cycling records

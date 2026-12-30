@@ -72,6 +72,7 @@ from .race import *
 from .live import *
 from .tv import *
 from .poker import *
+from .poures_chips import *
 from .card_back import *
 from .poker_house import *
 from .poker_persona import *
