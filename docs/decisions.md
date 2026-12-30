@@ -51,8 +51,11 @@ The short list. If you want to change something here, talk about it first.
 - **In a live match only who won it counts**, every point, game or set in the order they
   were played, whichever somebody has the time for. Not how they won it: no first and
   second serve, no aces.
-- **What the umpire says is written on the screen, and no voice reads it out.** The
-  sounds of a live match are the ball and the hands of the people.
+- **A voice reads out what the umpire says, and only to whoever watches.** It is there
+  once they turn the sound on, with the ball and the hands of the people. It speaks Greek
+  on the Greek pages and English on the others, and the screen writes it in English for
+  everybody, as on the tour. After a game to love it has one word more: Πουρές! The page of
+  the umpire never says a thing.
 - **The headlines tease the match, not the person.** They come from the scores, so what
   they say is true, and they read right whoever the two are.
 - **The ads on Poures TV are ours.** They are news of the clubs, with no advertiser behind
@@ -95,7 +98,7 @@ The short list. If you want to change something here, talk about it first.
   hour if you gave it, are for you and the admins, unless you open your Panta Rhei page.
 - The notebook of a player is for them, for whoever sits in their box and for the admins.
   That somebody asked them for a seat, and what they said, stays between the two.
-- **What goes on in the casino stays in the casino.** The poker club is a closed one: who is
+- **What goes on downstairs stays downstairs.** The poker club is a closed one: who is
   in it, its nights, the money, the places and the names its members play with online are
   for its members and the admins, and nobody else hears a word of it, on no page, picture,
   ad or link. Only the Elo comes out, once a game is over, next to the character that each
@@ -148,8 +151,8 @@ The short list. If you want to change something here, talk about it first.
 - One palette (Open Color), one icon set (Bootstrap Icons), no circles.
 - A flag next to a name is that of whoever comes from outside for a team, or the tennis
   nationality of a member, in tennis and in the teams. The club has a flag too, a potato,
-  for whoever hasn't picked one. In the casino it is the one of their character. Where a
-  member lives shows only in the chess club.
+  for whoever hasn't picked one. In poker it is the one of their character. Where a member
+  lives shows only in the chess club.
 - The logo is a potato. It belongs to all the clubs, so it carries nothing of
   any one of them.
 

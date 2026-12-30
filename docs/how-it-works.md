@@ -8,7 +8,7 @@ Tennis always comes first; the rest are the undercard.
 | Club | What it has |
 | --- | --- |
 | Tennis | ranking, matches, live broadcasts, head-to-heads, records, bets, Slams, the Race |
-| Poker | a closed casino: live nights on everybody's phone, an Elo ranking and records, all of it for its members only, and the characters they are for everybody else |
+| Poker | live nights on everybody's phone, an Elo ranking and records. It is underground: all of it is for its members only, and everybody else meets the characters they are out there |
 | Chess | games between members on chess.com, refreshed every week |
 | Marathon, Cycling | rankings of the members' personal records, from their watches |
 | Agents | a page for the ones who play with AI, by invitation only |
@@ -26,7 +26,7 @@ Some more are only a name so far: padel, beach volley, 3 on 3.
 | Member | in a club | see what is only for the crew too, like the birthdays and Panta Rhei |
 | Player | a member of the Tennis club | log matches, bet, enter Slams, play for any country |
 | Captain | one per club | run that club: who gets in, its members, its events, a message to everybody |
-| Founder | was there at the start | whatever a captain can, in every club (in the casino, once they are in it) |
+| Founder | was there at the start | whatever a captain can, in every club (in Poker, once they are in it) |
 | Admin | runs the site: at least two, never more than three | everything in [admin.md](admin.md) |
 | Team, from outside | not in the crew: signs a contract to be behind a player | watch, ask a player for a seat in their box, and build their own profile |
 
@@ -271,21 +271,24 @@ worth, and a lost set costs nothing. A Slam gives a bonus: 150 to the champion,
 
 ## Poker nights
 
-**The poker club is a closed casino.** What goes on in it is for its members and the
-admins: the nights, who plays and who won, the stakes, the money, the places, the talk.
-Everybody else finds its door, with a potato in front of it that says they're closed
-tonight, and so does a founder who isn't in the club. Nothing comes out but the Elo, once
-a game is over.
+**The poker club plays underground.** It is New York in the first years of the century,
+everybody has just learned Texas Hold'em, and the old gang is back in a basement under a
+shop that sells potatoes. What goes on down there is for its members and the admins: the
+nights, who plays and who won, the stakes, the money, the places, the talk. Everybody else
+finds a steel door, with a potato in a leather jacket in front of it that says they're
+closed tonight, and so does a founder who isn't in the club. Nothing comes out but the Elo,
+once a game is over.
 
 **Out there everybody who plays is somebody else**, as if they were Gus Hansen or Phil
 Hellmuth: a character from another country, with a stage name, a face, a flag and the hand
 they like the most. All of them hang next to the door with their Elo, and each has a page,
 as the tennis players do. They are dealt at random, and whoever wants another one picks it.
 Who is who is for the club to know: on the same page its members find the player behind the
-shades, with their year, their career and their last nights. The chairman has an office in
-there too, with their portrait on the wall.
+shades, with their year, their career and their last nights. Down there the captain of the
+club is the owner of the place, with an office and their portrait on its wall. If anybody
+outside asks, they import potatoes.
 
-Inside it's Texas Hold'em at home: cash games, freezeouts and rebuy tournaments. Any
+The nights themselves are Texas Hold'em at home: cash games, freezeouts and rebuy tournaments. Any
 member can host.
 
 - Everyone at the table follows the night on their phone and taps for

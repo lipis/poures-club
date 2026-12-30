@@ -1,4 +1,4 @@
-## The page of one of the characters of the casino (control/poker_persona.py). Its top is
+## The page of one of the characters of the Poker club (control/poker_persona.py). Its top is
 ## for everybody, and under it whoever is in the club (`inside`) finds who it is and how it
 ## goes for them, and the others whoever else plays.
 # extends 'base.html'
@@ -9,10 +9,10 @@
 
 # set chip
   <span class="history-kicker">
-    # if one == chairman
-      <span class="bi bi-lightning-charge-fill" aria-hidden="true"></span> {{captain_title('poker')}}
+    # if one == owner
+      <span class="bi bi-lightning-charge-fill" aria-hidden="true"></span> {{captain_title('poker') if inside else _('Εισαγωγές πατάτας')}}
     # else
-      {{_('Καζίνο Πουρές')}}
+      {{_('Πόκερ στο υπόγειο')}}
     # endif
   </span>
 # endset
@@ -38,7 +38,7 @@
           # if inside and inside.edit_url
             <a class="btn" href="{{inside.edit_url}}"><span class="bi bi-arrow-repeat" aria-hidden="true"></span> {{_('Άλλη περσόνα')}}</a>
           # endif
-          <a class="persona-back" href="{{url_for('club_poker')}}">&larr; {{_('Καζίνο Πουρές')}}</a>
+          <a class="persona-back" href="{{url_for('club_poker')}}">&larr; {{_('Πόκερ')}}</a>
         </div>
       {% endcall %}
 
@@ -48,7 +48,7 @@
       # elif others
         <section class="persona-hall">
           <h2>{{_('Οι άλλοι στο τραπέζι')}}</h2>
-          {{cast.wall(others, chairman)}}
+          {{cast.wall(others, owner)}}
         </section>
       # endif
     </div>

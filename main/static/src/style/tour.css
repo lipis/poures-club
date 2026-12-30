@@ -158,8 +158,8 @@
   --to: var(--oc-indigo-9);
 }
 .tour-poker {
-  --from: color-mix(in srgb, var(--oc-grape-9) 60%, var(--oc-gray-9));
-  --to: var(--oc-gray-9);
+  --from: color-mix(in srgb, var(--oc-indigo-9) 45%, var(--oc-black));
+  --to: color-mix(in srgb, var(--oc-orange-9) 16%, var(--oc-gray-9));
 }
 .tour-agents {
   --from: var(--oc-gray-9);
@@ -822,10 +822,16 @@ canvas.tour-scene {
   }
 }
 
-/* Poker: only the door (casino.css) ---------------------------------------- */
-.tour-poker .casino-front {
+/* Poker: only the door (poker-door.css) ---------------------------------------- */
+.tour-poker .pdoor-front {
   margin: 0;
   max-width: min(560px, 62vh);
+  /* Here the street has no edge to run to. */
+  .pdoor-scene {
+    @media (--laptop-up) {
+      mask-image: linear-gradient(90deg, transparent, var(--oc-black) 9%, var(--oc-black) 91%, transparent);
+    }
+  }
 }
 
 /* Chess: a finished game the way chess.com shows it (its colours, like the --- */
