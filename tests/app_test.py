@@ -11021,7 +11021,7 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('opponent=trooper8"', page)
     page = self.client.get('/clubs/chess/').get_data(as_text=True)
     self.assertNotIn('/clubs/chess/connect/', page)
-    self.assertIn('<a href="/clubs/chess/players/alice/">', page)  # trooper8's row is Alice's
+    self.assertIn('<a href="/clubs/chess/players/alice/">', page)  # her row leads to her page
     self.assertIn('chess-flag fi fi-no', page)  # the one she has on chess.com
     # Where she lives says nothing, here or on her own page.
     self.client.post('/profile/', data=dict(data, chess='trooper8', country='ch'))
@@ -31552,8 +31552,22 @@ class AppTest(unittest.TestCase):
     self.assertIn('Ο Magnus μας', posters)
     self.assertIn('Σε 5 παρτίδες μαθαίνουμε', posters)
     self.assertEqual(posters.count('chess-poster-god is-pawn'), 1)
-    # And their page on the site leads there.
-    self.assertIn('href="%s"' % address(neo), self.page('/neo/'))
+    # Their page on the site has a card that leads there, and the name leads back.
+    for user_db, texts in (
+      (neo, ('gods/magnus.jpg', 'Ο Magnus των Πουρέδων', 'ακρίβεια στην κάθε κίνηση, η παρέα')),
+      (switch, ('is-pawn', 'Παίζει σκάκι με τους Πουρέδες', 'Σε 5 παρτίδες μαθαίνουμε.')),
+    ):
+      home = '/%s/' % user_db.username
+      card = self.page(home).split('class="chess-card" href="%s"' % address(user_db))[1]
+      for text in texts:
+        self.assertIn(text, card.split('</a>')[0])
+      self.assertIn('<a href="%s">' % home, self.page(address(user_db)))
+    # It is off the court for whoever plays tennis too, and nobody else has one.
+    neo.clubs = ['chess', 'tennis']
+    neo.put()
+    self.assertIn('class="chess-card"', self.page('/neo/').split('id="off-court"')[1])
+    self.assertNotIn('chess-card', self.page('/alice/'))
+    self.assertNotIn('chess-card', self.page('/mouse/'))
 
   def test_the_club_sees_how_to_beat_a_chess_player(self):
     neo, trinity, tank, _switch = self.chess_games()

@@ -432,6 +432,8 @@ ranking, the tables and every game.
 - **They have a page,** which says why that one, with the average of all of us next to each
   number, how they play, their openings and whoever they meet. The nicest game that they've
   won is their Immortal, to play again move by move, with the time that each of the two took.
+  The posters of all of us on the page of the club lead there, and so does a card on their own
+  page.
 - **Whoever is in the chess club** also sees there how it goes between the two of them, and how
   to beat them.
 - **The games that are on** are there live, as on the broadcast of a tour: both of them on

@@ -30,7 +30,7 @@
         {{tour.camera(user_db, elo=mine.elo, big=true)}}
         <div class="chess-hero-text">
           <p class="chess-hero-place">{% if mine.place %}<b title="{{_('από {n} παίχτες', n=ranked)}}">#{{mine.place}}</b> {% endif %}{{tour.flag(user_db)}} <span>{{nation}}</span></p>
-          <h1 style="--letters: {{name|length}}">{{name}}</h1>
+          <h1 style="--letters: {{name|length}}"><a href="{{url_for('player_profile', username=user_db.username)}}">{{name}}</a></h1>
           <p class="chess-hero-tag">{{tagline}}</p>
           <div class="chess-hero-do">
             # if can_edit
@@ -105,7 +105,7 @@
             <h2>{{_('Γιατί {god};', god=god.short)}}</h2>
             <ol>
               # for one in why
-                <li><b>{{one.number}}</b> <span>{{one.text}}</span> <small>{{(_('η παρέα {n} σε τόσες παρτίδες') if one.as_many else _('η παρέα {n}')).format(n=one.crew)}}</small></li>
+                <li><b>{{one.number}}</b> <span>{{one.text}}</span> <small>{{crew_text(one)}}</small></li>
               # endfor
             </ol>
             <div class="chess-school">
@@ -113,7 +113,7 @@
               <p>{{_(god.school)}} {{_(god.fact)}}</p>
             </div>
             # if misses
-              <p class="chess-misses"><b>{{_('Τι λείπει ακόμα')}}</b> {{misses.number}} {{misses.text}}, {{_('η παρέα {n}', n=misses.crew)}}.</p>
+              <p class="chess-misses"><b>{{_('Τι λείπει ακόμα')}}</b> {{misses.number}} {{misses.text}}, {{crew_text(misses)}}.</p>
             # endif
             # if not mine.school.sure
               <p class="chess-note">{{_('Με τόσες παρτίδες μπορεί ακόμα να αλλάξει.')}}</p>

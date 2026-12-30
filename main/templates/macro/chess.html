@@ -155,7 +155,7 @@
     # endif
     <img class="chess-poster-face" src="{{one.user.avatar_url_size(192)}}" alt="" loading="lazy">
     <span class="chess-poster-who">
-      <small>{% if god %}{{_('Ο {god} μας', god=god.short)}}{% else %}{{plural(one.school.more, 'Σε {n} παρτίδα μαθαίνουμε', 'Σε {n} παρτίδες μαθαίνουμε').format(n=one.school.more)}}{% endif %}</small>
+      <small>{% if god %}{{_('Ο {god} μας', god=god.short)}}{% else %}{{chess_waits(one.school)}}{% endif %}</small>
       <b>{{flag(one.user)}}<span>{{one.user.nickname}}</span></b>
     </span>
     # if one.place

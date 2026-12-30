@@ -84,6 +84,10 @@
     letter-spacing: -0.035em;
     line-height: 1;
     overflow-wrap: anywhere;
+    > a {
+      color: inherit;
+      text-decoration-thickness: 0.05em;
+    }
   }
   p {
     margin: 0;
@@ -950,6 +954,82 @@
     margin-top: 2px;
     font-size: 15px;
     line-height: 1.4;
+  }
+}
+
+/* On the page of a member: the way to this one. */
+.chess-card {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 20px;
+  overflow: hidden;
+  margin: 14px 0 16px;
+  padding-right: 18px;
+  border: 1px solid var(--oc-gray-2);
+  border-radius: 18px;
+  background: var(--oc-white);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--oc-gray-9) 6%, transparent);
+  color: var(--ui-text);
+  &:hover,
+  &:focus {
+    border-color: var(--oc-teal-6);
+    color: var(--ui-text);
+    text-decoration: none;
+  }
+  > .bi {
+    color: var(--oc-gray-6);
+  }
+  @media (--phone) {
+    grid-template-columns: 124px minmax(0, 1fr) auto;
+    gap: 0 12px;
+    padding-right: 12px;
+  }
+}
+.chess-card-god {
+  position: relative;
+  align-self: stretch;
+  min-height: 146px;
+  background: color-mix(in srgb, var(--oc-teal-9) 26%, var(--oc-gray-9));
+  > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 12%;
+    filter: grayscale(1) contrast(1.08);
+    &.is-pawn {
+      object-fit: contain;
+      opacity: 0.6;
+    }
+  }
+  @media (--phone) {
+    min-height: 116px;
+  }
+}
+.chess-card-text {
+  min-width: 0;
+  padding: 12px 0;
+  > small {
+    display: block;
+    color: var(--oc-teal-9);
+    font-size: 14px;
+    font-weight: 700;
+  }
+  > b {
+    display: block;
+    font-family: var(--font-family-display);
+    font-size: clamp(19px, 6vw, 23px);
+    font-weight: 800;
+    line-height: 1.15;
+  }
+  > span {
+    display: block;
+    margin-top: 4px;
+    color: var(--oc-gray-7);
+    font-size: 15px;
+    line-height: 1.35;
   }
 }
 

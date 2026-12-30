@@ -199,6 +199,39 @@ def roster():
   return flask.g.chess_roster
 
 
+def crew_text(why):
+  """The same number for all of us, next to one of why_text()."""
+  text = _('η παρέα {n} σε τόσες παρτίδες') if why['as_many'] else _('η παρέα {n}')
+  return text.format(n=why['crew'])
+
+
+def waits_text(school):
+  """How long until they are a god, for whoever isn't one yet."""
+  return plural(school.more, 'Σε {n} παρτίδα μαθαίνουμε', 'Σε {n} παρτίδες μαθαίνουμε').format(
+    n=school.more
+  )
+
+
+app.jinja_env.globals['chess_waits'] = waits_text
+
+
+@app.template_global('chess_card')
+def card_of(user_db):
+  """What the page of a member says about this one (bit/chess_card.html), None for whoever has
+  none."""
+  url = chess_url(user_db)
+  one = next((one for one in roster() if one.user.key == user_db.key), None) if url else None
+  if not one:
+    return None
+  god = one.school.god
+  if god:
+    why = why_text(one.school.why[0])
+    text = '%s %s, %s.' % (why['number'], why['text'], crew_text(why))
+  else:
+    text = waits_text(one.school) + '.'
+  return {'photo': god and god.photo, 'title': tagline(god), 'why': text, 'url': url}
+
+
 @app.template_global('chess_photos')
 def photos(*more):
   """The photos that the posters need a credit for, with those of the community."""
@@ -266,6 +299,7 @@ def chess_player(username):
     nation=nation(flag_of(user_db)),
     why=[why_text(one) for one in mine.school.why],
     misses=why_text(mine.school.misses),
+    crew_text=crew_text,
     ranked=sum(one.place is not None for one in posters),
     tally=chess_profile.tally(seats),
     pace=chess_profile.pace(seats),

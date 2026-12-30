@@ -676,7 +676,7 @@ HALL, LIT = mix(GRAY_9, TEAL_9, 0.3), mix(GRAY_9, TEAL_9, 0.75)  # as .chess-sta
 def god_card(name, tag, kicker, photo, flag, god, brand):
   """The top of their page: the player in colour, and next to them the champion in black and
   white, coming out of the dark. og/gods/ has each one by its key, 504x630. god: None for
-  whoever has played too little to be one."""
+  whoever has played too little to be one, and is still a pawn."""
   img = _slope(LIT, HALL)
   if god:
     art = Image.open(os.path.join(og_image.ASSETS, 'gods', god + '.jpg')).convert('RGBA')
@@ -684,9 +684,9 @@ def god_card(name, tag, kicker, photo, flag, god, brand):
     art.putalpha(out_of_the_dark.point(lambda v: min(255, v * 255 // 130)))
     img.alpha_composite(art, (WIDTH - art.width, 0))
   else:
-    king = Image.open(os.path.join(og_image.ASSETS, 'chess', 'wK.png')).convert('RGBA')
-    king = king.resize((420, 420), Image.LANCZOS)
-    _put(img, king, WIDTH - king.width - 60, (HEIGHT - king.height) // 2)
+    pawn = Image.open(os.path.join(og_image.ASSETS, 'chess', 'wP.png')).convert('RGBA')
+    pawn = pawn.resize((480, 480), Image.LANCZOS)
+    _put(img, pawn, WIDTH - pawn.width - 30, (HEIGHT - pawn.height) // 2)
   _header(img, brand, WHITE)
   draw = ImageDraw.Draw(img)
   og_image._pill(draw, PAD, 146, kicker, og_image._font('bold', 26), LIME_4, GRAY_9, height=48)
