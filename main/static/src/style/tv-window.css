@@ -1,0 +1,316 @@
+/* Poures TV out of the browser (site/tv-window.ts): the button that takes it out, what is in its
+   place on the page, and the small window itself (templates/tv/window.html). */
+
+/* Only where there is a mouse: nothing else has such a window. */
+.tv-pop {
+  display: none;
+  flex: none;
+  align-items: center;
+  gap: 0.45em;
+  min-height: 34px;
+  padding: 0 0.9em;
+  border: 0;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--oc-white) 14%, transparent);
+  color: var(--oc-white);
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  &:hover {
+    background: color-mix(in srgb, var(--oc-white) 24%, transparent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    :root:not(.live-cinema) & {
+      display: flex;
+    }
+  }
+  /* An old match has one button more, and what is on needs some room too. */
+  @media (max-width: 1199px) {
+    .tv-under:has([data-tv-fast]:not([hidden])) & span:last-child {
+      display: none;
+    }
+  }
+}
+
+/* Its place, until it is back. */
+.tv-gone {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: none;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  background: var(--oc-gray-9);
+  color: var(--oc-white);
+  .is-out & {
+    display: grid;
+  }
+  img {
+    width: 86px;
+    height: 86px;
+    filter: grayscale(1);
+    opacity: 0.4;
+  }
+  p {
+    margin: 0;
+    font-family: var(--font-family-display);
+    font-size: 24px;
+    font-weight: 800;
+  }
+}
+
+/* The small window -------------------------------------------------------------- */
+/* The picture has all of it, down to the line with the news. What there is to press comes over
+   it with the mouse. --bar: how high that line is. --sign: how big the words are over it. */
+.tv-window {
+  --bar: clamp(22px, 9.6vh, 46px);
+  --sign: clamp(11px, min(4.6vh, 2.9vw), 22px);
+  overflow: hidden;
+  background: var(--oc-black);
+  :is(.tv-channels, .tv-more) {
+    display: none;
+  }
+  .tv-screen {
+    grid-template-rows: minmax(0, 1fr) var(--bar);
+    padding: 0;
+    > .tv-tube {
+      grid-area: 1 / 1;
+    }
+    > .tv-under {
+      z-index: 4;
+      grid-area: 1 / 1;
+      flex-wrap: nowrap;
+      align-self: end;
+      gap: 8px;
+      min-height: 0;
+      padding: 34px 8px 8px 12px;
+      background: linear-gradient(transparent, color-mix(in srgb, var(--oc-black) 84%, transparent) 65%);
+      font-size: 13px;
+      .tv-what {
+        flex: 1;
+        align-self: end;
+        height: auto;
+        padding-bottom: 5px;
+      }
+    }
+  }
+  .tv-ticker {
+    height: var(--bar);
+    font-size: calc(var(--bar) * 0.48);
+    :is(time, .tv-watching, .tv-light) {
+      padding-inline: 0.7em;
+    }
+    time {
+      font-size: 1.1em;
+    }
+    p {
+      line-height: var(--bar);
+    }
+  }
+  .tv-bug {
+    top: 8px;
+    right: 8px;
+    font-size: var(--sign);
+  }
+  .tv-zap p {
+    padding: 38px 12px;
+  }
+  .tv-skip {
+    flex: none;
+    height: 30px;
+    min-height: 0;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+  /* The remote. */
+  .tv-keys {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    z-index: 2001;
+    font-size: 13px;
+    .tv-key:not(:hover, [aria-current]) {
+      background: color-mix(in srgb, var(--oc-gray-9) 86%, transparent);
+    }
+  }
+  :is(.tv-under, .tv-keys, #live-sound) {
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  &:hover :is(.tv-under, .tv-keys, #live-sound),
+  :is(.tv-under, .tv-keys, #live-sound):is(:focus-within, :focus-visible) {
+    opacity: 1;
+  }
+}
+
+/* A match in it: the court, and under it a score to read from the corner of an eye. --u is of
+   the scoreboard, as on the whole screen (live.css). */
+.tv-window {
+  .live-screen {
+    --u: min(1.2vh, 0.75vw);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .live-screen .lb {
+    padding: calc(var(--u) * 1.2);
+    font-size: calc(var(--u) * 6.6);
+  }
+  @media (orientation: portrait) {
+    .live-screen {
+      --u: min(1.2vh, 1.05vw);
+    }
+  }
+  .live-corner {
+    top: 8px;
+    right: 8px;
+    gap: 5px;
+    font-size: var(--sign);
+  }
+  /* There is always a TV with its name and its clock on this computer: this is the score. */
+  @media (max-height: 420px) {
+    .lb-top {
+      display: none;
+    }
+  }
+  /* What it is that they wait for, and how long: on top, where the numbers of the channels come
+     with the mouse. */
+  .live-screen .lb-strip {
+    position: fixed;
+    top: 8px;
+    bottom: auto;
+    left: 8px;
+    font-size: var(--sign);
+    transition: opacity 0.2s;
+  }
+  .lb-tag:not(.is-break, .is-set, .is-match, .is-over) {
+    background: color-mix(in srgb, var(--tv-paper) 88%, transparent);
+  }
+  &:hover .live-screen .lb-strip {
+    opacity: 0;
+  }
+  /* An ad isn't live, and its words begin on top: only how long they wait, and under them. */
+  .live-screen:has(.tv-half.is-on) {
+    :is(.live-corner, .lb-tag) {
+      display: none;
+    }
+    .lb-strip {
+      position: absolute;
+      top: auto;
+      bottom: calc(100% + 8px);
+    }
+  }
+  /* There is no room for both next to each other. */
+  @media (max-width: 360px) {
+    &:is(:hover, :has(.lb-strip > *)) .live-on {
+      display: none;
+    }
+  }
+  #live-sound {
+    position: fixed;
+    top: 42px;
+    left: 8px;
+    z-index: 2001;
+    min-height: 28px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 8px;
+    font-size: 13px;
+  }
+  /* An ad has all of the court's place. */
+  .tv-half.tv-half {
+    inset: 0;
+    align-content: stretch;
+    grid-template-rows: minmax(0, 1fr);
+    padding: 0;
+    &::before {
+      display: none;
+    }
+    > .tv-tube {
+      grid-area: 1 / 1;
+      box-sizing: border-box;
+      width: 100%;
+      aspect-ratio: auto;
+      border-radius: 0;
+    }
+    > .tv-under {
+      z-index: 1;
+      grid-area: 1 / 1;
+      align-self: end;
+      justify-content: flex-end;
+      width: 100%;
+      box-sizing: border-box;
+      min-height: 0;
+      padding: 8px;
+      font-size: 13px;
+    }
+    .tv-why {
+      display: none;
+    }
+    :is(.tv-skip, .tv-back) {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--oc-gray-9) 86%, transparent);
+      line-height: 30px;
+      text-shadow: none;
+    }
+  }
+  /* The numbers of a break without the faces, which are on the scoreboard. */
+  .ls.ls {
+    gap: 1.1em;
+    padding: 34px 14px 8px;
+    font-size: clamp(9.5px, min(6.6cqh, 3.4cqw), 26px);
+  }
+  .ls.ls > .ls-head {
+    display: block;
+    width: 100%;
+  }
+  .ls-side {
+    display: none;
+  }
+  .ls-title {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0.6em;
+    h3 {
+      font-size: 1.4em;
+    }
+    p {
+      margin: 0;
+      white-space: nowrap;
+    }
+  }
+  .ls-big {
+    font-size: 5em;
+  }
+  .ls-rows.ls-rows {
+    row-gap: 0.55em;
+  }
+  /* The first ones say the most, and there is no room for more. */
+  @container (min-aspect-ratio: 3 / 2) {
+    :is(.ls-row:nth-child(n + 4), .ls-tiles div:nth-child(n + 5)) {
+      display: none;
+    }
+  }
+  .lc-plot > svg {
+    height: 38cqh;
+  }
+  /* What somebody has to say over the court. */
+  .live-silent {
+    top: auto;
+    bottom: 8px;
+    gap: 10px;
+    padding: 5px 5px 5px 12px;
+    border-radius: 12px;
+    font-size: 12.5px;
+    .btn {
+      min-height: 34px;
+      padding: 0 10px;
+      border-radius: 8px;
+    }
+    &.live-hold {
+      padding: 6px 12px;
+    }
+  }
+}
