@@ -188,6 +188,9 @@ def for_a_few(me):
     pages.append(
       Page('The family in space', url, 'rocket-takeoff', image, who=who, ways=ways, link='')
     )
+    url, ways = flask.url_for('family_cohorts_view'), ['the cards of the family page']
+    name, icon = 'The generations of the family', 'diagram-3'
+    pages.append(Page(name, url, icon, image, who=who, ways=ways, link=''))
     url, ways = flask.url_for('family_tour'), ['the invitations', 'the footer of its guests']
     name, icon = 'The family tour', 'signpost-split'
     pages.append(Page(name, url, icon, image, who=who, ways=ways, link=''))

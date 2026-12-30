@@ -93,7 +93,8 @@
 }
 .family-floor,
 .family-toy,
-.family-room {
+.family-room,
+.cohort-wall {
   isolation: isolate;
   container-type: inline-size;
   background: var(--room);

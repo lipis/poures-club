@@ -4721,7 +4721,8 @@ class AppTest(unittest.TestCase):
     listed = re.findall(
       r'class="hidden-page">.*?<b>([^<]+?) *<', self.client.get('/admin/hidden/').text, re.S
     )
-    alone = ['The family', 'The family in space', 'The family tour']
+    alone = ['The family', 'The family in space', 'The generations of the family']
+    alone += ['The family tour']
     alone += ['Η Πρωτοχρονιάτικη Πόκα 2026', 'Easter eggs']
     self.assertEqual([name for name in listed if name not in self.sent_links()], alone)
 
@@ -30984,6 +30985,7 @@ class AppTest(unittest.TestCase):
       '/family/@theia.rena/',
       '/family/@nobody/',
       '/family/space/',
+      '/family/generations/',
       '/family/tour/',
       '/family/@theia.rena/tour/',
       '/family/@theia.rena/bell/',
@@ -32318,6 +32320,50 @@ class AppTest(unittest.TestCase):
     keeper.phone = ''
     keeper.put()
     self.assertNotIn(asks, page())
+
+  def test_the_generations_of_the_family_by_name(self):
+    import family_cohorts
+
+    keeper = self.start_family()
+    keeper.birthday = date(1985, 2, 3)
+    keeper.put()
+    add = lambda **data: self.client.post('/family/', data=data)
+    add(nickname='Mam', relation='mother', birthday='1952-03-04', email='mam@example.com')
+    add(nickname='Kid', relation='niece', birthday='2016-05-06', email='kid@example.com')
+    page = lambda path='/family/generations/': self.client.get(path).get_data(as_text=True)
+    card = lambda key, text: text[text.index('id="%s"' % key) :].split('</article>')[0]
+    ours = lambda key, text: re.findall(
+      r'class="cohort-person".*?<b>([^<]+)</b>', card(key, text), re.S
+    )
+    text = page()
+    found = {one.key: ours(one.key, text) for one in family_cohorts.ALL}
+    self.assertEqual(
+      {key: names for key, names in found.items() if names},
+      {'boomers': ['Mam'], 'millennials': ['Εσύ'], 'alpha': ['Kid']},
+    )
+    # Nobody's birthday is guessed, so she is nowhere on it. (The first time there is a
+    # message that she was added.)
+    self.assertNotIn('Ρένα', page())
+    # Everybody finds their own, on the page and on every card in the house.
+    chips = lambda text: re.findall(r'href="/family/generations/#(\w+)"', text)
+    for username, mine in (('', 'millennials'), ('mam', 'boomers'), ('kid', 'alpha')):
+      if username:
+        self.come_in(username)
+      text = page()
+      self.assertEqual(text.count('class="cohort-mine"'), 1, username)
+      self.assertIn('class="cohort-mine"', card(mine, text))
+      stops = {
+        stop.split('"')[0]: chips(stop)
+        for stop in page('/family/').split('class="family-stop" data-name="')[1:]
+      }
+      self.assertEqual(
+        stops,
+        {'mam': ['boomers'], keeper.username: ['millennials'], 'kid': ['alpha'], 'theia.rena': []},
+      )
+      self.assertEqual(chips(page('/family/@mam/')), ['boomers'])
+    # And whose step each rocket was, down to who may take the next.
+    steps = chips(page('/family/space/'))
+    self.assertEqual((steps[0], steps[-1]), ('silent', 'alpha'))
 
   def test_santa_comes_to_the_family_in_a_starship(self):
     from unittest import mock
