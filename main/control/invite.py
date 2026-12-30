@@ -218,8 +218,9 @@ def days_here(user_db):
 
 
 def door(key, me, now):
-  """Who is at a club's door, the ones just refused last. Never themselves: nobody
-  answers for themselves."""
+  """Who is at a club's door, whoever has been around the longest first. A no leaves them in
+  their place, so that nobody else comes under the finger. Never themselves: nobody answers
+  for themselves."""
   rows = []
   for user_db, invite in invites.everyone(key, now):
     if user_db.key == me.key or not is_at_door(invite, now):
@@ -235,7 +236,7 @@ def door(key, me, now):
         'clubs': [club for club in user_db.club_tags if club[0] in user_db.public_club_keys],
       }
     )
-  return sorted(rows, key=lambda row: row['refused'])
+  return sorted(rows, key=lambda row: row['user'].created)
 
 
 def guest_list(key, me, now):

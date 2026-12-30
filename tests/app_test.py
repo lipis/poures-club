@@ -18792,6 +18792,24 @@ class AppTest(unittest.TestCase):
     self.knock(self.neo)
     self.assertEqual(self.later(minutes=2), [('trinity', 'Neo')])
 
+  def test_a_no_leaves_everybody_in_their_place(self):
+    self.chess_door()
+    morpheus = self.member_of('morpheus')
+    self.knock(morpheus)
+    self.knock(self.neo)
+
+    def at_the_door():
+      page = self.as_seen_by(self.trinity, '/clubs/chess/manage/')
+      return [int(one) for one in dict.fromkeys(re.findall(r'/requests/(\d+)/"', page))]
+
+    # Whoever has been around the longest is first, and nobody else comes under the finger.
+    order = [self.neo.key.id(), morpheus.key.id()]
+    self.assertEqual(at_the_door(), order)
+    self.open_door(self.trinity, self.neo, 'no', 'chess')
+    self.assertEqual(at_the_door(), order)
+    self.open_door(self.trinity, self.neo, 'undo', 'chess')
+    self.assertEqual(at_the_door(), order)
+
   def test_a_door_without_a_captain(self):
     self.chess_door()
     self.carol.founder = True
