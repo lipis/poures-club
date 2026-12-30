@@ -1,0 +1,22 @@
+## Somebody answers a question. Or nobody came, and there is only the chair.
+<div class="sh-desk" aria-hidden="true">
+  <div class="sh-wall">{% for n in range(24) %}<img src="/p/img/logo.svg" alt="">{% endfor %}</div>
+  # if show.db
+    <img class="sh-speaker" src="{{show.db.avatar_url_size(320)}}" alt="">
+  # else
+    <svg class="sh-chair" viewBox="0 0 120 130"><g class="ta-line"><path fill="var(--oc-red-7)" d="M30 14q0-10 10-10h40q10 0 10 10v66H30z"/><path fill="var(--oc-red-6)" d="M22 78h76q8 0 8 10v14H14V88q0-10 8-10z"/><path fill="var(--oc-gray-7)" d="M8 56h16v36H8zM96 56h16v36H96z"/><path fill="none" d="M60 102v24"/></g><path d="M44 18v46M60 18v46M76 18v46" stroke="var(--oc-red-9)" stroke-width="3"/></svg>
+  # endif
+  <span class="sh-mics">{% for n in range(4) %}<i></i>{% endfor %}</span>
+  <span class="sh-board"></span>
+</div>
+<div class="ts-say">
+  # if show.db
+    <p class="ts-top">{{show.db.nickname}} · {{show.score}}</p>
+    <p class="ts-line">{{show.question}}</p>
+    <p class="ts-head sh-quote">{{_('«{line}»', line=show.answer)}}</p>
+  # else
+    <p class="ts-top">{{_('Συνέντευξη Τύπου')}}</p>
+    <p class="ts-head">{{_('Κανείς δεν ήρθε')}}</p>
+    <p class="ts-line">{{_('Η καρέκλα δεν κάνει δηλώσεις. Έναν αγώνα παίξε και κάθισε.')}}</p>
+  # endif
+</div>

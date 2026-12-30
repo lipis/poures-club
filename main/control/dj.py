@@ -74,8 +74,7 @@ def change(how, *args):
 
 def booth(data):
   """The name on the booth: the one they picked for it, or the one they have here."""
-  username = secret_pages.member_of(KEY)
-  user_db = model.User.get_by('username', username) if username and not data['name'] else None
+  user_db = None if data['name'] else secret_pages.person_of(KEY)
   return data['name'] or (user_db.nickname if user_db else 'DJ')
 
 
@@ -224,6 +223,10 @@ class DjPhotos(Place, name='dj'):
 
   def room(self):
     return dj.PHOTOS - len(dj.there(saved()['photos']))
+
+  def about(self):
+    user_db = secret_pages.person_of(KEY)
+    return [user_db.key.id()] if user_db else []
 
   def add(self, picked):
     """One that is there already isn't added twice, also when two of them have it."""

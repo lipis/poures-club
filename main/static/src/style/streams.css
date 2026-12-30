@@ -1,0 +1,457 @@
+/* The pictures on a string (templates/stream/): a dark room, with everybody hung up to dry. */
+
+.darkroom {
+  --gap: clamp(14px, 2vw, 26px);
+  --pencil: color-mix(in srgb, var(--oc-indigo-9) 34%, var(--oc-gray-5));
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin: 12px 0 28px;
+  padding: 26px clamp(16px, 3vw, 40px) 40px;
+  border-radius: 22px;
+  /* The only light that a picture can stand while it comes out. */
+  background:
+    radial-gradient(90% 520px at 50% -40px, color-mix(in srgb, var(--oc-red-8) 66%, transparent), transparent),
+    linear-gradient(color-mix(in srgb, var(--oc-red-9) 20%, var(--oc-gray-9)), color-mix(in srgb, var(--oc-red-9) 9%, var(--oc-black)) 900px);
+  color: var(--oc-white);
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 132px;
+    height: 13px;
+    border-radius: 0 0 7px 7px;
+    background: linear-gradient(var(--oc-red-7), var(--oc-red-3));
+    box-shadow: 0 6px 46px 12px color-mix(in srgb, var(--oc-red-5) 70%, transparent);
+    translate: -50%;
+  }
+}
+.darkroom-back {
+  color: var(--oc-red-1);
+  font-weight: 600;
+  &:hover,
+  &:focus {
+    color: var(--oc-white);
+  }
+}
+.darkroom-head {
+  max-width: 760px;
+  margin: 14px 0 34px;
+  h1,
+  h2,
+  p {
+    margin: 0;
+    color: inherit;
+    text-align: left;
+  }
+  h1 {
+    font-size: clamp(34px, 4.6vw, 54px);
+    line-height: 1.05;
+    > span {
+      display: block;
+      margin-top: 6px;
+      color: var(--oc-red-2);
+      font-family: var(--font-family-hand);
+      font-size: 0.56em;
+      font-weight: 400;
+      letter-spacing: 0;
+      line-height: 1.2;
+    }
+  }
+  h2 {
+    font-size: 26px;
+  }
+  p {
+    margin-top: 10px;
+    color: var(--oc-red-1);
+    text-wrap: pretty;
+  }
+  .stream-wall + & {
+    margin-top: 60px;
+  }
+}
+
+/* The strings: each has as many of them as there is room for. */
+.stream-wall {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(calc(50% - var(--gap) / 2), 178px), 1fr));
+  gap: 46px var(--gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stream-card {
+  --peg: var(--oc-red-6);
+  --tilt: -1.7deg;
+  position: relative;
+  container-type: inline-size;
+  min-width: 0;
+  scroll-margin: 40px;
+  /* A piece of string from one peg to the next. */
+  &::before {
+    content: '';
+    position: absolute;
+    top: -15px;
+    right: calc(var(--gap) / -2);
+    left: calc(var(--gap) / -2);
+    height: 13px;
+    border-bottom: 2px solid color-mix(in srgb, var(--oc-red-1) 60%, transparent);
+    border-radius: 0 0 50% 50% / 0 0 100% 100%;
+  }
+  /* The four colours of whom the pictures come from. */
+  &:nth-child(4n + 2) {
+    --peg: var(--oc-yellow-5);
+    --tilt: 1.3deg;
+  }
+  &:nth-child(4n + 3) {
+    --peg: var(--oc-green-6);
+    --tilt: -0.5deg;
+  }
+  &:nth-child(4n) {
+    --peg: var(--oc-blue-5);
+    --tilt: 2deg;
+  }
+  &:nth-child(5n) {
+    --tilt: -2.2deg;
+  }
+  .polaroid {
+    height: 100%;
+    margin: 0;
+    color: var(--ink);
+    transform-origin: 50% -8px;
+    rotate: var(--tilt);
+    transition: rotate 0.7s cubic-bezier(0.3, 1.9, 0.5, 1);
+    /* The peg. */
+    &::before {
+      content: '';
+      position: absolute;
+      z-index: 2;
+      top: -17px;
+      left: 50%;
+      width: 11px;
+      height: 32px;
+      border-radius: 3px;
+      background: linear-gradient(90deg, color-mix(in srgb, var(--peg) 74%, var(--oc-white)), var(--peg) 55%, color-mix(in srgb, var(--peg) 76%, var(--oc-black)));
+      box-shadow: 0 2px 4px color-mix(in srgb, var(--oc-black) 40%, transparent);
+      translate: -50%;
+    }
+    &:hover {
+      rotate: calc(var(--tilt) * -0.7);
+    }
+    &:focus-within {
+      rotate: 0deg;
+    }
+  }
+  .polaroid-words {
+    align-content: start;
+    min-height: 4.5em;
+    font-size: clamp(14px, 9cqi, 17px);
+    overflow-wrap: anywhere;
+    a {
+      color: inherit;
+      font-size: 1.26em;
+      line-height: 1.12;
+      text-decoration: none;
+      /* All of the picture opens it, but the arrow. */
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+      }
+      &:focus-visible {
+        outline: 0;
+        &::after {
+          outline: 3px solid var(--oc-blue-5);
+          outline-offset: 2px;
+        }
+      }
+    }
+    small {
+      margin-top: 3px;
+      color: var(--oc-gray-7);
+      font-family: var(--font-family-base);
+      font-size: 12px;
+      line-height: 1.25;
+    }
+  }
+}
+.stream-picture {
+  position: relative;
+  display: block;
+  label {
+    display: block;
+    margin: 0;
+    cursor: text;
+  }
+}
+/* Whose the picture is, and how many there are behind it. */
+.stream-face {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  width: clamp(24px, 19cqi, 36px);
+  aspect-ratio: 1;
+  border: 2px solid var(--oc-white);
+  border-radius: 25%;
+  object-fit: cover;
+  /* No room for it next to the rest. */
+  @container (max-width: 140px) {
+    display: none;
+  }
+}
+.stream-count {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  padding: 3px 7px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--oc-gray-9) 72%, transparent);
+  color: var(--oc-white);
+  font-family: var(--font-family-base);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+/* Out to the album itself. A finger has more of it than what shows. */
+.stream-out {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--oc-white);
+  font-size: 14px;
+  line-height: 1;
+  .bi {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    background: color-mix(in srgb, var(--oc-gray-9) 72%, transparent);
+  }
+  &:hover,
+  &:focus-visible {
+    color: var(--oc-white);
+    .bi {
+      background: var(--oc-blue-7);
+    }
+  }
+}
+
+/* No name yet: it hasn't come out. */
+.stream-card.is-dark {
+  .polaroid-picture {
+    filter: brightness(0.3) contrast(0.85) saturate(0.2) sepia(0.6);
+  }
+  input {
+    width: 100%;
+    padding: 1px 0 3px;
+    border: 0;
+    border-bottom: 2px dotted var(--pencil);
+    border-radius: 0;
+    background: none;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 17px;
+    line-height: 1.3;
+    text-align: center;
+    &::placeholder {
+      color: var(--pencil);
+      opacity: 1;
+    }
+    &:focus {
+      border-bottom: 2px solid var(--oc-blue-6);
+      outline: 0;
+    }
+  }
+  button {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 12px 0 0;
+    background: color-mix(in srgb, var(--oc-teal-7) 92%, transparent);
+    color: var(--oc-white);
+    font-size: 22px;
+    line-height: 1;
+    &:hover,
+    &:focus-visible {
+      background: var(--oc-teal-6);
+    }
+  }
+  .is-busy {
+    input,
+    button {
+      opacity: 0.5;
+    }
+  }
+  .stream-failed {
+    display: none;
+    color: var(--oc-red-8);
+    .is-failed & {
+      display: block;
+    }
+  }
+}
+.stream-card.is-new .polaroid-picture {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: stream-develop 3.5s cubic-bezier(0.3, 0.4, 0.3, 1);
+  }
+}
+@keyframes stream-develop {
+  0%,
+  8% {
+    filter: brightness(0.3) contrast(0.85) saturate(0.2) sepia(0.6);
+  }
+}
+
+/* The page of one of them. */
+.stream-top {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: 30px clamp(24px, 4vw, 56px);
+  align-items: start;
+  margin-top: 36px;
+  @media (--phone) {
+    grid-template-columns: minmax(0, 1fr);
+    > .stream-card {
+      width: 160px;
+    }
+  }
+}
+.stream-does {
+  min-width: 0;
+  h1 {
+    margin: 0;
+    color: inherit;
+    font-family: var(--font-family-hand);
+    font-size: clamp(30px, 5vw, 58px);
+    font-weight: 400;
+    letter-spacing: 0;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+  }
+  p {
+    max-width: 640px;
+    margin: 12px 0 0;
+    color: var(--oc-red-1);
+    text-wrap: pretty;
+  }
+}
+.stream-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-start;
+  margin-top: 20px;
+}
+.stream-call {
+  max-width: 640px;
+  margin-top: 22px;
+  summary {
+    width: fit-content;
+    padding: 8px 0;
+    color: var(--oc-red-1);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  form {
+    display: grid;
+    gap: 12px;
+    margin: 6px 0 0;
+    padding: 18px;
+    border-radius: 14px;
+    background: var(--oc-white);
+    color: var(--oc-gray-9);
+  }
+  label {
+    margin: 0;
+    font-weight: 700;
+  }
+  .form-control {
+    margin-top: 5px;
+    font-weight: 400;
+  }
+  small {
+    color: var(--oc-gray-7);
+    font-size: 14px;
+  }
+  .btn {
+    justify-self: start;
+  }
+}
+
+/* Its photos, all of one size. A year is as wide as it has photos, up to the whole of a line. */
+.stream-years {
+  --in-line: 3;
+  --between: 8px;
+  container-type: inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 26px var(--between);
+  margin-top: 48px;
+  @media (--tablet-up) {
+    --in-line: 5;
+    --between: 12px;
+  }
+  @media (--laptop-up) {
+    --in-line: 7;
+  }
+}
+.stream-year {
+  max-width: 100%;
+  h2 {
+    margin: 0 0 8px;
+    color: var(--oc-red-1);
+    font-family: var(--font-family-hand);
+    font-size: 26px;
+    font-weight: 400;
+    letter-spacing: 0;
+    line-height: 1.1;
+    text-align: left;
+  }
+  > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--between);
+  }
+  a {
+    width: calc((100cqi - (var(--in-line) - 1) * var(--between)) / var(--in-line) - 0.1px);
+    scroll-margin-bottom: 12px;
+  }
+  img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    border: clamp(3px, 0.5cqi, 6px) solid var(--oc-white);
+    border-radius: 3px;
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--oc-black) 45%, transparent);
+    object-fit: cover;
+  }
+}
+
+/* What somebody is called in the albums, next to a button that asks for a photo of them. */
+.called-there {
+  max-width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: var(--font-family-hand);
+  font-size: 17px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  .bi {
+    font-size: 14px;
+    opacity: 0.75;
+  }
+}

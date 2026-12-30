@@ -59,6 +59,7 @@ from .secret_page import endpoint_of
 from .secret_page import is_open
 from .secret_page import link_to
 from .secret_page import may_open
+from .stream import is_in as has_streams
 from .summit import all_summits
 from .summit_vote import can_see
 from .tour import RIVAL_PAGES
@@ -217,6 +218,10 @@ def for_a_few(me):
     url, ways = flask.url_for('family_homes_view'), ['the top of the family page']
     name, who = 'The houses of the families', 'Only who opens them, and the head of the families'
     pages.append(Page(name, url, 'houses', image, who=who, ways=ways, link=''))
+  if has_streams():
+    url, ways = flask.url_for('stream_wall'), [menu, 'the page of a member']
+    image = og_page_url('default')
+    pages.append(Page('Google Photos', url, 'images', image, who='Only you', ways=ways, link=''))
   if can_see(me):
     pages.append(
       Page(

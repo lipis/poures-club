@@ -1,0 +1,22 @@
+## The bill of a dinner: who paid for it, or who still has to.
+<div class="sh-bill ts-box">
+  <p class="sh-bill-head">{{show.place or _('Ο λογαριασμός')}}</p>
+  <p class="sh-bill-day">{{show.day|date_text('short')}}</p>
+  <ul>
+    <li><span>{{_('Κερνάει')}}</span> <b>{{show.host.nickname}}</b></li>
+    <li><span>{{_('Τρώει')}}</span> <b>{{show.guest.nickname}}</b></li>
+    <li><span>{{_('Σετ')}}</span> <b>{{show.sets[0]}}/{{show.goals[0]}} – {{show.sets[1]}}/{{show.goals[1]}}</b></li>
+  </ul>
+  <p class="sh-stamp {{'is-paid' if show.paid}}">{{_('Πληρώθηκε') if show.paid else _('Χρωστάει')}}</p>
+</div>
+<div class="ts-say">
+  <p class="ts-top">{{_('Ο λογαριασμός, παρακαλώ')}}</p>
+  # if show.paid
+    <p class="ts-head">{{_('Πλήρωσε: {name}', name=show.host.nickname)}}</p>
+    <p class="ts-line">{{_('Έτσι κάνουν οι νικητές.')}}</p>
+  # else
+    <p class="ts-head">{{_('Μέρα {n}', n=show.late) if show.late else _('Φρέσκο χρέος')}}</p>
+    <p class="ts-line">{{_('Κερνάει: {name}', name=show.host.nickname)}}. {{_('Το τραπέζι περιμένει.')}}</p>
+  # endif
+  <div class="sh-two" aria-hidden="true"><img src="{{show.host.avatar_url_size(96)}}" alt=""><img src="{{show.guest.avatar_url_size(96)}}" alt=""></div>
+</div>

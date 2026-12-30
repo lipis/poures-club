@@ -1,0 +1,9 @@
+## The potato at the board: why something is the way it is.
+# from 'macro/potato.html' import dressed
+<div class="sh-teacher" aria-hidden="true">{{dressed('', 'teach')}}</div>
+<div class="sh-slate ts-box">
+  # if show.icon
+    <p class="sh-chalk" aria-hidden="true"><i class="bi bi-{{show.icon}}"></i></p>
+  # endif
+  <p class="{{'ts-head' if show.head else 'ts-line'}}">{{show.head or show.text}}</p>
+</div>
