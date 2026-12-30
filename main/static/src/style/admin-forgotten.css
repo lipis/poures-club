@@ -217,7 +217,30 @@
   }
 }
 
+/* What somebody has deleted: there is nothing to open, only the way back. */
+.forgot-gone {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(120px, 0.7fr) minmax(0, 1.4fr) 140px;
+  align-items: center;
+  gap: 4px 20px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--ui-border);
+  form {
+    justify-self: end;
+    margin: 0;
+  }
+}
+.forgot-left small {
+  color: var(--ui-muted);
+}
+
 @media (--tablet-down) {
+  .forgot-gone {
+    grid-template-columns: minmax(0, 1fr) auto;
+    form {
+      grid-area: 2 / 2 / span 2;
+    }
+  }
   .forgot > summary {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 10px 14px;
@@ -243,6 +266,7 @@
 @media (--phone) {
   .forgot-card > header,
   .forgot > summary,
+  .forgot-gone,
   .forgot-in {
     padding-left: 14px;
     padding-right: 14px;

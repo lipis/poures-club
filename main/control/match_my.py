@@ -288,6 +288,7 @@ def match_submit(match_id=0):
     slam_box=slam_box(match_id, slam_id),
     slam_id=slam_id,
     forgotten_id=forgotten_db.key.id() if forgotten_db else None,
+    was_live=bool(live_store.live_of(match_db)),
     is_now=is_now or (not match_id and bool(flask.request.args.get('now'))),
   )
 
@@ -392,9 +393,14 @@ def match_delete(match_id):
   if not allowed:
     flask.flash(message, category='danger')
     return flask.redirect(flask.url_for('welcome'))
+  back = flask.redirect(flask.url_for('admin_forgotten' if forgotten() else 'welcome'))
+  live_db = live_store.live_of(match_db)
+  if live_db:
+    # Its broadcast goes too, and both can come back.
+    live.delete(live_db, auth.current_user_db(), with_match=True)
+    return back
   match_db.key.delete()
-  live_store.dropped(match_db, live_store.by_of(auth.current_user_db()))
   task.task_calculate_day(match_db.date)
   slam_store.safely(slam_store.match_deleted, match_id, delay=club_notify.MATCH_DELAY)
   flask.flash(_('Το ματς διαγράφτηκε.'), category='success')
-  return flask.redirect(flask.url_for('admin_forgotten' if forgotten() else 'welcome'))
+  return back
