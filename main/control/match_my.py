@@ -141,6 +141,11 @@ def match_submit(match_id=0):
   # "Log the match" on a Slam's page says which Slam it is for: it matters
   # when the same two players are due to meet in another one as well.
   slam_id = flask.request.values.get('slam_id', type=int)
+  # From Admin > Forgotten matches: the live match that nobody counted to its end, or 1 for one
+  # that is saved.
+  forgotten_id = flask.request.values.get('forgotten', type=int)
+  if not auth.current_user_db().admin:
+    forgotten_id = None
   if match_id:
     match_db = model.Match.get_by_id(match_id)
     if not match_db:
@@ -172,6 +177,12 @@ def match_submit(match_id=0):
     versus = flask.request.args.get('vs', type=int)
     if versus and versus != me.id():
       match_db.player2_key = ndb.Key(model.User, versus)
+    live_db = model.LiveMatch.get_by_id(forgotten_id) if forgotten_id else None
+    if live_db:
+      match_db.player1_key, match_db.player2_key = live_db.player_keys
+      match_db.date = slam_store.local_date(live_db.created)
+      match_db.surface = live_db.surface
+      match_db.player1_sets, match_db.player2_sets = live_store.score_of(live_db).sets_won
 
   form = MatchUpdateForm(obj=match_db)
 
@@ -245,27 +256,23 @@ def match_submit(match_id=0):
         counts = None if match_id else True
       if is_now:
         return go_live(match_db, slam_id, counts)
-      left_db = None if match_id else live_store.written_down(match_db, datetime.utcnow())
-      if left_db:
-        # The two had it live, and nobody counted it to the end: this is how it ended.
-        remember_surface(auth.current_user_key(), match_db.surface)
-        match_db, in_slam, _error = live_store.finish(
-          left_db, auth.current_user_key(), match_db, counts
-        )
-      else:
+      if match_id:
         match_db.put()
-        if not match_id:
-          tell_match_logged(match_db)
+        live_store.answered(match_db, live_store.by_of(auth.current_user_db()))
         task.task_calculate_day(match_db.date, old_date)
         in_slam = slam_store.safely(
           slam_store.match_saved, match_db, counts, delay=club_notify.MATCH_DELAY, prefer=slam_id
         )
+      else:
+        match_db, in_slam = write_down(match_db, counts, slam_id)
       flask.flash(
         _('Ο αγώνας καταγράφηκε. Η βαθμολογία ενημερώνεται σε λίγα δευτερόλεπτα.'),
         category='success',
       )
       if in_slam:
         flask.flash(slam_notify.saved_text(in_slam), category='info')
+      if forgotten_id:
+        return flask.redirect(flask.url_for('admin_forgotten'))
       return flask.redirect(flask.url_for('welcome', match_id=match_db.key.id()))
 
   title = 'Νέος αγώνας'
@@ -285,6 +292,7 @@ def match_submit(match_id=0):
     max_sets=config.MAX_SETS,
     slam_box=slam_box(match_id, slam_id),
     slam_id=slam_id,
+    forgotten_id=forgotten_id,
     is_now=is_now or (not match_id and bool(flask.request.args.get('now'))),
   )
 
@@ -303,11 +311,25 @@ def go_live(match_db, slam_id, counts):
   return flask.redirect(flask.url_for('live_chair', ref=live_db.ref))
 
 
-def tell_match_logged(match_db):
-  """What follows a new match, from the form or from a Slam's page."""
-  remember_surface(auth.current_user_key(), match_db.surface)
+def write_down(match_db, counts, slam_id=None):
+  """A new match, from the form or from a Slam's page. If the two had it live and nobody
+  counted it to its end, this is how it ended. Returns (match_db, the Slam place it counted
+  for)."""
+  user_db = auth.current_user_db()
+  by = live_store.by_of(user_db)
+  remember_surface(user_db.key, match_db.surface)
+  left_db = live_store.written_down(match_db, datetime.utcnow())
+  if left_db:
+    return live_store.finish(left_db, by, match_db, counts, slam_id)[:2]
+  match_db.put()
   club_notify.queue_match_logged(match_db)
   push.queue_club_match(match_db)
+  live_store.answered(match_db, by)
+  task.task_calculate_day(match_db.date)
+  in_slam = slam_store.safely(
+    slam_store.match_saved, match_db, counts, delay=club_notify.MATCH_DELAY, prefer=slam_id
+  )
+  return match_db, in_slam
 
 
 def slam_box(match_id, prefer=None):

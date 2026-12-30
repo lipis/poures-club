@@ -31,6 +31,9 @@
   # set yesterday = today.fromordinal(today.toordinal() - 1)
   <form method="POST" action="." novalidate class="log-match {{'is-now' if is_now}}" id="log-match" data-surface="{{form.surface.data or 'hard'}}">
     {{form.csrf_token}}
+    # if forgotten_id
+      <input type="hidden" name="forgotten" value="{{forgotten_id}}">
+    # endif
 
     <div class="log-main">
       <div class="log-card log-board">

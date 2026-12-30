@@ -184,6 +184,23 @@
           # endfor
         </section>
       # endif
+      ## The live matches that closed by themselves (control/live_forgotten.py).
+      # if forgotten
+        <section class="admin-card admin-forgotten-card">
+          <header>
+            <h2><span class="bi bi-hourglass-bottom"></span> Forgotten matches <span class="badge">{{forgotten|length}}</span></h2>
+            <a href="{{url_for('admin_forgotten')}}">Open</a>
+          </header>
+          # for one in forgotten[:5]
+            <a class="forgot-who" href="{{url_for('admin_forgotten', _anchor='m%d' % one.id)}}">
+              # for player_db in one.players
+                <img src="{{player_db.avatar_url_size(64)}}" alt="">
+              # endfor
+              <span><strong>{{one.names}}</strong> <small>{{one.state}}{{' · %s' % one.score if one.score}}</small></span>
+            </a>
+          # endfor
+        </section>
+      # endif
       <section class="admin-card admin-clubs" id="clubs">
         <header>
           <h2>The clubs</h2>

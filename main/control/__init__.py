@@ -65,6 +65,7 @@ from .rule_change import *
 from .slam import *
 from .race import *
 from .live import *
+from .live_forgotten import *
 from .tv import *
 from .poker import *
 from .card_back import *

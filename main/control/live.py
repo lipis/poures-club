@@ -829,7 +829,8 @@ def open_live(user_db, player_keys, surface, slam_id=None, counts=True, sets=(0,
   live_db = live_store.of_players(player_keys)
   if live_db:
     won = dict(zip(player_keys, sets))
-    return live_store.restart(live_db, [won[key] for key in live_db.player_keys])[0]
+    sets = [won[key] for key in live_db.player_keys]
+    return live_store.restart(live_db, live_store.by_of(user_db), sets)[0]
   slam = slam_store.safely(live_store.slam_due, player_keys, slam_id) if counts else {}
   return live_store.create(user_db, player_keys, surface, slam, sets)
 
@@ -1435,6 +1436,7 @@ def live_act(ref):
 def act(live_db, user_db, what, side, form):
   """One tap on the score or on the chair: the button says `do=point-0`, what it
   does and whose it is. Returns why it doesn't count (words()), or None."""
+  by = live_store.by_of(user_db)
   if what == 'sit':
     if not live_store.can_sit(user_db, live_db):
       return 'taken' if live_db.has_umpire else 'not-yours'
@@ -1444,7 +1446,7 @@ def act(live_db, user_db, what, side, form):
   if what in ('appoint', 'stand') and not live_store.can_appoint(user_db, live_db):
     return 'not-player'
   if what == 'stand':
-    return live_store.stand(live_db)[1]
+    return live_store.stand(live_db, by)[1]
   if what == 'appoint':
     umpire_db = model.User.get_by_id(int(side)) if side.isdecimal() else None
     is_free = live_store.is_member(umpire_db) and umpire_db.key not in live_db.player_keys
@@ -1453,17 +1455,17 @@ def act(live_db, user_db, what, side, form):
       return 'not-player'
     return live_store.appoint(live_db, umpire_db, user_db)[1]
   if what == 'here':
-    return live_store.still_here(live_db)[1]
+    return live_store.still_here(live_db, by)[1]
   if what == 'surface':
-    return live_store.set_surface(live_db, side)[1] if side in SURFACES else 'not-yours'
+    return live_store.set_surface(live_db, side, by)[1] if side in SURFACES else 'not-yours'
   if what == 'still':
     if live_db.demo:
       flask.session[DEMO] = live_db.ref
-    return live_store.restart(live_db)[1]
+    return live_store.restart(live_db, by)[1]
   if what == 'alone' and live_db.demo:
-    return live_store.play_on(live_db)[1]
+    return live_store.play_on(live_db, by)[1]
   press = live_store.Press(
-    by=live_store.by_of(user_db),
+    by=by,
     seen=form.get('seen', type=int),
     sure=form.get('sure', type=int),
     mark=(form.get('mark') or '')[:16],
@@ -1515,7 +1517,7 @@ def end_match(live_db, user_db, what):
     live_store.delete(live_db)
     flask.flash(_('Ο αγώνας έφυγε, σαν να μην ξεκίνησε ποτέ.'), category='info')
     return flask.redirect(flask.url_for('tv_home'))
-  match_db, found, error = live_store.finish(live_db, user_db.key if user_db else None)
+  match_db, found, error = live_store.finish(live_db, live_store.by_of(user_db))
   if match_db and not match_db.live_key:
     # It was only put on, and nobody counted anything: it is what it was before.
     return flask.redirect(flask.url_for('match_view', match_id=match_db.key.id()))
