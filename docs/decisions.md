@@ -155,7 +155,10 @@ The short list. If you want to change something here, talk about it first.
 
 - Greek, English, Spanish and Danish, everything in all four. Greek is the
   original. Admin pages are only in English.
-- One palette (Open Color), one icon set (Bootstrap Icons), no circles.
+- One palette (Open Color), one icon set (Bootstrap Icons), no circles. A poker chip is a
+  picture of something round, so it may be.
+- There is one set of chips, and one drawing of it, for every page and for whoever makes the
+  real ones. Its colours are the ones we play with.
 - A flag next to a name is that of whoever comes from outside for a team, or the tennis
   nationality of a member, in tennis and in the teams. The club has a flag too, a potato,
   for whoever hasn't picked one. In poker it is the one of their character. Where a member
