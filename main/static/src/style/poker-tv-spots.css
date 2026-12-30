@@ -1,0 +1,477 @@
+/* What is on between the change of the year and the first hand (templates/tv/night/ads.html
+   and press.html): the ads of those years, the papers and the posts. The sizes are the ones
+   of every ad on Poures TV (tv-spots.css). */
+.tv-nt {
+  cursor: default;
+  /* An old tube. */
+  &::after {
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      transparent 0 2px,
+      color-mix(in srgb, var(--oc-black) 13%, transparent) 2px 4px
+    );
+    content: '';
+    pointer-events: none;
+  }
+  &:is(a) {
+    cursor: pointer;
+  }
+  .ts-top {
+    letter-spacing: 0.02em;
+  }
+  .ts-head {
+    font-size: 3em;
+    /* A sentence stays in one piece. */
+    span {
+      display: inline-block;
+    }
+    &.is-long {
+      font-size: 2.5em;
+    }
+  }
+  /* The clock of the night is in a corner, so nobody writes anything there. */
+  .ts-note {
+    text-wrap: balance;
+  }
+  &:is(.is-masher, .is-open) .ts-say {
+    margin-bottom: 12cqh;
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    .ts-in {
+      padding-bottom: 14.5cqh;
+    }
+    .ts-say {
+      margin-bottom: 0;
+    }
+    .ts-head,
+    .ts-head.is-long {
+      font-size: 2.1em;
+    }
+  }
+}
+.nt-host,
+.nt-cab {
+  display: grid;
+  place-items: center;
+  svg {
+    width: 100%;
+    height: 100%;
+    max-height: 80cqh;
+  }
+}
+.nt-cab .nt-taxi {
+  position: static;
+  animation: none;
+}
+.tv-nt.is-phone {
+  background: linear-gradient(140deg, var(--oc-indigo-7), var(--oc-blue-5));
+}
+.tv-nt.is-online {
+  background: linear-gradient(var(--oc-yellow-4), var(--oc-yellow-6));
+  --ink: var(--oc-gray-9);
+}
+.nt-led {
+  fill: var(--oc-green-6);
+  @media (prefers-reduced-motion: no-preference) {
+    animation: nt-neon 0.9s steps(1) infinite;
+    &.is-1 {
+      animation-duration: 0.6s;
+    }
+    &.is-2 {
+      animation-duration: 1.3s;
+    }
+  }
+}
+.tv-nt.is-video {
+  background: linear-gradient(var(--oc-blue-8), var(--oc-blue-9));
+  .ts-head {
+    color: var(--oc-yellow-4);
+  }
+}
+.tv-nt.is-masher {
+  background: repeating-conic-gradient(from 4deg at 30% 50%, var(--oc-cyan-6) 0 10deg, var(--oc-cyan-7) 10deg 20deg);
+  .ts-top {
+    padding: 0.2em 0.7em;
+    border-radius: 0.3em;
+    background: var(--oc-red-7);
+  }
+}
+.nt-burst {
+  fill: var(--oc-yellow-4);
+  transform-origin: 50% 50%;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: nt-turn 9s linear infinite;
+  }
+}
+@keyframes nt-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.tv-nt.is-musical {
+  background: radial-gradient(circle at 28% 40%, var(--oc-red-7), var(--oc-red-9) 60%, color-mix(in srgb, var(--oc-red-9) 60%, var(--oc-black)));
+  .ts-head {
+    color: var(--oc-yellow-4);
+    font-size: 4.6em;
+  }
+}
+.tv-nt.is-camera {
+  background: linear-gradient(150deg, var(--oc-green-7), var(--oc-teal-8));
+}
+.nt-flash {
+  transform-origin: 56px 48px;
+  opacity: 0;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: nt-flash 3.4s 0.8s infinite;
+  }
+}
+@keyframes nt-flash {
+  0%,
+  9%,
+  100% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  2% {
+    opacity: 1;
+    transform: scale(1.7);
+  }
+}
+.tv-nt.is-pet {
+  background: radial-gradient(circle at 25% 50%, var(--oc-pink-3), var(--oc-grape-6));
+}
+.nt-pixels {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: nt-jump 0.9s steps(2, jump-none) infinite alternate;
+  }
+}
+@keyframes nt-jump {
+  to {
+    transform: translateY(-9px);
+  }
+}
+.tv-nt.is-player {
+  background: linear-gradient(var(--oc-lime-4), var(--oc-lime-5));
+  --ink: var(--oc-gray-9);
+}
+.tv-nt.is-taxi {
+  background: linear-gradient(var(--oc-gray-9) 90%, var(--oc-yellow-5) 90% 92%, var(--oc-gray-8) 92%);
+  .ts-head {
+    color: var(--oc-yellow-4);
+  }
+}
+.tv-nt.is-pub {
+  background: color-mix(in srgb, var(--oc-indigo-9) 50%, var(--oc-gray-9));
+  .ts-head {
+    color: var(--oc-pink-1);
+    text-shadow:
+      0 0 0.05em var(--oc-pink-3),
+      0 0 0.2em var(--oc-pink-6);
+  }
+}
+.tv-nt.is-tennis {
+  background: repeating-conic-gradient(from 0deg at 30% 55%, var(--oc-lime-6) 0 9deg, var(--oc-green-7) 9deg 18deg);
+}
+.tv-nt.is-open {
+  background: linear-gradient(var(--oc-gray-9), color-mix(in srgb, var(--oc-blue-9) 55%, var(--oc-gray-9)));
+}
+.nt-ball-hit {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: nt-hit 1.5s ease-in-out infinite alternate;
+  }
+}
+@keyframes nt-hit {
+  0% {
+    transform: translate(-46px, 88px) scale(1.5);
+  }
+  50% {
+    transform: translate(10px, 14px) scale(1);
+  }
+  100% {
+    transform: translate(34px, 26px) scale(0.8);
+  }
+}
+.tv-nt.is-chess {
+  background: conic-gradient(var(--oc-gray-8) 25%, var(--oc-gray-9) 0 50%, var(--oc-gray-8) 0 75%, var(--oc-gray-9) 0) 0 0 / 18cqh 18cqh;
+}
+.tv-nt.is-park {
+  background: linear-gradient(var(--oc-indigo-4), var(--oc-violet-6));
+}
+.tv-nt.is-marathon {
+  background: linear-gradient(160deg, var(--oc-orange-6), var(--oc-red-7));
+}
+.tv-nt.is-live {
+  background: linear-gradient(140deg, var(--oc-lime-7), var(--oc-green-9));
+}
+.tv-nt.is-warcraft {
+  background: radial-gradient(circle at 28% 45%, var(--oc-green-8), var(--oc-gray-9) 70%);
+}
+
+/* The papers --------------------------------------------------------------------- */
+.tv-nt:is(.is-page, .is-paper) {
+  background:
+    radial-gradient(circle at 50% 45%, transparent 30%, color-mix(in srgb, var(--oc-black) 55%, transparent)),
+    var(--oc-gray-7);
+  .ts-in {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    justify-items: center;
+  }
+}
+.nt-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6em;
+  box-sizing: border-box;
+  width: min(100%, 138cqh);
+  max-height: 100%;
+  padding: 1em 1.3em 1.2em;
+  overflow: hidden;
+  background: var(--oc-gray-1);
+  box-shadow: 0.4em 0.5em 0 color-mix(in srgb, var(--oc-black) 34%, transparent);
+  color: var(--oc-gray-9);
+  transform: rotate(-1.4deg);
+  /* Its name goes from edge to edge. */
+  &.is-gossip {
+    padding: 0 0 1.2em;
+    > :not(.nt-mast) {
+      margin-inline: 3cqw;
+    }
+  }
+  /* It lands on the table. */
+  .tv-spot.is-on & {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: nt-lands 0.6s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+    }
+  }
+}
+@keyframes nt-lands {
+  from {
+    transform: rotate(24deg) scale(2.2);
+    opacity: 0;
+  }
+}
+.nt-mast {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1em;
+  padding-bottom: 0.4em;
+  border-bottom: 0.15em solid;
+  b {
+    font-size: 2em;
+    font-weight: 800;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  span {
+    font-size: 0.95em;
+    font-weight: 700;
+    text-align: right;
+  }
+  .is-gossip & {
+    padding: 0.55em 1.3em;
+    border: 0;
+    background: var(--oc-red-8);
+    color: var(--oc-white);
+    b {
+      font-family: var(--font-family-display);
+      font-style: italic;
+    }
+  }
+  .is-peel & b {
+    font-family: Georgia, 'Times New Roman', serif;
+  }
+}
+.nt-heads {
+  font-family: var(--font-family-display);
+  font-size: 3.7em;
+  font-weight: 800;
+  line-height: 1.02;
+  text-align: center;
+  text-wrap: balance;
+  .is-peel & {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 3.4em;
+    font-weight: 700;
+  }
+}
+.nt-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.1em 1em;
+  padding: 0.4em 0.8em;
+  background: var(--oc-yellow-4);
+  font-size: 1.15em;
+  font-weight: 700;
+  b {
+    font-weight: 800;
+  }
+}
+/* There is no picture of anybody. */
+.nt-blur {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  font-size: 0.95em;
+  font-weight: 600;
+  i {
+    flex: 1;
+    height: 4.4em;
+    background:
+      linear-gradient(var(--oc-gray-9), var(--oc-gray-9)) 50% 38% / 46% 26% no-repeat,
+      radial-gradient(ellipse 22% 60% at 50% 46%, var(--oc-orange-3), transparent 96%),
+      radial-gradient(ellipse 60% 60% at 50% 120%, var(--oc-gray-7), transparent 96%),
+      var(--oc-gray-4);
+  }
+  span {
+    width: 11em;
+  }
+}
+.nt-under {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.5em;
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+}
+.nt-columns {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.2em;
+  i {
+    height: 4em;
+    background: repeating-linear-gradient(var(--oc-gray-5) 0 0.22em, transparent 0.22em 0.62em);
+  }
+}
+@container spot (max-aspect-ratio: 3/2) {
+  .nt-heads {
+    font-size: 2.5em;
+  }
+  .is-peel .nt-heads {
+    font-size: 2.3em;
+  }
+  .nt-mast b {
+    font-size: 1.5em;
+  }
+  .nt-mast span {
+    font-size: 0.75em;
+  }
+  .nt-under {
+    font-size: 1.2em;
+  }
+  .nt-strip {
+    justify-content: center;
+    font-size: 1em;
+  }
+}
+
+/* The posts ----------------------------------------------------------------------- */
+.tv-nt:is(.is-post, .is-voice) {
+  background: linear-gradient(var(--oc-cyan-4), var(--oc-cyan-2));
+  .ts-in {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    justify-items: center;
+  }
+}
+.nt-chip {
+  display: grid;
+  gap: 0.7em;
+  box-sizing: border-box;
+  width: min(100%, 124cqh);
+  max-height: 100%;
+  padding: 1.3em 1.6em;
+  border-radius: 1.2em;
+  background: var(--oc-white);
+  box-shadow: 0 0.5em 1.6em color-mix(in srgb, var(--oc-cyan-9) 40%, transparent);
+  color: var(--oc-gray-9);
+  .tv-spot.is-on & {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: nt-pops 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+    }
+  }
+}
+@keyframes nt-pops {
+  from {
+    transform: translateY(24%) scale(0.86);
+    opacity: 0;
+  }
+}
+.nt-chipper {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  color: var(--oc-cyan-7);
+  font-family: var(--font-family-display);
+  font-size: 1.35em;
+  font-weight: 800;
+  svg {
+    width: 1.5em;
+    fill: var(--oc-cyan-5);
+    stroke: var(--oc-gray-9);
+    stroke-width: 4;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+}
+.nt-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.45em;
+  font-size: 1.35em;
+  text-align: left;
+  b {
+    font-weight: 800;
+  }
+  > span:last-child {
+    color: var(--oc-gray-6);
+  }
+}
+/* An account that nobody has given a picture yet. */
+.nt-egg {
+  flex: none;
+  width: 2em;
+  height: 2em;
+  border-radius: 24%;
+  background:
+    radial-gradient(ellipse 30% 38% at 50% 54%, var(--oc-white) 96%, transparent),
+    var(--oc-orange-5);
+  &.is-1 {
+    background-color: var(--oc-grape-5);
+  }
+  &.is-2 {
+    background-color: var(--oc-teal-5);
+  }
+  &.is-3 {
+    background-color: var(--oc-red-5);
+  }
+  &.is-4 {
+    background-color: var(--oc-indigo-5);
+  }
+}
+.nt-text {
+  font-size: 2.35em;
+  font-weight: 600;
+  line-height: 1.22;
+  text-align: left;
+  text-wrap: pretty;
+}
+.nt-via {
+  color: var(--oc-gray-6);
+  font-size: 1.1em;
+  text-align: left;
+}
+@container spot (max-aspect-ratio: 3/2) {
+  .nt-text {
+    font-size: 1.7em;
+  }
+  .nt-who,
+  .nt-chipper {
+    font-size: 1.1em;
+  }
+  .nt-via {
+    font-size: 0.9em;
+  }
+}

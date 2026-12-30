@@ -269,6 +269,27 @@ def is_member(user_db):
   )
 
 
+def midnight(night_db):
+  """The change of the year of a special night, in UTC."""
+  return to_utc(datetime(night_db.key.id(), 1, 1))
+
+
+def can_watch(user_db, night_db):
+  """A special night on Poures TV (control/poker_tv.py): the Poker club and the admins,
+  whoever is at its table, and every founder, in the club or not (Lipis, 2026-12-30)."""
+  if not user_db or not user_db.key or not user_db.active:
+    return False
+  return is_member(user_db) or bool(user_db.founder) or at_table(user_db, night_db)
+
+
+def viewers(night_db):
+  """Everybody who can_watch() it from home: all of them but the table."""
+  founder_dbs = model.User.query(model.User.founder == True).fetch()  # noqa: E712
+  admin_dbs = model.User.query(model.User.admin == True).fetch()  # noqa: E712
+  people = {db.key: db for db in members() + founder_dbs + admin_dbs}
+  return [db for db in people.values() if can_watch(db, night_db) and not at_table(db, night_db)]
+
+
 def closed_clubs(user_db):
   """The clubs of which this visitor only knows the door (clubs.CLOSED): who is in, who
   runs it and how they do shows nowhere to them. There is one."""
