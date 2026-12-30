@@ -12,25 +12,7 @@
   <div class="tv nt" id="tv" data-tv-night="{{settings|tojson|forceescape}}" data-url="{{url_for('tv_night')}}" data-spots="{{url_for('tv_night_spots')}}" data-tag="{{tag}}">
     {{form.csrf_token(id='nt-csrf') if form.csrf_token}}
     <section class="tv-screen" aria-label="Poures TV">
-      <div class="tv-tube nt-tube">
-        <div class="nt-stage" data-nt-stage data-shot="" data-act="{{show.act}}">
-          {% include 'tv/night/panels.html' %}
-          <div class="nt-panel is-spots"><div class="tv-tube" data-tv-tube></div></div>
-          <div class="nt-panel is-clock"><p data-nt-clock-says></p><time class="clock24" data-nt-clock="main"></time></div>
-          <canvas class="nt-sparks" data-nt-sparks aria-hidden="true"></canvas>
-          <p class="nt-count" data-nt-count aria-hidden="true"></p>
-          <div class="nt-says" data-nt-says>
-            <p>{{'THE FOLLOWING TAKES PLACE BETWEEN'}}</p>
-            <p><b>{{show.hour}} {{'AND SUNRISE'}}</b></p>
-            <p>{{'UNDER'}} {{show.pub|upper}}{{', ON AVENUE P'}}</p>
-            <p><small>{{'EVENTS OCCUR IN REAL TIME'}}</small></p>
-          </div>
-          <div class="nt-corner" aria-hidden="true"><time class="clock24" data-nt-clock="main"></time></div>
-          <div class="nt-zap" data-nt-zap aria-hidden="true"></div>
-          {% include 'tv/night/ask.html' %}
-        </div>
-      </div>
-      <span class="tv-bug" aria-hidden="true"><img src="/p/img/tv/logo.svg" alt=""> Poures TV</span>
+      {% include 'tv/night/stage.html' %}
       <div class="tv-under">
         <p class="tv-why" data-tv-why></p>
         <button type="button" class="tv-skip" data-nt-sound aria-pressed="false" title="{{_('Ήχος')}}"><span class="bi bi-volume-mute-fill" aria-hidden="true"></span> <span>{{_('Ήχος')}}</span></button>

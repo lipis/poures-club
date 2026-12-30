@@ -3,7 +3,9 @@
   # if has_stage
     {% include 'tv/night/panels.html' %}
   # endif
-  {% include 'tv/night/ask.html' %}
   {% include 'tv/night/ticker.html' %}
-  {% include 'tv/night/side.html' %}
+  # if not show.in_room
+    {% include 'tv/night/ask.html' %}
+    {% include 'tv/night/side.html' %}
+  # endif
 </div>
