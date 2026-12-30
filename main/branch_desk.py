@@ -116,9 +116,12 @@ def queue_tell(branch_key):
 def tell(branch_key):
   """Everything that waits, once there is something in it that they haven't heard of. Returns
   whether they heard."""
+  from main import app
+
   club_notify.ensure_config()
   branch = branches.BRANCHES[branch_key]
-  user_db = branch.holder()
+  with app.app_context():  # it is a task, and the branches look for their people like a page does
+    user_db = branch.holder()
   if not user_db:
     return False
   with push.in_lang(user_db):
