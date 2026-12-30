@@ -8,7 +8,6 @@
   .insta-ask-story {
     position: relative;
     flex: none;
-    align-self: center;
     width: 84px;
     aspect-ratio: 9 / 16;
     padding: 5px;
@@ -51,16 +50,63 @@
     margin: 0 0 8px;
     .profile-nudge-field {
       flex: 1 1 190px;
+      .bi {
+        color: var(--oc-pink-7);
+      }
     }
     .btn {
       flex: 1 0 auto;
       height: 34px;
+      padding-inline: 9px;
       border-radius: 10px;
       font-weight: 700;
     }
   }
   .profile-nudge-private {
     margin-bottom: 0;
+  }
+
+  /* On a phone the answers have the whole width, under the story and the question. */
+  @media (--phone) {
+    display: grid;
+    grid-template: auto 1fr / auto 1fr;
+    gap: 0 16px;
+    .photo-nudge-text {
+      display: contents;
+    }
+    .insta-ask-story {
+      grid-row: span 2;
+      width: 72px;
+      padding: 4px;
+      margin-bottom: 14px;
+      border-radius: 16px;
+      img {
+        border-radius: 13px;
+      }
+    }
+    .insta-ask-tag {
+      bottom: 20px;
+      max-width: 98px;
+      padding-inline: 6px;
+      font-size: 10px;
+    }
+    .insta-ask-form,
+    .profile-nudge-private {
+      grid-column: 1 / -1;
+      max-width: none;
+    }
+    .insta-ask-form {
+      .profile-nudge-field {
+        flex-basis: 100%;
+      }
+      .form-control,
+      .btn {
+        height: 40px;
+      }
+      .btn {
+        flex: 1 1 0;
+      }
+    }
   }
 }
 
@@ -122,6 +168,10 @@
       display: inline;
     }
   }
+}
+/* Once they are copied, Share doesn't copy the address too. */
+.story-tags.is-copied + :is(.ask-note, .tour-hint) {
+  display: none;
 }
 /* It takes some of the height of the picture. */
 .story-box:has(.story-tags) .picture-view img {

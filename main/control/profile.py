@@ -68,7 +68,7 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
     model.User.instagram._verbose_name,
     [wtforms.validators.Optional(), valid_name],
     filters=[util.strip_filter],
-    description='Το βλέπουν όλοι στη σελίδα σου, και όποιος κάνει Story με εσένα το έχει έτοιμο για tag. Αν το σβήσεις, φεύγει από παντού, και δεν βλέπεις ούτε κουμπιά Story.',
+    description='Το βλέπουν όλοι στη σελίδα σου, και είναι έτοιμο για tag σε κάθε Story με εσένα. Αν το σβήσεις, δεν βλέπεις ούτε κουμπιά Story.',
   )
   country = wtforms.RadioField(
     model.User.country._verbose_name,
