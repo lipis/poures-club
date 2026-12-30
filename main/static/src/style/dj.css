@@ -862,6 +862,10 @@
     grid-template-columns: 1fr 1fr;
     gap: 10px;
     margin: 0 0 14px;
+    /* Half of a very small phone cuts the year. */
+    @media (width < 370px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
     label {
       min-width: 0;
       margin: 0;

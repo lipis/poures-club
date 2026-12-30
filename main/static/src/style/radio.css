@@ -877,8 +877,15 @@
     color: var(--dark);
     font-variant-numeric: tabular-nums;
   }
-  .dj-shots img {
-    filter: none;
+  /* A square, as the speaker is. */
+  .dj-shots {
+    grid-template-columns: repeat(auto-fill, 148px);
+    li {
+      height: 148px;
+    }
+    img {
+      filter: none;
+    }
   }
 }
 
