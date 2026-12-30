@@ -1,4 +1,6 @@
-## What runs along the bottom: the news of the city, and in the game what just happened.
+## What runs along the bottom: the news of the city, and in the game what just happened. How many
+## keep watch stands there too, for the few who can see any of this.
+# import 'tv/screen.html' as screen
 # set lines = []
 # for one in show.told[:6]
   # set _none = lines.append(one.who ~ ' ' ~ one.word|lower)
@@ -6,5 +8,6 @@
 # set lines = (lines or show.zipper)
 <div class="tv-ticker nt-ticker" id="nt-ticker">
   <b>{{'AVE P' if show.act in ('room', 'over') else 'NEW YORK'}}</b>
+  {{screen.watching(show.lookouts|length)}}
   <div class="tv-lines"><p style="--letters: {{lines|map('length')|sum}}">{% for line in lines %}<span>{{line}}</span>{% endfor %}</p></div>
 </div>

@@ -1341,6 +1341,8 @@ EN = {
   'Ανοιχτά όλο το 24ωρο': 'Open 24 hours',
   'Τα κανάλια της παρέας. Αγώνες ζωντανά, εκπομπές όλο το 24ωρο και διαφημίσεις που δεν πουλάνε τίποτα.': 'The crew’s own channels. Live matches, shows around the clock and ads that sell nothing.',
   'Τα κανάλια': 'The channels',
+  'βλέπουν τώρα': 'watching now',
+  'ιδιωτική προβολή': 'private screening',
   'Τα μέλη βλέπουν ότι είσαι εδώ.': 'The members can see that you’re here.',
   'Πολύ τένις;': 'Too much tennis?',
   'Σου έλειψε το τένις;': 'Missing the tennis?',

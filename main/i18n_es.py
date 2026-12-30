@@ -1100,6 +1100,8 @@ ES = {
   'Ανοιχτά όλο το 24ωρο': 'Abierto 24 horas',
   'Τα κανάλια της παρέας. Αγώνες ζωντανά, εκπομπές όλο το 24ωρο και διαφημίσεις που δεν πουλάνε τίποτα.': 'Los canales de la peña. Partidos en directo, programas las 24 horas y anuncios que no venden nada.',
   'Τα κανάλια': 'Los canales',
+  'βλέπουν τώρα': 'viéndolo ahora',
+  'ιδιωτική προβολή': 'pase privado',
   'Τα μέλη βλέπουν ότι είσαι εδώ.': 'Los miembros ven que estás aquí.',
   'Πολύ τένις;': '¿Demasiado tenis?',
   'Σου έλειψε το τένις;': '¿Echas de menos el tenis?',

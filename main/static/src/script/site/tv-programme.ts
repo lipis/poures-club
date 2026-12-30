@@ -15,6 +15,7 @@ import {runKidsCountdown} from './kids-countdown';
 import {clockText, isStill, learn, Spots, sing, Tube} from './tv';
 import {prepare, Replay} from './tv-replay';
 import {playIn} from './tv-sound';
+import {seatOf, showWatching} from './tv-watching';
 
 const TENNIS = 'tennis';
 const KIDS = 'kids';
@@ -750,7 +751,8 @@ class Guide {
   programme: Programme;
   match = ''; // who plays on the first channel
   private readonly list: HTMLElement;
-  private readonly ticket = Math.random().toString(36).slice(2, 14);
+  private readonly seat = seatOf();
+  private counts: Room['counts'] = {}; // how many watch each channel
 
   constructor(list: HTMLElement, programme: Programme) {
     this.list = list;
@@ -759,6 +761,7 @@ class Guide {
 
   /** player: the channel that is on here goes by what it plays, and not by the clock. */
   draw(player?: Player): void {
+    this.drawCounts();
     for (const link of all('.tv-channel', this.list)) {
       const channel = this.programme.channel(link.dataset.tvChannel);
       if (!channel) continue;
@@ -816,16 +819,49 @@ class Guide {
     return line;
   }
 
+  /** How many watch this channel. */
+  watching({key}: Channel): number {
+    return this.counts[key] || 0;
+  }
+
+  drawCounts(): void {
+    // Under a match its picture has the number too, and counts more often than we ask.
+    const onAir = document.querySelector('.live-eyes [data-viewers]');
+    if (onAir) this.counts[TENNIS] = Number(onAir.textContent);
+    for (const link of all('.tv-channel', this.list)) {
+      const eyes = link.querySelector<HTMLElement>('[data-tv-count]');
+      const count = this.counts[link.dataset.tvChannel || ''] || 0;
+      if (eyes) eyes.hidden = !count;
+      write(eyes?.lastElementChild ?? null, String(count));
+    }
+  }
+
+  /** They have turned from one channel to another: that much is known before the answer. */
+  move(from: Channel, to: Channel): void {
+    this.counts[from.key] = Math.max(0, this.watching(from) - 1);
+    this.counts[to.key] = this.watching(to) + 1;
+  }
+
+  private urlOf(channel = '', was = ''): URL {
+    const url = new URL(this.list.dataset.room || '', location.href);
+    const values = {c: channel, was, v: this.seat};
+    url.search = new URLSearchParams(values).toString();
+    return url;
+  }
+
+  /** The page goes, and nobody waits until the server has missed them. */
+  leave({key}: Channel): void {
+    const answer = fetch(this.urlOf('', key), {
+      credentials: 'same-origin',
+      keepalive: true,
+    });
+    answer.catch(() => {}); // no signal: it misses them in a while
+  }
+
   /** Says that they are here, and asks who else is. was: the channel that they left. */
   async ask(channel?: Channel, was = ''): Promise<Room | null> {
-    const url = new URL(this.list.dataset.room || '', location.href);
-    url.search = new URLSearchParams({
-      c: channel?.key || '',
-      was,
-      v: this.ticket,
-    }).toString();
     try {
-      const response = await fetch(url, {
+      const response = await fetch(this.urlOf(channel?.key, was), {
         credentials: 'same-origin',
         signal: pageSignal(),
       });
@@ -840,14 +876,13 @@ class Guide {
 
   private fillRoom(room: Room, channel?: Channel): void {
     this.match = room.match;
-    for (const link of all('.tv-channel', this.list)) {
-      const key = link.dataset.tvChannel || '';
-      const eyes = link.querySelector<HTMLElement>('[data-tv-count]');
-      const count = room.counts[key] || 0;
-      if (eyes) eyes.hidden = !count;
-      write(eyes?.lastElementChild ?? null, String(count));
-      if (key === TENNIS) link.classList.toggle('is-live', room.live);
-    }
+    this.counts = room.counts;
+    // Whoever reads it is one of them.
+    if (channel) this.counts[channel.key] ||= 1;
+    this.drawCounts();
+    this.list
+      .querySelector(`.tv-channel[data-tv-channel=${TENNIS}]`)
+      ?.classList.toggle('is-live', room.live);
     const line = this.list.querySelector<HTMLElement>('[data-tv-room]');
     if (!line || !channel) return;
     // The number is on the channel already. Here are the names, for whoever may see them.
@@ -994,9 +1029,16 @@ const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
     guide.drawDay(channel);
   };
 
+  /** On the screen, and in the list next to it. */
+  const count = (): void => {
+    guide.drawCounts();
+    showWatching(screen, guide.watching(player.channel));
+  };
+
   const look = async (was = ''): Promise<void> => {
     const room = await guide.ask(player.channel, was);
     if (!room) return;
+    count();
     points = room.points;
     light();
     if (room.look) root.dataset.look = room.look;
@@ -1022,7 +1064,9 @@ const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
   const turnTo = (channel: Channel): void => {
     if (channel === player.channel && !player.isAsked) return;
     const was = player.channel.key;
+    guide.move(player.channel, channel);
     player.turnTo(channel);
+    count();
     isShowing = false;
     remember(channel.key);
     dress(channel);
@@ -1110,6 +1154,8 @@ const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
     root.classList.remove('is-away');
     if (away && now - away > AWAY && !player.isPatient) player.tune();
     else if (away) player.wait(now - away);
+    // The others have come and gone since, and so have they.
+    if (away && now - away > ROOM_EVERY) void look();
     away = 0;
     player.tick();
     if (isShowing && !player.isAsked) {
@@ -1128,6 +1174,10 @@ const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
     const since = Math.max(guide.programme.since + FRESH, asked + AGAIN);
     if (Date.now() > since) void renew();
   };
+
+  const leave = (): void => guide.leave(player.channel);
+  signal.addEventListener('abort', leave);
+  window.addEventListener('pagehide', leave, {signal});
 
   dress(start);
   guide.draw();

@@ -568,6 +568,38 @@
     font-variant-numeric: tabular-nums;
   }
 }
+/* How many watch, next to the clock: always, and for everybody. */
+.tv-watching {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0 16px 0 14px;
+  background: color-mix(in srgb, var(--oc-gray-9) 88%, var(--chan, var(--oc-lime-4)));
+  color: var(--oc-white);
+  font-family: var(--font-family-display);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  b {
+    font-size: 1.15em;
+  }
+  small {
+    color: var(--oc-gray-3);
+    font-size: 0.86em;
+    font-weight: 700;
+  }
+  /* For a moment, before the first answer. */
+  &:not(:has(b:not(:empty))) {
+    visibility: hidden;
+  }
+  @media (--phone) {
+    padding: 0 11px;
+    small {
+      display: none;
+    }
+  }
+}
 .tv-lines {
   flex: 1;
   min-width: 0;
