@@ -148,7 +148,7 @@ def og_teapot():
 
 @app.route('/og/tv.jpg')
 def og_tv():
-  line = 'Το κανάλι της παρέας. Αγώνες live, και στα διαλείμματα διαφημίσεις μόνο για σένα.'
+  line = 'Αγώνες live, εκπομπές όλο το 24ωρο, διαφημίσεις που δεν πουλάνε τίποτα.'
   return jpg(drawn(og_cards.tv_card, 'Poures TV', line, brand()), 86400)
 
 

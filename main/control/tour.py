@@ -109,8 +109,6 @@ def club_tour():
   gain, _ = rating.match_diff(config.START_ELO, RIVAL_ELO, 2, 0, config.K_FACTOR)
   # At the end they knock at the doors they like (invites.py).
   stands = invites.stands(me, datetime.utcnow()) if me else {}
-  # Where a watch is of use: inside, and at the door too while a Garmin opens it.
-  watch_at = ('in', 'waits') if club_keys.garmin_opens() else ('in',)
   return flask.render_template(
     'tour.html',
     html_class='tour-page',
@@ -142,8 +140,7 @@ def club_tour():
     mine=me.club_tags_keys() if me else [],
     stands=stands,
     watch_clubs=club_keys.GARMIN,
-    watch_at=watch_at,
-    watch_club=next((key for key in club_keys.GARMIN if me and stands[key].how in watch_at), ''),
+    watch_club=next((key for key in club_keys.GARMIN if me and stands[key].how == 'in'), ''),
     opens=lambda key: invites.opens(me, key),
     to_local=meetings.to_local,
     words={

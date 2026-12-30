@@ -1,0 +1,16 @@
+## One of the ones for the Finals, with their team.
+<figure class="sh-player" aria-hidden="true"><img src="{{show.db.avatar_url_size(320)}}" alt=""><b>{{show.place}}</b></figure>
+<div class="ts-say">
+  <p class="ts-top"><span class="fi fi-{{show.flag}}" aria-hidden="true"></span> {{_('Θέση {n} στο Race', n=show.place)}}</p>
+  <p class="ts-head">{{show.db.nickname}}</p>
+  <p class="ts-line"><b>{{show.points|num}}</b> {{plural(show.points, 'πόντος', 'πόντοι')}}</p>
+  # if show.team
+    <ul class="sh-team">
+      # for role, worker in show.team
+        <li><small>{{role.name}}</small> <b>{{worker.nickname or worker.name}}</b></li>
+      # endfor
+    </ul>
+  # else
+    <p class="ts-note">{{_('Χωρίς ομάδα. Ο προπονητής είναι ο καθρέφτης.')}}</p>
+  # endif
+</div>

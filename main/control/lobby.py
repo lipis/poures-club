@@ -1,8 +1,11 @@
 """The lobby: where the site opens for whoever is in no club, so for every new user
 (Lipis, 2026-12-27: "just have one dashboard for the new users, and we'll decide later").
-It says where they are, and has every club with a page of its own next to whoever is
-first in it, or for a closed one the character that they are out here (poker_persona.py).
-All of it is on those pages too, for everybody.
+It says where they are, and has every club next to whoever is first in it, or for a closed
+one the character that they are out here (poker_persona.py). All of that is on the pages of
+the clubs too, for everybody.
+
+One tap on a club asks its captain to let them in, and another takes it back, without
+leaving the lobby (club_join.py). Whoever was called finds it on top (invites.py).
 
 User.in_lobby says who is new. A founder or an admin who is in no club lands here as
 well."""
@@ -17,11 +20,13 @@ import club_elo
 import clubs
 import i18n
 import invites
+import meetings
 import model
 import poker_persona
 import poker_store
 
 from . import club_home
+from .club_join import door_of
 from .history import CLUBS
 from .history import garmin_members
 from .watch import rankings
@@ -83,30 +88,45 @@ FIRST = {
 }
 
 
-def rows(user_db):
-  """The clubs that have a page, tennis first."""
+def rows(user_db, stands):
+  """The clubs that they hear of, tennis first, and how they stand with each
+  (invites.stands())."""
   details = {icon: detail for icon, _name, detail, _url in CLUBS}
-  stands = invites.stands(user_db, datetime.utcnow())
   return [
     {
+      'key': key,
       'icon': icon,
       'name': name,
-      'detail': details[icon],
-      'url': club_home.url_of(key),
+      'detail': details[icon] or 'Σύντομα',
+      # Some are only a name so far, and have no page.
+      'url': club_home.url_of(key) if club_home.page_of(key) != 'clubs' else None,
       'first': FIRST[key]() if key in FIRST else [],
-      'waits': stands[key].how == 'waits',
+      'how': stands[key].how,
+      'again': stands[key].again and meetings.to_local(stands[key].again),
+      'opens': stands[key].how == 'out' and invites.opens(user_db, key),
     }
     for key, icon, name in poker_store.known_clubs(user_db)
-    if key == clubs.TENNIS or key in club_home.ENDPOINTS
+  ]
+
+
+def called(user_db, stands):
+  """[(club, icon, its door)] for whoever wants them in. Also of a club that they hear of for
+  the first time."""
+  return [
+    (key, icon, door_of(user_db, key, stands[key]))
+    for key, icon, _name in clubs.CLUBS
+    if stands[key].how == 'called' and key not in clubs.BY_INVITATION
   ]
 
 
 def lobby(user_db):
+  stands = invites.stands(user_db, datetime.utcnow())
   return flask.render_template(
     'lobby.html',
     html_class='club-home',
     title='Αρχική',
-    rows=rows(user_db),
+    called=called(user_db, stands),
+    rows=rows(user_db, stands),
     viewer_db=user_db,
     birthday_rows=club_home.birthday_rows(user_db),
   )

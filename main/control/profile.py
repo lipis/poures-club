@@ -25,7 +25,6 @@ import watches
 
 from main import app
 from . import watch
-from .club import say_in
 from .instagram import valid_name
 
 
@@ -154,8 +153,8 @@ def check_poker_username(site, username, user_db):
 @auth.login_required
 def profile():
   """The clubs are not in the form: a tap on one is saved at once (tap_club())."""
-  user_db, now = auth.current_user_db(), datetime.datetime.utcnow()
-  stands = invites.stands(user_db, now)
+  user_db = auth.current_user_db()
+  stands = invites.stands(user_db, datetime.datetime.utcnow())
   # In them or at their door: what is typed for the rest goes.
   theirs = [key for key in clubs.KEYS if stands[key].how in ('in', 'waits')]
   form = ProfileUpdateForm(obj=user_db)
@@ -215,8 +214,6 @@ def profile():
       # Back from a file, the last pulls went without them.
       push.queue_garmin(user_db, had_garmin if had_watch == watches.GARMIN else '')
       flask.flash(i18n.gettext('Αποθηκεύτηκε.'), category='success')
-      # It opens the doors they are waiting at.
-      say_in(invites.bring_key(user_db, now))
       # Show them their page with the changes, not the form again.
       return flask.redirect(flask.url_for('player_profile', username=user_db.username))
 
@@ -233,11 +230,10 @@ def profile():
     garmin_clubs=[club for club in clubs.CLUBS if club[0] in clubs.GARMIN],
     # What they brought in a file stays theirs, to take away, also out of the clubs.
     garmin_shows=bool(watch.file_of(user_db))
-    or any(stands[key].how in ('in', 'waits') for key in clubs.GARMIN),
+    or any(stands[key].how == 'in' for key in clubs.GARMIN),
     poker=clubs.POKER,
     poker_sites=poker_online.SITES,
     stands=stands,
-    has_key=lambda key: invites.has_key(user_db, key),
     to_local=meetings.to_local,
     garmin_notice=watch.garmin_notice(user_db),
     watch_file=watch.file_of(user_db),
@@ -279,19 +275,21 @@ def profile_auto():
 
 
 def tap_club(user_db, key, on):
-  """On is a knock at the club's door, off takes it back or leaves the club. Returns
-  how they stand with it now (invites.Stand), None for what a tap can't do."""
+  """On is a knock at the club's door, or a yes to whoever called them there. Off takes it
+  back or leaves the club. Returns how they stand with it now (invites.Stand), None for what
+  a tap can't do."""
   is_in, now = invites.is_member(user_db, key), datetime.datetime.utcnow()
-  # The Agents call you, nobody asks a locked club, and only whoever runs the ranking
-  # takes a player off it.
-  if key not in clubs.KEYS or (on and (key in clubs.BY_INVITATION or clubs.is_locked(key))):
+  known = [club for club, _icon, _name in poker_store.known_clubs(user_db)]
+  # The Agents call you, and only whoever runs the ranking takes a player off it.
+  if key not in known or (on and key in clubs.BY_INVITATION):
     return None
   if is_in and not on:
     if key == clubs.TENNIS:
       return None
     user_db = leave_club(user_db.key, key)
   elif on:
-    invites.knock(key, user_db, now)
+    if not invites.knock(key, user_db, now) and clubs.is_locked(key):
+      return None  # nobody asks a locked club
     user_db = user_db.key.get(use_cache=False)
   else:
     invites.walk_away(key, user_db, now)

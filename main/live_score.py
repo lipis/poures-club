@@ -128,6 +128,16 @@ def typed_sets(score, sets):
   return sets
 
 
+def points_text(points, tiebreak):
+  """['40', 'Ad'], or the plain points of a tie-break."""
+  mine, theirs = points
+  if tiebreak:
+    return [str(mine), str(theirs)]
+  if min(mine, theirs) >= 3 and mine != theirs:
+    return ['Ad', '40'] if mine > theirs else ['40', 'Ad']
+  return [CALLS[min(points, 3)] for points in (mine, theirs)]
+
+
 def new_count():
   """{what was counted: [side 0's, side 1's]}."""
   return collections.defaultdict(lambda: [0, 0])
@@ -249,13 +259,7 @@ class Score:
     return ' '.join(sets)
 
   def shown_points(self):
-    """['40', 'Ad'], or the plain points of a tie-break."""
-    if self.tiebreak:
-      return [str(points) for points in self.points]
-    mine, theirs = self.points
-    if min(mine, theirs) >= 3 and mine != theirs:
-      return ['Ad', '40'] if mine > theirs else ['40', 'Ad']
-    return [CALLS[min(points, 3)] for points in (mine, theirs)]
+    return points_text(self.points, self.tiebreak)
 
   def stake(self):
     """What the next point can decide: who has the game point, how many of them
@@ -872,6 +876,47 @@ def games_won(score, number=None):
   if number is not None:
     return played[number]
   return [sum(games[side] for games in played) for side in (0, 1)]
+
+
+def has_every_point(score):
+  """Whether somebody counted all of it, from the first point to the last: then it can be
+  played again (replays.py). One game or one set that went down in a single tap, or a score put
+  right by hand, and it can't."""
+  sets = [*score.sets, {'games': score.games, 'bare': False, 'super': False}]
+  if not score.sets or any(one['bare'] for one in sets):
+    return False
+  for number, one in enumerate(sets):
+    is_on = number == len(score.sets)  # they stopped in the middle of it
+    games = [game for game in score.book if game['set'] == number]
+    left = games.pop() if is_on and games and games[-1]['winner'] is None else None
+    if not all(map(is_whole, games)) or (left and not is_whole(left, score.points)):
+      return False
+    won = [0, 0]
+    for game in games:
+      won[game['winner']] += 1
+      if game['games'] != won:
+        return False
+    if won != one['games'] or (is_on and any(score.points) and not left):
+      return False
+  return True
+
+
+def is_whole(game, points=None):
+  """Whether its points, one after the other, end as the game did. points: how far they got in
+  one that they never finished."""
+  won, to = [0, 0], game['tiebreak'] or 4
+  is_over = False
+  for point in game['points']:
+    if is_over:
+      return False
+    won[point['side']] += 1
+    # Else somebody has put it right by hand since the point before.
+    if point['shown'] != points_text(won, game['tiebreak']):
+      return False
+    is_over = max(won) >= to and max(won) - min(won) > 1
+  if points is not None:
+    return won == list(points)
+  return is_over and not game['whole'] and won.index(max(won)) == game['winner']
 
 
 def longest_game(score):

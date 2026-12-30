@@ -2,8 +2,9 @@
 # import 'macro/one_of.html' as picks
 
 ## The card of whoever is outside: what the club says to them (caller()) and the one
-## tap that asks for it. Then who opens, or that it was a no. A locked club only says so,
-## or nothing (note=false). Whoever is in a team from outside only watches: no door for them.
+## tap that asks for it. Then who opens, or that it was a no. Whoever was called finds here
+## who wants them in. A locked club only says so, or nothing (note=false). Whoever is in a
+## team from outside only watches: no door for them.
 # macro door_card(key, icon, me, class='story-card', note=true)
   # set door = club_door(key) if not current_outsider_db()
   # if door and door.how == 'locked'
@@ -12,15 +13,51 @@
     # endif
   # elif door
     <section class="{{class}} club-invite" id="join">
-      <img class="club-invite-icon" src="/p/img/clubs/{{icon}}.svg" alt="">
+      {{sign(icon, door.by)}}
       # if door.how == 'out'
         <div class="club-invite-text">{{caller()}}</div>
         {{knock(key, me, _('Μπες στο club') if door.opens else _('Ζήτα να μπεις'), stays=not door.opens)}}
+      # elif door.how == 'called'
+        {{called(key, door)}}
       # else
         {{at_door(key, door)}}
       # endif
     </section>
   # endif
+# endmacro
+
+## The club, with the face of whoever wants them in.
+# macro sign(icon, by=none)
+  <span class="club-invite-icon club-sign">
+    <img src="/p/img/clubs/{{icon}}.svg" alt="">
+    # if by
+      <img class="club-sign-face" src="{{by.avatar_url_size(96)}}" alt="">
+    # endif
+  </span>
+# endmacro
+
+## Somebody wants them in: who, what a yes does, and the two answers. What comes of it is on
+## the page of the invitation (control/invite.py).
+# macro called(key, door)
+  # set words = captain_words(key)
+  <div class="club-invite-text">
+    <h2>{{_('{name} σε θέλει στο club {club}', name=door.caller, club=door.name)}}</h2>
+    <p>
+      # if not door.captain
+        {{_('Πες ναι και είσαι μέσα.')}}
+      # elif door.hushed
+        {{_('Αν πεις ναι, τον τελευταίο λόγο τον έχει {the} {title}.', **words)}}
+      # else
+        {{_('Αν πεις ναι, τον τελευταίο λόγο τον έχει {the} {title}: {name}.', name=door.captain.nickname or door.captain.name, **words)}}
+      # endif
+      {{_('Αν πεις όχι, όλα μένουν όπως είναι.')}}
+    </p>
+  </div>
+  <form class="club-join club-yes-no" method="POST" action="{{url_for('club_invitation', key=key)}}">
+    {{club_tap_form().csrf_token}}
+    <button type="submit" class="btn btn-default" name="say" value="no">{{_('Όχι τώρα')}}</button>
+    <button type="submit" class="btn btn-primary" name="say" value="yes">{{_('Ναι, θέλω') if door.captain else _('Μπαίνω')}}</button>
+  </form>
 # endmacro
 
 ## The tap that asks. Visitors sign in first and come back to it. stays: the page is
@@ -38,13 +75,29 @@
 
 ## Where they stand after it, with the tap that takes it back while they wait.
 # macro at_door(key, door)
+  # set words = captain_words(key)
   <div class="club-invite-text" role="status">
     # if door.how == 'waits'
       <h2>{{_('Περιμένεις στην πόρτα')}}</h2>
-      <p>{{_('Τώρα αποφασίζει {the} {title}: {name}.', name=door.captain.nickname or door.captain.name, **captain_words(key)) if door.captain else _('Τώρα αποφασίζουν οι ιδρυτές.')}} {% if door.deaf %}<a href="{{url_for('profile')}}#push">{{_('Άνοιξε τις ειδοποιήσεις και θα το μάθεις και στο κινητό.')}}</a>{% else %}{{_('Θα το μάθεις και στο κινητό.')}}{% endif %}</p>
+      <p>
+        # if not door.captain
+          {{_('Τώρα αποφασίζουν οι ιδρυτές.')}}
+        # elif door.hushed
+          {{_('Τώρα αποφασίζει {the} {title}.', **words)}}
+        # else
+          {{_('Τώρα αποφασίζει {the} {title}: {name}.', name=door.captain.nickname or door.captain.name, **words)}}
+        # endif
+        # if door.deaf
+          <a href="{{url_for('profile')}}#push">{{_('Άνοιξε τις ειδοποιήσεις και θα το μάθεις και στο κινητό.')}}</a>
+        # else
+          {{_('Θα το μάθεις και στο κινητό.')}}
+        # endif
+      </p>
     # else
       <h2>{{_('Η πόρτα έμεινε κλειστή αυτή τη φορά')}}</h2>
-      <p>{{_('Μπορείς να ξαναζητήσεις στις {date}.', date=door.again|date_text('day'))}}</p>
+      # if door.again
+        <p>{{_('Μπορείς να ξαναζητήσεις στις {date}.', date=door.again|date_text('day'))}}</p>
+      # endif
     # endif
   </div>
   # if door.how == 'waits'
@@ -55,9 +108,9 @@
   # endif
 # endmacro
 
-## What the club still needs from a member who is in, or the Garmin that lets them in:
-## one field, saved here. answer is connect_answer(key). The page stays where it is, so
-## what went wrong shows right under the field.
+## What the club still needs from a member who is in: one field, saved here. answer is
+## connect_answer(key). The page stays where it is, so what went wrong shows right under the
+## field.
 # macro connect_form(key, answer, label, prefix, placeholder)
   <form class="club-connect" method="POST" action="{{url_for('club_connect', key=key)}}" hx-swap="innerHTML show:none">
     {{club_tap_form().csrf_token}}

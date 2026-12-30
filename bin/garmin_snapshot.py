@@ -45,6 +45,8 @@ The steps, by hand. Only what is public counts: no public, no data.
    [activities]} as outings.json, with an empty list for whoever has none that
    everybody can see. That file isn't for the repository either.
 4. Run this script and open a pull request. Don't commit the two files.
+5. While you are in that tab: the pages that have every run of somebody take what is
+   new there straight away, with no pull request. The steps are in bin/garmin_pages.js.
 """
 
 from datetime import date

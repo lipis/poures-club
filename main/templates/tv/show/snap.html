@@ -1,0 +1,14 @@
+## The front page of a gossip magazine, with a photo from behind a bush.
+<div class="sh-lens {{'is-far' if show.is_far}} {{'is-two' if show.faces|length > 1}}" aria-hidden="true">
+  # for face in show.faces
+    <img src="{{face}}" alt="">
+  # endfor
+  <i class="sh-bush"></i><i class="sh-flash"></i>
+</div>
+<p class="sh-title-paper" aria-hidden="true">PAPARAZZI</p>
+<div class="ts-say">
+  <p class="ts-top">{{show.top}}</p>
+  <p class="ts-head">{{show.head}}</p>
+  <p class="ts-line">{{show.text}}</p>
+</div>
+<p class="sh-burst" aria-hidden="true"><span>{{_('Απο&shy;κλειστικό')|safe}}</span></p>
