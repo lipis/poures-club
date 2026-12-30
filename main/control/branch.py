@@ -1,5 +1,5 @@
-"""The control room of who runs what (branches.py), and the taps of the card in each room
-(macro/branch.html).
+"""The control room of who runs what (branches.py), and in macro/branch.html the way into each
+room and the taps of the card in there.
 
 /admin/branches/ has every branch with whoever runs it, and for the one who listens what the
 others said, which no other admin hears of. /admin/branches/<key>/ has the rules of one and the
@@ -77,6 +77,13 @@ def card_of(key):
     branch_talk.last_of(branch, me) if listener_db else [],
     branch_talk.LONGEST,
   )
+
+
+@app.template_global('branch_door')
+def door_of(key):
+  """Where the door on the page of a branch leads, '' for whoever doesn't have the key."""
+  branch = branches.BRANCHES[key]
+  return branch.url() if branch.has_key(viewer()) else ''
 
 
 def theirs_or_404(key):

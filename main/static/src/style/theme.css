@@ -323,9 +323,15 @@ textarea.form-control {
 /* What was just deleted, with its Undo next to it. */
 .alert-undo {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
+  gap: 10px 14px;
   margin: 0;
+  /* As wide as its words. The button goes under a long one on the smallest phones. */
+  > span {
+    flex: 1 1 150px;
+    max-width: max-content;
+  }
   .btn {
     flex: none;
     @media (--phone) {
@@ -2124,8 +2130,10 @@ textarea.form-control {
       }
     }
   }
-  /* The way into /progress/ (it has no header tab): a tinted pill. */
-  .home-progress-link {
+  /* Tinted pills: the way into /progress/ (it has no header tab), and for whoever runs Tennis
+     the one into its room. */
+  .home-progress-link,
+  .home-back-door {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -2145,6 +2153,34 @@ textarea.form-control {
       border-color: var(--oc-blue-3);
       color: var(--oc-blue-9);
       text-decoration: none;
+    }
+  }
+  &:has(.home-back-door) {
+    flex-wrap: wrap;
+    row-gap: 8px;
+    container-type: inline-size;
+  }
+  .home-back-door {
+    margin-right: 8px;
+    padding-right: 12px;
+    background: var(--oc-violet-0);
+    border-color: var(--oc-violet-2);
+    color: var(--oc-violet-7);
+    &:hover,
+    &:focus {
+      background: var(--oc-violet-1);
+      border-color: var(--oc-violet-3);
+      color: var(--oc-violet-8);
+    }
+    /* Only the door, where there is no room for its words. */
+    @container (max-width: 559px) {
+      span:not(.bi) {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
     }
   }
 }

@@ -1,5 +1,6 @@
 # extends 'base.html'
 # import 'macro/athlete_animal.html' as zoo
+# import 'macro/branch.html' as branch with context
 # import 'macro/club_join.html' as joining
 # import 'macro/one_of.html' as picks
 # import 'macro/team.html' as box
@@ -18,6 +19,7 @@
         # endif
         <nav class="history-toc">
           <a href="{{url_for('clubs')}}">&larr; {{_('Τα club μας')}}</a>
+          {{branch.door(club)}}
         </nav>
         <nav class="garmin-switch" aria-label="{{_('Τα ρεκόρ μας')}}">
           # for key, other in pages.items()

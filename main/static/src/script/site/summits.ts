@@ -1,5 +1,6 @@
 // A summit's page (/summits/<id>/): its photos (summit-film.ts), and what was drawn for
-// it. And the vote for the next one (/summits/vote/), which follows along.
+// it, its poster and its T-shirts. And the vote for the next one (/summits/vote/), which
+// follows along.
 import htmx from 'htmx.org';
 import {all} from '../common/dom';
 import {ledCountdown} from '../common/led';
@@ -8,6 +9,8 @@ import {initViewer} from './summit-film';
 
 const VOTE_MS = 4000;
 const AT_ONCE = 2;
+/** The drawings that this phone has by now. */
+const come = new Set<string>();
 
 /** Brings in the others' votes; the server says 204 while nothing changed. */
 const initVote = (live: HTMLElement): void => {
@@ -36,7 +39,8 @@ const initVote = (live: HTMLElement): void => {
 };
 
 /** The drawings that are on the screen, a couple at a time: whichever is the first to ask
- * for one waits while it is drawn, and all of them together would keep the site busy. */
+ * for one waits while it is drawn, and all of them together would keep the site busy. One that
+ * has come before is there at once, so that nothing blinks after a tap. */
 const initDrawings = (): void => {
   const signal = pageSignal();
   const waiting: HTMLImageElement[] = [];
@@ -46,16 +50,26 @@ const initDrawings = (): void => {
     const drawing = waiting.shift();
     if (!drawing) return;
     busy += 1;
+    const url = drawing.dataset.drawn || '';
     const done = (event: Event): void => {
-      if (event.type === 'load') drawing.removeAttribute('data-drawn');
+      if (event.type === 'load') {
+        come.add(url);
+        drawing.removeAttribute('data-drawn');
+      }
       busy -= 1;
       next();
     };
     drawing.addEventListener('load', done, {once: true});
     drawing.addEventListener('error', done, {once: true});
-    drawing.src = drawing.dataset.drawn || '';
+    drawing.src = url;
   };
   all<HTMLImageElement>('img[data-drawn]').forEach((drawing) => {
+    const url = drawing.dataset.drawn || '';
+    if (come.has(url)) {
+      drawing.src = url;
+      drawing.removeAttribute('data-drawn');
+      return;
+    }
     whenSeen(drawing, 0, () => {
       waiting.push(drawing);
       next();

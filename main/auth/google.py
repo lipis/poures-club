@@ -5,6 +5,7 @@ import flask
 import auth
 import config
 import model
+import util
 
 from main import app
 
@@ -29,6 +30,26 @@ PERMISSIONS = {
   'contact_pick_state': 'contacts_sheet_back',  # control/contact_pick.py
   'family_contacts_state': 'family_contacts_back',  # control/family_contacts.py
 }
+
+KNOWS = 'google_knows'  # in the session: the permissions they have said yes to
+
+
+def heads_up(permission, why):
+  """The page before Google's own, the first time on a device: `why` it is about to ask.
+  None once they have seen it, or have said yes before. It sends the same form again."""
+  if flask.request.form.get('told') or permission in flask.session.get(KNOWS, []):
+    return None
+  return flask.render_template(
+    'auth/google_asks.html',
+    html_class='google-asks',
+    title='Google',
+    why=why,
+    back=util.get_next_url() or flask.url_for('welcome'),
+  )
+
+
+def said_yes(permission):
+  flask.session[KNOWS] = sorted({permission, *flask.session.get(KNOWS, [])})
 
 
 @app.route('/api/auth/callback/google/')

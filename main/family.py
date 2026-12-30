@@ -39,7 +39,8 @@ they are in any: they look around and change nothing (looked_after()). Their par
 have the card of their own kids as well, until those are 17 (runs()). And whoever is
 under 18 has a room to do up, in place of a profile (family_room.py). Every morning their
 phone rings with what is going on in the house, if they have tapped the bell for it
-(family_morning.py).
+(family_morning.py), and every Sunday there is a box for their ideas, which only their uncles
+and aunts read (family_box.py).
 
 There can be more families, each in a house of its own with a keeper of its own
 (family_homes.py). All that is of one says so (`home`), and whatever is shown, looked for

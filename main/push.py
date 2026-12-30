@@ -487,8 +487,8 @@ def smash_agreed(user_db):
 
 
 def new_captain_text(club_key, by_db):
-  """(title, body, url) for the member who was just made a club's captain, in
-  the current language."""
+  """(title, body) for the member who was just made a club's captain, in the
+  current language (branch_talk.py)."""
   _ = i18n.gettext
   name = next(name for key, _icon, name in clubs.CLUBS if key == club_key)
   body = _(
@@ -500,14 +500,7 @@ def new_captain_text(club_key, by_db):
       'Το club ήρθε σε σένα από: {name}. Από εδώ και πέρα εσύ αποφασίζεις ποιος μπαίνει.',
       name=signed(by_db, club_key),
     )
-  title = _('Είσαι {new}: {club}', club=_(name), **captains.words(club_key))
-  return title, body, flask.url_for('club_manage', key=club_key)
-
-
-def new_captain(user_db, club_key, by_db):
-  with in_lang(user_db):
-    title, body, url = new_captain_text(club_key, by_db)
-  return send(user_db, title, body, url, tag='captain-%s' % club_key)
+  return _('Είσαι {new}: {club}', club=_(name), **captains.words(club_key)), body
 
 
 def summit_star(user_db):

@@ -38,6 +38,7 @@ import watches
 
 from main import app
 
+from .club import say_handed
 from .club_home import ranking_url
 from . import invite as invite_pages
 from . import meeting as meeting_pages
@@ -128,6 +129,8 @@ def summit_rows():
 def clubs():
   """Every club in one place, tennis first. Each club's
   own page lives under /clubs/<club>/."""
+  if viewer():
+    say_handed(viewer())
   return flask.render_template(
     'clubs.html',
     html_class='clubs-page',
@@ -228,12 +231,14 @@ chess_members = club_elo.chess_members
 
 
 def chess_running(names):
-  """Running games between us, asked from chess.com at most every 5 minutes."""
+  """Running games between us, asked from chess.com at most every 5 minutes. For when it
+  doesn't answer, what it said last is kept for a day."""
   key = 'chess-running:' + ','.join(sorted(names))
   games = memcache.get(key)
   if games is None:
-    games = chess_club.running(names)
+    games = chess_club.running(names, before=memcache.get(key + ':last') or ())
     memcache.set(key, games, time=5 * 60)
+    memcache.set(key + ':last', games, time=24 * 60 * 60)
   return games
 
 
