@@ -4,7 +4,7 @@
 # extends 'base.html'
 # import 'macro/persona.html' as cast with context
 # import 'macro/google_photos.html' as google with context
-# from 'macro/poker_back.html' import backroom, desk
+# from 'macro/poker_back.html' import backdoor, backroom, desk
 
 # set persona = player.persona if player else none
 
@@ -15,7 +15,7 @@
         <div class="pdoor-words">
           <div class="history-kicker"><span class="bi bi-lock-fill" aria-hidden="true"></span> {{_('Μόνο για το club')}}</div>
           <h1>{{_('Το πίσω δωμάτιο')}}</h1>
-          <p>{{_('Μπροστά πουλάμε πατάτες. Όλα τα άλλα γίνονται εδώ πίσω.')}}</p>
+          <p>{{_('Μπροστά σερβίρουμε μπίρα. Όλα τα άλλα γίνονται εδώ πίσω.')}}</p>
           # if persona
             <a class="office-persona" href="{{url_for('persona', key=persona.key)}}">
               {{cast.portrait(persona)}}
@@ -56,15 +56,59 @@
         </div>
       </header>
 
+      ## The back door, for whoever holds the key: who gets in, and what gets out.
+      # if door
+        <section class="office-door pdoor-night" id="door">
+          <div class="office-door-words">
+            <h2>{{_('Η πίσω πόρτα')}}</h2>
+            <p>{{_('Το κλειδί το έχεις εσύ. Από εδώ περνάει ό,τι μπαίνει κι ό,τι βγαίνει.')}}</p>
+          </div>
+          <div class="office-door-art">{{backdoor(door.stories|selectattr('leaked')|list)}}</div>
+          <div class="office-door-in">
+            <h3><span class="bi bi-box-arrow-in-right" aria-hidden="true"></span> {{_('Ποιος μπαίνει')}} <b>{{door.inside|length}}</b></h3>
+            <ul>
+              # for member in door.inside
+                <li><a href="{{url_for('player_profile', username=member.username)}}" title="{{member.nickname or member.name}}"><img src="{{member.avatar_url_size(88)}}" width="44" height="44" alt="{{member.nickname or member.name}}" loading="lazy"></a></li>
+              # endfor
+            </ul>
+            <a class="btn btn-primary" href="{{url_for('club_manage', key='poker')}}"><span class="bi bi-key-fill" aria-hidden="true"></span> {{_('Βάλε ή βγάλε κάποιον')}}</a>
+          </div>
+          <div class="office-door-out">
+            <h3><span class="bi bi-box-arrow-right" aria-hidden="true"></span> {{_('Τι βγαίνει')}}</h3>
+            # if door.stories
+              <ul>
+                # for paper in door.stories
+                  <li class="{{'is-out' if paper.leaked}}">
+                    <a href="{{url_for('poker_edition', ref=paper.ref)}}">{{paper.head}}</a>
+                    <small><span>{{_('Έξω') if paper.leaked else _('Μέσα')}} ·</span> {{paper.date}}</small>
+                    <form method="POST" action="{{url_for('poker_edition_door', ref=paper.ref)}}">
+                      {{tap.csrf_token}}
+                      <input type="hidden" name="at" value="office">
+                      # if paper.leaked
+                        <button class="btn btn-default">{{_('Μάζεψέ το')}}</button>
+                      # else
+                        <button class="btn btn-primary" name="out" value="1">{{_('Άσ’ το να βγει')}}</button>
+                      # endif
+                    </form>
+                  </li>
+                # endfor
+              </ul>
+            # else
+              <p>{{_('Τίποτα μεγάλο ακόμα. Μόλις τελειώσει ένα τουρνουά, η ιστορία του περιμένει εδώ.')}}</p>
+            # endif
+            <p class="office-door-always">{{_('Το Elo και οι περσόνες είναι πάντα έξω.')}} <a href="{{url_for('club_poker', view='door')}}">{{_('Τι βλέπουν οι άλλοι')}}</a></p>
+          </div>
+        </section>
+      # endif
+
       # if runs
         # set tools = ([('camera-video-fill', _('Οι κάμερες'), _('Ποιος έρχεται, ποιος λείπει και ποιος είναι σε tilt.'), url_for('poker_cameras'))] if can_hang else []) + [
-          ('people', _('Μέλη'), _('Βάλε ή βγάλε παίχτες και στείλε μήνυμα σε όλους.'), url_for('club_manage', key='poker')),
           ('calendar-plus', _('Νέα βραδιά'), _('Cash ή τουρνουά, πότε και πού.'), url_for('poker_new')),
           ('cone-striped', 'Demo', _('Μια βραδιά για δοκιμή, με τα ίδια κουμπιά. Δεν μετράει πουθενά.'), url_for('poker_night', ref=demo.ref) if demo else url_for('poker_new', demo=1)),
           ('house-door', _('Οι γιάφκες'), _('Πού παίζουμε, και τι ισχύει στο κάθε σπίτι.'), url_for('club_poker') ~ '#houses'),
           ('incognito', _('Οι περσόνες'), _('Πάτα έναν παίχτη και δώσε του άλλη.'), url_for('club_poker') ~ '#members'),
           ('list-ol', _('Κανόνες'), _('Οι κανόνες του τραπεζιού και οι ιδέες που περιμένουν ψήφο.'), url_for('rules_poker')),
-        ]
+        ] + ([] if door else [('people', _('Μέλη'), _('Βάλε ή βγάλε παίχτες και στείλε μήνυμα σε όλους.'), url_for('club_manage', key='poker'))])
         <section class="office-tools">
           <h2>{{_('Πάνω στο γραφείο')}}</h2>
           <ul>

@@ -1,0 +1,1302 @@
+/* The crooked house (family_crooked.py): the same family pages, at night, in a house where
+   nothing is straight. The drawings are in macro/family_crooked.html, and what wakes up when
+   it is tapped has .is-awake for as long as it plays (site/family-crooked.ts). */
+.is-crooked {
+  --night: color-mix(in srgb, var(--oc-violet-9) 24%, var(--oc-gray-9));
+  --dusk: color-mix(in srgb, var(--oc-violet-9) 56%, var(--oc-gray-9));
+  --boards: color-mix(in srgb, var(--oc-violet-9) 40%, var(--oc-gray-7));
+  --timber: color-mix(in srgb, var(--oc-grape-9) 34%, var(--oc-gray-9));
+  --parchment: color-mix(in srgb, var(--oc-yellow-1) 70%, var(--oc-orange-0));
+  --gilt: var(--oc-yellow-7);
+}
+
+/* The top of the page ----------------------------------------------------------------- */
+.is-crooked .family-hero {
+  isolation: isolate;
+  background: linear-gradient(var(--night), color-mix(in srgb, var(--oc-violet-9) 44%, var(--oc-gray-9)) 46%, color-mix(in srgb, var(--oc-grape-9) 62%, var(--oc-violet-9)) 88%);
+  h1,
+  > p {
+    margin-right: 0;
+  }
+  .family-ways a {
+    background: color-mix(in srgb, var(--oc-gray-9) 74%, transparent);
+    &:hover,
+    &:focus-visible {
+      background: var(--oc-gray-9);
+    }
+    &.is-fresh {
+      background: var(--oc-lime-4);
+    }
+  }
+  @media (--tablet-down) {
+    padding-top: 0;
+    h1 {
+      margin-top: 14px;
+    }
+  }
+  @media (--laptop-up) {
+    display: flex;
+    flex-direction: column;
+    min-height: clamp(500px, 44vw, 620px);
+    padding-right: 58%;
+    .family-ways {
+      margin-top: auto;
+      padding-top: 22px;
+    }
+  }
+}
+.crooked-scene {
+  --u: min(100cqw / 720, 100cqh / 512);
+  container-type: size;
+  position: relative;
+  z-index: -1;
+  height: clamp(340px, 54vw, 440px);
+  margin: 0 -32px;
+  /* On a phone the house takes all of the width, without what is far from it. */
+  @media (--phone) {
+    --u: min(100cqw / 590, 100cqh / 512);
+    height: min(82vw, 420px);
+    margin: 0 -18px;
+  }
+  @media (--laptop-up) {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 60%;
+    height: auto;
+    margin: 0;
+  }
+  /* The stars, where there is nothing to read. */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 30% -30%;
+    background: url('/p/img/family/stars.svg') 0 0 / 150px;
+    mask: linear-gradient(90deg, transparent 14%, var(--oc-black) 46%);
+    @media (--tablet-down) {
+      left: 0;
+      mask: linear-gradient(var(--oc-black) 50%, transparent);
+    }
+  }
+}
+.crooked-view {
+  position: absolute;
+  right: calc(50cqw - 360 * var(--u));
+  bottom: 0;
+  width: calc(720 * var(--u));
+  height: calc(520 * var(--u));
+  @media (--phone) {
+    right: calc(50cqw - 313 * var(--u));
+  }
+  @media (--laptop-up) {
+    right: 0;
+  }
+  /* The fog, as they like it. */
+  &::after {
+    content: '';
+    position: absolute;
+    right: -60%;
+    bottom: calc(-26 * var(--u));
+    left: -90%;
+    height: calc(110 * var(--u));
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--oc-violet-1) 34%, transparent), transparent) 0 0 / calc(520 * var(--u)) 100%;
+    pointer-events: none;
+    animation: crooked-fog 34s linear infinite;
+  }
+}
+@keyframes crooked-fog {
+  to {
+    translate: calc(520 * var(--u)) 0;
+  }
+}
+svg.crooked-art {
+  display: block;
+  overflow: visible;
+  width: 100%;
+  height: 100%;
+}
+.crooked-window,
+.crooked-spot {
+  position: absolute;
+  top: calc(var(--y) * var(--u));
+  left: calc(var(--x) * var(--u));
+  width: calc(var(--w) * var(--u));
+  height: calc(var(--h) * var(--u));
+}
+.crooked-window {
+  overflow: hidden;
+  rotate: var(--turn);
+  border: calc(3 * var(--u)) solid var(--night);
+  border-radius: 50% 50% 8% 8% / 38% 38% 6% 6%;
+  background: linear-gradient(var(--oc-yellow-3), var(--oc-orange-4));
+  box-shadow: 0 0 calc(18 * var(--u)) color-mix(in srgb, var(--oc-yellow-4) 45%, transparent);
+  pointer-events: none;
+  .family-face {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    border-radius: 0;
+    font-size: calc(21 * var(--u));
+  }
+  &.is-dark {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(5 * var(--u));
+    background: var(--night);
+    box-shadow: none;
+    i {
+      width: calc(8 * var(--u));
+      height: calc(8 * var(--u));
+      border-radius: 50%;
+      background: var(--oc-yellow-3);
+      animation: crooked-blink 5.2s calc(var(--n) * -1.7s) infinite;
+    }
+  }
+}
+.crooked-spot {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  &:focus-visible {
+    outline: 3px solid var(--oc-yellow-4);
+  }
+}
+/* Lids that come down for a moment. */
+@keyframes crooked-blink {
+  0%,
+  91%,
+  100% {
+    scale: 1;
+  }
+  94%,
+  96% {
+    scale: 1 0.08;
+  }
+}
+@keyframes crooked-sway {
+  from {
+    rotate: calc(var(--sway, 4deg) * -1);
+  }
+  to {
+    rotate: var(--sway, 4deg);
+  }
+}
+.crooked-art {
+  * {
+    transform-box: fill-box;
+  }
+  .c-hour,
+  .c-minute {
+    transform-box: view-box;
+    transform-origin: 178px 212px;
+  }
+  .c-hour {
+    rotate: calc(var(--hour) * 30deg);
+  }
+  .c-minute {
+    rotate: calc(var(--minute) * 6deg);
+  }
+  .c-door {
+    transform-origin: 0 50%;
+    transition: transform 0.9s cubic-bezier(0.3, 1.2, 0.4, 1);
+  }
+  .c-swing {
+    transform-origin: 50% 0;
+    animation: crooked-sway 2.6s ease-in-out infinite alternate;
+    &.is-second {
+      animation-delay: -1.7s;
+    }
+  }
+  .c-gate {
+    transform-origin: 0 100%;
+    animation: crooked-gate 7s ease-in-out infinite alternate;
+  }
+  .c-tail {
+    --sway: 9deg;
+    transform-origin: 100% 100%;
+    animation: crooked-sway 1.9s ease-in-out infinite alternate;
+  }
+  .c-cat-eyes,
+  .c-eyes {
+    transform-origin: center;
+    animation: crooked-blink 6.1s infinite;
+  }
+  .c-spider {
+    animation: crooked-hang 5s ease-in-out infinite alternate;
+  }
+  .c-smoke circle {
+    transform-origin: center;
+    opacity: 0;
+    animation: crooked-smoke 4.8s linear infinite;
+    &:nth-child(2) {
+      animation-delay: -1.6s;
+    }
+    &:nth-child(3) {
+      animation-delay: -3.2s;
+    }
+  }
+  .c-wing {
+    transform-origin: 100% 50%;
+    animation: crooked-flap 0.17s ease-in-out infinite alternate;
+    &.is-right {
+      transform-origin: 0 50%;
+    }
+  }
+  .c-bat {
+    animation: crooked-round 19s linear infinite;
+    &.is-2 {
+      --small: 0.7;
+      animation-duration: 27s;
+      animation-delay: -9s;
+    }
+    &.is-3 {
+      --small: 0.55;
+      animation-duration: 34s;
+      animation-delay: -21s;
+    }
+  }
+  .c-santa {
+    transform-box: view-box;
+    animation: crooked-santa 26s linear infinite;
+  }
+  .c-sleigh {
+    --sway: 2.5deg;
+    transform-origin: 60% 50%;
+    animation: crooked-sway 1.1s ease-in-out infinite alternate;
+  }
+}
+@keyframes crooked-flap {
+  from {
+    scale: 1;
+    rotate: 0deg;
+  }
+  to {
+    scale: 0.62 1.1;
+  }
+}
+@keyframes crooked-gate {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0.72) skewY(4deg);
+  }
+}
+@keyframes crooked-hang {
+  from {
+    translate: 0 -8px;
+  }
+  to {
+    translate: 0 14px;
+  }
+}
+@keyframes crooked-smoke {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  20% {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 0;
+    transform: translate(-46px, -120px) scale(3);
+  }
+}
+/* Round the tower, out over the sky and behind the tree. */
+@keyframes crooked-round {
+  0% {
+    transform: translate(860px, 150px) scale(var(--small, 1));
+  }
+  22% {
+    transform: translate(560px, 60px) scale(var(--small, 1));
+  }
+  38% {
+    transform: translate(420px, 130px) scale(calc(var(--small, 1) * 0.8));
+  }
+  55% {
+    transform: translate(240px, 50px) scale(var(--small, 1));
+  }
+  75% {
+    opacity: 1;
+    transform: translate(40px, 130px) scale(calc(var(--small, 1) * 1.15));
+  }
+  /* Gone in the dark before the words begin. */
+  90%,
+  100% {
+    opacity: 0;
+    transform: translate(-160px, 70px) scale(var(--small, 1));
+  }
+}
+/* Out of the dark, in front of the moon, and away. */
+@keyframes crooked-santa {
+  0% {
+    opacity: 0;
+    transform: translate(-130px, 128px) rotate(-6deg);
+  }
+  12% {
+    opacity: 1;
+  }
+  45% {
+    transform: translate(180px, 62px) rotate(-3deg);
+  }
+  62% {
+    transform: translate(420px, 58px) rotate(3deg);
+  }
+  80%,
+  100% {
+    transform: translate(1100px, 130px) rotate(8deg);
+  }
+}
+
+/* What it says, and how much of it is awake. */
+.crooked-news {
+  .crooked-says {
+    max-width: 460px;
+    color: var(--oc-yellow-2);
+    font-family: var(--font-family-display);
+    font-size: 25px;
+    font-weight: 700;
+    line-height: 1.3;
+    text-wrap: balance;
+    @media (--phone) {
+      font-size: 21px;
+    }
+  }
+  .crooked-secrets {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    margin-top: 14px;
+  }
+}
+.secrets-keys {
+  display: flex;
+  gap: 7px;
+  font-size: 20px;
+  i {
+    color: color-mix(in srgb, var(--oc-white) 32%, transparent);
+    transition: color 0.3s, scale 0.4s cubic-bezier(0.3, 2, 0.5, 1);
+    &.is-found {
+      color: var(--oc-yellow-4);
+      scale: 1.2;
+    }
+  }
+}
+
+/* Words as crooked as the house: each letter leans its own way. */
+.crooked-letters {
+  > span {
+    display: inline-block;
+    margin-right: 0.24em;
+  }
+  i {
+    display: inline-block;
+    font-style: normal;
+    &:nth-child(5n + 1) {
+      rotate: -7deg;
+      scale: 1.08;
+    }
+    &:nth-child(5n + 2) {
+      rotate: 5deg;
+      translate: 0 0.05em;
+    }
+    &:nth-child(5n + 3) {
+      rotate: -3deg;
+      translate: 0 -0.04em;
+    }
+    &:nth-child(5n + 4) {
+      rotate: 8deg;
+      scale: 0.94;
+    }
+    &:nth-child(5n) {
+      rotate: -5deg;
+      translate: 0 0.04em;
+    }
+  }
+}
+:is(h1, h2):has(> .crooked-letters) {
+  --shade: color-mix(in srgb, var(--oc-grape-9) 70%, var(--oc-black));
+  color: var(--oc-yellow-3);
+  letter-spacing: 0.01em;
+  text-shadow: 0.05em 0.07em 0 var(--shade);
+  .is-crooked .family-hero & {
+    color: var(--oc-yellow-3);
+    letter-spacing: 0;
+  }
+}
+
+/* The page at night, papered as the walls ---------------------------------------------- */
+.is-crooked.family-page {
+  --ui-bg: var(--night);
+  body {
+    background: url('/p/img/family/crooked/damask.svg') 0 0 / 120px var(--night);
+  }
+  :is(.topbar, .tabbar, .footer) {
+    background: color-mix(in srgb, var(--oc-violet-1) 92%, transparent);
+  }
+  /* What is written straight on it. */
+  :is(.page-header, .space-top, .family-pick, .family-door) > h1,
+  .space-part > h2,
+  .family-ahead > h2,
+  .family-photos-head h2,
+  .family-year h3 {
+    color: var(--oc-yellow-2);
+    small {
+      color: var(--oc-violet-2);
+    }
+  }
+  .space-part > p,
+  :is(.family-pick, .family-door) > p,
+  :is(.family-ahead, .family-photos) > .muted,
+  .family-fix {
+    color: var(--oc-violet-0);
+  }
+  .family-year {
+    border-color: var(--oc-violet-6);
+    &::before {
+      background: var(--oc-lime-5);
+    }
+  }
+  .family-years a {
+    border-color: transparent;
+    background: color-mix(in srgb, var(--oc-violet-3) 20%, transparent);
+    color: var(--oc-white);
+  }
+  .cohorts-top {
+    background: linear-gradient(160deg, color-mix(in srgb, var(--oc-violet-9) 80%, var(--oc-gray-9)), color-mix(in srgb, var(--oc-grape-9) 70%, var(--oc-gray-9)));
+  }
+  .family-form.account-panel {
+    border-color: transparent;
+    background: var(--parchment);
+    box-shadow: 0 0 0 4px var(--gilt), 0 0 0 7px var(--timber);
+    :is(.help-block, .text-muted) {
+      color: var(--oc-gray-8);
+    }
+  }
+  .family-picks button:not([aria-pressed='true']) {
+    background: color-mix(in srgb, var(--oc-yellow-3) 40%, transparent);
+  }
+  :is(.family-form, .post-letter) .btn-primary {
+    border-color: transparent;
+    background: linear-gradient(var(--oc-violet-7), var(--oc-violet-9));
+  }
+  .family-mark:not(.is-today, [data-look] .family-mark) {
+    border-color: transparent;
+    background: var(--parchment);
+  }
+}
+
+/* The walls of each generation, wherever they are: green, wine, violet, and the sea at
+   night. The small ones keep their own. */
+.is-crooked.family-page :is(.family-floor, .family-room, .family-mine, .family-post, .tour-floor, .tour-slide)[data-look] {
+  &:is([data-look='pendulum'], [data-look='flaps'], [data-look='radio'], [data-look='phone']) {
+    --room: linear-gradient(color-mix(in srgb, var(--wall-paint) 42%, var(--oc-gray-9)), color-mix(in srgb, var(--wall-paint) 62%, var(--oc-gray-9)));
+    --paper: url('/p/img/family/crooked/damask.svg');
+    --paper-size: 120px;
+    --glass: var(--parchment);
+  }
+  &[data-look='pendulum'] {
+    --wall-paint: var(--oc-green-9);
+  }
+  &[data-look='flaps'] {
+    --wall-paint: color-mix(in srgb, var(--oc-red-9) 88%, var(--oc-gray-9));
+  }
+  &[data-look='radio'] {
+    --wall-paint: var(--oc-violet-9);
+  }
+  &[data-look='phone'] {
+    --wall-paint: var(--oc-cyan-9);
+  }
+}
+
+/* The house of floors ------------------------------------------------------------------ */
+.is-crooked .family-house {
+  --roof: 122px;
+  --tower: 262px;
+  margin-top: 150px;
+  @media (--phone) {
+    --roof: 84px;
+    --tower: 174px;
+    margin-top: 100px;
+  }
+  /* Scales, the little roofs of the attic with somebody in the middle one, and iron along
+     the top. */
+  &::before {
+    position: relative;
+    z-index: 1;
+    height: var(--roof);
+    margin: 0 -14px -6px;
+    background:
+      url('/p/img/family/crooked/crest.svg') 0 0 / auto 16px repeat-x,
+      linear-gradient(color-mix(in srgb, var(--oc-violet-5) 62%, var(--oc-gray-7)) 0 0) 0 100% / 100% 7px no-repeat,
+      url('/p/img/family/crooked/dormer-eyes.svg') 50% 100% / auto 70% no-repeat,
+      url('/p/img/family/crooked/dormer.svg') 26% 100% / auto 62% no-repeat,
+      url('/p/img/family/crooked/dormer.svg') 72% 100% / auto 66% no-repeat,
+      url('/p/img/family/crooked/tiles.svg') 0 16px / 36px;
+    background-origin: border-box;
+    clip-path: polygon(0 100%, 0 calc(100% - 9px), 2.4% 72%, 4% 44%, 4.6% 15px, 4.6% 0, 95.4% 0, 95.4% 15px, 96.2% 44%, 97.8% 72%, 100% calc(100% - 9px), 100% 100%);
+    rotate: -0.5deg;
+    @media (--phone) {
+      height: var(--roof);
+      margin: 0 -7px -4px;
+      background-position: 0 0, 0 100%, 42% 100%, 14% 100%, 300% 100%, 0 13px;
+      background-size: auto 13px, 100% 5px, auto 72%, auto 62%, auto 66%, 28px;
+    }
+  }
+  /* The tower, with whoever is up there. */
+  &::after {
+    z-index: 1;
+    top: calc(var(--roof) - var(--tower));
+    right: 3%;
+    left: auto;
+    width: calc(var(--tower) * 0.577);
+    height: var(--tower);
+    border: 0;
+    background: url('/p/img/family/crooked/tower.svg') 50% 0 / contain no-repeat;
+    @media (--phone) {
+      top: calc(var(--roof) - var(--tower));
+      width: calc(var(--tower) * 0.577);
+      height: var(--tower);
+      border: 0;
+    }
+  }
+  .roof-lights {
+    top: calc(var(--roof) - 5px);
+    filter: hue-rotate(-52deg) saturate(1.1);
+  }
+}
+.is-crooked.family-page .family-floor[data-look] {
+  --board: linear-gradient(var(--gilt) 2px, var(--timber) 0);
+  border-color: var(--timber);
+}
+/* No glass here: it is only where a spider goes up and down. */
+.is-crooked .family-floor::before {
+  background: linear-gradient(90deg, var(--gilt) 1px, color-mix(in srgb, var(--oc-black) 42%, transparent) 0 calc(100% - 1px), var(--gilt) 0) center / var(--lift) 100% no-repeat, var(--paper) 0 0 / var(--paper-size);
+  @media (--phone) {
+    background-position: calc((var(--shaft) - var(--lift)) / 2) 0, 0 0;
+  }
+}
+.is-crooked .family-born {
+  color: var(--oc-yellow-3);
+}
+.is-crooked .family-lift {
+  left: calc(50% - 46px);
+  width: 92px;
+  height: 70px;
+  border: 0;
+  border-radius: 0;
+  background: url('/p/img/family/crooked/spider.svg') center / contain no-repeat;
+  box-shadow: none;
+  color: var(--oc-yellow-3);
+  font-size: 20px;
+  line-height: 78px;
+  filter: drop-shadow(0 8px 5px color-mix(in srgb, var(--oc-black) 50%, transparent));
+  @media (--phone) {
+    left: calc(4px + var(--shaft) / 2 - 34px);
+    width: 68px;
+    height: 52px;
+    font-size: 15px;
+    line-height: 58px;
+  }
+  &::before {
+    right: auto;
+    left: 50%;
+    width: 2px;
+    height: calc(var(--down, 0px) - var(--roof) + 14px);
+    border: 0;
+    background: var(--oc-violet-2);
+  }
+}
+/* Pictures in gilt frames, and none of them hangs straight. */
+.is-crooked .family-card:not(.family-toy) {
+  rotate: -0.6deg;
+  border: 5px solid transparent;
+  border-radius: 9px;
+  background:
+    linear-gradient(var(--parchment), color-mix(in srgb, var(--parchment) 84%, var(--oc-orange-2))) padding-box,
+    linear-gradient(135deg, var(--oc-yellow-4), var(--oc-yellow-9) 24%, var(--oc-yellow-3) 48%, var(--oc-yellow-9) 76%, var(--oc-yellow-5)) border-box;
+  box-shadow: 0 16px 22px -10px var(--oc-black), inset 0 0 0 1px color-mix(in srgb, var(--oc-yellow-9) 55%, transparent);
+  &.is-today {
+    background:
+      linear-gradient(120deg, var(--oc-yellow-1), var(--oc-pink-1)) padding-box,
+      linear-gradient(135deg, var(--oc-pink-3), var(--oc-pink-7) 24%, var(--oc-pink-2) 48%, var(--oc-pink-7) 76%, var(--oc-pink-4)) border-box;
+  }
+  .family-stop:nth-child(even) & {
+    rotate: 0.8deg;
+  }
+  .family-stop:nth-child(3n) & {
+    rotate: 0.3deg;
+  }
+  .family-relation:not(.family-you) {
+    background: var(--oc-violet-1);
+    color: var(--oc-violet-9);
+  }
+  .family-send:not(.is-sent) {
+    background: linear-gradient(var(--oc-violet-7), var(--oc-violet-9));
+  }
+}
+.is-crooked .family-toy {
+  box-shadow: 0 0 0 4px var(--gilt), 0 16px 22px -8px var(--oc-black);
+}
+.is-crooked .family-kid {
+  &:nth-child(odd) {
+    rotate: -1.2deg;
+  }
+  &:nth-child(even) {
+    rotate: 1deg;
+  }
+}
+/* An old one, and something lives in its corner. */
+.is-crooked .family-fridge {
+  --enamel: linear-gradient(90deg, color-mix(in srgb, var(--oc-violet-9) 58%, var(--oc-gray-9)), color-mix(in srgb, var(--oc-violet-8) 74%, var(--oc-gray-8)) 12% 80%, color-mix(in srgb, var(--oc-violet-9) 58%, var(--oc-gray-9)));
+  --steel: linear-gradient(90deg, var(--oc-yellow-7), var(--oc-yellow-2) 45%, var(--oc-yellow-9));
+  .fridge-door {
+    background: url('/p/img/family/crooked/web.svg') 0 0 / 120px no-repeat;
+  }
+  h2 {
+    border-color: color-mix(in srgb, var(--oc-violet-9) 40%, var(--oc-gray-9));
+    i:nth-child(5n + 2) {
+      color: var(--oc-lime-5);
+    }
+    i:nth-child(5n + 1) {
+      color: var(--oc-orange-5);
+    }
+    i:nth-child(5n + 3) {
+      color: var(--oc-grape-3);
+    }
+    i:nth-child(5n + 4) {
+      color: var(--oc-yellow-4);
+    }
+    i:nth-child(5n) {
+      color: var(--oc-cyan-4);
+    }
+  }
+}
+
+/* The odd things ------------------------------------------------------------------------ */
+.crooked-odd {
+  --odd: 60px;
+  display: block;
+  position: relative;
+  z-index: 1;
+  width: var(--odd);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  &:focus-visible {
+    border-radius: 12px;
+    outline: 3px solid var(--oc-yellow-4);
+  }
+  svg {
+    display: block;
+    overflow: visible;
+    width: 100%;
+    height: auto;
+    filter: drop-shadow(0 7px 4px color-mix(in srgb, var(--oc-black) 45%, transparent));
+    * {
+      transform-box: fill-box;
+    }
+  }
+  &.is-by-roof {
+    --odd: 76px;
+    position: absolute;
+    z-index: 2;
+    bottom: calc(100% - 5px);
+    left: 13%;
+    @media (--phone) {
+      --odd: 56px;
+    }
+  }
+  &.is-by-title {
+    --odd: 56px;
+    position: absolute;
+    top: 18px;
+    right: 14px;
+  }
+  &.is-on-fridge {
+    --odd: 56px;
+    position: absolute;
+    right: 40px;
+    bottom: calc(100% - 2px);
+  }
+}
+.is-crooked .floor-rocket {
+  right: 4px;
+  bottom: 8px;
+  .crooked-odd {
+    --odd: 46px;
+  }
+  @media (--phone) {
+    right: -2px;
+    bottom: 6px;
+  }
+}
+.is-crooked :is(.family-ahead, .family-fridge) {
+  position: relative;
+}
+
+/* Its front, from the street ------------------------------------------------------------ */
+.is-crooked :is(.house-front, .tour-floors) {
+  --wall: var(--boards);
+  --trim: color-mix(in srgb, var(--oc-violet-5) 62%, var(--oc-gray-7));
+}
+.is-crooked .tour-floors {
+  --pane: 60px;
+  .tour-floor {
+    --ink: var(--oc-gray-0);
+    border-color: var(--trim);
+  }
+}
+.is-crooked .front-roof {
+  position: relative;
+  height: calc(var(--pane) * 1.5);
+  margin: 0 -15px -3px;
+  background:
+    linear-gradient(var(--trim) 0 0) 0 100% / 100% 6px no-repeat,
+    url('/p/img/family/crooked/dormer-eyes.svg') 26% 100% / auto 80% no-repeat,
+    url('/p/img/family/crooked/tiles.svg') 0 0 / calc(var(--pane) * 0.54);
+  clip-path: polygon(0 100%, 0 calc(100% - 8px), 5% 70%, 8% 40%, 9% 0, 91% 0, 92% 40%, 95% 70%, 100% calc(100% - 8px), 100% 100%);
+  rotate: -1.4deg;
+}
+.is-crooked .house-front {
+  margin-top: calc(var(--pane) * 1.5);
+  .tour-art & {
+    --tall: calc(1.2 * var(--rows) + 5); /* and the tower */
+  }
+  &::after {
+    background: color-mix(in srgb, var(--oc-green-9) 52%, var(--oc-gray-9));
+  }
+  /* In place of the chimney the tower, and bats in place of smoke. */
+  .front-chimney {
+    z-index: 1;
+    top: calc(var(--pane) * -1.5);
+    right: 1%;
+    left: auto;
+    width: calc(var(--pane) * 1.73);
+    height: calc(var(--pane) * 3);
+    border: 0;
+    background: url('/p/img/family/crooked/tower.svg') 50% 100% / contain no-repeat;
+    &::before,
+    &::after {
+      bottom: 34%;
+      left: 20%;
+      width: 38%;
+      border-radius: 0;
+      background: url('/p/img/family/crooked/bat.svg') center / contain no-repeat;
+    }
+  }
+  .front-wall {
+    border-color: var(--trim);
+    background: repeating-linear-gradient(179deg, color-mix(in srgb, var(--oc-black) 24%, transparent) 0 2px, transparent 2px calc(var(--pane) * 0.36)), var(--wall);
+    transform: skewX(-1.6deg);
+    transform-origin: 50% 100%;
+  }
+  .front-window {
+    border-color: var(--trim);
+    border-radius: 50% 50% 14% 14% / 40% 40% 12% 12%;
+    &:nth-child(odd) {
+      rotate: -1.6deg;
+    }
+    &:nth-child(even) {
+      rotate: 1.4deg;
+    }
+  }
+  .front-door {
+    border-color: var(--trim);
+    border-radius: 50% 50% 0 0 / 32% 32% 0 0;
+    > i {
+      border-radius: 50% 50% 0 0 / 32% 32% 0 0;
+      background: linear-gradient(var(--oc-green-8), var(--oc-green-9));
+      box-shadow: inset 0 0 0 calc(var(--pane) * 0.12) color-mix(in srgb, var(--oc-green-9) 60%, var(--oc-gray-9));
+      /* What to knock with. */
+      &::after {
+        top: 42%;
+        right: 34%;
+        width: 32%;
+        border: calc(var(--pane) * 0.07) solid var(--oc-yellow-4);
+        border-radius: 50%;
+        background: none;
+      }
+    }
+  }
+}
+/* On the street of the families: under its own moon. */
+.street-front.is-crooked {
+  background:
+    repeating-linear-gradient(90deg, var(--oc-yellow-4) 0 22px, transparent 22px 44px) 0 calc(100% - 9px) / 100% 3px no-repeat,
+    linear-gradient(var(--oc-gray-7), var(--oc-gray-8)) 0 100% / 100% 22px no-repeat,
+    linear-gradient(var(--oc-gray-4), var(--oc-gray-4)) 0 calc(100% - 22px) / 100% 6px no-repeat,
+    linear-gradient(color-mix(in srgb, var(--oc-green-9) 60%, var(--oc-gray-9)) 0 0) 0 calc(100% - 28px) / 100% 16px no-repeat,
+    radial-gradient(circle at 24% 34%, var(--oc-yellow-1) 0 27px, color-mix(in srgb, var(--oc-yellow-2) 26%, transparent) 28px 44px, transparent 45px),
+    url('/p/img/family/stars.svg') 0 0 / 130px,
+    linear-gradient(var(--oc-gray-9), color-mix(in srgb, var(--oc-teal-9) 70%, var(--oc-gray-9)) 58%, color-mix(in srgb, var(--oc-lime-7) 60%, var(--oc-teal-9)));
+  .house-front {
+    --pane: 24px;
+    --wall: color-mix(in srgb, var(--oc-violet-6) 46%, var(--oc-gray-7));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .is-crooked .front-chimney {
+    &::before,
+    &::after {
+      animation-name: crooked-out;
+    }
+  }
+}
+@keyframes crooked-out {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  20% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(-150%, -190%) scale(1.5) rotate(-12deg);
+  }
+}
+
+/* The invitation in it: a black envelope, written in silver, with green wax ---------------- */
+.is-crooked .post-envelope {
+  --post-paper: color-mix(in srgb, var(--oc-violet-9) 24%, var(--oc-gray-9));
+  --pen: var(--oc-violet-0);
+}
+.is-crooked .post-front {
+  background:
+    linear-gradient(var(--post-paper), color-mix(in srgb, var(--oc-violet-9) 38%, var(--oc-gray-9))) padding-box,
+    repeating-linear-gradient(-45deg, var(--oc-lime-6) 0 3cqw, var(--post-paper) 0 6cqw, var(--oc-violet-6) 0 9cqw, var(--post-paper) 0 12cqw) border-box;
+}
+.is-crooked .post-mark {
+  stroke: color-mix(in srgb, var(--oc-violet-1) 70%, transparent);
+  path:first-of-type {
+    fill: color-mix(in srgb, var(--oc-violet-1) 70%, transparent);
+  }
+}
+.is-crooked .post-back {
+  background: color-mix(in srgb, var(--oc-violet-9) 60%, var(--oc-gray-9));
+}
+.is-crooked :is(.post-pocket .fold, .post-flap path) {
+  fill: var(--post-paper);
+  stroke: var(--oc-violet-7);
+}
+.is-crooked .post-flap path {
+  fill: color-mix(in srgb, var(--oc-violet-9) 34%, var(--oc-gray-9));
+}
+.is-crooked .post-pocket .crease {
+  stroke: color-mix(in srgb, var(--oc-violet-7) 70%, transparent);
+}
+.is-crooked .post-seal {
+  background: radial-gradient(at 34% 28%, var(--oc-lime-5), var(--oc-green-9));
+  box-shadow: inset 0 0 0 1.5cqw color-mix(in srgb, var(--oc-green-9) 60%, transparent), 0 1cqw 2cqw color-mix(in srgb, var(--oc-black) 60%, transparent);
+  color: color-mix(in srgb, var(--oc-green-9) 72%, var(--oc-black));
+  .bi {
+    text-shadow: 0 1px 0 color-mix(in srgb, var(--oc-lime-3) 70%, transparent);
+  }
+}
+.is-crooked .post-letter {
+  position: relative;
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 86px;
+    height: 86px;
+    border-radius: 0 18px 0 0;
+    background: color-mix(in srgb, var(--oc-gray-9) 30%, transparent);
+    mask: url('/p/img/family/crooked/web.svg') 0 0 / contain;
+    scale: -1 1;
+    pointer-events: none;
+  }
+}
+.post-ps {
+  color: var(--oc-gray-8);
+  font-family: var(--font-family-hand);
+  font-size: 21px;
+  line-height: 1.25;
+  text-align: left;
+}
+
+/* What a tap wakes up ------------------------------------------------------------------- */
+.crooked-view {
+  .c-guest {
+    visibility: hidden;
+  }
+  .c-wave {
+    transform-origin: 0 100%;
+  }
+  &.is-moon .c-moon {
+    transform-origin: 50% 50%;
+    animation: crooked-glow 2.6s ease-in-out;
+  }
+  &.is-cat .c-cat {
+    transform-origin: 50% 100%;
+    animation: crooked-arch 1.1s ease-in-out;
+  }
+  &.is-owl .c-owl-head {
+    transform-origin: 50% 50%;
+    animation: crooked-turn 1.8s steps(1);
+  }
+  &.is-owl .c-owl {
+    transform-origin: 50% 100%;
+    animation: crooked-puff 0.6s ease-in-out 3;
+  }
+  &.is-clock {
+    .c-hour {
+      animation: crooked-spin 2.4s cubic-bezier(0.5, 0, 0.2, 1);
+    }
+    .c-minute {
+      animation: crooked-spin 0.8s linear 3;
+    }
+  }
+  &.is-spider .c-spider {
+    animation: crooked-drop 2.4s cubic-bezier(0.4, 0, 0.3, 1);
+  }
+  &.is-chimney .c-smoke {
+    fill: var(--oc-lime-5);
+    circle {
+      animation-duration: 0.9s;
+    }
+  }
+  &.is-door {
+    .c-door {
+      transform: scaleX(0.13);
+    }
+    .c-guest {
+      visibility: visible;
+      transform-origin: 50% 100%;
+      animation: crooked-hello 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 0.35s backwards;
+    }
+    .c-wave {
+      animation: crooked-wave 0.3s ease-in-out 0.8s 6 alternate;
+    }
+  }
+  /* All of them at once, when nothing is left to find. */
+  &.is-party .c-bat {
+    animation-duration: 6s;
+    &.is-2 {
+      animation-duration: 8s;
+    }
+    &.is-3 {
+      animation-duration: 10s;
+    }
+  }
+  &.is-party .crooked-window:not(.is-dark) {
+    animation: crooked-party 0.5s calc(var(--n) * -0.13s) steps(1) infinite;
+  }
+}
+@keyframes crooked-glow {
+  50% {
+    transform: scale(1.09);
+    filter: hue-rotate(-28deg) saturate(1.5);
+  }
+}
+@keyframes crooked-arch {
+  30%,
+  60% {
+    transform: translateY(-7px) scale(0.86, 1.3);
+  }
+}
+/* All the way round, as only an owl can. */
+@keyframes crooked-turn {
+  0%,
+  20% {
+    transform: none;
+  }
+  35% {
+    transform: scaleX(0.4);
+  }
+  45% {
+    transform: scaleX(-1);
+  }
+  70% {
+    transform: scaleX(-0.4);
+  }
+  80% {
+    transform: none;
+  }
+}
+@keyframes crooked-puff {
+  50% {
+    transform: scale(1.1, 0.96);
+  }
+}
+@keyframes crooked-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes crooked-drop {
+  35%,
+  50% {
+    transform: translateY(92px);
+  }
+  62% {
+    transform: translateY(80px);
+  }
+}
+@keyframes crooked-hello {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes crooked-wave {
+  to {
+    transform: rotate(26deg);
+  }
+}
+@keyframes crooked-party {
+  50% {
+    filter: hue-rotate(80deg) saturate(1.6);
+  }
+}
+
+/* The odd things: a little of it all the time, and the rest with a tap. */
+.crooked-odd {
+  .o-visor {
+    transform-origin: 6% 62%;
+    transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+  .o-look {
+    transform-origin: 50% 50%;
+    animation: crooked-blink 4.7s infinite;
+  }
+  :is(.o-top, .o-jaw) {
+    transform-box: view-box;
+    transform-origin: 90px 62px;
+  }
+  .o-head {
+    --sway: 2.5deg;
+    transform-origin: 60% 100%;
+    animation: crooked-sway 2.2s ease-in-out infinite alternate;
+  }
+  .o-duster {
+    transform-origin: 50% 100%;
+  }
+  .o-flames g {
+    transform-origin: 50% 100%;
+    animation: crooked-flame 0.5s ease-in-out infinite alternate;
+    &:nth-child(2) {
+      animation-delay: -0.2s;
+    }
+    &:nth-child(3) {
+      animation-delay: -0.37s;
+    }
+  }
+  .o-pupils {
+    animation: crooked-peek 5s steps(1) infinite;
+  }
+  .o-hand {
+    --sway: 5deg;
+    transform-origin: 50% 100%;
+    animation: crooked-sway 1.6s ease-in-out infinite alternate;
+  }
+  .o-wing {
+    transform-origin: 0 30%;
+  }
+  &.is-awake {
+    .o-visor {
+      transform: rotate(-58deg);
+    }
+    .o-duster {
+      --sway: 13deg;
+      animation: crooked-sway 0.16s ease-in-out infinite alternate;
+    }
+    .o-top {
+      animation: crooked-bite 0.36s ease-in-out 4;
+      --bite: 17deg;
+    }
+    .o-jaw {
+      animation: crooked-bite 0.36s ease-in-out 4;
+      --bite: -12deg;
+    }
+    .o-flames g {
+      animation: crooked-puffed 3.4s backwards;
+      &:nth-child(2) {
+        animation-delay: 0.16s;
+      }
+      &:nth-child(3) {
+        animation-delay: 0.32s;
+      }
+    }
+    .o-pupils {
+      animation: crooked-dizzy 0.5s linear infinite;
+    }
+    .o-bubbles circle {
+      animation: crooked-bubble 0.8s ease-in infinite;
+      &:nth-child(2) {
+        animation-delay: 0.25s;
+      }
+      &:nth-child(3) {
+        animation-delay: 0.5s;
+      }
+    }
+    .o-hop {
+      animation: crooked-hop 0.42s ease-in-out 3;
+    }
+    .o-wing {
+      animation: crooked-beat 0.14s ease-in-out 9 alternate;
+    }
+    .o-hand {
+      animation: crooked-snap 0.5s ease-in-out 2;
+    }
+  }
+}
+@keyframes crooked-bite {
+  50% {
+    transform: rotate(var(--bite));
+  }
+}
+@keyframes crooked-flame {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(0.86, 1.16) skewX(4deg);
+  }
+}
+/* Out, and then one after the other they come on again. */
+@keyframes crooked-puffed {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  6%,
+  70% {
+    transform: scale(0);
+  }
+  80% {
+    transform: scale(1.4);
+  }
+}
+@keyframes crooked-peek {
+  40% {
+    transform: translate(-5px, 0);
+  }
+  70% {
+    transform: translate(2px, -4px);
+  }
+}
+@keyframes crooked-dizzy {
+  0%,
+  100% {
+    transform: translate(0, -4px);
+  }
+  25% {
+    transform: translate(4px, 0);
+  }
+  50% {
+    transform: translate(0, 4px);
+  }
+  75% {
+    transform: translate(-6px, 0);
+  }
+}
+@keyframes crooked-bubble {
+  to {
+    opacity: 0;
+    transform: translateY(-62px) scale(1.6);
+  }
+}
+@keyframes crooked-hop {
+  40% {
+    transform: translateY(-20px) rotate(-7deg);
+  }
+}
+@keyframes crooked-beat {
+  to {
+    transform: rotate(-34deg) scaleY(1.2);
+  }
+}
+@keyframes crooked-snap {
+  40% {
+    transform: rotate(-14deg) translateY(-6px);
+  }
+  50% {
+    transform: rotate(12deg) scale(1.06, 0.94);
+  }
+}
+
+/* The end of the page ------------------------------------------------------------------- */
+.crooked-end {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  margin: 52px 0 -8px;
+  color: var(--oc-violet-0);
+  font-size: 18px;
+  font-weight: 600;
+  text-align: center;
+  p {
+    margin: 0;
+    text-wrap: balance;
+  }
+  .crooked-odd {
+    --odd: 118px;
+  }
+}
+/* The lights are out, and whoever has eyes looks (site/family-crooked.ts). */
+.crooked-dark {
+  position: fixed;
+  z-index: 1050;
+  inset: 0;
+  background: color-mix(in srgb, var(--oc-violet-9) 7%, var(--oc-black));
+  animation: crooked-out-go 0.18s linear;
+  i {
+    display: flex;
+    position: absolute;
+    top: calc(var(--y) * 1%);
+    left: calc(var(--x) * 1%);
+    gap: 0.34em;
+    font-size: calc(var(--big) * 1px);
+    animation: crooked-peers 0.24s calc(var(--late) * 1s) backwards;
+  }
+  b {
+    width: 0.8em;
+    height: 1em;
+    border-radius: 45%;
+    background: radial-gradient(circle at var(--to, 50%) 58%, var(--oc-gray-9) 0 0.19em, transparent 0.2em) var(--oc-yellow-3);
+    animation: crooked-blink 1.7s calc(var(--late) * 1.3s) infinite;
+  }
+}
+@keyframes crooked-out-go {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes crooked-peers {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crooked-scene,
+  .crooked-odd,
+  .crooked-dark {
+    &,
+    * {
+      animation: none !important;
+      transition: none !important;
+    }
+    &::before,
+    &::after {
+      animation: none !important;
+    }
+  }
+  .crooked-view::after {
+    animation: none;
+  }
+}

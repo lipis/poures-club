@@ -1,0 +1,1319 @@
+/* The night on Poures TV (templates/tv/night/): Times Square, midnight, the programme until
+   the first hand, and the room. Every scene is a set that is 900 points high on every
+   screen, and as wide as there is room: --s is one of them (tv/night/art.html). */
+.nt-stage {
+  position: absolute;
+  inset: 0;
+  background: var(--oc-black);
+  color: var(--oc-white);
+}
+/* A piece of the screen. Which ones there are at a moment, and where, is further down. */
+.nt-panel {
+  position: absolute;
+  display: none;
+  overflow: hidden;
+  container: tube / size;
+  background: var(--oc-black);
+}
+.nt-scene {
+  --s: calc(100cqh / 900);
+  /* How far from each other the first and the last of a row of people may be. */
+  --wide: 1190;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  @container tube (max-aspect-ratio: 3/2) {
+    --wide: 1000;
+  }
+  @container tube (max-aspect-ratio: 13/10) {
+    --wide: 830;
+  }
+  @container tube (max-aspect-ratio: 21/20) {
+    --wide: 680;
+  }
+  @container tube (max-aspect-ratio: 17/20) {
+    --wide: 500;
+  }
+}
+.nt-set {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: calc(1600 * var(--s));
+  height: calc(900 * var(--s));
+  transform: translateX(-50%);
+}
+.nt-set > .nt-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  font-family: var(--font-family-display);
+  font-weight: 800;
+  overflow: visible;
+}
+
+/* Whatever is in front of something that can be tapped lets the tap through. */
+.nt-set > :not(.nt-owner) {
+  pointer-events: none;
+}
+
+/* One of the old gang, wherever they are drawn here. */
+.nt-stage .persona-face {
+  position: relative;
+  display: block;
+  height: auto;
+  overflow: visible;
+}
+
+/* Times Square ------------------------------------------------------------------ */
+.nt-sky-0 {
+  stop-color: color-mix(in srgb, var(--oc-indigo-9) 34%, var(--oc-gray-9));
+}
+.nt-sky-1 {
+  stop-color: color-mix(in srgb, var(--oc-violet-9) 72%, var(--oc-gray-9));
+}
+.nt-sky-2 {
+  stop-color: var(--oc-pink-7);
+}
+.nt-far {
+  fill: color-mix(in srgb, var(--oc-indigo-9) 46%, var(--oc-gray-9));
+}
+.nt-far-edge {
+  stroke: var(--oc-indigo-3);
+  stroke-width: 2.5;
+}
+.nt-glow {
+  opacity: 0.34;
+}
+.nt-bulb {
+  fill: var(--oc-yellow-1);
+  @media (prefers-reduced-motion: no-preference) {
+    animation: nt-blink 0.9s steps(1) infinite;
+    &.is-1 {
+      animation-delay: -0.3s;
+    }
+    &.is-2 {
+      animation-delay: -0.6s;
+    }
+  }
+}
+@keyframes nt-blink {
+  50% {
+    fill: var(--oc-orange-6);
+  }
+}
+.nt-steam path {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: nt-steam 3s linear infinite;
+    &:nth-child(2) {
+      animation-delay: -1s;
+    }
+    &:nth-child(3) {
+      animation-delay: -2s;
+    }
+  }
+}
+@keyframes nt-steam {
+  0% {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+  40% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-30px);
+  }
+}
+.nt-blade text {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: nt-neon 7s infinite;
+  }
+}
+@keyframes nt-neon {
+  0%,
+  62%,
+  66%,
+  72%,
+  100% {
+    opacity: 1;
+  }
+  64%,
+  69% {
+    opacity: 0.35;
+  }
+}
+.nt-quote {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: nt-neon 5s infinite;
+    &.is-1 {
+      animation-delay: -1.7s;
+    }
+    &.is-2 {
+      animation-delay: -3.1s;
+    }
+  }
+}
+
+/* The tower: the year on its roof, the clock on its screen and the news around it. */
+.nt-year {
+  position: absolute;
+  top: 12.6%;
+  left: 50%;
+  display: grid;
+  transform: translateX(-50%);
+  font-family: var(--font-family-display);
+  font-size: calc(104 * var(--s));
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  b {
+    grid-area: 1 / 1;
+    font-weight: 800;
+  }
+}
+.nt-old {
+  color: var(--oc-yellow-1);
+  text-shadow:
+    0 0 0.05em var(--oc-orange-6),
+    0 0 0.35em var(--oc-orange-7);
+}
+.nt-new {
+  color: var(--oc-pink-1);
+  opacity: 0;
+  text-shadow:
+    0 0 0.04em var(--oc-pink-3),
+    0 0 0.12em var(--oc-pink-5),
+    0 0 0.5em var(--oc-pink-6);
+}
+.nt-jumbo {
+  position: absolute;
+  top: 26%;
+  left: 50%;
+  width: calc(214 * var(--s));
+  height: calc(196 * var(--s));
+  box-sizing: border-box;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  overflow: hidden;
+  border: calc(4 * var(--s)) solid var(--oc-gray-6);
+  background: var(--oc-black);
+  color: var(--oc-yellow-4);
+  transform: translateX(-50%);
+  text-align: center;
+  p {
+    margin: 0 0 calc(14 * var(--s));
+    font-family: var(--font-family-display);
+    font-size: calc(26 * var(--s));
+    font-weight: 800;
+    line-height: 1.1;
+  }
+  .clock24 {
+    padding: 0;
+    font-size: calc(38 * var(--s));
+  }
+  .nt-hooray {
+    margin: 0;
+    font-size: calc(47 * var(--s));
+    line-height: 1.12;
+    span {
+      display: block;
+      &:nth-child(2) {
+        color: var(--oc-pink-4);
+      }
+      &:nth-child(3) {
+        color: var(--oc-cyan-4);
+      }
+    }
+  }
+}
+.nt-zipper {
+  position: absolute;
+  top: 66.6%;
+  left: 50%;
+  width: calc(292 * var(--s));
+  height: calc(36 * var(--s));
+  overflow: hidden;
+  background: var(--oc-black);
+  color: var(--oc-orange-5);
+  transform: translateX(-50%);
+  font-family: var(--font-family-display);
+  font-size: calc(24 * var(--s));
+  font-weight: 800;
+  line-height: calc(36 * var(--s));
+  white-space: nowrap;
+  p {
+    display: inline-block;
+    margin: 0;
+    padding-left: 100%;
+    animation: tv-run 46s -6s linear infinite;
+  }
+  span + span::before {
+    margin: 0 0.7em;
+    content: '★' / '';
+    font-size: 0.7em;
+  }
+}
+.nt-cabs {
+  position: absolute;
+  inset: 0;
+}
+.nt-taxi {
+  position: absolute;
+  bottom: 15.5%;
+  left: 0;
+  width: calc(236 * var(--s));
+  height: auto;
+  text {
+    font-family: var(--font-family-display);
+    font-weight: 800;
+  }
+  .nt-cabs & {
+    animation: nt-drive 19s linear infinite;
+    &:nth-child(2) {
+      bottom: 17.5%;
+      width: calc(200 * var(--s));
+      animation: nt-drive-back 27s -9s linear infinite;
+    }
+    &:nth-child(3) {
+      animation-delay: -11s;
+      animation-duration: 23s;
+    }
+  }
+}
+@keyframes nt-drive {
+  from {
+    transform: translateX(calc(-300 * var(--s)));
+  }
+  to {
+    transform: translateX(calc(1700 * var(--s)));
+  }
+}
+@keyframes nt-drive-back {
+  from {
+    transform: translateX(calc(1700 * var(--s))) scaleX(-1);
+  }
+  to {
+    transform: translateX(calc(-300 * var(--s))) scaleX(-1);
+  }
+}
+.nt-crowd {
+  @media (prefers-reduced-motion: no-preference) {
+    will-change: transform;
+    animation: nt-hop 1.1s ease-in-out infinite alternate;
+    &:is(.is-01, .is-11, .is-21) {
+      animation-delay: -0.6s;
+      animation-duration: 0.9s;
+    }
+    &:is(.is-10, .is-20) {
+      animation-delay: -0.3s;
+      animation-duration: 1.3s;
+    }
+  }
+}
+@keyframes nt-hop {
+  to {
+    transform: translateY(-0.9%);
+  }
+}
+
+/* The change of the year --------------------------------------------------------- */
+.nt-fall {
+  position: absolute;
+  top: calc(6% + 50% * var(--fallen, 0));
+  left: 50%;
+  width: calc(330 * var(--s));
+  transform: translateX(-50%);
+  transition: top 1s linear;
+}
+.nt-drop {
+  display: block;
+  width: 100%;
+}
+.nt-mash {
+  position: absolute;
+  bottom: 25%;
+  left: 50%;
+  width: calc(560 * var(--s));
+  overflow: visible;
+  transform: translateX(-50%);
+  opacity: 0;
+}
+.nt-pot {
+  position: absolute;
+  bottom: 1%;
+  left: 50%;
+  width: calc(470 * var(--s));
+  transform: translateX(-50%);
+  text {
+    font-family: var(--font-family-display);
+    font-weight: 800;
+  }
+}
+.nt-eyes {
+  > g {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: nt-look 3.4s steps(1) infinite;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    animation: nt-wink 3.1s infinite;
+    &.is-1 {
+      animation-delay: -1.1s;
+    }
+    &.is-2 {
+      animation-delay: -2s;
+    }
+    &.is-3 {
+      animation-delay: -2.6s;
+    }
+  }
+}
+@keyframes nt-look {
+  40% {
+    transform: translateX(-4px);
+  }
+  70% {
+    transform: translateX(5px);
+  }
+}
+@keyframes nt-wink {
+  0%,
+  92%,
+  100% {
+    opacity: 1;
+  }
+  94%,
+  97% {
+    opacity: 0;
+  }
+}
+.nt-whisper {
+  position: absolute;
+  left: 50%;
+  width: calc(560 * var(--s));
+  max-width: 88cqw;
+  margin: 0;
+  color: var(--oc-gray-4);
+  transform: translateX(-50%);
+  font-size: max(17px, calc(40 * var(--s)));
+  font-weight: 600;
+  text-align: center;
+  &.is-1 {
+    top: 40%;
+  }
+  &.is-2 {
+    top: 54%;
+    color: var(--oc-gray-6);
+  }
+}
+.nt-lever {
+  transform-origin: 800px 450px;
+  transition: transform 0.22s cubic-bezier(0.6, 0, 0.9, 0.4);
+}
+.nt-arm {
+  transform: translate(760px, 180px);
+  transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.nt-lit {
+  fill: var(--oc-gray-7);
+  &.is-old {
+    fill: var(--oc-orange-6);
+  }
+}
+.nt-spark {
+  opacity: 0;
+}
+.nt-gas,
+.nt-glass {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.nt-gas {
+  stroke: var(--oc-pink-6);
+  stroke-width: 17;
+}
+.nt-glass {
+  stroke: var(--oc-pink-0);
+  stroke-width: 6;
+}
+/* The year fits on a phone that stands up, too. */
+.nt-set.nt-neon {
+  --s: min(100cqh / 900, 100cqw / 760);
+}
+.nt-digits {
+  filter: drop-shadow(0 0 7px var(--oc-pink-6));
+}
+.nt-board {
+  fill: color-mix(in srgb, var(--oc-indigo-9) 40%, var(--oc-gray-9));
+  stroke: var(--oc-cyan-4);
+  stroke-width: 9;
+}
+.nt-bulbs {
+  fill: none;
+  stroke: var(--oc-yellow-3);
+  stroke-width: 15;
+  stroke-dasharray: 0.1 38;
+  stroke-linecap: round;
+}
+.nt-star path {
+  fill: var(--oc-red-7);
+  stroke: var(--oc-yellow-4);
+  stroke-width: 9;
+  stroke-linejoin: round;
+}
+.nt-coin {
+  rect {
+    fill: var(--oc-white);
+  }
+  text {
+    fill: var(--oc-red-8);
+  }
+}
+.nt-art .nt-script {
+  fill: var(--oc-cyan-2);
+  font-family: var(--font-family-hand);
+  font-weight: 400;
+}
+.nt-place {
+  fill: var(--oc-yellow-4);
+}
+/* As wide as the screen, however wide it is. */
+.nt-chorus::before {
+  position: absolute;
+  inset: 0 -60%;
+  background: linear-gradient(var(--oc-gray-9), color-mix(in srgb, var(--oc-grape-9) 60%, var(--oc-gray-9)));
+  content: '';
+}
+.nt-beam {
+  fill: color-mix(in srgb, var(--oc-yellow-2) 20%, transparent);
+}
+.nt-fry {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: nt-bob 0.42s ease-in-out infinite alternate;
+  }
+}
+@keyframes nt-bob {
+  to {
+    transform: translateY(-9px);
+  }
+}
+.nt-leg {
+  transform-origin: 0 196px;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: nt-kick 1.68s infinite;
+    &.is-back {
+      animation-delay: -0.84s;
+    }
+  }
+}
+@keyframes nt-kick {
+  0%,
+  50%,
+  100% {
+    transform: none;
+  }
+  14%,
+  34% {
+    transform: rotate(-104deg);
+  }
+}
+.nt-happy {
+  position: absolute;
+  top: 12%;
+  left: 50%;
+  margin: 0;
+  color: var(--oc-pink-0);
+  transform: translateX(-50%) rotate(-4deg);
+  font-family: var(--font-family-hand);
+  font-size: calc(min(150 * var(--s), 12.8cqw));
+  line-height: 1;
+  text-shadow:
+    0 0 0.05em var(--oc-pink-3),
+    0 0 0.16em var(--oc-pink-6),
+    0 0 0.5em var(--oc-pink-7);
+  white-space: nowrap;
+}
+.nt-wishes {
+  position: absolute;
+  top: 34%;
+  left: 50%;
+  display: grid;
+  margin: 0;
+  color: var(--oc-cyan-1);
+  transform: translateX(-50%);
+  font-family: var(--font-family-display);
+  font-size: calc(min(54 * var(--s), 6cqw));
+  font-weight: 800;
+  text-align: center;
+  white-space: nowrap;
+  span {
+    grid-area: 1 / 1;
+  }
+}
+
+/* The room ------------------------------------------------------------------------- */
+.nt-bricks {
+  rect {
+    fill: color-mix(in srgb, var(--oc-red-9) 16%, var(--oc-gray-9));
+  }
+  .is-1 {
+    fill: color-mix(in srgb, var(--oc-orange-9) 40%, var(--oc-gray-9));
+  }
+  .is-2 {
+    fill: color-mix(in srgb, var(--oc-orange-9) 47%, var(--oc-gray-9));
+  }
+  .is-3 {
+    fill: color-mix(in srgb, var(--oc-red-9) 40%, var(--oc-gray-9));
+  }
+}
+.nt-rail {
+  fill: color-mix(in srgb, var(--oc-orange-9) 58%, var(--oc-gray-9));
+}
+.nt-felt {
+  fill: color-mix(in srgb, var(--oc-green-9) 78%, var(--oc-teal-9));
+}
+.nt-table::after,
+.nt-door::after {
+  position: absolute;
+  inset: 0 -60%;
+  background: radial-gradient(
+    ellipse 42% 78% at 50% 62%,
+    transparent 38%,
+    color-mix(in srgb, var(--oc-black) 62%, transparent)
+  );
+  content: '';
+  pointer-events: none;
+}
+.nt-lamp {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: calc(380 * var(--s));
+  transform: translateX(-50%);
+  transform-origin: 50% -40%;
+  svg {
+    display: block;
+    width: 100%;
+  }
+  /* What it lights. */
+  &::after {
+    position: absolute;
+    top: 86%;
+    left: 50%;
+    width: calc(1060 * var(--s));
+    height: calc(640 * var(--s));
+    background: linear-gradient(color-mix(in srgb, var(--oc-yellow-3) 30%, transparent), transparent 88%);
+    clip-path: polygon(36% 0, 64% 0, 100% 100%, 0 100%);
+    content: '';
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    animation: nt-sway 7s ease-in-out infinite alternate;
+  }
+}
+@keyframes nt-sway {
+  from {
+    transform: translateX(-50%) rotate(-1.1deg);
+  }
+  to {
+    transform: translateX(-50%) rotate(1.1deg);
+  }
+}
+/* Everybody on the far side of the table, the ones at its ends a little lower. */
+.nt-seats {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nt-seat {
+  --step: min(150, var(--wide) / max(1, var(--of) - 1));
+  --off: calc((var(--at) - (var(--of) - 1) / 2) * var(--step));
+  /* 1 when there is no room for a name next to a name, and 0 when there is. */
+  --crowd: clamp(0, (108 - var(--step)) * 1000, 1);
+  position: absolute;
+  top: calc((470 + 0.00026 * var(--off) * var(--off)) * var(--s));
+  left: calc((800 + var(--off)) * var(--s));
+  width: calc(min(190, var(--step) * 1.34) * var(--s));
+  transform: translateX(-50%);
+  .nt-head {
+    display: block;
+  }
+  em {
+    position: absolute;
+    top: 38%;
+    left: 50%;
+    padding: 0.08em 0.4em;
+    border: 0.12em solid;
+    border-radius: 0.2em;
+    color: var(--oc-red-5);
+    background: color-mix(in srgb, var(--oc-black) 60%, transparent);
+    transform: translate(-50%, -50%) rotate(-12deg);
+    font-family: var(--font-family-display);
+    font-size: calc(26 * var(--s));
+    font-style: normal;
+    font-weight: 800;
+    line-height: 1.1;
+    white-space: nowrap;
+    &.is-due {
+      color: var(--oc-gray-3);
+      font-size: calc(18 * var(--s));
+      transform: translate(-50%, -50%);
+    }
+  }
+  &.is-out .nt-head {
+    filter: grayscale(1) brightness(0.45);
+  }
+  &.is-due .nt-head {
+    filter: brightness(0);
+    opacity: 0.5;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &.is-in .nt-head {
+      animation: nt-breathe 3.4s ease-in-out infinite alternate;
+      animation-delay: calc(var(--at) * -1.3s);
+    }
+  }
+}
+@keyframes nt-breathe {
+  to {
+    transform: translateY(1.8%);
+  }
+}
+.nt-seats.is-front .nt-seat {
+  top: calc((662 + 0.00026 * var(--off) * var(--off) + mod(var(--at), 2) * var(--crowd) * 50) * var(--s));
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  width: calc((var(--step) * (1 + var(--crowd)) - 8) * var(--s));
+}
+.nt-plate {
+  display: grid;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 0.18em 0.5em 0.22em;
+  border: calc(2 * var(--s)) solid var(--oc-yellow-5);
+  border-radius: 0.3em;
+  background: var(--oc-gray-9);
+  /* As big as its longest word lets it be. */
+  font-size: calc(min(21, (var(--step) * (1 + var(--crowd)) - 28) / (0.6 * var(--letters))) * var(--s));
+  line-height: 1.1;
+  text-align: center;
+  b {
+    min-width: 0;
+    font-weight: 700;
+    text-wrap: balance;
+  }
+  small {
+    color: var(--oc-yellow-4);
+    font-size: 1em;
+    font-weight: 800;
+  }
+  .is-out &,
+  .is-due & {
+    border-color: var(--oc-gray-6);
+    color: var(--oc-gray-5);
+  }
+}
+/* A chip for every time that they went for more. */
+.nt-bullets {
+  display: flex;
+  margin-top: calc(5 * var(--s));
+  i {
+    width: calc(21 * var(--s));
+    height: calc(21 * var(--s));
+    margin-left: calc(-7 * var(--s));
+    box-sizing: border-box;
+    border: calc(4 * var(--s)) dashed var(--oc-white);
+    border-radius: 45%;
+    background: var(--oc-red-7);
+    box-shadow: 0 0 0 calc(1.5 * var(--s)) var(--oc-gray-9);
+    &.is-1 {
+      background: var(--oc-blue-7);
+    }
+    &.is-2 {
+      background: var(--oc-gray-8);
+    }
+    &.is-3 {
+      background: var(--oc-grape-7);
+    }
+  }
+}
+.nt-dealer {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: nt-bob 1.9s ease-in-out infinite alternate;
+  }
+}
+.nt-tv-clock {
+  fill: var(--oc-yellow-3);
+}
+.nt-lit.is-now {
+  fill: var(--oc-pink-4);
+}
+
+/* The back door --------------------------------------------------------------------- */
+.nt-wood {
+  fill: color-mix(in srgb, var(--oc-green-9) 58%, var(--oc-gray-9));
+  &.is-edge {
+    fill: color-mix(in srgb, var(--oc-green-9) 88%, var(--oc-gray-9));
+  }
+  &.is-name {
+    fill: color-mix(in srgb, var(--oc-green-9) 22%, var(--oc-gray-9));
+  }
+}
+.nt-gold {
+  fill: var(--oc-yellow-4);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+/* The window: somebody is still in there. */
+.nt-pane {
+  fill: color-mix(in srgb, var(--oc-yellow-9) 46%, var(--oc-gray-9));
+}
+.nt-beer {
+  fill: none;
+  stroke: var(--oc-yellow-3);
+  stroke-width: 6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px var(--oc-orange-5));
+  @media (prefers-reduced-motion: no-preference) {
+    animation: nt-neon 6s infinite;
+  }
+}
+.nt-tube-sign {
+  fill: var(--oc-pink-1);
+  font-family: var(--font-family-display);
+  font-weight: 800;
+  paint-order: stroke;
+  stroke: var(--oc-pink-7);
+  stroke-width: 9;
+}
+.nt-cone {
+  fill: color-mix(in srgb, var(--oc-yellow-3) 26%, transparent);
+}
+/* Somebody looks through the slot, now and then. */
+.nt-peep {
+  opacity: 0;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: nt-peep 13s steps(1) infinite;
+  }
+}
+@keyframes nt-peep {
+  50%,
+  56%,
+  59%,
+  74% {
+    opacity: 1;
+  }
+  55%,
+  58%,
+  80% {
+    opacity: 0;
+  }
+}
+.nt-gang {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Half of them on each side of the fire. */
+.nt-look {
+  --step: min(124, var(--wide) / var(--of));
+  --off: calc((var(--at) - (var(--of) - 1) / 2) * var(--step));
+  position: absolute;
+  top: calc((560 + 0.0002 * var(--off) * var(--off) + mod(var(--at), 2) * 46) * var(--s));
+  left: calc((800 + var(--off)) * var(--s));
+  z-index: calc(1 + mod(var(--at), 2));
+  width: calc(112 * var(--s));
+  transform: translateX(-50%);
+  img,
+  .nt-spud {
+    position: absolute;
+    top: 0;
+    left: 14%;
+    width: 72%;
+    height: auto;
+    aspect-ratio: 1;
+    border: calc(4 * var(--s)) solid var(--oc-gray-9);
+    border-radius: 26%;
+    box-sizing: border-box;
+    background: var(--oc-orange-4);
+    object-fit: cover;
+  }
+  .nt-spud {
+    border-radius: 44% 52% 46% 54%;
+    background:
+      radial-gradient(circle at 33% 44%, var(--oc-gray-9) 7%, transparent 8%),
+      radial-gradient(circle at 67% 44%, var(--oc-gray-9) 7%, transparent 8%),
+      var(--oc-orange-4);
+  }
+  b {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    margin-top: calc(66 * var(--s));
+    padding: 0.05em 0.45em;
+    border-radius: 0.3em;
+    background: color-mix(in srgb, var(--oc-black) 74%, transparent);
+    transform: translateX(-50%);
+    font-size: max(10px, calc(19 * var(--s)));
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  &.is-me b {
+    background: var(--oc-lime-4);
+    color: var(--oc-gray-9);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    animation: nt-stamp 1.5s ease-in-out infinite alternate;
+    animation-delay: calc(var(--at) * -0.7s);
+  }
+}
+/* It is cold out there. */
+@keyframes nt-stamp {
+  to {
+    translate: 0 calc(-5 * var(--s));
+  }
+}
+.nt-coat {
+  position: relative;
+  top: calc(58 * var(--s));
+  display: block;
+  svg {
+    display: block;
+    width: 100%;
+  }
+}
+.nt-coat-0 {
+  fill: var(--oc-indigo-8);
+}
+.nt-coat-1 {
+  fill: var(--oc-pink-8);
+}
+.nt-coat-2 {
+  fill: var(--oc-teal-8);
+}
+.nt-coat-3 {
+  fill: var(--oc-orange-8);
+}
+.nt-coat-4 {
+  fill: var(--oc-gray-7);
+}
+.nt-scarf-0 {
+  fill: var(--oc-yellow-4);
+}
+.nt-scarf-1 {
+  fill: var(--oc-white);
+}
+.nt-scarf-2 {
+  fill: var(--oc-red-6);
+}
+.nt-scarf-3 {
+  fill: var(--oc-cyan-3);
+}
+.nt-look .nt-hat {
+  position: absolute;
+  top: -34%;
+  left: 9%;
+  z-index: 1;
+  width: 82%;
+  height: auto;
+  overflow: visible;
+}
+.nt-hat text {
+  font-family: var(--font-family-display);
+  font-weight: 800;
+}
+.nt-note {
+  position: absolute;
+  top: -30%;
+  left: 78%;
+  color: var(--oc-yellow-3);
+  font-size: calc(52 * var(--s));
+  opacity: 0;
+  .is-whistling & {
+    animation: nt-note 1.8s ease-out both;
+  }
+}
+@keyframes nt-note {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  25% {
+    opacity: 1;
+    transform: rotate(-14deg);
+  }
+  50% {
+    transform: translate(10%, -40%) rotate(12deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(24%, -120%) rotate(-10deg);
+  }
+}
+.nt-barrel {
+  position: absolute;
+  bottom: 1.5%;
+  left: 50%;
+  z-index: 3;
+  width: calc(200 * var(--s));
+  height: auto;
+  overflow: visible;
+  transform: translateX(-50%);
+}
+.nt-fire path {
+  transform-origin: 50% 100%;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: nt-fire 0.6s ease-in-out infinite alternate;
+    &:nth-child(2) {
+      animation-delay: -0.3s;
+      animation-duration: 0.45s;
+    }
+  }
+}
+@keyframes nt-fire {
+  from {
+    transform: scale(1, 0.92) skewX(-3deg);
+  }
+  to {
+    transform: scale(0.96, 1.08) skewX(4deg);
+  }
+}
+
+/* The street ------------------------------------------------------------------------ */
+.nt-moon {
+  fill: var(--oc-yellow-1);
+}
+.nt-water {
+  fill: color-mix(in srgb, var(--oc-indigo-9) 62%, var(--oc-gray-9));
+}
+.nt-arch {
+  fill: color-mix(in srgb, var(--oc-violet-9) 60%, var(--oc-gray-9));
+}
+.nt-ride {
+  position: absolute;
+  bottom: 21.5%;
+  left: 0;
+  width: calc(330 * var(--s));
+  @media (prefers-reduced-motion: no-preference) {
+    animation: nt-ride 13s linear infinite;
+  }
+  .nt-taxi {
+    position: relative;
+    bottom: auto;
+    display: block;
+    width: 100%;
+  }
+}
+@keyframes nt-ride {
+  from {
+    transform: translateX(calc(-900 * var(--s)));
+  }
+  to {
+    transform: translateX(calc(2100 * var(--s)));
+  }
+}
+.nt-rider {
+  position: absolute;
+  top: -4%;
+  left: 27%;
+  width: 26%;
+}
+/* And then it is morning. */
+.nt-street.is-dawn {
+  .nt-sky-0 {
+    stop-color: var(--oc-indigo-5);
+  }
+  .nt-sky-1 {
+    stop-color: var(--oc-pink-3);
+  }
+  .nt-sky-2 {
+    stop-color: var(--oc-yellow-3);
+  }
+  .nt-moon {
+    fill: var(--oc-yellow-2);
+    transform: translate(-130px, 236px) scale(2.5);
+    transform-origin: center;
+    transform-box: fill-box;
+    @media (prefers-reduced-motion: no-preference) {
+      animation: nt-sun 40s ease-out both;
+    }
+  }
+  .nt-far {
+    fill: color-mix(in srgb, var(--oc-grape-7) 74%, var(--oc-orange-6));
+  }
+  .nt-water {
+    fill: color-mix(in srgb, var(--oc-orange-6) 60%, var(--oc-pink-6));
+  }
+  .nt-arch {
+    fill: var(--oc-pink-3);
+  }
+}
+@keyframes nt-sun {
+  from {
+    transform: translate(-130px, 420px) scale(2.5);
+  }
+}
+
+/* The board, and the files ------------------------------------------------------------ */
+.nt-board-in {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2.4cqh;
+  box-sizing: border-box;
+  padding: 6cqh 7cqw;
+  border: 1.6cqh solid color-mix(in srgb, var(--oc-orange-9) 58%, var(--oc-gray-9));
+  background: color-mix(in srgb, var(--oc-green-9) 30%, var(--oc-gray-9));
+  --size: min(5.4cqh, 6.6cqw);
+  font-family: var(--font-family-hand);
+  font-size: var(--size);
+  ol {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4em;
+    line-height: 1.12;
+  }
+  b {
+    font-weight: 400;
+    white-space: nowrap;
+  }
+  i {
+    flex: 1;
+    border-bottom: 0.1em dotted var(--oc-gray-6);
+  }
+  span {
+    color: var(--oc-yellow-3);
+  }
+  .is-out {
+    color: var(--oc-gray-6);
+    b {
+      text-decoration: line-through;
+      text-decoration-thickness: 0.08em;
+    }
+    span {
+      color: var(--oc-red-4);
+    }
+  }
+}
+.nt-title {
+  margin: 0;
+  font-size: 1.8em;
+  line-height: 1;
+}
+/* On the left, because the clock is on the right. */
+.nt-heat {
+  display: flex;
+  gap: 0.2em;
+  margin: 0;
+  svg {
+    width: 1.7em;
+    height: 1.7em;
+    fill: none;
+    stroke: var(--oc-gray-6);
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+  }
+  .is-lit {
+    fill: var(--oc-yellow-4);
+    stroke: var(--oc-yellow-1);
+    @media (prefers-reduced-motion: no-preference) {
+      animation: nt-neon 2.6s infinite;
+    }
+  }
+}
+.nt-file {
+  --size: min(5cqh, 3.1cqw);
+  position: absolute;
+  inset: 0;
+  display: none;
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 5cqw;
+  padding: 7cqh 5cqw;
+  background:
+    linear-gradient(
+      90deg,
+      transparent 46.4%,
+      color-mix(in srgb, var(--oc-yellow-9) 34%, transparent) 46.4% 46.8%,
+      transparent 46.8%
+    ),
+    var(--oc-yellow-1);
+  color: var(--oc-gray-9);
+  font-size: var(--size);
+  line-height: 1.25;
+  &.is-on {
+    display: grid;
+  }
+  p {
+    margin: 0;
+  }
+  small {
+    display: inline-block;
+    width: 3.6em;
+    color: var(--oc-gray-6);
+    font-size: 0.8em;
+    font-weight: 700;
+  }
+  i {
+    color: var(--oc-gray-7);
+    font-style: normal;
+  }
+}
+.nt-mug {
+  position: relative;
+  justify-self: center;
+  width: min(100%, 76cqh);
+  border: 0.3em solid var(--oc-white);
+  background: repeating-linear-gradient(var(--oc-gray-3) 0 8.8%, var(--oc-gray-6) 8.8% 9.4%);
+  box-shadow: 0 0.3em 0.9em color-mix(in srgb, var(--oc-black) 40%, transparent);
+  transform: rotate(-2.5deg);
+  p {
+    position: absolute;
+    right: 10%;
+    bottom: 5%;
+    left: 10%;
+    padding: 0.2em 0.3em;
+    border: 0.12em solid var(--oc-gray-5);
+    background: var(--oc-gray-9);
+    color: var(--oc-white);
+    font-size: calc(1.2em * min(1, 11 / var(--letters)));
+    line-height: 1.15;
+    text-align: center;
+    text-wrap: balance;
+  }
+  /* A stamp, on the corner of the picture. */
+  em {
+    position: absolute;
+    top: 0.6em;
+    left: -0.7em;
+    padding: 0.1em 0.4em;
+    border: 0.14em solid;
+    border-radius: 0.2em;
+    background: color-mix(in srgb, var(--oc-yellow-0) 78%, transparent);
+    color: var(--oc-red-8);
+    transform: rotate(-9deg);
+    font-family: var(--font-family-display);
+    font-size: 1.4em;
+    font-style: normal;
+    font-weight: 800;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+}
+.nt-facts {
+  display: grid;
+  gap: 0.7em;
+}
+.nt-case {
+  color: var(--oc-gray-7);
+  font-weight: 700;
+}
+.nt-name {
+  font-family: var(--font-family-display);
+  font-size: 2.1em;
+  font-weight: 800;
+  line-height: 1.05;
+}
+.nt-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1em;
+  margin-right: 0.2em;
+  padding: 0.12em 0.3em;
+  border: 0.1em solid var(--oc-gray-9);
+  border-radius: 0.25em;
+  background: var(--oc-white);
+  font-family: var(--font-family-display);
+  font-weight: 800;
+  line-height: 1.1;
+  .bi {
+    font-size: 0.72em;
+  }
+  &.is-red {
+    color: var(--oc-red-8);
+  }
+}
+.nt-file .nt-press {
+  margin-top: 0.4em;
+  padding: 0.5em 0.7em;
+  background: var(--oc-white);
+  box-shadow: 0.15em 0.15em 0 color-mix(in srgb, var(--oc-yellow-9) 40%, transparent);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.1em;
+  font-weight: 700;
+  line-height: 1.2;
+  transform: rotate(1deg);
+}
+/* A small one is only who it is. */
+@container tube (max-height: 230px) {
+  .nt-file {
+    --size: min(8.4cqh, 5cqw);
+    .nt-press,
+    .nt-case,
+    .nt-holds,
+    .nt-from small {
+      display: none;
+    }
+    .nt-mug {
+      p {
+        right: 3%;
+        left: 3%;
+        font-size: calc(0.95em * min(1, 10 / var(--letters)));
+      }
+      em {
+        font-size: 1em;
+      }
+    }
+  }
+  .nt-name {
+    font-size: 1.6em;
+  }
+}
+@container tube (max-aspect-ratio: 1) {
+  .nt-file {
+    --size: min(3.1cqh, 5.4cqw);
+    grid-template: auto 1fr / minmax(0, 1fr);
+    justify-items: center;
+    align-items: start;
+    gap: 3cqh;
+    /* The clock is in the corner. */
+    padding: 5cqh 5cqw 13cqh;
+    background: var(--oc-yellow-1);
+  }
+  .nt-mug {
+    width: min(34cqh, 72cqw);
+  }
+  .nt-facts {
+    width: 100%;
+  }
+}
+@container tube (max-aspect-ratio: 1) and (max-height: 230px) {
+  .nt-file {
+    --size: min(6.4cqh, 8.6cqw);
+    padding: 7cqh 5cqw;
+  }
+}

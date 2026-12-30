@@ -92,8 +92,6 @@
         # endif
       </div>
     # endif
-    # if trip.ride.id in page.of_trips
-      {{album(page.of_trips[trip.ride.id])}}
-    # endif
+    {{photos_of(trip.ride.id)}}
   </div>
 </section>

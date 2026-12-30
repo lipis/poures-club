@@ -555,9 +555,10 @@ class TwoTest(unittest.TestCase):
 
   def test_the_photo_of_a_run(self):
     one, two = clean([run(1, '2026-01-01', 5000), run(2, '2026-02-01', 5000)])[0]
-    photos = [{'at': '2026-02-01 09:10'}, {'at': '2026-03-01 09:10'}]
-    self.assertEqual(road.photo_of(photos, two), 0)
-    self.assertIsNone(road.photo_of(photos, one))
+    photos = [{'at': '2026-02-01 09:10'}, {'at': '2026-03-01 09:10'}, {'at': ''}]
+    album = road.album(photos, [], [], [one, two])[1]
+    self.assertEqual(road.photo_of(album, two), 0)
+    self.assertIsNone(road.photo_of(album, one))
 
   def test_every_other_photo_has_a_place(self):
     on = lambda day, time='12:00': {'at': '2026-%s %s' % (day, time)}
@@ -587,6 +588,25 @@ class TwoTest(unittest.TestCase):
     self.assertEqual(others, [(6, None), (1, early), (0, late), (7, None)])
     self.assertEqual(road.album(photos[:1], [], [], []), ({}, [(0, None)]))
     self.assertEqual(road.album([], [], trips, [early]), ({}, []))
+
+    # The days that a part of the page is about, and one that nobody knows the day of.
+    photos.insert(0, {'at': ''})
+    parts = [
+      ('one', date(2026, 4, 30), date(2026, 5, 2)),
+      ('two', date(2026, 5, 1), date(2026, 8, 7)),
+      ('three', date(2026, 8, 9), date(2026, 8, 9)),
+    ]
+    of_parts, others = road.album(photos, [], trips, [early, late], parts)
+    self.assertEqual(
+      of_parts,
+      {
+        'one': [(2, None), (1, None)],
+        1: [(5, None), (6, None)],
+        2: [(4, None), (3, None)],
+        'three': [(8, None)],
+      },
+    )
+    self.assertEqual(others, [(7, None), (0, None)])
 
 
 if __name__ == '__main__':

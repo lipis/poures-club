@@ -8,7 +8,7 @@ Tennis always comes first; the rest are the undercard.
 | Club | What it has |
 | --- | --- |
 | Tennis | ranking, matches, live broadcasts, head-to-heads, records, bets, Slams, the Race |
-| Poker | live nights on everybody's phone, an Elo ranking and records. It is underground: all of it is for its members only, and everybody else meets the characters they are out there |
+| Poker | live nights on everybody's phone, an Elo ranking and records. It is underground: all of it is for its members only, and everybody else gets as far as the pub upstairs, with its paper and the characters they are out there |
 | Chess | games between members on chess.com, refreshed every week |
 | Marathon, Cycling | rankings of the members' personal records, from their watches |
 | Agents | a page for the ones who play with AI, by invitation only |
@@ -298,18 +298,44 @@ their place, or it's a walkover.
 
 From January 1 to November 30 every set you win earns the Elo points it was
 worth, and a lost set costs nothing. A Slam gives a bonus: 150 to the champion,
-90 to the runner-up, 45 to each losing semi-finalist. In December the best 4 or
+90 to the runner-up, 45 to each losing semi-finalist. Once it closes the best 4 or
 8 play the Finals. The Race never touches anybody's Elo.
+
+The page of the Finals has a postcard from everybody who plays:
+
+- **Where they prepare:** the mountains, the city, the academy, the village, the couch or
+  retirement. They say it with one tap, and it is a joke, never an address. Of whoever
+  hasn't said the paparazzi have a rumour, another one every week.
+- **What they bring:** the flag they play for, which is on the stamp, their last five
+  matches and whoever sits in their box.
+- **Their coach is on the phone,** never in the picture. What a coach says about each of
+  the places is ours, not theirs, and there is a missed call for every day without a match.
+- **The page asks for one thing at a time,** and a tap does it: an answer to whoever wants a
+  seat in the box, the place, the flag, a coach. The rest of the players are asked too, and
+  for the last one they can take the seat of somebody's coach themselves.
+
+In the last two weeks before the draw the Finals are on the homepage of tennis as well, and
+whoever plays has them next to their name on their profile and in the teams, until they are
+out. After the draw the postcards are of whoever is still in.
 
 ## Poker nights
 
 **The poker club plays underground.** It is New York in the first years of the century,
-everybody has just learned Texas Hold'em, and the old gang is back in a basement under a
-shop that sells potatoes. What goes on down there is for its members and the admins: the
-nights, who plays and who won, the stakes, the money, the places, the talk. Everybody else
-finds a steel door, with a potato in a leather jacket in front of it that says they're
+everybody has just learned Texas Hold'em, and the old gang is back in the basement of the
+local pub, O'Poures. What goes on down there is for its members and the admins: the nights,
+who plays and who won, the stakes, the money, the places, the talk. Everybody else finds a
+steel door in the cellar, with a potato in a leather jacket in front of it that says they're
 closed tonight, and so does a founder who isn't in the club. Nothing comes out but the Elo
-and how a tournament ended for each of them, once it is over.
+and how a tournament ended for each of them, once it is over, and whatever the owner of the
+place lets the paper say.
+
+**Every big night makes the front page** of The Daily Peel, the paper on the bar: a
+tournament, or a night with a name of its own. Nobody writes it. The headline, the photo and
+what happened, line by line, come out of what everybody tapped at the table, about the
+characters and with no money in it. The club reads it as soon as the night is over. For
+everybody else it is there from the moment that the captain or an admin lets it out by the
+back door, with one tap, and gone with another. Then it doesn't say which day it was, nor who
+asked for more chips.
 
 **Out there everybody who plays is somebody else**, as if they were Gus Hansen or Phil
 Hellmuth: a character from another country, with a stage name, a face, a flag and the hand
@@ -328,7 +354,8 @@ Whoever is in the club comes down to the card room: a table under a green lamp, 
 characters of those who play the next night on the other side of it, and a clock that runs
 down to that night. In the middle sits the owner, who is the captain of the club. Behind him
 is his back room, with their portrait on the wall and, for whoever runs the club, everything
-they can do for the others. If anybody outside asks, they import potatoes.
+they can do for the others. The back door is there too, and only the captain and the admins
+have the key: who gets in, and what gets out. If anybody outside asks, they import potatoes.
 
 The nights themselves are Texas Hold'em at home: cash games, freezeouts and rebuy tournaments. Any
 member can host.
@@ -410,12 +437,13 @@ the whole career, the last matches, wins and losses on every surface, whoever th
 most, and who sits in their box. What else they do in the club is at the end of it.
 
 - **The player says the rest**, on a page that changes only that, with one tap each: a
-  tennis nationality, the hand, the backhand, and the shot they are proud of.
+  tennis nationality, the hand, the backhand, the shot they are proud of, and where they
+  prepare for the Finals.
 - **The nationality is any flag in the world,** for any reason or for none. It has nothing
   to do with where they live. Until they pick one they play for the club, whose flag is a
   potato.
-- **The flag is next to their name** in the ranking, in a head-to-head, in a live match and
-  in the teams.
+- **The flag is next to their name** in the ranking, in a head-to-head, in a live match, in
+  every draw and in the teams.
 - **Another player who opens it** sees how it goes between the two, and what the next set is
   worth to them.
 - **The box is on it too,** and the player fills it from there.

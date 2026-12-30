@@ -44,6 +44,7 @@ from .review import *
 from .my_year import *
 from .my_runs import *
 from .road import *
+from .road_own import *
 from .duo import *
 from .rafters import *
 from .band import *
@@ -60,6 +61,7 @@ from .meeting import *
 from .invite import *
 from .team import *
 from .tennis import *
+from .camps import *
 from .academy import *
 from .athletes import *
 from .page_qr import *
@@ -74,6 +76,7 @@ from .card_back import *
 from .poker_house import *
 from .poker_persona import *
 from .poker_cameras import *
+from .poker_news import *
 from .poker_office import *
 from .gus_story import *
 from .hidden_page import *

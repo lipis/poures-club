@@ -1,0 +1,44 @@
+## One edition of THE DAILY PEEL (control/poker_news.py): the front page, and under it what
+## happened that night, line by line. Whoever holds the back door finds it here too.
+# extends 'base.html'
+# import 'macro/poker_news.html' as news with context
+
+# block content
+  <div class="row history-page poker-page peel-page">
+    <div class="col-xs-12">
+      <nav class="peel-nav">
+        <a href="{{url_for('club_poker')}}#news">&larr; {{poker_pub}}</a>
+        # if lets_out
+          <form method="POST" action="{{url_for('poker_edition_door', ref=paper.ref)}}" class="peel-door {{'is-out' if paper.leaked}}">
+            {{tap.csrf_token}}
+            <span role="status"><span class="bi bi-{{'door-open-fill' if paper.leaked else 'door-closed-fill'}}" aria-hidden="true"></span> {{_('Βγήκε από την πίσω πόρτα: το διαβάζουν όλοι.') if paper.leaked else _('Δεν έχει βγει από δω μέσα.')}}</span>
+            # if paper.leaked
+              <button class="btn btn-default">{{_('Μάζεψέ το')}}</button>
+            # else
+              <button class="btn btn-primary" name="out" value="1">{{_('Άσ’ το να βγει')}}</button>
+            # endif
+          </form>
+        # endif
+      </nav>
+      <div class="peel-bar">{{news.sheet(paper, big=true)}}</div>
+      # if paper.lines
+        <div class="peel-both {{'has-table' if paper.table}}">
+          {{news.log(paper)}}
+          # if paper.table
+            {{news.table(paper)}}
+          # endif
+        </div>
+      # endif
+      # if newer or older
+        <nav class="peel-around">
+          # if older
+            <a href="{{url_for('poker_edition', ref=older.ref)}}"><span class="bi bi-arrow-left" aria-hidden="true"></span> <span><small>{{_('Πιο παλιά')}}</small> {{older.head}}</span></a>
+          # endif
+          # if newer
+            <a class="is-newer" href="{{url_for('poker_edition', ref=newer.ref)}}"><span><small>{{_('Πιο καινούρια')}}</small> {{newer.head}}</span> <span class="bi bi-arrow-right" aria-hidden="true"></span></a>
+          # endif
+        </nav>
+      # endif
+    </div>
+  </div>
+# endblock

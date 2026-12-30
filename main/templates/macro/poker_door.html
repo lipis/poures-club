@@ -1,6 +1,6 @@
 ## Where the Poker club plays, as the rest of the world finds it (Lipis, 2026-12-30): New York
-## in the first years of the century, a shop with potatoes on Avenue P, and a steel door in the
-## cellar under it that stays shut. The looks are in poker-door.css.
+## in the first years of the century, the local pub on Avenue P, and a steel door in the cellar
+## under it that stays shut. The looks are in poker-door.css.
 # from 'macro/potato.html' import dressed
 
 ## A yellow taxi with its lights on, on its way to the right.
@@ -15,7 +15,7 @@
   </g>
 # endmacro
 
-## The street over the cellar: the skyline, the shop and whatever passes in front of it.
+## The street over the cellar: the skyline, the pub and whatever passes in front of it.
 # macro street()
   ## The windows that are still lit, as x, y and how many next to each other.
   # set lit = [(-50, 134, 2), (-24, 122, 1), (-30, 146, 2), (10, 112, 2), (30, 124, 1), (12, 138, 3), (52, 118, 2), (64, 132, 1), (50, 146, 2), (400, 122, 2), (416, 134, 1), (402, 148, 3), (444, 120, 3), (460, 134, 2), (446, 148, 3), (478, 122, 1), (506, 110, 2), (520, 124, 2), (506, 138, 1), (524, 150, 1), (358, 104, 2), (366, 120, 2), (358, 136, 1), (372, 150, 1), (452, 90, 3), (460, 102, 1), (572, 138, 1), (600, 126, 3), (612, 142, 2), (580, 154, 2)]
@@ -34,16 +34,28 @@
     # endfor
   </g>
   <g stroke="#212529" stroke-width="3" stroke-linejoin="round">
-    ## The shop: bricks, an awning, and potatoes in the window.
-    <rect x="96" y="62" width="238" height="108" fill="var(--brick-light)"/><path d="M96 74h238M96 86h238M112 62v12M148 62v12M184 62v12M220 62v12M256 62v12M292 62v12M130 74v12M166 74v12M202 74v12M238 74v12M274 74v12M310 74v12" stroke-width="1.6" opacity=".5"/>
-    <rect x="88" y="52" width="254" height="12" rx="3" fill="#868e96"/>
-    <rect x="110" y="104" width="132" height="58" fill="#ffe066"/><path d="M110 150h132" fill="none"/>
-    # for x, y in [(122, 144), (138, 145), (154, 144), (170, 145), (186, 144), (202, 145), (130, 134), (147, 135), (163, 134), (179, 135), (195, 134), (139, 125), (155, 125), (171, 125), (187, 125)]
-      <rect x="{{x - 8}}" y="{{y - 5}}" width="17" height="11" rx="5.500" fill="{{'#ffa94d' if loop.index is odd else '#fd7e14'}}" stroke-width="2" transform="rotate({{(loop.index * 37) % 40 - 20}} {{x}} {{y}})"/>
+    ## The pub: bricks for its neon, and under them green wood, gold letters, a warm window with
+    ## whoever is at the bar, and a door that is always open.
+    <rect x="96" y="14" width="238" height="156" fill="var(--brick-light)"/><path d="M96 26h238M96 38h238M96 50h238M96 62h238M96 74h238M112 14v12M148 14v12M184 14v12M220 14v12M256 14v12M292 14v12M328 14v12M130 26v12M166 26v12M202 26v12M238 26v12M274 26v12M310 26v12M112 38v12M148 38v12M184 38v12M220 38v12M256 38v12M292 38v12M328 38v12M130 50v12M166 50v12M202 50v12M238 50v12M274 50v12M310 50v12M112 62v12M148 62v12M184 62v12M220 62v12M256 62v12M292 62v12M328 62v12" stroke-width="1.6" opacity=".45"/>
+    <rect x="88" y="5" width="254" height="11" rx="3" fill="#868e96"/>
+    <path d="M94 104H336V170H94z" fill="#2b8a3e"/>
+    <path d="M88 80H342V104H88z" fill="#1b5e2a"/><path d="M94 85H336V99H94z" fill="none" stroke="#fcc419" stroke-width="1.600"/>
+    <path d="M94 154H238M310 154H336" stroke-width="2.200"/><path d="M106 158h26v9h-26zM140 158h26v9h-26zM174 158h26v9h-26zM208 158h22v9h-22z" fill="#1b5e2a" stroke-width="1.800"/>
+    <rect x="106" y="110" width="126" height="40" rx="3" fill="#ffe066"/>
+    ## Who is at the bar, with the bottles behind them.
+    <g stroke-width="0"><path d="M106 118H232V121H106z" fill="#e67700" opacity=".55"/>{% for x, fill in [(112, '#2b8a3e'), (119, '#e8590c'), (126, '#c92a2a'), (133, '#2b8a3e'), (156, '#e8590c'), (163, '#2b8a3e'), (188, '#c92a2a'), (195, '#e8590c'), (202, '#2b8a3e'), (224, '#c92a2a')] %}<path d="M{{x}} 118v-5h1.200v-3h2v3h1.200v5z" fill="{{fill}}"/>{% endfor %}
+      <path d="M122 150q-1-12 5-15-3-2-3-6 0-6 6.500-6t6.500 6q0 4-3 6 6 3 5 15zM170 150q-1-13 6-16-4-2-4-7 0-6 7-6t7 6q0 5-4 7 7 3 6 16z" fill="#862e0b" opacity=".62"/>
+    </g>
+    <path d="M106 143H232V150H106z" fill="#a0440f" stroke-width="2"/>
+    ## Two pints of the black one.
+    # for x in (148, 206)
+      <path d="M{{x}} 128h11l-1.400 15h-8.200z" fill="#343a40" stroke-width="2"/><path d="M{{x}} 128h11l-.4 4.500h-10.200z" fill="#fff9db" stroke-width="2"/>
     # endfor
-    <rect x="258" y="104" width="56" height="66" fill="#2b8a3e"/><rect x="266" y="110" width="40" height="38" fill="#ffe066"/><path d="M286 118v6" stroke-width="2"/><rect x="268.500" y="124" width="35" height="15" rx="2" fill="#fff" stroke-width="2"/><path d="M300 153v8" stroke="#ffd43b" stroke-width="4"/>
-    # for n in range(8)
-      <path d="M{{102 + 28 * n}} 88h28v18q-14 9-28 0z" fill="{{'#f8f9fa' if n is odd else '#e03131'}}" stroke-width="2.400"/>
+    <path d="M148 110v40M190 110v40" stroke-width="2.200"/><rect x="106" y="110" width="126" height="40" rx="3" fill="none"/>
+    <rect x="250" y="108" width="52" height="62" fill="#1b5e2a"/><rect x="257" y="114" width="38" height="30" rx="2" fill="#ffe066"/><path d="M276 114v5" stroke-width="2"/><rect x="259.500" y="119" width="33" height="14" rx="2" fill="#fff" stroke-width="2"/><path d="M290 148v9" stroke="#fcc419" stroke-width="4"/><path d="M257 150h38v14h-38z" fill="none" stroke-width="1.800"/>
+    ## A lamp on each side of the door.
+    # for x in (241, 311)
+      <path d="M{{x - 5}} 116h10l-2 14h-6z" fill="#fff3bf" stroke-width="2.200"/><path d="M{{x - 6}} 116L{{x}} 110l6 6z" fill="#343a40" stroke-width="2.200"/>
     # endfor
     ## The lamp of the street, and what the street is called.
     <path d="M352 170V84Q352 74 362 74h16" fill="none" stroke-width="7"/><path d="M352 170V84Q352 74 362 74h16" fill="none" stroke="#868e96" stroke-width="2.600"/><rect x="368" y="72" width="22" height="9" rx="4" fill="#fff3bf"/>
@@ -53,7 +65,8 @@
     <path d="M28 170h62v8H28z" fill="#212529"/><path d="M28 176L16 140h7L36 176zM90 176L102 140h-7L82 176z" fill="#ced4da" stroke-width="2.400"/>
   </g>
   <text class="pdoor-avenue" x="381" y="110.500" text-anchor="middle">AVENUE P</text>
-  <text class="pdoor-open" x="286" y="135.400" text-anchor="middle">OPEN</text>
+  <text class="pdoor-pub" x="215" y="96.400" text-anchor="middle">COLD BEER · HOT POTATOES</text>
+  <text class="pdoor-open" x="276" y="129.700" text-anchor="middle">OPEN</text>
   <g class="pdoor-taxi">{{taxi()}}</g>
 # endmacro
 
@@ -132,9 +145,19 @@
   </span>
 # endmacro
 
-## What the shop has over its window.
+## The name of the pub in neon. Its shamrock is a club, if anybody looks twice.
+# macro name()
+  <i class="bi bi-suit-club-fill" aria-hidden="true"></i><b>{{poker_pub}}</b>
+# endmacro
+
+## The same on its bricks, over street().
 # macro sign()
-  <div class="pdoor-sign" aria-hidden="true"><span>Poures</span><b>Potatoes</b></div>
+  <div class="pdoor-sign pdoor-neon" aria-hidden="true">{{name()}}</div>
+# endmacro
+
+## And on top of a page, where it is the club that we are at.
+# macro title()
+  <h1 class="pdoor-neon pdoor-title">{{name()}}</h1>
 # endmacro
 
 ## All of it, with what the bouncer says. says: his answers, one for every knock

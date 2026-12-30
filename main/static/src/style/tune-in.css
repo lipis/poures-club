@@ -41,6 +41,25 @@
   }
 }
 
+/* A night of the channel (bit/tune_in_night.html): a clock is all that it says. */
+.tune-in:has(.is-night) {
+  flex-basis: 232px;
+}
+.tune-in-box.is-night {
+  --court: var(--oc-pink-8);
+}
+.tune-in-clock {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-width: 0;
+  background: var(--oc-black);
+  .clock24 {
+    padding: 0;
+    font-size: 23px;
+  }
+}
+
 /* The first time that somebody sees this match, it comes in from the left. */
 .tune-in-box.is-new {
   @media (prefers-reduced-motion: no-preference) {

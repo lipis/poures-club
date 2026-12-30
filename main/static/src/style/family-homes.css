@@ -97,8 +97,9 @@
   align-items: end;
   justify-items: center;
   overflow: hidden;
-  height: 216px;
+  min-height: 216px;
   margin: 0 -14px 4px;
+  padding-top: 12px;
   /* The road, the pavement and the grass, and what is left of the day. */
   background:
     repeating-linear-gradient(90deg, var(--oc-yellow-4) 0 22px, transparent 22px 44px) 0 calc(100% - 9px) / 100% 3px no-repeat,
@@ -180,6 +181,36 @@
   }
   &.is-ready {
     color: var(--oc-orange-9);
+  }
+}
+/* How it looks inside and out. */
+.street-looks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 50px;
+    padding: 6px 10px;
+    border: 2px solid transparent;
+    border-radius: 12px;
+    background: var(--oc-gray-1);
+    color: var(--oc-gray-8);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: left;
+    span {
+      font-size: 22px;
+      line-height: 1;
+    }
+    &[aria-pressed='true'] {
+      border-color: var(--oc-indigo-6);
+      background: var(--oc-indigo-0);
+      color: var(--oc-indigo-9);
+    }
   }
 }
 .street-more {

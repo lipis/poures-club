@@ -82,6 +82,9 @@
     width: 54px;
     height: 54px;
   }
+  form {
+    margin: 0 0 0 auto;
+  }
   .btn {
     border-radius: 13px;
     font-weight: 700;
