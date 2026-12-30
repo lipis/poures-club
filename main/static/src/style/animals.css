@@ -611,6 +611,58 @@
     color: var(--oc-gray-7);
     font-size: 18px;
   }
+  /* Whoever has all of them, on the other side of a wide screen. */
+  @media (--laptop-up) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 40px;
+    > .zoo-boss {
+      grid-row: 1 / span 2;
+      grid-column: 2;
+      align-self: center;
+      margin: 0;
+    }
+  }
+}
+.zoo-boss {
+  display: inline-flex;
+  gap: 14px;
+  align-items: center;
+  margin-top: 16px;
+  padding: 8px 20px 8px 8px;
+  border: 1px solid var(--oc-gray-3);
+  border-radius: 18px;
+  background: var(--oc-white);
+  color: var(--ui-text);
+  &:hover,
+  &:focus {
+    border-color: var(--oc-blue-4);
+    color: var(--oc-blue-9);
+    text-decoration: none;
+  }
+  > img {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    background: var(--oc-gray-2);
+    object-fit: cover;
+  }
+  small,
+  b {
+    display: block;
+    line-height: 1.2;
+  }
+  small {
+    color: var(--oc-blue-8);
+    font-size: 14px;
+    font-weight: 700;
+  }
+  b {
+    font-family: var(--font-family-display);
+    font-size: 20px;
+    font-weight: 800;
+    overflow-wrap: anywhere;
+  }
 }
 .zoo-cards {
   display: grid;
