@@ -109,11 +109,11 @@ def delete_user_dbs(user_db_keys):
   poker_persona.forget([user_key.id() for user_key in user_db_keys])
   invites.forget([user_key.id() for user_key in user_db_keys])
   teams.forget(user_db_keys)
-  bets.forget_guests([user_key.id() for user_key in user_db_keys])
-  branch_talk.forget(user_db_keys)
   academy_calls.forget(user_db_keys)
   outings.forget(user_db_keys)
   blackboard.forget(user_db_keys)
+  bets.forget_guests([user_key.id() for user_key in user_db_keys])
+  branch_talk.forget(user_db_keys)
   stream_store.forget([user_key.id() for user_key in user_db_keys])
 
 

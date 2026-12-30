@@ -192,6 +192,7 @@ export const initPage = (): void => {
   initH2hPick();
   initHomeFab();
   initHouse();
+  initIdeas();
   initKidsCountdown();
   initListSearch();
   initCinema();
@@ -236,7 +237,6 @@ export const initPage = (): void => {
   initTuneIn();
   initTv();
   initBackstage();
-  initIdeas();
   initPokerTv();
   initWatch();
 };
