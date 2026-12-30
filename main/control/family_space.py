@@ -2,6 +2,8 @@
 
 from datetime import datetime
 
+import flask
+
 import family
 import family_space
 from i18n import gettext as _
@@ -24,6 +26,7 @@ def family_space_view():
     'family_space.html',
     'space-page',
     title='Το διάστημα',
+    og_image=flask.url_for('og_family'),
     people=people,
     me=me,
     keeper=family.keeper(people),

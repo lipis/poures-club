@@ -495,7 +495,7 @@ const webOf = ({colors}: Shot): HTMLCanvasElement =>
         ];
         for (let i = 0; i < far * 0.75; i++) {
           const part = random();
-          const bend = Math.sin(part * 3.1416);
+          const bend = Math.sin(part * Math.PI);
           dot(
             x + (toX - x) * part + bendX * bend + (random() - 0.5) * 6,
             y + (toY - y) * part + bendY * bend + (random() - 0.5) * 6,
@@ -798,8 +798,11 @@ const filmOf = (house: HTMLElement | null): Film => ({
     if (house) placeHouse(house, place);
   },
   numbers: (shot) => {
-    const wide =
-      (10 ** powerAt(shot) * shot.width) / Math.min(shot.width, shot.height);
+    // In the end all that can be seen, and nothing is wider than that.
+    const wide = Math.min(
+      (10 ** powerAt(shot) * shot.width) / Math.min(shot.width, shot.height),
+      9.3e10 * LIGHT_YEAR,
+    );
     const number = (value: number): string => {
       // Three digits that change, and then only zeros.
       const step = 10 ** Math.max(Math.floor(Math.log10(value)) - 2, 0);

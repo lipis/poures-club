@@ -142,14 +142,19 @@ const drawScene = (scene: Scene): [x: number, y: number, long: number] => {
   const moon = Math.min(stage.height * 0.15, 58);
   drawGlow(paint, colors('yellow-1'), moonX, moonY, moon * 2.6, 0.35);
   drawMoon(paint, colors, moonX, moonY, moon);
-  if (left <= 0)
+  if (left <= 0) {
+    // Over the stage: there are words next to it.
+    paint.save();
+    paint.translate(stage.x, stage.y);
     drawFireworks(
       paint,
       colors,
-      width,
-      height * 0.8,
+      stage.width,
+      stage.height,
       Math.min(-left, said) < PARTY ? Math.min(-left, said) : 1e9,
     );
+    paint.restore();
+  }
 
   drawTower(shot, view);
   const closes = left > LANDS ? 0 : smooth((1.1 - left) / 1.1);

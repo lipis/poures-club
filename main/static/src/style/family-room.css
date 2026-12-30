@@ -663,15 +663,17 @@
   flex-wrap: wrap;
   /* The first one next to the button of the keeper, and the rest as wide as they fit. */
   @media (--phone) {
+    gap: 6px;
     a {
       flex: 1 1 auto;
+      padding-inline: 11px;
     }
     a:first-child:not(.ways-add) {
       flex-basis: 100%;
       order: -2;
     }
     &:has(.ways-add) a:first-child:not(.ways-add) {
-      flex-basis: calc(100% - 56px);
+      flex-basis: calc(100% - 54px);
       width: 0;
     }
     .ways-add {

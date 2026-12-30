@@ -1,7 +1,8 @@
 """The family: /family/ (family.py). For everybody else none of these addresses
 exists, the admins and the other families too: signed out they lead to the sign-in,
 whatever they are, and signed in they are not found. Only an invitation opens before
-that. The rooms of the small ones are in control/family_room.py."""
+that. The rooms of the small ones are in control/family_room.py, and space is in
+control/family_space.py."""
 
 from datetime import datetime
 from datetime import timedelta

@@ -8,8 +8,17 @@
   margin: 12px 0 40px;
   .space-top {
     margin-bottom: 18px;
+    .room-back {
+      display: inline-block;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: var(--oc-indigo-1);
+      color: var(--oc-indigo-9);
+      font-size: 16px;
+      font-weight: 600;
+    }
     h1 {
-      margin: 6px 0 0;
+      margin: 12px 0 0;
       font-size: 48px;
       letter-spacing: -0.04em;
       text-align: left;
@@ -46,6 +55,9 @@
   border-radius: 22px;
   background: var(--oc-gray-9);
   color: var(--oc-white);
+  @media (--tablet-down) {
+    container-type: inline-size;
+  }
   @media (--laptop-up) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) clamp(340px, 30%, 460px);
@@ -84,20 +96,19 @@
   position: absolute;
   z-index: 1;
   top: 12px;
-  left: 14px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 12px;
-  max-width: calc(100% - 28px);
+  left: 12px;
+  max-width: calc(100% - 24px);
   margin: 0;
+  padding: 7px 12px 8px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--oc-gray-9) 45%, transparent);
   color: var(--oc-white);
   font-size: 16px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 1px 6px var(--oc-gray-9);
   pointer-events: none;
   b {
-    flex-basis: 100%;
+    display: block;
     font-family: var(--font-family-display);
     font-size: 21px;
     font-weight: 800;
@@ -107,8 +118,8 @@
       font-size: 32px;
     }
   }
-  span:empty {
-    display: none;
+  span + span:not(:empty) {
+    margin-left: 8px;
   }
 }
 /* The whole of the stage stops it and starts it. */
@@ -183,14 +194,16 @@
   margin: 0;
   padding: 10px;
   list-style: none;
-  /* A strip to swipe, the one that is on in the middle. */
+  /* A strip to swipe, the one that is on first. The last one has to get there too. */
   @media (--tablet-down) {
+    --card: min(84cqw, 440px);
     display: grid;
-    grid-auto-columns: min(86%, 440px);
+    grid-auto-columns: var(--card);
     grid-auto-flow: column;
     gap: 8px;
     overflow-x: auto;
-    padding: 12px max(12px, calc(50% - 220px)) 14px;
+    padding: 12px calc(100cqw - var(--card) - 12px) 14px 12px;
+    scroll-padding-left: 12px;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
     &::-webkit-scrollbar {
@@ -206,7 +219,7 @@
   border-radius: 14px;
   background: transparent;
   cursor: pointer;
-  scroll-snap-align: center;
+  scroll-snap-align: start;
   @media (--tablet-down) {
     background: color-mix(in srgb, var(--oc-white) 7%, transparent);
   }
@@ -409,6 +422,11 @@
   border-radius: 22px;
   background: url('/p/img/family/stars.svg') 0 0 / 150px, linear-gradient(var(--oc-gray-9), color-mix(in srgb, var(--oc-indigo-9) 80%, var(--oc-gray-9)));
   color: var(--oc-white);
+  /* On the smallest phones to the very edges, or there is too little of each to tap. */
+  @media (max-width: 345px) {
+    margin-inline: -15px;
+    border-radius: 0;
+  }
   @media (--tablet-up) {
     --metre: 2.7px;
   }
@@ -550,6 +568,11 @@ p.park-tower b {
   }
 }
 .space-expert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px 28px;
   margin-top: 18px;
   padding: 20px 18px;
   border-radius: 18px;
@@ -557,10 +580,19 @@ p.park-tower b {
   color: var(--oc-white);
   text-align: center;
   p {
-    margin: 0 0 14px;
-    font-size: 20px;
+    margin: 0;
+    font-size: 22px;
     font-weight: 700;
     text-wrap: balance;
+  }
+  .family-uncles {
+    margin: 0;
+  }
+  .family-uncle {
+    --size: 104px;
+    b {
+      font-size: 19px;
+    }
   }
 }
 
@@ -780,7 +812,7 @@ p.park-tower b {
   }
   /* On the first card under it. */
   &.is-by-title {
-    --metre: 1.8px;
+    --metre: 1.45px;
     position: absolute;
     top: calc(84px - var(--metres) * var(--metre));
     right: 14px;

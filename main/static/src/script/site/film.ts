@@ -113,7 +113,7 @@ export const playFilm = (root: HTMLElement, film: Film): void => {
   // The strip -------------------------------------------------------------------
   let byHand = false;
   const placeOf = (item: HTMLElement): number =>
-    item.offsetLeft - (strip.clientWidth - item.offsetWidth) / 2;
+    item.offsetLeft - steps[0].item.offsetLeft;
   const isStrip = (): boolean => strip.scrollWidth > strip.clientWidth + 4;
   const turnTo = (index: number): void => {
     steps.forEach(({item}, i) => {
@@ -214,8 +214,9 @@ export const playFilm = (root: HTMLElement, film: Film): void => {
       if (!byHand) return;
       window.clearTimeout(settling);
       settling = later(() => {
-        const middle = strip.scrollLeft;
-        const far = steps.map(({item}) => Math.abs(placeOf(item) - middle));
+        const far = steps.map(({item}) =>
+          Math.abs(placeOf(item) - strip.scrollLeft),
+        );
         const nearest = far.indexOf(Math.min(...far));
         if (nearest !== on && isStrip()) jump(nearest);
         byHand = false;

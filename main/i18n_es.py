@@ -4644,7 +4644,7 @@ ES = {
   'Πέφτει μπρούμυτα, σαν βουτιά με την κοιλιά. Λίγο πριν από το έδαφος γυρίζει όρθιο.': 'Cae boca abajo, como un planchazo en la piscina. Justo antes del suelo se pone de pie.',
   'Στη Γη ακούγονται δύο μπαμ: ερχόταν πιο γρήγορα κι από τον ήχο του.': 'En tierra se oyen dos estallidos: venía más rápido que su propio sonido.',
   'Μπαμ μπαμ!': '¡Bum, bum!',
-  'Το έπιασε κι αυτό!': '¡Esta también, atrapada!',
+  'Το έπιασε κι αυτό!': '¡Y esta también!',
   'Πρώτη φορά στην ιστορία γύρισαν και τα δύο κομμάτια. Τώρα θέλει μόνο καύσιμα, και ξαναφεύγει.': 'Por primera vez en la historia volvieron las dos partes. Ahora solo necesita combustible, y a volar otra vez.',
   'Μετά θα μάθει να γεμίζει καύσιμα στο διάστημα. Έτσι θα φτάσει στο φεγγάρι και στον Άρη.': 'Después aprenderá a repostar en el espacio. Así llegará a la Luna y a Marte.',
   'Βήμα βήμα ως τον Άρη': 'Paso a paso hasta Marte',
