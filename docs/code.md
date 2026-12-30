@@ -48,6 +48,8 @@ without a library.
 
 The T-shirt of the tour is in `tour_shirt.py`.
 
+How the app gets on an iPhone is in `iphone.py`.
+
 ## The data model
 
 [Open the drawing in Excalidraw](https://excalidraw.com/#url=https://raw.githubusercontent.com/lipis/poures-club/main/docs/data-model.excalidraw):
