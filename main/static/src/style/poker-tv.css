@@ -722,28 +722,15 @@
     color: var(--oc-gray-5);
   }
 }
-/* A chip for every time that they went for more. */
+/* A chip for every time that they went for more, one of the club's own (poures-chips.css). */
 .nt-bullets {
   display: flex;
   margin-top: calc(5 * var(--s));
   i {
-    width: calc(21 * var(--s));
-    height: calc(21 * var(--s));
-    margin-left: calc(-7 * var(--s));
-    box-sizing: border-box;
-    border: calc(4 * var(--s)) dashed var(--oc-white);
-    border-radius: 45%;
-    background: var(--oc-red-7);
-    box-shadow: 0 0 0 calc(1.5 * var(--s)) var(--oc-gray-9);
-    &.is-1 {
-      background: var(--oc-blue-7);
-    }
-    &.is-2 {
-      background: var(--oc-gray-8);
-    }
-    &.is-3 {
-      background: var(--oc-grape-7);
-    }
+    width: calc(26 * var(--s));
+    height: calc(26 * var(--s));
+    margin-left: calc(-9 * var(--s));
+    background: var(--chip-face) center / contain no-repeat;
   }
 }
 .nt-dealer {

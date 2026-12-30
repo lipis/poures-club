@@ -380,7 +380,7 @@
 
 /* The chips, stacked as high as they are many ----------------------------- */
 .gus-chips {
-  --chip: var(--oc-blue-5);
+  --chip-wide: 24px;
   display: inline-flex;
   align-items: flex-end;
   gap: 6px;
@@ -388,21 +388,8 @@
   font-size: 15px;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
-  i {
+  .chip-pile {
     flex: none;
-    width: 17px;
-    height: calc(var(--tall) * 4px);
-    border-radius: 2px;
-    background:
-      linear-gradient(90deg, transparent 3px, var(--oc-white) 3px 6px, transparent 6px 11px, var(--oc-white) 11px 14px, transparent 14px),
-      var(--chip);
-    mask: repeating-linear-gradient(to top, var(--oc-black) 0 3px, transparent 3px 4px);
-  }
-  &.is-gus {
-    --chip: var(--oc-red-7);
-  }
-  &.is-ours {
-    --chip: var(--oc-yellow-6);
   }
 }
 .gus-others {
@@ -419,6 +406,7 @@
     justify-items: center;
   }
   .gus-chips {
+    --chip-wide: 17px;
     font-size: 13px;
   }
 }
@@ -857,14 +845,12 @@
     font-size: 15.5px;
   }
   .gus-chips {
+    --chip-wide: 16px;
     gap: 4px;
     font-size: 14px;
-    i {
-      width: 11px;
-      background:
-        linear-gradient(90deg, transparent 4px, var(--oc-white) 4px 7px, transparent 7px),
-        var(--chip);
-    }
+  }
+  .gus-others .gus-chips {
+    --chip-wide: 11px;
   }
   .gus.is-recap {
     --face: 42px;
@@ -953,10 +939,13 @@
         font-size: 21px;
       }
     }
+    .gus-chips {
+      --chip-wide: 32px;
+    }
     /* The chips and the cards of the two on the same line, whatever they have: nine
        chips are the tallest tower. */
-    &:has(.gus-seat i) .gus-seat .gus-chips {
-      min-height: 36px;
+    &:has(.gus-seat .chip-pile) .gus-seat .gus-chips {
+      min-height: 48px;
     }
     &:has(.gus-seat .gus-chips) .gus-name {
       min-height: 50px;

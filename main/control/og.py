@@ -75,7 +75,7 @@ PAGE_CLUBS = {
   'race-page': club_keys.TENNIS,
 }
 # Goes up when these pictures change, so chat apps fetch the new ones.
-PAGES_VERSION = 7
+PAGES_VERSION = 8
 
 
 @app.template_global()

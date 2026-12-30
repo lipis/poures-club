@@ -444,70 +444,31 @@ def _card(rank, suit, width, height):
   return card
 
 
-CHIP = 112, 38, 14  # a chip's width, the height of its face as we see it, its thickness
-INLAYS = 6  # the marks round a chip's rim, each as wide as the gap to the next
+# The club's own chips as they lie on a table (bin/poker_chips.py): the size of one, where the
+# middle of its face is, and how much higher the next one on top of it lies.
+CHIP = 112, 56
+FACE = 21
+THICK = 14
 
 
 @functools.cache
-def _chip(colour, stripe):
-  """One chip seen a little from above. The inlays of its rim run over the
-  edge, so its side shows them as upright stripes, one of them facing us."""
-  width, height, thick = px(*CHIP)
-  chip = Image.new('RGBA', (width, height + thick), (0, 0, 0, 0))
-  draw = ImageDraw.Draw(chip)
-
-  def arc(first, last, reach=1.0, drop=0):
-    turns = [first + (last - first) * step / 6.0 for step in range(7)]
-    return [
-      (width / 2.0 * (1 + math.cos(a) * reach), height / 2.0 * (1 + math.sin(a) * reach) + drop)
-      for a in turns
-    ]
-
-  edge = mix(colour, GRAY_9, 0.16)
-  draw.rectangle([0, height // 2, width - 1, height // 2 + thick], fill=edge)
-  draw.ellipse([0, thick, width - 1, thick + height - 1], fill=edge)
-  step = math.pi * 2 / INLAYS
-  marks = [((mark + 0.25) * step, (mark + 0.75) * step) for mark in range(INLAYS)]
-  for first, last in marks:
-    # Only the half of the edge that faces us shows.
-    first, last = max(first, 0), min(last, math.pi)
-    if first < last:
-      draw.polygon(arc(first, last) + arc(last, first, drop=thick), fill=mix(stripe, GRAY_9, 0.08))
-  # A dark line where the chip sits on the one below.
-  draw.arc(
-    [0, thick, width - 1, thick + height - 1],
-    0,
-    180,
-    fill=mix(edge, GRAY_9, 0.45),
-    width=int(1.5 * S),
-  )
-  # The edge is round: lit towards the left, darker as it turns away.
-  row = Image.new('L', (256, 1))
-  row.putdata([int(150 * ((x / 255.0 - 0.3) / 0.7) ** 2) if x > 76 else 0 for x in range(256)])
-  dark = Image.new('RGBA', chip.size, GRAY_9 + (0,))
-  dark.putalpha(ImageChops.multiply(row.resize(chip.size, Image.BILINEAR), chip.getchannel('A')))
-  chip.alpha_composite(dark)
-  draw.ellipse([0, 0, width - 1, height - 1], fill=colour)
-  for first, last in marks:
-    draw.polygon(arc(first, last) + arc(last, first, reach=0.74), fill=stripe)
-  draw.ellipse(
-    [width * 0.21, height * 0.21, width * 0.79, height * 0.79], outline=stripe, width=int(1.5 * S)
-  )
-  # A thin light line where the face meets the edge.
-  draw.arc([0, 0, width - 1, height - 1], 0, 180, fill=mix(colour, WHITE, 0.45), width=S)
-  return chip
+def _chip(value):
+  """The four turns of a chip."""
+  width, height = px(*CHIP)
+  drawing = Image.open(os.path.join(ASSETS, 'chips', '%d.png' % value)).convert('RGBA')
+  return [drawing.crop((0, top, width, top + height)) for top in range(0, 4 * height, height)]
 
 
-def _chips(layer, x, y, count, colour, stripe, seed):
-  """A stack of chips, its foot at (x, y), none sitting quite square on the
-  one below."""
+def _chips(layer, x, y, count, value, seed):
+  """A stack of chips, the face of the lowest at (x, y), none sitting quite square on the one
+  below."""
   rng = random.Random(seed)
-  width, height, thick = CHIP
-  chip = _chip(colour, stripe)
+  first, *others = _chip(value)
   for index in range(count):
     slip = rng.uniform(-3, 3) if index else 0
-    left, top = px(x - width / 2.0 + slip, y - index * thick - height / 2.0)
-    layer.alpha_composite(chip, (int(left), int(top)))
+    left, top = px(x - CHIP[0] / 2.0 + slip, y - index * THICK - FACE)
+    turn = rng.choice(others) if index < count - 1 else first
+    layer.alpha_composite(turn, (int(left), int(top)))
 
 
 def _poker_base(size):
@@ -535,11 +496,12 @@ def _poker_art(layer, draw):
   for rank, suit, x, y, tilt in HAND:
     deal(rank, suit, x, y, 156, tilt)
   stacks = [
-    (1046, 510, 5, GRAY_0, INDIGO_7, 1),
-    (1118, 556, 3, GRAY_9, GRAY_0, 2),
-    (996, 566, 2, RED_7, GRAY_0, 3),
+    (1128, 496, 3, 500, 4),
+    (1020, 506, 5, 100, 1),
+    (1096, 560, 2, 1000, 2),
+    (976, 568, 3, 25, 3),
   ]
-  for x, y, count, colour, stripe, seed in stacks:
+  for x, y, count, value, seed in stacks:
     _shadow(
       layer,
       lambda d, fill, dx, dy, x=x, y=y: d.ellipse(
@@ -549,7 +511,7 @@ def _poker_art(layer, draw):
       blur=6,
       alpha=120,
     )
-    _chips(layer, x, y, count, colour, stripe, seed)
+    _chips(layer, x, y, count, value, seed)
 
 
 ###############################################################################
