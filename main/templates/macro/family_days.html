@@ -1,0 +1,55 @@
+## What there is in the years of the family (family_years.py): a photo, and a big day with those
+## of its own. How a big day looks is in family-days.css.
+# import 'macro/family.html' as fam with context
+
+## A photo. Whoever may change it can write the year of an old print. card: what the film says
+## before it (site/summit-film.ts), and small: under that. Only the keeper goes from here to a
+## big day: the one that it is in, or a new one on its date.
+# macro photo(one, year, card='', small='', day=none)
+  # set db = one.db
+  # set when = (year if db.year_only else db.taken|date_text) if year else ''
+  # set whose = one.birthdays|map(attribute='text')|join(' · ')
+  # set own = db.key.id() in may_change
+  # set evening = family_years.evening(db) if year and me.is_keeper
+  # set goes = url_for('family_day', day_id=day.db.key.id()) if day else url_for('family_day', on=evening.isoformat()) if evening
+  <div class="family-photo {{'is-party' if one.is_first}}">
+    <a class="summit-photo {{'is-others' if not own}}" href="{{url_for('family_photo', photo_id=db.key.id(), size='full')}}" hx-boost="false" target="_blank" data-summit-photo="{{when}}{{' · ' ~ whose if whose}}"{% if card %} data-card="{{card}}" data-card-small="{{small}}"{% endif %}{% if goes and me.is_keeper %} data-big-day="{{goes}}"{% endif %}>
+      <img src="{{url_for('family_photo', photo_id=db.key.id(), size='thumb')}}" alt="{{when or _('Φωτογραφίες')}}" loading="lazy">
+      # if one.is_first
+        <b class="family-cake">{{whose}}</b>
+      # endif
+    </a>
+    # if own
+      <input class="form-control" type="number" inputmode="numeric" name="year-{{db.key.id()}}" min="1850" max="{{today.year}}" value="{{year or ''}}" placeholder="{{_('Χρονιά')}}" aria-label="{{_('Χρονιά')}}">
+    # endif
+  </div>
+# endmacro
+
+
+## A page of an album: what happened, when and to whom, and the photos of that day.
+# macro day(one)
+  # set db = one.db
+  # set when = db.day|date_text
+  # set small = [when, one.who, one.also]|select|join(' · ')
+  # set many = one.photos|length
+  <article class="family-day {{'has-photos' if many}} {{'is-low' if many < 6}} {{'is-pair' if many == 2}}" id="day-{{db.key.id()}}" style="--columns: {{2 if many == 1 else 3 if many == 3 else 4}}">
+    <div class="day-words">
+      <span class="day-sticker" aria-hidden="true">{{one.sticker}}</span>
+      <h4>{{one.title}}</h4>
+      <p class="day-when">{{when}}</p>
+      # if one.person
+        <a class="day-who" href="{{url_for('family_life', username=one.person.username)}}">{{fam.face(one.person)}} <b>{{one.who}}</b></a>
+      # endif
+      # if me.is_keeper
+        <a class="family-edit" href="{{url_for('family_day', day_id=db.key.id())}}" title="{{_('Διόρθωση')}}" aria-label="{{_('Διόρθωση')}}: {{one.title}}"><span class="bi bi-pencil" aria-hidden="true"></span></a>
+      # endif
+    </div>
+    # if one.photos
+      <div class="summit-photos">
+        # for photo_of in one.photos
+          {{photo(photo_of, db.day.year, one.text, small, one)}}
+        # endfor
+      </div>
+    # endif
+  </article>
+# endmacro

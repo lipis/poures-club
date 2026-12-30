@@ -16,6 +16,7 @@ from .family_bell import *
 from .family_box import *
 from .family_cohorts import *
 from .family_contacts import *
+from .family_days import *
 from .family_homes import *
 from .family_midnight import *
 from .family_morning import *

@@ -185,6 +185,19 @@ class FamilyPhoto(AtHome, ndb.Model):
   created = ndb.DateTimeProperty(auto_now_add=True)
 
 
+class FamilyDay(AtHome, ndb.Model):
+  """A big day among the years of a family (family_years.py)."""
+
+  home = ndb.StringProperty(default=KEEPER)
+  day = ndb.DateProperty(required=True)
+  text = ndb.StringProperty(required=True, indexed=False)  # what happened
+  # The id of whoever it happened to, or family_years.EVERYBODY.
+  whose = ndb.StringProperty(required=True, indexed=False)
+  created = ndb.DateTimeProperty(auto_now_add=True)
+  # Taken out. Kept only so that it can be undone, until the next one.
+  gone = ndb.BooleanProperty(default=False)
+
+
 class FamilyImage(ndb.Model):
   """A photo's JPEG in one size, keyed '<photo id>-<size>'."""
 

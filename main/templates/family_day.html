@@ -1,0 +1,28 @@
+# extends 'base.html'
+# import 'macro/forms.html' as forms
+
+## A big day among the years of the family (control/family_days.py): a line, its date, whose.
+# block content
+  <div class="page-header">
+    <h1>{{_('Μια μεγάλη μέρα')}}</h1>
+  </div>
+  <section class="account-panel family-form">
+    ## Not in place: only a page that loads whole goes to where the day is in it.
+    <form method="POST" hx-boost="false">
+      {{form.csrf_token}}
+      <div class="form-columns">
+        {{forms.text_field(form.text, maxlength=80, autocomplete='off', autofocus=not day_db)}}
+        {{forms.date_field(form.day)}}
+        {{forms.select_field(form.whose)}}
+      </div>
+      <button class="btn btn-primary btn-loading">{{_('Αποθήκευση')}}</button>
+      <a class="btn btn-default" href="{{url_for('family')}}#{{'day-%d' % day_db.key.id() if day_db else 'photos'}}">{{_('Τα χρόνια μας')}}</a>
+    </form>
+    # if day_db
+      <form method="POST" action="{{url_for('family_day_delete', day_id=day_db.key.id())}}">
+        {{form.csrf_token}}
+        <button class="btn btn-link family-remove">{{_('Σβήσε')}}</button>
+      </form>
+    # endif
+  </section>
+# endblock

@@ -3440,6 +3440,7 @@ class AppTest(unittest.TestCase):
     rooms.add('/clubs/bulldogs/demo/evenings/new/')
     rooms.add('/summits/new/')  # and whoever runs the summits finds this one
     rooms.add('/support/desk/')  # and whoever answers there this one
+    rooms.add('/family/days/')  # and the form of a big day is under the years it goes in
     self.assertEqual(forgotten, {'/signin/', '/tv/window/'} | rooms)
 
   # Every run of one member -----------------------------------------------------
@@ -46438,6 +46439,8 @@ class AppTest(unittest.TestCase):
       '/family/homes/1/letter/',
       '/family/stage/',
       '/family/stage/show/',
+      '/family/days/',
+      '/family/days/1/',
     )
     posts = (
       '/family/',
@@ -46461,6 +46464,9 @@ class AppTest(unittest.TestCase):
       '/family/door/',
       '/family/contacts/ask/',
       '/family/contacts/add/',
+      '/family/days/',
+      '/family/days/1/delete/',
+      '/family/days/1/undo/',
     )
     self.sign_out()
     for path in addresses:
@@ -47815,6 +47821,8 @@ class AppTest(unittest.TestCase):
       model.FamilyImage(id='%d-full' % photo_id, data=self.jpeg()).put()
       note = {'day': date(2027, 1, 3), 'spark': 'go', 'text': 'A secret of ' + name}
       note_id = model.FamilyNote(home=home, person=kid.id(), **note).put().id()
+      big = {'day': date(2019, 7, 13), 'text': 'The first bike of ' + name}
+      day_id = model.FamilyDay(home=home, whose=str(kid.id()), **big).put().id()
       waiting = people(home=home, nickname='At ' + name, username='at', at_door=True).put()
       homes[home] = {
         'user_db': user_db,
@@ -47827,6 +47835,8 @@ class AppTest(unittest.TestCase):
           '/family/faces/%d/%d.jpg' % (kid.id(), now),
           '/family/%d/' % waiting.id(),
           '/family/photos/%d/' % photo_id,
+          'The first bike of ' + name,
+          '/family/days/%d/' % day_id,
         },
         'values': {
           'person_id': kid.id(),
@@ -47838,6 +47848,7 @@ class AppTest(unittest.TestCase):
           'taken': now,
           'idea_id': 1,
           'note_id': note_id,
+          'day_id': day_id,
         },
       }
 
@@ -47845,6 +47856,7 @@ class AppTest(unittest.TestCase):
       db.key: db.to_dict()
       for kind in (
         people,
+        model.FamilyDay,
         model.FamilyDrawing,
         model.FamilyFace,
         model.FamilyNote,
@@ -48927,6 +48939,87 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.get(base + 'full.jpg').status_code, 404)
     self.assertEqual(model.FamilyPhoto.query().count(), 2)
     self.assertEqual(model.FamilyImage.query().count(), 4)
+
+  def test_the_keeper_writes_the_big_days_of_the_family(self):
+    self.start_family()
+    days = self.model.FamilyDay
+    names = ('20190713_120000.jpg', '20190714_010000.jpg', '20190801_090000.jpg')
+    GooglePhotos(self).pick('family', {name: self.jpeg() for name in names})
+    page = lambda path='/family/': self.client.get(path).get_data(as_text=True)
+    goes = lambda html: re.findall(r'data-big-day="(.*?)"', html)
+
+    # From a photo there is a way to the day that it is of. That of one is still the evening
+    # before.
+    self.assertEqual(
+      goes(page()), ['/family/days/?on=2019-08-01', *['/family/days/?on=2019-07-13'] * 2]
+    )
+    form = page('/family/days/?on=2019-07-13')
+    self.assertRegex(form, '<input [^>]*id="day"[^>]*value="2019-07-13"')
+    self.assertIn('<option selected value="keeper">', form)
+    self.assertNotIn('/delete/', form)
+    self.assertNotIn('value="20', page('/family/days/?on=nonsense').split('id="day"')[1][:200])
+
+    # It takes a line and a day that has been.
+    rena = str(self.rena().key.id())
+    data = {'text': '  🎓  Πήρε\n πτυχίο! ', 'day': '2019-07-13', 'whose': rena}
+    tomorrow = (datetime.now(UTC) + timedelta(days=2)).date().isoformat()
+    for wrong in (
+      {'text': ' '},
+      {'text': 'x' * 81},
+      {'day': ''},
+      {'day': tomorrow},
+      {'day': '1849-01-01'},
+      {'whose': '1'},
+    ):
+      self.assertEqual(self.client.post('/family/days/', data={**data, **wrong}).status_code, 200)
+    self.assertEqual(days.query().count(), 0)
+    where = self.client.post('/family/days/', data=data).location
+    [day_db] = days.query()
+    self.assertEqual((day_db.text, day_db.whose), ('🎓 Πήρε πτυχίο!', rena))
+    address = '/family/days/%d/' % day_db.key.id()
+    self.assertEqual(where, '/family/#day-%d' % day_db.key.id())
+
+    # The photos of that day are in it, and the film says it before them.
+    html = page()
+    album = html.split('id="day-%d"' % day_db.key.id())[1].split('</article>')[0]
+    self.assertIn('<h4>Πήρε πτυχίο!</h4>', album)
+    self.assertIn('Θεία Ρένα</b>', album)
+    self.assertEqual(goes(album), [address] * 2)
+    self.assertEqual(
+      re.findall(r'data-card="(.*?)" data-card-small="(.*?)"', html),
+      [*[('🎓 Πήρε πτυχίο!', '13 Ιουλίου 2019 · Θεία Ρένα')] * 2],
+    )
+    self.assertIn('href="%s"' % address, album)
+
+    # It changes, goes, and comes back. What was taken out before it is gone for good.
+    self.client.post(address, data={**data, 'text': 'Τα κατάφερε', 'whose': 'all'})
+    self.assertIn('>⭐<', page().split('class="day-sticker"')[1][:60])
+    self.assertNotIn('class="day-who"', page())
+    self.client.post('/family/days/', data={**data, 'day': '2019-08-01'})
+    other = days.query(days.day == date(2019, 8, 1)).get()
+    self.client.post('/family/days/%d/delete/' % other.key.id())
+    self.assertEqual(page().count('class="day-words"'), 1)
+    self.assertEqual(self.client.post(address + 'delete/').location, '/family/')
+    html = page()
+    self.assertNotIn('class="day-words"', html)
+    self.assertIn(address + 'undo/', html)
+    self.assertEqual(goes(html)[1:], ['/family/days/?on=2019-07-13'] * 2)
+    self.assertEqual([db.key for db in days.query()], [day_db.key])
+    self.client.post(address + 'undo/')
+    self.assertEqual(page().count('class="day-words"'), 1)
+
+    # Everybody in the house sees it, and nobody else writes one, whoever adds photos too.
+    self.rena().key.get().populate(adds_photos=True)
+    self.sign_out()
+    self.google('rena@example.com')
+    html = page()
+    self.assertIn('Τα κατάφερε', html)
+    self.assertNotIn('/family/days/', html)
+    self.assertNotIn('data-viewer="day"', html)
+    for path in ('/family/days/', address):
+      self.assertEqual(self.client.get(path).status_code, 404)
+      self.assertEqual(self.client.post(path, data=data).status_code, 404)
+    self.assertEqual(self.client.post(address + 'delete/').status_code, 404)
 
   def test_the_film_of_the_family_ends_with_all_of_them(self):
     from unittest import mock
