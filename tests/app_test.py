@@ -218,7 +218,7 @@ class AppTest(unittest.TestCase):
 
     pages = [url for _, _, _, url in importlib.import_module('control.history').CLUBS if url]
     keys = [url.split('/')[2] for url in pages if url.startswith('/clubs/')]
-    self.assertEqual(len(keys), 6)
+    self.assertEqual(len(keys), 7)
     for key in keys:
       neo.clubs = [key]
       neo.put()
@@ -267,7 +267,7 @@ class AppTest(unittest.TestCase):
     # Every club that has a page. Tennis leads, with the top of its ranking.
     links = re.findall(r'<a class="my-club[^"]*" href="([^"]+)"', page)
     self.assertEqual(links[0], '/clubs/tennis/')
-    self.assertEqual(len(set(links)), 6)
+    self.assertEqual(len(set(links)), 7)
     for path in links:
       self.assertEqual(self.client.get(path).status_code, 200, path)
     top = page[page.index('class="lobby-top"') : page.index('my-club-go')]
@@ -1245,7 +1245,7 @@ class AppTest(unittest.TestCase):
     icons = lambda page: re.findall(
       r'class="club-icon" src="/p/img/clubs/([\w-]+)\.svg"', page[page.index('id="clubs"') :]
     )
-    open_ones = ['tennis', 'chess', 'agents', 'marathon', 'cycling', 'warcraft']
+    open_ones = ['tennis', 'chess', 'agents', 'marathon', 'cycling', 'bulldogs', 'warcraft']
     self.assertEqual(icons(page), open_ones + ['padel', 'beach-volley', '3on3'])
     self.assertEqual(icons(self.as_seen_by(self.bob, '/clubs/'))[:3], ['tennis', 'poker', 'chess'])
     self.client.get('/signout/')
@@ -2483,7 +2483,7 @@ class AppTest(unittest.TestCase):
     with mock.patch.object(og_image, 'render', wraps=og_image.render) as render:
       self.client.get('/og/page/clubs-page.png')
     self.assertEqual(render.call_args.kwargs['tiles'][0], 'tennis')
-    self.assertEqual(len(render.call_args.kwargs['tiles']), 6)
+    self.assertEqual(len(render.call_args.kwargs['tiles']), 7)
 
   def test_the_homepage_shares_all_the_clubs(self):
     from unittest import mock
@@ -2499,7 +2499,7 @@ class AppTest(unittest.TestCase):
       with mock.patch.object(og_image, 'render', wraps=og_image.render) as render:
         self.assertEqual(self.client.get(url).status_code, 200)
       self.assertIsNone(render.call_args.kwargs['theme'], url)
-      self.assertEqual(len(render.call_args.kwargs['around']), 6, url)
+      self.assertEqual(len(render.call_args.kwargs['around']), 7, url)
 
   def test_the_link_of_the_vote_shares_the_faces_of_the_founders(self):
     from unittest import mock
@@ -2907,7 +2907,7 @@ class AppTest(unittest.TestCase):
         worlds[url] = re.search(r'id="page-qr" data-world="([^"]*)"', page)[1]
     # A demo or the trip of a club looks like the club, what is behind the channel like the
     # channel, and nobody is brought to the family.
-    like_others = ('/poker/', '/slam/', '/summits/race/', '/tv/', '/family/')
+    like_others = ('/poker/', '/slam/', '/clubs/', '/summits/race/', '/tv/', '/family/')
     worlds = {url: world for url, world in worlds.items() if not url.startswith(like_others)}
     self.assertGreater(len(worlds), 12)
     self.assertEqual(len(set(worlds.values())), len(worlds), worlds)
@@ -3535,9 +3535,10 @@ class AppTest(unittest.TestCase):
       is_page = response.status_code in (200, 418) and '<html' in response.text
       if is_page and url not in listed and url + '</loc>' not in sitemap:
         forgotten.add(url)
-    # Nobody needs the first once they are in, and whoever runs the Slams, Stoixismash or the
-    # World Championship of chess finds the others.
+    # Nobody needs the first once they are in, and whoever runs the Slams, Stoixismash, the
+    # World Championship of chess or the Bulldogs finds the others.
     rooms = {'/slam/new/', '/stoixismash/office/', '/clubs/chess/arbiter/'}
+    rooms.add('/clubs/bulldogs/demo/evenings/new/')
     self.assertEqual(forgotten, {'/signin/'} | rooms)
 
   # Every run of one member -----------------------------------------------------
@@ -4755,7 +4756,7 @@ class AppTest(unittest.TestCase):
     )
     alone = ['Backstage', 'The family', 'The family in space', 'The generations of the family']
     alone += ['The family tour', 'The houses of the families']
-    alone += ['Η Πρωτοχρονιάτικη Πόκα 2026', 'Easter eggs']
+    alone += ['Η Πρωτοχρονιάτικη Πόκα 2026', 'The Bulldogs with potatoes', 'Easter eggs']
     self.assertEqual([name for name in listed if name not in self.sent_links()], alone)
 
   def test_every_link_an_admin_sends_has_a_picture(self):
@@ -11570,6 +11571,539 @@ class AppTest(unittest.TestCase):
     self.assertEqual(news(), [])
     self.assertEqual(self.client.get('/clubs/garmin/public/').status_code, 405)
 
+  # The Bulldogs (bulldogs.py, control/bulldog.py) ------------------------------------
+  PUB = 'The Fox & the Barrel, Made-up Street 12'
+
+  def start_bulldogs(self):
+    """Thursday, 18:00 in Greece. Rex runs the club, Fido and Laika are in it, Neo isn't."""
+    import bulldogs_notify
+
+    self.rex = self.member_of('rex', 'bulldogs', owns=['bulldogs'])
+    self.fido = self.member_of('fido', 'bulldogs')
+    self.laika = self.member_of('laika', 'bulldogs', 'padel')
+    self.neo = self.member_of('neo', 'chess')
+    self.mock_webpush()
+    self.subscribe(self.rex, self.fido, self.laika, self.neo, self.admin)
+    self.stop_the_clock(bulldogs_notify, 'control.bulldog')
+    self.now = datetime(2027, 1, 7, 16)
+
+  def name_the_pub(self):
+    config_db = self.model.Config.get_master_db()
+    config_db.bulldogs_pub = self.PUB
+    config_db.put()
+
+  def tap_glass(self, user_db, day='2027-01-07', out=False, of='/clubs/bulldogs/'):
+    """The status, and whether they are in it after that."""
+    self.login(user_db)
+    data = {} if out else {'going': '1'}
+    status = self.client.post('%sevenings/%s/in/' % (of, day), data=data).status_code
+    evening_db = self.evening(day)
+    return status, bool(evening_db) and user_db.key in evening_db.going_keys
+
+  def evening(self, day='2027-01-07'):
+    return self.model.Evening.get_by_id(day, use_cache=False, use_memcache=False)
+
+  def send_evening(self, user_db, which='2027-01-07', of='/clubs/bulldogs/', **answers):
+    """The form of an evening as it opens for them, sent with these answers in it."""
+    self.login(user_db)
+    path = '%sevenings/%s/' % (of, which)
+    page = self.page(path + ('?old=1' if answers.pop('old', '') else ''))
+    form = page[page.index('<form method="POST" action="."') :]
+    form = form[: form.index('</form>')]
+    data = {}
+    for tag in re.findall(r'<input[^>]*>', form):
+      name, value = (re.search(r'%s="([^"]*)"' % it, tag) for it in ('name', 'value'))
+      if 'type="radio"' not in tag and 'type="checkbox"' not in tag or ' checked' in tag:
+        data.setdefault(name[1], []).append(value[1] if value else '')
+    for name in re.findall(r'<select[^>]*name="([^"]*)"', form):
+      data[name] = re.findall(r'<option selected[^>]*value="([^"]*)"', form)
+    data.update(answers)
+    return self.client.post(path, data=data)
+
+  def test_bulldogs_from_the_outside(self):
+    self.start_bulldogs()
+    self.name_the_pub()
+    self.tap_glass(self.fido)
+    self.send_evening(self.fido, why='Red bones')
+    self.tap_glass(self.rex)
+    founder = self.member_of('founder', 'chess', founder=True)
+    kenji, _contract = self.in_team(self.alice)
+    new = self.member_of('new')
+    secrets = ('The Fox', 'Made-up', 'google.com/maps', 'Red bones', 'evenings/', '21:00', 'Demo')
+    for user_db in (None, new, self.neo, self.alice, founder, kenji):
+      self.login(user_db) if user_db else self.client.get('/signout/')
+      name = user_db.username if user_db else 'visitor'
+      page = self.page('/clubs/bulldogs/')
+      self.assertIn('Πού είναι; Το λέμε μόνο μέσα.', page, name)
+      self.assertIn('/p/img/bulldogs/shadows.svg', page, name)
+      self.assertNotIn('dogs-spot', page, name)
+      for secret in secrets:
+        self.assertNotIn(secret, page, (name, secret))
+      # Who is in the club is no secret, but all of them have a full glass.
+      self.assertIn('Laika', page, name)
+      self.assertEqual(set(re.findall(r'--level: ([\d.]+)', page)), {'1'}, name)
+      # And nothing opens by its address.
+      for path in ('evenings/new/', 'evenings/2027-01-07/', 'demo/'):
+        response = self.client.get('/clubs/bulldogs/' + path)
+        self.assertIn(response.status_code, (302, 403, 404), (name, path))
+      for path in ('evenings/2027-01-07/in/', 'evenings/2027-01-07/off/', 'pub/', 'demo/again/'):
+        response = self.client.post('/clubs/bulldogs/' + path, data={'going': '1', 'pub': 'x'})
+        self.assertIn(response.status_code, (302, 403, 404), (name, path))
+    self.assertEqual(len(self.evening().going_keys), 2)
+    self.assertEqual(self.model.Config.get_master_db().bulldogs_pub, self.PUB)
+    # Whoever may ask to get in finds the door, and what everybody gets says nothing.
+    self.open_doors('bulldogs')
+    self.assertIn(
+      'Χτύπα και σου ανοίγει το αφεντικό.', self.as_seen_by(self.neo, '/clubs/bulldogs/')
+    )
+    self.assertIn('/clubs/bulldogs/</loc>', self.page('/sitemap.xml'))
+    for path in ('/', '/clubs/', '/whats-new/', '/tour/', '/history/'):
+      page = self.page(path)
+      for secret in secrets[:4]:
+        self.assertNotIn(secret, page, (path, secret))
+
+  def test_bulldogs_one_tap_calls_an_evening(self):
+    self.start_bulldogs()
+    self.name_the_pub()
+    page = self.as_seen_by(self.fido, '/clubs/bulldogs/')
+    self.assertIn('Κανείς δεν έχει πει τίποτα για απόψε', page)
+    self.assertIn('The Fox &amp; the Barrel', page)
+    self.assertIn('query=The+Fox+%26+the+Barrel%2C+Made-up+Street+12"', page)
+    self.assertEqual(self.tap_glass(self.fido), (302, True))
+    page = self.page('/clubs/bulldogs/')
+    for text in ('Απόψε', '21:00', 'Επειδή είναι Πέμπτη', '1 μέσα', 'Είσαι μέσα', 'δεν έγινε ποτέ'):
+      self.assertIn(text, page)
+    # The others hear of it once a slip isn't one any more. Not whoever is in by then.
+    self.assertEqual(self.later(minutes=1), [])
+    self.assertEqual(self.tap_glass(self.rex), (302, True))
+    self.assertEqual(self.later(minutes=1), [('laika', 'Fido: πάμε;')])
+    self.assertEqual(self.heard[0].body, 'Απόψε, 21:00. Επειδή είναι Πέμπτη')
+    self.assertEqual(self.heard[0].url, '/clubs/bulldogs/')
+    page = self.as_seen_by(self.laika, '/clubs/bulldogs/')
+    self.assertIn('2 μέσα', page)
+    self.assertNotIn('δεν έγινε ποτέ', page)
+    self.assertEqual(page.count('class="dogs-spot"'), 2)
+    # The owner of the place stands at the door.
+    self.assertIn('--x: 331; --y: 302; --w: 38; --n: 0" title="Rex"', page)
+    # Out again, and the last one takes it with them.
+    self.assertEqual(self.tap_glass(self.fido, out=True), (302, False))
+    self.assertEqual(self.evening().going_keys, [self.rex.key])
+    self.tap_glass(self.rex, out=True)
+    self.assertIsNone(self.evening())
+    self.assertEqual(self.later(minutes=5), [])
+
+  def test_bulldogs_a_slip_is_no_news(self):
+    self.start_bulldogs()
+    self.tap_glass(self.fido)
+    self.later(minutes=1)
+    self.tap_glass(self.fido, out=True)
+    self.assertEqual(self.later(minutes=5), [])
+    # Called again in the meantime it is news once, for the second time.
+    self.tap_glass(self.fido)
+    self.later(minutes=1)
+    self.tap_glass(self.fido, out=True)
+    self.tap_glass(self.laika)
+    self.assertEqual(self.later(seconds=90), [])
+    self.assertEqual(self.later(seconds=30), [('fido', 'Laika: πάμε;'), ('rex', 'Laika: πάμε;')])
+
+  def test_bulldogs_the_days_that_are_a_tap_away(self):
+    self.start_bulldogs()
+    for day, saved in (('2027-01-06', False), ('2027-01-13', True), ('2027-01-14', False)):
+      self.assertEqual(self.tap_glass(self.fido, day), (302, saved), day)
+    self.assertEqual(self.tap_glass(self.fido, 'tomorrow')[0], 404)
+    # An admin who isn't in the club sees all of it, and taps nothing.
+    page = self.as_seen_by(self.admin, '/clubs/bulldogs/')
+    self.assertIn('Τετάρτη 13 Ιανουαρίου', page)
+    self.assertNotIn('/in/"', page)
+    self.assertEqual(self.tap_glass(self.admin)[0], 403)
+    self.assertEqual(self.client.get('/clubs/bulldogs/evenings/new/').status_code, 403)
+    # After midnight it's still last night, and somebody is there already.
+    self.now = datetime(2027, 1, 7, 23, 20)
+    self.assertEqual(self.tap_glass(self.laika), (302, True))
+    self.assertEqual(self.evening().starts_at, datetime(2027, 1, 7, 21, 30))
+    self.assertIn('<b>Τώρα</b> <span>23:30</span>', self.page('/clubs/bulldogs/'))
+
+  def test_bulldogs_another_hour(self):
+    self.start_bulldogs()
+    self.tap_glass(self.fido)
+    self.tap_glass(self.rex)
+    self.later(minutes=3)
+    # Any member puts another reason, and that's no news.
+    self.assertEqual(self.send_evening(self.laika, why=' Rain ').status_code, 302)
+    self.assertEqual((self.evening().why, self.evening().what), ('Rain', ''))
+    self.assertEqual(self.later(minutes=3), [])
+    # Another hour is, for whoever is in, and only the last one.
+    self.send_evening(self.rex, at='20:00')
+    self.later(minutes=1)
+    self.send_evening(self.rex, at='20:30', what='party')
+    self.assertEqual(self.later(minutes=3), [('fido', 'Άλλαξε η ώρα')])
+    self.assertEqual(self.heard[0].body, 'Απόψε, 20:30. Rain')
+    evening_db = self.evening()
+    self.assertEqual(evening_db.starts_at, datetime(2027, 1, 7, 18, 30))
+    self.assertEqual((evening_db.why, evening_db.what), ('Rain', 'party'))
+    # A form that was open since before changes only what they touched in it.
+    self.login(self.fido)
+    stale = {'at': '21:00', 'at_was': '21:00', 'what': 'beers', 'what_was': 'beers'}
+    stale.update(why='More rain', why_was='')
+    self.client.post('/clubs/bulldogs/evenings/2027-01-07/', data=stale)
+    evening_db = self.evening()
+    self.assertEqual((evening_db.why, evening_db.what), ('More rain', 'party'))
+    self.assertEqual(evening_db.starts_at, datetime(2027, 1, 7, 18, 30))
+    # The next Thursday starts when this one did.
+    self.tap_glass(self.fido, '2027-01-08')
+    self.now += timedelta(days=5)
+    self.tap_glass(self.fido, '2027-01-14')
+    self.assertEqual(self.evening('2027-01-14').starts_at, datetime(2027, 1, 14, 18, 30))
+
+  def test_bulldogs_off_and_back(self):
+    self.start_bulldogs()
+    self.tap_glass(self.fido)
+    self.tap_glass(self.laika)
+    self.later(minutes=3)
+    off, back = ('/clubs/bulldogs/evenings/2027-01-07/%s/' % what for what in ('off', 'back'))
+    self.login(self.laika)
+    self.assertNotIn(off, self.page('/clubs/bulldogs/evenings/2027-01-07/'))
+    self.assertEqual(self.client.post(off).status_code, 403)
+    # Whoever called it does, and has it back with one tap. Then nobody hears a thing.
+    self.login(self.fido)
+    self.assertIn(off, self.page('/clubs/bulldogs/evenings/2027-01-07/'))
+    page = self.client.post(off, follow_redirects=True).text
+    self.assertIn('Ακυρώθηκε: Πέμπτη 7 Ιανουαρίου.', page)
+    self.assertIn('Κανείς δεν έχει πει τίποτα για απόψε', page)
+    self.assertIn(back, page)
+    self.assertEqual(self.client.get('/clubs/bulldogs/evenings/2027-01-07/').status_code, 404)
+    self.login(self.laika)
+    self.client.post(back)
+    self.assertTrue(self.evening().off_key)
+    self.login(self.fido)
+    self.client.post(back)
+    self.assertIsNone(self.evening().off_key)
+    self.assertEqual(self.later(minutes=3), [])
+    # And whoever runs the club.
+    self.login(self.rex)
+    self.client.post(off)
+    self.assertEqual(self.later(minutes=3), [('fido', 'Ακυρώθηκε'), ('laika', 'Ακυρώθηκε')])
+    self.assertEqual(self.heard[0].body, 'Απόψε, 21:00. Επειδή είναι Πέμπτη')
+    # They have heard by now, so they also hear when it's on again.
+    self.client.post(back)
+    self.assertEqual(self.later(), [('fido', 'Τελικά πάμε'), ('laika', 'Τελικά πάμε')])
+
+  def test_bulldogs_a_day_further_away(self):
+    self.start_bulldogs()
+    new = '/clubs/bulldogs/evenings/new/'
+    page = self.as_seen_by(self.fido, new)
+    self.assertIn('min="2027-01-07"', page)
+    self.assertNotIn('name="note"', page)
+    self.assertNotIn('name="there"', page)
+    for day in ('2027-01-06', '2028-02-01', ''):
+      response = self.send_evening(self.fido, 'new', day=day)
+      self.assertEqual(response.status_code, 200, day)
+      self.assertIn('Διάλεξε άλλη μέρα.' if day else 'Ποια μέρα;', response.text)
+    too_long = self.send_evening(self.fido, 'new', day='2027-02-06', why='x' * 61)
+    self.assertEqual(too_long.status_code, 200)
+    self.assertEqual(self.model.Evening.query().count(), 0)
+    self.send_evening(self.fido, 'new', day='2027-02-06', at='20:00', what='meeting', why='Rounds')
+    evening_db = self.evening('2027-02-06')
+    self.assertEqual((evening_db.what, evening_db.why), ('meeting', 'Rounds'))
+    self.assertEqual(evening_db.starts_at, datetime(2027, 2, 6, 18))
+    self.later(minutes=3)
+    self.assertEqual({heard.to for heard in self.heard}, {'rex', 'laika'})
+    self.assertEqual(self.heard[0].body, 'Σάββατο 6 Φεβρουαρίου, 20:00. Rounds')
+    # On a day that has one already they are in that one, as it is.
+    response = self.send_evening(self.rex, 'new', day='2027-02-06', at='22:00', why='Mine')
+    page = self.client.get(response.location).text
+    self.assertIn('Εκείνη τη μέρα έχουμε ήδη μάζωξη.', page)
+    self.assertIn('Rounds', page)
+    evening_db = self.evening('2027-02-06')
+    self.assertEqual((evening_db.why, len(evening_db.going_keys)), ('Rounds', 2))
+
+  def test_bulldogs_what_is_left_of_a_night(self):
+    self.start_bulldogs()
+    self.tap_glass(self.fido)
+    self.tap_glass(self.rex)
+    form = '/clubs/bulldogs/evenings/2027-01-07/'
+    self.assertNotIn('name="note"', self.as_seen_by(self.fido, form))
+    # From its start on: who is there, and what was said.
+    self.now = datetime(2027, 1, 7, 20)
+    page = self.as_seen_by(self.fido, form)
+    self.assertIn('Ποιοι είναι εκεί;', page)
+    self.assertIn('name="note"', page)
+    self.assertNotIn('name="note"', self.as_seen_by(self.laika, form))
+    self.now = datetime(2027, 1, 8, 10)
+    page = self.as_seen_by(self.laika, '/clubs/bulldogs/')
+    mats = page[page.index('id="mats"') :]
+    self.assertIn('Επειδή ήταν Πέμπτη', mats)
+    self.assertIn('Ήμουν κι εγώ', mats)
+    self.assertIn('Κανείς δεν έχει πει τίποτα για απόψε', page)
+    # Not theirs to change: they weren't there.
+    self.assertEqual(self.client.get(form).status_code, 403)
+    self.tap_glass(self.laika)
+    page = self.as_seen_by(self.laika, form)
+    self.assertIn('name="note"', page)
+    self.assertNotIn('name="there"', page)
+    self.send_evening(self.laika, note='We owe them a round')
+    self.assertIn('We owe them a round', self.as_seen_by(self.rex, '/clubs/bulldogs/'))
+    # Whoever called it puts right who was there, and somebody always was.
+    keys = [str(user_db.key.id()) for user_db in (self.fido, self.rex, self.laika)]
+    self.assertIn('Κάποιος θα ήταν.', self.send_evening(self.fido, there=[]).text)
+    self.send_evening(self.fido, there=[keys[0], keys[2]])
+    self.assertEqual(self.evening().going_keys, [self.fido.key, self.laika.key])
+    # A week later the mat is as it is, but for whoever called it and whoever runs the club.
+    self.now += timedelta(days=8)
+    self.assertNotIn('Ήμουν κι εγώ', self.as_seen_by(self.rex, '/clubs/bulldogs/'))
+    self.assertEqual(self.tap_glass(self.rex), (302, False))
+    self.send_evening(self.rex, there=keys)
+    self.assertEqual(len(self.evening().going_keys), 3)
+    self.assertEqual(self.later(minutes=5), [])
+
+  def test_bulldogs_an_old_one(self):
+    self.start_bulldogs()
+    page = self.as_seen_by(self.fido, '/clubs/bulldogs/evenings/new/?old=1')
+    self.assertIn('max="2027-01-06"', page)
+    self.assertIn('Μια παλιά', page)
+    response = self.send_evening(self.fido, 'new', old=True, day='2027-01-07')
+    self.assertIn('Διάλεξε άλλη μέρα.', response.text)
+    there = [str(user_db.key.id()) for user_db in (self.rex, self.laika)]
+    values = dict(day='2026-07-02', what='party', why='We won', note='The dog too', there=there)
+    self.assertEqual(self.send_evening(self.fido, 'new', old=True, **values).status_code, 302)
+    evening_db = self.evening('2026-07-02')
+    self.assertEqual((evening_db.what, evening_db.why), ('party', 'We won'))
+    self.assertEqual(evening_db.note, 'The dog too')
+    self.assertEqual(evening_db.going_keys, [self.rex.key, self.laika.key])  # not whoever wrote it
+    self.assertEqual(evening_db.starts_at, datetime(2026, 7, 2, 18))
+    # Nobody hears of an old one, and whoever else was there has a week from now on.
+    self.assertEqual(self.later(minutes=5), [])
+    self.assertEqual(self.tap_glass(self.fido, '2026-07-02'), (302, True))
+    page = self.page('/clubs/bulldogs/')
+    self.assertIn('The dog too', page)
+    self.assertIn('1 στις 1', page)
+
+  def test_bulldogs_somebody_who_left_was_there_too(self):
+    self.start_bulldogs()
+    self.tap_glass(self.fido)
+    self.tap_glass(self.laika)
+    self.now = datetime(2027, 1, 8, 10)
+    self.laika.clubs = ['padel']
+    self.laika.put()
+    page = self.as_seen_by(self.fido, '/clubs/bulldogs/')
+    mats, shelf = page[page.index('id="mats"') :], page[page.index('id="shelf"') :]
+    self.assertIn('Laika', mats)
+    self.assertNotIn('Laika', shelf[: shelf.index('</section>')])
+    self.send_evening(self.fido, note='Just the two of us')
+    self.assertEqual(len(self.evening().going_keys), 2)
+    # A deleted account leaves the rest of the mat as it was.
+    self.laika.key.delete()
+    self.assertIn('Just the two of us', self.page('/clubs/bulldogs/'))
+    self.send_evening(self.fido, note='Just me')
+    self.assertEqual(self.evening().note, 'Just me')
+
+  def test_bulldogs_the_summits_are_for_whoever_knows_them(self):
+    self.start_bulldogs()
+    self.model.Summit(name='Somewhere', year=2024, user_keys=[self.fido.key]).put()
+    form = '/clubs/bulldogs/evenings/2027-01-07/'
+    self.tap_glass(self.fido)
+    self.assertIn('value="summit"', self.page(form))
+    self.send_evening(self.fido, what='summit', why='The next peak')
+    self.later(minutes=3)
+    said = {heard.to: heard.body for heard in self.heard}
+    self.assertEqual(said, dict.fromkeys(('rex', 'laika'), 'Απόψε, 21:00. Επειδή είναι Πέμπτη'))
+    self.assertIn('The next peak', self.page('/clubs/bulldogs/'))
+    self.assertIn('The next peak', self.as_seen_by(self.admin, '/clubs/bulldogs/'))
+    self.tap_glass(self.laika)
+    for path in ('/clubs/bulldogs/', form):
+      page = self.as_seen_by(self.laika, path)
+      for secret in ('Summit', 'value="summit"', 'The next peak'):
+        self.assertNotIn(secret, page, path)
+    self.assertIn('Επειδή είναι Πέμπτη', self.page('/clubs/bulldogs/'))
+    # What they change is the rest. That it is one stays, and so does why.
+    self.send_evening(self.laika, at='20:00')
+    evening_db = self.evening()
+    self.assertEqual((evening_db.what, evening_db.why), ('summit', 'The next peak'))
+    self.assertEqual(evening_db.starts_at, datetime(2027, 1, 7, 18))
+    # They can't say that something is one, either.
+    self.assertEqual(self.send_evening(self.laika, what='summit').status_code, 200)
+    # On the wall it's a mat like the rest, and so is what was said there.
+    self.send_evening(self.fido, note='Pack light')
+    self.now = datetime(2027, 1, 7, 20)
+    self.send_evening(self.fido, note='Pack light')
+    self.now = datetime(2027, 1, 8, 20)
+    for user_db, kind, hears in ((self.fido, 'summit', True), (self.laika, 'beers', False)):
+      page = self.as_seen_by(user_db, '/clubs/bulldogs/')
+      self.assertEqual(re.findall(r'class="dogs-mat is-(\w+)"', page), [kind])
+      for secret in ('The next peak', 'Pack light'):
+        self.assertEqual(secret in page, hears, (secret, user_db.username))
+
+  def test_bulldogs_which_pub_it_is(self):
+    self.start_bulldogs()
+    room, box = '/clubs/bulldogs/manage/', 'action="/clubs/bulldogs/pub/"'
+    say = lambda pub: self.client.post('/clubs/bulldogs/pub/', data={'pub': pub})
+    typed = lambda: self.model.Config.get_master_db().bulldogs_pub
+    self.assertIn(box, self.as_seen_by(self.rex, room))
+    self.assertIn('Το βλέπουν μόνο τα μέλη.', self.page(room))
+    self.assertTrue(say('  %s ' % self.PUB).location.endswith(room + '#pub'))
+    self.assertEqual(typed(), self.PUB)
+    self.assertIn('value="The Fox &amp; the Barrel, Made-up Street 12"', self.page(room))
+    for wrong in ('https://maps.example.com/x', 'www.example.com', 'x' * 121):
+      say(wrong)
+      self.assertEqual(typed(), self.PUB)
+    self.assertIn('Μέχρι 120 γράμματα.', self.page(room))
+    # Another club has no such box, nor does a founder who isn't one of them.
+    founder = self.member_of('founder', 'chess', founder=True)
+    page = self.as_seen_by(founder, room)
+    self.assertIn('Rex', page)
+    self.assertNotIn(box, page)
+    self.assertNotIn('The Fox', page)
+    self.assertNotIn(box, self.page('/clubs/chess/manage/'))
+    for user_db in (self.fido, founder):
+      self.login(user_db)
+      self.assertEqual(say('Mine').status_code, 403)
+    self.login(self.admin)
+    say('')
+    self.assertEqual(typed(), '')
+    page = self.as_seen_by(self.fido, '/clubs/bulldogs/')
+    self.assertNotIn('google.com/maps', page)
+
+  def test_bulldogs_in_the_morning(self):
+    self.start_bulldogs()
+    cron, runs = '/admin/cron/bulldogs/', {'X-Appengine-Cron': 'true'}
+    morning = lambda: self.client.get(cron, headers=runs).text
+    self.login(self.fido)
+    self.assertEqual(self.client.get(cron).status_code, 403)
+    with open(os.path.join(os.path.dirname(__file__), '..', 'main', 'cron.yaml')) as jobs:
+      self.assertIn(
+        '%s\n    schedule: every day 11:00\n    timezone: Europe/Athens' % cron, jobs.read()
+      )
+    self.tap_glass(self.fido, '2027-01-09')
+    self.tap_glass(self.laika, '2027-01-09')
+    self.later(minutes=3)
+    for day, sent in ((8, 0), (9, 2), (10, 0)):
+      self.now = datetime(2027, 1, day, 9)
+      self.heard.clear()
+      self.assertEqual(morning(), 'cron.bulldogs sent=%d' % sent)
+    self.now = datetime(2027, 1, 9, 9)
+    morning()
+    self.assertEqual({heard.to for heard in self.heard}, {'fido', 'laika'})
+    self.assertEqual(self.heard[0][1:3], ('Bulldogs', 'Απόψε, 21:00. Επειδή είναι Σάββατο'))
+    # Called this very morning, everybody has just heard.
+    self.now = datetime(2027, 1, 12, 7)
+    self.tap_glass(self.fido, '2027-01-12')
+    self.now = datetime(2027, 1, 12, 9)
+    self.assertEqual(morning(), 'cron.bulldogs sent=0')
+
+  def test_bulldogs_with_two_accounts(self):
+    self.start_bulldogs()
+    self.tap_glass(self.fido)
+    self.tap_glass(self.laika)
+    self.tap_glass(self.fido, '2027-01-08')
+    self.login(self.admin)
+    keys = [user_db.key.urlsafe().decode() for user_db in (self.laika, self.fido)]
+    data = dict(user_keys=','.join(keys), user_key=keys[0], name='Laika', username='laika')
+    data['email'] = self.laika.email
+    self.assertEqual(self.client.post('/admin/user/merge/', data=data).status_code, 302)
+    self.assertEqual(self.evening().going_keys, [self.laika.key])
+    evening_db = self.evening('2027-01-08')
+    self.assertEqual(
+      (evening_db.user_key, evening_db.going_keys), (self.laika.key, [self.laika.key])
+    )
+
+  def test_bulldogs_on_the_homepage(self):
+    self.start_bulldogs()
+    self.assertEqual(self.as_seen_by(self.laika, '/').count('Τίποτα για απόψε ακόμα'), 1)
+    self.tap_glass(self.fido, '2027-01-09')
+    self.send_evening(self.fido, '2027-01-09', why='We won')
+    page = self.as_seen_by(self.laika, '/')
+    self.assertIn('We won', page)
+    self.assertIn('Σάββατο 9 Ιανουαρίου, 21:00', page)
+    self.assertNotIn('We won', self.as_seen_by(self.member_of('zed', 'chess', 'padel'), '/'))
+    # The only club that they are in is their homepage.
+    self.login(self.fido)
+    self.assertEqual(self.client.get('/').location, '/clubs/bulldogs/')
+
+  def test_bulldogs_the_demo(self):
+    self.start_bulldogs()
+    self.name_the_pub()
+    demo = '/clubs/bulldogs/demo/'
+    for user_db in (self.fido, self.neo, self.alice):
+      self.login(user_db)
+      for path in ('', 'evenings/new/', 'evenings/2027-01-07/'):
+        self.assertEqual(self.client.get(demo + path).status_code, 404, path)
+      self.assertNotIn(demo, self.page('/clubs/bulldogs/'))
+    for user_db in (self.rex, self.admin):
+      self.login(user_db)
+      self.assertIn('href="%s"' % demo, self.page('/clubs/bulldogs/'))
+      page = self.page(demo)
+      self.assertIn('6 μέσα', page)
+      self.assertIn('Η Πατάτα και το Βαρέλι', page)
+      # Nobody of ours, and nothing about where we really go.
+      for secret in ('Fido', 'Laika', 'The Fox', 'google.com/maps'):
+        self.assertNotIn(secret, page)
+    # Every tap works, and none of them is saved or heard by anybody.
+    self.tap_glass(self.rex, of=demo)
+    self.assertIn('7 μέσα', self.page(demo))
+    self.send_evening(self.rex, of=demo, at='20:00', why='Trying it out')
+    self.assertIn('Trying it out', self.page(demo))
+    self.client.post(demo + 'evenings/2027-01-07/off/')
+    self.assertNotIn('Trying it out', self.page(demo))
+    self.client.post(demo + 'evenings/2027-01-07/back/')
+    self.assertIn('Trying it out', self.page(demo))
+    self.send_evening(self.rex, 'new', of=demo, day='2027-01-30', why='In three weeks')
+    self.assertIn('In three weeks', self.page(demo))
+    self.assertEqual(self.model.Evening.query().count(), 0)
+    self.assertEqual(self.later(minutes=5), [])
+    self.assertNotIn('Trying it out', self.page('/clubs/bulldogs/'))
+    # From the start, with a tap or on the next day.
+    self.client.post(demo + 'again/')
+    page = self.page(demo)
+    self.assertNotIn('Trying it out', page)
+    self.assertNotIn('In three weeks', page)
+    self.tap_glass(self.rex, of=demo)
+    self.now += timedelta(days=1)
+    self.assertIn('6 μέσα', self.page(demo))
+
+  def test_bulldogs_the_demo_fits_in_a_cookie(self):
+    """With the longest words on every page of it that they can write on."""
+    import random
+
+    self.start_bulldogs()
+    self.login(self.rex)
+    dice, demo = random.Random(1), '/clubs/bulldogs/demo/'
+    letters = 'αβγδεζηθικλμνξοπρστυφχψωάέήίόύώΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ .,!;'
+    words = lambda n: 'Λ' + ''.join(dice.choices(letters, k=n - 2)) + 'Λ'
+    for days in (-4, -9, -14, -20, -27, -33, -41, -48, -55, 0, 2, 16):
+      day, why = (date(2027, 1, 7) + timedelta(days=days)).isoformat(), words(60)
+      note = {} if days >= 0 else {'note': words(120)}
+      self.assertEqual(self.send_evening(self.rex, day, of=demo, why=why, **note).status_code, 302)
+      self.assertLess(len(self.client.get_cookie('session').value), 3900, days)
+      self.assertIn(why, self.page(demo))
+
+  def test_bulldogs_read_in_every_language(self):
+    import i18n
+
+    self.start_bulldogs()
+    self.name_the_pub()
+    self.tap_glass(self.fido)
+    self.tap_glass(self.fido, '2027-01-09')
+    self.laika.birthday = date(1990, 1, 10)
+    self.laika.put()
+    self.now += timedelta(days=1)
+    self.tap_glass(self.rex, '2027-01-08')
+    page, demo = '/clubs/bulldogs/', '/clubs/bulldogs/demo/'
+    forms = ['evenings/new/', 'evenings/new/?old=1', 'evenings/2027-01-07/', 'evenings/2027-01-08/']
+    paths = [page, demo, page + 'manage/', *(page + form for form in forms)]
+    for lang in i18n.LANGUAGES[1:]:
+      for user_db, theirs in ((self.rex, paths), (self.laika, paths[:1]), (self.neo, paths[:1])):
+        self.login(user_db)
+        self.client.get('/lang/%s/' % lang)
+        for path in theirs:
+          text = self.page(path).replace('Ελληνικά', '')  # the name of the language itself
+          found = re.search('[^<>]*[α-ωά-ώ][^<>]*', text)
+          self.assertIsNone(found and found[0], (lang, user_db.username, path))
+      self.login(self.rex)
+      wrong = [('new', {'day': '2020-01-01'}), ('new', {'day': ''}), ('2027-01-07', {'there': []})]
+      for which, answers in wrong:
+        text = self.send_evening(self.rex, which, **answers).text.replace('Ελληνικά', '')
+        self.assertEqual(re.findall('[^<>]*[α-ωά-ώ][^<>]*', text), [], (lang, answers))
+
   # Records from the file of an Apple Watch or of Strava (control/watch.py) ----------
   def an_outing(self, at, meters, seconds, climb=0, best=None, **more):
     best = {str(length): time for length, time in (best or {}).items()}
@@ -14568,6 +15102,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(greek['poker'], 'Ο ιδιοκτήτης · Πόκερ')
     self.assertEqual(greek['chess'], 'Η πρώτη σκακιέρα · Σκάκι')
     self.assertEqual(greek['agents'], 'Ο root · Agents')
+    self.assertEqual(greek['bulldogs'], 'Το αφεντικό · Bulldogs')
     self.assertEqual(greek['padel'], 'Ο αρχηγός · Padel')
     self.assertEqual(english['poker'], 'The Poker owner')
     self.assertEqual(english['tennis'], 'The Tennis captain')
@@ -14575,6 +15110,7 @@ class AppTest(unittest.TestCase):
     greek, english = titles('el'), titles('en')
     self.assertEqual(greek['tennis'], 'Είσαι ο νέος αρχηγός: Τένις')
     self.assertEqual(greek['chess'], 'Είσαι η νέα πρώτη σκακιέρα: Σκάκι')
+    self.assertEqual(greek['bulldogs'], 'Είσαι το νέο αφεντικό: Bulldogs')
     self.assertEqual(greek['agents'], 'Είσαι ο νέος root: Agents')
     self.assertEqual(english['tennis'], "You're the new Tennis captain")
     self.assertEqual(english['poker'], "You're the new Poker owner")
@@ -22915,7 +23451,7 @@ class AppTest(unittest.TestCase):
     neo = self.member_of('neo')  # signed in, and in no club
     everybody = {'news', 'movie', 'weather', 'wanted', 'watch', 'perfume', 'archive'}
     everybody |= {'chess', 'run', 'ride', 'vhs', 'agents', 'winner', 'poures', 'smash'}
-    everybody |= {'champion', 'title_match'}
+    everybody |= {'champion', 'title_match', 'regulars'}
     crew = everybody | {'birthday', 'pub'}
     for user_db, wanted in (
       (None, everybody | {'bet'}),
@@ -23023,7 +23559,8 @@ class AppTest(unittest.TestCase):
       user_db.key.delete()
     self.bob.elo = float(self.config.START_ELO)
     self.bob.put()
-    self.assertEqual(set(self.ads_for()), {'watch', 'vhs', 'agents', 'winner', 'poures', 'smash'})
+    always = {'watch', 'vhs', 'agents', 'regulars', 'winner', 'poures', 'smash'}
+    self.assertEqual(set(self.ads_for()), always)
     self.assertEqual(self.on_the_channel(self.app.test_client()), '')
 
   # Slam ------------------------------------------------------------------------

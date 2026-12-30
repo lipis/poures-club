@@ -20,6 +20,8 @@ TITLES = {
   clubs.AGENTS: ('Root', 'ο νέος root', 'root'),
   clubs.MARATHON: ('Προπονητής', 'ο νέος προπονητής', 'προπονητή'),
   clubs.CYCLING: ('Αρχηγός του δρόμου', 'ο νέος αρχηγός του δρόμου', 'αρχηγό του δρόμου'),
+  # Of a pub, and what a dog calls its owner.
+  clubs.BULLDOGS: ('Αφεντικό', 'το νέο αφεντικό', 'αφεντικό'),
   clubs.WARCRAFT: ('Πολέμαρχος', 'ο νέος πολέμαρχος', 'πολέμαρχο'),
 }
 
@@ -33,11 +35,12 @@ def words(club_key):
   """The title in the forms the sentences about a captain take, to pass on to
   gettext: Greek uses new, New, whom, the and The, English uses title."""
   _title, new, whom = TITLES.get(club_key, DEFAULT)
+  the = new.split()[0]  # ο, η or το
   return {
     'title': title(club_key).lower(),
     'new': new,
     'New': new[0].upper() + new[1:],
     'whom': whom,
-    'the': new[0],  # ο or η
-    'The': new[0].upper(),
+    'the': the,
+    'The': the.capitalize(),
   }
