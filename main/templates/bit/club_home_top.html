@@ -1,7 +1,14 @@
 ## What comes first on the homepage of a member whose clubs are not tennis
-## (control/club_home.py): the dinners that they are invited to or go to, and the birthdays.
-# if dinners or birthday_rows
+## (control/club_home.py): their money on a live match and the two sides to tap, the dinners that
+## they are invited to or go to, and the birthdays.
+# set table = slips_on_homepage(live_now().live_db if live_now() else none)
+# set has_slips = table and (table.sides or table.asks or table.shown)
+# if has_slips or dinners or birthday_rows
   <aside class="club-home-cards">
+    # if has_slips
+      # from 'macro/slip.html' import on_match with context
+      <section class="club-home-slips">{{on_match(table)}}</section>
+    # endif
     # if dinners
       # set me_db = viewer_db
       # from 'macro/bet.html' import row with context

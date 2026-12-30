@@ -13,13 +13,14 @@ import {parse} from '../common/morph';
 import {refresh, visit} from '../common/nav';
 import {every, later, pageSignal} from '../common/page';
 import {send} from '../common/send';
-import {initChair, QUIET} from './live-chair';
+import {initChair} from './live-chair';
 import {Claps} from './live-claps';
 import {Director} from './live-director';
 import {Pad} from './live-pad';
 import {ask, change, LivePart, stayAwake} from './live-part';
-import {applaud, clap, hush, say, wakeHands} from './live-sound';
+import {applaud, clap, wakeHands} from './live-sound';
 import {Stage} from './live-stage';
+import {findVoices, hush, say} from './live-voice';
 import {wakeSound} from './pock';
 import {watchChannel} from './tv';
 
@@ -95,8 +96,8 @@ const initWatch = (root: HTMLElement): void => {
     director.again();
     stage.rest();
     if (after === before || !isLoud || isBehind) return;
-    if (after < before) say(`Correction. ${fresh.dataset.spoken}`);
-    else say(fresh.dataset.spoken || '');
+    if (after > before) say(fresh, 'call', 'mash');
+    else say(fresh, 'wrong', 'call');
     if (after > before && isPoint) {
       applaud(
         over !== undefined || event === 'match'
@@ -186,7 +187,7 @@ const initWatch = (root: HTMLElement): void => {
     }
     wakeSound();
     wakeHands();
-    say(QUIET);
+    say(live.part, 'quiet');
   };
   document.addEventListener(
     'click',
@@ -219,13 +220,14 @@ const initWatch = (root: HTMLElement): void => {
   );
 
   initChances(root);
+  findVoices();
   live.tick();
   stage.rest();
   stayAwake();
   every(() => {
     listen();
     if (live.tick()) {
-      if (isLoud) say('Time.');
+      if (isLoud) say(live.part, 'time');
       // For the stand the break is over, without a tap.
       later(() => void poll(true), TIME_IS_UP);
     }

@@ -1,5 +1,6 @@
 """The tour of the clubs (/tour/, issue 238): story slides, a few for every
-club that is open, as if whoever is looking were its member. Founders get
+club that is open, as if whoever is looking were its member. A closed one
+(clubs.CLOSED) shows only its door. Founders get
 their own version, with where it all started and what a founder has. After the
 clubs come the teams, and then the summits: they aren't a club and only
 whoever has been to one sees the real ones, so everything in their slides is
@@ -81,7 +82,7 @@ STOPS = {
     (
       'bet',
       'Βάλε ένα στοίχημα',
-      'Πόσα σετ ο καθένας, κι όποιος χάσει κερνάει δείπνο για δύο. Ο άλλος δέχεται, κάνει αντιπρόταση ή είναι Κότα.',
+      'Πόσα σετ ο καθένας, κι όποιος κερδίσει κερνάει δείπνο για δύο. Ο άλλος δέχεται, κάνει αντιπρόταση ή είναι Κότα.',
     ),
     (
       'slam',
@@ -97,18 +98,8 @@ STOPS = {
   clubs.POKER: [
     (
       'cover',
-      'Πόκερ',
-      'Home games με την παρέα, πάντα Texas Hold’em: cash game, freezeout ή rebuy.',
-    ),
-    (
-      'night',
-      'Όλη η βραδιά στο κινητό σου',
-      'Buy-in, rebuy και «έξω» με ένα πάτημα. Το pot μετριέται μόνο του και το ρολόι είναι ένα για όλους.',
-    ),
-    (
-      'elo',
-      'Elo και στο πόκερ',
-      'Κάθε τουρνουά είναι μία παρτίδα απέναντι σε όλο το τραπέζι. Τα cash games δεν μετράνε.',
+      'Καζίνο Πουρές',
+      'Κλειστή λέσχη. Ό,τι γίνεται εκεί μέσα μένει εκεί μέσα, οπότε η ξενάγηση φτάνει μέχρι την πόρτα.',
     ),
   ],
   clubs.CHESS: [

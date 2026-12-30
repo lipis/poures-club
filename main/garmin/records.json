@@ -74,6 +74,71 @@
         "value": 1018.0
       }
     },
+    "drbolis": {
+      "1": {
+        "activity": null,
+        "date": "2020-10-01",
+        "name": "",
+        "race": false,
+        "value": 187.1
+      },
+      "11": {
+        "activity": null,
+        "date": "2015-04-26",
+        "name": "",
+        "race": false,
+        "value": 3605.4
+      },
+      "2": {
+        "activity": null,
+        "date": "2019-07-28",
+        "name": "",
+        "race": false,
+        "value": 377.5
+      },
+      "3": {
+        "activity": null,
+        "date": "2023-12-10",
+        "name": "",
+        "race": false,
+        "value": 1324.8
+      },
+      "4": {
+        "activity": null,
+        "date": "2023-12-10",
+        "name": "",
+        "race": false,
+        "value": 2825.2
+      },
+      "5": {
+        "activity": null,
+        "date": "2018-10-13",
+        "name": "",
+        "race": false,
+        "value": 6816.3
+      },
+      "7": {
+        "activity": null,
+        "date": "2018-03-04",
+        "name": "",
+        "race": false,
+        "value": 21322.7
+      },
+      "8": {
+        "activity": null,
+        "date": "2022-05-08",
+        "name": "",
+        "race": false,
+        "value": 225063.2
+      },
+      "9": {
+        "activity": null,
+        "date": "2025-07-06",
+        "name": "",
+        "race": false,
+        "value": 3907.0
+      }
+    },
     "lipis": {
       "1": {
         "activity": 19192688969,
@@ -400,6 +465,9 @@
     "bc1a053a-de76-4ace-976e-14b37bac72d1": {
       "lifetime": 12391504
     },
+    "drbolis": {
+      "lifetime": 65847827
+    },
     "lipis": {
       "lifetime": 15945644
     },
@@ -407,11 +475,11 @@
       "lifetime": 67192837
     },
     "mcjojos": {
-      "lifetime": 57437728
+      "lifetime": 57472912
     },
     "samanat": {
       "lifetime": 5753572
     }
   },
-  "updated": "2026-12-29"
+  "updated": "2026-12-30"
 }

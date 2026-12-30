@@ -6,7 +6,8 @@ where everybody stands on the court in live_stage.py. The page of a match and th
 one of its chair ask for their live part every few seconds
 (/live/<ref>/live/?tag=...), 204 while nothing has changed, and site/live.ts puts
 it in place of the one before it. What the umpire says and what the boards write is
-in English in every language, as on the tour.
+in English in every language, as on the tour. Only the voice of the broadcast speaks
+Greek too: aloud().
 
 The score is kept in two places: on the page of the chair, two halves as big as a
 phone, and right under the broadcast, for whoever may and wants to see it as well
@@ -231,7 +232,6 @@ def show(live_db, now=None, as_chair=False):
     'on': is_on,
     'number': taps[-1]['n'] if taps else 0,
     'call': live_score.call(score, names),
-    'spoken': live_score.call(score, [greek.latin(name) for name in names]),
     'big': big_text(live_db, score),
     'news': news_text(score),
     'started': epoch(score.started) if score.timed else None,
@@ -519,6 +519,7 @@ def part(live_db, user_db, now=None, here=None, place='watch', error=None, pulse
     # A box shows who of it is here, as far as the stand tells the same to this reader.
     seated={one['db'].key.id() for one in seats if one['db']},
     boxes=boxes(live_db),
+    aloud=aloud(score, seen['names']),
     crowd=crowd,
     stats=tabs[0][1] if tabs else [],
     stat_tabs=tabs,
@@ -533,6 +534,16 @@ def part(live_db, user_db, now=None, here=None, place='watch', error=None, pulse
     ticket_db=ticket_of(user_db),
     **values,
   )
+
+
+def aloud(score, names):
+  """What the voice of the broadcast may have to say now, for whoever turns the sound on
+  (site/live-voice.ts): [(language, words)], the best one first. It is Greek on the Greek
+  pages (Lipis, 2026-12-30), and English on the rest and on a phone with no Greek voice."""
+  found = [('en', live_score.aloud(score, [greek.latin(name) for name in names], 'en'))]
+  if i18n.get_lang() == 'el':
+    found.insert(0, ('el', live_score.aloud(score, names, 'el')))
+  return found
 
 
 def umpire_of(live_db):

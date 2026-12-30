@@ -29,7 +29,6 @@ import poker
 import push
 import seasons
 import slam_store
-import slips
 import util
 
 from i18n import gettext as _
@@ -65,9 +64,7 @@ def food_of(shown):
 
 
 def bet_url(shown, **kwargs):
-  """The page of a bet. The money on one (slips.One) has its place on the page with all."""
-  if isinstance(shown, slips.One):
-    return flask.url_for('bets_page', _anchor='slip-%d' % shown.db.key.id(), **kwargs)
+  """The page of a bet."""
   if not shown.db:
     return flask.url_for('bet_page', **kwargs)
   return flask.url_for('bet_view', bet_id=shown.db.key.id(), **kwargs)
@@ -120,20 +117,13 @@ def picture_url(shown):
 app.jinja_env.globals['bet_christmas'] = is_christmas
 
 
-def busy_with(user_db, all_bets):
-  """{the key of a player: what the two of them have to finish before another bet}, one that
-  they play or the money on somebody else's."""
-  return {**slips.busy(slips.everything(all_bets), user_db), **bets.busy(all_bets, user_db)}
-
-
 # The ticket of a bet with one player, on a page about them (macro/bet.html). people are its
-# two, whoever is looking first, and left has the sets that each needs, or the euros of each
-# when money is True: it's about the money on a bet (slips.py). state is one of these:
+# two, whoever is looking first, and left has the sets that each needs. state is one of these:
 #   can     whoever is looking may offer one, and max with too many of their offers waiting
 #   answer  it waits for their answer, and set for them to set it
 #   open    it waits for the other's, and agreed for whoever sets it
-#   on, chicken, and lost or won until the dinner is done
-Ticket = collections.namedtuple('Ticket', 'state people left url shown money')
+#   on, chicken, and until the dinner is done pays for whoever treats, and eats for the other
+Ticket = collections.namedtuple('Ticket', 'state people left url shown')
 
 
 def ticket_with(user_db, me_db, all_bets):
@@ -146,7 +136,7 @@ def ticket_with(user_db, me_db, all_bets):
     for shown in reversed(all_bets)  # the oldest first: it's the first to go away
     if bets.is_in(shown, user_db) and bets.to_do(shown, me_db) in ('answer', 'set')
   )
-  shown = next(waiting, None) or busy_with(me_db, all_bets).get(user_db.key)
+  shown = next(waiting, None) or bets.busy(all_bets, me_db).get(user_db.key)
   if not shown:
     problem = bets.problem(me_db, user_db, all_bets)
     if problem == 'not_player':
@@ -155,22 +145,15 @@ def ticket_with(user_db, me_db, all_bets):
     if problem:
       url = flask.url_for('bets_page')
     even = bets.even(me_db, user_db)
-    return Ticket(problem or 'can', [me_db, user_db], even, url, None, False)
-  money = isinstance(shown, slips.One)
-  if money:
-    state, people, left = 'on', shown.people, shown.euros
-    if shown.stage == 'owed':
-      state = 'lost' if slips.is_behind(shown, me_db) else 'won'
-      left = [shown.owed if n == shown.behind else 0 for n in (0, 1)]
+    return Ticket(problem or 'can', [me_db, user_db], even, url, None)
+  state, people, left = shown.stage, shown.players, shown.now['left']
+  if state == 'over':
+    state = 'pays' if bets.owes(shown).key == me_db.key else 'eats'
   else:
-    state, people, left = shown.stage, shown.players, shown.now['left']
-    if state == 'over':
-      state = 'lost' if bets.loser(shown).key == me_db.key else 'won'
-    else:
-      state = bets.to_do(shown, me_db) or state
+    state = bets.to_do(shown, me_db) or state
   if people[1].key == me_db.key:
     people, left = people[::-1], left[::-1]
-  return Ticket(state, people, left, bet_url(shown), shown, money)
+  return Ticket(state, people, left, bet_url(shown), shown)
 
 
 def _tennis_only():
@@ -230,7 +213,7 @@ def bets_page():
     all_bets=everything,
     me_db=me_db,
     opponents=bets.opponents(me_db) if plays else [],
-    busy=busy_with(me_db, everything) if plays else {},
+    busy=bets.busy(everything, me_db) if plays else {},
     full=plays and bets.offers_of(everything, me_db.key) >= bets.MAX_OFFERS,
     most=bets.MAX_OFFERS,
   )
@@ -438,7 +421,7 @@ def bet_offer(username):
   if not user_db:
     flask.abort(404)
   everything = bets.everything()
-  theirs = busy_with(me_db, everything).get(user_db.key)
+  theirs = bets.busy(everything, me_db).get(user_db.key)
   if theirs:
     text = _('Ένα στοίχημα τη φορά. Πρώτα τελειώνετε αυτό που έχετε.')
     flask.flash(text, category='warning')

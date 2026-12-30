@@ -1,4 +1,5 @@
 import os
+import random
 import sys
 import unittest
 from collections import namedtuple
@@ -21,73 +22,82 @@ def played(days, hours=1, logged=0):
 
 
 class StakesTest(unittest.TestCase):
-  def test_the_favorite_costs_more(self):
-    self.assertEqual(stakes.prices(0.5), [50, 50])
-    self.assertEqual((stakes.prices(0.68), stakes.prices(0.32)), ([68, 32], [32, 68]))
-    # Nobody plays for nothing.
-    self.assertEqual((stakes.prices(1), stakes.prices(0)), ([99, 1], [1, 99]))
+  def test_when_it_is_as_good_as_over(self):
+    self.assertEqual([n for n in range(101) if stakes.is_open(n)], list(range(5, 96)))
 
-  def test_the_two_put_in_a_dinner(self):
-    self.assertEqual(stakes.POT, 100)
-    for n in range(1001):
-      self.assertEqual(sum(stakes.prices(n / 1000)), 100, n)
+  def test_what_goes_in_on_the_other_side(self):
+    # Lipis, 2026-12-29: 10 € on the underdog, 20 € on the favorite, and 30 € for the winner.
+    self.assertEqual(stakes.against(10, 33), 20)
+    self.assertEqual(stakes.against(20, 67), 10)
+    self.assertEqual(stakes.against(10, 50), 10)
+    self.assertEqual(stakes.against(1, 99), 1)  # a euro at least
+    for percent in range(1, 100):
+      for euros in range(1, stakes.most(percent) + 1):
+        other = stakes.against(euros, percent)
+        self.assertGreaterEqual(other, 1)
+        if percent < 50:  # whoever is with the underdog never puts in more
+          self.assertGreaterEqual(other, euros, (euros, percent))
+        # Worth nothing to either of the two over time, but for the rounding to a euro.
+        if other > 1:
+          worth = (other * percent - euros * (100 - percent)) / 100
+          self.assertLess(abs(worth), 0.51, (euros, percent))
 
-  def test_a_comeback_is_never_against_whoever_is_behind(self):
-    for owed in range(1, 100):
-      for cost in range(1, 100):
-        less, more = stakes.comeback(owed, cost)
-        self.assertTrue(1 <= less <= owed, (owed, cost))
-        self.assertTrue(1 <= more <= 100 - owed, (owed, cost))
-        # What it's worth to them over time, but for the rounding to a euro.
-        worth = (less * cost - more * (100 - cost)) / 100
-        self.assertGreater(worth, -1, (owed, cost))
-        if owed + cost <= 100:  # there is room to lose
-          self.assertLess(worth, 1, (owed, cost))
-    # A favorite that lost and tries again: 12 € at most.
-    for cost in range(50, 100):
-      less, more = stakes.comeback(cost, cost)
-      self.assertLess((less * cost - more * (100 - cost)) / 100, 13, cost)
+  def test_nobody_puts_in_more_than_the_limit(self):
+    self.assertEqual(stakes.LIMIT, 100)
+    self.assertEqual((stakes.most(50), stakes.most(80)), (100, 100))
+    self.assertEqual((stakes.most(33), stakes.most(1)), (49, 1))
+    for percent in range(1, 100):
+      most = stakes.most(percent)
+      self.assertLessEqual(max(most, stakes.against(most, percent)), 100, percent)
+      self.assertGreater(max(most + 1, stakes.against(most + 1, percent)), 100, percent)
 
-  def test_what_a_comeback_does(self):
-    self.assertEqual(stakes.comeback(32, 32), (32, 15))  # even, or 47 €
-    self.assertEqual(stakes.comeback(50, 50), (50, 50))
-    # After a favorite that lost: with the same one again it's what the others put in, and
-    # with the other one all or nothing.
-    self.assertEqual(stakes.comeback(80, 80), (20, 20))
-    self.assertEqual(stakes.comeback(80, 20), (80, 20))
-    self.assertEqual(stakes.comeback(99, 99), (1, 1))
-    # They owe the whole dinner: time to have it.
-    self.assertIsNone(stakes.comeback(100, 50))
+  def test_what_the_two_put_in(self):
+    self.assertEqual(stakes.both(10, 33), (10, 20))
+    self.assertEqual(stakes.both(45, 20), (25, 100))  # fewer, for the other one
+    for percent in range(5, 96):
+      for euros in (1, 10, 50, 100):
+        self.assertLessEqual(max(stakes.both(euros, percent)), 100)
+
+  def test_who_is_the_underdog(self):
+    self.assertTrue(stakes.is_underdog(44))
+    self.assertFalse(stakes.is_underdog(45))
+    self.assertFalse(stakes.is_underdog(56))
+
+  def test_whoever_always_does_the_same_ends_up_even(self):
+    """Ten thousand matches, with the winner by the chances of the slip."""
+    dice = random.Random(2026)
+    for percent in (20, 33, 50, 80):
+      euros = 10
+      other = stakes.against(euros, percent)
+      up = sum(other if dice.random() * 100 < percent else -euros for _ in range(10_000))
+      self.assertLess(abs(up / 10_000), 0.5, percent)
 
 
 class TimeTest(unittest.TestCase):
-  def started(self, match_db):
-    return stakes.had_started(match_db, NOON, datetime.date)
+  def decider(self, *matches):
+    return stakes.decider(NOON, matches, datetime.date)
 
-  def test_what_they_had_started_before_the_yes(self):
+  def test_the_next_match_decides(self):
+    before, same_day, later = played(0, hours=-1), played(0), played(3)
+    self.assertEqual(self.decider(before, same_day, later), same_day)
+    self.assertIsNone(self.decider(before))
     # Yesterday's match, logged today after the yes: everybody could know the score.
     late = played(-1, logged=2)
     self.assertEqual(late.date, date(2026, 12, 19))
-    self.assertTrue(self.started(late))
-    # The same day, but so soon after it that they were playing already.
-    self.assertTrue(self.started(played(0, hours=0.25)))
-    self.assertFalse(self.started(played(0)))
-    self.assertFalse(self.started(played(3)))
-    # What was logged before the yes is in the price.
-    self.assertFalse(self.started(played(0, hours=-1)))
-    self.assertFalse(self.started(played(-1)))
+    self.assertEqual(self.decider(late, later), later)
 
-  def test_the_next_match(self):
-    def found(*matches):
-      return stakes.next_match(NOON, matches, datetime.date)
+  def test_it_waits_for_two_weeks(self):
+    last = date(2027, 1, 3)
+    self.assertEqual(stakes.last_day(NOON, datetime.date), last)
+    self.assertIsNone(self.decider(played(stakes.WAIT_DAYS + 1)))
+    # What they played on the last day counts, whenever somebody logs it.
+    on_time = played(stakes.WAIT_DAYS, logged=3)
+    self.assertEqual(on_time.date, last)
+    self.assertEqual(self.decider(on_time), on_time)
 
-    before, same_day, later = played(-1), played(0), played(3)
-    self.assertEqual(found(before, same_day, later), same_day)
-    self.assertIsNone(found(before))
-    self.assertEqual(found(played(-1, logged=2), later), later)
-    # It never comes.
-    self.assertIsNone(found(played(stakes.WAIT_DAYS + 1)))
-    self.assertIsNotNone(found(played(stakes.WAIT_DAYS - 1)))
+  def test_they_were_on_court_already(self):
+    self.assertTrue(stakes.is_early(played(0, hours=0.25), NOON))
+    self.assertFalse(stakes.is_early(played(0), NOON))
 
 
 if __name__ == '__main__':

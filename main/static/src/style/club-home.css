@@ -111,7 +111,8 @@ a.my-club {
   margin-top: 4px;
   color: var(--oc-gray-7);
   overflow-wrap: anywhere;
-  img {
+  img,
+  .persona {
     flex: none;
     width: 28px;
     height: 28px;
@@ -149,7 +150,8 @@ a.my-club {
   }
   .lobby-first {
     gap: 6px;
-    img {
+    img,
+    .persona {
       width: 24px;
       height: 24px;
     }
@@ -242,4 +244,10 @@ a.my-club {
       font-size: 14px;
     }
   }
+}
+
+/* A coupon is a piece of paper, however wide the page is. */
+.club-home-slips .slip {
+  width: 100%;
+  max-width: 460px;
 }

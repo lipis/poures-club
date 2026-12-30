@@ -8,7 +8,7 @@ Tennis always comes first; the rest are the undercard.
 | Club | What it has |
 | --- | --- |
 | Tennis | ranking, matches, live broadcasts, head-to-heads, records, bets, Slams, the Race |
-| Poker | live nights on everybody's phone, an Elo ranking, records |
+| Poker | a closed casino: live nights on everybody's phone, an Elo ranking and records, all of it for its members only, and the characters they are for everybody else |
 | Chess | games between members on chess.com, refreshed every week |
 | Marathon, Cycling | rankings of the members' personal records, from their watches |
 | Agents | a page for the ones who play with AI, by invitation only |
@@ -26,7 +26,7 @@ Some more are only a name so far: padel, beach volley, 3 on 3.
 | Member | in a club | see what is only for the crew too, like the birthdays and Panta Rhei |
 | Player | a member of the Tennis club | log matches, bet, enter Slams, play for any country |
 | Captain | one per club | run that club: who gets in, its members, its events, a message to everybody |
-| Founder | was there at the start | whatever a captain can, in every club |
+| Founder | was there at the start | whatever a captain can, in every club (in the casino, once they are in it) |
 | Admin | runs the site: at least two, never more than three | everything in [admin.md](admin.md) |
 | Team, from outside | not in the crew: signs a contract to be behind a player | watch, ask a player for a seat in their box, and build their own profile |
 
@@ -148,12 +148,15 @@ The crew's own channel, at `/tv/`. It's on all day, for everybody.
    and then, because there is something new every minute. With nobody in the chair the
    score takes its time, so they never stop.
 5. **An ad gives nothing away.** It says what whoever watches can find on the site
-   anyway, and never money or an address, because a TV can hang on a wall.
+   anyway, and never money or an address, because a TV can hang on a wall. The one
+   exception is what is on the match on court (Stoixismash): every member who
+   is signed in sees who has put how much on whom, the two who play too.
 
 ## Bets
 
 Any player can bet with any other, always for the same thing: a dinner for two
-in town, for close to 100 € and never more. Whoever loses pays.
+in town, for close to 100 € and never more. Whoever wins pays, and whoever loses
+leaves the tip.
 
 1. **The offer.** How many more sets each has to win against the other, and
    where they eat: four kinds of food, three restaurants for each. The site
@@ -186,11 +189,11 @@ in town, for close to 100 € and never more. Whoever loses pays.
    what to bring: no prices, and nothing about the bet. Whatever somebody adds later shows
    up there at once, on a ticket with the time.
 10. **The bill.** One of the two types one number, the waiter's, and everybody sees what
-    they put themselves. They can correct it, or take it back. Whoever lost pays for the
-    two of them, up to 100 €, and leaves the tip: 10, 20 or 30%, with a bit more to make
-    the total round. Whoever won pays only what the two had over the 100 €. Every guest
-    pays for themselves: a part of the food, and what they drank. And whoever feels like it
-    takes the whole bill with one tap.
+    they put themselves. They can correct it, or take it back. Whoever won pays for the
+    two of them, up to 100 €. Whoever lost leaves the tip: 10, 20 or 30%, with a bit more
+    to make the total round. They also pay what the two had over the 100 €, if there is
+    any. Every guest pays for themselves: a part of the food, and what they drank. And
+    whoever feels like it takes the whole bill with one tap.
 11. **The picture.** One of the dinner, as a Polaroid, is the last thing of a bet.
     One of the two adds it, or whoever sets the bets. Until then a dark one says
     who owes the dinner and for how many days. `/bets/` has them all on a wall.
@@ -201,35 +204,45 @@ the dinner is done, and for a day more with the picture. After more than a week
 without the dinner the days are in big red lights, unless it has a date.
 
 **Two people have one bet at a time.** They finish it, dinner and all, before the
-next one, and the money that they have on somebody else's bet counts as one too.
+next one.
 
 A player can have two offers waiting. The restaurants, with their phones, the
 dishes, the drinks and the prices, are in `main/bet_places.py`.
 
-### Money on a bet
+### Stoixismash
 
-While a bet is on, anybody on the ranking can say who wins it. Money goes only on a
-bet, never on just a match.
+Money on a match that is live, between two others. Every member can, whatever their club
+is, but never the two who play that match. Whoever is still in the lobby can't, and neither
+sees it nor can be asked.
 
-1. **Say who wins.** One tap under the bet: on the homepage, in `/bets/`, on its own
-   page or on the head-to-head of the two. It waits up to a week for somebody who is
-   with the other player, and then it's on. Whoever plays can only be with themselves.
-2. **100 € on the table, always,** as much as a dinner for two. Each puts in the
-   chance that their player has to win the whole bet from where it is: with a favorite
-   of 68%, 68 € against 32. Every match of the two moves the chances, so what nobody
-   has taken by then goes away.
-3. **The bet decides,** whenever it's over, also when one of the two comes off the
-   ranking. What went in while they were on court already doesn't count, and while they
-   are on court live nobody can.
-4. **Whoever loses treats the other** to that much of their next dinner. No money
-   goes through the site.
-5. **A comeback.** Whoever is behind can always have one, on any bet that is on, and
-   the other can't say no. Nobody ever owes more than the 100 €, and whoever got there
-   has the dinner first.
-6. **Everybody else is with whoever is behind,** with one tap.
+1. **The till opens with the match** and closes with it. No live match, no bets. It also
+   shuts once one of the two is almost sure to win, at more than 95%.
+2. **Say who wins.** On `/stoixismash/` the match is a court from above: tap the half of
+   whoever wins, say how many euros, and pick a friend for the other half. It starts at
+   10 €.
+3. **The site works out the rest,** from the chances of the two by their Elo and by the
+   score so far, the same that the broadcast shows: 10 € on somebody with 33% are against
+   20 €. So whoever is with the underdog always puts in less. Nobody puts in more than
+   100 €.
+4. **The friend says yes or no.** Until then only the two of them see it, and what the
+   friend puts in follows the score. The yes locks the amounts, and nobody backs out.
+5. **The match decides, and the winner takes it all.** When the underdog wins, the coupon
+   gets a big red stamp: a surprise. After a draw everybody keeps their own, and also when
+   the match is never saved.
+6. **One bet, not many:** somebody has one coupon on a match, and two people have one
+   with each other at a time.
+7. **It has an owner,** one member that an admin picks on their page in Admin > Members.
+   Their name is at the end of the page, and they can
+   delete a coupon that was a mistake, like an admin, unless they are on it. Nothing else
+   in the admin is theirs.
 
-Nobody backs out of one that somebody has taken. How the chances are worked out, and
-on how many matches they were tried, is in `main/bet.py`.
+The page ends like the one of a betting company, and says there that it isn't one. The two
+sides to tap are on everybody's homepage, on the page of the live match and under Poures
+TV, which also has an ad for whoever hasn't bet yet, and one with everything that is on the
+match.
+
+No money goes through the site. How the two settle it is their own business. The sums
+are in `main/stakes.py`, and the chances in `main/live_score.py`.
 
 ## Slams
 
@@ -258,15 +271,31 @@ worth, and a lost set costs nothing. A Slam gives a bonus: 150 to the champion,
 
 ## Poker nights
 
-Texas Hold'em at home: cash games, freezeouts and rebuy tournaments. Any poker
+**The poker club is a closed casino.** What goes on in it is for its members and the
+admins: the nights, who plays and who won, the stakes, the money, the places, the talk.
+Everybody else finds its door, with a potato in front of it that says they're closed
+tonight, and so does a founder who isn't in the club. Nothing comes out but the Elo, once
+a game is over.
+
+**Out there everybody who plays is somebody else**, as if they were Gus Hansen or Phil
+Hellmuth: a character from another country, with a stage name, a face, a flag and the hand
+they like the most. All of them hang next to the door with their Elo, and each has a page,
+as the tennis players do. They are dealt at random, and whoever wants another one picks it.
+Who is who is for the club to know: on the same page its members find the player behind the
+shades, with their year, their career and their last nights. The chairman has an office in
+there too, with their portrait on the wall.
+
+Inside it's Texas Hold'em at home: cash games, freezeouts and rebuy tournaments. Any
 member can host.
 
 - Everyone at the table follows the night on their phone and taps for
   themselves. The host can tap for anyone.
-- So can the captain, the founders and the admins. Until a night closes they can
-  also give it to another host, link a guest to the account they made, and delete
-  it, with money in it too.
-- Friends without an account join as guests, from a link or a QR code.
+- So can the captain, the founders who are in the club and the admins. Until a night
+  closes they can also give it to another host, link a guest to the account they made,
+  and delete it, with money in it too.
+- Friends without an account join as guests, from a link or a QR code. It opens that one
+  night, and once the night is over nothing any more. Whoever sat at the table can still
+  see how it ended, without the money.
 - The site keeps the pot, the clock, the blinds, who is out and who gets paid.
   A night closes only when the money adds up. One that everybody forgot closes
   by itself a day after the last tap.
@@ -274,17 +303,15 @@ member can host.
   host when it was nobody's place: a real hand of the 2007 Aussie Millions, in the seat
   of whoever was up against him, with their cards and chips. One move, and Gus plays
   what he played then. The rest of the table watches it live and shouts what to do.
-  It's all chips and no money, and there is a story to share.
+  It's all chips and no money, and the club can watch it again as a story.
 - They play it with **a deck of their own**. Nobody picks its back: the site draws it from
-  what they have done in the club, with the signs of their clubs, a star for every title
+  what they have done in the club, with the signs of their open clubs, a star for every title
   and every year they ended in the top three, a pearl for every ten tennis matches, a
-  crown if they run a club and a potato if they are a founder. No two are the same, and
+  crown if they run one of those and a potato if they are a founder. No two are the same, and
   Gus holds two of its cards face down.
 - Only tournaments count for the poker Elo. The money never does.
-- Everyone can see who played and who won. Amounts are for the poker club.
 - Whoever plays online too says where, PokerStars or GGPoker, never both, and their
-  name there, so that the others find them. The names are for the same eyes as the
-  amounts.
+  name there, so that the others in the club find them.
 - The club's house rules are for its members, who can suggest a change and
   vote on it.
 - Every member's own place has rules too: smoking, shoes, pets and so on, five

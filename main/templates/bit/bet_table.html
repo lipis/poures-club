@@ -337,24 +337,22 @@
       # if two and people > 2 and not bill
         <dl class="bet-split">
           # for share in shares
-            <div><dt><span>{{share.name}} <small>{{_('για τους δύο, συν το φιλοδώρημα') if share.why == 'two' else why(shown, share)}}</small></span></dt><dd>{{share.cents|euros}}</dd></div>
+            <div><dt><span>{{share.name}} <small>{{why(shown, share)}}</small></span></dt><dd>{{share.cents|euros}}</dd></div>
           # endfor
         </dl>
       # elif not bill
         <p class="bet-pays">
           # if not won
-            {{_('Πληρώνει όποιος χάσει.')}}
+            {{_('Πληρώνει όποιος κερδίσει.')}}
+            <small>{{_('Όποιος χάσει αφήνει το φιλοδώρημα.')}}</small>
           # elif seat and not two
             {{_('Το δικό σου, περίπου {euros}.', euros=bets.puts(shown, who)|euros)}}
-          # elif shown.dinner
-            {{_('Πλήρωσε: {name}', name=bets.loser(shown).nickname)}}
           # else
-            {{_('Πληρώνει: {name}', name=bets.loser(shown).nickname)}}
-          # endif
-          # if won and people > 2 and not seat
-            <small>{{_('Κάθε καλεσμένος, περίπου {n} €', n=bet_places.share(place))}}</small>
-          # elif not seat or two
-            <small>{{_('Και αφήνει το φιλοδώρημα.')}}</small>
+            {{_('Πλήρωσε: {name}', name=bets.winner(shown).nickname) if shown.dinner else _('Πληρώνει: {name}', name=bets.winner(shown).nickname)}}
+            <small>{{_('Το φιλοδώρημα: {name}', name=bets.loser(shown).nickname)}}</small>
+            # if people > 2
+              <small>{{_('Κάθε καλεσμένος, περίπου {n} €', n=bet_places.share(place))}}</small>
+            # endif
           # endif
         </p>
       # endif

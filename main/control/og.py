@@ -22,7 +22,6 @@ import match_cache
 import model
 import og_cards
 import og_image
-import poker_store
 import races
 import slam_store
 import teams
@@ -41,7 +40,7 @@ PAGES = {
   'slam-list': ('Slam', 'Τένις', 'Τα τουρνουά τένις της παρέας και οι πρωταθλητές τους.'),
   'slam-view': ('Slam', 'Τένις', 'Κλήρωση, ταμπλό και αποτελέσματα.'),
   'race-page': ('Race', 'Τένις · Slam', 'Ο δρόμος για τα Poures Finals.'),
-  'poker-night-page': ('Βραδιά πόκερ', 'Πόκερ', 'Home games με την παρέα.'),
+  'poker-night-page': ('Βραδιά πόκερ', 'Καζίνο', 'Μόνο για όσους παίζουν.'),
   'history-page': (
     'Ιστορία',
     'Από το {year}',
@@ -78,7 +77,7 @@ PAGE_CLUBS = {
   'poker-night-page': club_keys.POKER,
 }
 # Goes up when these pictures change, so chat apps fetch the new ones.
-PAGES_VERSION = 5
+PAGES_VERSION = 6
 
 
 @app.template_global()
@@ -220,17 +219,18 @@ def form_of(user_db, count=8):
 
 
 def club_icons(user_db, skip=None):
-  """The icons of the member's clubs in club order, without the skipped one."""
+  """The icons of the member's clubs in club order, without the skipped one. Like all of a
+  picture, only of those that everybody may know."""
   icons = {key: icon for key, icon, _ in club_keys.CLUBS}
-  return [icons[key] for key in club_keys.clean(user_db.clubs, user_db.owns) if key != skip]
+  return [icons[key] for key in user_db.public_club_keys if key != skip]
 
 
 def club_names(user_db):
   names = {key: name for key, _, name in club_keys.CLUBS}
-  return ' · '.join(names[key] for key in club_keys.clean(user_db.clubs, user_db.owns))
+  return ' · '.join(names[key] for key in user_db.public_club_keys)
 
 
-ELO_LABELS = {'chess': 'Elo σκάκι', 'poker': 'Elo πόκερ'}
+ELO_LABELS = {'chess': 'Elo σκάκι'}
 
 
 @app.route('/og/player/<username>.png')
@@ -238,8 +238,8 @@ def og_player(username):
   user_db = model.User.get_by('username', username)
   if not user_db or user_db.outsider:  # theirs is another one: og_outsider()
     flask.abort(404)
-  # The Elos first: tennis, then chess and poker when they moved from their
-  # starting value (issue 237). Alone, the tennis one is just "Elo".
+  # The Elos first: tennis, then chess when it moved from its starting value
+  # (issue 237). Alone, the tennis one is just "Elo".
   others = [(key, elo) for key, elo in club_elo.moved(user_db) if key != club_keys.TENNIS]
   stats = []
   if user_db.elo > 0:
@@ -254,7 +254,7 @@ def og_player(username):
   # A tennis player gets the tennis card, with small icons for their other
   # clubs. Anyone else gets the look of their first club, with icons for the
   # rest (issue 242).
-  keys = club_keys.clean(user_db.clubs, user_db.owns)
+  keys = user_db.public_club_keys
   theme = keys[0] if keys and not tennis and og_image.has_look(keys[0]) else None
   if tennis:
     subtitle = matches_text(matches) if matches else 'Δεν έχει παίξει ακόμα'
@@ -451,9 +451,6 @@ def og_history():
   games = chess_club.load([handle.lower() for handle, _, _ in handles])['games']
   if games:
     stats.append(('Παρτίδες σκάκι', number(games)))
-  nights = len(poker_store.played())
-  if nights:
-    stats.append(('Βραδιές πόκερ', number(nights)))
   return png(
     og_image.render(
       '%d χρόνια' % config.founded_years(today),
@@ -517,32 +514,11 @@ def og_agents():
   )
 
 
-@app.route('/og/poker.png')
-def og_poker():
-  """The felt table. Until the first night is played it only says that poker
-  is coming, like the page: who is in stays with the club."""
-  played = poker_store.played()
-  stats = None
-  if played:
-    ids = sorted(set(p['user'] for night_db in played for p in night_db.players or [] if p['user']))
-    players = [db for db in ndb.get_multi([ndb.Key(model.User, uid) for uid in ids]) if db]
-    stats = [('Βραδιές', number(len(played))), ('Παίκτες', number(len(players)))]
-    tournaments = len([1 for night_db in played if night_db.tournament])
-    if tournaments:
-      stats.append(('Τουρνουά', number(tournaments)))
-  return png(
-    og_image.render(
-      'Πόκερ',
-      kicker='Club · Home games',
-      subtitle='Οι βραδιές μας, οι θέσεις και το Elo του πόκερ.'
-      if played
-      else 'Έρχεται σύντομα: home games με Elo.',
-      stats=stats,
-      theme=club_keys.POKER,
-      brand=brand(),
-    ),
-    3600,
-  )
+@app.route('/og/casino.jpg')
+def og_casino():
+  """Its door. Anyone can see this picture, so there is nobody on it and no number."""
+  line = 'Τι γίνεται μέσα μένει μέσα. Έξω βγαίνει μόνο το Elo.'
+  return jpg(drawn(og_cards.casino_card, 'Καζίνο Πουρές', 'Κλειστή λέσχη', line, brand()), 86400)
 
 
 @app.route('/og/warcraft3.png')

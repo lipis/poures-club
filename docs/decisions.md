@@ -25,13 +25,15 @@ The short list. If you want to change something here, talk about it first.
   and the scores must be right. The clock and the seats are up to the table.
 - **A bet is always for the same thing:** a dinner for two, up to 100 €. Enough to
   care, and nobody has to agree on more. Only the food and the sets change. Whoever
-  joins them at the table pays for themselves, and whoever lost leaves the tip.
+  won pays for it, and whoever lost leaves the tip. Whoever joins them at the table pays
+  for themselves.
 - **At a dinner the club is the maître.** Everybody says what they drink, and that's it:
   who comes, the order, the bill and the tip are taken care of. The evening is for the
   match and for the next one.
-- **"You can make bets only on bets."** The money of the others goes on a bet that is on,
-  not on just any match. It's for a dinner too: the percentages say what each puts in,
-  and none of it goes through the site.
+- **"After the result the winner takes it all."** Money on a match is always one against
+  one, "always between two other people that are not part of the match", and the other one
+  has to say yes. You say one amount, and the site works out the rest from the Elo. How
+  the two settle it doesn't matter, and none of it goes through the site.
 - **One number at the end of a dinner:** the waiter's. Our prices only say how much of
   it each of them had.
 - **A bet is a bet.** "You play until you die or you retire as a player." Two people
@@ -49,6 +51,11 @@ The short list. If you want to change something here, talk about it first.
 - **In a live match only who won it counts**, every point, game or set in the order they
   were played, whichever somebody has the time for. Not how they won it: no first and
   second serve, no aces.
+- **A voice reads out what the umpire says, and only to whoever watches.** It is there
+  once they turn the sound on, with the ball and the hands of the people. It speaks Greek
+  on the Greek pages and English on the others, and the screen writes it in English for
+  everybody, as on the tour. After a game to love it has one word more: Πουρές! The page of
+  the umpire never says a thing.
 - **The headlines tease the match, not the person.** They come from the scores, so what
   they say is true, and they read right whoever the two are.
 - **The ads on Poures TV are ours.** They are news of the clubs, with no advertiser behind
@@ -91,9 +98,14 @@ The short list. If you want to change something here, talk about it first.
   hour if you gave it, are for you and the admins, unless you open your Panta Rhei page.
 - The notebook of a player is for them, for whoever sits in their box and for the admins.
   That somebody asked them for a seat, and what they said, stays between the two.
-- Poker amounts stay in the poker club. So do the names its members play with online,
-  because a name is enough to look up somebody's results.
-- What somebody puts on a bet, wins or owes is for signed-in tennis people. The bill of
+- **What goes on in the casino stays in the casino.** The poker club is a closed one: who is
+  in it, its nights, the money, the places and the names its members play with online are
+  for its members and the admins, and nobody else hears a word of it, on no page, picture,
+  ad or link. Only the Elo comes out, once a game is over, next to the character that each
+  of them is out there and never to their name. A founder who isn't in it can put people
+  in, and no more.
+- What somebody puts on a bet, wins or owes is for signed-in tennis people, and what they
+  put on a live match is for every signed-in member. The bill of
   a dinner is for whoever is at the table, and a guest sees only their own part.
 - Whoever comes to a dinner without being on the site has a link that opens that dinner
   and nothing else. Their phone is for the two who invited them, and goes when it's over.
@@ -136,7 +148,8 @@ The short list. If you want to change something here, talk about it first.
 - One palette (Open Color), one icon set (Bootstrap Icons), no circles.
 - A flag next to a name is that of whoever comes from outside for a team, or the tennis
   nationality of a member, in tennis and in the teams. The club has a flag too, a potato,
-  for whoever hasn't picked one. Where a member lives shows only in the chess club.
+  for whoever hasn't picked one. In the casino it is the one of their character. Where a
+  member lives shows only in the chess club.
 - The logo is a potato. It belongs to all the clubs, so it carries nothing of
   any one of them.
 

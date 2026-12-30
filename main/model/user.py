@@ -104,6 +104,8 @@ class User(model.Base):
   # One of a kind: the member who came up with the name "Poures". Admin only,
   # and only one member at a time holds it (control/user.py).
   named_poures = ndb.BooleanProperty(default=False, verbose_name='Godfather')
+  # The owner of Stoixismash (slips.py). Admin only, and one member at a time, like the last one.
+  owns_smash = ndb.BooleanProperty(default=False, verbose_name='Owner of Stoixismash')
   # Warcraft III club members: their race (races.RACES key, '' for none),
   # picked on their profile or by the admin.
   race = ndb.StringProperty(default='', verbose_name='Η φυλή σου στο Warcraft III')
@@ -245,6 +247,11 @@ class User(model.Base):
 
   def club_tags_keys(self):
     return clubs.clean(self.clubs, owns=self.owns)
+
+  @property
+  def public_club_keys(self):
+    """Those of them that everybody may know (clubs.CLOSED)."""
+    return clubs.in_public(self.club_tags_keys())
 
   @property
   def club_tags(self):

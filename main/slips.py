@@ -1,85 +1,114 @@
-"""Money on a bet (Lipis, 2026-12-27: "actually put money depending on the percentage, who's
-the favorite", "make it fair and fun", "to pay for the dinner", and that evening "you can
-make bets only on bets"). The bets, the ones that two people play, are in bets.py.
+"""Stoixismash: money on a match that is live, between two others (Lipis, 2026-12-29, who is
+its godfather too: one puts 10 € on the underdog, the other 20 € on the favorite, "and after
+the result the winner takes it all"). The bets that two people play themselves are in bets.py.
 
-1. While a bet is on, whoever is on the ranking says who wins it, with a tap under it. The
-   first one waits for somebody who is with the other player. So a slip is always between
-   two people, each with a different one of the two who play. Whoever plays can only be
-   with themselves.
-2. There are always 100 € on the table, a dinner for two. Each puts in as many as the
-   chance that their player has to win the whole bet from where it is: with a favorite of
-   68%, 68 € against 32 (bet.py, stakes.py). Nobody picks an amount, and it stays as it was
-   when the first one said it. Every match of the two moves the chances, so what nobody
-   has taken before their next one goes away.
-3. The bet decides, whenever it is over. If the two were on court already when somebody got
-   in, that somebody may have known more than the site, and the slip doesn't count. While
-   they are on court with the score live (live_store.py), nobody can.
-4. No money goes through the site. Whoever lost treats the other to that much of their
-   next dinner, and the other says when they have had it.
-5. Whoever is behind can always have a comeback, on any bet that is on, and the other can't
-   say no. It is at the same prices, but nobody ever owes more than the one dinner. That
-   limit helps whoever is behind, and it's there for them. Once they owe all of it, it's
-   time for the dinner.
-6. Everybody else is with whoever is behind (Lipis: "everybody should support the losing
-   part"), with one tap.
+1. The till is open only while a match is on with the score live, live_store.py (Lipis: "only
+   for live matches ... when there is a match, only then the bets open"). It shuts when the
+   match is as good as over, and when somebody has won it.
+2. Somebody says who wins, puts some euros on it and asks a friend to be on the other side.
+   The site works out the rest from the chances of the match, by the Elo and by the score so
+   far, the ones that the broadcast shows too: the 10 € on somebody with 33% are against 20 €.
+   So whoever is with the underdog always puts in less.
+3. It's always one against one, and never somebody who plays that match (Lipis: "always
+   between two other people that are not part of the match"). The friend says yes or no.
+   Until then it's between the two of them, and what the friend puts in follows the score. A
+   yes is for the amounts that they saw, and after it nobody backs out and nothing changes.
+4. The match decides it, and the winner takes what both put in. When they were with the
+   underdog the slip gets a stamp for it: ΕΚΠΛΗΞΗ.
+5. Everybody keeps their own after a draw, and when the match is never saved. An offer that
+   nobody has answered goes away with the end of the match.
+6. One bet, not many (Lipis): somebody has one slip on a match, and two people have one with
+   each other at a time.
+7. It has an owner, one member that an admin picks: their name is on the page, and like
+   an admin they can delete a coupon that was a mistake.
+8. Nobody puts in more than 100 €. No money goes through the site, and how the two settle it
+   is their own business.
 
-Two people have one bet at a time with each other, of these or of their own (bets.py):
-first the dinner, then the next one. Nobody backs out of one that is on.
 Who won isn't saved, as in bets.py: the matches say it, today and after a correction. The
-amounts are for signed-in tennis people, like those of the poker nights for their club.
+amounts are for signed-in members, whatever their club is (Lipis: "all the members ... can
+bet"), and never for whoever is still in the lobby.
 
-On its first day the money was on the next match of two players. What they agreed on then
-ends as it began: a go without a bet waits for that match (_match())."""
+In its first days the money was on a whole bet, and then on the next match of the two,
+whenever that was. What was agreed then ends as it began: _on_bet(), _on_match()."""
 
 import collections
 from datetime import datetime
-from datetime import time
 from datetime import timedelta
 
 from google.appengine.ext import ndb
 
 import bets
+import config
+import live_score
 import match_cache
 import model
 import slam_store
 import stakes
 
-OFFER_DAYS = bets.OFFER_DAYS  # it waits for somebody on the other side this long
 DONE_DAYS = 14  # one that is over stays on the page this long
-HOME_ROWS = 2  # of the others' slips, on the homepage
+NEWS_DAYS = 2  # and on the homepage of the two this long
+MOVED = 3  # percent that a chance may move between what somebody sees and their tap
 
-# What the money of one go of a slip is on: a bet (bets.One), or a match when bet is None.
-# players are its two. winner is 0 or 1 of them, and score and day are how it ended, all
-# None until it does. match is the one that ended it when it was on a match. early is a
-# match that they had started before the yes: with one, this go doesn't count.
-On = collections.namedtuple('On', 'bet match players winner score day early')
 
-# One slip as the pages show it. people are the starter and the taker (None while it waits),
-# and on is what the money is on now, or was. picks and euros say with whom each of the
-# people is there and what they put in. owed is what people[behind] owes, or 0 and None.
-# ends is the moment that it stops waiting or being shown, or None. early is as above, for
-# the last go. not_for has the keys of whoever can't take one that waits: they have a bet to
-# finish first with whoever started it (everything()). And stage is:
-#   open   waits for somebody on the other side
-#   on     waits for the end of the bet, which is a comeback when that is True
-#   owed   it's over, and the dinner is still to come
-#   even   the comeback went well
-#   void   it didn't count
-#   eaten  they had the dinner
-#   gone   off the pages for good
-One = collections.namedtuple(
-  'One', 'db stage people on picks euros owed behind ends comeback early not_for', defaults=((),)
-)
-LIVE = ('open', 'owed', 'on')
-STAGES = (*LIVE, 'even', 'void', 'eaten')
+class One(
+  collections.namedtuple(
+    'One', 'db stage people players percents euros ends match score winner bet live is_shut'
+  )
+):
+  """One slip as the pages show it. people are whoever started it and whoever they asked,
+  players are whom each of these is with, percents the chances that those had, and euros what
+  each puts in, all in the same order. ends is the last day that it stays on the page. match is
+  the one that ended it, with the sets of the players, and winner is 0 or 1 once somebody won.
+  live is the live match that it's on, and is_shut says that nobody can say yes right now. bet
+  is the one that decides it instead (bets.One), on the oldest. And stage is:
+    asked  waits for the yes
+    on     waits for the end of the match
+    won    winner takes it all
+    even   a draw
+    void   the match doesn't count
+    late   they never played, on one from before the live ones
+    no     whoever was asked said no
+    gone   off the pages for good"""
+
+  __slots__ = ()
+
+  @property
+  def pot(self):
+    return sum(self.euros)
+
+  @property
+  def is_surprise(self):
+    return self.stage == 'won' and stakes.is_underdog(self.percents[self.winner])
+
+  @property
+  def starter(self):
+    return self.people[0]
+
+  @property
+  def friend(self):
+    return self.people[1]
+
+
+LIVE = ('asked', 'on')
 
 
 ###############################################################################
 # Who
 ###############################################################################
 def can_see(user_db):
-  """The members who play tennis, and an admin always gets to one."""
-  return bool(user_db and user_db.active and (user_db.tennis_first or user_db.admin))
+  """Every member, whatever their club is. Not a new user, who is in none, nor somebody from
+  outside for a team. Whoever can see it can be in it."""
+  if not user_db or not user_db.active or user_db.outsider:
+    return False
+  return bool(user_db.owns_smash or not user_db.in_lobby)
+
+
+def owner():
+  """Whose the shop is, or None."""
+  for user_db in model.User.query(model.User.owns_smash == True):  # noqa: E712
+    if user_db.active:
+      return user_db
+  return None
 
 
 def can_be_picked(user_db):
@@ -90,121 +119,129 @@ def can_be_picked(user_db):
 ###############################################################################
 # The slips there are
 ###############################################################################
-def _matches(first_db, second_db):
+def _matches(players):
   """Of the two, oldest first."""
+  first, second = (player_db.key for player_db in players)
   return [
     match_db
-    for match_db in reversed(match_cache.player_matches(first_db.key))
-    if second_db.key in (match_db.player1_key, match_db.player2_key)
+    for match_db in reversed(match_cache.player_matches(first))
+    if second in (match_db.player1_key, match_db.player2_key)
   ]
 
 
-def _on(slip_db, go, user_dbs, all_bets):
-  """What this go is on, or None when that isn't there any more. all_bets: by their ref."""
-  if not go.bet:
-    return _match(slip_db, go, user_dbs)
-  bet = all_bets.get(go.bet)
-  if not bet:
-    return None
-  early = (
-    match_db
-    for match_db in _matches(*bet.players)
-    if stakes.had_started(match_db, go.at, slam_store.local_date)
-  )
-  now = bet.now
-  score = now['sets'] if bet.stage == 'over' else None
-  return On(bet, None, bet.players, now['winner'], score, now['day'], next(early, None))
+def _waits(slip_db, live_db):
+  """The stage of one that nobody has said yes to."""
+  if not slip_db.asked_key or not live_db or live_db.status != 'on':
+    return 'gone'
+  return 'no' if slip_db.refused else 'asked'
 
 
-def _match(slip_db, go, user_dbs):
-  """The same for what was on the next match of two players."""
-  players = [user_dbs.get(slip_db.player1_key), user_dbs.get(slip_db.player2_key)]
-  if not all(players):
-    return None
-  won = [
-    match_db for match_db in _matches(*players) if match_db.player1_sets != match_db.player2_sets
-  ]
-  match_db = stakes.next_match(go.at, won, slam_store.local_date)
-  if not match_db:
-    return On(None, None, players, None, None, None, None)
+def _on_live(go, live_db, players):
+  """(stage, ends, match, score, winner) of one on a live match, which is a normal one too as
+  soon as it's over."""
+  if live_db and live_db.status == 'on':
+    return 'on', None, None, None, None
+  match_db = live_db.match_key.get() if live_db and live_db.match_key else None
+  keys = [player_db.key for player_db in players]
+  if not match_db or {match_db.player1_key, match_db.player2_key} != set(keys):
+    return 'void', slam_store.local_date(go.at) + timedelta(DONE_DAYS), None, None, None
+  return _by_match(match_db, players)
+
+
+def _by_match(match_db, players):
+  """The same, once the match has been played."""
   score = [match_db.player1_sets, match_db.player2_sets]
   if match_db.player1_key != players[0].key:
     score.reverse()
-  winner = 0 if score[0] > score[1] else 1
-  return On(None, match_db, players, winner, score, match_db.date, None)
+  ends = slam_store.local_date(match_db.created) + timedelta(DONE_DAYS)
+  if score[0] == score[1]:
+    return 'even', ends, match_db, score, None
+  return 'won', ends, match_db, score, 0 if score[0] > score[1] else 1
 
 
-def one(slip_db, user_dbs, all_bets, now=None):
+def _on_match(go, players, today):
+  """The same of one that the next match decides."""
+  match_db = stakes.decider(go.at, _matches(players), slam_store.local_date)
+  if not match_db:
+    ends = stakes.last_day(go.at, slam_store.local_date)
+    if today <= ends:
+      return 'on', ends, None, None, None
+    return 'late', ends + timedelta(DONE_DAYS), None, None, None
+  found = _by_match(match_db, players)
+  return ('void', *found[1:4], None) if stakes.is_early(match_db, go.at) else found
+
+
+def _on_bet(go, bet, players):
+  """The same of one that a whole bet decides."""
+  if any(m.created > go.at and stakes.is_early(m, go.at) for m in _matches(players)):
+    return 'gone', None, None, None, None  # they knew by then that it doesn't count
+  if bet.stage != 'over':
+    return 'on', None, None, None, None
+  score, winner = bet.now['sets'], bet.now['winner']
+  if bet.players[0].key != players[0].key:
+    score, winner = score[::-1], 1 - winner
+  return 'won', bet.now['day'] + timedelta(DONE_DAYS), None, score, winner
+
+
+def one(slip_db, user_dbs, all_bets, live_dbs):
   """A saved slip for the pages, or None without somebody who is on it or without its bet.
-  user_dbs: everybody by their key, all_bets: every bet by its ref."""
-  now, waits = now or datetime.utcnow(), not slip_db.taker_key
-  people = [user_dbs.get(slip_db.starter_key), user_dbs.get(slip_db.taker_key)]
-  if not all(person and person.active for person in people[: 1 if waits else 2]):
+  user_dbs: everybody by their key, all_bets: every bet by its ref, live_dbs: the live
+  matches by their key."""
+  today, go = slam_store.today(), slip_db.goes[-1]
+  other_key = slip_db.taker_key or slip_db.asked_key
+  people = [user_dbs.get(key) for key in (slip_db.starter_key, other_key)]
+  players = [user_dbs.get(key) for key in (slip_db.player1_key, slip_db.player2_key)]
+  if go.pick_key != slip_db.player1_key:
+    players.reverse()
+  bet = all_bets.get(go.bet)
+  if not all(players) or not all(person and person.active for person in people):
     return None
-  found = [(go, _on(slip_db, go, user_dbs, all_bets)) for go in slip_db.goes]
-  goes = [(go, on) for go, on in found if on]
-  if not goes:
+  if go.bet and not bet:
     return None
-  decided = [(go, on) for go, on in goes if on.winner is not None and not on.early]
-  playing = [
-    (go, on)
-    for go, on in goes
-    if on.winner is None and not on.early and (on.bet or now <= go.at + timedelta(stakes.WAIT_DAYS))
-  ]
-  # The one that is on now, or the last one. There is one that is on, unless somebody deleted
-  # the match that ended a bet before the comeback: then that bet goes on, and the comeback
-  # comes after it.
-  go, on = [*playing[:1], *decided[::-1], *goes][0]
-  # What the starter is up by, or down by when it's under zero.
-  up = sum(
-    go.taker_euros if on.players[on.winner].key == go.pick_key else -go.starter_euros
-    for go, on in decided
-  )
-  early = goes[-1][1].early
-  if waits:
-    stage, ends = 'open', go.at + timedelta(OFFER_DAYS)
-    if not on.bet or on.bet.stage != 'on' or _matches_since(on, go.at):
-      stage = 'gone'  # it isn't worth the same any more
-  elif slip_db.eaten:
-    stage, ends = 'eaten', slip_db.eaten + timedelta(DONE_DAYS)
-  elif playing:
-    stage, ends = 'on', None
-  elif up:
-    stage, ends = 'owed', None
-  elif decided:
-    stage, ends = 'even', datetime.combine(on.day, time.max) + timedelta(DONE_DAYS)
-  elif early:
-    stage, ends = 'void', early.created + timedelta(DONE_DAYS)
+  live_db = live_dbs.get(go.live_key)
+  if live_db and live_db.created > go.at:
+    live_db = None  # theirs was dropped, and the next one got its number
+  ends = match_db = score = winner = None
+  if not slip_db.taker_key:
+    stage = _waits(slip_db, live_db)
+  elif go.live_key:
+    stage, ends, match_db, score, winner = _on_live(go, live_db, players)
+  elif bet:
+    stage, ends, match_db, score, winner = _on_bet(go, bet, players)
   else:
-    stage, ends = 'gone', None  # they never played
+    stage, ends, match_db, score, winner = _on_match(go, players, today)
+  euros = [go.starter_euros, go.taker_euros]
+  percent = go.percent or round(100 * euros[0] / sum(euros))
+  now_open = sides(live_db, players) if stage == 'asked' else None
+  if now_open:
+    percent = now_open[0].percent
+    euros = list(stakes.both(go.starter_euros, percent))
   return One(
     db=slip_db,
-    stage='gone' if ends and now > ends else stage,
+    stage='gone' if ends and today > ends else stage,
     people=people,
-    on=on,
-    picks=on.players if go.pick_key == on.players[0].key else on.players[::-1],
-    euros=[go.starter_euros, go.taker_euros],
-    owed=abs(up),
-    behind=(0 if up < 0 else 1) if up else None,
+    players=players,
+    percents=[percent, 100 - percent],
+    euros=euros,
     ends=ends,
-    comeback=bool(stage == 'on' and up),
-    early=early,
+    match=match_db,
+    score=score,
+    winner=winner,
+    bet=bet,
+    live=live_db,
+    is_shut=stage == 'asked' and not now_open,
   )
 
 
-def _matches_since(on, at):
-  return any(match_db.created > at for match_db in _matches(*on.players))
-
-
-def _all(slip_dbs, all_bets):
+def _all(slip_dbs):
   keys = {key for slip_db in slip_dbs for key in slip_db.user_keys()}
   user_dbs = dict(zip(keys, ndb.get_multi(keys)))
-  by_ref = {bets.ref_of(bet.db): bet for bet in all_bets}
-  return [one(slip_db, user_dbs, by_ref) for slip_db in slip_dbs]
-
-
-def _there(shown):
-  return bool(shown and shown.stage != 'gone')
+  all_bets = {}
+  if any(slip_db.goes[-1].bet for slip_db in slip_dbs):
+    all_bets = {bets.ref_of(bet.db): bet for bet in bets.everything()}
+  keys = list({slip_db.goes[-1].live_key for slip_db in slip_dbs} - {None})
+  live_dbs = dict(zip(keys, ndb.get_multi(keys)))
+  return [one(slip_db, user_dbs, all_bets, live_dbs) for slip_db in slip_dbs]
 
 
 def _saved():
@@ -212,284 +249,232 @@ def _saved():
   return model.Slip.query(model.Slip.over == False).fetch()  # noqa: E712
 
 
-def everything(all_bets=None):
-  """Every slip there is to see, what somebody put money on last first. all_bets: what
-  bets.everything() said, when it's known already."""
+def _there(shown):
+  return bool(shown and shown.stage != 'gone')
+
+
+def everything():
+  """Every slip there is, the last one that somebody said yes to first."""
   slip_dbs = sorted(_saved(), key=lambda slip_db: slip_db.goes[-1].at, reverse=True)
-  if not slip_dbs:
-    return []
-  all_bets = bets.everything() if all_bets is None else all_bets
-  found = [shown for shown in _all(slip_dbs, all_bets) if _there(shown)]
-
-  def not_for(starter_db):
-    return {*busy(found, starter_db), *bets.busy(all_bets, starter_db)}
-
-  return [
-    shown._replace(not_for=not_for(shown.people[0])) if shown.stage == 'open' else shown
-    for shown in found
-  ]
+  return [shown for shown in _all(slip_dbs) if _there(shown)]
 
 
 def by_id(slip_id):
   # Anybody can type a number in an address, and only these are ids.
   slip_db = model.Slip.get_by_id(slip_id) if 0 < slip_id < 2**63 else None
-  [shown] = _all([slip_db], bets.everything()) if slip_db else [None]
+  [shown] = _all([slip_db]) if slip_db else [None]
   return shown if _there(shown) else None
 
 
 def is_in(shown, user_db):
-  return any(person and person.key == user_db.key for person in shown.people)
+  return any(person.key == user_db.key for person in shown.people)
 
 
-def is_behind(shown, user_db):
-  return bool(shown.behind is not None and shown.people[shown.behind].key == user_db.key)
+def waits_for(shown, user_db):
+  """Whether they have to say yes or no."""
+  return shown.stage == 'asked' and shown.friend.key == user_db.key
 
 
-def stake(shown, user_db):
-  """What they put in, or everything on the table for the rest."""
-  mine = [n for n, person in enumerate(shown.people) if person and person.key == user_db.key]
-  return shown.euros[mine[0]] if mine else stakes.POT
+def seen_by(all_slips, user_db):
+  """What somebody gets to see, in the order of the page: what waits for them, their own, what
+  the others have on, and then what is over. Before the yes it's between the two."""
 
+  def place(shown):
+    return (not waits_for(shown, user_db), shown.stage not in LIVE, not is_in(shown, user_db))
 
-def last_day(shown):
-  """Until when it waits, as a day here."""
-  return slam_store.local_date(shown.ends)
-
-
-def is_on(shown, bet):
-  """Whether the money is on this bet."""
-  return bool(shown.on.bet and bets.ref_of(shown.on.bet.db) == bets.ref_of(bet.db))
-
-
-def busy(all_slips, user_db):
-  """{the key of somebody: the slip that the two of them have to finish first}."""
-  found = {}
-  for shown in all_slips:
-    if shown.stage in ('on', 'owed') and is_in(shown, user_db):
-      found.update({person.key: shown for person in shown.people})
-  found.pop(user_db.key, None)
-  return found
-
-
-###############################################################################
-# The two sides of a bet
-###############################################################################
-# One side: with player, for so many euros. against is the slip that waits for somebody on
-# this side, or None and then this one will wait. can is False on the side of the opponent
-# of whoever is looking.
-Side = collections.namedtuple('Side', 'bet player other euros against can')
-
-
-def on_court(player_dbs):
-  """Whether these two are playing right now, where everybody sees the score."""
-  import live_store  # which needs club_notify, which needs this
-
-  return bool(live_store.of_players([player_db.key for player_db in player_dbs]))
-
-
-def takes_money(bet):
-  """Whether it's on, between two that the Elo knows something about, and they aren't on
-  court right now."""
-  return (
-    bet.stage == 'on'
-    and all(can_be_picked(player_db) for player_db in bet.players)
-    and not on_court(bet.players)
+  return sorted(
+    (
+      shown
+      for shown in all_slips
+      if shown.stage not in ('asked', 'no')
+      or is_in(shown, user_db)
+      and (shown.stage == 'asked' or shown.starter.key == user_db.key)
+    ),
+    key=place,
   )
 
 
-def _side(all_slips, me_db, bet, n, cost):
-  pick_db, other_db, against = bet.players[n], bet.players[1 - n], None
-  for shown in all_slips:  # the one that waits the longest is the last
-    if shown.stage == 'open' and is_on(shown, bet) and shown.picks[1].key == pick_db.key:
-      if me_db.key != shown.people[0].key and me_db.key not in shown.not_for:
-        against = shown
-  euros = against.euros[1] if against else cost
-  return Side(bet, pick_db, other_db, euros, against, me_db.key != other_db.key)
-
-
-def row(all_slips, me_db, bet):
-  """The two sides of a bet, or None when they can't put money on it or have already."""
-  if not bets.can_take_part(me_db) or not takes_money(bet):
-    return None
-  for shown in all_slips:
-    if shown.stage in ('open', 'on') and is_in(shown, me_db) and is_on(shown, bet):
-      return None
-  costs = stakes.prices(bets.chance(bet))
-  return [_side(all_slips, me_db, bet, n, costs[n]) for n in (0, 1)]
-
-
-def rows(all_slips, me_db, all_bets):
-  """{the ref of a bet: its two sides} for all that they can put money on."""
-  found = {bets.ref_of(bet.db): row(all_slips, me_db, bet) for bet in all_bets}
-  return {ref: sides for ref, sides in found.items() if sides}
-
-
-def free_side(all_slips, shown, user_db):
-  """The other side of one that waits, or None when they can't take it."""
-  sides = row(all_slips, user_db, shown.on.bet) if shown.stage == 'open' else None
-  return next((side for side in sides or () if side.can and side.against is shown), None)
-
-
-def in_order(all_slips, user_db):
-  """For the page: their own first, starting with a dinner that is owed, then what needs
-  somebody, and what is over last."""
-
-  def place(shown):
-    mine = is_in(shown, user_db)
-    order = ('owed', 'on', 'open') if mine else STAGES
-    return shown.stage not in LIVE, not mine, (*order, *STAGES).index(shown.stage)
-
-  return sorted(all_slips, key=place)
-
-
 def for_home(all_slips, user_db):
-  """What the homepage has for them: their own, what they can take, starting with whoever
-  says that they will lose, and whoever is behind and could use them."""
-  live = [shown for shown in in_order(all_slips, user_db) if shown.stage in LIVE]
-  own = [shown for shown in live if is_in(shown, user_db)]
-  waiting = [shown for shown in live if free_side(all_slips, shown, user_db)]
-  waiting.sort(key=lambda shown: shown.picks[1].key != user_db.key)
-  behind = [
-    shown for shown in live if can_be_fan(shown, user_db) and user_db.key not in shown.db.fan_keys
+  """What the homepage has for them: their own, and how it went for as long as that is
+  news."""
+  today = slam_store.today()
+  return [
+    shown
+    for shown in seen_by(all_slips, user_db)
+    if is_in(shown, user_db)
+    and (shown.stage in (*LIVE, 'no') or shown.ends >= today + timedelta(DONE_DAYS - NEWS_DAYS))
   ]
-  return own + waiting[:HOME_ROWS] + behind[:HOME_ROWS]
+
+
+###############################################################################
+# The till
+###############################################################################
+# One of the two of a match, to put money on, with the chance that they have.
+Side = collections.namedtuple('Side', 'player other percent')
+
+
+def sides(live_db, players=None):
+  """The two of a live match with their chances as it stands, or None while the till is shut:
+  it's over, or as good as. players: the two, in the order that they are wanted."""
+  if not live_db or live_db.status != 'on' or live_db.demo:
+    return None
+  players = players or ndb.get_multi(live_db.player_keys)
+  if not all(can_be_picked(player_db) for player_db in players):
+    return None
+  score = live_score.replay(live_db.actions)
+  if score.winner is not None:
+    return None
+  chance = live_score.win_chance(score, live_score.point_chance(live_db.chance))
+  percent = round(100 * (chance if players[0].key == live_db.player1_key else 1 - chance))
+  if not stakes.is_open(percent):
+    return None
+  first, second = players
+  return [Side(first, second, percent), Side(second, first, 100 - percent)]
+
+
+def live_matches():
+  """The ones that are on now."""
+  import live_store  # which needs club_notify, which needs this
+
+  return live_store.on()
+
+
+def live_of(players):
+  """The match that these two have on now, or None."""
+  import live_store
+
+  return live_store.of_players([player_db.key for player_db in players])
+
+
+###############################################################################
+# A new one
+###############################################################################
+def is_on(shown, players):
+  """Whether it's about a match of these two, and not a whole bet."""
+  return not shown.bet and {p.key for p in shown.players} == {p.key for p in players}
+
+
+def _in_the_way(all_slips, user_db, players, with_db=None):
+  """What has to end before somebody is in a new slip on this match: the one that they have on
+  it already, or on another match with whoever they would be in it with. Or None."""
+  for shown in all_slips:
+    if shown.stage in LIVE and not shown.bet and is_in(shown, user_db):
+      if is_on(shown, players) or with_db and is_in(shown, with_db):
+        return shown
+  return None
+
+
+# Why somebody can't put money on the match of two players.
+PLAYS, UNKNOWN, HAS, SHUT, OFF = 'plays', 'unknown', 'has', 'shut', 'off'
+
+
+def problem(all_slips, user_db, players, live_db):
+  """None if they can put money on it. Otherwise the two don't play now, or they are one of
+  them, the Elo doesn't know one of the two yet, they have a slip on it already, or it's as
+  good as over. live_db: what the two have on, or None."""
+  if not live_db:
+    return OFF
+  if user_db.key in live_db.player_keys:
+    return PLAYS
+  if not all(can_be_picked(player_db) for player_db in players):
+    return UNKNOWN
+  if _in_the_way(all_slips, user_db, players):
+    return HAS
+  return None if sides(live_db, players) else SHUT
+
+
+def friends(all_slips, me_db, players):
+  """Whom they can ask: [(user_db, the slip that has to end first or None)]. The ones that
+  they had one with last come first, then the ranking and then the rest, and at the end whoever
+  can't yet."""
+  not_them = {me_db.key, *(player_db.key for player_db in players)}
+  before = {}
+  for n, shown in enumerate(all_slips):
+    if is_in(shown, me_db):
+      for person in shown.people:
+        before.setdefault(person.key, n)
+
+  def place(user_db):
+    name = user_db.nickname or user_db.name
+    last = before.get(user_db.key, len(all_slips))
+    return last, user_db.place or config.MAX_PLAYERS, name.lower()
+
+  found = [user_db for user_db in model.User.members() if can_see(user_db)]
+  asked = [
+    (user_db, _in_the_way(all_slips, user_db, players, me_db))
+    for user_db in sorted(found, key=place)
+    if user_db.key not in not_them
+  ]
+  return sorted(asked, key=lambda one: one[1] is not None)
 
 
 ###############################################################################
 # What they do
 ###############################################################################
-def start(me_db, side):
-  """Says who wins, and waits for somebody who is with the other."""
+def start(me_db, friend_db, side, euros, live_db):
+  """Puts so many euros on one side of a match, and asks a friend to be on the other."""
   # What is off the pages goes here: a page that is only looked at saves nothing.
-  gone = [
-    shown.db for shown in _all(_saved(), bets.everything()) if shown and shown.stage == 'gone'
-  ]
+  gone = [shown.db for shown in _all(_saved()) if shown and shown.stage == 'gone']
   for slip_db in gone:
     slip_db.over = True
   ndb.put_multi([slip_db for slip_db in gone if slip_db.taker_key])
   ndb.delete_multi([slip_db.key for slip_db in gone if not slip_db.taker_key])
+  mine, theirs = stakes.both(euros, side.percent)
   go = model.SlipGo(
     at=datetime.utcnow(),
-    bet=bets.ref_of(side.bet.db),
+    live_key=live_db.key,
     pick_key=side.player.key,
-    starter_euros=side.euros,
-    taker_euros=stakes.POT - side.euros,
+    percent=side.percent,
+    starter_euros=mine,
+    taker_euros=theirs,
   )
   slip_db = model.Slip(
-    starter_key=me_db.key, player1_key=side.player.key, player2_key=side.other.key, goes=[go]
+    starter_key=me_db.key,
+    asked_key=friend_db.key,
+    player1_key=side.player.key,
+    player2_key=side.other.key,
+    goes=[go],
   )
   slip_db.put()
   return slip_db
 
 
 @ndb.transactional()
-def take(slip_key, me_db):
-  """The other side, from now on. None when somebody was faster."""
+def answer(slip_key, me_db, percent):
+  """Whoever was asked is in, with the chance that they saw for whoever the starter is with, or
+  not: None. The answer is None when it's too late for that: it was taken back, or this is a
+  second tap."""
   slip_db = slip_key.get()
-  if not slip_db or slip_db.taker_key:
+  if not slip_db or slip_db.asked_key != me_db.key or slip_db.taker_key or slip_db.refused:
     return None
-  slip_db.taker_key = me_db.key
-  slip_db.goes[0].at = datetime.utcnow()
-  slip_db.put()
-  return slip_db
-
-
-# With player this time, for less or more than what they owe now: win and lose say how much
-# it will be.
-Comeback = collections.namedtuple('Comeback', 'bet player other less more win lose')
-
-
-def comebacks(shown, user_db, all_bets):
-  """What whoever is behind can pick from, [Comeback] for each bet that is on: either of its
-  two, but nobody is ever against themselves. The closest first: a favorite of 97% wins
-  back 3 €. Nothing when they owe the whole dinner."""
-  if shown.stage != 'owed' or not is_behind(shown, user_db):
-    return []
-  ahead_db, found = shown.people[1 - shown.behind], []
-  for bet in filter(takes_money, all_bets):
-    costs, options = stakes.prices(bets.chance(bet)), []
-    for cost, pick_db, other_db in zip(costs, bet.players, bet.players[::-1]):
-      euros = stakes.comeback(shown.owed, cost)
-      if euros and user_db.key != other_db.key and ahead_db.key != pick_db.key:
-        less, more = euros
-        win, lose = shown.owed - less, shown.owed + more
-        options.append(Comeback(bet, pick_db, other_db, less, more, win, lose))
-    if options:
-      found.append((abs(costs[0] - costs[1]), options))
-  return [options for _gap, options in sorted(found, key=lambda one: one[0])]
-
-
-@ndb.transactional()
-def come_back(shown, comeback):
-  """On at once. None when it was already: the button was tapped twice."""
-  slip_db = shown.db.key.get()
-  if not slip_db or slip_db.eaten or len(slip_db.goes) != len(shown.db.goes):
-    return None
-  starts = shown.behind == 0
-  slip_db.goes.append(
-    model.SlipGo(
-      at=datetime.utcnow(),
-      bet=bets.ref_of(comeback.bet.db),
-      pick_key=(comeback.player if starts else comeback.other).key,
-      starter_euros=comeback.more if starts else comeback.less,
-      taker_euros=comeback.less if starts else comeback.more,
-    )
-  )
-  slip_db.put()
-  return slip_db
-
-
-def can_be_fan(shown, user_db):
-  """Everybody but the two, while there is somebody behind."""
-  return shown.stage in ('on', 'owed') and shown.behind is not None and not is_in(shown, user_db)
-
-
-def fans(shown):
-  """Who is with whoever is behind, in the order they said it."""
-  return [user_db for user_db in ndb.get_multi(shown.db.fan_keys) if user_db and user_db.active]
-
-
-@ndb.transactional()
-def be_fan(slip_key, user_db):
-  """With whoever is behind, or not any more. Whether they are now."""
-  slip_db = slip_key.get()
-  if not slip_db:
-    return False
-  if user_db.key in slip_db.fan_keys:
-    slip_db.fan_keys.remove(user_db.key)
+  if percent:
+    go = slip_db.goes[-1]
+    slip_db.taker_key = me_db.key
+    go.at, go.percent = datetime.utcnow(), percent
+    go.starter_euros, go.taker_euros = stakes.both(go.starter_euros, percent)
   else:
-    slip_db.fan_keys.append(user_db.key)
+    slip_db.refused = datetime.utcnow()
   slip_db.put()
-  return user_db.key in slip_db.fan_keys
+  return slip_db
 
 
-def can_say_eaten(shown, user_db):
-  """Whoever is treated, not whoever owes it. They can take it back too."""
-  return (
-    shown.stage in ('owed', 'eaten')
-    and shown.behind is not None
-    and shown.people[1 - shown.behind].key == user_db.key
-  )
-
-
-@ndb.transactional()
-def say_eaten(slip_key, eaten):
-  slip_db = slip_key.get()
-  if slip_db:
-    slip_db.eaten = datetime.utcnow() if eaten else None
-    slip_db.put()
+def is_same(seen, percent):
+  """Whether the chance that somebody saw still holds: a point or two may have been played
+  since."""
+  return bool(seen) and stakes.is_open(seen) and abs(seen - percent) <= MOVED
 
 
 def can_delete(shown, user_db):
-  """Theirs while nobody has taken it. After that only an admin who isn't on it, for a
-  mistake."""
-  return shown.stage == 'open' if is_in(shown, user_db) else bool(user_db.admin)
+  """Whoever started it, until there is a yes. After that only the owner or an admin, for a
+  mistake, and never one that they are on."""
+  if shown.stage in ('asked', 'no'):
+    return shown.starter.key == user_db.key
+  return bool(user_db.admin or user_db.owns_smash) and not is_in(shown, user_db)
 
 
 @ndb.transactional()
 def delete(shown, user_db):
-  """False when somebody took it at the same moment: then it's too late for whoever started
-  it."""
+  """False when the yes came at the same moment: then it's too late for whoever started it."""
   slip_db = shown.db.key.get()
   if slip_db and slip_db.taker_key and is_in(shown, user_db):
     return False
@@ -498,15 +483,16 @@ def delete(shown, user_db):
 
 
 def settled_by(ended, match_db=None):
-  """For the notifications: the slips on these bets, which are over now. With the match that
-  was just logged also what was on it, and what doesn't count because of it."""
-  refs, found = {bets.ref_of(bet.db) for bet in ended}, []
-  for shown in everything():
-    if shown.early or not shown.on.bet:
-      match = shown.early or shown.on.match
-      ends_it = bool(match_db and match and match.key == match_db.key)
-    else:
-      ends_it = bets.ref_of(shown.on.bet.db) in refs
-    if ends_it and shown.stage in ('owed', 'even', 'void'):
-      found.append(shown)
-  return found
+  """For the notifications: the slips that the match that was just logged decides, and the ones
+  on these bets, which are over now."""
+  refs = {bets.ref_of(bet.db) for bet in ended}
+  return [
+    shown
+    for shown in everything()
+    if shown.stage in ('won', 'even', 'void')
+    and (
+      bets.ref_of(shown.bet.db) in refs
+      if shown.bet
+      else match_db and shown.match and shown.match.key == match_db.key
+    )
+  ]

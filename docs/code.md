@@ -38,7 +38,7 @@ few members, put them in Tennis and log some matches. Your data is in
 Every feature starts with a comment on top of its file that says how it works
 and why. Read that first: `rating.py`, `live_score.py`, `match_story.py`, `press.py`,
 `slams.py`, `slam_race.py`, `bets.py`, `slips.py`, `poker.py`, `poker_tour.py`,
-`clubs.py`, `invites.py`, `tennis_profile.py`, `teams.py`, `push.py`, and
+`poker_persona.py`, `clubs.py`, `invites.py`, `tennis_profile.py`, `teams.py`, `push.py`, and
 `control/tv_spots.py` for the ads of Poures TV.
 
 ## The data model
@@ -101,8 +101,10 @@ anything that needs a manual step in the Google Cloud console.
   `later()` and `pageSignal()` so they stop, and open pages with `visit()`.
   Sign-in, downloads and live tables need `hx-boost="false"`.
 - **Ask before you show.** Use the check that exists: `sees_phone_of` for phones,
-  `poker_store.is_member` for poker money and the names they play with online,
-  `show_slips()` for the money on a bet, `show_poker_rules()` for the poker rules,
+  `poker_store.is_member` for everything of the poker club, which is a closed one
+  (`clubs.CLOSED`: where others see the clubs of a member, `User.public_club_keys`, and
+  where they see who plays, `poker_persona.masked()`),
+  `show_slips()` for the money on a match, `show_poker_rules()` for the poker rules,
   `can_see`, `can_read` or `knows` for private pages. Whoever signed in may still be
   new: `User.in_lobby`, and they see what a visitor does. Then make sure the sitemap,
   the share pictures and What's new don't give it away.

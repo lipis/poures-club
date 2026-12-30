@@ -1,46 +1,61 @@
-"""The euros of a slip (slips.py): what each side puts in, what a comeback is worth, and
-what was played too early to count. Everything here is plain numbers, so the tests check
-that it's fair without a datastore."""
+"""The numbers of a slip (slips.py): what goes in against the euros that somebody puts on one
+of the two of a match, and which match decides the older ones. Everything here is plain
+numbers, so the tests check that it's fair without a datastore. The chances themselves come
+from the live score (live_score.win_chance())."""
 
 from datetime import timedelta
 
 import bet_places
 
-POT = bet_places.LIMIT  # on the table, always: a dinner for two
+START = 10  # euros, until whoever starts says something else
+LIMIT = bet_places.LIMIT  # nobody puts in more, as with the dinner of a bet
+CLOSE = 5  # closer to 50% than this, and neither of the two is an underdog
+SURE = 5  # with less than this, or as close to 100%, the match is as good as over
+WAIT_DAYS = 14  # a slip on the next match waits for it this long
 SHORTEST = timedelta(minutes=20)  # nobody plays a match and logs it sooner than this
-WAIT_DAYS = 60  # what is on a match and not on a bet waits for it this long
 
 
-def prices(chance):
-  """What it costs to be with each of the two, in euros. chance: of the first to win."""
-  first = min(POT - 1, max(1, round(POT * chance)))
-  return [first, POT - first]
+def is_open(percent):
+  """Whether there is still something to bet on."""
+  return SURE <= percent <= 100 - SURE
 
 
-def comeback(owed, cost):
-  """(less, more): how much less somebody owes if their player wins this time, and how much
-  more if not, with a player of that price. None when they owe the whole dinner already.
-
-  They get back what the other side puts in, up to all of it, and put in their own price
-  for it. But nobody ever owes more than the POT, and with a favorite that is a little on
-  the side of whoever is behind: being fair to the cent, one of 80 € that lost would get
-  back 5 € for a win, which is no comeback."""
-  if owed >= POT:
-    return None
-  less = min(owed, POT - cost)
-  return less, min(POT - owed, max(1, round(less * cost / (POT - cost))))
+def against(euros, percent):
+  """What goes in on the other side of so many euros on somebody with this chance: 20 €
+  against 10 € on 33%. Over time neither side is ahead. smash.ts does the same sum."""
+  return max(1, (2 * euros * (100 - percent) + percent) // (2 * percent))
 
 
-def had_started(match, at, day_of):
-  """Whether a match that was logged after this moment had started before it: it is from an
-  earlier day, or it came in too soon. day_of: the day of a moment here."""
-  return at < match.created and (match.date < day_of(at) or match.created <= at + SHORTEST)
+def most(percent):
+  """The most euros on somebody with this chance, for neither side to put in more than the
+  LIMIT."""
+  return max(euros for euros in range(1, LIMIT + 1) if against(euros, percent) <= LIMIT)
 
 
-def next_match(at, matches, day_of):
-  """The match that decides what is on the next one since this moment, or None. matches: the
-  ones of the two with a winner, oldest first."""
-  last = at + timedelta(WAIT_DAYS)
-  return next(
-    (m for m in matches if at < m.created <= last and not had_started(m, at, day_of)), None
-  )
+def both(euros, percent):
+  """What the two put in, when so many euros go on somebody with this chance: fewer when it
+  would take somebody over the LIMIT."""
+  euros = min(euros, most(percent))
+  return euros, against(euros, percent)
+
+
+def is_underdog(percent):
+  return percent < 50 - CLOSE
+
+
+def last_day(at, day_of):
+  """Until when a slip on the next match waits for it, from the moment of the yes. day_of: the day of a
+  moment here."""
+  return day_of(at) + timedelta(WAIT_DAYS)
+
+
+def decider(at, matches, day_of):
+  """The match that decides a slip on the next one, or None while there is none: the first that the two
+  played since the yes. matches: all of theirs, oldest first."""
+  first, last = day_of(at), last_day(at, day_of)
+  return next((m for m in matches if at < m.created and first <= m.date <= last), None)
+
+
+def is_early(match, at):
+  """Whether the two were on court already at that moment: it was logged too soon after."""
+  return match.created <= at + SHORTEST

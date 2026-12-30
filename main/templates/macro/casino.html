@@ -1,0 +1,84 @@
+## The door of the casino and the potato that watches it. The looks are in casino.css.
+# from 'macro/potato.html' import dressed
+
+## The bouncer, from the head to the knees: the potato of the logo has shades on already.
+# macro bouncer(id='bouncer')
+  <span class="casino-bouncer" aria-hidden="true">
+    <svg class="casino-suit" viewBox="0 0 120 104">
+      <g stroke="#212529" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M34 30Q14 32 9 54L3 104H117L111 54Q106 32 86 30Q60 20 34 30z" fill="#495057"/>
+        <path d="M44 28L60 66L76 28Q60 22 44 28z" fill="#f8f9fa"/>
+        <path d="M44 28L60 66L54 84L32 44L39 40L34 32zM76 28L60 66L66 84L88 44L81 40L86 32z" fill="#343a40"/>
+        <path d="M22 62L18 80M98 62L102 80" fill="none" stroke-width="2.4"/>
+        ## The arms, crossed.
+        <path d="M100 58Q112 66 108 78Q104 86 92 86L40 92Q32 92 32 84Q32 78 40 77L82 70z" fill="#495057"/>
+        <path d="M20 58Q8 66 12 78Q16 87 28 86L82 94Q90 94 90 86Q90 80 82 78L38 70z" fill="#495057"/>
+        <path d="M34 77.500Q26 76 24 82Q23 89 30 91Q36 92 40 91.500L41 77z" fill="#ffa94d"/>
+        <path d="M84 78.500Q94 77 97 82Q99 89 92 92.500Q87 94.500 81 93.800z" fill="#ffa94d"/>
+      </g>
+    </svg>
+    <span class="casino-head">{{dressed('bouncer', id)}}</span>
+  </span>
+# endmacro
+
+## The door itself, shut. The slot at the height of the eyes opens when somebody knocks.
+# macro leaf(side)
+  <g transform="{{'translate(300 0) scale(-1 1)' if side == 'right'}}">
+    <rect x="26" y="30" width="122" height="262" fill="#a61e4d"/>
+    <rect x="26" y="30" width="122" height="262" fill="url(#casino-quilt)"/>
+    <rect x="38" y="44" width="98" height="234" rx="6" fill="none" stroke="#fcc419" stroke-width="2.500" opacity=".75"/>
+    <rect x="133" y="140" width="9" height="66" rx="4" fill="#fcc419" stroke="#e67700" stroke-width="1.600"/>
+  </g>
+# endmacro
+
+# macro door()
+  <svg class="casino-door-leaves" viewBox="0 0 300 300" aria-hidden="true">
+    <defs>
+      <pattern id="casino-quilt" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="translate(9 4)"><path d="M0 0L26 26M26 0L0 26" stroke="#801336" stroke-width="2.200"/><rect x="10.800" y="10.800" width="4.400" height="4.400" rx="1.400" fill="#fcc419" stroke="none"/></pattern>
+      <linearGradient id="casino-light" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd43b" stop-opacity=".5"/><stop offset="1" stop-color="#ffd43b" stop-opacity="0"/></linearGradient>
+    </defs>
+    <path d="M8 300V34Q8 12 30 12H270Q292 12 292 34V300H274V34Q274 30 270 30H30Q26 30 26 34V300z" fill="#fcc419" stroke="#e67700" stroke-width="2"/>
+    {{leaf('left')}}{{leaf('right')}}
+    <path d="M150 30V292" stroke="#5c0f28" stroke-width="4"/>
+    <path d="M26 30H274V96L150 60L26 96z" fill="#212529" opacity=".28"/>
+    <g class="casino-slot">
+      <rect x="176" y="84" width="66" height="28" rx="6" fill="#212529" stroke="#fcc419" stroke-width="3"/>
+      <g class="casino-eyes">
+        <rect x="186" y="91" width="17" height="14" rx="5" fill="#fff"/><rect x="215" y="91" width="17" height="14" rx="5" fill="#fff"/>
+        <rect class="casino-pupil" x="192" y="94" width="6" height="8" rx="2.500" fill="#212529"/><rect class="casino-pupil" x="221" y="94" width="6" height="8" rx="2.500" fill="#212529"/>
+      </g>
+      <rect class="casino-shutter" x="178.500" y="86.500" width="61" height="23" rx="4" fill="#862e9c" stroke="#fcc419" stroke-width="1.600"/>
+    </g>
+    <rect x="18" y="292" width="264" height="8" fill="#343a40"/>
+  </svg>
+# endmacro
+
+# macro sign()
+  <div class="casino-sign" aria-hidden="true"><b>Casino</b><span>Poures</span></div>
+# endmacro
+
+## The sign, the door, the rope and the bouncer with what he says. says: his answers, one
+## for every knock (site/casino.ts); the first one is there from the start.
+# macro front(says)
+  <div class="casino-front" data-casino>
+    {{sign()}}
+    <button type="button" class="casino-door" data-casino-door aria-label="{{_('Χτύπα την πόρτα')}}">
+      {{door()}}
+      <span class="casino-shut">{{_('Κλειστό')}}</span>
+    </button>
+    <svg class="casino-rope" viewBox="0 0 300 110" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M22 26Q80 96 138 26" fill="none" stroke="#c2255c" stroke-width="11" stroke-linecap="round"/><path d="M22 23Q80 90 138 23" fill="none" stroke="#f783ac" stroke-width="2.500" stroke-linecap="round" opacity=".6"/>
+      # for x in (12, 128)
+        <g fill="#fcc419" stroke="#e67700" stroke-width="1.800"><rect x="{{x}}" y="12" width="20" height="13" rx="5"/><rect x="{{x + 6}}" y="24" width="8" height="70"/><rect x="{{x - 6}}" y="92" width="32" height="10" rx="4"/></g>
+      # endfor
+    </svg>
+    <div class="casino-guard">
+      <p class="casino-says" role="status">
+        # for line in says
+          <span data-casino-says {{'hidden' if not loop.first}}>{{line}}</span>
+        # endfor
+      </p>
+      {{bouncer()}}
+    </div>
+  </div>
+# endmacro

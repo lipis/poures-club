@@ -1,0 +1,26 @@
+## Who has put how much on whom, in the match that is on (slips.py): the two who play above
+## their own, and each row is two people against each other. Only for whoever sees it on the site.
+# from 'macro/slip.html' import name with context
+<div class="ts-bets">
+  <p class="ts-top">
+    {{name()}}
+    # if show.more > 0
+      <small>+{{show.more}}</small>
+    # endif
+    <b>{{show.pot}} €</b>
+  </p>
+  <div class="ts-vs">
+    # for user_db in show.players
+      <p><img src="{{user_db.avatar_url_size(160)}}" alt=""> <span>{{user_db.nickname}}</span></p>
+    # endfor
+  </div>
+  <ul>
+    # for row in show.rows
+      <li>
+        # for user_db, euros in row
+          <span><img src="{{user_db.avatar_url_size(96)}}" alt=""> <span>{{user_db.nickname}}</span> <b>{{euros}} €</b></span>
+        # endfor
+      </li>
+    # endfor
+  </ul>
+</div>

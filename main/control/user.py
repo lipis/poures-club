@@ -21,6 +21,7 @@ import model
 import my_year
 import poker_house
 import poker_online
+import poker_persona
 import races
 import secret_pages
 import slam_store
@@ -147,6 +148,7 @@ class UserUpdateForm(flask_wtf.FlaskForm):
   active = wtforms.BooleanField(model.User.active._verbose_name)
   founder = wtforms.BooleanField(model.User.founder._verbose_name)
   named_poures = wtforms.BooleanField(model.User.named_poures._verbose_name)
+  owns_smash = wtforms.BooleanField(model.User.owns_smash._verbose_name)
   race = wtforms.SelectField(
     'Warcraft III race',
     choices=races.choices(),
@@ -214,18 +216,23 @@ def admins_refusal(user_db, form):
   return admins.refusal(admin_dbs(), {user_db.key: (is_on, is_on and user_db.email_locked)})
 
 
-def take_name_off_others(user_db):
-  """Only one member ever came up with the name: it moves, never doubles."""
-  others = [u for u in model.User.query(model.User.named_poures == True) if u.key != user_db.key]
+# What only one member has at a time: they came up with the name, and they own Stoixismash.
+ONLY_ONE = ('named_poures', 'owns_smash')
+
+
+def take_off_others(user_db, tag):
+  """It moves, never doubles."""
+  query = model.User.query(getattr(model.User, tag) == True)
+  others = [u for u in query if u.key != user_db.key]
   for other_db in others:
-    other_db.named_poures = False
+    setattr(other_db, tag, False)
   if others:
     ndb.put_multi(others)
 
 
-def name_holder(user_db):
-  """The other member who holds the name badge now, or None."""
-  for other_db in model.User.query(model.User.named_poures == True):
+def holder(user_db, tag):
+  """The other member who has it now, or None."""
+  for other_db in model.User.query(getattr(model.User, tag) == True):
     if other_db.key != user_db.key:
       return other_db
   return None
@@ -396,8 +403,9 @@ def user_update(user_id=0):
       user_db.put()
       # The admin put them in: they are at no door of these any more.
       invites.forget([user_db.key.id()], user_db.club_tags_keys())
-      if user_db.named_poures:
-        take_name_off_others(user_db)
+      for tag in ONLY_ONE:
+        if getattr(user_db, tag):
+          take_off_others(user_db, tag)
       take_clubs_off_others(user_db)
       if was_player != is_player:
         task.task_calculate_rank()
@@ -429,7 +437,8 @@ def user_update(user_id=0):
     garmin_clubs=clubs.GARMIN,
     poker=clubs.POKER,
     poker_sites=poker_online.SITES,
-    name_holder=name_holder(user_db),
+    name_holder=holder(user_db, 'named_poures'),
+    smash_owner=holder(user_db, 'owns_smash'),
     club_owners=club_owners(user_db),
     countries=countries.NATIVE,
     today=slam_store.today(),
@@ -521,6 +530,7 @@ def user_merge():
 
     deprecated_keys = [k for k in user_db_keys if k != merged_user_db.key]
     poker_house.forget([k.id() for k in deprecated_keys], kept=merged_user_db.key.id())
+    poker_persona.forget([k.id() for k in deprecated_keys], kept=merged_user_db.key.id())
     merge_user_dbs(merged_user_db, deprecated_keys)
     teams.move(merged_user_db.key, deprecated_keys)
     secret_pages.move(merged_user_db.key, deprecated_keys)
@@ -544,8 +554,8 @@ def user_merge():
 
 @ndb.transactional(xg=True)
 def merge_user_dbs(user_db, deprecated_keys):
-  """Closes the accounts that were merged into user_db. Their clubs, and the
-  ones they are captain of, move to the kept member."""
+  """Closes the accounts that were merged into user_db. Their clubs, the ones they
+  are captain of and Stoixismash move to the kept member."""
   # TODO: Merge the rest of the user data (matches) too
   user_db = user_db.key.get()
   deprecated_dbs = ndb.get_multi(deprecated_keys)
@@ -553,6 +563,8 @@ def merge_user_dbs(user_db, deprecated_keys):
     user_db.owns = clubs.clean(list(user_db.owns) + list(deprecated_db.owns))
     user_db.clubs = clubs.clean(list(user_db.clubs) + list(deprecated_db.clubs), owns=user_db.owns)
     deprecated_db.owns = []
+    user_db.owns_smash = user_db.owns_smash or deprecated_db.owns_smash
+    deprecated_db.owns_smash = False
     deprecated_db.clubs = []
     deprecated_db.auth_ids = []
     deprecated_db.active = False

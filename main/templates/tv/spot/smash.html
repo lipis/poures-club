@@ -1,0 +1,28 @@
+## The till of Stoixismash (slips.py): open on the match that is on, or about to open. It hangs
+## on a wall too, so it says no amount.
+# from 'macro/slip.html' import name, sign with context
+# if show.players
+  <div class="ts-duel" aria-hidden="true">
+    # for user_db in show.players
+      <figure><img src="{{user_db.avatar_url_size(320)}}" alt=""><figcaption>{{user_db.nickname}}</figcaption></figure>
+    # endfor
+  </div>
+# else
+  <div class="ts-hit" aria-hidden="true">{{sign()}}</div>
+# endif
+<div class="ts-say">
+  <p class="ts-top">{{name()}}</p>
+  # if show.players
+    <p class="ts-head">{{_('Ποιος κερδίζει;')}}</p>
+    # if show.plays
+      <p class="ts-line">{{_('Σε αυτόν παίζεις εσύ. Ποντάρουν μόνο οι άλλοι.')}}</p>
+    # else
+      <p class="ts-line">{{_('Το ταμείο είναι ανοιχτό όσο παίζουν.')}}</p>
+      <p class="ts-note">{{_('Εσύ με τον έναν, ένας φίλος με τον άλλον.')}}</p>
+    # endif
+  # else
+    <p class="ts-head">{{_('Ανοίγει με το πρώτο σερβίς')}}</p>
+    <p class="ts-line">{{_('Στον επόμενο live αγώνα ποντάρεις κι εσύ, απέναντι σε έναν φίλο.')}}</p>
+    <p class="ts-note">{{_('Παίξε υπεύθυνα: ο φίλος σου ξέρει πού μένεις.')}}</p>
+  # endif
+</div>

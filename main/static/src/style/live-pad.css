@@ -523,18 +523,6 @@
     margin-top: 14px;
   }
 }
-.pad-switch {
-  width: 44px;
-  height: 26px;
-  margin-left: auto;
-  border-radius: 9px;
-  background: linear-gradient(var(--oc-white), var(--oc-white)) 3px 3px / 20px 20px no-repeat, var(--oc-gray-4);
-  transition: 0.15s;
-  .is-loud & {
-    background-color: var(--oc-teal-7);
-    background-position: 21px 3px;
-  }
-}
 .pad-surface {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

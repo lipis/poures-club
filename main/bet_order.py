@@ -13,9 +13,9 @@ taking care of that stuff"):
    ticket of its own with the time on it, so that nothing comes twice.
 5. At the end one of the two types one number, the waiter's bill. The food is split evenly,
    and everybody has their own drinks. The guests pay whole euros and the two the rest of
-   it: whoever lost pays that for both, up to LIMIT, and whoever won what is over.
-6. Whoever lost also leaves the tip, one of TIPS and their pick, with as much more as makes
-   the total a multiple of ROUND.
+   it: whoever won pays that for both, up to LIMIT, and whoever lost what is over.
+6. Whoever lost leaves the tip, one of TIPS and their pick, with as much more as makes the
+   total a multiple of ROUND.
 
 Nothing is saved but the changes: {'who': the id of whoever drinks it, or TWO for a dish,
 'what', 'n': how many more or fewer, 'at': when, in UTC, and 'price': only of what isn't on
@@ -248,8 +248,8 @@ def parts(order):
 
 
 def pays(order, cents):
-  """Who pays what of a bill, in cents: (whoever lost, {the id of a guest: theirs}, whoever
-  won)."""
+  """Who pays what of a bill, in cents: (whoever won, {the id of a guest: theirs}, whoever
+  lost)."""
   had = parts(order)
   everything = sum(had.values())
   if not everything:  # nothing is left on the order
@@ -258,8 +258,8 @@ def pays(order, cents):
   for guest_id in list(order.people)[2:]:
     theirs[guest_id] = min(round(cents * had[guest_id] / everything / 100) * 100, left)
     left -= theirs[guest_id]
-  lost = min(left, LIMIT * 100)
-  return lost, theirs, left - lost
+  won = min(left, LIMIT * 100)
+  return won, theirs, left - won
 
 
 def with_tip(cents, percent):

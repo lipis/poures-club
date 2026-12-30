@@ -1308,90 +1308,21 @@
 }
 
 /* Poker -------------------------------------------------------------------------- */
-.tv-poker {
-  background: radial-gradient(circle at 30% 42%, var(--oc-green-7), var(--oc-green-9) 48%, var(--oc-gray-9) 100%);
-  .ts-top {
-    color: var(--oc-yellow-3);
-  }
-}
-.ts-cards {
-  position: relative;
-  height: 74cqh;
-  @container spot (max-aspect-ratio: 3/2) {
-    height: 100%;
-  }
-}
-.ts-card {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  justify-items: center;
-  box-sizing: border-box;
-  height: 100%;
-  aspect-ratio: 5 / 7;
-  padding: 0.6em;
-  border-radius: 0.8em;
-  background: var(--oc-white);
-  box-shadow: 0 0.5em 1.4em color-mix(in srgb, var(--oc-black) 40%, transparent);
-  color: var(--oc-gray-9);
-  transform: translateX(-42%) rotate(6deg);
-  animation: ts-deal 0.7s 0.35s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
-  &.is-back {
-    background:
-      repeating-linear-gradient(45deg, transparent 0 0.5em, color-mix(in srgb, var(--oc-white) 30%, transparent) 0.5em 0.7em),
-      var(--oc-red-8);
-    border: 0.45em solid var(--oc-white);
-    transform: translateX(-66%) rotate(-9deg);
-    animation-delay: 0.1s;
-  }
-  b {
-    display: flex;
-    align-items: center;
-    gap: 0.05em;
-    justify-self: start;
-    font-family: var(--font-family-display);
-    font-size: 2.1em;
-    font-weight: 800;
-    line-height: 1;
-    i {
-      font-size: 0.75em;
-    }
-  }
-  b:last-child {
-    justify-self: end;
-    transform: rotate(180deg);
-  }
-  img {
-    max-width: 100%;
-    height: 84%;
-    aspect-ratio: 1;
-    margin: auto;
-    border-radius: 24%;
-    object-fit: cover;
-  }
-  > i {
-    margin: auto;
-    font-size: 6em;
-    line-height: 1;
-  }
-}
-@keyframes ts-deal {
-  from {
-    opacity: 0;
-    transform: translate(60%, -70cqh) rotate(80deg);
-  }
-}
-.tv-night {
+.tv-casino {
   --glow: var(--oc-pink-5);
   background:
     linear-gradient(color-mix(in srgb, var(--oc-black) 45%, transparent), color-mix(in srgb, var(--oc-black) 70%, transparent)),
     repeating-linear-gradient(transparent 0 6.6cqh, var(--oc-gray-9) 6.6cqh 7.4cqh),
-    repeating-linear-gradient(90deg, var(--oc-indigo-9) 0 11.6cqw, var(--oc-gray-9) 11.6cqw 12cqw);
-  .ts-in {
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
+    repeating-linear-gradient(90deg, var(--oc-grape-9) 0 11.6cqw, var(--oc-gray-9) 11.6cqw 12cqw);
+  .casino-bouncer {
+    align-self: end;
+    width: auto;
+    height: 78cqh;
+    max-width: 100%;
+    margin: 0 auto -5cqh;
+  }
+  .ts-say {
+    align-items: center;
     text-align: center;
   }
   .ts-head,
@@ -1403,24 +1334,32 @@
       0 0 0.5em var(--glow);
   }
   .ts-head {
-    font-size: 6.4em;
-    font-weight: 600;
+    font-size: 3.4em;
+    font-weight: 700;
     line-height: 1;
     animation: ts-flicker 5s linear infinite;
+    i {
+      --glow: var(--oc-yellow-5);
+      display: block;
+      font-family: var(--font-family-hand);
+      font-style: normal;
+      font-weight: 400;
+      text-shadow:
+        0 0 0.06em var(--glow),
+        0 0 0.18em var(--glow),
+        0 0 0.5em var(--glow);
+    }
   }
   .ts-top {
     --glow: var(--oc-cyan-5);
-    font-size: 2.6em;
-  }
-  .ts-line {
-    margin-top: 0.6em;
+    font-size: 1.9em;
   }
   @container spot (max-width: 420px) {
     .ts-head {
-      font-size: 3.1em;
+      font-size: 2.7em;
     }
     .ts-top {
-      font-size: 1.5em;
+      font-size: 1.4em;
     }
   }
 }
@@ -2093,5 +2032,212 @@
   .tv-agents .ts-head::before,
   .tv-agents .ts-head::after {
     display: none;
+  }
+}
+
+/* The till of Stoixismash: the two who play, or its sign, which never stops hitting. */
+.tv-smash {
+  background: radial-gradient(circle at 26% 46%, var(--oc-teal-7), color-mix(in srgb, var(--oc-teal-9) 42%, var(--oc-black)) 72%);
+  .ts-top {
+    font-size: 2em;
+  }
+  .ts-head {
+    color: var(--oc-lime-4);
+  }
+  @container spot (max-width: 420px) {
+    .ts-top {
+      font-size: 1.5em;
+    }
+    .ts-line,
+    figcaption {
+      font-size: 1.1em;
+    }
+  }
+}
+.ts-duel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2cqw;
+  figure {
+    display: grid;
+    gap: 0.4em;
+    justify-items: center;
+    min-width: 0;
+    animation: ts-bob 2.4s ease-in-out infinite alternate;
+    &:last-child {
+      animation-delay: -1.2s;
+    }
+  }
+  img {
+    width: min(100%, 34cqh);
+    aspect-ratio: 1;
+    border: 0.25em solid var(--oc-white);
+    border-radius: 22%;
+    background: var(--oc-gray-1);
+    object-fit: cover;
+  }
+  figcaption {
+    overflow: hidden;
+    max-width: 100%;
+    font-size: 1.4em;
+    font-weight: 800;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+@keyframes ts-bob {
+  from {
+    transform: translateY(1.5cqh) rotate(-2deg);
+  }
+  to {
+    transform: translateY(-1.5cqh) rotate(2deg);
+  }
+}
+.ts-hit {
+  display: grid;
+  place-items: center;
+  .smash-sign {
+    width: min(100%, 64cqh);
+    height: auto;
+    @container spot (max-aspect-ratio: 3/2) {
+      width: 28cqh;
+    }
+    transform-origin: 0 100%;
+    animation: ts-swing 2.6s cubic-bezier(0.6, 0, 0.4, 1) infinite;
+  }
+}
+@keyframes ts-swing {
+  0%,
+  45%,
+  100% {
+    transform: none;
+  }
+  22% {
+    transform: rotate(-26deg);
+  }
+  34% {
+    transform: rotate(9deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ts-duel figure,
+  .ts-hit .smash-sign {
+    animation: none;
+  }
+}
+
+/* What is on the match, on the board of the till. */
+.tv-coupons {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--oc-teal-9) 60%, var(--oc-black)), var(--oc-black));
+  .ts-in {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.ts-bets {
+  display: grid;
+  gap: 0.8em;
+  min-width: 0;
+  text-align: left;
+  .ts-top {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    font-size: 2em;
+    small {
+      opacity: 0.7;
+    }
+    > b {
+      margin-left: auto;
+      color: var(--oc-lime-4);
+      font-family: var(--font-family-display);
+      font-weight: 800;
+    }
+  }
+  .ts-vs,
+  li {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6em;
+  }
+  .ts-vs p,
+  li > span {
+    display: flex;
+    gap: 0.5em;
+    align-items: center;
+    min-width: 0;
+    > span {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+  .ts-vs {
+    font-family: var(--font-family-display);
+    font-size: 2em;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  ul {
+    display: grid;
+    gap: 0.5em;
+    font-size: 1.6em;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  li > span {
+    padding: 0.35em 0.7em 0.35em 0.4em;
+    border-radius: 0.4em;
+    background: color-mix(in srgb, var(--oc-white) 12%, transparent);
+  }
+  li b {
+    color: var(--oc-lime-4);
+    font-family: var(--font-family-display);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  img {
+    flex: none;
+    width: 1.9em;
+    height: 1.9em;
+    border-radius: 24%;
+    background: var(--oc-gray-1);
+    object-fit: cover;
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    ul {
+      font-size: 1.15em;
+    }
+    li > span {
+      padding-block: 0.5em;
+    }
+  }
+  @container spot (max-width: 420px) {
+    gap: 0.45em;
+    .ts-top,
+    .ts-vs {
+      font-size: 1.3em;
+    }
+    .ts-vs,
+    li {
+      gap: 0.3em;
+    }
+    ul {
+      gap: 0.3em;
+      font-size: 1.05em;
+    }
+    .ts-vs p,
+    li > span {
+      gap: 0.35em;
+    }
+    li > span {
+      padding: 0.15em 0.4em 0.15em 0.2em;
+    }
+    img {
+      width: 1.5em;
+      height: 1.5em;
+    }
   }
 }

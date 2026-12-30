@@ -33,12 +33,19 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
   each comes from. An SVG next to a PNG is its source: 660px wide for the teapot,
   500 for the TV, 400 for the egg and the padlock, 104 for the small eggs, 440 for the clipboard of
   the teams. The envelope and the lights say how they are taken in their own SVG.
+  `casino.png` is a browser screenshot of `front()` in `templates/macro/casino.html`, 640px
+  wide with some room around it and no background.
 - `road/*.png`: the potato and its things on the stories of `road_story.py`. Each SVG is next
   to its PNG but for `fans`, `top` and `rider`, which are on the page too and so in
   `static/img/road/`. `bicycle` is the one of Bootstrap Icons (MIT) in white at 160px, the
   others are 300px wide for `cup`, 360 for `ring`, 400 for `top`, 420 for `shock`, 460 for
   `astro`, 480 for `station`, 640 for `rider` and 3040 for the eight `fans`, one next to the
   other, saved with 256 colours.
+- `personas.zip`: the characters of the casino (`poker_cast.py`) by their key, for the share
+  image of each one (`persona_card()` in `og_cards.py`): browser screenshots of `face()` in
+  `templates/macro/persona.html`, 400px wide over the flag, as WebP pictures (quality 82),
+  stored as they are. Take one again when its look changes, and raise the `v` in
+  `control/poker_persona.py`.
 - `flags.zip`: every flag of `flag-icons` (MIT) for the names of the teams, the 4x3
   SVGs as 200x150 WebP pictures (quality 75), stored as they are. After a new version
   of `flag-icons` make it again, with any headless browser that draws an SVG.

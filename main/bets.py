@@ -2,7 +2,7 @@
 where your mouth is. We talk on the court"). They took the place of the challenges.
 
 1. A player offers one: how many more sets each has to win against the other, and the
-   dinner for two that the loser pays for (bet_places.py).
+   dinner for two that the winner pays for (bet_places.py).
 2. The other says yes, or makes an offer of their own and the first one answers, or says
    Κότα (chicken), which everybody sees for a week. An offer nobody answers goes away.
 3. The captain of the Tennis club or an admin sets it. When one of the two is that
@@ -10,20 +10,20 @@ where your mouth is. We talk on the court"). They took the place of the challeng
 4. From then on the sets count, with no deadline and no way out: "You play until you die
    or you retire as a player." The matches say who won (bet.py), and whoever leaves the
    ranking before that has lost.
-5. Whoever lost pays for the two of them, never more than bet_places.LIMIT, and leaves the
-   tip. From here the club is the one who takes care of it (Lipis, 2026-12-28: "Should be
-   happening seamlessly with our agents"). Everybody says what they drink and nothing else.
-   The two also say when it is and whom they invite, any other member may ask to come, and
-   every guest pays for themselves (bet_guests.py).
+5. Whoever won pays for the two of them, never more than bet_places.LIMIT, and whoever lost
+   leaves the tip (Lipis, 2026-12-29: "winner pays..loser the tip"). From here the club is
+   the one who takes care of it (Lipis, 2026-12-28: "Should be happening seamlessly with our
+   agents"). Everybody says what they drink and nothing else. The two also say when it is and
+   whom they invite, any other member may ask to come, and every guest pays for themselves
+   (bet_guests.py).
 6. What the table orders, for the waiter with no prices, and who pays what of the bill is
    worked out in bet_order.py. Somebody at the table may take all of the bill.
 7. The last thing is one picture of the dinner. Until it is there, everybody sees who
    owes it, and after LATE_DAYS in red.
 
-Two people have one bet at a time: they finish it, dinner and all, before the next one, and
-the money that they have on somebody else's (slips.py) counts as one too. The last one that
-isn't finished is on top of the tennis homepage until it is, and for a day more with the
-picture. After that it is one of the old ones.
+Two people have one bet at a time: they finish it, dinner and all, before the next one. The
+last one that isn't finished is on top of the tennis homepage until it is, and for a day more
+with the picture. After that it is one of the old ones.
 
 What each has to win is saved as "more sets" until the bet is on, and then as the sets
 against each other in all, so every page shows the same score as their head-to-head."""
@@ -334,7 +334,7 @@ def offers_of(all_bets, user_key):
 
 def problem(challenger_db, challenged_db, all_bets):
   """None if the first may offer the second a bet, otherwise why not. Whether they have one
-  to finish first is another question (control/bet.py, busy_with)."""
+  to finish first is another question (busy())."""
   if not can_take_part(challenger_db) or not can_take_part(challenged_db):
     return 'not_player'
   if challenger_db.key == challenged_db.key:
@@ -494,8 +494,8 @@ SIZES = ('full', 'thumb')
 
 
 def owes(shown):
-  """Who still owes the dinner: whoever lost, until there is a picture of it."""
-  return loser(shown) if shown.stage == 'over' and not shown.dinner else None
+  """Who still owes the dinner: whoever won, until there is a picture of it."""
+  return winner(shown) if shown.stage == 'over' and not shown.dinner else None
 
 
 def owed_days(shown):
@@ -936,8 +936,8 @@ def forget_guests(user_ids):
 ###############################################################################
 BILLS = range(10, 10_000)  # euros: anything else is a typo
 
-# What somebody puts on the table. who: their id. why is 'two' (whoever lost pays for both),
-# 'guest', 'over' (what whoever won pays when the two had more than LIMIT), 'treat' (all of
+# What somebody puts on the table. who: their id. why is 'two' (whoever won pays for both),
+# 'guest', 'over' (what whoever lost pays when the two had more than LIMIT), 'treat' (all of
 # it) or 'tip'.
 Share = collections.namedtuple('Share', 'who name cents why')
 
@@ -1047,18 +1047,18 @@ def tip_of(shown):
 
 
 def shares(shown):
-  """[Share] of everybody at the table, whoever lost first: of the bill and with the tip
-  once it's in, and about that much before."""
-  bill, table, loses = shown.table.bill, order(shown), id_of(loser(shown))
-  if bill and treat_of(shown):
+  """[Share] of everybody at the table, whoever won first and the tip last: of the bill once
+  it's in, and about that much before."""
+  table, won, lost = order(shown), id_of(winner(shown)), id_of(loser(shown))
+  bill = shown.table.bill or bet_order.total(table) * 100
+  if shown.table.bill and treat_of(shown):
     rows = [(treat_of(shown), bill, 'treat')]
   else:
-    lost, theirs, over = bet_order.pays(table, bill or bet_order.total(table) * 100)
-    rows = [(loses, lost, 'two'), *((who, cents, 'guest') for who, cents in theirs.items())]
+    for_two, theirs, over = bet_order.pays(table, bill)
+    rows = [(won, for_two, 'two'), *((who, cents, 'guest') for who, cents in theirs.items())]
     if over:
-      rows.append((id_of(winner(shown)), over, 'over'))
-  if bill:
-    rows.append((loses, bet_order.with_tip(bill, tip_of(shown)) - bill, 'tip'))
+      rows.append((lost, over, 'over'))
+  rows.append((lost, bet_order.with_tip(bill, tip_of(shown)) - bill, 'tip'))
   return [Share(who, name_of(shown, who), cents, why) for who, cents, why in rows]
 
 

@@ -1,4 +1,5 @@
 # extends 'base.html'
+# from 'macro/persona.html' import portrait
 
 ## The homepage of whoever is in no club, so of every new user (control/lobby.py): where
 ## they are, and the clubs with whoever is first in each. Tennis leads, with its first
@@ -34,8 +35,11 @@
           <b class="my-club-name">{{_(club.name)}}</b>
           # if first
             <span class="lobby-first">
-              <img src="{{first.member.avatar_url_size(64)}}" alt="">
-              <span>{{first.member.nickname or first.member.name}}</span>
+              # if first.persona
+                {{portrait(first.persona)}} <span>{{first.persona.short}}</span>
+              # else
+                <img src="{{first.member.avatar_url_size(64)}}" alt=""> <span>{{first.member.nickname or first.member.name}}</span>
+              # endif
             </span>
           # else
             <span class="my-club-on">{{_(club.detail, year=config.FOUNDED_YEAR)}}</span>

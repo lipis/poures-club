@@ -5,7 +5,7 @@
   <p class="ts-top">{{_(show.food.prize)}} · {{show.place.name}}</p>
   # if show.owed
     <p class="ts-head">{{_('Χρωστιέται ένα δείπνο')}}</p>
-    <p class="ts-line">{{show.loser.nickname}}{% if show.days %}, {{_('μέρα {n}', n=show.days)}}{% endif %}. {{_('Το τραπέζι περιμένει.')}}</p>
+    <p class="ts-line">{{show.host.nickname}}{% if show.days %}, {{_('μέρα {n}', n=show.days)}}{% endif %}. {{_('Το τραπέζι περιμένει.')}}</p>
   # else
     <p class="ts-head">{{_('Ποιος κερνάει;')}}</p>
     <ul class="ts-race">
@@ -13,6 +13,6 @@
         <li style="--part: {{(100 * sets / goal)|round|int if goal else 0}}%"><img src="{{user_db.avatar_url_size(96)}}" alt=""> <span>{{user_db.nickname}}</span> <b>{{sets}}/{{goal}}</b></li>
       # endfor
     </ul>
-    <p class="ts-note">{{_('Σε σετ. Όποιος φτάσει πρώτος στον στόχο του τρώει δωρεάν.')}}</p>
+    <p class="ts-note">{{_('Σε σετ. Όποιος φτάσει πρώτος στον στόχο του, κερνάει.')}}</p>
   # endif
 </div>
