@@ -66,6 +66,11 @@ The short list. If you want to change something here, talk about it first.
   on the Greek pages and English on the others, and the screen writes it in English for
   everybody, as on the tour. After a game to love it has one word more: Πουρές! The page of
   the umpire never says a thing.
+- **"You have to beat the champ to be the champ."** The World Champion of chess has the
+  title until somebody wins it from them in a match. The points of the year only say who gets
+  to try, the Elo says nothing, and a level match changes nothing.
+- **Nobody sees a draw before the others,** not even whoever runs it. The names are decided
+  the moment that the button is pressed, and no page has one before its time.
 - **The headlines tease the match, not the person.** They come from the scores, so what
   they say is true, and they read right whoever the two are.
 - **The ads on Poures TV are ours.** They are news of the clubs, with no advertiser behind
@@ -157,6 +162,8 @@ The short list. If you want to change something here, talk about it first.
   they are fans with a number, and about a fan the site keeps nothing but that number and
   what they watched, until they sign in. Of an umpire who isn't on the site it keeps only
   the name, and not the number that the chair was sent to.
+- The same goes for the World Championship of chess: the members see who is watching, the
+  rest only how many, and whoever is signed in reads there that the members see them.
 - An ad on Poures TV says why you see it, and nothing that you can't find on the site
   yourself, unless whoever it is about put it there. What you skip or open stays in your
   browser.
@@ -169,6 +176,7 @@ The short list. If you want to change something here, talk about it first.
 
 - Every club has its own Elo and they never mix. All start at 1500 with K 32.
 - Nothing but a match changes the tennis Elo: no bonuses, no decay.
+- The points of the Poures Chess Tour are for the tour, and never touch the Elo.
 - Nobody disappears from the past. A member who leaves keeps their results; a
   deleted one shows as "Former member".
 - A face in a ranking opens the page of that member here, not on Garmin. We are a club:
@@ -189,8 +197,11 @@ The short list. If you want to change something here, talk about it first.
   real ones. Its colours are the ones we play with.
 - A flag next to a name is that of whoever comes from outside for a team, or the tennis
   nationality of a member, in tennis and in the teams. The club has a flag too, a potato,
-  for whoever hasn't picked one. In poker it is the one of their character. Where a member
-  lives shows only in the chess club.
+  for whoever hasn't picked one. In poker it is the one of their character, and in chess
+  another one that they pick, which starts as the one of their account on chess.com. Where a
+  member lives shows nowhere.
+- Nothing says who stands better in a game of chess that is still being played. The bar next
+  to it is only the pieces on the board, and Stockfish gets to see it when it's over.
 - The logo is a potato. It belongs to all the clubs, so it carries nothing of
   any one of them. The one of the Academy has come up, and its branch has the name of the
   place on its leaves.

@@ -15,6 +15,10 @@ export const all = <T extends Element = HTMLElement>(
   root: ParentNode = document,
 ): T[] => Array.from(root.querySelectorAll<T>(selector));
 
+/** Whether something is open over the page: not the time to change what is under it. */
+export const isCovered = (): boolean =>
+  document.querySelector('dialog[open]') !== null;
+
 /**
  * Calls handler for clicks (or another event) on elements that match
  * selector, also ones added to the page later.

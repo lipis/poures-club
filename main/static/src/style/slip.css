@@ -416,10 +416,11 @@
   }
   > strong {
     font-family: var(--font-family-display);
-    font-size: 30px;
+    font-size: clamp(25px, 8vw, 30px);
     font-weight: 800;
     font-variant-numeric: tabular-nums;
     line-height: 1.15;
+    white-space: nowrap;
   }
   &:has(input:checked) .is-friend,
   &:not(:has(input:checked)) .is-me {
@@ -443,28 +444,32 @@
   align-content: center;
   height: 41px;
   margin: 12px 0 2px;
-  i {
+  > i {
     width: 25px;
     height: 8px;
     margin-top: -1px;
     border: 1px solid var(--oc-yellow-9);
     border-radius: 3px;
     background: linear-gradient(90deg, var(--oc-yellow-7), var(--oc-yellow-3) 40%, var(--oc-yellow-6));
+  }
+  i {
     animation: coin 0.35s cubic-bezier(0.3, 0, 0.6, 1.4) backwards;
     @media (prefers-reduced-motion: reduce) {
       animation: none;
     }
   }
 }
-/* The same with poker chips, seen from the side: the marks of the rim run over the edge. */
-.smash-coins.is-chips i {
-  width: 32px;
-  border-color: color-mix(in srgb, var(--chip) 60%, var(--oc-gray-9));
-  background: repeating-linear-gradient(90deg, var(--chip) 0 5px, var(--chip-mark) 5px 10px) -2px 0;
+/* The same with poker chips, a pile of each. */
+.smash-coins.is-chips {
+  --chip-wide: 32px;
+  flex-flow: row;
+  align-items: flex-end;
+  height: 48px;
+  margin-top: 5px;
 }
 .smash-wallet .smash-coins {
   align-self: center;
-  height: 25px;
+  height: auto;
   margin: 0 0 0 auto;
 }
 @keyframes coin {
@@ -569,6 +574,9 @@
     font-family: var(--font-family-display);
     font-size: 34px;
     font-weight: 800;
+  }
+  .smash-chip {
+    align-self: center;
   }
   input {
     width: 3ch;
@@ -1216,18 +1224,14 @@
   }
 }
 
-/* A free chip (chips.py), where the money has its €: the poker chips, with their colours from
-   poker.css. */
+/* A free chip (chips.py), where the money has its €: the face of the club's own. */
 .smash-chip {
   display: inline-block;
-  width: 0.74em;
-  height: 0.74em;
-  margin-inline: 0.14em 0.09em;
-  border: 0.15em dashed var(--chip-mark);
-  border-radius: 0.24em;
-  background: var(--chip);
-  outline: 0.09em solid color-mix(in srgb, var(--chip) 65%, var(--oc-gray-9));
-  vertical-align: -0.04em;
+  width: 0.94em;
+  height: 0.94em;
+  margin-inline: 0.04em 0.02em;
+  background: var(--chip-face) center / contain no-repeat;
+  vertical-align: -0.12em;
 }
 .slip-head small {
   margin-left: auto;
@@ -1264,6 +1268,12 @@
     box-shadow: 0 1px 3px color-mix(in srgb, var(--oc-black) 22%, transparent);
   }
 }
+.smash-until {
+  margin: 12px 0 0;
+  color: var(--ui-muted);
+  font-size: 14px;
+  text-align: center;
+}
 .smash-wallet {
   display: flex;
   gap: 12px;
@@ -1280,6 +1290,7 @@
     font-weight: 800;
     font-variant-numeric: tabular-nums;
     line-height: 1.2;
+    white-space: nowrap;
   }
 }
 .smash-go {
@@ -1519,6 +1530,30 @@
         }
       }
     }
+  }
+}
+/* Until when they can bet: one tap on what the owner wants. */
+.office-until {
+  grid-template-columns: repeat(3, 1fr);
+  max-width: 620px;
+  button {
+    width: 100%;
+    height: 100%;
+    min-height: 44px;
+    padding: 4px 6px;
+    border: 0;
+    border-radius: 11px;
+    background: transparent;
+    color: var(--ui-text);
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  form {
+    margin: 0;
+  }
+  [aria-current] {
+    background: var(--ui-card);
+    box-shadow: 0 1px 3px color-mix(in srgb, var(--oc-black) 22%, transparent);
   }
 }
 .office-taps {

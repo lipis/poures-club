@@ -1,0 +1,8 @@
+## The club's own poker chips in a drawing: what each is filled with, and the marks on its edge.
+# set INKS = {25: ('#f03e3e', '#fff'), 100: ('#fff', '#228be6'), 500: ('#37b24d', '#fff'), 1000: ('#212529', '#fff')}
+
+## A pile of one of the club's own poker chips, as it lies on a table (docs/chips/README.md). The
+## looks are on top of poures-chips.css, and smash.ts makes the same.
+# macro pile(value, count)
+  <span class="chip-pile chip-{{value}}" aria-hidden="true">{{'<i></i>'|safe * count}}</span>
+# endmacro

@@ -6,6 +6,7 @@ Stockfish's evaluation of each game's last position is in chess/evals.json
 (bin/chess_evals.py fills it in).
 """
 
+import collections
 import json
 import math
 import os
@@ -15,6 +16,7 @@ from datetime import date
 import requests
 
 import clubs
+import flags
 
 PGN_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'chess', 'games.pgn')
 
@@ -114,29 +116,45 @@ def ending(moves, count=6):
 PROFILE_API = 'https://api.chess.com/pub/player/%s'
 MEMBER_URL = re.compile(r'/member/([^/?#]+)$')
 
+# Somebody as chess.com has them: the name as they spell it, and their flag there (a key of
+# flags.WORLD), '' for one that we don't have, None when chess.com can't say.
+Account = collections.namedtuple('Account', 'name flag')
+# The places that have a code of chess.com's own.
+PLACES = {
+  'xa': 'ic',
+  'xb': 'es-pv',
+  'xc': 'es-ct',
+  'xe': 'gb-eng',
+  'xg': 'es-ga',
+  'xs': 'gb-sct',
+  'xw': 'gb-wls',
+}
+
 
 def lookup(username, timeout=5):
-  """The username spelled as on chess.com, or None if there is no such player.
+  """The Account of a chess.com username, or None if there is no such player.
 
   When chess.com can't be reached, the name comes back as typed.
   """
+  as_typed = Account(username, None)
   try:
     response = requests.get(
       PROFILE_API % username.lower(), timeout=timeout, headers={'User-Agent': 'poures.club'}
     )
   except requests.RequestException:
-    return username
+    return as_typed
   if response.status_code in (404, 410):
     return None
   if response.status_code != 200:
-    return username
+    return as_typed
   try:
-    match = MEMBER_URL.search(response.json().get('url') or '')
+    found = response.json()
   except ValueError:
-    return username
-  if match and match.group(1).lower() == username.lower():
-    return match.group(1)
-  return username
+    return as_typed
+  place = (found.get('country') or '').rsplit('/', 1)[-1].lower()
+  match = MEMBER_URL.search(found.get('url') or '')
+  is_same = match and match.group(1).lower() == username.lower()
+  return Account(match.group(1) if is_same else username, flags.clean(PLACES.get(place, place)))
 
 
 def updated():
@@ -244,6 +262,7 @@ def defeats(name, names):
 ELO_START = 1500
 TOP = 6  # players in the head-to-head table, by club Elo
 ELO_K = 32
+SCORES = {'1-0': 1.0, '0-1': 0.0, '1/2-1/2': 0.5}  # of whoever has White
 CHALLENGE_URL = 'https://www.chess.com/play/online/new?opponent=%s'
 
 
@@ -252,23 +271,33 @@ def is_daily(game):
   return game.get('TimeControl', '').startswith('1/')
 
 
-def elo(games, names=None, k=ELO_K, start=ELO_START):
-  """Club Elo from the daily games between us, oldest first, one game at a
-  time (a draw is half a win). {username: {'elo', 'peak', 'games', 'last'}}."""
-  names = set(names or [])
-  scores = {'1-0': 1.0, '0-1': 0.0, '1/2-1/2': 0.5}
-  rated = [
+def rated(games, names):
+  """The games that count, for the club Elo and for the tour (chess_tour.py): the daily ones
+  between these lower-case usernames that are over, the oldest first."""
+  names = set(names)
+  found = [
     g
     for g in games
     if is_daily(g)
-    and g.get('Result') in scores
+    and g.get('Result') in SCORES
     and g.get('White', '').lower() in names
     and g.get('Black', '').lower() in names
     and g.get('White', '').lower() != g.get('Black', '').lower()
   ]
-  rated.sort(key=lambda g: (game_date(g) or date.min, g.get('EndTime', '')))
+  return sorted(found, key=lambda g: (game_date(g) or date.min, g.get('EndTime', '')))
+
+
+def all_rated(names):
+  """rated() of every game we have."""
+  load()
+  return rated(_games, names)
+
+
+def elo_by_game(games, names=None, k=ELO_K, start=ELO_START):
+  """elo() after every one of the games: (the day it ended, the players so far). The dicts are
+  the same ones all the time."""
   players = {}
-  for game in rated:
+  for game in rated(games, names or []):
     white, black = game['White'].lower(), game['Black'].lower()
     for name in (white, black):
       players.setdefault(
@@ -276,14 +305,49 @@ def elo(games, names=None, k=ELO_K, start=ELO_START):
       )
     a, b = players[white], players[black]
     expected = 1.0 / (1 + 10 ** ((b['elo'] - a['elo']) / 400.0))
-    diff = k * (scores[game['Result']] - expected)
+    diff = k * (SCORES[game['Result']] - expected)
     a['elo'] += diff
     b['elo'] -= diff
     for player in (a, b):
       player['games'] += 1
       player['peak'] = max(player['peak'], player['elo'])
       player['last'] = game_date(game) or player['last']
+    yield game_date(game), players
+
+
+def elo(games, names=None, k=ELO_K, start=ELO_START):
+  """Club Elo from the daily games between us, oldest first, one game at a
+  time (a draw is half a win). {username: {'elo', 'peak', 'games', 'last'}}."""
+  players = {}
+  for _, players in elo_by_game(games, names, k, start):
+    pass
   return players
+
+
+def leader(names, until=None):
+  """(username, day) of whoever leads the club Elo, and since when without a break, or None
+  before the first game. until: as it was at the end of that day."""
+  load()
+  first, since, today = None, None, None
+
+  def close(day):
+    """The end of a day: whoever leads only for some hours of it never did."""
+    nonlocal first, since
+    best = max(sorted(elos), key=elos.get)
+    if best != first and elos[best] > elos.get(first, 0):
+      first, since = best, day
+
+  elos = {}
+  for day, players in elo_by_game(_games, names):
+    if until and day and day > until:
+      break
+    if today and day != today:
+      close(today)
+    today = day or today
+    elos = {name: player['elo'] for name, player in players.items()}
+  if today:
+    close(today)
+  return (first, since) if first else None
 
 
 def elo_table(players=None, everyone=False):
@@ -331,11 +395,19 @@ def board(fen):
   return rows if len(rows) == 8 else None
 
 
+def move_number(fen):
+  """Which move a position is waiting for, the last word of its FEN, or None."""
+  number = (fen or '').split(' ')[-1]
+  return int(number) if number.isdigit() else None
+
+
 def running(names, timeout=5):
   """Daily games between us still being played, from the chess.com API,
-  newest first: dicts with white, black (lower-case usernames), fen, turn,
-  url, moved (epoch of the last move) and days (per move). The API never
-  lists live games (rapid, blitz) while they are played. Players chess.com can't answer for are skipped."""
+  newest first: dicts with white, black (lower-case usernames), fen, number (of the move),
+  turn, url, moved (epoch of the last move), days (per move) and until (epoch, when whoever
+  is to move runs out of time: None while they are on vacation, where the clock stops).
+  The API never lists live games (rapid, blitz) while they are played. Players chess.com
+  can't answer for are skipped."""
   names = set(names)
   found = {}
   for name in sorted(names):
@@ -358,16 +430,34 @@ def running(names, timeout=5):
           'white': white,
           'black': black,
           'fen': game['fen'],
+          'number': move_number(game['fen']),
           'turn': game.get('turn'),
           'last': last_move(moves[0].get('_moves') if moves else ''),
           'url': game['url'],
           'start': game.get('start_time') or 0,
           'moved': game.get('last_activity') or 0,
+          'until': game.get('move_by') or None,
           'days': int(control[2:]) // 86400
           if control.startswith('1/') and control[2:].isdigit()
           else None,
         }
   return sorted(found.values(), key=lambda g: -g['start'])
+
+
+# What a piece is worth.
+WORTH = {'p': 1, 'n': 3, 'b': 3, 'r': 5, 'q': 9}
+
+
+def material(fen):
+  """How much more White has on the board, in pawns: less than nothing when it's Black."""
+  pieces = (fen or '').split(' ')[0]
+  return sum(WORTH.get(piece.lower(), 0) * (1 if piece.isupper() else -1) for piece in pieces)
+
+
+def share(cp):
+  """How much of the evaluation bar is White's, of 100, from hundredths of a pawn. It follows
+  the winning chances like lichess does, so +3 already fills most of it."""
+  return round(50 + 50 * (2 / (1 + math.exp(-0.00368208 * cp)) - 1), 1)
 
 
 def eval_bar(entry, result=None):
@@ -376,9 +466,7 @@ def eval_bar(entry, result=None):
   M3, -M2, # for checkmate), or None without an entry.
 
   entry is {'cp': centipawns} or {'mate': moves}, from White's side; mate 0
-  is a checkmate on the board, won by whoever the result says. The bar
-  follows the winning chances like lichess does, so +3 already fills most
-  of it.
+  is a checkmate on the board, won by whoever the result says.
   """
   if not entry:
     return None
@@ -391,12 +479,11 @@ def eval_bar(entry, result=None):
   if 'cp' not in entry:
     return None
   cp = entry['cp']
-  white = 50 + 50 * (2 / (1 + math.exp(-0.00368208 * cp)) - 1)
   pawns = round(cp / 100.0, 1)
-  return {'white': round(white, 1), 'text': '0.0' if not pawns else '%+.1f' % pawns}
+  return {'white': share(cp), 'text': '0.0' if not pawns else '%+.1f' % pawns}
 
 
-def recent(names, count=3):
+def recent(names, count=4):
   """The last finished games between us, newest first: dicts with white,
   black, fen, result, date, url and the text of the moves."""
   load()

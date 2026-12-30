@@ -3,7 +3,7 @@
 {%- set in_family = page.split(' ')[0] == 'family-page' -%}
 {%- set sections = [
   ('welcome', page == 'welcome', 'Βαθμολογία', 'trophy'),
-  ('clubs', page == 'clubs-page' or request.endpoint == 'club_manage', 'Club', 'dice-5'),
+  ('clubs', page in ('clubs-page', 'chess-tour-page', 'chess-title-page') or request.endpoint == 'club_manage', 'Club', 'dice-5'),
   ('rules', page == 'rules', 'Κανόνες', 'list-ul'),
   ('history', page in ('history-page', 'records-page', 'summits-page'), 'Ιστορία', 'book'),
 ] -%}

@@ -23,7 +23,9 @@ They run down the edge too, so a stack can be read from the side, also by somebo
 tell the red from the green.
 
 It writes
-  main/static/img/chips/     every side of every chip as an SVG, and a small one without words
+  main/static/img/chips/     every side of every chip as an SVG, a small one without words, and
+                             one that lies on a table, for the piles
+  main/og/chips/             that one as a PNG, for the share pictures
   docs/chips/print/          a 3MF of each chip for a printer with four colours
   docs/chips/artwork.pdf     both sides and the edge in real size, for a maker of chips
 
@@ -51,6 +53,7 @@ from svgelements import Close, Line, Matrix, Move, Path
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.path.join(ROOT, 'main', 'static', 'img', 'chips')
+SHARES = os.path.join(ROOT, 'main', 'og', 'chips')
 DOCS = os.path.join(ROOT, 'docs', 'chips')
 FONT = os.path.join(
   ROOT, 'node_modules', '@fontsource-variable', 'manrope', 'files', 'manrope-%s-wght-normal.woff2'
@@ -401,11 +404,72 @@ def solids(chip, letters, weighted=False):
 
 
 ###############################################################################
+# A chip that lies on the table, for the piles of the site
+###############################################################################
+LOW = 14  # how tall the face is for whoever looks from their chair: it is 39 wide
+SHOWS = 5  # how much of the edge they see. More than there is, or nobody could count them
+TURNS = -8, 26, -34, 52  # the same chip four times: in a pile no two of them lie the same
+ROW = RADIUS  # each is twice as wide as tall, with a little air
+
+
+def round_edge(first, last):
+  """A piece of the edge that whoever looks can see, between two turns from the back."""
+  (x, y), (to_x, to_y) = (
+    (RADIUS * (1 + math.sin(a)), LOW / 2 * (1 - math.cos(a))) for a in (first, last)
+  )
+  return 'M%.2f %.2fA%s %s 0 0 1 %.2f %.2fv%sA%s %s 0 0 0 %.2f %.2fZ' % (
+    *(x, y, RADIUS, LOW / 2, to_x, to_y, SHOWS),
+    *(RADIUS, LOW / 2, x, y + SHOWS),
+  )
+
+
+def lying(chip):
+  """The four turns of a chip, one under the other. Over one that is SHOWS lower, it hides all of
+  it but the edge."""
+  ink, mid = TONES['black'], LOW / 2
+  wide = (PORTION - GAP * (chip.fries - 1)) / chip.fries
+  front = round_edge(math.pi / 2, math.pi * 3 / 2)
+  foot, brow = (f'M39 {y}A19.5 {mid} 0 0 1 0 {y}' for y in (mid + SHOWS - 0.45, mid))
+  low = mid + SHOWS
+  around = (
+    f'M.3 {mid}V{low}A19.2 {mid - 0.3} 0 0 0 38.7 {low}V{mid}A19.2 {mid - 0.3} 0 0 0 .3 {mid}Z'
+  )
+  line = lambda d, tone, light, thick: (
+    f'<path d="{d}" fill="none" stroke="{tone}" stroke-opacity="{light}" stroke-width="{thick}"/>'
+  )
+  out = (
+    f'<defs><linearGradient id="turn"><stop offset=".25" stop-color="{ink}" stop-opacity=".1"/>'
+    f'<stop offset="1" stop-color="{ink}" stop-opacity=".45"/></linearGradient>'
+    f'<g id="face">{drawn(small(chip))}</g></defs>'
+  )
+  for index, turn in enumerate(TURNS):
+    marks = ''
+    for portion in (41, 139, 221, 319):
+      middle = math.radians((portion + turn) % 360)
+      for fry in range(chip.fries):
+        left = -PORTION / 2 + fry * (wide + GAP)
+        first = max(middle + math.asin(left / RADIUS), math.pi / 2)
+        last = min(middle + math.asin((left + wide) / RADIUS), math.pi * 3 / 2)
+        if first < last:
+          marks += round_edge(first, last)
+    out += (
+      f'<g transform="translate(0 {index * ROW + (ROW - LOW - SHOWS) / 2})">'
+      f'<path d="{front}" fill="{TONES[chip.body]}"/><path d="{marks}" fill="{TONES[chip.mark]}"/>'
+      f'<path d="{front}" fill="url(#turn)"/>{line(foot, ink, 0.5, 0.9)}'
+      f'<use href="#face" transform="translate(19.5 {mid}) scale(1 {mid / RADIUS:.4f}) rotate({turn})"/>'
+      f'{line(brow, "#fff", 0.5, 0.6)}{line(around, ink, 0.3, 0.6)}</g>'
+    )
+  return (
+    f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 39 {ROW * len(TURNS)}" '
+    f'stroke-linecap="round" stroke-linejoin="round">{out}</svg>\n'
+  )
+
+
+###############################################################################
 # The files
 ###############################################################################
-def svg(shapes, box, size='', ring=0):
-  """The drawing with its own curves. ring: how wide its edge is, for a white chip to show on
-  white."""
+def drawn(shapes):
+  """The drawing with its own curves, for in an SVG."""
   out, clips = [], 0
   for shape in shapes:
     tone = TONES[shape.tone]
@@ -422,14 +486,19 @@ def svg(shapes, box, size='', ring=0):
       )
     else:
       out.append('<path d="%s" %s%s/>' % (shape.d, paint, move))
+  return ''.join(out)
+
+
+def svg(shapes, box, size='', ring=0):
+  """A drawing on its own. ring: how wide its edge is, for a white chip to show on white."""
+  out = drawn(shapes)
   if ring:
-    out.append(
-      '<circle r="%s" fill="none" stroke="%s" stroke-opacity=".2" stroke-width="%s"/>'
-      % (RADIUS - ring / 2, TONES['black'], ring)
+    out += '<circle r="%s" fill="none" stroke="%s" stroke-opacity=".2" stroke-width="%s"/>' % (
+      *(RADIUS - ring / 2, TONES['black'], ring),
     )
   return (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="%s"%s stroke-linecap="round" '
-    'stroke-linejoin="round">%s</svg>\n' % (box, size, ''.join(out))
+    'stroke-linejoin="round">%s</svg>\n' % (box, size, out)
   )
 
 
@@ -574,6 +643,12 @@ def main():
       ('%d-small', small(chip), 0.9),
     ):
       write(os.path.join(SITE, name % chip.value + '.svg'), svg(shapes, box, ring=ring))
+    turns = lying(chip)
+    write(os.path.join(SITE, '%d-lying.svg' % chip.value), turns)
+    write(
+      os.path.join(SHARES, '%d.png' % chip.value),
+      cairosvg.svg2png(turns.encode(), output_width=224),  # CHIP in og_scenes.py, twice
+    )
     for name, weighted in (('%d', False), ('%d-weighted', True)):
       parts = solids(chip, letters, weighted)
       write(

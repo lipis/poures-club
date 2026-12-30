@@ -26,6 +26,7 @@ from .contract import Contract
 from .contract import Period
 from .push_subscription import PushSubscription
 from .slam import Slam
+from .chess_championship import ChessChampionship
 from .poker_night import PokerNight
 from .deleted_night import DeletedNight
 from .poker_houses import PokerHouseImage

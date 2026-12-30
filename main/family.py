@@ -59,6 +59,7 @@ from google.appengine.ext import ndb
 
 import config
 import family_clock
+import family_midnight
 import family_room
 import i18n
 import kin
@@ -134,6 +135,15 @@ class Person:
   def tint(self):
     """The colour of that letter, always the same for them (family.css)."""
     return sum(map(ord, self.username)) % TINTS
+
+  @property
+  def drawing(self):
+    """Which one of theirs is on the fridge, or '': the latest, and a card for the new year
+    from the moment that this is here (family_midnight.py)."""
+    now = datetime.utcnow()
+    drawn = [one for one in (self.db.drawing, self.db.card) if one]
+    hung = [one for one in drawn if not family_midnight.is_secret(one, now)]
+    return max(hung, key=family_midnight.order, default='')
 
   def days_to_birthday(self, today):
     day = model.User.next_birthday(self, today)
@@ -320,25 +330,26 @@ def email_taken(people, email, but=None):
 
 
 # sheet: the id of a model.FamilyDrawing. age: how old they were, and surface: what they
-# drew it on (family_room.py).
-Drawing = namedtuple('Drawing', 'sheet person day age surface')
+# drew it on (family_room.py). since: the day that the others could see it.
+Drawing = namedtuple('Drawing', 'sheet person day age surface since')
 
 
 def drawing(person, sheet):
   """One of somebody's, as the pages show it."""
   day = panta_rhei.to_local(family_room.taken(sheet)).date()
   age = family_clock.age_on(person.birthday, day)
-  return Drawing(sheet, person, day, age, family_room.surface(age))
+  since = panta_rhei.to_local(family_midnight.opened(sheet)).date()
+  return Drawing(sheet, person, day, age, family_room.surface(age), since)
 
 
 def fridge(people, today):
   """The latest drawing of each of the small ones, the newest first."""
   hung = [
-    drawing(person, person.db.drawing)
+    drawing(person, person.drawing)
     for person in people
-    if person.db.drawing and has_room(person, today)
+    if person.drawing and has_room(person, today)
   ]
-  return sorted(hung, key=lambda one: family_room.taken(one.sheet), reverse=True)
+  return sorted(hung, key=lambda one: family_midnight.order(one.sheet), reverse=True)
 
 
 ###############################################################################

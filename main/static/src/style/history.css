@@ -901,15 +901,6 @@
   .chess-profile-name {
     font-weight: 800;
   }
-  /* Country of residence (only shown here, Lipis asked). */
-  .chess-flag {
-    width: 16px;
-    height: 12px;
-    margin-right: 5px;
-    border-radius: 2px;
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--oc-gray-9) 12%, transparent);
-    vertical-align: 0;
-  }
   .chess-avatar {
     width: 36px;
     height: 36px;
@@ -1001,8 +992,7 @@
   }
   .chess-game-grid {
     display: grid;
-    /* Boards grow with the card, up to a size that still reads as a board. */
-    grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 230px));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
     margin-bottom: 8px;
   }
@@ -1018,43 +1008,8 @@
       }
     }
   }
-  /* chess.com's default "Green" board (Lipis asked: it should remind us of */
-  /* the game there). The one exception to Open Color on the site. */
-  .chess-board {
-    display: grid;
-    grid-template-columns: repeat(8, minmax(0, 1fr));
-    grid-template-rows: repeat(8, minmax(0, 1fr));
-    aspect-ratio: 1;
-    overflow: hidden;
-    border-radius: 4px;
-    .sq {
-      min-width: 0;
-      min-height: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      &.light {
-        background: #eeeed2;
-      }
-      &.dark {
-        background: #769656;
-      }
-      /* The last move, tinted yellow like on chess.com. */
-      &.light.moved {
-        background: #f5f682;
-      }
-      &.dark.moved {
-        background: #b9ca43;
-      }
-    }
-    .pc {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
-  }
   /* Like a tennis TV scoreboard: one band per player, the point on the */
-  /* right, the winner in green, a pawn for whoever is to move. */
+  /* right, the winner in green. */
   .chess-game-who {
     margin-top: 6px;
     border-radius: 4px;
@@ -1079,13 +1034,10 @@
       text-overflow: ellipsis;
       font-weight: 700;
     }
-    .pt,
-    .turn {
+    .pt {
       flex: 0 0 auto;
       align-self: stretch;
       width: 24px;
-    }
-    .pt {
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1093,11 +1045,6 @@
       font-weight: 700;
       color: var(--oc-gray-7);
       background: var(--oc-gray-2);
-    }
-    .turn {
-      height: 24px;
-      padding: 2px;
-      background: var(--oc-lime-3);
     }
     .won {
       color: var(--oc-green-9);
@@ -1134,37 +1081,9 @@
     color: var(--oc-gray-6);
     font-size: 12px;
   }
-  /* Evaluation bar of the last position: White's share from below. */
-  .chess-board-row {
-    display: flex;
-    gap: 3px;
-    .chess-board {
-      flex: 1;
-      min-width: 0;
-    }
-  }
-  .chess-eval {
-    position: relative;
-    flex: 0 0 9px;
-    border: 1px solid var(--oc-gray-4);
-    border-radius: 3px;
-    overflow: hidden;
-    background: var(--oc-gray-8);
-  }
-  .chess-eval-w {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    background: var(--oc-gray-0);
-  }
   .chess-eval-text {
     color: var(--oc-gray-7);
     font-variant-numeric: tabular-nums;
-    font-weight: 700;
-  }
-  .chess-game.live .chess-game-status {
-    color: var(--oc-teal-8);
     font-weight: 700;
   }
   .chess-profile-handle {
@@ -1234,10 +1153,4 @@
       display: none;
     }
   }
-}
-
-.chess-moved {
-  flex: none;
-  color: var(--oc-gray-6);
-  font-weight: 500;
 }

@@ -4,6 +4,9 @@
 // day, or a new year when they are years apart, first says its name on black.
 // It ends with the faces of whoever was there, and starts over.
 //
+// The film of the family can go on all evening while a year ends: then the clock says how
+// fast it goes, and what comes last (family-midnight.ts).
+//
 // The film goes from the first photo to the last, also on a page that has the
 // latest first (data-latest-first). One at a time, they are in the order of the
 // page.
@@ -16,12 +19,15 @@
 // the speed is changed in the middle of anything.
 import {all} from '../common/dom';
 import {refresh} from '../common/nav';
-import {pageSignal} from '../common/page';
+import {every, pageSignal} from '../common/page';
 import {askFirst} from '../common/util';
+import {nightOf, TEN} from './family-midnight';
 
 // From one photo to the next, and how long they take to change over.
 const SHOT_MS = 5000;
 const SWAP_MS = 1400;
+// What each may be late by, where all of them have to be over in time.
+const LATE_MS = 300;
 const STILL_MS = 180;
 // The name of a day comes in, stays, and leaves the photo that was behind it.
 const CARD_IN_MS = 500;
@@ -34,6 +40,10 @@ const ROLL_FROM = 0.6;
 const WISH_MS = 10000;
 const BURST_MS = 2800;
 const NEXT_BURST_MS = 460;
+// When the year has just changed it stays longer: as long as its waltz.
+const PARTY_MS = 24000;
+// A card of the small ones, after it has drawn itself.
+const CARD_SHOWN_MS = 4500;
 // How far each is zoomed in, and to where, in turn: faces are rarely low.
 const CLOSER = 1.18;
 const TOWARDS = ['34% 36%', '66% 34%', '50% 30%', '38% 56%', '62% 54%'];
@@ -72,6 +82,14 @@ const BURST: Keyframe[] = [
   {offset: 0.2, strokeDasharray: '46 99', strokeDashoffset: '-12'},
   {offset: 0.5, strokeDasharray: '0 99', strokeDashoffset: '-84', opacity: 1},
   {strokeDasharray: '0 99', strokeDashoffset: '-84', opacity: 0},
+];
+
+// Each of the last ten seconds comes down like the hammer of a clock.
+const BEAT: Keyframe[] = [
+  {transform: 'scale(1.7)', opacity: 0, easing: 'cubic-bezier(0.2, 0, 0, 1)'},
+  {offset: 0.22, transform: 'none', opacity: 1},
+  {offset: 0.8, transform: 'scale(0.97)', opacity: 1},
+  {transform: 'scale(0.86)', opacity: 0},
 ];
 
 const calm = (): boolean =>
@@ -116,6 +134,7 @@ export const initViewer = (box: HTMLDialogElement): void => {
   const signal = pageSignal();
   const quiet = box.animate(null, QUIET_MS);
   const latestFirst = box.hasAttribute('data-latest-first');
+  const night = nightOf(box);
   let running: Animation[] = [];
   let clock: Animation | undefined;
   let swap: Animation | undefined;
@@ -127,22 +146,32 @@ export const initViewer = (box: HTMLDialogElement): void => {
   let film = false;
   let paused = false;
   let speed = savedSpeed();
+  // As fast as it really goes, and how many photos further the next one is: that is for the
+  // clock to say on the last evening of a year.
+  let tempo = speed;
+  let stride = 1;
+  // It is in the last ten seconds of it.
+  let counting = false;
   let said = '';
   // Changes with every photo, so one that loads too late knows it.
   let turn = 0;
   let light: Promise<WakeLockSentinel | undefined> | undefined;
+
+  /** It goes on, stops and hurries with the rest of the film. */
+  const take = (animation: Animation): Animation => {
+    if (film) animation.playbackRate = tempo;
+    if (film && (paused || document.hidden)) animation.pause();
+    running.push(animation);
+    return animation;
+  };
 
   const run = (
     element: Element,
     frames: Keyframe[] | null,
     timing: KeyframeAnimationOptions,
   ): Animation => {
-    const animation = element.animate(frames, {fill: 'both', ...timing});
-    if (film) animation.playbackRate = speed;
-    if (film && (paused || document.hidden)) animation.pause();
     running = running.filter(({playState}) => /running|paused/.test(playState));
-    running.push(animation);
-    return animation;
+    return take(element.animate(frames, {fill: 'both', ...timing}));
   };
 
   const fit = (layer: HTMLElement): void => {
@@ -157,17 +186,61 @@ export const initViewer = (box: HTMLDialogElement): void => {
     layer.classList.toggle('is-whole', film && !fills);
   };
 
-  /** The faces of whoever was there roll up, or stand for less motion. After
-  them comes a wish, when there is one. Gives back a clock of its own: the
-  roll stays where it ended. */
+  /** How long the faces of whoever was there take to roll up. */
+  const rolls = (): number => {
+    if (!credits || calm()) return ROLL_MS;
+    const screen = box.clientHeight;
+    const cast = credits.firstElementChild as HTMLElement;
+    return (ROLL_MS * (screen * ROLL_FROM + cast.offsetHeight)) / screen;
+  };
+
+  /** And how long before their end what comes after them comes in, if there is anything. */
+  const early = (): number =>
+    night || (credits?.childElementCount ?? 0) > 1 ? CARD_IN_MS : 0;
+
+  /** From a photo to the last of the faces, with only one in so many of the photos. */
+  const takes = (from: number, by = 1): number => {
+    const last = links.length - 1;
+    let title = from ? said : '';
+    let total = rolls() - early();
+    for (
+      let i = from;
+      i <= last;
+      i = i < last ? Math.min(i + by, last) : i + 1
+    ) {
+      const next = links[i].dataset.card || title;
+      if (!i || next !== title) total += CARD_IN_MS + CARD_STAY_MS;
+      total += SHOT_MS + LATE_MS;
+      title = next;
+    }
+    return total;
+  };
+
+  /** The clock has the last word on how fast it goes from here. */
+  const keepTime = (): void => {
+    const pace = film
+      ? night?.pace((by) => takes(at, by), takes(0), links.length, speed)
+      : undefined;
+    tempo = pace?.rate ?? speed;
+    stride = pace?.stride ?? 1;
+    box.classList.toggle('is-last-round', pace?.more === 0);
+  };
+
+  /** Which one comes after the one of now. */
+  const following = (): number => {
+    const last = links.length - 1;
+    return at < last ? Math.min(at + stride, last) : at + 1;
+  };
+
+  /** The faces roll up, or stand for less motion. */
   const roll = (faces: HTMLElement): Animation => {
-    const [cast, wish] = all(':scope > *', faces);
+    const cast = faces.firstElementChild as HTMLElement;
     const screen = box.clientHeight;
     const tall = cast.offsetHeight;
+    const duration = rolls();
     clear(card);
     caption.textContent = '';
     run(faces, FADE, {duration: paused ? 0 : CARD_OUT_MS});
-    let duration = ROLL_MS;
     if (calm()) {
       const size = Math.min(1, (screen * 0.9) / tall);
       const transform = `translateY(${(screen - tall) / 2}px) scale(${size})`;
@@ -175,26 +248,148 @@ export const initViewer = (box: HTMLDialogElement): void => {
       const leave = {transform, opacity: 0};
       run(cast, [stand, {...stand, offset: 0.9}, leave], {duration});
     } else {
-      const from = screen * ROLL_FROM;
-      duration *= (from + tall) / screen;
       const up = [
-        {transform: `translateY(${from}px)`},
+        {transform: `translateY(${screen * ROLL_FROM}px)`},
         {transform: 'translateY(-100%)'},
       ];
       run(cast, up, {duration});
     }
-    if (wish) {
-      // It comes in as the last of them leave.
-      run(wish, FADE, {delay: duration - CARD_IN_MS, duration: CARD_OUT_MS});
-      for (const [index, firework] of all('svg', wish).entries()) {
-        if (calm()) break;
-        const delay = duration + index * NEXT_BURST_MS;
-        const timing = {delay, duration: BURST_MS, iterations: Infinity};
-        for (const rays of all('path', firework)) run(rays, BURST, timing);
-      }
-      duration += WISH_MS;
+    return run(faces, null, {duration: duration - early()});
+  };
+
+  /** A wish, when there is one, among a few fireworks. */
+  const wishFor = (faces: HTMLElement, duration: number): Animation => {
+    const wish = faces.querySelector('.summit-wish');
+    if (!wish) return run(faces, null, {duration: 0});
+    run(wish, FADE, {duration: CARD_OUT_MS});
+    for (const [index, firework] of all('svg', wish).entries()) {
+      if (calm()) break;
+      const delay = CARD_IN_MS + index * NEXT_BURST_MS;
+      const timing = {delay, duration: BURST_MS, iterations: Infinity};
+      for (const rays of all('path', firework)) run(rays, BURST, timing);
     }
     return run(faces, null, {duration});
+  };
+
+  /** A card of the small ones draws itself, line by line, as they drew it. */
+  const deal = (one: HTMLElement): Animation => {
+    const art = one.firstElementChild as HTMLElement;
+    art.classList.remove('is-playing');
+    // A very big one is there at once (control/family_room.py), and so are all of them for
+    // less motion.
+    if (!calm() && art.querySelector('g > [style]')) {
+      void art.offsetWidth; // from the start
+      art.classList.add('is-playing');
+    }
+    const lines = art.getAnimations({subtree: true}).map(take);
+    const ends = lines.map(({effect}) => effect?.getComputedTiming().endTime);
+    const drawn = ends.reduce<number>(
+      (most, at) => Math.max(most, +(at ?? 0)),
+      0,
+    );
+    const duration = drawn + CARD_SHOWN_MS;
+    run(one, FADE, {duration: CARD_IN_MS});
+    return run(one, null, {duration});
+  };
+
+  /** Whether the film is still where it was when that has ended. */
+  const over = async (lasts: Animation): Promise<boolean> => {
+    const mine = turn;
+    clock = lasts;
+    await lasts.finished.catch(() => {});
+    return mine === turn;
+  };
+
+  /** Behind all that comes after the faces it is black, also when they haven't been there. */
+  const skipFaces = (faces: HTMLElement, ms: number): void => {
+    run(faces.firstElementChild as Element, FADE_OUT, {duration: 0});
+    run(faces, FADE, {duration: ms});
+  };
+
+  /** After the faces: the wish of the holidays, and the cards of the small ones, or while a
+  year is still ending how much of it is left. Then from the start. */
+  const goOn = async (faces: HTMLElement, wished = WISH_MS): Promise<void> => {
+    const waits = night?.waits() ?? 0;
+    if (waits) {
+      tempo = 1; // as the clock itself
+      // For less it would only flash.
+      for (const big of waits > CARD_STAY_MS * 3
+        ? all('.eve-big', faces)
+        : []) {
+        run(big, FADE, {duration: CARD_OUT_MS});
+      }
+      box.classList.add('is-waiting');
+      const goesOn = await over(run(faces, null, {duration: waits}));
+      box.classList.remove('is-waiting');
+      if (!goesOn) return;
+    } else {
+      if (!(await over(wishFor(faces, wished)))) return;
+      const mine = turn;
+      const cards = (await night?.cards()) ?? [];
+      if (mine !== turn) return;
+      for (const one of cards) if (!(await over(deal(one)))) return;
+    }
+    void show(0);
+  };
+
+  /** What comes after the last photo. */
+  const end = async (faces: HTMLElement): Promise<void> => {
+    if (await over(roll(faces))) await goOn(faces);
+  };
+
+  /** A photo all at once, if it is still wanted by the time that it is here. */
+  const cut = async (
+    link: HTMLAnchorElement | undefined,
+    wanted: () => boolean,
+  ): Promise<void> => {
+    if (!link) return;
+    const [before, layer] = layers;
+    const [back, image] = all<HTMLImageElement>('img', layer);
+    clear(layer);
+    layer.hidden = true;
+    image.src = link.href;
+    back.src = link.href;
+    await image.decode().catch(() => {});
+    if (!image.naturalWidth || !wanted()) return;
+    layer.classList.remove('is-wiped');
+    fit(layer);
+    layer.hidden = false;
+    before.hidden = true;
+    layers.reverse();
+  };
+
+  /** The year ends, whatever the film is at: ten to one by the clock, each with a photo from
+  the first year to the last, and then the wish for longer. */
+  const strike = async (faces: HTMLElement): Promise<void> => {
+    if (!night) return;
+    turn += 1;
+    const mine = turn;
+    clock?.cancel();
+    counting = true;
+    paused = false;
+    tempo = 1;
+    caption.textContent = '';
+    clear(card);
+    clear(faces);
+    box.classList.remove('is-last-round');
+    box.classList.add('is-counting');
+    follow();
+    night.sound();
+    const number = part('.eve-count b');
+    const last = links.length - 1;
+    for (let n = night.count(); n > 0; n = night.count()) {
+      number.textContent = String(n);
+      run(number, BEAT, {duration: 1000});
+      const link = links[Math.round(((TEN - n) * last) / (TEN - 1))];
+      void cut(link, () => mine === turn && night.count() === n);
+      await night.until(n - 1);
+      if (mine !== turn) return;
+    }
+    counting = false;
+    night.isOver();
+    box.classList.remove('is-counting');
+    skipFaces(faces, 0);
+    await goOn(faces, PARTY_MS);
   };
 
   const count = (): void => {
@@ -217,14 +412,14 @@ export const initViewer = (box: HTMLDialogElement): void => {
     // Somebody is faster than the change to this one.
     if (/running|paused/.test(swap?.playState || '')) swap?.finish();
     const next = (): void => {
-      if (mine === turn) void show(at + 1);
+      if (mine === turn) void show(following());
     };
     // In the film the credits come after the last one.
     const places = links.length + (film && credits ? 1 : 0);
     at = (index + places) % places;
+    keepTime();
     if (credits && at === links.length) {
-      clock = roll(credits);
-      clock.onfinish = next;
+      void end(credits);
       return;
     }
     const link = links[at];
@@ -324,10 +519,11 @@ export const initViewer = (box: HTMLDialogElement): void => {
       clock.onfinish = next;
     }
     // The one after is here by the time it is needed.
-    new Image().src = links[(at + 1) % links.length].href;
+    new Image().src = links[following() % links.length].href;
   };
 
   const step = (by: number): void => {
+    if (counting) return;
     // On the name of a day, what comes next is the photo behind it.
     const covered = Number(getComputedStyle(card).opacity) > 0.5;
     void show(covered && by > 0 ? at : at + by, true);
@@ -448,14 +644,23 @@ export const initViewer = (box: HTMLDialogElement): void => {
 
   /** From the first photo of the page it is all of it, from any other what
   comes after that one. */
-  const start = (index: number): void => {
+  const start = (index: number, isRehearsal = false): void => {
+    night?.begin(isRehearsal);
     film = true;
     paused = false;
     if (latestFirst) links.reverse();
     const from = latestFirst && index ? links.length - 1 - index : index;
-    said = links[from].dataset.card || '';
+    said = links[from]?.dataset.card || '';
     follow();
-    void show(from);
+    // With hardly anything left of the year there is only time for the clock.
+    if (credits && night?.isClose()) {
+      turn += 1;
+      at = links.length;
+      skipFaces(credits, CARD_OUT_MS);
+      void goOn(credits);
+    } else {
+      void show(from);
+    }
   };
 
   const toggle = (): void => {
@@ -463,6 +668,7 @@ export const initViewer = (box: HTMLDialogElement): void => {
       start(at);
       return;
     }
+    if (counting) return;
     paused = !paused;
     follow();
   };
@@ -471,6 +677,7 @@ export const initViewer = (box: HTMLDialogElement): void => {
     speed = value;
     pace.textContent = value === 0.5 ? '½×' : `${value}×`;
     pace.setAttribute('aria-label', `${pace.title} ${pace.textContent}`);
+    tempo = value;
     if (film) for (const one of running) one.updatePlaybackRate(value);
   };
 
@@ -479,9 +686,12 @@ export const initViewer = (box: HTMLDialogElement): void => {
     if (film && latestFirst) links.reverse();
     film = false;
     paused = false;
+    counting = false;
     running = [];
     clear(box);
     for (const layer of layers) layer.hidden = true;
+    box.classList.remove('is-counting', 'is-last-round');
+    night?.stop();
     follow();
   };
 
@@ -502,8 +712,14 @@ export const initViewer = (box: HTMLDialogElement): void => {
   for (const button of all('[data-summit-play]')) {
     button.addEventListener('click', () => {
       open();
-      start(0);
+      start(0, button.dataset.summitPlay === 'rehearsal');
     });
+  }
+  if (night && credits) {
+    every(() => {
+      night.show(film && !counting);
+      if (film && !counting && night.isDue()) void strike(credits);
+    }, 100);
   }
   count();
   box.addEventListener('click', (event) => {

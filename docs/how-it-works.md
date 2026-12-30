@@ -46,8 +46,9 @@ After a no you can ask again in a week. In Marathon and Cycling a Garmin opens i
 ## Who runs what
 
 A branch is a part of the site that somebody runs without being an admin: a club and its
-captain, Stoixismash, the runners of the Academy. The admins give each one to one member,
-move it and take it back, in Admin > Branches. While nobody has it, they run it.
+captain, Stoixismash, the World Championship of chess, the runners of the Academy. The admins
+give each one to one member, move it and take it back, in Admin > Branches. While nobody has
+it, they run it.
 
 - **Every branch has its rules:** what they can do, what isn't theirs, and what we ask of
   them. They are on top of the page that it is run from, open until whoever has it says that
@@ -162,8 +163,9 @@ The crew's own channel, at `/tv/`. It's on all day, for everybody.
    three minutes, and then the programme goes on.
 2. **The programme is ads, and every ad is news.** The last match is the evening news,
    the place above yours on the ranking is a flat for sale, two rivals get the poster of
-   a film, and the end of the last game of chess is sport without the sweat. Every club
-   with a page has its own. Nobody pays for them, and what they say is true.
+   a film, the end of the last game of chess is sport without the sweat, and its World
+   Champion has a throne. Every club with a page has its own. Nobody pays for them, and what
+   they say is true.
 3. **They are for whoever is watching**, from what the site knows already: which clubs
    they are in, how their last match went, who is on court. Each one says why you see
    it. What you skip comes later the next time and what you open comes sooner, and only
@@ -253,8 +255,8 @@ Whoever isn't a member sees no euros, and can't be asked.
 3. **The roster.** Whoever makes an account can sign a contract. When the owner signs it too,
    they get 900 more chips, and their name is on the table of who has the most. The members
    are on it already. It doesn't open the euros to anybody.
-4. **The control room** at `/stoixismash/office/` is for the owner and the admins: who waits
-   for a signature, what is on each match, and everybody who is on the roster or off it.
+4. **The control room** at `/stoixismash/office/` is for the owner and the admins: until
+   when in a match the bets are open, who waits for a signature, what is on each match, and everybody who is on the roster or off it.
    Whoever comes off it plays on like a visitor, a member too.
 
 The way in is under every live match and on Poures TV. The rules are on top of
@@ -262,8 +264,10 @@ The way in is under every live match and on Poures TV. The rules are on top of
 
 **Euros, between members**
 
-1. **The till opens with the match** and closes with it. No live match, no bets. It also
-   shuts once one of the two is almost sure to win, at more than 95%.
+1. **The till opens with the match** and closes with the end of its first set. No live match,
+   no bets. The owner can make that the middle of the first set, or leave it open for as long
+   as neither of the two is almost sure to win, at more than 95%. It's the same for the chips.
+   What nobody has said yes to by then goes no further.
 2. **Say who wins.** On `/stoixismash/` the match is a court from above: tap the half of
    whoever wins, say how many euros, and pick a friend for the other half. It starts at
    10 €.
@@ -445,10 +449,11 @@ member can host.
 
 **The chips are our own**, the same on the site and, once somebody makes them, on the table:
 red 25, white and blue 100, green 500, black 1000. One side is the potato of the logo, the
-other one is purée. They have a page for everybody, with a small link at the bottom of the
-site: each of them in 3D, to toss like a coin, all of them in their case and what each stack
-starts with. Whoever has a place without a deck, chips or a mat finds the shop for it there.
-How they are made is in [chips](chips/README.md).
+other one is purée. A night shows in piles what everybody starts with, and the free chips of
+Stoixismash lie in the same piles. They have a page for everybody, with a small link at the
+bottom of the site: each of them in 3D, to toss like a coin, all of them in their case and what
+each stack starts with. Whoever has a place without a deck, chips or a mat finds the shop for it
+there. How they are made is in [chips](chips/README.md).
 
 The site only counts. The money is on the table, in real life.
 
@@ -503,6 +508,45 @@ most, and who sits in their box. What else they do in the club is at the end of 
 - **The box is on it too,** and the player fills it from there.
 - **The notebook** is for the player and whoever sits in the box: what the matches say,
   each with a word from the coach. Whoever leaves the box doesn't see it any more.
+
+## Chess
+
+We play on chess.com, mostly with days for each move, and the page of the club has the
+ranking, the tables and every game.
+
+- **The games that are on** are there live, as on the broadcast of a tour: both of them on
+  camera, the board, and a clock that runs to the deadline of whoever is to move. It is at
+  most five minutes behind.
+- **Everybody plays under a flag,** any in the world. It starts as the one of their account
+  on chess.com, and one tap changes it.
+- **Every Monday** the new games come in by themselves, with Stockfish's opinion on how each
+  of them ended.
+
+### The Poures Chess Tour
+
+A year of points, and at the end of it a match for the title of World Champion.
+
+1. **The points.** The tour goes from December to the end of November, and every game with
+   days for each move that two of us finish in it counts: 3 for a win and 1 for a draw,
+   whoever the other one is. They have nothing to do with the Elo.
+2. **You have to beat the champ to be the champ.** Whoever has the title waits for the last
+   match and keeps the title until somebody beats them there, whatever the points or the Elo
+   say, also in a year when nobody plays for it. The first champion is whoever led the Elo
+   when the first tour closed.
+3. **The Candidates** are the first four of the tour, without the World Champion. Whoever
+   can't play says so with one tap, and the next one comes in.
+4. **The draw** is a show. The arbiter presses a button, the club hears it on the phone, and
+   ten minutes later the names come out one by one, for everybody at the same moment.
+5. **The matches.** Two games between Candidates, one with each color, and if it is level the
+   higher place in the tour goes through. Four games for the title, and if it is level it
+   stays where it was.
+6. **The games are on chess.com**, with days or with minutes, as it suits the two of them. The
+   first ones that they begin after the draw count, and they come in by themselves.
+7. **Its page is the broadcast:** the two of them on camera, the board, the clocks, the score
+   and who is watching. The members see the names, and everybody else how many they are.
+8. **The arbiter** has a room for all of it: who plays, when the draw is, a result that didn't
+   come in, who goes through when somebody can't play. Every tap can be taken back, and
+   everybody reads what was decided.
 
 ## Teams
 

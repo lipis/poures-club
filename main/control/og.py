@@ -12,6 +12,9 @@ from google.appengine.ext import ndb
 
 import avatars
 import chess_club
+import chess_store
+import chess_title
+import chess_tour
 import club_elo
 import clubs as club_keys
 import config
@@ -78,7 +81,7 @@ PAGE_CLUBS = {
   'poker-night-page': club_keys.POKER,
 }
 # Goes up when these pictures change, so chat apps fetch the new ones.
-PAGES_VERSION = 6
+PAGES_VERSION = 7
 
 
 @app.template_global()
@@ -494,6 +497,71 @@ def og_chess():
       kicker='Club · chess.com',
       brand=brand(),
       theme=club_keys.CHESS,
+    ),
+    3600,
+  )
+
+
+@app.route('/og/chess-tour/<int:year>.png')
+def og_chess_tour(year):
+  """The first three of a tour, or only the board of the club while nobody has points."""
+  if year not in chess_tour.years(slam_store.today()):
+    flask.abort(404)
+  rows = chess_store.standings(year)
+  first = [row for row in rows if row['place']][:3]
+  look = dict(
+    kicker='Poures Chess Tour',
+    subtitle='Ένας χρόνος σκάκι με πόντους. Οι %d πρώτοι παίζουν για τον τίτλο.'
+    % chess_tour.PLACES,
+    brand=brand(),
+    theme=club_keys.CHESS,
+  )
+  if not first:
+    return png(drawn(og_image.render, 'Tour %d' % year, **look), 3600)
+  photos = avatars.many([row['member'] for row in first])
+  podium = [
+    dict(
+      name=row['member'].nickname,
+      photo=face(photos, row['member']),
+      line='1 πόντος' if row['points'] == 1 else '%d πόντοι' % row['points'],
+    )
+    for row in first
+  ]
+  stats = [
+    ('Παρτίδες', number(sum(row['games'] for row in rows) // 2)),
+    ('Παίχτες', number(len(rows))),
+  ]
+  return png(drawn(og_image.podium_card, str(year), podium, stats=stats, **look), 3600)
+
+
+@app.route('/og/chess-title/<int:year>.png')
+def og_chess_title(year):
+  """The World Champion and whoever plays them for the title, with the score when it is over."""
+  if year not in chess_store.championships():
+    flask.abort(404)
+  title_db = chess_store.of_year(year)
+  champion_id, other_id, match = chess_store.title_pair(title_db)
+  look = dict(kicker='World Championship %d' % year, brand=brand(), theme=club_keys.CHESS)
+  if not champion_id:
+    line = 'Ο τίτλος είναι ανοιχτός. Ποιος θα τον πάρει;'
+    return png(drawn(og_image.render, 'World Champion', subtitle=line, **look), 3600)
+  keys = [ndb.Key(model.User, user_id) for user_id in (champion_id, other_id) if user_id]
+  member_dbs = former.members(keys)
+  photos = avatars.many(member_dbs)
+  sides = [dict(name=db.nickname, photo=face(photos, db)) for db in member_dbs]
+  if not match:
+    sides.append(dict(name='Candidates', mark='?', line='Παίζουν μεταξύ τους'))
+  is_over = match and match.winner is not None
+  holder = match.winner if is_over else 0
+  sides[holder].update(won=is_over, line='Παγκόσμιος πρωταθλητής')
+  return png(
+    drawn(
+      og_image.faceoff,
+      *sides,
+      '-'.join(map(chess_title.halves, match.score)) if is_over else 'VS',
+      below='Title match' if match else 'Ποιος θα πάρει τον τίτλο;',
+      footer='Για να γίνεις πρωταθλητής, πρέπει να κερδίσεις τον πρωταθλητή.',
+      **look,
     ),
     3600,
   )

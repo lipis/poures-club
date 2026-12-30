@@ -22,6 +22,14 @@ def played(days, hours=1, logged=0):
 
 
 class StakesTest(unittest.TestCase):
+  def test_the_till_shuts_early_in_the_match(self):
+    for until, sets, games, is_open in (
+      *(('half', 0, 0, True), ('half', 0, 5, True), ('half', 0, 6, False), ('half', 1, 0, False)),
+      *(('set', 0, 0, True), ('set', 0, 12, True), ('set', 1, 0, False), ('set', 2, 3, False)),
+      *(('match', 0, 12, True), ('match', 1, 0, True), ('match', 2, 9, True)),
+    ):
+      self.assertEqual(stakes.is_in_time(until, sets, games), is_open, (until, sets, games))
+
   def test_when_it_is_as_good_as_over(self):
     self.assertEqual([n for n in range(101) if stakes.is_open(n)], list(range(5, 96)))
 

@@ -1,0 +1,163 @@
+## The Poures Chess Tour of a year (control/chess_tour.py): its standings, with the World
+## Champion on top of the page, waiting for whoever comes out of it.
+# extends 'base.html'
+# import 'macro/chess.html' as stage
+# import 'macro/chess_title.html' as ct
+
+# block content
+  <div class="gm-page">
+    <section class="chess-stage gm-hall gm-tour">
+      <div class="gm-tour-words">
+        <div class="gm-kickers">
+          <span class="gm-status">{{_('Σε εξέλιξη') if is_open else _('Τελική κατάταξη') if is_final else _('Μετράμε ακόμα')}}</span>
+        </div>
+        <h1>Poures Chess Tour <b>{{year}}</b></h1>
+        <p class="gm-lead">{{_('Ένας χρόνος σκάκι με πόντους. Οι {n} πρώτοι παίζουν μεταξύ τους, κι όποιος μείνει παίζει για τον τίτλο.', n=places)}}</p>
+        <ul class="gm-facts">
+          # if is_open
+            <li><span class="bi bi-hourglass-split" aria-hidden="true"></span>
+              {{_('Τελευταία μέρα') if not days_left else _('Μένει 1 μέρα') if days_left == 1 else _('Μένουν {n} μέρες', n=days_left)}}</li>
+          # endif
+          # if rows
+            <li><span class="bi bi-people" aria-hidden="true"></span> {{rows|length}} {{plural(rows|length, 'παίχτης', 'παίχτες')}}</li>
+            <li><span class="bi bi-grid-3x3-gap" aria-hidden="true"></span> {{games|num}} {{plural(games, 'παρτίδα', 'παρτίδες')}}</li>
+          # endif
+          # if is_open and updated
+            <li><span class="bi bi-arrow-repeat" aria-hidden="true"></span> {{_('Ενημέρωση στις {date}', date=updated|date_text('day'))}}</li>
+          # elif not is_open and not is_final
+            <li><span class="bi bi-arrow-repeat" aria-hidden="true"></span> {{_('Οι τελευταίες παρτίδες μπαίνουν στις {date}', date=next_update|date_text('day'))}}</li>
+          # endif
+        </ul>
+        # if not is_open
+          <a class="btn" href="{{url_for('chess_championship', year=year)}}">{{ct.king()}} World Championship {{year}}</a>
+        # endif
+      </div>
+      # if champion
+        {{ct.champion(champion, _('Παγκόσμιος πρωταθλητής {year}', year=year) if is_past)}}
+      # endif
+    </section>
+
+    {{ct.way(places, match_games, title_games, step)}}
+
+    ## Without a card for the side the standings take all of the width.
+    <div class="{{'page-aside' if mine or events or (can_play and is_open)}}">
+      # if mine
+        <section class="slam-card gm-mine">
+          <img src="{{mine.member.avatar_url_size(96)}}" alt="">
+          <p>
+            # if not mine.place
+              {{_('Ο τίτλος είναι δικός σου, κι έτσι δεν χρειάζεσαι πόντους: περιμένεις στο Title match.')}}
+            # elif not is_open
+              {{_('Τελείωσες στη θέση {n} με {points} πόντους.', n=mine.place, points=mine.points|num)}}
+              {{_('Είσαι στους Candidates.') if mine.is_in}}
+            # elif mine.is_in
+              {{_('Είσαι στη θέση {n} με {points} πόντους. Αν έκλεινε σήμερα, θα έπαιζες στους Candidates.', n=mine.place, points=mine.points|num)}}
+            # elif gap
+              {{_('Είσαι στη θέση {n} με {points} πόντους. Η θέση {last} είναι {gap} πιο πάνω.', n=mine.place, points=mine.points|num, last=places, gap=gap|num)}}
+            # else
+              {{_('Είσαι στη θέση {n} με {points} πόντους, όσους έχει και η θέση {last}.', n=mine.place, points=mine.points|num, last=places)}}
+            # endif
+          </p>
+          # if is_open and mine.place
+            <a class="btn btn-default" href="{{url_for('club_chess')}}#elo"><span class="bi bi-lightning-charge" aria-hidden="true"></span> {{_('Πρόκληση')}}</a>
+          # endif
+        </section>
+      # elif can_play and is_open
+        <section class="slam-card gm-mine">
+          <span class="gm-mine-icon"><span class="bi bi-flag" aria-hidden="true"></span></span>
+          <p>{{_('Δεν έχεις τελειώσει παρτίδα ακόμα σε αυτό το Tour. Η πρώτη σε βάζει μέσα.')}}</p>
+          <a class="btn btn-primary" href="{{url_for('club_chess')}}#elo"><span class="bi bi-lightning-charge" aria-hidden="true"></span> {{_('Πρόκληση')}}</a>
+        </section>
+      # endif
+
+      <section class="slam-card page-main gm-standings">
+        <div class="slam-card-head"><h2>{{_('Η κατάταξη')}}</h2></div>
+        # if rows
+          <table class="rc-table">
+            <thead>
+              <tr>
+                <th class="rc-place"><span class="sr-only">{{_('Θέση')}}</span></th>
+                <th class="rc-player">{{_('Παίχτης')}}</th>
+                <th class="rc-num rc-matches">{{_('Παρτίδες')}}</th>
+                <th class="rc-num rc-sets" title="{{_('Νίκες, ισοπαλίες, ήττες')}}">{{_('Ν–Ι–Η')}}</th>
+                <th class="rc-num rc-points">{{_('Πόντοι')}}</th>
+              </tr>
+            </thead>
+            <tbody>
+              # for row in rows
+                <tr class="{{'rc-in-4' if row.is_in}} {{'rc-me' if mine and row.member.key == mine.member.key}} {{'gm-row-champ' if not row.place}}">
+                  <td class="rc-place"><span class="rc-badge">{{row.place or ct.king()}}</span></td>
+                  <td class="rc-player">
+                    <div class="rc-who">
+                      {{ct.who(row.member)}}
+                      # if not row.place
+                        <span class="slam-chip">{{_('Στο Title match')}}</span>
+                      # endif
+                    </div>
+                    # if top
+                      <div class="rc-bar" aria-hidden="true">
+                        <span class="rc-bar-sets" style="width: {{'%.1f' % (100.0 * win * row.won / top)}}%"></span>
+                        <span class="gm-bar-drawn" style="width: {{'%.1f' % (100.0 * draw * row.drawn / top)}}%"></span>
+                      </div>
+                    # endif
+                  </td>
+                  <td class="rc-num rc-matches">{{row.games|num}}</td>
+                  <td class="rc-num rc-sets">{{row.won}}–{{row.drawn}}–{{row.lost}}</td>
+                  <td class="rc-num rc-points">{{row.points|num}}</td>
+                </tr>
+                # if row.is_line
+                  <tr class="rc-line rc-line-4">
+                    <td colspan="5"><div><span><span class="bi bi-arrow-up-short" aria-hidden="true"></span> Candidates</span></div></td>
+                  </tr>
+                # endif
+              # endfor
+            </tbody>
+          </table>
+        # else
+          <p class="slam-empty">{{_('Καμία παρτίδα ακόμα. Η πρώτη που θα τελειώσει ανοίγει το Tour.')}}</p>
+        # endif
+      </section>
+
+      # if events
+        <section class="slam-card gm-events">
+          <h2>{{_('Τουρνουά στο chess.com')}}</h2>
+          <ul>
+            # for event in events
+              <li>
+                <a class="gm-event" href="{{event.url}}" target="_blank" rel="noopener">
+                  <b>{{event.name}}</b>
+                  <small>{{event.games}} {{plural(event.games, 'παρτίδα', 'παρτίδες')}} · {{event.first|date_text('tiny')}}{{' – ' ~ event.last|date_text('tiny') if event.last != event.first}}</small>
+                </a>
+                <div class="gm-event-rows">
+                  # for row in event.rows[:3] if row.points
+                    <span>{{ct.who(row.member, 64)}} <strong>+{{row.points}}</strong></span>
+                  # endfor
+                </div>
+              </li>
+            # endfor
+          </ul>
+        </section>
+      # endif
+    </div>
+
+    <section class="slam-card gm-how">
+      <h2>{{_('Πώς μετράνε οι πόντοι')}}</h2>
+      <ul class="slam-rules">
+        <li><span class="bi bi-calendar-range"></span><p>{{_('Μετράνε οι daily παρτίδες μεταξύ μας που τελειώνουν από την 1η Δεκεμβρίου ως τις 30 Νοεμβρίου: οι ίδιες που μετράνε στο Elo του club.')}}</p></li>
+        <li><span class="bi bi-plus-lg"></span><p>{{_('Η νίκη δίνει {win} πόντους και η ισοπαλία {draw}, με όποιον κι αν παίζεις. Η ήττα δεν κοστίζει τίποτα, κι έτσι όποιος παίζει πιο πολύ μόνο κερδίζει.', win=win, draw=draw)}}</p></li>
+        <li><span class="bi bi-arrow-repeat"></span><p>{{_('Οι παρτίδες της εβδομάδας μπαίνουν κάθε Δευτέρα.')}}</p></li>
+        <li><span class="bi bi-distribute-vertical"></span><p>{{_('Στην ισοβαθμία προηγούνται οι περισσότερες νίκες, και μετά οι λιγότερες παρτίδες.')}}</p></li>
+        <li><span class="bi bi-shield-check"></span><p>{{_('Οι πόντοι μένουν εδώ: το Elo δεν αλλάζει ποτέ από αυτούς.')}}</p></li>
+      </ul>
+    </section>
+
+    # if years|length > 1
+      <nav class="rc-years">
+        <span>{{_('Άλλες χρονιές')}}</span>
+        # for y in years|reverse
+          <a href="{{url_for('chess_tour', year=y)}}" class="{{'active' if y == year}}">{{y}}</a>
+        # endfor
+      </nav>
+    # endif
+  </div>
+# endblock
