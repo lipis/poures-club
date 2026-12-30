@@ -88,8 +88,9 @@ const serverKey = (raw: string) =>
  *  something else. rang: whether it does right now. */
 type Answer = {on?: boolean; keeps?: boolean; rang?: boolean};
 
-/** Tells the server about this device. A signed-out session answers with the sign-in page. */
-export const tell = (url: string, body: object): Promise<Answer> =>
+/** Tells the server about this device, or something else. A signed-out session answers with
+ *  the sign-in page. */
+export const tell = <T = Answer>(url: string, body: object): Promise<T> =>
   window
     .fetch(url, {
       method: 'POST',

@@ -56,6 +56,14 @@
   # endif
 # endmacro
 
+## The way into its room, on the page of the branch: for whoever has it and the admins.
+# macro door(key, look='', at='')
+  # set room = branch_door(key)
+  # if room
+    <a {% if look %}class="{{look}}" {% endif %}href="{{room}}{{at}}"><span class="bi bi-door-open-fill" aria-hidden="true"></span> <span>{{_('Η πίσω πόρτα')}}</span></a>
+  # endif
+# endmacro
+
 ## With every tap: the token, and the page to come back to.
 # macro back()
   {{undo_form().csrf_token}}

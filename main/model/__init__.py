@@ -46,12 +46,14 @@ from .rule_change import RuleChange
 from .summit import Summit
 from .summit import SummitPhoto
 from .summit import SummitImage
+from .summit_shirts import SummitShirts
 from .summit_vote import SummitBallot
 from .summit_vote import SummitVote
 from .run_log import RunLog
 from .run_film import RunFilm
 from .run_film import RunFilmPart
 from .run_picture import RunPicture
+from .page_file import PageFile
 from .backstage import Backstage
 from .backstage import Track
 from .watch import Watch
@@ -64,6 +66,7 @@ from .family import FamilyDrawing
 from .family import FamilyFace
 from .family import FamilyPlay
 from .family import FamilyIdea
+from .family import FamilyNote
 from .family import FamilyPerson
 from .family import FamilyPhoto
 from .family import FamilyImage

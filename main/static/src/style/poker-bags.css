@@ -299,3 +299,23 @@
     margin: 12px 0 0;
   }
 }
+
+/* How a tablet becomes the clock: the code to scan, and the address for one that can't. */
+.room-box {
+  .poker-qr {
+    width: 240px;
+  }
+}
+.room-box-demo {
+  display: block;
+  margin: 8px 0 -8px;
+  font-weight: 700;
+}
+.ask .room-box-address {
+  margin: -4px 0 14px;
+  font-family: var(--font-family-display);
+  font-size: clamp(16px, 5.4vw, 22px);
+  font-weight: 800;
+  text-align: center;
+  overflow-wrap: anywhere;
+}

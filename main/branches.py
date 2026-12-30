@@ -10,14 +10,15 @@ what they can do ... and have that in their pages as well").
 3. The admins give a branch to somebody, move it and take it back (control/branch.py). Whoever
    gets one hears it ten minutes later: what was a slip was never said.
 4. The same rules are in the room that they run it from (macro/branch.html). They stay open
-   there until they say that they have read them, and are open again once a rule changes.
+   there until they say that they have read them, and are open again once a rule changes. The
+   way in is a door on its own page, for them and for the admins.
 5. In there they also have a line to LISTENS ("Just a simple thing to talk to me"): what is
    missing, what happened. It rings on the phone and gets a line back. It is between the two of
    them, so the other admins don't hear of it (branch_talk.py).
 
 A new branch is a class with its rules, here or next to its pages, and nothing else. Its key in
-User.branches says whose it is, runs() who may, and {{branch.card(key)}} is what goes in its
-room."""
+User.branches says whose it is, runs() who may, {{branch.card(key)}} is what goes in its room and
+{{branch.door(key)}} on its page."""
 
 from datetime import date
 import importlib
@@ -86,11 +87,15 @@ class Branch:
     user_dbs = self.query() if user_dbs is None else user_dbs
     return next((db for db in user_dbs if db.active and self.has(db)), None)
 
-  def is_run_by(self, user_db):
-    """Whoever has it, and the admins."""
+  def has_key(self, user_db):
+    """Whoever has it, and the admins: they find the door of its room on its page."""
     if not user_db or not user_db.active:
       return False
     return self.has(user_db) or bool(user_db.admin and self.shows_to(user_db))
+
+  def is_run_by(self, user_db):
+    """Whoever may do what its rules say."""
+    return self.has_key(user_db)
 
   def shows_to(self, admin_db):
     """Whether an admin has anything to do with it. For the rest there is no such branch."""

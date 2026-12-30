@@ -9,7 +9,7 @@
   # if slot.kind in ('square', 'split')
     <i class="tv-spot" {{attrs|safe}} data-why="{{why}}"></i>
   # else
-    # set url = urls.get(slot.key, '') if slot.kind == 'club' else url_for('persona', key=slot.key) if slot.kind in ('page', 'post') else ''
+    # set url = '' if not urls else urls.get(slot.key, '') if slot.kind == 'club' else url_for('persona', key=slot.key) if slot.kind in ('page', 'post') else ''
     <{{'a href="%s"'|format(url)|safe if url else 'div'}} class="tv-spot tv-nt is-{{slot.kind}} is-{{slot.key if slot.kind in ('sale', 'club') else ''}}" {{attrs|safe}} data-why="{{why}}" draggable="false">
       <div class="ts-in">
         # if slot.kind in ('sale', 'club')
