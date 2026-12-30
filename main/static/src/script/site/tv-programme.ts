@@ -14,6 +14,7 @@ import {isCinema} from './cinema';
 import {runKidsCountdown} from './kids-countdown';
 import {clockText, isStill, learn, Spots, sing, Tube} from './tv';
 import {prepare, Replay} from './tv-replay';
+import {playIn} from './tv-sound';
 
 const TENNIS = 'tennis';
 const KIDS = 'kids';
@@ -377,9 +378,14 @@ class Player {
     this.replay?.tick();
   }
 
-  /** A match that is played again waits for whoever left for a while. */
+  /** A match that is played again waits for whoever left for a while, and they may have left
+   * only to hear the song. */
   get isPatient(): boolean {
-    return this.isAsked || this.replay !== null;
+    return this.isAsked || this.replay !== null || this.isSinging;
+  }
+
+  private get isSinging(): boolean {
+    return this.root.querySelector('.is-singing') !== null;
   }
 
   tick(): void {
@@ -398,9 +404,18 @@ class Player {
     if (now >= this.until) this.step();
   }
 
-  /** Nobody was looking for a moment, and it waited for them. */
+  /** Nobody was looking for a moment, and it waited for them. A song didn't. */
   wait(ms: number): void {
-    if (this.mode === 'midnight') return;
+    if (this.mode === 'midnight' || this.isSinging) return;
+    this.shift(ms);
+  }
+
+  /** Its song plays: this picture stays for so many seconds from now. */
+  stay(seconds: number): void {
+    this.shift(Date.now() + seconds * 1000 - this.until);
+  }
+
+  private shift(ms: number): void {
     this.until += ms;
     this.began += ms;
     this.ends += ms;
@@ -516,6 +531,9 @@ class Player {
     const again = spot?.querySelector<HTMLElement>('[data-replay]');
     if (again) this.replay = new Replay(again, this.late);
     this.late = 0;
+    // They have the sound on, since the song that they have heard before.
+    const seconds = spot ? playIn(spot) : 0;
+    if (seconds) this.stay(seconds);
     this.say();
   }
 
@@ -1049,9 +1067,8 @@ const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
     const spot = target.closest<HTMLElement>('.tv-spot');
     const song = target.closest<HTMLElement>('[data-tv-song]');
     if (song) {
-      // The show at half-time waits for all of it.
       event.preventDefault();
-      player.wait(sing(song) * 1000);
+      player.stay(sing(song));
     } else if (target.closest('[data-tv-fast]')) player.hurry();
     else if (target.closest('[data-tv-skip]')) player.skip();
     else if (target.closest('[data-tv-more]')) player.more();
@@ -1151,6 +1168,13 @@ const initPreview = (root: HTMLElement): void => {
     const again = scene.querySelector<HTMLElement>('[data-replay]');
     replay = again && new Replay(again);
   };
+  root.addEventListener('click', (event) => {
+    const target = event.target as Element;
+    const song = target.closest<HTMLElement>('[data-tv-song]');
+    if (!song) return;
+    event.preventDefault();
+    until = Date.now() + sing(song) * 1000;
+  });
   play();
   every(play, ROLL_EVERY);
 };

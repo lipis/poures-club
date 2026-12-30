@@ -37,7 +37,7 @@ from . import tv_spots
 from .bet import bet_url
 from .tv_shows import CLUB_NAMES
 from .tv_shows import name_of
-from .tv_shows import posters
+from .tv_shows import on_the_wall
 from .tv_shows import SHOWS
 from .tv_shows import the_gang
 from .tv_spots import ranked
@@ -49,6 +49,8 @@ MOVING = ('dinner_news', 'board', 'halftime', 'champion', 'title_match')
 DINNER = 'dinner_news'
 # Ads that are no news: they are about whoever watches, or about nothing at all.
 NO_NEWS = ('agents', 'pub', 'winner', 'poures')
+# Ads that are on between the shows as well, though a show has them: they can't be on enough.
+AGAIN = (DINNER, 'gig', 'track', 'flyer')
 SHOPPING = ('perfume', 'watch', 'bet', 'pub', 'wanted')
 
 # show: a tv_shows.Show. scenes: what it has today.
@@ -97,7 +99,11 @@ def pulse():
   if found is None:
     viewer = viewer_of(sees_bets, in_crew)
     moving = [tv_spots.spot_of(kind, viewer) for kind in tv_spots.KINDS if kind.name in MOVING]
-    told = [(one.kind, one.url, one.news) for one in [*moving, *posters(viewer)] if one]
+    told = [
+      (one.kind, one.url, one.news, one.show.get('sound'))
+      for one in [*moving, *on_the_wall(viewer)]
+      if one
+    ]
     # Of a dinner there is a picture too, for as long as nobody at the table minds.
     told += [str(one.show.get('picture')) for one in moving if one and one.kind == DINNER]
     told += [(slam_db.ref, slam_db.status, slam_db.draw_at) for slam_db in slam_store.real_slams()]
@@ -205,10 +211,10 @@ def programme():
       channels=tv_guide.for_page(tv_guide.channels_for(in_crew), on.__contains__, _, channel_url),
       tickers=ticker(viewer, ready),
       midnights=tv_kids.midnights(today),
-      # No ad of these between the shows: they have it already. A dinner can't be on enough.
+      # No ad of these between the shows: they have it already.
       repeats=sorted(
         {scene.show['spot'] for one in ready for scene in one.scenes if scene.kind == 'spot'}
-        - {DINNER}
+        - {*AGAIN}
       ),
       special=special and {name: special[name] for name in ('show', 'channel', 'start')},
     )

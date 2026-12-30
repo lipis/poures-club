@@ -15,6 +15,10 @@
 // data-copy: the page's address is copied at the tap as well, and the
 // picture goes alone. For Instagram, which takes a story's link only by its
 // own Link sticker: the address is then ready to paste there.
+//
+// data-story-tags: whom to tag in it (macro/story.html). A tap copies the
+// names, and until a picture has gone out Share leaves them there and copies
+// nothing.
 import {on} from './dom';
 
 // The last picture asked for: one is enough, a page has one box.
@@ -41,6 +45,27 @@ export const readyPicture = (root: ParentNode | undefined): void => {
   if (button) void fetchPicture(button);
 };
 
+// What the Share button says: its own word, or that the address is copied.
+const label = (button: Element | null | undefined, text?: string): void => {
+  const found = button?.querySelector<HTMLElement>(
+    '[data-picture-share-label]',
+  );
+  if (!found) return;
+  found.dataset.label ??= found.textContent ?? '';
+  found.textContent = text ?? found.dataset.label;
+};
+
+// A page may have more than one box, and the year has none.
+const boxOf = (button: Element): ParentNode =>
+  button.closest('.story-box') ?? document;
+
+// Something else is on the clipboard now, or the names have done their job.
+const forgetTags = (): void => {
+  for (const tags of document.querySelectorAll('[data-story-tags]')) {
+    tags.classList.remove('is-copied');
+  }
+};
+
 const renew = (box: HTMLElement, button: HTMLElement, url: string): void => {
   if (button.dataset.url === url) return;
   button.dataset.url = url;
@@ -61,30 +86,44 @@ export const initPictureShare = (): void => {
   on('click', '[data-picture-share]', (_event, button) => {
     const {title = '', page = '', copied = ''} = button.dataset;
     const alone = 'copy' in button.dataset;
+    const tags = boxOf(button).querySelector('[data-story-tags].is-copied');
     const say = (): void => {
-      const label = button.querySelector('[data-picture-share-label]');
-      if (label) label.textContent = copied;
+      forgetTags();
+      label(button, copied);
     };
     const copy = (): Promise<void> =>
       navigator.clipboard
         ? navigator.clipboard.writeText(page).then(say)
         : Promise.resolve();
     // Copied first, while the tap still counts: sharing uses it up.
-    const ready = alone ? copy().catch(() => undefined) : null;
+    const ready = alone && !tags ? copy().catch(() => undefined) : null;
     void fetchPicture(button)
       .then((found) => {
         if (found && navigator.canShare?.({files: [found]})) {
-          return navigator.share(
-            alone
-              ? {files: [found]}
-              : {files: [found], title, text: `${title} ${page}`},
-          );
+          return navigator
+            .share(
+              alone
+                ? {files: [found]}
+                : {files: [found], title, text: `${title} ${page}`},
+            )
+            .then(forgetTags);
         }
-        if (ready) return ready;
+        if (alone) return ready ?? copy();
         if (navigator.share) return navigator.share({title, url: page});
         return copy();
       })
       // Closing the share sheet is no error.
       .catch(() => undefined);
+  });
+
+  on('click', '[data-story-tags]', (_event, button) => {
+    void navigator.clipboard
+      ?.writeText(button.dataset.storyTags || '')
+      .then(() => {
+        forgetTags();
+        button.classList.add('is-copied');
+        label(boxOf(button).querySelector('[data-picture-share]'));
+      })
+      .catch(() => undefined); // the names are there to read
   });
 };

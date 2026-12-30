@@ -26,8 +26,8 @@ and their matches."""
 
 import collections
 from datetime import date
-import functools
 import importlib
+import itertools
 import random
 
 import flask
@@ -39,6 +39,7 @@ import chess_club
 import club_elo
 import clubs
 import config
+import flyers
 import former
 import garmin_club
 import gigs
@@ -58,6 +59,7 @@ import slam_race
 import slam_store
 import slams
 import teams
+import tracks
 
 from . import live
 from . import tv_replay
@@ -65,11 +67,13 @@ from . import tv_spots
 from .bet import bet_url
 from .bet import dinner_url
 from .camps import name_of as camp_name
+from .flyers import about_flyer
 from .gigs import about_gig
 from .gigs import on_tv as gigs_on_tv
 from .history import garmin_members
 from .match_photo import photo_url
 from .progress import elo_history
+from .tracks import about_track
 from .tv_spots import days_ago
 from .tv_spots import h2h_url
 from .tv_spots import match_line
@@ -89,7 +93,7 @@ BILLS = 3
 PLATES = 4  # bets that are on, in one show
 NEXT = 4  # matches of a cup that can be played now
 PLAYERS, CREW = 3, 2  # of the Finals and of everybody else, on their way to them
-POSTERS = 4  # of the band
+POSTERS = SONGS = 4  # of the band, and as many flyers
 JUMPS = 5
 # When the tour is on the hills (it ends before Christmas does), and on the beach.
 SKI = ((12, 28), (1, 6))
@@ -960,20 +964,35 @@ def mingles(viewer):
 @show('music', 'Μουσική', 'LIVE MUSIC', 'music-note-beamed')
 def music(viewer):
   """The band, wherever it plays, and only what is put on from its own room (gigs.py): the
-  posters, one after the other, its show at half-time and a line in chalk."""
-  yield from map(as_scene, posters(viewer))
+  posters, one after the other, its songs with a flyer after each, its show at half-time and a
+  line in chalk."""
+  wall, dice = on_the_wall(viewer), dice_of(viewer, 'music')
+  posters, songs, papers = (
+    [one for one in wall if one.kind == name] for name in ('gig', 'track', 'flyer')
+  )
+  yield from map(as_scene, posters[:POSTERS])
+  dice.shuffle(songs)
+  dice.shuffle(papers)
+  for pair in itertools.zip_longest(songs[:SONGS], papers[:SONGS]):
+    yield from map(as_scene, filter(None, pair))
   for name in ('halftime', 'board'):
     yield from from_spot(name, viewer)
 
 
-def posters(viewer):
-  """Every concert that is on the wall. As ads they take turns (control/gigs.py)."""
+def on_the_wall(viewer):
+  """All that the band has up, as ads: every concert, every song and every flyer. Between the
+  shows they take turns (control/gigs.py, tracks.py and flyers.py)."""
   room_db, file = gigs_on_tv()
-  kind = next(kind for kind in tv_spots.KINDS if kind.name == 'gig')
-  return [
-    tv_spots.spot_of(kind._replace(build=functools.partial(about_gig, one, file)), viewer)
-    for one in (gigs.coming(room_db.gigs, viewer.today)[:POSTERS] if file else ())
-  ]
+  if not file:
+    return []
+  found = [('gig', about_gig, one, file, viewer) for one in gigs.coming(room_db.gigs, viewer.today)]
+  found += [('track', about_track, one, file) for one in tracks.on_air(room_db.tracks)]
+  found += [('flyer', about_flyer, one, room_db, file) for one in flyers.up(room_db.flyers, file)]
+  kinds, made = {kind.name: kind for kind in tv_spots.KINDS}, []
+  for name, about, *what in found:
+    build = lambda _viewer, about=about, what=what: about(*what)
+    made.append(tv_spots.spot_of(kinds[name]._replace(build=build), viewer))
+  return [one for one in made if one]
 
 
 ###############################################################################

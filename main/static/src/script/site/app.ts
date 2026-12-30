@@ -53,6 +53,7 @@ import {initFamilyLetter} from './family-letter';
 import {initFamilyMidnight} from './family-midnight';
 import {initFamilyRoom} from './family-room';
 import {initFamilyToys} from './family-toys';
+import {initInstagram} from './instagram';
 import {initInstall, installPage} from './install';
 import {initKidsCountdown} from './kids-countdown';
 import {initImageUpload, initPhotoNudge} from './photo';
@@ -188,6 +189,7 @@ export const initPage = (): void => {
   initNightChip();
   initOneOf();
   initImageUpload();
+  initInstagram();
   initLeds();
   initPantaRhei();
   initPhotoNudge();
