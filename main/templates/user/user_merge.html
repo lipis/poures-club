@@ -37,7 +37,9 @@
                 <span class="ul-badge keep">Keep</span>
                 <span class="ul-badge off drop">Turn off</span>
               </span>
-              <span class="ul-sub">{{user_db.name}}</span>
+              # if user_db.name != user_db.nickname
+                <span class="ul-sub">{{user_db.name}}</span>
+              # endif
               <span class="ul-email">{{user_db.email}}</span>
             </span>
             <span class="ul-meta">

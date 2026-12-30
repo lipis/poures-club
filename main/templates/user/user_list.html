@@ -39,7 +39,7 @@
               # for user_db in addable_dbs
                 <li>
                   <img src="{{user_db.avatar_url_size(64)}}" alt="" loading="lazy">
-                  <span class="ul-add-name"><b>{{user_db.nickname or user_db.name}}</b><small>{{user_db.name}}</small></span>
+                  <span class="ul-add-name"><b>{{user_db.nickname or user_db.name}}</b>{% if user_db.name != user_db.nickname %}<small>{{user_db.name}}</small>{% endif %}</span>
                   {{calls.to_tennis(user_db, to_tennis, next='players', short=True)}}
                 </li>
               # endfor
@@ -154,7 +154,9 @@
                   <span class="ul-badge off">Inactive</span>
                 # endif
               </span>
-              <span class="ul-sub">{{user_db.name}}</span>
+              # if user_db.name != user_db.nickname
+                <span class="ul-sub">{{user_db.name}}</span>
+              # endif
               # if user_db.email
                 <span class="ul-email">
                   {{user_db.email}}
