@@ -108,15 +108,15 @@ The short list. If you want to change something here, talk about it first.
 - **Whoever runs something gets rules, not settings.** What they can do, what isn't theirs
   and what we ask of them: a few short lines on their own page, read once, and the same for
   whoever has it next. Who runs what is given in one place.
-- **One sign for all that waits.** Whoever runs something has it in one place, with one number
-  on top of the site and one notification. "Later" is always an answer, and nobody is
-  chased.
 - **"You have to read the rules and say accept."** Whoever gets something to run learns it
   first, in a few steps on one page, and it opens when they say yes. They try it on somebody
   who doesn't exist. Nobody has a date for it, "I didn't get it" is an answer, and nobody
   loses what they run already.
 - **"Just a simple thing to talk to me."** Whoever runs something has one box to say what is
   missing or what happened. Nothing else to fill in, and somebody answers.
+- **One sign for all that waits.** Whoever runs something has it in one place, with one number
+  on top of the site and one notification. "Later" is always an answer, and nobody is
+  chased.
 - **"The owner has to approve. There's no other way to get in."** Anybody can sign up and
   look around, and a club is for whoever its captain says yes to. It works both ways: nobody
   is put in a club without their own yes. One tap asks and one tap answers, and nobody has to

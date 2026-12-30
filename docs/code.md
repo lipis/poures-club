@@ -40,8 +40,7 @@ Read that first: `branches.py`, `training.py`, `rating.py`, `live_score.py`, `ma
 `press.py`, `slams.py`, `slam_race.py`, `bets.py`, `slips.py`, `chips.py`, `poker.py`,
 `poker_tour.py`, `poker_persona.py`, `poker_career.py`, `announcer.py`, `clubs.py`,
 `invites.py`, `tennis_profile.py`, `chess_profile.py`, `chess_tour.py`, `chess_title.py`,
-`camps.py`, `teams.py`, `academy.py`, `branch_desk.py`, `newcomers.py`, `academy_calls.py`,
-`outings.py`, `blackboard.py`, `animals.py`, `bulldogs.py`, `instagram.py` and `push.py`.
+`camps.py`, `teams.py`, `academy.py`, `animals.py`, `bulldogs.py`, `instagram.py` and `push.py`.
 
 Poures TV is many small files. `tv_guide.py` has the channels and what is on at every hour,
 `control/tv_shows.py` the shows, `control/tv_kids.py` the ones for the kids, `replays.py` and
@@ -53,6 +52,9 @@ MP3 without a library.
 The T-shirt of the tour is in `tour_shirt.py`.
 
 How the app gets on an iPhone is in `iphone.py`.
+
+What whoever runs the Academy has in their room is in `branch_desk.py`, `newcomers.py`,
+`academy_calls.py`, `outings.py` and `blackboard.py`.
 
 ## The data model
 
