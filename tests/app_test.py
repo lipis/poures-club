@@ -13567,9 +13567,10 @@ class AppTest(unittest.TestCase):
     self.stop_the_clock(bulldogs_notify, 'control.bulldog')
     self.now = datetime(2027, 1, 7, 16)
 
-  def name_the_pub(self):
+  def name_the_pub(self, drink='', recipe=''):
     config_db = self.model.Config.get_master_db()
     config_db.bulldogs_pub = self.PUB
+    config_db.bulldogs_drink, config_db.bulldogs_recipe = drink, recipe
     config_db.put()
 
   def tap_glass(self, user_db, day='2027-01-07', out=False, of='/clubs/bulldogs/'):
@@ -13602,7 +13603,7 @@ class AppTest(unittest.TestCase):
 
   def test_bulldogs_from_the_outside(self):
     self.start_bulldogs()
-    self.name_the_pub()
+    self.name_the_pub('Cuba Fido', 'Bone marrow')
     self.tap_glass(self.fido)
     self.send_evening(self.fido, why='Red bones')
     self.tap_glass(self.rex)
@@ -13610,6 +13611,7 @@ class AppTest(unittest.TestCase):
     kenji, _contract = self.in_team(self.alice)
     new = self.member_of('new')
     secrets = ('The Fox', 'Made-up', 'google.com/maps', 'Red bones', 'evenings/', '21:00', 'Demo')
+    secrets += ('Cuba', 'Bone marrow', 'dogs-drink', 'is-long')
     for user_db in (None, new, self.neo, self.alice, founder, kenji):
       self.login(user_db) if user_db else self.client.get('/signout/')
       name = user_db.username if user_db else 'visitor'
@@ -13626,11 +13628,20 @@ class AppTest(unittest.TestCase):
       for path in ('evenings/new/', 'evenings/2027-01-07/', 'demo/'):
         response = self.client.get('/clubs/bulldogs/' + path)
         self.assertIn(response.status_code, (302, 403, 404), (name, path))
-      for path in ('evenings/2027-01-07/in/', 'evenings/2027-01-07/off/', 'pub/', 'demo/again/'):
-        response = self.client.post('/clubs/bulldogs/' + path, data={'going': '1', 'pub': 'x'})
+      taps = (
+        'evenings/2027-01-07/in/',
+        'evenings/2027-01-07/off/',
+        'pub/',
+        'drink/',
+        'demo/again/',
+      )
+      for path in taps:
+        data = {'going': '1', 'pub': 'x', 'drink': 'x'}
+        response = self.client.post('/clubs/bulldogs/' + path, data=data)
         self.assertIn(response.status_code, (302, 403, 404), (name, path))
     self.assertEqual(len(self.evening().going_keys), 2)
-    self.assertEqual(self.model.Config.get_master_db().bulldogs_pub, self.PUB)
+    config_db = self.model.Config.get_master_db()
+    self.assertEqual((config_db.bulldogs_pub, config_db.bulldogs_drink), (self.PUB, 'Cuba Fido'))
     # Whoever may ask to get in finds the door, and what everybody gets says nothing.
     self.assertIn(
       'Χτύπα και σου ανοίγει το αφεντικό.', self.as_seen_by(self.neo, '/clubs/bulldogs/')
@@ -13984,6 +13995,85 @@ class AppTest(unittest.TestCase):
     page = self.as_seen_by(self.fido, '/clubs/bulldogs/')
     self.assertNotIn('google.com/maps', page)
 
+  def test_bulldogs_our_own_drink(self):
+    self.start_bulldogs()
+    club, form = '/clubs/bulldogs/', 'action="/clubs/bulldogs/drink/"'
+    say = lambda drink, recipe='': self.client.post(
+      club + 'drink/', data={'drink': drink, 'recipe': recipe}
+    )
+    # Until somebody types what it's called only whoever can sees anything, with a name ready.
+    self.assertNotIn('dogs-drink', self.as_seen_by(self.fido, club))
+    self.assertEqual(say('Mine').status_code, 403)
+    page = self.as_seen_by(self.rex, club)
+    self.assertIn('Έχει κανείς δικό του ποτό εκεί;', page)
+    self.assertIn('value="Cuba Rex"', page)
+    self.assertTrue(say(' Cuba <Fido> ').location.endswith(club))
+    # What's in it can wait.
+    page = self.as_seen_by(self.laika, club)
+    for text in ('<h2>Cuba &lt;Fido&gt;</h2>', 'Διάσημο το έκανε', 'Τον ρωτάμε ακόμα.'):
+      self.assertIn(text, page)
+    self.assertNotIn(form, page)
+    self.assertIn('Το μάθαμε!', self.as_seen_by(self.rex, club))
+    self.login(self.admin)
+    say('Cuba Fido', 'Rum, two paws\r\nA <b>one')
+    page = self.as_seen_by(self.laika, club)
+    self.assertRegex(page, r'<li>Rum, two paws</li>\s*<li>A &lt;b&gt;one</li>')
+    self.assertNotIn('Τον ρωτάμε ακόμα.', page)
+    self.assertIn('>Rum, two paws\nA &lt;b&gt;one</textarea>', self.as_seen_by(self.rex, club))
+    # Their glass on the shelf is that one, and when they are in it waits outside as well.
+    self.assertEqual(page.count('dogs-glass is-long'), 1)
+    self.tap_glass(self.laika)
+    self.assertNotIn('dogs-waits', self.page(club))
+    self.tap_glass(self.fido)
+    self.assertEqual(self.page(club).count('dogs-glass is-long'), 2)
+    # Also for whoever runs the club, whose glass is another one.
+    self.assertIn('dogs-glass is-stein', page)
+    self.login(self.rex)
+    say('Κούμπα Ρεξ')
+    page = self.page(club)
+    self.assertNotIn('dogs-glass is-stein', page)
+    self.assertEqual(page.count('dogs-glass is-long'), 1)
+    # An admin's, who sees all of it without being a regular: they have no glass on the shelf.
+    say('Cuba Admin')
+    page = self.page(club)
+    self.assertIn('Διάσημο το έκανε</small> <b>Admin</b>', page)
+    self.assertNotIn('is-long', page)
+    # Nobody's: a drink all the same.
+    say('Cuba Libre')
+    page = self.page(club)
+    self.assertIn('<h2>Cuba Libre</h2>', page)
+    self.assertNotIn('Διάσημο το έκανε', page)
+    self.assertNotIn('is-long', page)
+    for wrong in (('x' * 61, ''), ('Mine', 'x' * 401)):
+      say(*wrong)
+      self.assertIn('Δεν έγινε. Δοκίμασε ξανά.', self.page(club))
+      self.assertEqual(self.model.Config.get_master_db().bulldogs_drink, 'Cuba Libre')
+    say('')
+    self.assertNotIn('dogs-drink', self.as_seen_by(self.fido, club))
+
+  def test_bulldogs_the_door_of_an_admin(self):
+    """They see all of it without being a regular, and get in like everybody."""
+    self.start_bulldogs()
+    club, door = '/clubs/bulldogs/', 'id="join"'
+    for user_db in (self.rex, self.fido):
+      self.assertNotIn(door, self.as_seen_by(user_db, club))
+    page = self.as_seen_by(self.admin, club)
+    for text in (door, 'Χτύπα και σου ανοίγει το αφεντικό.', 'Πότε πάμε;'):
+      self.assertIn(text, page)
+    self.client.post(club + 'join/')
+    self.assertIn('Περιμένεις στην πόρτα', self.page(club))
+    self.client.post(club + 'join/', data={'off': '1'})
+    # With nobody to ask it opens at once, and their glass is on the shelf.
+    self.rex.owns = []
+    self.rex.put()
+    self.assertIn('Χτύπα και σου ανοίγουμε.', self.page(club))
+    self.client.post(club + 'join/')
+    page = self.page(club)
+    self.assertIn('Είσαι μέσα στο club Bulldogs.', page)
+    self.assertNotIn(door, page)
+    self.assertRegex(page, r'<b>Admin</b>')
+    self.assertEqual(self.tap_glass(self.admin), (302, True))
+
   def test_bulldogs_in_the_morning(self):
     self.start_bulldogs()
     cron, runs = '/admin/cron/bulldogs/', {'X-Appengine-Cron': 'true'}
@@ -14042,7 +14132,7 @@ class AppTest(unittest.TestCase):
 
   def test_bulldogs_the_demo(self):
     self.start_bulldogs()
-    self.name_the_pub()
+    self.name_the_pub('Cuba Fido', 'Bone marrow')
     demo = '/clubs/bulldogs/demo/'
     for user_db in (self.fido, self.neo, self.alice):
       self.login(user_db)
@@ -14059,8 +14149,10 @@ class AppTest(unittest.TestCase):
       self.assertIn('Κυριακή: σκυλίσια γενέθλια έχει Γκρατέν', page)
       self.assertIn('Σκυλίσια γενέθλια: Γιαχνί', page)
       self.assertNotIn('/profile/#birthday', page)
-      # Nobody of ours, and nothing about where we really go.
-      for secret in ('Fido', 'Laika', 'The Fox', 'google.com/maps'):
+      self.assertIn('<h2>Cuba Κροκέτα</h2>', page)
+      self.assertNotIn('/clubs/bulldogs/drink/', page)
+      # Nobody of ours, and nothing about where we really go and what we have there.
+      for secret in ('Fido', 'Laika', 'The Fox', 'google.com/maps', 'Bone marrow'):
         self.assertNotIn(secret, page)
     # Every tap works, and none of them is saved or heard by anybody.
     self.tap_glass(self.rex, of=demo)
@@ -14114,6 +14206,9 @@ class AppTest(unittest.TestCase):
     self.now += timedelta(days=1)
     self.tap_glass(self.rex, '2027-01-08')
     page, demo = '/clubs/bulldogs/', '/clubs/bulldogs/demo/'
+    self.client.get('/lang/en/')
+    self.assertIn('Does anybody have their own drink there?', self.page(page))
+    self.name_the_pub('Cuba Fido')
     forms = ['evenings/new/', 'evenings/new/?old=1', 'evenings/2027-01-07/', 'evenings/2027-01-08/']
     paths = [page, demo, page + 'manage/', *(page + form for form in forms)]
     for lang in i18n.LANGUAGES[1:]:

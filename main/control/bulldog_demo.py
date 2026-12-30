@@ -47,6 +47,7 @@ CREW = (
 )
 BIRTHDAYS = {3: 2, 7: 5}  # days from tonight
 DOG_BIRTHDAYS = {8: 3, 5: -4}  # one of the seven that they have as a dog, days from tonight too
+FAMOUS = 3  # whose name our own drink has there
 
 # What is on: (days from tonight, the hour, what, why, who is in).
 AHEAD = (
@@ -211,6 +212,12 @@ class Rehearsal(Room):
   @property
   def pub(self):
     return bulldogs.Pub(_('Η Πατάτα και το Βαρέλι'), '')
+
+  @functools.cached_property
+  def drink(self):
+    famous = next(db for db in self.members if db.key == key_of(FAMOUS))
+    recipe = _('Ρούμι, κόλα, λάιμ, μία τσιπς στο χείλος')
+    return bulldogs.drink([famous], 'Cuba ' + famous.nickname, recipe)
 
   def url(self, endpoint, **values):
     return flask.url_for(endpoint, demo=True, **values)
