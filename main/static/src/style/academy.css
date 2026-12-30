@@ -31,10 +31,6 @@
   .academy-hero-logo {
     width: min(100%, 240px);
     margin: 0 auto;
-    /* A long branch goes a little further than the drawing. */
-    svg {
-      overflow: visible;
-    }
     @media (--tablet-up) {
       grid-column: 2;
       width: min(100%, 360px);

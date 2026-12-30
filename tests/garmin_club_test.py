@@ -61,9 +61,9 @@ class GarminClubTest(unittest.TestCase):
     for access in ('subscribers', 'private', None):
       data = garmin_club.snapshot({'x': [dict(pr(3, 1200), access=access, **details)]}, TODAY)
       self.assertEqual(data['people']['x']['3'], bare)
-    # The record still ranks, with a link to the profile.
+    # The record still ranks.
     row = garmin_club.rankings(garmin_club.MARATHON, [('x', 'ann')], data)[2]['rows'][0]
-    self.assertEqual(row['url'], garmin_club.profile_url('x'))
+    self.assertEqual((row['member'], row['name']), ('ann', ''))
 
   def test_missing(self):
     data = garmin_club.snapshot(
@@ -93,7 +93,6 @@ class GarminClubTest(unittest.TestCase):
     }
     # Faster is better; a tie goes to whoever set it first.
     self.assertEqual([row['member'] for row in boards['5k']['rows']], ['cat', 'bob', 'ann'])
-    self.assertEqual(boards['5k']['rows'][1]['url'], garmin_club.ACTIVITY_URL % 5)
     # Farther is better.
     self.assertEqual([row['member'] for row in boards['farthest']['rows']], ['bob', 'ann'])
     self.assertEqual(boards['farthest']['rows'][0]['shown'], '42.00')

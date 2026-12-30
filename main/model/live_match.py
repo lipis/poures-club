@@ -13,7 +13,8 @@ class LiveMatch(model.Base):
 
   When it is over, the sets they finished become a normal Match. This one stays:
   it is that match as it was counted, tap by tap, and when somebody puts its score
-  right the Match follows (live_store.follow()).
+  right the Match follows (live_store.follow()). It can also be the other way round:
+  a Match that somebody has written down goes on live (live_store.convert()).
 
   A demo (for whoever runs Tennis) has a secret link for an address, tells
   nobody and never counts for anything."""
@@ -29,8 +30,8 @@ class LiveMatch(model.Base):
   # Player 1's chance to win a set by the Elo of the two when it was opened, for
   # the line of chances: it mustn't move once the match has changed their Elo.
   chance = ndb.FloatProperty(default=0.5)
-  # on (from the warm-up) -> over
-  status = ndb.StringProperty(default='on', choices=['on', 'over'])
+  # on (from the warm-up) -> closed (everybody forgot about it, live_store.QUIET) -> over
+  status = ndb.StringProperty(default='on', choices=['on', 'closed', 'over'])
   ended = ndb.DateTimeProperty()
   # The umpire's chair: a member, or only a name for somebody without an account.
   umpire_key = ndb.KeyProperty(kind=model.User)
@@ -39,7 +40,7 @@ class LiveMatch(model.Base):
   # the chair, and then it changes. A demo's address is its token, and stays.
   token = ndb.StringProperty(default='')
   # The Slam it counts for, as it was when they started: {'id', 'name', 'round':
-  # [text, blanks], 'final'} (slams.round_label()).
+  # [text, blanks], 'final'} (slams.round_label()). {}: it could, and they said no.
   slam = ndb.JsonProperty()
   match_key = ndb.KeyProperty(kind=model.Match)  # what it became
   told = ndb.BooleanProperty(default=False)  # the members heard that it is on
@@ -56,6 +57,11 @@ class LiveMatch(model.Base):
   @property
   def player_keys(self):
     return [self.player1_key, self.player2_key]
+
+  @property
+  def is_open(self):
+    """On, or closed by itself: whoever keeps its score can go on at any moment."""
+    return self.status != 'over'
 
   @property
   def has_umpire(self):
