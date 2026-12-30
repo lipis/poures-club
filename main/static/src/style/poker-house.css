@@ -199,10 +199,138 @@
 }
 
 /* Dealt on the card as its button is tapped. */
-.house-card.is-dealt .house-card-rule {
+:is(.house-card.is-dealt .house-card-rule, .house-mini.is-dealt) {
   animation: poker-deal 0.35s ease-out;
   @media (prefers-reduced-motion: reduce) {
     animation: none;
+  }
+}
+
+/* Around the table is a smaller deck with what else holds there, only the drawings, half on
+   the rail and half off it, as whoever sits there left them. */
+.house-table {
+  --mini: 32px;
+  --off: calc(var(--mini) * 0.7);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  @media (max-width: 359px) {
+    --mini: 28px;
+  }
+  > .house-felt {
+    grid-row: 2;
+  }
+  &:has(.house-around > :not(.is-off)) > .house-felt {
+    padding-block: max(var(--pad), var(--off));
+  }
+}
+.house-around {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-evenly;
+  grid-row: 1;
+  margin: 0 0 calc(-1 * var(--off));
+  padding: 0 20px;
+  list-style: none;
+  pointer-events: none;
+  + .house-around {
+    align-items: flex-start;
+    grid-row: 3;
+    margin: calc(-1 * var(--off)) 0 0;
+  }
+  &:not(:has(> :not(.is-off))) {
+    display: none;
+  }
+  > li {
+    position: relative;
+    outline: none;
+    pointer-events: auto;
+    cursor: default;
+    transition: translate 0.15s;
+    &:is(:hover, :focus) {
+      z-index: 1;
+      translate: 0 -3px;
+    }
+  }
+}
+.house-mini {
+  --tilt: -5deg;
+  display: grid;
+  width: var(--mini);
+  aspect-ratio: 5 / 7;
+  border-radius: 6px;
+  background: var(--oc-white);
+  box-shadow: 0 4px 8px -3px var(--oc-gray-9);
+  place-items: center;
+  rotate: var(--tilt);
+  &:nth-child(2n) {
+    --tilt: 4deg;
+  }
+  &:nth-child(3n) {
+    --tilt: -2deg;
+  }
+  img {
+    width: 78%;
+  }
+}
+/* The pets have an end of the table each: the cat is up on the rail, and the dog in front. */
+.house-pet {
+  order: 1;
+  width: 48px;
+  margin-bottom: calc(var(--off) - 3px);
+  svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+  }
+  &.is-off {
+    display: none;
+  }
+  .house-around + .house-around > & {
+    order: -1;
+    width: 58px;
+    margin: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    svg * {
+      animation: none;
+    }
+  }
+}
+/* Their words, with the pointer or a tap. */
+.house-words {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  width: max-content;
+  max-width: 190px;
+  padding: 5px 10px 6px;
+  border-radius: 8px;
+  background: var(--oc-gray-9);
+  color: var(--oc-white);
+  font-size: 13px;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+  opacity: 0;
+  rotate: calc(-1 * var(--tilt, 0deg));
+  translate: -50% 4px;
+  transition: opacity 0.15s, translate 0.15s;
+  @media (--phone) {
+    /* The first card of a full row is close to the edge of the screen. */
+    max-width: 112px;
+  }
+  small {
+    display: block;
+    color: var(--oc-gray-4);
+    font-size: 11px;
+  }
+  :is(:hover, :focus) > & {
+    opacity: 1;
+    translate: -50% 0;
   }
 }
 
@@ -1222,8 +1350,10 @@ details.house-supply.has-picks {
   [open] .bi-chevron-down {
     rotate: 180deg;
   }
-  .house-felt {
+  .house-table {
     margin: 2px 0 12px;
+  }
+  .house-felt {
     text-align: center;
   }
   .house-extras {
@@ -1232,6 +1362,12 @@ details.house-supply.has-picks {
     justify-content: center;
     gap: 16px;
     margin-top: 12px;
+    @media (max-width: 359px) {
+      gap: 8px;
+      .house-photo {
+        --wide: 56px;
+      }
+    }
   }
   .house-supplies {
     justify-content: center;
@@ -1439,17 +1575,27 @@ details.house-supply.has-picks {
   }
   .night-house-signs {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 4px;
     margin-left: auto;
     img {
       width: 26px;
       height: 26px;
+      &.is-small {
+        width: 20px;
+        height: 20px;
+      }
     }
     @media (max-width: 359px) {
       gap: 2px;
       img {
         width: 20px;
         height: 20px;
+        &.is-small {
+          width: 17px;
+          height: 17px;
+        }
       }
     }
   }
@@ -1488,15 +1634,18 @@ details.house-supply.has-picks {
     display: grid;
   }
   @media (--phone) {
-    .is-open > input:not(:checked) ~ & > .house-felt {
+    .is-open > input:not(:checked) ~ & > .house-table {
       display: none;
     }
   }
   @media (--laptop-up) {
-    &:has(> .house-felt) {
+    &:has(> .house-table) {
       grid-template-columns: 372px minmax(0, 1fr);
     }
-    > .house-felt {
+    .house-table {
+      --mini: 38px;
+    }
+    .house-felt {
       --fire: 0 82%;
       display: grid;
       align-content: center;

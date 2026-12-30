@@ -78,6 +78,7 @@
             # elif user_db.garmin
               <div><dt>Records</dt><dd>Garmin</dd></div>
             # endif
+            <div><dt>Instagram</dt><dd>{{'@' ~ user_db.instagram if user_db.instagram else 'No' if user_db.instagram_no else 'No answer yet'}}</dd></div>
             # set found = eggs.found_by(user_db)
             <div>
               <dt>Easter eggs</dt>

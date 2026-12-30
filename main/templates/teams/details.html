@@ -21,6 +21,7 @@
         </label>
         {{forms.field_errors(form.country)}}
       </div>
+      {{forms.text_field(form.instagram, prefix='@', autocomplete='off', autocapitalize='none', autocorrect='off', spellcheck='false')}}
     </fieldset>
     <fieldset class="account-panel">
       <legend>{{_('Η δουλειά σου')}}</legend>
