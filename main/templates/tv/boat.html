@@ -1,0 +1,102 @@
+## The boats of the real ads (control/tv_friends.py). Nothing here has an id: the same ad can be on
+## the page twice.
+
+## A sailing yacht from the side, twice in the same place: as a plan, which draws itself line by
+## line, and in its colours, in the sea. tv-friends.css says when.
+# set hull = 'M92 298C190 309 320 304 450 283 444 304 434 324 421 341 365 366 285 374 215 372 165 370 122 356 102 340z'
+# set keel = 'M216 368L234 424H280L294 366z'
+# set bulb = 'M214 425C228 416 288 417 306 426 288 435 228 434 214 425z'
+# set rudder = 'M124 352L121 402 138 404 148 360z'
+# set screw = 'M176 368L179 387H190L192 370zM176 388C168 381 168 373 173 367 180 374 180 382 176 388zM176 388C168 395 168 403 173 409 180 402 180 394 176 388z'
+# set cabin = 'M182 312L204 284C240 276 290 276 322 285L350 312z'
+# set windows = 'M218 294C250 287 284 287 308 293L317 299H213z'
+# set hood = 'M166 309C168 286 184 276 208 279L205 309z'
+# set wheel = 'M157 300V286M157 268C152 268 152 304 157 304S162 268 157 268z'
+# set mast = 'M268 16H274L278 290H270z'
+# set boom = 'M272 259L140 265V259L272 253z'
+# set main = 'M267 27C214 96 175 172 149 255L270 250z'
+# set battens = 'M226 82L262 80M197 134L250 130M174 188L238 183'
+# set jib = 'M278 30L444 276C392 283 336 277 296 265 304 196 298 114 278 30z'
+# set stays = 'M273 21L449 284M269 21L94 298M273 60L260 308M273 60L290 308M258 150H292M262 96H288'
+# set rails = 'M93 298V279H117V300M117 280C230 288 330 284 436 268M352 280V300M398 275V294M433 286L440 266H459L451 283'
+
+# macro yacht()
+  <svg class="ts-pic ya-boat" viewBox="50 0 470 466" aria-hidden="true">
+    <g class="ya-real">
+      <path class="ya-cloud" d="M-60 336c4-22 34-26 44-10 12-22 48-18 50 6 18-6 30 0 30 4zM466 336c2-14 20-18 28-8 8-18 40-16 44 2 14-4 24 2 24 6z"/>
+      <path class="ya-gull" d="M384 92q9-10 14 0 5-10 14 0M420 124q7-8 11 0 4-8 11 0M122 98q7-8 11 0 4-8 11 0"/>
+      <rect class="ya-deep" x="-1600" y="340" width="3800" height="1400"/>
+      <g class="ya-float">
+        <path fill="var(--oc-gray-5)" d="{{bulb}}"/><path fill="var(--oc-gray-6)" d="{{keel}}"/><path fill="var(--oc-gray-6)" d="{{rudder}}"/><path fill="var(--oc-yellow-6)" d="{{screw}}"/>
+        <path fill="none" stroke="var(--oc-gray-3)" stroke-width="1.6" d="{{stays}}"/>
+        <path fill="var(--oc-white)" d="{{main}}"/><path fill="var(--oc-white)" d="{{jib}}"/>
+        <path fill="var(--oc-gray-2)" d="M267 27L270 250 236 251C250 176 261 100 267 27zM278 30C304 114 304 196 296 265 310 269 326 272 342 274 332 190 312 106 278 30z"/>
+        <path fill="none" stroke="var(--oc-gray-4)" stroke-width="1.5" d="{{battens}}"/>
+        <path fill="var(--oc-gray-3)" stroke="var(--oc-gray-7)" stroke-width="1.5" d="{{mast}}"/><path fill="var(--oc-gray-3)" stroke="var(--oc-gray-7)" stroke-width="1.5" d="{{boom}}"/>
+        <path fill="none" stroke="var(--oc-gray-6)" stroke-width="1.6" d="{{rails}}"/>
+        {{flag()}}
+        {{captain()}}
+        <path fill="none" stroke="var(--oc-gray-7)" stroke-width="2.200" d="{{wheel}}"/>
+        <path fill="var(--oc-gray-0)" d="{{cabin}}"/><path fill="var(--oc-gray-8)" d="{{windows}}"/><path fill="var(--oc-indigo-8)" d="{{hood}}"/>
+        <path fill="var(--oc-orange-7)" d="M93 294C190 304 320 299 450 279L450 284C320 305 190 310 92 299z"/>
+        <path fill="var(--oc-white)" d="{{hull}}"/>
+        <path fill="var(--oc-red-7)" d="M102 340H421C365 366 285 374 215 372 165 370 122 356 102 340z"/>
+        <path fill="var(--oc-indigo-9)" d="M99.500 331C190 336 330 336 428 331L421 341H102z"/>
+        <path fill="none" stroke="var(--oc-indigo-9)" stroke-width="2.600" d="M94 307C190 317 320 312 447 292"/>
+      </g>
+      <path class="ya-wave" d="M-1680 342q28 -11 56 0{{'t56 0' * 66}}V1700H-1680z"/>
+      <path class="ya-glint" d="M-300 392h50m90 40h80m60-34h40m70 26h56m92-14h22m120 26h70m60-30h90m80 40h50m60-26h80m40 60h60"/>
+    </g>
+    <g class="ya-plan">
+      # for line in (hull, keel ~ bulb, rudder ~ screw, cabin ~ windows ~ hood ~ wheel, mast ~ boom, stays ~ rails, main ~ battens, jib)
+        <path class="ya-line" pathLength="1" style="--n: {{loop.index0}}" d="{{line}}"/>
+      # endfor
+      <path class="ya-water" d="M50 340H520"/>
+      <path class="ya-tag" style="--n: 4" d="M92 444V458M450 444V458M93 451H449M101 447L93 451 101 455M441 447L449 451 441 455"/>
+      # for x, y, to in ((372, 58, 'M359 61L278 84'), (490, 214, 'M481 226L396 288'), (498, 322, 'M485 321L402 312'), (396, 408, 'M386 396L352 362'), (271, 451, ''))
+        <g class="ya-tag" style="--n: {{loop.index0}}"><path d="{{to}}"/><rect x="{{x - 13}}" y="{{y - 13}}" width="26" height="26" rx="4"/><text x="{{x}}" y="{{y + 6}}" text-anchor="middle" font-size="17">{{loop.index}}</text></g>
+      # endfor
+    </g>
+  </svg>
+# endmacro
+
+# macro flag()
+  <path fill="none" stroke="var(--oc-gray-7)" stroke-width="2.200" d="M94 298L82 232"/>
+  <g transform="translate(46 233) skewY(-6)"><rect fill="var(--oc-white)" width="37" height="25"/><path stroke="var(--oc-blue-7)" stroke-width="5" d="M0 2.500H37M0 12.500H37M0 22.500H37"/><rect fill="var(--oc-blue-7)" x="22" width="15" height="15"/><path stroke="var(--oc-white)" stroke-width="3" d="M22 7.500H37M29.500 0V15"/></g>
+# endmacro
+
+## The potato of the logo, without the ids that it has there.
+# macro head()
+    <path d="M10.500 34c-1.200-9.500 5-18 15-19.500 6-.9 9.500 2.600 14.500 2.300 8.500-.5 14.500 5 14.500 13.200 0 9.500-8 16.500-18 17.500-6.500.7-10-1.300-15.500-1.500-6.300-.3-9.800-5.500-10.500-12z" fill="var(--oc-orange-4)" stroke="var(--oc-gray-8)" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M13 32c-.6-8 5-14.500 13-15.600 5-.7 9 2 13 2 7 0 11 4 11 9.500 0 7-7 12-15 13-6 .7-9-1-14-1.300-5-.2-7.500-3-8-7.600z" fill="var(--oc-orange-3)"/>
+    <g fill="var(--oc-gray-9)" stroke="var(--oc-gray-8)" stroke-width="1.6"><path d="M30.500 28.500q2.500-1.500 5 0" fill="none" stroke-width="2.400"/><path d="M19.500 26h11.500v4.500a4.500 4.500 0 0 1-4.500 4.500h-2.500a4.500 4.500 0 0 1-4.500-4.500zM35 26h11.500v4.500a4.500 4.500 0 0 1-4.500 4.500h-2.500a4.500 4.500 0 0 1-4.500-4.500z"/><path d="M22.500 31.500l3-3.500M38 31.500l3-3.500" stroke="var(--oc-white)" stroke-width="1.500"/></g>
+    <path d="M28 40.500c3.500 2.400 8 1.800 10.500-1.500" fill="none" stroke="var(--oc-gray-8)" stroke-width="2.200" stroke-linecap="round"/>
+# endmacro
+
+## At the wheel.
+# macro captain()
+  <g transform="translate(94 246) scale(.98)">
+    {{head()}}
+    <g stroke="var(--oc-gray-8)" stroke-width="2.200" stroke-linejoin="round"><path fill="var(--oc-white)" d="M14 14C10 4 20-3 34-3 47-3 57 3 53 13z"/><path fill="var(--oc-gray-9)" d="M14 14C26 9 42 9 53 13L52 20C40 15 28 15 16 20z"/><path fill="var(--oc-gray-9)" d="M30 17C40 14 52 16 58 23 48 21 40 21 31 21z"/></g>
+    <path fill="var(--oc-yellow-4)" d="M34 1l1.600 3.200 3.600.5-2.600 2.500.6 3.500-3.200-1.700-3.200 1.700.6-3.500-2.600-2.500 3.600-.5z"/>
+  </g>
+# endmacro
+
+## With a cap and the machine that brings the shine back: its pad is what touches the hull.
+# macro polisher(works=true)
+  <svg class="sn-potato" viewBox="{{'0 0 172 104' if works else '4 0 58 58'}}" aria-hidden="true">
+    # if works
+      <g class="sn-pad" fill="none" stroke-linecap="round"><rect stroke="var(--oc-gray-6)" stroke-width="15" stroke-dasharray=".1 11.900" x="102" y="22" width="60" height="60" rx="30"/><rect stroke="var(--oc-gray-0)" stroke-width="11" stroke-dasharray=".1 11.900" x="102" y="22" width="60" height="60" rx="30"/><rect fill="var(--oc-gray-0)" x="101" y="21" width="62" height="62" rx="31"/><path stroke="var(--oc-gray-4)" stroke-width="3" d="M112 40q5-8 13-10M151 36q7 5 8 13M153 65q-5 8-13 11M121 74q-8-3-11-11M106 52q0-3 .4-5"/></g>
+      <g stroke="var(--oc-gray-8)" stroke-width="3" stroke-linejoin="round"><path fill="var(--oc-yellow-5)" d="M86 44L128 40Q146 40 146 52T128 64L86 60z"/><path fill="var(--oc-gray-7)" d="M74 45H92V59H74zM116 26H130V42H116z"/></g>
+      <path fill="none" stroke="var(--oc-gray-8)" stroke-width="3" d="M74 52C66 74 60 92 6 98"/>
+      <g fill="none" stroke-linecap="round"><path stroke="var(--oc-gray-8)" stroke-width="9" d="M58 42Q92 14 121 30M56 60Q70 66 82 54"/><path stroke="var(--oc-orange-4)" stroke-width="4" d="M58 42Q92 14 121 30M56 60Q70 66 82 54"/></g>
+      <g transform="translate(-4 16) scale(1.16)">{{head()}}{{cap()}}</g>
+    # else
+      {{head()}}{{cap()}}
+    # endif
+  </svg>
+# endmacro
+
+# macro cap()
+  <g stroke="var(--oc-gray-8)" stroke-width="2.200" stroke-linejoin="round"><path fill="var(--oc-blue-6)" d="M13 21C13 6 24 1 35 2 47 3 54 10 53 20 40 14 26 14 13 21z"/><path fill="var(--oc-blue-8)" d="M36 15C46 12 58 15 64 23 54 21 45 21 37 20z"/></g>
+# endmacro

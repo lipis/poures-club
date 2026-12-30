@@ -1,0 +1,211 @@
+/* The blackboard outside the pub of the Bulldogs (control/tv_board.py): it stands on the pavement,
+   next to the dog, and somebody has just written on it. */
+.tv-tonight {
+  --wood: color-mix(in srgb, var(--oc-orange-9) 62%, var(--oc-gray-9));
+  background: url('/p/img/tour/bulldogs.jpg') 100% 0 / cover;
+  .ts-in {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    padding: 5cqh 4cqw 8cqh;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--oc-gray-9) 45%, transparent), transparent 62%);
+  }
+}
+.pb-board {
+  display: grid;
+  grid-template: 'when when' auto 'head head' auto 'line pic' auto 'foot foot' auto / minmax(0, 1fr) auto;
+  align-content: space-between;
+  align-items: center;
+  gap: 0.4em 1em;
+  height: 85cqh;
+  padding: 1.3em 1.7em 0.9em;
+  border: 0.7em solid var(--wood);
+  border-radius: 0.5em;
+  background: radial-gradient(120% 90% at 30% 10%, color-mix(in srgb, var(--oc-teal-9) 46%, var(--oc-gray-8)), color-mix(in srgb, var(--oc-teal-9) 34%, var(--oc-gray-9)));
+  box-shadow:
+    inset 0 0 0 0.12em color-mix(in srgb, var(--oc-black) 45%, transparent),
+    0 1em 1.6em color-mix(in srgb, var(--oc-black) 45%, transparent);
+  color: var(--oc-gray-1);
+  font-family: var(--font-family-hand);
+  transform: rotate(-1.2deg);
+  /* A real evening has only its reason. */
+  &:not(:has(.ts-line)) {
+    grid-template: 'when when' auto 'head pic' auto 'foot foot' auto / minmax(0, 1fr) auto;
+  }
+  /* What it stands on. */
+  &::before,
+  &::after {
+    position: absolute;
+    bottom: -2.7em;
+    z-index: -1;
+    width: 0.9em;
+    height: 2.4em;
+    background: var(--wood);
+    content: '';
+  }
+  &::before {
+    left: 0.6em;
+    transform: skewX(6deg);
+  }
+  &::after {
+    right: 0.6em;
+    transform: skewX(-6deg);
+  }
+  .ts-head {
+    grid-area: head;
+    font-family: var(--font-family-hand);
+    font-size: 3.5em;
+    font-weight: 400;
+    line-height: 1;
+  }
+  .ts-line {
+    grid-area: line;
+    font-size: 1.75em;
+    font-weight: 400;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+}
+.pb-when {
+  grid-area: when;
+  justify-self: start;
+  padding-bottom: 0.1em;
+  border-bottom: 0.1em solid var(--oc-pink-3);
+  color: var(--oc-yellow-3);
+  font-size: 1.8em;
+  line-height: 1.15;
+  b {
+    font-weight: 400;
+  }
+}
+.pb-foot {
+  grid-area: foot;
+  padding-top: 0.6em;
+  border-top: 0.1em dashed color-mix(in srgb, var(--oc-gray-1) 45%, transparent);
+  color: var(--oc-cyan-2);
+  font-size: 1.3em;
+  line-height: 1.2;
+}
+.pb-pic {
+  grid-area: pic;
+  width: 6.6em;
+  height: 6.7em;
+  overflow: visible;
+  path {
+    fill: none;
+    stroke-width: 4.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    animation: ya-draw 0.9s calc(1.6s + var(--n) * 0.55s) ease-in-out both;
+  }
+}
+/* The hand that writes goes from left to right. */
+.pb-board :is(.pb-when, .ts-head, .ts-line, .pb-foot) {
+  animation: pb-write 0.7s var(--at, 0.3s) linear both;
+}
+.pb-board .ts-head {
+  --at: 0.9s;
+}
+.pb-board .ts-line {
+  --at: 3s;
+}
+.pb-board .pb-foot {
+  --at: 4.4s;
+}
+@keyframes pb-write {
+  from {
+    clip-path: inset(-20% 100% -20% 0);
+  }
+  to {
+    clip-path: inset(-20% -5% -20% 0);
+  }
+}
+.pb-board:has(.pb-lights) {
+  padding-top: 2em;
+}
+.pb-lights {
+  position: absolute;
+  top: -0.5em;
+  left: -0.5em;
+  width: calc(100% + 1em);
+  height: 2em;
+  overflow: visible;
+  rect {
+    animation: pb-blink 1.6s calc(var(--n) * -0.7s) steps(1) infinite;
+  }
+}
+@keyframes pb-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+@container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+  .tv-tonight .ts-in {
+    padding: 5cqh 4cqw 7cqh;
+  }
+  .pb-board {
+    gap: 0.1em 0.5em;
+    padding: 0.5em 0.8em 0.4em;
+    border-width: 0.4em;
+    &:has(.pb-lights) {
+      padding-top: 0.9em;
+    }
+    .ts-head {
+      font-size: 1.7em;
+    }
+    .ts-line {
+      font-size: 1em;
+    }
+  }
+  .pb-when {
+    font-size: 1em;
+  }
+  .pb-foot {
+    display: none;
+  }
+  .pb-pic {
+    width: 3.2em;
+    height: 3.2em;
+  }
+  .pb-lights {
+    top: -0.3em;
+    left: -0.3em;
+    width: calc(100% + 0.6em);
+    height: 1.1em;
+  }
+}
+@container spot (max-aspect-ratio: 3/2) {
+  .tv-tonight .ts-in {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    padding: 19cqh 31cqw 7cqh 4cqw;
+    background: none;
+    text-align: left;
+  }
+  .pb-board {
+    &,
+    &:not(:has(.ts-line)) {
+      grid-template: 'when pic' auto 'head head' auto 'line line' auto 'foot foot' auto / minmax(0, 1fr) auto;
+    }
+    height: 73cqh;
+    padding: 1em 1em 0.7em;
+    &:has(.pb-lights) {
+      padding-top: 2.3em;
+    }
+    .ts-head {
+      font-size: 2.2em;
+    }
+    .ts-line {
+      font-size: 1.25em;
+    }
+  }
+  .pb-pic {
+    width: 5em;
+    height: 5em;
+  }
+  .pb-when {
+    font-size: 1.6em;
+  }
+  .pb-foot {
+    font-size: 1em;
+  }
+}

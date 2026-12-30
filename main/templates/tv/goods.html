@@ -1,0 +1,100 @@
+## The pictures of the things in the shop of Poures TV (tv/shop.html). Nothing here has an id: the
+## same ad can be on the page twice.
+
+# macro picture(thing, show)
+  # if thing == 'crisps'
+    <img class="buy-photo" src="/p/img/chips/bags.webp" alt="" loading="lazy">
+  # elif thing == 'case'
+    <img class="buy-photo" src="/p/img/chips/case.webp" alt="" loading="lazy">
+    <p class="buy-tape">{% for _n in range(6) %}<b>{{_('Σύντομα')}}</b>{% endfor %}</p>
+  # elif thing == 'shirt'
+    <img class="buy-photo" src="/p/img/shirt/front.webp" alt="" loading="lazy">
+  # elif thing == 'deck'
+    {{deck()}}
+  # elif thing == 'mat'
+    {{mat()}}
+  # elif thing == 'spare'
+    {{spare(_('Μάρκες'))}}
+  # elif thing == 'print'
+    {{poster(show.slam, show.lines)}}
+  # endif
+# endmacro
+
+## Five cards of a deck whose letters are as big as they come. No hand is better.
+# set HEART = 'M12 21C5 15 2 11.500 2 7.500 2 4.500 4.300 2.500 7 2.500 9 2.500 11 3.600 12 5.500 13 3.600 15 2.500 17 2.500 19.700 2.500 22 4.500 22 7.500 22 11.500 19 15 12 21z'
+# macro deck()
+  <svg class="ts-pic" viewBox="0 0 400 300">
+    # for rank in ('10', 'J', 'Q', 'K', 'A')
+      <g class="buy-card" style="--turn: {{(loop.index0 - 2) * 17}}deg">
+        <rect fill="var(--oc-white)" stroke="var(--oc-gray-8)" stroke-width="3" x="134" y="42" width="132" height="190" rx="12"/>
+        <text x="{{141 if rank == '10' else 146}}" y="118" font-size="{{66 if rank == '10' else 84}}" fill="var(--oc-red-7)" letter-spacing="{{-6 if rank == '10' else 0}}">{{rank}}</text>
+        <path fill="var(--oc-red-7)" transform="translate(142 126) scale(2.300)" d="{{HEART}}"/>
+        <path fill="var(--oc-red-7)" transform="translate(204 162) scale(2.300)" d="{{HEART}}"/>
+      </g>
+    # endfor
+  </svg>
+# endmacro
+
+## A kitchen, and a table that is about to stop being one.
+# macro mat()
+  <svg class="ts-pic" viewBox="0 0 400 300">
+    <path fill="var(--oc-orange-2)" d="M-1600 262H2000V1600H-1600z"/>
+    <g class="ta-line">
+      <path fill="var(--oc-gray-2)" d="M18 26H112V270H18z"/><path fill="none" d="M18 96H112M98 74V46M98 108V150"/>
+      <path fill="var(--oc-pink-4)" d="M32 44h16v12H32z"/><path fill="var(--oc-yellow-4)" d="M54 58h20v24H54z"/><path fill="var(--oc-cyan-5)" d="M34 116h12v12H34z"/>
+      <path fill="none" d="M214 0V34"/><path fill="var(--oc-red-6)" d="M176 66Q178 34 214 34T252 66z"/>
+      <path fill="var(--oc-orange-8)" d="M84 196V290H98V196zM328 196V290H342V196z"/>
+      <path fill="var(--oc-orange-7)" d="M74 150H346L396 210V226H24V210z"/><path fill="none" d="M24 210H396M150 150L126 210M212 150V210M276 150L296 210"/>
+    </g>
+    <path fill="color-mix(in srgb, var(--oc-yellow-2) 45%, transparent)" d="M178 66H250L330 150H90z"/>
+    <g class="ta-line">
+      <path fill="var(--oc-white)" d="M206 176Q206 166 236 166T266 176 236 186 206 176z"/><path fill="var(--oc-yellow-4)" d="M226 175q0-5 10-5t10 5-10 5-10-5z"/>
+      <path fill="var(--oc-teal-5)" d="M300 156H324V182H300zM324 160q10 2 8 10t-8 6"/>
+    </g>
+    <g class="ta-line buy-felt">
+      <path fill="var(--oc-green-8)" d="M78 147H342L390 207V216H30V207z"/>
+      <path fill="none" style="stroke: var(--oc-green-4)" stroke-width="2.500" d="M96 156H324L358 199H62z"/>
+    </g>
+    <g class="ta-line buy-roll"><path fill="var(--oc-green-9)" d="M-12 142Q0 134 12 142L14 214Q0 222-14 214z"/><path fill="var(--oc-green-6)" d="M-14 212Q0 204 14 212 0 224-14 212z"/></g>
+  </svg>
+# endmacro
+
+## Chips in a bag that nobody has spent a minute on. word: all that is on it.
+# macro spare(word)
+  <svg class="ts-pic" viewBox="0 0 300 300">
+    <path fill="var(--oc-white)" stroke="var(--oc-gray-9)" stroke-width="4" stroke-linejoin="round" d="M62 22Q150 40 238 22 226 74 232 130T242 236Q150 220 58 236 74 184 68 130T62 22z"/>
+    <path fill="none" stroke="var(--oc-gray-9)" stroke-width="2.500" d="M66 38Q150 56 234 38M61 220Q150 204 239 220"/>
+    <text class="buy-plain" x="150" y="118" font-size="{{[42, 196 / word|length]|min|round(1)}}" text-anchor="middle" fill="var(--oc-gray-9)">{{word}}</text>
+    <path fill="var(--oc-gray-9)" d="{% for x, w in ((0, 3), (6, 1.5), (10, 4), (17, 1.5), (21, 2), (26, 5), (34, 1.5), (38, 3), (44, 1.5), (48, 4), (55, 2), (60, 3)) %}M{{118 + x}} 146h{{w}}v34h-{{w}}z{% endfor %}"/>
+    <g stroke="var(--oc-gray-9)" stroke-width="3" stroke-linejoin="round">
+      # for x, color, high in ((34, 'red-6', 5), (98, 'white', 3), (162, 'blue-6', 6), (226, 'green-7', 4))
+        # for n in range(high)
+          <rect fill="var(--oc-{{color}})" x="{{x + n % 2 * 3 - 6}}" y="{{276 - n * 10}}" width="52" height="11" rx="5"/>
+        # endfor
+      # endfor
+    </g>
+  </svg>
+# endmacro
+
+## The poster of a draw. lines: who is in it, or a question mark for whoever will be.
+# macro poster(slam, lines)
+  # set half = (lines|length + 1) // 2
+  # set step = 112 / half
+  <svg class="ts-pic" viewBox="0 0 240 330">
+    <path fill="none" stroke="var(--oc-gray-6)" stroke-width="2" d="M70 18L120 2 170 18"/>
+    <rect fill="var(--oc-indigo-9)" stroke="var(--oc-gray-0)" stroke-width="7" x="12" y="16" width="216" height="306"/>
+    <path fill="color-mix(in srgb, var(--oc-indigo-7) 70%, transparent)" d="M16 230L224 120V318H16z"/>
+    <g fill="var(--oc-yellow-4)"><path d="M92 42H148V66Q148 96 120 96T92 66z"/><path fill="none" stroke="var(--oc-yellow-4)" stroke-width="6" d="M92 50H76Q74 74 96 76M148 50H164Q166 74 144 76"/><path d="M115 94H125V108H138V118H102V108H115z"/></g>
+    <text x="120" y="150" font-size="{{[25, 330 / (slam|length + 1)]|min|round(1)}}" text-anchor="middle" fill="var(--oc-white)">{{slam}}</text>
+    <g fill="none" stroke="var(--oc-gray-3)" stroke-width="2">
+      # for n in range(half)
+        <path d="M24 {{198 + n * step}}H98M142 {{198 + n * step}}H216"/>
+      # endfor
+      <path d="M98 198V{{198 + (half - 1) * step}}M142 198V{{198 + (half - 1) * step}}M98 {{198 + (half - 1) * step / 2}}H142"/>
+    </g>
+    # for name in lines
+      # set right = loop.index0 >= half
+      <text class="buy-name" style="--n: {{loop.index0}}" x="{{216 if right else 24}}" y="{{193 + loop.index0 % half * step}}" font-size="{{[15, 118 / (name|length + 1)]|min|round(1)}}" text-anchor="{{'end' if right else 'start'}}" fill="var(--oc-yellow-2)">{{name}}</text>
+    # endfor
+  </svg>
+# endmacro
