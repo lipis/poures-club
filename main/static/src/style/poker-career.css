@@ -112,9 +112,10 @@
     font-weight: 800;
     letter-spacing: -0.04em;
   }
-  /* It is in nobody's best five. */
+  /* It isn't one of the best five. In the shade and not see-through, because one of the two
+     in the hand lies on top of the other. */
   &.is-out {
-    opacity: 0.45;
+    filter: brightness(0.72) saturate(0.7);
   }
 }
 .career-own {
