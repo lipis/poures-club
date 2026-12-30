@@ -5998,7 +5998,7 @@ ES = {
   'Δες πώς ανοίγει': 'Mira cómo se abre',
   'Στάλθηκε': 'Enviada',
   'Έφυγαν όλες!': '¡Ya van todas de camino!',
-  'Εκεί πάει η πρόσκληση.': 'La invitación llega a este correo.',
+  'Ο λογαριασμός Google με τον οποίο θα μπει.': 'La cuenta de Google con la que va a entrar.',
   'Μετά τους στέλνεις την πρόσκλησή τους από την κάρτα τους. Μπαίνουν με το Google τους και βλέπουν μόνο την οικογένεια.': 'Después les envías su invitación desde su tarjeta. Entran con su Google y solo ven la familia.',
   'Ο λογαριασμός Google με τον οποίο μπαίνει. Αν τον σβήσεις, θέλει νέα πρόσκληση.': 'La cuenta de Google con la que entra. Si la borras, necesita otra invitación.',
   'Αυτή η πρόσκληση άνοιξε ήδη με άλλον λογαριασμό Google. Μπες με εκείνον.': 'Esta invitación ya se abrió con otra cuenta de Google. Entra con esa.',

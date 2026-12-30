@@ -136,7 +136,7 @@ textarea.post-line {
 
 .desk-send {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: auto auto;
   gap: 10px;
   width: min(100%, 460px);
   margin: 16px auto 0;
@@ -178,6 +178,26 @@ textarea.post-line {
   &:focus-visible {
     background: var(--oc-green-9);
     color: var(--oc-white);
+  }
+}
+/* What a tap there does: a phone shows its apps, and a computer copies the link. */
+.link-share,
+.link-copy {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+}
+@media (pointer: coarse) {
+  .link-copy {
+    display: none;
+  }
+}
+@media not all and (pointer: coarse) {
+  .desk-send {
+    grid-template-columns: 2fr 3fr;
+  }
+  .link-share {
+    display: none;
   }
 }
 .desk-next {
