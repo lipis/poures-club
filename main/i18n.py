@@ -3117,7 +3117,7 @@ EN = {
   'Καμία γιάφκα δεν έχει κανόνες ακόμα.': 'No Yavka has rules yet.',
   'Μία τράπουλα για όλες. Μετά από κάθε βραδιά σπίτι σου παίζεις ένα χέρι με τον Gus Hansen, κι αν τον κερδίσεις αλλάζεις ένα φύλλο. Τα πρώτα φύλλα είναι δανεικά ως την πρώτη σου νίκη.': 'One deck for all of them. After every night at your place you play a hand with Gus Hansen, and if you beat him you swap a card. The first cards are on loan until your first win.',
   'Η τράπουλα τελείωσε. Φύλλα με την πρώτη νίκη.': 'The deck ran out. Cards with the first win.',
-  'Έως {n} κανόνες, ένας σε κάθε φύλλο. Ό,τι πατάς μπαίνει στο σπίτι.': 'Up to {n} rules, one on each card. What you tap goes into the house.',
+  'Ό,τι πατάς μπαίνει στο σπίτι: τα πέντε βασικά στα φύλλα, τα άλλα γύρω από το τραπέζι.': 'What you tap goes into the house: the five main ones on the cards, the rest around the table.',
   'Τα πρώτα σου φύλλα: {hand}': 'Your first cards: {hand}',
   'Άλλαξε ένα φύλλο': 'Swap a card',
   'Ποιο παίρνεις;': 'Which one do you take?',

@@ -8,8 +8,7 @@ class PokerHouses(model.Base):
   their hands are out of the same deck."""
 
   # {member id: {
-  #   'rules': the keys of its house rules, in the order of the cards
-  #     (house_rules.py),
+  #   'rules': the keys of its house rules (house_rules.py),
   #   'deck', 'chips', 'mat': whether the place has them, once its owner says,
   #   'fire', 'balcony': whether there is one,
   #   'area': its part of the city, once somebody says, and 'gang': whose turf it is

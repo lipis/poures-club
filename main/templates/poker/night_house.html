@@ -24,8 +24,8 @@
       <label for="night-house">
         <span class="night-house-name"><b>{{house.name}} {{cards.fire(house)}}</b> {% if house.rules %}<small>{{_('Κανόνες του σπιτιού')}}</small>{% endif %}</span>
         <span class="night-house-signs">
-          # for rule in house.rules
-            <img src="/p/img/house/{{rule.key}}.svg" alt="">
+          # for rule in house.laid[0] + house.laid[1]
+            <img class="{{'is-small' if rule in house.laid[1]}}" src="/p/img/house/{{rule.key}}.svg" alt="">
           # endfor
         </span>
         <span class="bi bi-chevron-down" aria-hidden="true"></span>
@@ -41,9 +41,7 @@
     <div class="night-house-in">
       <div class="home-view">{{homes.home(house, players, asked=current_user.user_db if coming and can_sit, party=night_db.special)}}{{homes.turf(house)}}</div>
       # if house.rules
-        <div class="house-felt {{'has-fire' if house.fire}}" style="{{felt_css(house.user)}}">
-          {{cards.hand(house)}}
-        </div>
+        {{cards.table(house)}}
       # endif
     </div>
     # if form_url

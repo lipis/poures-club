@@ -362,7 +362,7 @@
   }
   @media (--laptop-up) {
     aspect-ratio: 4;
-    .home-view:has(+ .house-felt) > & {
+    .home-view:has(+ .house-table) > & {
       aspect-ratio: 3 / 2;
     }
   }

@@ -2834,7 +2834,7 @@ DA = {
   'Καμία γιάφκα δεν έχει κανόνες ακόμα.': 'Ingen Yavka har regler endnu.',
   'Μία τράπουλα για όλες. Μετά από κάθε βραδιά σπίτι σου παίζεις ένα χέρι με τον Gus Hansen, κι αν τον κερδίσεις αλλάζεις ένα φύλλο. Τα πρώτα φύλλα είναι δανεικά ως την πρώτη σου νίκη.': 'Ét kortspil til dem alle. Efter hver aften hos dig spiller du en hånd med Gus Hansen, og slår du ham, bytter du et kort. De første kort er til låns indtil din første sejr.',
   'Η τράπουλα τελείωσε. Φύλλα με την πρώτη νίκη.': 'Kortspillet er brugt op. Kort med den første sejr.',
-  'Έως {n} κανόνες, ένας σε κάθε φύλλο. Ό,τι πατάς μπαίνει στο σπίτι.': 'Op til {n} regler, én på hvert kort. Det, du trykker på, kommer ind i huset.',
+  'Ό,τι πατάς μπαίνει στο σπίτι: τα πέντε βασικά στα φύλλα, τα άλλα γύρω από το τραπέζι.': 'Det, du trykker på, kommer ind i huset: de fem vigtigste på kortene, resten rundt om bordet.',
   'Τα πρώτα σου φύλλα: {hand}': 'Dine første kort: {hand}',
   'Άλλαξε ένα φύλλο': 'Byt et kort',
   'Ποιο παίρνεις;': 'Hvilket tager du?',

@@ -1,9 +1,11 @@
-## The cards of a poker place (poker_house.py), each with one of its house rules.
+## The table of a poker place (poker_house.py): its five cards, each with one of its house
+## rules, and the rest of them around it.
+# import 'macro/poker_home.html' as homes
 
 ## `card` is a card of the deck and `rule` a house_rules.Rule; either can be missing.
 # macro rule_card(card, rule)
   # set face = card|poker_card if card
-  <li class="house-card {{'is-red' if face and face.red}} {{'is-bare' if not rule}}">
+  <li class="house-card {{'is-red' if face and face.red}} {{'is-bare' if not rule}}" data-rule="{{rule.key if rule}}">
     # if face
       <span class="house-card-mark" role="img" aria-label="{{face.name}}"><b>{{face.rank}}</b><span class="bi bi-suit-{{face.suit}}-fill"></span></span>
     # endif
@@ -19,14 +21,39 @@
 ## All five. A place with no cards, as the deck had run out, shows its rules alone;
 ## with `all_five` it has a card for each one to come too.
 # macro hand(house, all_five=False)
+  # set rules = house.laid[0]
   <ol class="house-hand">
     # for n in range(5)
-      # set rule = house.rules[n] if n < house.rules|length else none
+      # set rule = rules[n] if n < rules|length else none
       # if house.cards or rule or all_five
         {{rule_card(house.cards[n] if house.cards else none, rule)}}
       # endif
     # endfor
   </ol>
+# endmacro
+
+## Its felt with the five, and around it what else holds there: a smaller deck with only the
+## drawings, whose words come with a tap, half of it on each side, and the pets. `every`: for
+## the form, where all of it comes and goes with the taps (site/house.ts). What it is called
+## with goes under the cards.
+# macro table(house, every=False)
+  # set small = house.laid[1]|rejectattr('key', 'in', ('pets-dog', 'pets-cat'))|list
+  <div class="house-table">
+    <div class="house-felt {{'has-fire' if house.fire and not every}}" style="{{felt_css(house.user)}}">
+      {{hand(house, all_five=every)}}
+      {{caller() if caller}}
+    </div>
+    # for rules, pet in ((small[::2], homes.cat_around(house, every)), (small[1::2], homes.dog_around(house, every)))
+      # if rules or pet|trim or every
+        <ul class="house-around">
+          # for rule in rules
+            <li class="house-mini" data-rule="{{rule.key}}" tabindex="0"><img src="/p/img/house/{{rule.key}}.svg" alt=""><span class="house-words"><small>{{_(rule.topic)}}</small> <b>{{_(rule.text)}}</b></span></li>
+          # endfor
+          {{pet}}
+        </ul>
+      # endif
+    # endfor
+  </div>
 # endmacro
 
 ## The way to the form of a place, for whoever may change it: `url` is

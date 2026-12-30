@@ -2834,7 +2834,7 @@ ES = {
   'Καμία γιάφκα δεν έχει κανόνες ακόμα.': 'Ninguna Yavka tiene normas todavía.',
   'Μία τράπουλα για όλες. Μετά από κάθε βραδιά σπίτι σου παίζεις ένα χέρι με τον Gus Hansen, κι αν τον κερδίσεις αλλάζεις ένα φύλλο. Τα πρώτα φύλλα είναι δανεικά ως την πρώτη σου νίκη.': 'Una sola baraja para todas. Después de cada noche en tu casa juegas una mano con Gus Hansen, y si le ganas cambias una carta. Las primeras cartas son prestadas hasta tu primera victoria.',
   'Η τράπουλα τελείωσε. Φύλλα με την πρώτη νίκη.': 'Se acabó la baraja. Cartas con la primera victoria.',
-  'Έως {n} κανόνες, ένας σε κάθε φύλλο. Ό,τι πατάς μπαίνει στο σπίτι.': 'Hasta {n} normas, una en cada carta. Lo que tocas entra en la casa.',
+  'Ό,τι πατάς μπαίνει στο σπίτι: τα πέντε βασικά στα φύλλα, τα άλλα γύρω από το τραπέζι.': 'Lo que tocas entra en la casa: las cinco principales en las cartas, el resto alrededor de la mesa.',
   'Τα πρώτα σου φύλλα: {hand}': 'Tus primeras cartas: {hand}',
   'Άλλαξε ένα φύλλο': 'Cambia una carta',
   'Ποιο παίρνεις;': '¿Cuál coges?',
