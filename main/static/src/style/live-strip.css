@@ -221,6 +221,46 @@
     background: var(--oc-gray-8);
     color: var(--oc-white);
   }
+  /* The courts that a demo can go to, each with a small one of its own. */
+  .strip-courts {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+    @media (--phone) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .strip-court {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 6px;
+    border-radius: 10px;
+    background: var(--oc-gray-8);
+    color: var(--oc-gray-3);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.15;
+    text-align: left;
+    i {
+      flex: none;
+      width: 30px;
+      height: 22px;
+      border: 4px solid var(--ct-rim, var(--ct-out));
+      border-radius: 5px;
+      background: linear-gradient(var(--oc-white), var(--oc-white)) center / 1px 100% no-repeat, var(--ct-in);
+      box-shadow: inset 0 0 0 1px var(--oc-white);
+    }
+    &:hover {
+      background: var(--oc-gray-7);
+    }
+    &[aria-pressed='true'] {
+      background: var(--oc-white);
+      color: var(--oc-gray-9);
+    }
+  }
   /* Over whoever keeps the score, and what to tap stays in sight. */
   .pad-error {
     top: 10px;
@@ -250,6 +290,12 @@
   &:has(.pad-save) {
     --buttons: 340px;
   }
+  &:has(.strip-courts) {
+    --buttons: 338px;
+  }
+  &:has(.strip-courts):has(.pad-save) {
+    --buttons: 392px;
+  }
 }
 /* A thumb, or a mouse, on each player, and everything else between them. */
 @media (--laptop-up) {
@@ -262,7 +308,7 @@
       .pad-save {
         grid-column: 2;
       }
-      > .strip-note {
+      > :is(.strip-note, .strip-courts) {
         grid-column: 1 / -1;
       }
     }

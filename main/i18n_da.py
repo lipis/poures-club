@@ -189,6 +189,7 @@ DA = {
   'ανενεργός': 'inaktiv',
   'Εξέλιξη Elo ανά παίχτη': 'Elo-udvikling pr. spiller',
   'Γήπεδο': 'Bane',
+  'Κανονικό': 'Normal',
   'Διόρθωση': 'Ret',
   'Τηλέφωνο': 'Telefon',
   'Σχόλια': 'Kommentarer',

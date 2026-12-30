@@ -138,6 +138,11 @@ def slam_look(day):
   return LOOKS[season(day)]
 
 
+def name_of(look):
+  """What the Slam of that look is called, without its year."""
+  return next(SLAM_NAMES[when] for when, one in LOOKS.items() if one == look)
+
+
 def look_on(look, surface):
   """The same on the surface that they play on, for the real ones have only one each: clay is
   always Paris (Lipis: "whenever it's like a clay court, of course, it's a Roland Garros

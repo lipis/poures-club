@@ -77,6 +77,7 @@ import live_score
 import model
 import push
 import rating
+import seasons
 import slam_store
 import slams
 import task
@@ -493,10 +494,15 @@ def convert(match_db, user_db):
   return live_db
 
 
-def create_demo(user_db, player_keys, surface):
-  """A match that plays itself, in the place of the demo before it."""
+def create_demo(user_db, player_keys):
+  """A match that plays itself, in the place of the demo before it. It is on the court that
+  somebody has picked for that one, or else on that of the Slam of the season."""
   old_db = demo()
   now = datetime.utcnow()
+  if old_db and old_db.slam is not None:
+    slam, surface = old_db.slam, old_db.surface
+  else:
+    slam, surface = demo_court(seasons.slam_look(slam_store.today()))
   # Close enough for three sets, whatever their Elo says: a one-sided match shows little,
   # and one worth watching takes long to find.
   chance = min(max(set_chance(player_keys), 0.3), 0.7)
@@ -505,6 +511,7 @@ def create_demo(user_db, player_keys, surface):
     player1_key=player_keys[0],
     player2_key=player_keys[1],
     surface=surface,
+    slam=slam,
     token=old_db.token if old_db else new_token(),
     demo=True,
     chance=chance,
@@ -751,6 +758,29 @@ def set_surface(live_db, surface):
   if not error:
     followed(live_db, datetime.utcnow())
   return live_db, error
+
+
+def demo_court(look, surface=None):
+  """(the Slam, the surface) of a demo on the court of that look (live_demo.COURTS): it is
+  the final there. The normal court keeps the surface."""
+  if not look:
+    return {}, surface
+  day = slam_store.today()
+  if look == seasons.FINALS:
+    name = slam_store.finals_name(day.year)
+  else:
+    name = '%s %d' % (seasons.name_of(look), day.year + (day.month == 12))
+  slam = {'id': None, 'name': name, 'round': ['Final', {}], 'final': True, 'look': look}
+  return slam, live_demo.COURTS[look]
+
+
+def move_demo(live_db, look):
+  """A demo goes on on another court."""
+
+  def fn(live_db):
+    live_db.slam, live_db.surface = demo_court(look, live_db.surface)
+
+  return change(live_db.key, fn)
 
 
 def stand(live_db):

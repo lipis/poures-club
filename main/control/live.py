@@ -38,6 +38,7 @@ import gigs
 import greek
 import i18n
 from i18n import gettext as _
+import live_demo
 import live_qr
 import live_score
 import live_stage
@@ -319,7 +320,6 @@ def slam_text(live_db):
   return {
     'name': slam['name'],
     'round': _(label, **blanks),
-    'url': flask.url_for('slam_view', ref=slam['id']),
     'final': slam['final'],
   }
 
@@ -669,10 +669,24 @@ def pad_of(live_db, user_db, seen, now):
     'can_undo': bool(seen['number']),
     'can_redo': bool(live_score.undone(taps)),
     'plays_itself': len(taps) < len(live_db.actions),
+    'courts': demo_courts(live_db) if live_db.demo else [],
     'fix_sets': fix_sets(score),
     'fix_points': fix_points(score),
     'has_points': by == live_score.POINT,
   }
+
+
+def demo_courts(live_db):
+  """Where a demo can go: [{look, surface, name}]."""
+  names = {'': _('Κανονικό'), seasons.FINALS: 'Finals'}
+  return [
+    {
+      'look': look,
+      'surface': surface or live_db.surface,
+      'name': names[look] if look in names else seasons.name_of(look),
+    }
+    for look, surface in live_demo.COURTS.items()
+  ]
 
 
 def is_unheard(live_db, umpire_db):
@@ -913,8 +927,8 @@ def never_stored():
 @auth.login_required
 def live_start_demo():
   """A match that plays itself, for whoever runs Tennis: two of the best players, on any
-  surface. It counts for nothing, and nobody finds it but whoever started it (my_demo)
-  and whoever they give its link to."""
+  court (live_demo.COURTS). It counts for nothing, and nobody finds it but whoever started it
+  (my_demo) and whoever they give its link to."""
   user_db = me_db()
   if not live_store.runs_club(user_db):
     flask.abort(403)
@@ -922,7 +936,7 @@ def live_start_demo():
   if not LiveForm().validate_on_submit() or len(player_dbs) < 2:
     flask.abort(400)
   keys = [db.key for db in random.sample(player_dbs, 2)]
-  live_db = live_store.create_demo(user_db, keys, random.choice(SURFACES))
+  live_db = live_store.create_demo(user_db, keys)
   flask.session[DEMO] = live_db.ref
   return flask.redirect(live_url(live_db))
 
@@ -1482,6 +1496,9 @@ def act(live_db, user_db, what, side, form):
     return live_store.restart(live_db)[1]
   if what == 'alone' and live_db.demo:
     return live_store.play_on(live_db)[1]
+  if what == 'court' and live_db.demo:
+    look = '' if side == 'normal' else side
+    return live_store.move_demo(live_db, look)[1] if look in live_demo.COURTS else 'not-yours'
   press = live_store.Press(
     by=live_store.by_of(user_db),
     seen=form.get('seen', type=int),

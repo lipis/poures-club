@@ -1105,7 +1105,7 @@
   align-items: center;
   padding: 26px 14px 14px;
   border-radius: 18px;
-  background: var(--ct-in);
+  background: var(--ct-rim, var(--ct-in));
   color: var(--oc-white);
   &::before {
     position: absolute;
