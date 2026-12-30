@@ -475,6 +475,14 @@ member can host.
   when somebody has a better one. Nobody has to confirm it.
 - The goal is that everybody ends up with their own. Next to what is missing there is a quiet
   link to order it online, for whoever lives there and for the host, until somebody brings it.
+- **When everybody brings their own drinks**, the page says where to buy them and until when
+  that is open on the day. There are rums, whiskeys and wines, three bottles of each with the
+  prices of the shop, and two taps say which one somebody brings. The others see it. Nothing
+  is ordered or paid on the site, and whoever says nothing brings whatever they like.
+- They can bring **a tablet** too, if they don't mind: one tap, and there is one more for the
+  clock and for Poures TV.
+- Whoever is coming hears it once on the day, while the shops are still open, with what they
+  said that they bring.
 - The five rules that matter most sit on five cards, on a felt with the two colours of the
   deck of whoever lives there: smoking, shoes, drinks, the quiet hours and until when it goes
   on. Where one of them has no answer, the next one of the form gets its card. **The rest are

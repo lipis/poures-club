@@ -32803,6 +32803,168 @@ class AppTest(unittest.TestCase):
     self.assertIn('</span> Ποτά: Φέρε τα δικά σου ×2</li>', read())
     self.assertNotIn('Φέρε τα δικά σου', read('/poker/%s/' % open_db.ref))
 
+  def test_poker_what_everybody_brings_to_a_special_night(self):
+    from datetime import datetime
+    from importlib import import_module
+    from unittest import mock
+
+    self.poker_players()
+    night_db = self.new_year_night()
+    url, look = '/poker/2026/', '/poker/2026/invitation/'
+    alice, bob, carol = ('u%d' % db.key.id() for db in (self.alice, self.bob, self.carol))
+    page = import_module('control.poker')
+    clock = mock.patch.object(page, 'datetime', wraps=datetime).start()
+    self.addCleanup(mock.patch.stopall)
+    clock.utcnow.return_value = datetime(2026, 12, 30, 10)
+    self.login(self.alice)
+    for user_db in (self.bob, self.carol):
+      self.act(url, do='guest', user=user_db.key.id())
+    self.send_news(night_db)
+
+    def words(html):
+      return ' '.join(re.sub(r'<.*?>', ' ', html, flags=re.S).split())
+
+    def read(user_db, path=url):
+      self.login(user_db)
+      return words(self.client.get(path).get_data(as_text=True))
+
+    def packed():
+      return night_db.key.get(use_cache=False).bags
+
+    # Whoever is asked reads where to buy them, until when that is open on that day, and
+    # that a tablet is welcome. There is nothing to choose yet.
+    shops = 'Πέμπτη 31 Δεκεμβρίου, ανοιχτά ως Κάβα Διόνυσος 2310 938811'
+    hours = '22:00 Άλλα μαγαζιά 18:00 Σούπερ μάρκετ 20:00'
+    said = read(self.bob)
+    for text in (shops, hours, 'Αν έχεις, φέρ’ το', 'Για το ρολόι και το Poures TV'):
+      self.assertIn(text, said)
+    for text in ('Τι θα φέρεις;', 'Φέρνω ένα', 'Jameson'):
+      self.assertNotIn(text, said)
+    self.act(url, do='pack', thing='tablet')
+    self.assertEqual(packed(), {})
+
+    # Once they said yes, a kind, a bottle with the price of the shop, and a tablet.
+    live = self.act(url, do='yes')
+    said = words(live)
+    for text in (
+      'Τι θα φέρεις; Ρούμι Ουίσκι Κρασί',
+      'Havana Club 3 años Καλό · 19 €',
+      'Chairman’s Reserve Spiced Πιο καλό · 31,50 € Το αγαπημένο του σπιτιού',
+      'Glenfiddich 15 Solera Το πιο καλό · 60 €',
+      'Φέρνω ένα',
+    ):
+      self.assertIn(text, said)
+    self.assertNotIn('Ως τώρα', said)
+    self.assertIn('id="bag-rum" value="rum" checked', live)
+    self.act(url, do='pack', thing='jameson')
+    for _twice in range(2):
+      live = self.act(url, do='pack', thing='tablet')
+    self.assertEqual(packed(), {bob: ['jameson', 'tablet']})
+    self.assertIn('id="bag-whiskey" value="whiskey" checked', live)
+    self.assertIn('Φέρνεις ένα Ως τώρα 1', words(live))
+    self.assertIn('Bob Jameson, Τάμπλετ', words(live))
+    self.assertIn('name="out" value="jameson" aria-pressed="true"', live)
+    for thing in ('vodka', ''):
+      self.act(url, do='pack', thing=thing)
+    self.assertEqual(packed(), {bob: ['jameson', 'tablet']})
+
+    # The others see it, and so does the host, next to their own.
+    self.login(self.carol)
+    live = self.act(url, do='yes')
+    self.assertIn('Φέρνω ένα Ως τώρα 1 Bob', words(live))
+    self.assertIn('Bob Jameson, Τάμπλετ', words(live))
+    self.act(url, do='pack', thing='jameson')
+    said = read(self.alice)
+    self.assertIn('Τι φέρνει ο καθένας Τάμπλετ', said)
+    self.assertIn('Jameson Καλό · 21 € Bob, Carol', said)
+    self.assertIn('Bob έρχεται · χωρίς ειδοποιήσεις στο κινητό Jameson, Τάμπλετ', said)
+    self.act(url, do='pack', thing='tablet')
+    self.assertEqual(packed()[alice], ['tablet'])
+
+    # The host's look at the invitation has it all, and nothing to tap.
+    html = self.client.get(look + '?said=in').get_data(as_text=True)
+    self.assertIn('Jameson Καλό · 21 €', words(html))
+    self.assertNotIn('value="pack"', html)
+
+    # Not after all, and whoever doesn't come takes it all with them.
+    self.login(self.carol)
+    self.act(url, do='pack', out='jameson')
+    self.assertEqual(packed(), {alice: ['tablet'], bob: ['jameson', 'tablet']})
+    self.act(url, do='pack', thing='paranga')
+    self.assertEqual(packed()[carol], ['paranga'])
+    self.act(url, do='no')
+    self.assertEqual(packed(), {alice: ['tablet'], bob: ['jameson', 'tablet']})
+
+    # The shops are closed: their hours go, the rest stays.
+    clock.utcnow.return_value = datetime(2026, 12, 31, 20)
+    said = read(self.bob)
+    self.assertNotIn('Κάβα Διόνυσος', said)
+    self.assertIn('Τι θα φέρεις;', said)
+
+    # It has started: whatever they brought is on the table.
+    self.login(self.alice)
+    live = self.big_button(url)
+    self.assertNotIn('Τι φέρνει ο καθένας', live)
+    self.act(url, do='pack', thing='jameson')
+    self.assertEqual(packed(), {alice: ['tablet'], bob: ['jameson', 'tablet']})
+    self.assertNotIn('Τάμπλετ', read(self.bob, look))
+
+  def test_poker_the_shops_close_early_before_a_special_night(self):
+    from datetime import datetime
+    from unittest import mock
+
+    import poker_notify
+
+    sent = self.mock_webpush()
+    self.poker_players()
+    dave = self.make_user('dave')
+    self.subscribe(self.alice, self.bob, self.carol, dave)
+    night_db = self.new_year_night(real=False)
+    url, three = '/poker/2026/', datetime(2026, 12, 31, 13)  # 15:00 in Greece
+
+    def heard(at):
+      del sent[:]
+      poker_notify.send_shops(night_db.key, at)
+      return {where.split('/')[-1]: (data['title'], data['body']) for where, data, _m in sent}
+
+    self.login(self.alice)
+    for user_db in (self.bob, self.carol, dave):
+      self.act(url, do='guest', user=user_db.key.id())
+    self.assertEqual(heard(three), {})  # a rehearsal
+    script = self.client.get(url).get_data(as_text=True)
+    self.assertIn('Στις 15:00, πριν κλείσουν τα μαγαζιά', script)
+    self.act(url, do='official')
+    self.send_news(night_db)
+    for user_db in (self.bob, self.carol):
+      self.login(user_db)
+      self.act(url, do='yes')
+    self.act(url, do='pack', thing='chairmans-spiced')
+    self.act(url, do='pack', thing='tablet')
+
+    # Only those who said yes, each with their own list, and once.
+    self.assertEqual(heard(three - timedelta(seconds=30)), {})
+    hours = 'Τα μαγαζιά κλείνουν στις 18:00, τα σούπερ μάρκετ στις 20:00.'
+    self.assertEqual(
+      heard(three),
+      {
+        'bob': ('Τα ποτά σου ×2', hours + ' Αν έχεις τάμπλετ, φέρ’ το κι αυτό.'),
+        'carol': ('Τα ποτά σου ×2', hours + ' Είπες: Chairman’s Reserve Spiced, Τάμπλετ.'),
+      },
+    )
+    self.assertEqual(heard(three + timedelta(minutes=1)), {})
+
+    # The job of every hour plans it. Whatever comes late says nothing.
+    with mock.patch.object(poker_notify.deferred, 'defer') as defer:
+      for minutes, planned in ((125, 0), (65, 1), (0, 1)):
+        poker_notify.plan_hurries(three - timedelta(minutes=minutes))
+        self.assertEqual(defer.call_count, planned, minutes)
+      self.assertEqual(defer.call_args.args[0], poker_notify.send_shops)
+      self.assertEqual(defer.call_args.kwargs['_countdown'], 65 * 60 + poker_notify.SLACK)
+    fresh = night_db.key.get(use_cache=False)
+    fresh.told = {key: when for key, when in fresh.told.items() if key != 'shops'}
+    fresh.put()
+    self.assertEqual(heard(three + timedelta(hours=1)), {})
+
   def test_poker_an_invitation_is_there_to_read_again(self):
     from datetime import datetime
     from datetime import timedelta
@@ -33508,10 +33670,23 @@ class AppTest(unittest.TestCase):
     self.login(self.bob)
     page = self.client.get('/rules/').get_data(as_text=True)
     part = re.search(r'<a class="night-chip.*?</a>', page)[0]
-    self.assertIn('href="/poker/2026/"', part)
+    self.assertIn('href="/poker/2026/#bag"', part)
     self.assertIn('title="Πρόσκληση"', part)
     for hidden in ('Πόκα', 'πόκερ', 'Alic', '02:00'):
       self.assertNotIn(hidden, part)
+
+    # Whoever is coming and hasn't said what they bring gets there with it, and the box
+    # tells the page (site/night-chip.ts puts a mark on it until they have seen it).
+    asks = 'data-asks="%s"' % night_db.key.get(use_cache=False).made
+    self.assertIn(asks, part)
+    self.login(self.carol)
+    page = self.client.get('/rules/').get_data(as_text=True)
+    self.assertNotIn('data-asks', page)  # she hasn't answered
+    self.assertIn('href="/poker/2026/"', page)
+    tap(self.bob, do='pack', thing='tablet')
+    page = self.client.get('/rules/').get_data(as_text=True)
+    self.assertNotIn('data-asks', page)
+    self.assertIn('href="/poker/2026/"', page)
 
     # Not on the night's own pages.
     self.assertIsNone(box(self.bob, url))
@@ -34243,7 +34418,7 @@ class AppTest(unittest.TestCase):
       self.assertNotIn(word, page)
     # Either button there, the page's own or the header's, goes on to it.
     ways = re.findall(r'href="(/signin/gae/[^"]*)"', page)
-    self.assertEqual([way.split('next=')[-1] for way in ways], [link, link])
+    self.assertEqual([way.split('next=')[-1].split('&amp;')[0] for way in ways], [link, link])
     # A night like any other has no such link.
     open_db = self.new_night()
     self.assertEqual(self.client.get('/invitation/%s/' % open_db.token).status_code, 404)
@@ -38313,6 +38488,51 @@ class AppTest(unittest.TestCase):
     self.google('bob@example.com', sub='bob')
     self.assertEqual(self.client.get('/family/').status_code, 404)
 
+  def no_google(self, next_url, **answer):
+    """Back from Google without an account. A state that this browser doesn't know makes
+    Google's own answer worth nothing."""
+    from unittest import mock
+
+    from authlib.integrations.flask_client import OAuthError
+
+    with self.client.session_transaction() as session:
+      session['auth-params'] = {'next': next_url, 'remember': True}
+    client = mock.Mock()
+    client.authorize_access_token.side_effect = OAuthError(answer.get('error', 'mismatch'))
+    with mock.patch.object(importlib.import_module('auth.google'), 'google', client):
+      return self.client.get('/api/auth/callback/google/', query_string=answer)
+
+  def test_whoever_turns_back_at_google_keeps_where_they_were_going(self):
+    self.start_family()
+    invitation = self.invitation('theia.rena')
+    self.sign_out()
+    members = self.model.User.query().count()
+    # An invitation has its own button, and it is still there to try again.
+    self.assertEqual(self.no_google(invitation, error='access_denied').location, invitation)
+    page = self.client.get(invitation).get_data(as_text=True)
+    # Open already, and it says why: the message on top of a page is under the envelope.
+    self.assertRegex(page, r'autocomplete="off" checked')
+    self.assertIn('<p class="auth-missed">Δεν μπήκες ακόμα.', page)
+    self.assertIn('/signin/gae/?next=' + invitation, page)
+    self.assertIn('Ούτε εγγραφή ούτε νέος κωδικός.', page)
+    # Something that went wrong isn't theirs, and doesn't say that it is.
+    self.assertEqual(self.no_google(invitation, code='c').location, invitation)
+    self.assertIn('Η είσοδος δεν πέτυχε.', self.client.get(invitation).get_data(as_text=True))
+    # Everywhere else it is the sign-in page, which goes on to the same place.
+    response = self.no_google('http://localhost/clubs/chess/', error='access_denied')
+    self.assertEqual(response.location, '/signin/?next=http://localhost/clubs/chess/')
+    self.assertEqual(self.model.User.query().count(), members)
+    # In already, after the arrow back or a second tap: nothing to say.
+    self.login(self.bob)
+    self.assertTrue(self.no_google('/clubs/chess/', code='c').location.endswith('/clubs/chess/'))
+    self.assertNotIn('Η είσοδος δεν πέτυχε.', self.page('/clubs/chess/'))
+
+  def test_whoever_signs_in_stays_in_on_that_device(self):
+    page = self.client.get('/signin/?next=/clubs/chess/').get_data(as_text=True)
+    self.assertNotIn('type="checkbox"', page)
+    link = re.search(r'class="auth-provider [^"]*" href="([^"]+)"', page)[1]
+    self.assertIn('remember=true', link)
+
   def test_the_wrong_google_account_makes_no_member_out_of_the_family(self):
     self.start_family()
     self.sign_out()
@@ -39684,8 +39904,14 @@ class AppTest(unittest.TestCase):
     # One with people in it stays, and one that waits can be closed.
     close = '%d/close/' % house.key.id()
     self.assertEqual(tap(close).status_code, 400)
-    tap('open/', nickname='Dora', sex='f')
+    # How it looks is picked with it, so the letter is of that house already.
+    self.assertEqual(
+      tap('open/', nickname='Dora', sex='f', look='igloo').location, '/family/homes/#next'
+    )
+    letter = tap('open/', nickname='Dora', sex='f', look='crooked').location
     dora = people.get_by('username', 'dora')
+    self.assertEqual((house.key.get().look, dora.look), ('', 'crooked'))
+    self.assertIn('is-crooked', page(letter))
     tap('%d/close/' % dora.key.id())
     self.assertTrue(dora.key.get().gone)
     self.assertNotIn('Dora', page('/family/homes/'))
@@ -39867,6 +40093,124 @@ class AppTest(unittest.TestCase):
     self.assertFalse(crooked())
     self.login(self.bob)
     self.assertTrue(crooked())
+
+  def test_whoever_signs_in_from_their_letter_is_in(self):
+    """It was open in front of them, so it doesn't close again."""
+    self.start_family()
+    for user_db in (self.carol, self.bob):
+      user_db.auth_ids = []  # neither has been here before
+      user_db.put()
+    self.open_house(self.carol, came=False)
+    letter = self.invitation('carol')
+    came = lambda username: self.model.FamilyPerson.get_by('username', username).came
+
+    def sign_in(email):
+      """With the button in the letter. Where they are after it."""
+      return self.google(email, next_url=letter).location.removeprefix('http://localhost')
+
+    # Not with another account: hers is the one she has in the club, and it still opens then.
+    self.sign_out()
+    members = self.model.User.query().count()
+    self.assertEqual(sign_in('x@example.com'), '/signin/?next=' + letter)
+    self.assertIn('για τον λογαριασμό σου στο club', self.page('/signin/?next=' + letter))
+    self.assertEqual(self.model.User.query().count(), members)
+    self.assertIsNone(came('carol'))
+    # Straight into her house, and not to the tour of the clubs first.
+    self.assertEqual(sign_in(self.carol.email), letter)
+    self.assertEqual(self.client.get(letter).location, '/family/')
+    self.assertIsNotNone(came('carol'))
+    house = self.page('/family/')
+    self.assertIn('id="add"', house)
+    # Nothing pops up over it to install the app, as it does on the rest of the site.
+    self.assertIn('data-auto="0" data-signed-in="1"', house)
+    self.assertIn('data-auto="1" data-signed-in="1"', self.page('/clubs/chess/'))
+
+    # Everybody else has a tour of it to see.
+    self.put_in_family(self.bob, 'husband')
+    letter = self.invitation('bob')
+    self.sign_out()
+    self.assertEqual(sign_in(self.bob.email), letter)
+    self.assertEqual(self.client.get(letter).location, '/family/tour/')
+    # Whoever is signed in already hasn't read it yet.
+    self.assertEqual(self.client.get(letter).status_code, 200)
+    # And from the letter of another one they aren't in as them.
+    self.sign_out()
+    self.assertEqual(sign_in(self.carol.email), letter)
+    self.assertIn('href="/family/@bob/tour/"', self.page(letter))
+    self.assertIsNone(came('bob'))
+
+  def test_the_children_of_a_keeper_are_of_both(self):
+    self.start_family()
+    self.open_house(self.carol)
+    self.login(self.carol)
+    parent = lambda name: self.model.FamilyPerson.get_by('username', name).parent
+
+    def chosen():
+      """The other parent in the form for the next one: None while there is nobody to ask of."""
+      field = re.search(r'<select[^>]*name="child_of".*?</select>', self.page('/family/'), re.S)
+      found = field and re.search(r'<option selected value="(\d+)">', field[0])
+      return found and int(found[1])
+
+    self.client.post('/family/', data={'nickname': 'Zoe', 'relation': 'daughter'})
+    self.client.post('/family/', data={'nickname': 'Gran', 'relation': 'mother'})
+    self.assertEqual((parent('zoe'), chosen()), (None, None))
+    # Whoever was here before him couldn't say, and after him it is the first answer.
+    self.put_in_family(self.bob, 'husband')
+    him = self.model.FamilyPerson.get_by('username', 'bob').key.id()
+    self.assertEqual((parent('zoe'), parent('gran'), chosen()), (him, None, him))
+    # It can be another one too.
+    self.client.post('/family/', data={'nickname': 'Max', 'relation': 'son', 'child_of': ''})
+    self.assertIsNone(parent('max'))
+    self.client.post('/family/', data={'nickname': 'Pop', 'relation': 'father'})
+    self.assertIsNone(parent('max'))
+    self.assertIn(
+      'value="">–',
+      self.page('/family/%d/' % self.model.FamilyPerson.get_by('username', 'max').key.id()),
+    )
+    # They are his daughter, and the son of his wife.
+    self.login(self.bob)
+    page = self.page('/family/')
+    seen = dict(
+      re.findall(r'data-name="(\w+)".*?<div class="family-tags">\s*<[^>]+>(.*?)</', page, re.S)
+    )
+    self.assertEqual((seen['zoe'], seen['carol']), ('Κόρη', 'Γυναίκα'))
+    self.assertNotEqual(seen['max'], 'Γιος')
+
+  def test_a_house_is_nowhere_to_be_seen_until_its_keeper_is_in(self):
+    """Whoever opened it can put others in before."""
+    opener = self.start_family()
+    house = self.open_house(self.carol, came=False)
+    self.login(opener)
+    self.client.post('/family/homes/enter/', data={'home': house.home})
+    self.put_in_family(self.bob, 'husband')
+    self.login(self.bob)
+    self.assertEqual(self.client.get('/family/').status_code, 404)
+    self.assertNotIn('href="/family/"', self.page('/clubs/'))
+    self.login(self.carol)
+    self.client.post('/family/homes/enter/', data={'home': house.home})
+    self.login(self.bob)
+    self.assertEqual(self.client.get('/family/').status_code, 200)
+    self.assertIn('href="/family/"', self.page('/clubs/'))
+
+  def test_the_site_opens_at_home_for_whoever_is_in_no_club(self):
+    self.start_family()
+    house = self.open_house(self.carol, came=False)
+
+    def opens_at(*clubs):
+      self.carol.clubs = list(clubs)
+      self.carol.put()
+      return self.client.get('/').location
+
+    self.login(self.carol)
+    # The lobby, as for everybody who is new, until she has been in.
+    self.assertIsNone(opens_at())
+    self.assertTrue(self.carol.in_lobby)
+    self.client.post('/family/homes/enter/', data={'home': house.home})
+    self.assertEqual(opens_at(), '/family/')
+    # With a club it is where all the others of it land.
+    self.assertEqual(opens_at('chess'), '/clubs/chess/')
+    self.login(self.bob)
+    self.assertNotEqual(self.client.get('/').location, '/family/')
 
   def test_what_another_keeper_sees_of_a_member(self):
     """Their name. The rest is on their profile, until they come in."""

@@ -8,18 +8,14 @@
         <div class="auth-head">
           <img class="auth-logo" src="{{logo_url()}}" alt="">
           <h1>{{_('Είσοδος')}}</h1>
-          <p>{{_('Μπες για να καταγράφεις αγώνες και να βλέπεις το Elo σου.')}}</p>
+          <p>{{_('Πρώτη φορά εδώ; Με το ίδιο κουμπί μπαίνεις κι εσύ.')}}</p>
         </div>
 
         <div class="auth-providers">
           {{utils.signin_button('Google', 'google', google_signin_url if config.CONFIG_DB.has_google else gae_signin_url)}}
         </div>
 
-        <label class="auth-remember remember">
-          <input type="checkbox" checked>
-          <span class="switch" aria-hidden="true"></span>
-          <span>{{_('Να με θυμάσαι σε αυτή τη συσκευή')}}</span>
-        </label>
+        {{utils.signin_steps()}}
       </div>
       <p class="auth-note">
         <span class="bi bi-lock-fill"></span>
