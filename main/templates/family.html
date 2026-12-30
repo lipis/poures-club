@@ -1,5 +1,6 @@
 # extends 'base.html'
 # import 'macro/family.html' as fam with context
+# import 'macro/family_midnight.html' as midnight with context
 # import 'macro/family_space.html' as space with context
 # import 'macro/forms.html' as forms with context
 # import 'macro/google_contacts.html' as contacts with context
@@ -139,6 +140,11 @@
       # endif
     </div>
   </header>
+
+  # set shots = years|sum(start=[], attribute='photos')
+  # if eve
+    {{midnight.eve(eve, shots, cast, kids, missions, me)}}
+  # endif
 
   ## The small ones are at the bottom of the house, and they are who everybody
   ## comes for: their faces are up here too, for those who can't read yet as well.
@@ -297,7 +303,6 @@
   </div>
 
   # if years or adds_photos
-    # set shots = years|sum(start=[], attribute='photos')
     <section class="family-photos summits" id="photos">
       <div class="family-photos-head">
         <h2>{{_('Τα χρόνια μας')}}</h2>
@@ -359,50 +364,57 @@
         </{{'form' if may_change else 'div'}}>
       # endif
 
-      # if shots
-        ## The big photos and the film are those of the summits (site/summit-film.ts).
-        <dialog class="summit-viewer" data-summit-viewer data-latest-first aria-label="{{_('Φωτογραφίες')}}">
-          <div class="summit-shot" hidden><img class="summit-shot-back" alt=""><img alt=""></div>
-          <div class="summit-shot" hidden><img class="summit-shot-back" alt=""><img alt=""></div>
-          <div class="summit-credits" aria-hidden="true">
-            <div>
-              <span>{{_('Πρωταγωνιστούν')}}</span>
-              <div class="summit-cast" style="--phone: {{in_a_row(cast|length, 3)}}; --wide: {{in_a_row(cast|length, 5)}}">
-                # for person in cast
-                  <figure>
-                    {{fam.face(person)}}
-                    <figcaption>{{person.nickname}}</figcaption>
-                  </figure>
-                # endfor
-              </div>
-            </div>
-            # if new_year
-              {{fam.wish(new_year)}}
-            # endif
-          </div>
-          <div class="summit-title" data-name="{{_('Η οικογένεια')}}" aria-hidden="true"><b></b><span></span></div>
-          <button type="button" data-viewer="-1" aria-label="{{_('Προηγούμενο')}}"><span class="bi bi-chevron-left"></span></button>
-          <button type="button" data-viewer="1" aria-label="{{_('Επόμενο')}}"><span class="bi bi-chevron-right"></span></button>
-          <button type="button" data-viewer="close" aria-label="{{_('Κλείσιμο')}}"><span class="bi bi-x-lg"></span></button>
-          <form class="summit-viewer-tools" hx-boost="false" data-failed="{{_('Δεν έγινε. Δοκίμασε ξανά.')}}">
-            # if may_change
-              {{tap.csrf_token}}
-              <button type="button" data-viewer="delete" data-message="{{_('Να διαγραφεί η φωτογραφία;')}}" data-yes="{{_('Διαγραφή')}}" title="{{_('Διαγραφή')}}" aria-label="{{_('Διαγραφή')}}"><span class="bi bi-trash"></span></button>
-            # endif
-          </form>
-          <div class="summit-viewer-bar">
-            <button type="button" data-viewer="play" data-play="{{_('Συνέχεια')}}" data-pause="{{_('Παύση')}}" aria-label="{{_('Συνέχεια')}}" autofocus><span class="bi bi-play-fill"></span></button>
-            <p data-viewer-when></p>
-            <button type="button" data-viewer="speed" title="{{_('Ταχύτητα')}}" aria-label="{{_('Ταχύτητα')}}">1×</button>
-          </div>
-        </dialog>
-      # elif adds_photos
+      # if not shots and adds_photos
         <p class="muted">{{_('Διάλεξε όσες θέλεις μαζί: κάθε μία πάει μόνη της στη χρονιά της.')}}</p>
       # endif
       # if adds_photos
         {{google.button('family', _('Πρόσθεσε κι άλλες φωτογραφίες') if shots else _('Πρόσθεσε από το Google Photos'))}}
       # endif
     </section>
+  # endif
+
+  # if shots or eve
+    ## The big photos and the film are those of the summits (site/summit-film.ts). While a
+    ## year ends the film goes by the clock (site/family-midnight.ts).
+    <dialog class="summit-viewer" data-summit-viewer data-latest-first{% if new_year %} data-cards="{{url_for('family_midnight_cards')}}"{% endif %}{% if eve %} data-midnight="{{panta_rhei.stamp(eve.at)}}"{% endif %} aria-label="{{_('Φωτογραφίες')}}">
+      <div class="summit-shot" hidden><img class="summit-shot-back" alt=""><img alt=""></div>
+      <div class="summit-shot" hidden><img class="summit-shot-back" alt=""><img alt=""></div>
+      <div class="summit-credits" aria-hidden="true">
+        <div>
+          <span>{{_('Πρωταγωνιστούν')}}</span>
+          <div class="summit-cast" style="--phone: {{in_a_row(cast|length, 3)}}; --wide: {{in_a_row(cast|length, 5)}}">
+            # for person in cast
+              <figure>
+                {{fam.face(person)}}
+                <figcaption>{{person.nickname}}</figcaption>
+              </figure>
+            # endfor
+          </div>
+        </div>
+        # if new_year
+          {{fam.wish(new_year)}}
+          {{midnight.after(eve)}}
+        # endif
+      </div>
+      <div class="summit-title" data-name="{{_('Η οικογένεια')}}" aria-hidden="true"><b></b><span></span></div>
+      # if eve
+        {{midnight.clocks(eve)}}
+      # endif
+      <button type="button" data-viewer="-1" aria-label="{{_('Προηγούμενο')}}"><span class="bi bi-chevron-left"></span></button>
+      <button type="button" data-viewer="1" aria-label="{{_('Επόμενο')}}"><span class="bi bi-chevron-right"></span></button>
+      <button type="button" data-viewer="close" aria-label="{{_('Κλείσιμο')}}"><span class="bi bi-x-lg"></span></button>
+      <form class="summit-viewer-tools" hx-boost="false" data-failed="{{_('Δεν έγινε. Δοκίμασε ξανά.')}}">
+        # if may_change
+          {{tap.csrf_token}}
+          <button type="button" data-viewer="delete" data-message="{{_('Να διαγραφεί η φωτογραφία;')}}" data-yes="{{_('Διαγραφή')}}" title="{{_('Διαγραφή')}}" aria-label="{{_('Διαγραφή')}}"><span class="bi bi-trash"></span></button>
+        # endif
+      </form>
+      <div class="summit-viewer-bar">
+        <button type="button" data-viewer="play" data-play="{{_('Συνέχεια')}}" data-pause="{{_('Παύση')}}" aria-label="{{_('Συνέχεια')}}" autofocus><span class="bi bi-play-fill"></span></button>
+        <p data-viewer-when></p>
+        <button type="button" data-viewer="speed" title="{{_('Ταχύτητα')}}" aria-label="{{_('Ταχύτητα')}}">1×</button>
+      </div>
+    </dialog>
   # endif
 
   # if santa

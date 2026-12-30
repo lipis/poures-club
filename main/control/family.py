@@ -27,6 +27,7 @@ import family_clock
 import family_cohorts
 import family_contacts
 import family_homes
+import family_midnight
 import family_room
 import family_space
 import family_tour
@@ -587,6 +588,9 @@ def page(form=None, link=None):
   fridge = family.fridge(people, today)
   santa = family_space.santa(now)
   keeper, keepers = family.keeper(people), family_homes.everyone()
+  # Whoever is alone in a new house has people to put in it first.
+  eve = family_midnight.eve(now) if len(people) > 1 else None
+  kids = [one for one in itertools.chain(*generations) if family.has_room(one, today)]
   return private(
     'family.html',
     'santa-page' if santa else '',
@@ -612,6 +616,14 @@ def page(form=None, link=None):
     cast=[*itertools.chain(*generations)],
     new_year=seasons.new_year(today),
     santa=santa,
+    eve=eve,
+    kids=kids,
+    # Who has a card to make for the new year, and whether it is in its envelope.
+    missions=[
+      (one, family_room.for_year(one.db.card) == eve.year)
+      for one in kids
+      if eve and family.is_theirs(me, one, people, today)
+    ],
     rockets=family_space.BY_KEY,
     in_a_row=summits.in_a_row,
     tap=TapForm(),
@@ -620,12 +632,8 @@ def page(form=None, link=None):
     rings=family.rings(me, me, people, today) and not me.guest,
     runs=cards_of(me, people, today),
     fridge=fridge,
-    fresh=[one for one in fridge if one.person.id != me.id and (today - one.day).days < FRESH],
-    blank=[
-      person
-      for person in itertools.chain(*generations)
-      if not person.db.drawing and family.does_up(me, person, people, today)
-    ],
+    fresh=[one for one in fridge if one.person.id != me.id and (today - one.since).days < FRESH],
+    blank=[one for one in kids if not one.drawing and family.is_theirs(me, one, people, today)],
     today=today,
     form=form,
     link=link,

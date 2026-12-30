@@ -46,9 +46,11 @@ import {initFamilyCohorts} from './family-cohorts';
 import {initFamilyDoor} from './family-door';
 import {initFamilyEasel} from './family-easel';
 import {initFamilyLetter} from './family-letter';
+import {initFamilyMidnight} from './family-midnight';
 import {initFamilyRoom} from './family-room';
 import {initFamilyToys} from './family-toys';
 import {initInstall, installPage} from './install';
+import {initKidsCountdown} from './kids-countdown';
 import {initImageUpload, initPhotoNudge} from './photo';
 import {initListSearch} from './list-search';
 import {initLive} from './live';
@@ -153,6 +155,7 @@ export const initPage = (): void => {
   initFamilyClocks();
   initFamilyDoor();
   initFamilyEasel();
+  initFamilyMidnight();
   initFamilyLetter();
   initFamilyLift();
   initFamilyRelations();
@@ -167,6 +170,7 @@ export const initPage = (): void => {
   initH2hPick();
   initHomeFab();
   initHouse();
+  initKidsCountdown();
   initListSearch();
   initCinema();
   initLive();

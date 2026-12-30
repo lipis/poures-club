@@ -110,6 +110,22 @@ WAX = ''.join(
 )
 BRICKS = 'M0 0h400M0 100h400M100 0v100M300 0v100M0 100v100M200 100v100'
 
+# What is printed on a card for a new year (family_midnight.py), to colour in: each number as
+# a pen goes, in a box of 100 by 160.
+NUMBERS = {
+  '0': 'M50 0A50 50 0 0 1 100 50V110A50 50 0 0 1 0 110V50A50 50 0 0 1 50 0z',
+  '1': 'M18 32L62 0V160',
+  '2': 'M0 50A50 50 0 0 1 100 50C100 88 0 112 0 160H100',
+  '3': 'M4 34A46 38 0 1 1 50 74A50 43 0 1 1 0 122',
+  '4': 'M72 160V0L0 110H100',
+  '5': 'M94 0H16L8 72A50 46 0 1 1 2 126',
+  '6': 'M82 2C30 14 0 60 0 110A50 50 0 1 0 50 60C26 60 6 78 1 100',
+  '7': 'M0 0H100L36 160',
+  '8': 'M50 74A40 37 0 1 1 50 0A40 37 0 1 1 50 74A50 43 0 1 1 50 160A50 43 0 1 1 50 74z',
+  '9': 'M18 158C70 146 100 100 100 50A50 50 0 1 0 50 100C74 100 94 82 99 60',
+}
+PRINTED = 2.9, 160, 14  # so many times as big, how fat they are, and the line around them
+
 REPLAY = 1.5, 9  # seconds, of the shortest one and of the longest
 FAST = 4000  # so far a line gets in one of them
 
@@ -142,11 +158,27 @@ SAMPLE = [
   [tool, int(size), [10 * int(at) for at in path]]
   for tool, size, *path in map(str.split, _HOUSE.strip().splitlines())
 ]
+# The same under what is printed on a card.
+SAMPLE_CARD = [
+  [tool, size, [at * 2 // 3 + (330, 740)[n % 2] for n, at in enumerate(path)]]
+  for tool, size, path in SAMPLE
+]
+
+
+def name_of(person_id, taken, year=None):
+  """The id of a sheet of paper: whose it is and when they took it, in ms, so that the same
+  one is never hung twice. And of a card for a new year which one (family_midnight.py)."""
+  return '-'.join(str(part) for part in (person_id, taken, year) if part is not None)
 
 
 def taken(sheet):
-  """When they took a sheet of paper, in UTC. Its id ends in that, in ms."""
+  """When they took a sheet of paper, in UTC."""
   return datetime(1970, 1, 1) + timedelta(milliseconds=int(sheet.split('-')[1]))
+
+
+def for_year(sheet):
+  """The year that a card is for, and None for every other drawing."""
+  return int(sheet.split('-')[2]) if sheet.count('-') > 1 else None
 
 
 def surface(age):
@@ -229,13 +261,37 @@ SHEET = (
   '<path d="%(grain)s" fill="none" stroke="%(shade)s" stroke-width="5"/></pattern>'
   '<path d="M0 0h%(side)dv%(side)dH0z" fill="%(under)s"/>'
   '<g fill="none" stroke-linecap="round" stroke-linejoin="round" text-anchor="middle">%(lines)s</g>'
-  '<path d="M0 0h%(side)dv%(side)dH0z" fill="url(#%(over)s)" pointer-events="none"/></svg>'
+  '<path d="M0 0h%(side)dv%(side)dH0z" fill="url(#%(over)s)" pointer-events="none"/>%(printed)s</svg>'
 )
 
 
-def svg(lines, night=False, plays=False):
+def _printed(year, night):
+  """The numbers of a year along the top of a card, only the line around each. They are over
+  what is drawn, so whatever goes on them is inside of them."""
+  if not year:
+    return ''
+  big, fat, line = PRINTED
+  apart = 100 * big + fat + line
+  left = (SIDE - apart * (len(str(year)) - 1) - 100 * big) / 2
+  # Fat numbers without thinner ones: what is left is the line. No groups in it, as those are
+  # of what draws itself (family-room.css).
+  pens = ''.join(
+    '<path transform="translate(%d %d) scale(%s)" d="%s" stroke="%s" stroke-width="%.1f"/>'
+    % (left + n * apart, fat / 2 + 90, big, NUMBERS[number], tint, thick / big)
+    for tint, thick in (('#fff', fat), ('#000', fat - 2 * line))
+    for n, number in enumerate(str(year))
+  )
+  return (
+    '<mask id="year-%d" maskUnits="userSpaceOnUse" x="0" y="0" width="%d" height="%d"'
+    ' fill="none" stroke-linecap="round" stroke-linejoin="round">%s</mask>'
+    '<path d="M0 0h%dv%dH0z" fill="%s" mask="url(#year-%d)" pointer-events="none"/>'
+  ) % (year, SIDE, SIDE, pens, SIDE, SIDE, '#868e96' if night else '#adb5bd', year)
+
+
+def svg(lines, night=False, plays=False, year=None):
   """What a drawing looks like: the paper or the wall, what is on it, and the grain over
-  that. plays: it is on a page and draws itself there (family-room.css)."""
+  that. plays: it is on a page and draws itself there (family-room.css). year: it is a card
+  for that one."""
   timings = [' style="--at:%.2fs;--for:%.2fs"' % one for one in times(lines)] if plays else []
   of_wall = {'over': 'bricks', 'grain': BRICKS, 'wide': 400, 'high': 200, 'shade': '#2b3035'}
   of_paper = {'over': 'wax', 'grain': WAX, 'wide': 460, 'high': 460, 'shade': PAPER}
@@ -246,5 +302,6 @@ def svg(lines, night=False, plays=False):
       _drawn(*line, night, timing)
       for line, timing in itertools.zip_longest(lines, timings, fillvalue='')
     ),
+    'printed': _printed(year, night),
     **(of_wall if night else of_paper),
   }

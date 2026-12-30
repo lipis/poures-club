@@ -5,6 +5,7 @@
 //
 // The clock over it is one of the family's (site/family.ts). Only the kilometres, and the
 // picture behind all of it, are from here.
+import {isCovered} from '../common/dom';
 import {later, pageSignal} from '../common/page';
 import type {Cue} from './film';
 import {clank, JINGLE, roar, tune} from './film-sound';
@@ -377,7 +378,8 @@ export const initSanta = (): void => {
       if (!still) now += since / 1000;
       said += since / 1000;
       since = 0;
-      show();
+      // A film can play over him for hours.
+      if (!isCovered()) show();
     }
     running = seen;
     return seen;
