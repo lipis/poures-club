@@ -498,6 +498,17 @@ def admin_cron_dinners():
   return line
 
 
+@app.route('/admin/cron/bulldogs/')
+@auth.cron_required
+def admin_cron_bulldogs():
+  """Every morning: when the Bulldogs have an evening today, whoever is in hears about it."""
+  import bulldogs_notify
+
+  line = 'cron.bulldogs sent=%d' % bulldogs_notify.today()
+  logging.info(line)
+  return line
+
+
 @app.route('/admin/cron/year/')
 @auth.cron_required
 def admin_cron_year():

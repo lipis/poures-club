@@ -84,6 +84,8 @@ class PokerNight(model.Base):
   # Who brings what the place hasn't got for the game (house_rules.SUPPLIES),
   # {'mat': player id}, or has but theirs is better, {'better-deck': player id}.
   brings = ndb.JsonProperty(default={})
+  # What each of them has in their bag (bags.py), {player id: ['jameson', 'tablet']}.
+  bags = ndb.JsonProperty(default={})
   # The one hand against Gus Hansen once it is over, and what everybody shouted
   # (poker_gus.py).
   gus = ndb.JsonProperty()

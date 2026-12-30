@@ -6,6 +6,7 @@ from datetime import date
 import flask
 
 import auth
+import bulldogs
 import config
 import i18n
 import match_cache
@@ -65,6 +66,7 @@ def whats_new():
     pair=pair,
     plays_poker=poker_store.is_member(auth.current_user_db()),
     has_poker=bool(poker_store.played()),
+    is_regular=bulldogs.is_member(auth.current_user_db()),
     finals_db=slam_store.running_finals(),
     review_year=REVIEW_YEAR if 'year_review' in app.view_functions else None,
   )

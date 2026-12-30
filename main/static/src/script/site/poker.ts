@@ -8,6 +8,7 @@
 import {refresh} from '../common/nav';
 import {every, later, pageSignal} from '../common/page';
 import {initGus, showGus} from './gus';
+import {seeBag} from './night-chip';
 
 export const initPoker = (): void => {
   const root = document.querySelector<HTMLElement>('[data-poker]');
@@ -253,6 +254,7 @@ export const initPoker = (): void => {
     tick();
     showFace();
     showGus(live);
+    seeBag(live, root.dataset.made || '');
     catchUp();
   };
 
@@ -528,6 +530,7 @@ export const initPoker = (): void => {
   }
 
   initGus(live);
+  seeBag(live, root.dataset.made || '');
   if (root.hasAttribute('data-poker-big')) initBig(root);
 };
 

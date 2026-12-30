@@ -75,11 +75,23 @@
           <ul>
             # for icon, text, rows in waiting
               # for member, url in rows
-                <li>{{desk.face(member)}} <span class="academy-news-text"><b>{{desk.name(member)}}</b> <small><span class="bi bi-{{icon}}" aria-hidden="true"></span> {{_(text)}}</small></span> {{desk.send(url, _('Στείλε οδηγίες'))}}</li>
+                <li>{{desk.face(member)}} <span class="academy-news-text"><b>{{desk.name(member)}}</b> <small><span class="bi bi-{{icon}}" aria-hidden="true"></span> {{_(text)}}</small></span> {{desk.pencil(member) if url}} {{desk.send(url, _('Στείλε οδηγίες'))}}</li>
               # endfor
             # endfor
             # for member in pending
               <li>{{desk.face(member)}} <span class="academy-news-text"><b>{{desk.name(member)}}</b> <small><span class="bi bi-hourglass-split" aria-hidden="true"></span> {{_('Έρχεται με το επόμενο τράβηγμα')}}</small></span></li>
+            # endfor
+          </ul>
+        </section>
+      # endif
+
+      ## What is missing from whom, with the way to fill it in. Nothing in a hurry.
+      # if gaps
+        <section class="story-card academy-gaps" id="gaps">
+          <h2>{{_('Λείπει κάτι')}} <small>{{_('Όποτε βρεις χρόνο')}}</small></h2>
+          <ul>
+            # for member, icons, what in gaps
+              <li><a href="{{url_for('athlete_edit', username=member.username, next=request.path)}}" title="{{what}}">{{desk.face(member)}} <b>{{desk.name(member)}}</b> <small>{% for icon in icons %}<span class="bi bi-{{icon}}" aria-hidden="true"></span>{% endfor %} <span class="sr-only">{{what}}</span></small></a></li>
             # endfor
           </ul>
         </section>

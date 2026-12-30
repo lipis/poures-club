@@ -79,7 +79,7 @@ PAGE_CLUBS = {
   'race-page': club_keys.TENNIS,
 }
 # Goes up when these pictures change, so chat apps fetch the new ones.
-PAGES_VERSION = 8
+PAGES_VERSION = 9
 
 
 @app.template_global()
@@ -679,6 +679,21 @@ def og_marathon():
 @app.route('/og/cycling.png')
 def og_cycling():
   return og_garmin(club_keys.CYCLING)
+
+
+@app.route('/og/bulldogs.png')
+def og_bulldogs():
+  """The same for everybody: a link in a chat says nothing of what goes on in there."""
+  return png(
+    og_image.render(
+      'Bulldogs',
+      kicker='Club · Οι θαμώνες',
+      subtitle='Ένα μαγαζί μάς ξέρει όλους με το μικρό μας.',
+      theme=club_keys.BULLDOGS,
+      brand=brand(),
+    ),
+    3600,
+  )
 
 
 @app.route('/og/records.png')
