@@ -6,6 +6,7 @@ dialog's pictures are all served by the app, so a deploy is all it takes.
 
 import flask
 
+import app_key
 import auth
 import clubs as club_keys
 import config
@@ -90,6 +91,18 @@ def app_last():
 app.jinja_env.globals.update(app_last=app_last, app_signin_url=app_signin_url)
 
 
+@app.before_request
+def app_opens_with_key():
+  """The first time that the app of an iPhone opens, with the login that came along."""
+  key = flask.request.args.get(app_key.PARAM)
+  if not key or flask.request.endpoint != 'welcome' or auth.account_db() or family_guest():
+    return None
+  user_db = app_key.spend(key)
+  if user_db and auth.come_in(user_db):
+    return flask.redirect(flask.url_for('welcome', utm_source='app'))
+  return None
+
+
 def brand():
   return config.BRAND_NAME
 
@@ -103,6 +116,9 @@ def png(data, max_age):
 
 @app.route('/manifest.json')
 def pwa_manifest():
+  """app=1: from the page that puts it on an iPhone, for whoever is in there (app_key.py)."""
+  user_db = auth.current_user_db() if util.param('app') else None
+  key = {app_key.PARAM: app_key.make(user_db)} if user_db else {}
   picture = '/og/install/%%s.png?lang=%s&v=%s' % (i18n.get_lang(), config.CURRENT_VERSION_ID)
   icon = logo_url('icon', 192)
   manifest = {
@@ -111,7 +127,7 @@ def pwa_manifest():
     'short_name': 'Poures',
     'description': _('Βαθμολογία Elo, αγώνες και κανόνες του Poures Club.'),
     'lang': i18n.get_lang(),
-    'start_url': '/?utm_source=app',
+    'start_url': flask.url_for('welcome', utm_source='app', **key),
     'scope': '/',
     'display': 'standalone',
     'display_override': ['standalone', 'minimal-ui'],
@@ -181,7 +197,7 @@ def pwa_manifest():
   }
   response = flask.jsonify(manifest)
   response.headers['Content-Type'] = 'application/manifest+json'
-  response.headers['Cache-Control'] = 'public, max-age=3600'
+  response.headers['Cache-Control'] = 'private, no-store' if key else 'public, max-age=3600'
   return response
 
 
@@ -244,6 +260,7 @@ def pwa_install_page():
     signed_in=bool(signed_in),
     rings=not signed_in or app_rings(),
     no_signin=util.param('step') == 'screen',
+    takes_login=bool(auth.current_user_db()) and iphone.maybe_app(agent),
     description=_(
       'Βάλε το {brand} στην οθόνη του κινητού σου: iPhone, Android και υπολογιστής.', brand=brand()
     ),

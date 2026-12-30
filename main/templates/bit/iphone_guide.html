@@ -45,9 +45,11 @@
       <h1>{{_('Πάτα με τη σειρά')}}</h1>
       <ol class="guide-taps">
         <li>
-          ## Its name is only written where Share is a line of a menu.
+          ## Its name is only written where Share is a line of a menu. Where a Safari has it in
+          ## sight (app-guide.ts), the menu goes and the place comes.
           # if guide.menu
-            {{tile(guide.menu)}}<i class="bi bi-chevron-right" aria-hidden="true"></i>{{tile('share', guide.names.share)}}
+            <span class="guide-menu">{{tile(guide.menu)}}<i class="bi bi-chevron-right" aria-hidden="true"></i></span>{{tile('share', guide.names.share)}}
+            <small class="guide-sight">{{_('κάτω, στη μέση')}}</small>
           # elif guide.browser == 'other'
             {{tile('share', guide.names.share)}} <small>{{_('στο μενού του browser')}}</small>
           # else

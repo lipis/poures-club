@@ -73,6 +73,8 @@ class User(model.Base):
   # first seen installed (control/pwa.py).
   app_hidden = ndb.DateProperty()
   app_installed = ndb.DateProperty()
+  # When the app of an iPhone last opened with a key of theirs (app_key.py).
+  app_key_spent = ndb.DateTimeProperty(indexed=False)
   # When they started the tour of the clubs, and when they said no to it on
   # the homepage (control/tour.py). Up to PR 309 a no was a tour_seen too.
   tour_seen = ndb.DateProperty()

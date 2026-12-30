@@ -1,7 +1,10 @@
 // The way to the app on an iPhone (iphone.py). Its page (/app/, bit/iphone_guide.html)
 // comes ready from the server. Here is what only the phone knows:
 // - an iPad says that it is a Mac, so its page opens from here;
-// - the potato points at a button of Safari, so it goes when the bar isn't the usual one;
+// - Share is behind another button only in the low bar that Safari has unless somebody
+//   changes it. In its other two layouts, and in the Safari that an app opens a link in, it
+//   is in sight;
+// - the potato points at a button, so it goes when that may be anywhere else;
 // - what is left in the app itself (bit/app_last.html) opens over the page: to turn on the
 //   notifications if they are off, or to sign in. "Later" is an answer: it comes back
 //   once, after a week, and from then on the bell in the header is enough.
@@ -15,6 +18,18 @@ const DONE_MS = 1800;
 const nav = window.navigator;
 const isPad = nav.platform === 'MacIntel' && nav.maxTouchPoints > 1;
 const isIOS = isPad || /iPhone|iPad|iPod/.test(nav.userAgent);
+
+// The low bar of Safari leaves 40px more of a page to see once it shrinks (iOS 26 and 27,
+// on the smallest iPhone and on the biggest). The others are taller and leave over 100.
+const LOW_BAR_PX = 60;
+const lowBar = (): boolean => {
+  const probe = document.createElement('i');
+  probe.style.cssText = 'position:fixed;height:calc(100lvh - 100svh)';
+  document.body.append(probe);
+  const px = probe.offsetHeight;
+  probe.remove();
+  return px < LOW_BAR_PX;
+};
 
 const inApp = (): boolean =>
   window.matchMedia('(display-mode: standalone)').matches ||
@@ -84,9 +99,13 @@ export const initAppGuide = (): void => {
   const guide = document.querySelector<HTMLElement>('[data-guide]');
   if (guide) {
     if (isPad) guide.hidden = false;
+    // The middle is where Share itself is, on the iPhones that have no such button.
+    const direct = guide.dataset.place !== 'middle' && !lowBar();
+    guide.classList.toggle('guide-direct', direct);
     guide.classList.toggle(
       'guide-usual',
-      window.innerWidth === window.screen.width &&
+      !direct &&
+        window.innerWidth === window.screen.width &&
         window.innerHeight > window.innerWidth,
     );
   }

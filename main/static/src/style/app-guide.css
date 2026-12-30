@@ -200,6 +200,16 @@
     font-size: 14px;
   }
 }
+.guide-menu {
+  display: contents;
+  .guide-direct & {
+    display: none;
+  }
+}
+.guide:not(.guide-direct) .guide-sight,
+.guide-direct .guide-menu + .guide-tile span {
+  display: none;
+}
 
 .guide-tile {
   display: inline-flex;
