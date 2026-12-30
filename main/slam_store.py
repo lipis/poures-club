@@ -25,6 +25,7 @@ import config
 import former
 import match_cache
 import model
+from once import once
 import reasons
 import seasons
 import slam_race
@@ -90,6 +91,7 @@ def forget():
   memcache.delete(CACHE_KEY)
 
 
+@once
 def all_slams():
   """Every Slam, newest first, from memcache."""
   slam_dbs = memcache.get(CACHE_KEY)

@@ -22,6 +22,7 @@ import i18n
 import invites
 import meetings
 import model
+from once import asking_once
 import poker_persona
 import poker_store
 
@@ -119,6 +120,7 @@ def called(user_db, stands):
   ]
 
 
+@asking_once()
 def lobby(user_db):
   stands = invites.stands(user_db, datetime.utcnow())
   return flask.render_template(

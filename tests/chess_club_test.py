@@ -288,7 +288,7 @@ class ChessClubTest(unittest.TestCase):
     }
     response = mock.Mock(status_code=200)
     response.json.return_value = games
-    with mock.patch.object(requests, 'get', return_value=response):
+    with mock.patch.object(requests.Session, 'get', return_value=response):
       found = chess_club.running(['samanat', 'lipis'])
     self.assertEqual(
       [(g['white'], g['black'], g['days'], g['number'], g['until']) for g in found],
@@ -296,10 +296,10 @@ class ChessClubTest(unittest.TestCase):
     )
     # On vacation the clock stands still.
     games['games'][0]['move_by'] = 0
-    with mock.patch.object(requests, 'get', return_value=response):
+    with mock.patch.object(requests.Session, 'get', return_value=response):
       self.assertIsNone(chess_club.running(['samanat', 'lipis'])[0]['until'])
     with (
-      mock.patch.object(requests, 'get', side_effect=requests.ConnectionError()),
+      mock.patch.object(requests.Session, 'get', side_effect=requests.ConnectionError()),
       self.assertLogs() as logs,
     ):
       self.assertEqual(chess_club.running(['samanat']), [])
@@ -314,40 +314,41 @@ class ChessClubTest(unittest.TestCase):
       return {'white': white, 'black': black, 'fen': fen, 'url': white + black, 'start_time': 9}
 
     def ask(before, **said):
-      """said: what chess.com says for each of them, one time after the other, which is their
-      games or the code of an answer without any."""
-      said = {name: list(answers) for name, answers in said.items()}
+      """said: what chess.com says for each of them, their games or the code of an answer
+      without any. Nothing: it isn't there."""
+      asked = []
 
-      def get(url, **_):
-        found = said[url.split('/')[-2]].pop(0)
+      def get(line, url, **_):
+        asked.append(url.split('/')[-2])
+        found = said.get(asked[-1])
+        if found is None:
+          raise requests.ConnectionError
         is_code = isinstance(found, int)
         return mock.Mock(status_code=found if is_code else 200, json=lambda: {'games': found})
 
-      with mock.patch.object(requests, 'get', get), mock.patch.object(chess_club.time, 'sleep'):
-        found = chess_club.running(['ann', 'ben', 'cat'], before=before)
-      self.assertEqual([answers for answers in said.values() if answers], [])
-      return found
+      with mock.patch.object(requests.Session, 'get', get):
+        return chess_club.running(['ann', 'ben', 'cat'], before=before), asked
 
     def moves(games):
       return {one['url']: one['number'] for one in games}
 
     first, second = game('ann', 'ben', 30), game('ben', 'cat', 20)
-    before = ask((), ann=[[first]], ben=[[first, second]], cat=[[second]])
+    before, _ = ask((), ann=[first], ben=[first, second], cat=[second])
     self.assertEqual(moves(before), {'annben': 30, 'bencat': 20})
-    # It answers for nobody: they are as they were, if anything is known of them.
+    # A name that is gone has no games, and that is an answer.
+    self.assertEqual(moves(ask(before, ann=[first], ben=[first], cat=404)[0]), {'annben': 30})
     with self.assertLogs():
-      self.assertEqual(ask(before, ann=[500], ben=[500], cat=[500]), before)
-      self.assertEqual(ask((), ann=[500], ben=[500], cat=[500]), [])
+      # It answers for nobody: they are as they were, if anything is known of them.
+      self.assertEqual(ask(before, ann=500, ben=429, cat=403)[0], before)
+      self.assertEqual(ask((), ann=500, ben=429, cat=403)[0], [])
       # One answer is enough: Ann's game is over, and Ben's other one is as it was.
-      self.assertEqual(moves(ask(before, ann=[[]], ben=[500], cat=[500])), {'bencat': 20})
+      self.assertEqual(moves(ask(before, ann=[], ben=500, cat=500)[0]), {'bencat': 20})
       later = game('ben', 'cat', 21)
       self.assertEqual(
-        moves(ask(before, ann=[500], ben=[500], cat=[[later]])), {'annben': 30, 'bencat': 21}
+        moves(ask(before, ann=500, ben=500, cat=[later])[0]), {'annben': 30, 'bencat': 21}
       )
-    # Whoever is refused is asked about once more, and a name that is gone has no games.
-    self.assertEqual(
-      moves(ask(before, ann=[429, [first]], ben=[[first]], cat=[404])), {'annben': 30}
-    )
+      # When it isn't there at all, nobody waits for the rest.
+      self.assertEqual(ask(before), (before, ['ann']))
 
   def test_recent_games_newest_first(self):
     games = chess_club.recent(['lipis', 'samanat', 'trooper8', 'chris-top', 'itsouk', 'dr_s_prime'])

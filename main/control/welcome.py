@@ -15,6 +15,7 @@ import i18n
 import match_cache
 import model
 import my_runs
+from once import asking_once
 import poker_store
 import poker_tour
 import rating
@@ -134,6 +135,7 @@ def club_tennis():
   return club_home.go('welcome')
 
 
+@asking_once()
 def tennis_home(user_db, own_home=True):
   """The ranking and the matches. own_home: it is the homepage of whoever is
   looking, so it has the cards that are only for them too."""

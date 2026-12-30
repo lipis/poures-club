@@ -26,7 +26,7 @@ import bet_places
 import bets
 import clubs
 from i18n import gettext as _
-import model
+from once import once
 import slam_store
 
 from . import tv_spots
@@ -48,11 +48,12 @@ def day_of(at, stage):
   return _('Απόψε') if local.hour >= EVENING else _('Σήμερα')
 
 
+@once
 def in_the_news():
   """(a bet, what its dinner is for the TV) of the one to show, or None. A no has something to
   show only once there is somebody to take a photo of."""
   found = []
-  for dinner_db in model.BetDinner.query().fetch():
+  for dinner_db in bets.dinners():
     stage = bets.news_of(dinner_db)
     shown = bets.by_ref(dinner_db.key.id()) if stage else None
     comment = bets.comment(shown) if shown and shown.stage == 'over' else None

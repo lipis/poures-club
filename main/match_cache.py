@@ -15,6 +15,7 @@ The cached Match entities are shared between requests: read them, never
 change them. To edit a match, get it by its key.
 """
 
+import collections
 from datetime import datetime
 import logging
 import threading
@@ -138,10 +139,17 @@ def rows():
   )
 
 
+def _by_player():
+  """{the id of a player: their matches, newest first}. All the players in one go, by id: with
+  one at a time every match is looked at again for each, and comparing keys is slow."""
+  found = collections.defaultdict(list)
+  for match_db in reversed(matches()):
+    for player_id in {key.id() for key in (match_db.player1_key, match_db.player2_key) if key}:
+      found[player_id].append(match_db)
+  return dict(found)
+
+
 def player_matches(player_key):
   """A player's matches, newest first. Shared like matches(): read the
   list, never change it."""
-  return cached(
-    'player_matches:%s' % player_key.id(),
-    lambda: [m for m in reversed(matches()) if player_key in (m.player1_key, m.player2_key)],
-  )
+  return cached('by_player', _by_player).get(player_key.id(), [])

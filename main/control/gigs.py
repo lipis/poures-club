@@ -20,6 +20,7 @@ from i18n import gettext as _
 import live_stage
 import live_store
 import model
+from once import once
 import secret_pages
 import tracks
 
@@ -33,6 +34,7 @@ from main import app
 KEY = 'band'  # of the page of the band, in secret_pages.PAGES
 
 
+@once
 def on_tv():
   """(what the band has on the channel, its file), or (None, None) without either."""
   room_db = model.Backstage.get_by_id(KEY)
