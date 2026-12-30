@@ -37253,6 +37253,7 @@ class AppTest(unittest.TestCase):
       'push_subscription',
       'team_apply',  # a seat with another player, for them to say yes or no to
       'team_work',  # the ones they have, to leave
+      'tv_watched',  # that somebody watches TV, and not who
     }
     allowed = set()
     for rule in self.app.url_map.iter_rules():
