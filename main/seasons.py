@@ -124,3 +124,17 @@ def slam_name(day):
   """The name of a Slam drawn on that day, with its year: December already
   belongs to the winter, and the Slam, of the year after."""
   return '%s %d' % (SLAM_NAMES[season(day)], day.year + (day.month == 12))
+
+
+# What the Poures Finals look like: the ATP Finals, whatever the season.
+FINALS = 'finals'
+
+
+def slam_look(day, surface=None):
+  """The real one that a Slam drawn on that day looks like, by the key of its season (Lipis,
+  2026-12-30). On clay it is always Roland Garros and on grass Wimbledon. The hard courts have
+  two, and it is the one that is closer: the Australian Open from December to May, and then
+  the US Open. Without a surface the season says it."""
+  if surface == HARD:
+    return 'winter' if season(day) in ('winter', 'spring') else 'autumn'
+  return {CLAY: 'spring', GRASS: 'summer'}.get(surface) or season(day)

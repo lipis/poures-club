@@ -1,11 +1,12 @@
 ## The scoreboard of the match that is on, for the homepages where tennis comes first: that
-## of tennis, where only an unfinished bet goes above it, and the lobby. The score is in the
-## header of every page too (bit/tune_in.html).
+## of tennis, where only an unfinished bet goes above it, and the lobby. Whoever visits, or is
+## in the lobby, has it on the TV that is there (tv/set.html, tv), and gets only the rest of
+## this. The score is in the header of every page too (bit/tune_in.html).
 # import 'live/board.html' as live_board
 # import 'live/switch.html' as switches
 # from 'macro/bet.html' import csrf with context
 # set live = live_now()
-# if live and live.on
+# if live and live.on and not tv
   <a class="ll-tv home-live" href="{{live.url}}" data-surface="{{live.live_db.surface}}" data-live-tv="{{url_for('live_tv', ref=live.live_db.ref)}}">
     {{live_board.board(live)}}
     <span class="home-live-in">

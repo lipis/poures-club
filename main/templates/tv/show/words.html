@@ -1,0 +1,16 @@
+## Nothing but words, big ones.
+# if show.icon
+  <p class="sh-icon {{'is-light' if show.is_light}}" aria-hidden="true"><i class="bi bi-{{show.icon}}"></i></p>
+# endif
+<div class="ts-say">
+  # if show.top
+    <p class="ts-top">{{show.top}}</p>
+  # endif
+  <p class="ts-head">{{show.head}}</p>
+  # if show.text
+    <p class="ts-line">{{show.text}}</p>
+  # endif
+  # if show.is_clock
+    <p class="sh-clock" data-clock></p>
+  # endif
+</div>

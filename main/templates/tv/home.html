@@ -1,9 +1,8 @@
 # extends 'base.html'
 # import 'live/board.html' as board
 # import 'live/stage.html' as court
-# import 'tv/screen.html' as tv
-## Poures TV (control/tv.py): the match that is on, or the programme of the channel, and
-## under it every other match.
+## A channel of Poures TV (control/tv.py): the match that is on, or its programme, and under it
+## what it has all day. Under the first one is every other match as well.
 
 # block head
   # if live_db and live_db.demo
@@ -13,7 +12,7 @@
 
 # block content
   <header class="tv-head">
-    <h1><img src="/p/img/tv/logo.svg" alt="" width="54" height="54"> Poures TV</h1>
+    <h1><img src="/p/img/tv/logo.svg" alt="" width="54" height="54"> <span data-tv-name>{{_(tv.channel.name)}}</span></h1>
     # if can_open or can_demo_night() or backstage_door()
       <nav>
         # if backstage_door()
@@ -38,35 +37,23 @@
       {{court.scenery(stage)}}
       <div data-live-part>{{part}}</div>
     </div>
+    # include 'tv/channels.html'
   # else
-    ## The programme. The first ads are here already, and the script asks for more.
-    <div class="tv" id="tv" data-tv data-spots="{{url_for('tv_more')}}" data-tv-now="{{url_for('tv_now')}}" data-on="">
-      <template data-tv-first>
-        # include 'tv/spots.html'
-      </template>
-      <section class="tv-screen" aria-label="Poures TV">
-        <div class="tv-tube" data-tv-tube>
-          <div class="tv-ident is-on" aria-hidden="true"><img src="/p/img/tv/logo.svg" alt=""><b>Poures TV</b></div>
-        </div>
-        <span class="tv-bug" aria-hidden="true"><img src="/p/img/tv/logo.svg" alt=""> Poures TV</span>
-        <div class="tv-under">
-          <p class="tv-why" data-tv-why></p>
-          <button type="button" class="tv-skip" data-tv-skip title="{{_('Παράλειψη')}}"><span>{{_('Παράλειψη')}}</span> <span class="bi bi-skip-forward-fill" aria-hidden="true"></span></button>
-          {{tv.full()}}
-        </div>
-        <div class="tv-ticker">
-          <time data-clock></time>
-          <div class="tv-lines"><p style="--letters: {{headlines|map('length')|sum}}">{% for line in headlines %}<span>{{line}}</span>{% endfor %}</p></div>
-        </div>
-      </section>
-      <aside class="tv-guide">
-        <h2>{{_('Το πρόγραμμα')}}</h2>
-        <ol data-tv-guide></ol>
-        <p>{{_('Μόλις ξεκινήσει ένας αγώνας, το κανάλι γυρίζει εκεί μόνο του.')}}</p>
-      </aside>
-    </div>
+    # include 'tv/set.html'
   # endif
 
+  ## By the clock of whoever watches, so the script writes it.
+  <section class="tv-day" data-tv-day hidden>
+    <h2>{{_('Σήμερα στο κανάλι')}}</h2>
+    <ol></ol>
+    <div data-tv-week hidden>
+      <h3>{{_('Και μέσα στη βδομάδα')}}</h3>
+      <ol></ol>
+    </div>
+    <p class="tv-day-note">{{_('Μόλις ξεκινήσει ένας αγώνας, το κανάλι γυρίζει εκεί μόνο του.')}}</p>
+  </section>
+
+  <div class="tv-rest">
   # if shows
     <h2>{{_('Παίζονται τώρα')}}</h2>
     <div class="ll-tvs">
@@ -139,5 +126,6 @@
         </form>
       # endif
     </aside>
+  </div>
   </div>
 # endblock

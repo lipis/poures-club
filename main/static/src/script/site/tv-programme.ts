@@ -1,0 +1,1058 @@
+// Poures TV from the sofa (templates/tv/set.html). The server says once what is in every
+// show and what each channel has at every hour (/tv/programme/, tv_guide.py), and from there
+// on the set plays it by itself, by the clock of whoever watches: a show, its ads (tv.ts),
+// the name of the channel and the next show, round and round, until the hour brings something
+// else. So whoever turns it on at the same time sees the same thing, as on every TV.
+//
+// One can skip the ads, ask for more of them or turn to another channel. The channel that they
+// were on is kept in their own browser, and their TV opens there the next time. Every few
+// seconds the set asks who else is watching and whether a match has begun (/tv/room/).
+import {all} from '../common/dom';
+import {becomePage, refresh, visit} from '../common/nav';
+import {every, later, pageSignal} from '../common/page';
+import {isCinema} from './cinema';
+import {runKidsCountdown} from './kids-countdown';
+import {clockText, isStill, learn, Spots, sing, Tube} from './tv';
+
+const TENNIS = 'tennis';
+const KIDS = 'kids';
+const SHOP = 'shop';
+const MIDNIGHT = 'midnight'; // the show that waits for one
+const LAST = 'tv-channel'; // in localStorage
+const AD = 10; // seconds, as the guide counts one
+const IDENT = 2.2; // the name of the channel, before every show
+const BREAK = 4; // ads in a row, where there is nothing but ads
+const MORE = 3; // ads for whoever asks for more
+const HELLO = 900; // ms. What the set says before anything is on.
+const FRESH = 15 * 60_000; // older than that, it asks for the programme again
+const AGAIN = 60_000; // without a signal, it tries again after so long
+const ROOM_EVERY = 15_000;
+const LIGHT = 8000; // the red light is on for each of what the next match can end
+const AWAY = 20_000; // nobody was looking for so long: it goes by the clock again
+const FADE = 500;
+// Seconds around a midnight that the kids' channel shows nothing else.
+const BEFORE = 200;
+const AFTER = 85;
+
+type Zone = {
+  start: number;
+  title: string;
+  shows: string[];
+  ads: number;
+  days: number[] | null;
+  date: string | null;
+};
+type Channel = {
+  key: string;
+  number: number;
+  name: string;
+  href: string;
+  zones: Zone[];
+};
+type Show = {
+  name: string;
+  title: string;
+  html: string;
+  scenes: HTMLElement[];
+  seconds: number;
+};
+/** A show with the ads after it, and how long all of it takes. */
+type Slot = {show: Show; seconds: number};
+/** What is on: which of the shows of the zone, and how far into its slot. */
+type Now = {
+  zone: Zone;
+  slots: Slot[];
+  index: number;
+  into: number;
+  isSpecial?: boolean; // somebody has put it on by hand, once
+};
+type Midnight = {at: number; flag: string};
+/** A show that somebody has put on by hand, and when it begins (tv_desk.py). */
+type Special = {show: string; channel: string; at: number};
+/** A line of the guide: what is on, how much of it is over, and what comes next, when. */
+type Line = {title: string; done: number; next?: string; at: number};
+
+const secondsOf = (spot: HTMLElement): number =>
+  Number(spot.dataset.seconds) || AD;
+
+const sum = (numbers: number[]): number =>
+  numbers.reduce((total, one) => total + one, 0);
+
+const after = (slots: Slot[], index: number): Show =>
+  slots[(index + 1) % slots.length].show;
+
+///////////////////////////////////////////////////////////////////////////////
+// The programme, as the server gave it
+///////////////////////////////////////////////////////////////////////////////
+class Programme {
+  readonly tag: string; // another one when it is out of date
+  readonly channels: Channel[];
+  readonly tickers: Record<string, [string, string][]>;
+  readonly repeats: string[]; // ads that are scenes of a show as well
+  readonly since = Date.now();
+  private readonly shows = new Map<string, Show>();
+  private readonly midnights: Midnight[];
+  private readonly special: Special | null;
+
+  /** Without a word from the server the channels are the ones on the page, and there is
+   * nothing but ads on them. */
+  constructor(html: string, onPage: Channel[]) {
+    const page = document.createElement('template');
+    page.innerHTML = html;
+    const found = all<HTMLTemplateElement>('[data-tv-show]', page.content);
+    for (const {dataset, content, innerHTML} of found) {
+      const scenes = all('.tv-spot', content);
+      const name = dataset.tvShow || '';
+      this.shows.set(name, {
+        name,
+        title: dataset.title || '',
+        html: innerHTML,
+        scenes,
+        seconds: sum(scenes.map(secondsOf)),
+      });
+    }
+    const data = page.content.querySelector('[data-tv-channels]');
+    const {tag, channels, tickers, midnights, repeats, special} = JSON.parse(
+      data?.textContent || '{}',
+    );
+    this.tag = tag || '';
+    this.channels = channels || onPage;
+    this.tickers = tickers || {};
+    this.repeats = repeats || [];
+    this.midnights = this.withOurs(midnights || []);
+    this.special = special && {...special, at: Date.parse(`${special.start}Z`)};
+  }
+
+  /** The one that whoever watches has at home as well, and that one has no flag. */
+  private withOurs(found: [string, string][]): Midnight[] {
+    if (!found.length) return [];
+    const today = new Date();
+    const year = today.getFullYear() + (today.getMonth() === 11 ? 1 : 0);
+    const ours = new Date(year, 0, 1).getTime();
+    return [
+      ...found.map(([at, flag]) => ({at: Date.parse(at), flag})),
+      {at: ours, flag: ''},
+    ]
+      .filter(({at, flag}) => at !== ours || !flag)
+      .sort((one, other) => one.at - other.at);
+  }
+
+  get hasShows(): boolean {
+    return this.shows.size > 0;
+  }
+
+  channel(key: string | null | undefined): Channel | undefined {
+    return this.channels.find((one) => one.key === key);
+  }
+
+  show(name: string): Show | undefined {
+    return this.shows.get(name);
+  }
+
+  /** The first midnight that isn't over yet, somewhere in the world. */
+  midnight(now: number): Midnight | undefined {
+    return this.midnights.find(({at}) => now < at + AFTER * 1000);
+  }
+
+  /** The zones of a day, in their order (tv_guide.zones_of). */
+  zones(channel: Channel, day: Date): Zone[] {
+    const date = `${day.getMonth() + 1}-${day.getDate()}`;
+    const found = new Map<number, Zone>();
+    for (const zone of channel.zones)
+      if (zone.date === date) found.set(zone.start, zone);
+    for (const zone of found.size ? [] : channel.zones) {
+      if (zone.date) continue;
+      const isOurs = zone.days?.includes(day.getDay());
+      if (isOurs || (!zone.days && !found.has(zone.start)))
+        found.set(zone.start, zone);
+    }
+    return [...found.values()].sort((one, other) => one.start - other.start);
+  }
+
+  /** What is only for some days, or for one of them, and comes in the next six. */
+  soon(channel: Channel): Zone[] {
+    const today = new Date();
+    const found: Zone[] = [];
+    const seen = this.zones(channel, today).map(({title}) => title);
+    for (let n = 1; n < 7; n += 1) {
+      const day = new Date(
+        today.getFullYear(),
+        today.getMonth(),
+        today.getDate() + n,
+      );
+      for (const zone of this.zones(channel, day)) {
+        if (!(zone.days || zone.date) || seen.includes(zone.title)) continue;
+        seen.push(zone.title);
+        found.push(zone);
+      }
+    }
+    return found;
+  }
+
+  /** What somebody has put on this channel by hand, while it is on. */
+  private byHand(channel: Channel, at: number): (Slot & {into: number}) | null {
+    const {special} = this;
+    const show = special && this.show(special.show);
+    if (!show || special.channel !== channel.key) return null;
+    const into = (at - special.at) / 1000;
+    return into >= 0 && into < show.seconds
+      ? {show, seconds: show.seconds, into}
+      : null;
+  }
+
+  /** When that begins, for whoever is on this channel already. */
+  begins(channel: Channel): number {
+    const {special} = this;
+    return special?.channel === channel.key ? special.at : 0;
+  }
+
+  now(channel: Channel, at = new Date()): Now {
+    const zones = this.zones(channel, at);
+    const zone = zones.filter(({start}) => start <= at.getHours()).pop();
+    if (!zone) throw new Error(`Nothing is on: ${channel.key}`);
+    const special = this.byHand(channel, at.getTime());
+    if (special) {
+      const {into, ...slot} = special;
+      const once = {...zone, title: slot.show.title, ads: 0};
+      return {zone: once, slots: [slot], index: 0, into, isSpecial: true};
+    }
+    const slots = zone.shows.flatMap((name) => {
+      const show = this.show(name);
+      if (!show) return [];
+      return [{show, seconds: show.seconds + zone.ads * AD + IDENT}];
+    });
+    const began = new Date(at).setHours(zone.start, 0, 0, 0);
+    const round = sum(slots.map(({seconds}) => seconds));
+    let into = round ? ((at.getTime() - began) / 1000) % round : 0;
+    let index = 0;
+    while (slots.length && into >= slots[index].seconds) {
+      into -= slots[index].seconds;
+      index += 1;
+    }
+    return {zone, slots, index, into};
+  }
+
+  /** What the guide says of a channel that nobody is watching here. */
+  line(channel: Channel): Line {
+    const {zone, slots, index, into} = this.now(channel);
+    if (!slots.length) return {title: zone.title, done: 0, at: 0};
+    const {show, seconds} = slots[index];
+    return {
+      title: show.title,
+      done: into / seconds,
+      next: slots.length > 1 ? after(slots, index).title : undefined,
+      at: Date.now() + (seconds - into) * 1000,
+    };
+  }
+}
+
+///////////////////////////////////////////////////////////////////////////////
+// What is on this screen
+///////////////////////////////////////////////////////////////////////////////
+/** show: its scenes. ads: the break after it, or one that somebody asked for. ident: the
+ * name of the channel. midnight: somewhere it strikes, and nothing else is on. match: the
+ * score of the match that is played now. */
+type Mode = 'show' | 'ads' | 'ident' | 'midnight' | 'match';
+
+let sofa = 0; // since when they are sitting there, from one page to the next
+
+class Player {
+  mode: Mode = 'ident';
+  channel: Channel;
+  programme: Programme;
+  private readonly root: HTMLElement;
+  private readonly tube: Tube;
+  private readonly spots: Spots;
+  private readonly ident: HTMLElement | null;
+  private now: Now;
+  private scene = 0; // of the show, the next one
+  private back: number | null = null; // the scene to go back to, after the ads they asked for
+  private ads = 0; // still to come in this break
+  private began = 0; // the show, or the break
+  private ends = 0;
+  private until = 0; // this picture
+  private stop: (() => void) | null = null;
+  private struck = 0; // the last midnight that was on
+  private called = 0; // and the last show that somebody put on by hand
+
+  constructor(root: HTMLElement, programme: Programme, channel: Channel) {
+    this.root = root;
+    this.tube = new Tube(root.querySelector('.tv-screen') as HTMLElement);
+    this.programme = programme;
+    this.channel = channel;
+    this.now = programme.now(channel);
+    this.ident = root.querySelector('.tv-ident');
+    this.spots = new Spots(
+      root.dataset.spots || '',
+      root.querySelector<HTMLTemplateElement>('[data-tv-first]')?.content,
+    );
+  }
+
+  turnTo(channel: Channel): void {
+    this.channel = channel;
+    this.tune();
+  }
+
+  /** Another programme, because something new has happened, or somebody took something off the
+   * air. What is on goes on, unless it isn't the same any more. */
+  take(programme: Programme, channel: Channel): void {
+    const {zone, slots, index} = this.now;
+    const old = slots[index]?.show;
+    this.programme = programme;
+    this.channel = channel;
+    if (channel.key === KIDS) this.spots.queue.length = 0;
+    else void this.spots.fill(true);
+    const now = programme.now(channel);
+    const at = now.slots.findIndex(({show}) => show.name === old?.name);
+    const isHere = at >= 0 && now.zone.title === zone.title;
+    if (isHere) this.now = {...now, index: at};
+    const isSame = isHere && this.show.html === old.html;
+    if (!isSame && ['show', 'ident'].includes(this.mode)) this.tune();
+  }
+
+  /** By the clock: what everybody else sees on it now. */
+  tune(): void {
+    this.back = null;
+    this.now = this.programme.now(this.channel);
+    const {slots, index, into} = this.now;
+    const isMatch = this.root.querySelector('.tv-match');
+    if (isMatch && this.channel.key === TENNIS) {
+      this.setMode('match');
+      this.until = Number.POSITIVE_INFINITY;
+      this.put(null);
+      return;
+    }
+    if (!slots.length) {
+      this.startAds(BREAK);
+      return;
+    }
+    const {show} = slots[index];
+    if (into >= show.seconds) {
+      // It is in a break, and nobody turns a TV on for the ads: what comes after them.
+      this.goOn();
+      this.start();
+      return;
+    }
+    let scene = 0;
+    let late = into;
+    while (scene < show.scenes.length - 1) {
+      const length = secondsOf(show.scenes[scene]);
+      if (late < length) break;
+      late -= length;
+      scene += 1;
+    }
+    this.startShow(scene);
+  }
+
+  tick(): void {
+    const now = Date.now();
+    if (this.channel.key === KIDS) {
+      const next = this.programme.midnight(now);
+      if (next && next.at !== this.struck && now > next.at - BEFORE * 1000)
+        this.strike(next);
+    } else void this.spots.fill();
+    const begins = this.programme.begins(this.channel);
+    if (begins > this.called && now >= begins) {
+      this.called = begins;
+      if (!['match', 'midnight'].includes(this.mode)) this.tune();
+    }
+    if (now >= this.until) this.step();
+  }
+
+  /** Nobody was looking for a moment, and it waited for them. */
+  wait(ms: number): void {
+    if (this.mode === 'midnight') return;
+    this.until += ms;
+    this.began += ms;
+    this.ends += ms;
+  }
+
+  /** All the ads of this break, and not only the one that is on. */
+  skip(): void {
+    if (this.mode === 'show') this.step();
+    if (this.mode !== 'ads') return;
+    learn(this.tube.spot, -1);
+    if (this.now.slots.length) this.ads = 0;
+    this.step();
+  }
+
+  more(): void {
+    if (this.mode === 'show') {
+      this.back = this.scene - 1;
+      this.startAds(MORE);
+    } else if (this.mode === 'ads') {
+      this.ads += MORE;
+      this.ends += MORE * AD * 1000;
+    }
+  }
+
+  /** What the guide says of the channel that is on. */
+  line(): Line {
+    const {zone, slots, index} = this.now;
+    if (!slots.length) return {title: zone.title, done: 0, at: 0};
+    const isAds = this.mode === 'ads';
+    const isBack = this.back !== null;
+    const next = isBack ? slots[index].show : after(slots, index);
+    const done = (Date.now() - this.began) / (this.ends - this.began);
+    return {
+      title: isAds ? this.words : slots[index].show.title,
+      done: Math.max(0, Math.min(1, done || 0)),
+      next: slots.length > 1 || isAds ? next.title : undefined,
+      at: this.ends + (isAds ? 0 : zone.ads * AD * 1000),
+    };
+  }
+
+  /////////////////////////////////////////////////////////////////////////////
+  // One picture after the other
+  /////////////////////////////////////////////////////////////////////////////
+  /** The one that is on, where there are any. */
+  private get show(): Show {
+    return this.now.slots[this.now.index].show;
+  }
+
+  private step(): void {
+    const {mode, back} = this;
+    if (mode === 'show' && this.scene < this.show.scenes.length)
+      this.playScene();
+    else if (mode === 'show' && this.now.zone.ads)
+      this.startAds(this.now.zone.ads);
+    else if (mode === 'ads' && this.ads > 0) this.playAd();
+    else if (mode === 'ads' && back !== null) {
+      this.back = null;
+      this.startShow(back);
+    } else if (mode === 'ident') this.start();
+    else if (mode === 'midnight' || this.now.isSpecial) this.tune();
+    else {
+      // The name of the channel, and in words already what comes after it.
+      this.goOn();
+      this.setMode('ident');
+      this.until = Date.now() + IDENT * 1000;
+      this.began = this.until;
+      this.ends =
+        this.began + (this.now.slots.length ? this.show.seconds : 0) * 1000;
+      this.say();
+    }
+  }
+
+  private start(): void {
+    if (this.now.slots.length) this.startShow();
+    else this.startAds(BREAK);
+  }
+
+  private setMode(mode: Mode): void {
+    this.mode = mode;
+    this.root.dataset.mode = mode;
+    this.ident?.classList.toggle('is-on', mode === 'ident');
+  }
+
+  private put(spot: HTMLElement | null): void {
+    if (this.stop) later(this.stop, FADE);
+    this.stop = null;
+    this.tube.play(spot);
+    const kids = spot?.querySelector<HTMLElement>('.kids-count');
+    if (kids) this.stop = runKidsCountdown(kids);
+    this.say();
+  }
+
+  private get words(): string {
+    const list = this.root.querySelector<HTMLElement>('[data-tv-list]');
+    return list?.dataset.ads || '';
+  }
+
+  /** What is on, in words, and the buttons that make sense with it. */
+  private say(): void {
+    const {mode, now} = this;
+    const isAds = mode === 'ads';
+    const isMatch = mode === 'match';
+    const isShop = !now.slots.length;
+    // Under the picture: there is an ad that is a button itself.
+    const [what, why, skip, more] = ['what', 'why', 'skip', 'more'].map(
+      (name) =>
+        this.root.querySelector<HTMLElement>(`.tv-under [data-tv-${name}]`),
+    );
+    if (what) {
+      const players = all('.tv-match .lb-name', this.root);
+      const names = players.map((one) => one.textContent?.trim()).join(' – ');
+      const title = isShop ? now.zone.title : this.show.title;
+      what.textContent = isMatch ? names : isAds ? this.words : title;
+    }
+    // An ad and a scene bring their own (Tube).
+    if (why && (isMatch || mode === 'ident')) why.textContent = '';
+    if (skip) skip.hidden = !isAds;
+    if (more) more.hidden = isShop || isMatch || this.channel.key === KIDS;
+  }
+
+  /** The show of this slot, from one of its scenes on. */
+  private startShow(from = 0): void {
+    const {scenes, seconds} = this.show;
+    const scene = Math.min(from, scenes.length - 1);
+    this.scene = scene;
+    this.began = Date.now() - sum(scenes.slice(0, scene).map(secondsOf)) * 1000;
+    this.ends = this.began + seconds * 1000;
+    this.playScene();
+  }
+
+  private playScene(): void {
+    const scene = this.show.scenes[this.scene].cloneNode(true) as HTMLElement;
+    this.scene += 1;
+    this.setMode('show');
+    this.until = Date.now() + secondsOf(scene) * 1000;
+    const next = this.programme.midnight(Date.now());
+    if (next && this.show.name === MIDNIGHT) this.dress(scene, next);
+    // The paparazzi know since when, and tell nobody else.
+    const minutes = String(Math.floor((Date.now() - sofa) / 60_000));
+    for (const line of all('[data-tv-sofa]', scene))
+      if (Number(minutes) > 1)
+        line.textContent = String(line.dataset.tvSofa).replace('{n}', minutes);
+    this.put(scene);
+  }
+
+  private startAds(count: number): void {
+    this.setMode('ads');
+    this.ads = count;
+    this.began = Date.now();
+    this.ends = this.began + count * AD * 1000;
+    this.playAd();
+  }
+
+  /** The next one, without what the shows have already. */
+  private playAd(): void {
+    const isTold = (spot: HTMLElement): boolean =>
+      this.now.slots.length > 0 &&
+      this.programme.repeats.includes(spot.dataset.kind || '');
+    let spot = this.channel.key === KIDS ? null : this.spots.next();
+    while (spot && isTold(spot)) spot = this.spots.next();
+    if (!spot) {
+      // They are on their way, or there is no signal: the name of the channel stays.
+      this.ads = 0;
+      this.step();
+      return;
+    }
+    this.ads -= 1;
+    this.until = Date.now() + secondsOf(spot) * 1000;
+    this.put(spot);
+  }
+
+  /** To the next show, or to the first one of the zone that has just begun. By its name:
+   * the programme may be another one by now, with a show more or less. */
+  private goOn(): void {
+    const {zone, slots, index} = this.now;
+    const now = this.programme.now(this.channel);
+    const isSame =
+      now.zone.start === zone.start && now.zone.title === zone.title;
+    const last = isSame
+      ? now.slots.findIndex(({show}) => show.name === slots[index]?.show.name)
+      : -1;
+    this.now = {
+      ...now,
+      index: now.slots.length ? (last + 1) % now.slots.length : 0,
+    };
+  }
+
+  /** Somewhere it is almost midnight, and whatever is on stops for it. */
+  private strike(next: Midnight): void {
+    this.struck = next.at;
+    // What was on just before it: after the one at home everybody is in bed.
+    const now = this.programme.now(this.channel, new Date(next.at - 1000));
+    const index = now.slots.findIndex(({show}) => show.name === MIDNIGHT);
+    const scene = now.slots[index]?.show.scenes.at(-1);
+    if (!scene) return; // they are asleep
+    this.now = {...now, index};
+    this.setMode('midnight');
+    this.began = Date.now();
+    this.until = next.at + AFTER * 1000;
+    this.ends = this.until;
+    const spot = scene.cloneNode(true) as HTMLElement;
+    this.dress(spot, next);
+    this.put(spot);
+  }
+
+  /** When it is, and where. At home it needs no flag. */
+  private dress(scene: HTMLElement, {at, flag}: Midnight): void {
+    const kids = scene.querySelector<HTMLElement>('.kids-count');
+    if (!kids) return;
+    kids.dataset.at = new Date(at).toISOString();
+    const sign = kids.querySelector<HTMLElement>('[data-tv-flag]');
+    const place = kids.querySelector<HTMLElement>('[data-tv-place]');
+    if (!sign || !place) return;
+    sign.hidden = !flag;
+    if (!flag) return;
+    sign.classList.add(`fi-${flag}`);
+    const names = new Intl.DisplayNames([document.documentElement.lang], {
+      type: 'region',
+    });
+    place.textContent = names.of(flag.toUpperCase()) || '';
+    place.style.setProperty('--letters', String(place.textContent.length));
+  }
+}
+
+///////////////////////////////////////////////////////////////////////////////
+// The channels
+///////////////////////////////////////////////////////////////////////////////
+const remember = (key: string): void => {
+  // The kids turned it there, or somebody was only passing by.
+  if (key === KIDS || key === SHOP) return;
+  try {
+    localStorage.setItem(LAST, key);
+  } catch {
+    // Private mode: it opens on the first one.
+  }
+};
+
+const lastOne = (): string | null => {
+  try {
+    return localStorage.getItem(LAST);
+  } catch {
+    return null;
+  }
+};
+
+/** The channels as the page has them, for as long as there is no programme. */
+const onPage = (list: HTMLElement): Channel[] =>
+  all<HTMLAnchorElement>('.tv-channel', list).map((link, index) => ({
+    key: link.dataset.tvChannel || '',
+    number: index + 1,
+    name: link.querySelector('.tv-name')?.firstChild?.textContent?.trim() || '',
+    href: link.href,
+    zones: [{start: 0, title: '', shows: [], ads: 0, days: null, date: null}],
+  }));
+
+/** "Sunday", "Friday and Saturday", or "31 December", in the language of the page. */
+const daysOf = ({days, date}: Zone): string => {
+  const {lang} = document.documentElement;
+  const [month, day] = (date || '').split('-').map(Number);
+  if (day)
+    return new Intl.DateTimeFormat(lang, {
+      day: 'numeric',
+      month: 'long',
+    }).format(new Date(2024, month - 1, day));
+  const name = new Intl.DateTimeFormat(lang, {weekday: 'long'});
+  // The first of September 2024 was a Sunday.
+  const names = (days || []).map((n) => name.format(new Date(2024, 8, 1 + n)));
+  return new Intl.ListFormat(lang).format(names);
+};
+
+/** Writes only what has changed: there is a line for every channel, every second. */
+const write = (element: Element | null, text: string): void => {
+  if (element && element.textContent !== text) element.textContent = text;
+};
+
+type Room = {
+  tag: string; // of the programme as it is now
+  look: string; // of the first channel, and the name on its court
+  event: string;
+  points: [string, string][]; // what the next match can end: who plays it, and its page
+  on: string; // which match is on the channel, and if it is over
+  live: boolean;
+  match: string;
+  counts: Record<string, number>;
+  names: string[] | null;
+  more: number;
+};
+
+/** The list next to the set, and under a live match, where there is no set: what is on, what
+ * comes next and who watches. */
+class Guide {
+  programme: Programme;
+  match = ''; // who plays on the first channel
+  private readonly list: HTMLElement;
+  private readonly ticket = Math.random().toString(36).slice(2, 14);
+
+  constructor(list: HTMLElement, programme: Programme) {
+    this.list = list;
+    this.programme = programme;
+  }
+
+  /** player: the channel that is on here goes by what it plays, and not by the clock. */
+  draw(player?: Player): void {
+    for (const link of all('.tv-channel', this.list)) {
+      const channel = this.programme.channel(link.dataset.tvChannel);
+      if (!channel) continue;
+      const isMatch = channel.key === TENNIS && Boolean(this.match);
+      const isHere = player?.channel === channel;
+      const line = isHere ? player.line() : this.programme.line(channel);
+      const {title, done, next, at} = line;
+      const [on, then, bar] = ['on', 'then', 'bar'].map((name) =>
+        link.querySelector<HTMLElement>(`[data-tv-${name}]`),
+      );
+      write(on, isMatch ? this.match : title);
+      const time = next ? `${clockText(new Date(at))} ` : '';
+      write(then, isMatch || !next ? '\u00a0' : time + next);
+      bar?.style.setProperty('--done', isMatch ? '1' : done.toFixed(3));
+    }
+  }
+
+  /** All that the channel has today, under the set, and what comes on some other day. */
+  drawDay(channel: Channel): void {
+    const day = document.querySelector<HTMLElement>('[data-tv-day]');
+    const week = day?.querySelector<HTMLElement>('[data-tv-week]');
+    if (!day || !week) return;
+    const now = this.programme.now(channel).zone;
+    const zones = this.programme.zones(channel, new Date());
+    const soon = this.programme.soon(channel);
+    day.querySelector('ol')?.replaceChildren(
+      ...zones.map((zone) => {
+        const line = this.zoneLine(zone);
+        line.classList.toggle('is-now', zone.start === now.start);
+        line.classList.toggle('is-over', zone.start < now.start);
+        return line;
+      }),
+    );
+    week
+      .querySelector('ol')
+      ?.replaceChildren(
+        ...soon.map((zone) => this.zoneLine(zone, `${daysOf(zone)}, `)),
+      );
+    day.hidden = zones.length < 2;
+    week.hidden = !soon.length;
+  }
+
+  private zoneLine(zone: Zone, day = ''): HTMLElement {
+    const line = document.createElement('li');
+    const [time, title, shows] = ['time', 'b', 'span'].map((name) =>
+      document.createElement(name),
+    );
+    const names = zone.shows.flatMap(
+      (name) => this.programme.show(name)?.title || [],
+    );
+    time.textContent = `${day}${String(zone.start).padStart(2, '0')}:00`;
+    title.textContent = zone.title;
+    shows.textContent = [...new Set(names)].join(' · ');
+    line.append(time, title, shows);
+    return line;
+  }
+
+  /** Says that they are here, and asks who else is. was: the channel that they left. */
+  async ask(channel?: Channel, was = ''): Promise<Room | null> {
+    const url = new URL(this.list.dataset.room || '', location.href);
+    url.search = new URLSearchParams({
+      c: channel?.key || '',
+      was,
+      v: this.ticket,
+    }).toString();
+    try {
+      const response = await fetch(url, {
+        credentials: 'same-origin',
+        signal: pageSignal(),
+      });
+      if (!response.ok) return null;
+      const room: Room = await response.json();
+      this.fillRoom(room, channel);
+      return room;
+    } catch {
+      return null; // no signal: whoever was there is still there
+    }
+  }
+
+  private fillRoom(room: Room, channel?: Channel): void {
+    this.match = room.match;
+    for (const link of all('.tv-channel', this.list)) {
+      const key = link.dataset.tvChannel || '';
+      const eyes = link.querySelector<HTMLElement>('[data-tv-count]');
+      const count = room.counts[key] || 0;
+      if (eyes) eyes.hidden = !count;
+      write(eyes?.lastElementChild ?? null, String(count));
+      if (key === TENNIS) link.classList.toggle('is-live', room.live);
+    }
+    const line = this.list.querySelector<HTMLElement>('[data-tv-room]');
+    if (!line || !channel) return;
+    // The number is on the channel already. Here are the names, for whoever may see them.
+    const {names, more} = room;
+    line.hidden = !names?.length && !line.querySelector('small');
+    const last = names?.length && more ? ` +${more}` : '';
+    write(line.querySelector('b'), (names || []).join(', ') + last);
+  }
+}
+
+///////////////////////////////////////////////////////////////////////////////
+// The set
+///////////////////////////////////////////////////////////////////////////////
+const ask = async (list: HTMLElement): Promise<Programme> => {
+  let html = '';
+  try {
+    const response = await fetch(list.dataset.programme || '', {
+      credentials: 'same-origin',
+      signal: pageSignal(),
+    });
+    if (response.ok) html = await response.text();
+  } catch {
+    // No signal.
+  }
+  return new Programme(html, onPage(list));
+};
+
+/** Under a live match, and in the rest of the page that has no set. */
+const initList = async (list: HTMLElement): Promise<void> => {
+  const signal = pageSignal();
+  const guide = new Guide(list, await ask(list));
+  if (signal.aborted) return;
+  const draw = (): void => guide.draw();
+  void guide.ask().then(draw);
+  draw();
+  every(draw, 1000);
+  every(() => void (document.hidden || guide.ask()), ROOM_EVERY);
+};
+
+const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
+  const signal = pageSignal();
+  const isPage = root.dataset.tvPage !== undefined;
+  const screen = root.querySelector('.tv-screen') as HTMLElement;
+  const hello = Date.now();
+  if (!sofa) sofa = hello;
+  const lamp = root.querySelector<HTMLAnchorElement>('[data-tv-light]');
+  let away = 0;
+  let isInView = true;
+  let on = root.dataset.on || '';
+  let points: Room['points'] = [];
+  if (lamp && !lamp.hidden)
+    points = [[lamp.querySelector('span')?.textContent || '', lamp.href]];
+
+  const guide = new Guide(list, await ask(list));
+  if (signal.aborted) return;
+  const first = guide.programme.channel(root.dataset.channel);
+  if (!first) return;
+  // The channel of the address, or the last one they were on. A match comes before both.
+  const isFree = first.key === TENNIS && !on;
+  const start = (isFree && guide.programme.channel(lastOne())) || first;
+  const player = new Player(root, guide.programme, start);
+
+  /** What runs along the bottom. It goes on from where it was when it is still the same. */
+  let told = '';
+  const tell = (key: string): void => {
+    const lines = guide.programme.tickers[key] || [];
+    const ticker = root.querySelector<HTMLElement>('.tv-lines p');
+    const all = lines.flat().join('');
+    if (!ticker || !lines.length || all === told) return;
+    told = all;
+    ticker.replaceChildren(
+      ...lines.map(([label, text]) => {
+        const [line, sign] = ['span', 'b'].map((tag) =>
+          document.createElement(tag),
+        );
+        sign.textContent = label;
+        line.append(...(label ? [sign, ' '] : []), text);
+        return line;
+      }),
+    );
+    ticker.style.setProperty('--letters', String(all.length));
+  };
+
+  /** The red light in the corner, for one after the other. The kids have none. */
+  const light = (): void => {
+    if (!lamp) return;
+    const turn = Math.floor(Date.now() / LIGHT) % points.length;
+    const [names, href] = points[turn] || ['', ''];
+    lamp.hidden = !names || player.channel.key === KIDS;
+    if (!names) return;
+    write(lamp.querySelector('span'), names);
+    if (lamp.getAttribute('href') !== href) lamp.setAttribute('href', href);
+  };
+
+  /** Everything around the picture that says which channel it is. */
+  const dress = ({key, name, href}: Channel): void => {
+    root.dataset.channel = key;
+    for (const link of all('[data-tv-channel]', root)) {
+      const isOn = link.dataset.tvChannel === key;
+      if (isOn) link.setAttribute('aria-current', 'true');
+      else link.removeAttribute('aria-current');
+      // On a phone they are a strip, which goes to the one that is on.
+      const strip = isOn && link.closest('ul');
+      if (!strip) continue;
+      const left = link.offsetLeft - (strip.clientWidth - link.offsetWidth) / 2;
+      strip.scrollTo({left, behavior: isStill() ? 'auto' : 'smooth'});
+    }
+    for (const one of all('[data-tv-name]')) write(one, name);
+    tell(key);
+    light();
+    guide.drawDay(player.channel);
+    if (!isPage || pathIs(href)) return;
+    becomePage(href);
+    const bare = document.title.replace(/^.* · (?=Poures TV)/, '');
+    document.title = key === TENNIS ? bare : `${name} · ${bare}`;
+  };
+
+  const pathIs = (href: string): boolean =>
+    new URL(href, location.href).pathname === location.pathname;
+
+  let isAsking = false;
+  let asked = 0; // when
+  let wanted = ''; // the tag of the programme that it asked for last
+  const renew = async (): Promise<void> => {
+    if (isAsking) return;
+    isAsking = true;
+    asked = Date.now();
+    const programme = await ask(list);
+    isAsking = false;
+    if (signal.aborted) return;
+    // Without a signal the old one is still better than nothing.
+    const channel = programme.channel(player.channel.key);
+    if (!programme.hasShows || !channel) {
+      wanted = '';
+      return;
+    }
+    guide.programme = programme;
+    player.take(programme, channel);
+    tell(channel.key);
+    guide.drawDay(channel);
+  };
+
+  const look = async (was = ''): Promise<void> => {
+    const room = await guide.ask(player.channel, was);
+    if (!room) return;
+    points = room.points;
+    light();
+    if (room.look) root.dataset.look = room.look;
+    else delete root.dataset.look;
+    write(root.querySelector('[data-tv-event]'), room.event);
+    // Once for each: whatever is wrong, nobody asks for all of it every few seconds.
+    if (room.tag !== guide.programme.tag && room.tag !== wanted) {
+      wanted = room.tag;
+      void renew();
+    }
+    if (room.on === on) return;
+    on = room.on;
+    root.dataset.on = on;
+    // Somebody plays, or has just won: that comes first, for whoever is on that channel.
+    if (player.channel.key === TENNIS) void refresh(isPage);
+  };
+
+  const turnTo = (channel: Channel): void => {
+    if (channel === player.channel) return;
+    const was = player.channel.key;
+    player.turnTo(channel);
+    remember(channel.key);
+    dress(channel);
+    const zap = root.querySelector<HTMLElement>('[data-tv-zap]');
+    write(zap?.querySelector('b') ?? null, String(channel.number));
+    write(zap?.querySelector('span') ?? null, channel.name);
+    zap?.classList.remove('is-on');
+    void zap?.offsetWidth; // so that it plays again
+    zap?.classList.add('is-on');
+    guide.draw(player);
+    void look(was);
+  };
+
+  /** What they pressed. A match has the whole page of its channel. */
+  const press = (channel?: Channel): void => {
+    const isElsewhere = on && !root.querySelector('.tv-match');
+    if (channel?.key === TENNIS && isElsewhere) void visit(channel.href);
+    else if (channel) turnTo(channel);
+  };
+
+  const step = (by: number): void => {
+    const {channels} = guide.programme;
+    const at = channels.indexOf(player.channel) + by;
+    press(channels[(at + channels.length) % channels.length]);
+  };
+
+  const isWatching = (): boolean =>
+    !document.hidden && (isInView || isCinema());
+
+  const eye = new IntersectionObserver(
+    (entries) => {
+      isInView = entries[entries.length - 1].isIntersecting;
+    },
+    {threshold: 0.2},
+  );
+  eye.observe(screen);
+  signal.addEventListener('abort', () => eye.disconnect());
+
+  root.addEventListener('click', (event) => {
+    const target = event.target as Element;
+    const link = target.closest<HTMLAnchorElement>('[data-tv-channel]');
+    const spot = target.closest<HTMLElement>('.tv-spot');
+    const song = target.closest<HTMLElement>('[data-tv-song]');
+    if (song) {
+      // The show at half-time waits for all of it.
+      event.preventDefault();
+      player.wait(sing(song) * 1000);
+    } else if (target.closest('[data-tv-skip]')) player.skip();
+    else if (target.closest('[data-tv-more]')) player.more();
+    else if (spot?.dataset.kind) learn(spot, 1);
+    if (!link || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    event.preventDefault();
+    press(guide.programme.channel(link.dataset.tvChannel));
+    guide.draw(player);
+  });
+  document.addEventListener(
+    'keydown',
+    (event) => {
+      const {key, target, metaKey, ctrlKey, altKey} = event;
+      if (metaKey || ctrlKey || altKey || !isWatching()) return;
+      if ((target as Element).closest('input, select, textarea, dialog'))
+        return;
+      const channel = guide.programme.channels[Number(key) - 1];
+      if (key === 'ArrowRight') player.skip();
+      else if (channel) press(channel);
+      else if (isCinema() && key === 'ArrowUp') step(1);
+      else if (isCinema() && key === 'ArrowDown') step(-1);
+    },
+    {signal},
+  );
+
+  const tick = (): void => {
+    const now = Date.now();
+    if (!isWatching()) {
+      away ||= now;
+      root.classList.add('is-away');
+      return;
+    }
+    root.classList.remove('is-away');
+    if (away && now - away > AWAY) player.tune();
+    else if (away) player.wait(now - away);
+    away = 0;
+    player.tick();
+    for (const clock of all('.tv-ticker [data-clock]', root))
+      write(clock, clockText(new Date()));
+  };
+
+  const draw = (): void => {
+    if (!isWatching()) return;
+    guide.draw(player);
+    light();
+    const since = Math.max(guide.programme.since + FRESH, asked + AGAIN);
+    if (Date.now() > since) void renew();
+  };
+
+  dress(start);
+  guide.draw();
+  void look();
+  later(
+    () => {
+      player.tune();
+      guide.draw(player);
+      tick();
+      every(tick, 250);
+      every(draw, 1000);
+      every(() => void (isWatching() && look()), ROOM_EVERY);
+    },
+    Math.max(0, HELLO - (Date.now() - hello)),
+  );
+};
+
+/** One show or one ad on a small screen, round and round, for whoever decides if it goes on
+ * (templates/tv/preview.html). */
+const initPreview = (root: HTMLElement): void => {
+  const tube = new Tube(root);
+  const inside = root.querySelector<HTMLTemplateElement>('template');
+  const scenes = inside ? all('.tv-spot', inside.content) : [];
+  let next = 0;
+  let until = 0;
+  const play = (): void => {
+    if (!scenes.length || document.hidden || Date.now() < until) return;
+    const scene = scenes[next % scenes.length].cloneNode(true) as HTMLElement;
+    next += 1;
+    until = Date.now() + secondsOf(scene) * 1000;
+    tube.play(scene);
+  };
+  play();
+  every(play, 250);
+};
+
+export const initTv = (): void => {
+  for (const root of all('[data-tv-preview]')) initPreview(root);
+  const root = document.querySelector<HTMLElement>('[data-tv]');
+  const list = document.querySelector<HTMLElement>('[data-tv-list]');
+  if (root && list) void initSet(root, list);
+  else if (list) void initList(list);
+};

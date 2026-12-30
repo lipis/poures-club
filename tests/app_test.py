@@ -21330,6 +21330,39 @@ class AppTest(unittest.TestCase):
     self.run_tasks()
     self.assertEqual((self.heard, self.saved_matches()), ([], []))
 
+  # Who has a page open (audience.py) -----------------------------------------------
+  def test_who_has_a_page_open(self):
+    import audience
+
+    neo = self.member_of('neo')  # signed in, and in no club
+    now = 1_800_000_000
+    here = lambda *who, at=0: audience.here('a', *who, now=now + at)
+    self.assertEqual(here(), set())
+    here('u%d' % self.carol.key.id())
+    here('u%d' % neo.key.id())
+    here('f3', at=30)
+    everybody = here('v:me', at=30)
+    self.assertEqual(len(everybody), 4)
+    # Each name has its own, and looking at them adds nobody.
+    self.assertEqual(audience.counts(['a', 'b'], now=now + 30), {'a': 4, 'b': 0})
+    self.assertEqual(audience.here('b', now=now), set())
+    # The members see the names, the new ones too. Everybody else sees how many.
+    for user_db in (self.alice, self.admin):
+      self.assertEqual(audience.crowd(everybody, user_db), (4, ['Carol', 'Neo'], 2))
+    self.assertEqual(audience.crowd(everybody, self.alice, most=1), (4, ['Carol'], 3))
+    for user_db in (None, neo):
+      self.assertEqual(audience.crowd(everybody, user_db), (4, None, 0))
+    # Whoever stops asking is gone, and whoever says so at once.
+    self.assertEqual(here(at=60), {'f3', 'v:me'})
+    audience.leave('a', 'f3')
+    self.assertEqual(here(at=60), {'v:me'})
+    # An account, then the fan that the browser remembers, then what the page says.
+    with self.app.test_request_context('/?v=somebody'):
+      self.assertEqual(audience.who_asks(self.alice), 'u%d' % self.alice.key.id())
+      self.assertEqual(audience.who_asks(None), 'v:somebody')
+    with self.app.test_request_context('/'):
+      self.assertIsNone(audience.who_asks(None))
+
   # Poures TV (control/tv.py, control/tv_spots.py) --------------------------------
   def on_the_channel(self, client=None):
     """The match on Poures TV, or '' while its programme is on. Its page says the same as
@@ -21426,6 +21459,50 @@ class AppTest(unittest.TestCase):
     }
     garmin_club._cache[garmin_club.RECORDS_PATH] = {'people': {'ron-g': records}, 'totals': {}}
     return poker, runner, founder
+
+  def everything_on_tv(self):
+    """news_of_every_club() and what only the shows tell: matches of more of us, what
+    somebody said after theirs, a match that was live, a dinner that is paid, with its
+    picture, a tournament of three more, and a second runner and rider."""
+    import bets
+    import garmin_club
+    import match_cache
+    import press
+    import slam_store
+
+    today = slam_store.today()
+    dave, erin = self.make_user('dave'), self.make_user('erin')
+    for days, *match in (
+      (60, dave, erin, 2, 0),
+      (50, self.carol, dave, 2, 1),
+      (40, erin, self.bob, 2, 0),
+      (2, dave, self.carol, 2, 1),
+    ):
+      self.submit(self.admin, *match, day=today - timedelta(days))
+    live_db = self.open_live()
+    self.live_tap(live_db, 'serve-0', *['game-0'] * 12)
+    self.client.post('/live/%s/act/' % live_db.ref, data={'do': 'save'})
+    self.live_ago(live_db, minutes=30)
+    self.news_of_every_club()
+    match_db = match_cache.matches()[-1]
+    press.save(match_db, self.alice.key, 'Το σερβίς ήρθε. Εγώ ακόμα έρχομαι.')
+    shown = next(shown for shown in bets.everything() if shown.stage == 'over')
+    picture = self.jpeg((300, 200))
+    bets.save_dinner(bets.ref_of(shown.db), self.alice, [picture] * 2, (300, 200))
+    # Three more at the table under New York.
+    at_night = [
+      ('u%d' % self.member_of(name, 'poker').key.id(), '') for name in ('gina', 'hugo', 'ivan')
+    ]
+    taps = [{'kind': 'in', 'player': pid, 'cents': 2000, 'times': 1} for pid, _ in at_night]
+    taps += [{'kind': 'bust', 'player': pid} for pid, _ in at_night[1:]]
+    self.closed_night('freezeout', at_night, taps, datetime.utcnow() - timedelta(9))
+    sam = self.member_of('sam', 'marathon', 'cycling', garmin='sam-g')
+    records = garmin_club._cache[garmin_club.RECORDS_PATH]['people']
+    records['sam-g'] = {
+      number: dict(record, value=record['value'] * 1.1)
+      for number, record in records['ron-g'].items()
+    }
+    return dave, erin, sam
 
   def test_the_channel_is_always_on(self):
     visitor = self.app.test_client()

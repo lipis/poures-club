@@ -6,6 +6,9 @@
 // There is a button for it on the picture, in words. A tap on the picture does the same, or
 // a double click of a mouse, and so does turning the phone on its side: upright again, and
 // the page is back. The way out shows for a moment after every touch.
+//
+// On top of the homepage the channel is not the whole page: there the phone has to be turned
+// while the picture is in sight.
 import {all} from '../common/dom';
 import {pageSignal} from '../common/page';
 
@@ -97,12 +100,32 @@ export const initCinema = (): void => {
     {signal},
   );
 
+  // The picture as it was before the phone turned: afterwards the page is another one.
+  let isInSight = true;
+  const isGuest = root.matches('[data-tv]:not([data-tv-page])');
+  const tube = isGuest && root.querySelector('.tv-tube');
+  if (tube) {
+    isInSight = false;
+    const eye = new IntersectionObserver(
+      ([entry]) => {
+        isInSight = entry.isIntersecting;
+      },
+      {threshold: 0.6},
+    );
+    eye.observe(tube);
+    signal.addEventListener('abort', () => eye.disconnect());
+  }
+
   // Not while the buttons that keep the score are open: they are under the picture.
   const sideways = window.matchMedia(SIDEWAYS);
   const turn = (): void => {
     if (!sideways.matches) {
       if (isTurned) void leave();
-    } else if (!isCinema() && !root.classList.contains('is-keeping')) {
+    } else if (
+      isInSight &&
+      !isCinema() &&
+      !root.classList.contains('is-keeping')
+    ) {
       isTurned = true;
       void fill();
     }

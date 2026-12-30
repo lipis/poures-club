@@ -1,18 +1,14 @@
-// Poures TV (control/tv.py). Its ads come as a list of links, already in the order that
-// suits whoever is watching, and here they go on a screen one after the other: the
-// programme of the channel, the small TV next to a live match and half of the match's own
-// screen (live-director.ts). What somebody skips comes later the next time and what they
-// open comes sooner: that is kept in their own browser, and nowhere else.
+// The ads of Poures TV (control/tv_spots.py). They come as a list of links, already in the
+// order that suits whoever is watching, and here they go on a screen one after the other:
+// between the shows (tv-programme.ts), on the small TV next to a live match and on half of
+// the match's own screen (live-director.ts). What somebody skips comes later the next time and
+// what they open comes sooner: that is kept in their own browser, and nowhere else.
 import {all} from '../common/dom';
-import {refresh} from '../common/nav';
 import {every, later, pageSignal} from '../common/page';
 
 const FEW = 12; // left in the queue, and it is time to ask for more
 const AGAIN = 20_000; // when there was no answer
 const FADE = 500;
-const IDENT = 2200; // the name of the channel, between two ads
-const IDENTS = 4; // after so many
-const GUIDE = 14; // ads in the programme, as many as fit next to the biggest screen
 const NOW_EVERY = 15_000;
 const STEP = 1400; // from one move on the chessboard to the next
 const TASTE = 'tv-taste';
@@ -23,10 +19,8 @@ export const isStill = (): boolean =>
 
 const two = (value: number): string => String(value).padStart(2, '0');
 
-const clockText = (at: Date, isLong = false): string =>
-  [at.getHours(), at.getMinutes(), ...(isLong ? [at.getSeconds()] : [])]
-    .map(two)
-    .join(':');
+export const clockText = (at: Date): string =>
+  [at.getHours(), at.getMinutes()].map(two).join(':');
 
 ///////////////////////////////////////////////////////////////////////////////
 // What they like
@@ -75,11 +69,12 @@ export class Spots {
     this.queue.push(...spots.map(({spot}) => spot));
   }
 
-  /** Asks for more when there are few left. */
-  async fill(): Promise<void> {
+  /** Asks for more when there are few left, or for all of them again when the ones that wait
+   * may not be true any more. */
+  async fill(isAll = false): Promise<void> {
     const isEnough = this.queue.length >= FEW;
-    if (!this.url || isEnough || this.isAsking || Date.now() < this.askAt)
-      return;
+    const isEarly = isEnough || Date.now() < this.askAt;
+    if (!this.url || this.isAsking || (isEarly && !isAll)) return;
     this.isAsking = true;
     this.askAt = Date.now() + AGAIN;
     try {
@@ -90,6 +85,7 @@ export class Spots {
       if (response.ok) {
         const template = document.createElement('template');
         template.innerHTML = await response.text();
+        if (isAll) this.queue.length = 0;
         this.add(template.content);
       }
     } catch {
@@ -276,119 +272,4 @@ export const watchChannel = (
       // No signal: whatever is on stays on.
     }
   }, NOW_EVERY);
-};
-
-///////////////////////////////////////////////////////////////////////////////
-// The programme
-///////////////////////////////////////////////////////////////////////////////
-const initProgramme = (root: HTMLElement): void => {
-  const first =
-    root.querySelector<HTMLTemplateElement>('[data-tv-first]')?.content;
-  const screen = root.querySelector<HTMLElement>('.tv-screen') as HTMLElement;
-  const spots = new Spots(root.dataset.spots || '', first);
-  const tube = new Tube(screen);
-  const ident = root.querySelector('.tv-ident');
-  const guide = root.querySelector<HTMLElement>('[data-tv-guide]');
-  let until = 0;
-  let count = 0;
-
-  /** What is on, and when each of the next ones starts, to the second. */
-  const writeGuide = (): void => {
-    if (!guide) return;
-    let at = until;
-    const row = (spot: HTMLElement, when: string): HTMLElement => {
-      const line = document.createElement('li');
-      const button = document.createElement('button');
-      const time = document.createElement('time');
-      const title = document.createElement('span');
-      time.textContent = when;
-      title.textContent = spot.dataset.title || '';
-      button.type = 'button';
-      button.append(time, title);
-      button.addEventListener('click', () => jump(spot));
-      line.append(button);
-      return line;
-    };
-    const rows = spots.queue.slice(0, GUIDE).map((spot, index) => {
-      if ((count + index) % IDENTS === 0) at += IDENT;
-      const line = row(spot, clockText(new Date(at), true));
-      at += Number(spot.dataset.seconds) * 1000;
-      return line;
-    });
-    if (tube.spot) {
-      const now = row(tube.spot, guide.dataset.now || 'ON AIR');
-      now.className = 'is-now';
-      rows.unshift(now);
-    }
-    guide.replaceChildren(...rows);
-  };
-
-  const next = (): void => {
-    const spot = spots.next();
-    if (!spot) return;
-    ident?.classList.remove('is-on');
-    count += 1;
-    tube.play(spot);
-    until = Date.now() + Number(spot.dataset.seconds) * 1000;
-    screen.style.setProperty('--seconds', `${spot.dataset.seconds}s`);
-    writeGuide();
-  };
-
-  const jump = (spot: HTMLElement): void => {
-    const at = spots.queue.indexOf(spot);
-    if (at < 0) return;
-    spots.queue.splice(at, 1);
-    spots.queue.unshift(spot);
-    next();
-  };
-
-  const turn = (): void => {
-    if (Date.now() < until) return;
-    if (count && count % IDENTS === 0 && !ident?.classList.contains('is-on')) {
-      ident?.classList.add('is-on');
-      until = Date.now() + IDENT;
-      return;
-    }
-    next();
-  };
-
-  root.addEventListener('click', (event) => {
-    const target = event.target as Element;
-    const spot = target.closest<HTMLElement>('.tv-spot');
-    const song = target.closest<HTMLElement>('[data-tv-song]');
-    if (song) {
-      event.preventDefault();
-      until = Date.now() + sing(song) * 1000;
-      writeGuide();
-    } else if (target.closest('[data-tv-skip]')) {
-      if (!spot) learn(tube.spot, -1);
-      next();
-    } else if (spot) learn(spot, 1);
-  });
-  document.addEventListener(
-    'keydown',
-    (event) => {
-      if (event.key !== 'ArrowRight') return;
-      if ((event.target as Element).closest('input, select, textarea')) return;
-      next();
-    },
-    {signal: pageSignal()},
-  );
-
-  const tick = (): void => {
-    for (const clock of all('.tv-ticker [data-clock]', root))
-      clock.textContent = clockText(new Date());
-    void spots.fill();
-    turn();
-  };
-  until = Date.now() + IDENT;
-  tick();
-  every(tick, 250);
-  // Somebody plays: that comes first.
-  watchChannel(root, () => void refresh(true));
-};
-
-export const initTv = (): void => {
-  const root = document.querySelector<HTMLElement>('[data-tv]');
-  if (root) initProgramme(root);
 };

@@ -1,0 +1,13 @@
+## A match that was live, set by set.
+<div class="sh-sets" data-surface="{{show.surface}}" style="--sets: {{show.columns|length}}">
+  # for side in show.sides
+    <p class="sh-sets-row"><img src="{{side.photo}}" alt=""> <span>{{side.name}}</span>
+      # for numbers, small, winner in show.columns
+        <b class="{{'is-best' if winner == side.side}}" style="--n: {{loop.index0}}">{{numbers[side.side]}}{% if small and small[side.side] is not none and small[side.side] != '' %}<sup>{{small[side.side]}}</sup>{% endif %}</b>
+      # endfor
+    </p>
+  # endfor
+</div>
+# if show.views
+  <p class="ts-note"><span class="bi bi-eye-fill" aria-hidden="true"></span> {{show.views|num}} {{plural(show.views, 'προβολή', 'προβολές')}}</p>
+# endif

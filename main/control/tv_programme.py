@@ -1,0 +1,222 @@
+"""The programme of Poures TV, for the browser to play (site/tv-programme.ts): every show that
+is on today with its scenes, what the channels have at every hour (tv_guide.py) and the news
+that run along the bottom of each.
+
+It is made as for somebody without an account, whoever asks first, and kept for a few
+minutes. So there is nothing in it that a stranger may not see. Two things differ: the bets,
+which some of us have no sign of on the site either (bets.can_see()), and everything about
+poker, with the channel that has it, which is for nobody but us (tv_guide.Channel.is_closed).
+
+Some things can't wait for these minutes: a match that was just played, a bet that is on, or
+somebody who has changed their mind about the paparazzi at their dinner. The set hears of them
+with the red light in its corner (pulse()), and then it asks for the programme again."""
+
+import collections
+import logging
+import zlib
+
+import flask
+from google.appengine.api import memcache
+import markupsafe
+
+import auth
+import bets
+import clubs
+import config
+import i18n
+from i18n import format_number
+from i18n import gettext as _
+import match_cache
+import match_point
+import slam_store
+import tv_desk
+import tv_guide
+
+from . import tv_kids
+from . import tv_spots
+from .bet import bet_url
+from .tv_shows import CLUB_NAMES
+from .tv_shows import name_of
+from .tv_shows import posters
+from .tv_shows import SHOWS
+from .tv_shows import the_gang
+from .tv_spots import ranked
+
+KEPT = 300  # seconds
+MOMENT = 20  # seconds, for what can't wait
+# Ads that come and go by the hour, or because somebody said so.
+MOVING = ('dinner_news', 'board', 'halftime', 'champion', 'title_match')
+DINNER = 'dinner_news'
+# Ads that are no news: they are about whoever watches, or about nothing at all.
+NO_NEWS = ('agents', 'pub', 'winner', 'poures')
+SHOPPING = ('perfume', 'watch', 'bet', 'pub', 'wanted')
+
+# show: a tv_shows.Show. scenes: what it has today.
+Ready = collections.namedtuple('Ready', 'show scenes')
+# tag: another one as soon as the programme is out of date. points: what the next match can end
+# (match_point.py), [(who plays it, where it is on the site)].
+Pulse = collections.namedtuple('Pulse', 'tag points')
+
+
+def seat():
+  """All that the programme knows of whoever asks for it: (if they see the bets, if they are
+  one of us)."""
+  user_db = auth.current_user_db()
+  return bool(bets.can_see(user_db)), bool(user_db and user_db.in_crew)
+
+
+def viewer_of(sees_bets, in_crew):
+  """Nobody in particular: whoever asks first has no part in what the others see."""
+  viewer = tv_spots.Viewer()
+  viewer.sees_bets, viewer.in_crew = sees_bets, in_crew
+  return viewer
+
+
+def point_url(point):
+  return bet_url(point.bet) if point.bet else flask.url_for('slam_view', ref=point.slam.ref)
+
+
+def names_of(point):
+  return ' – '.join(map(name_of, point.players))
+
+
+def pulse():
+  """What a set that is on hears every few seconds (/tv/room/): its Pulse."""
+  sees_bets, in_crew = seat()
+  turned = tv_desk.step()
+  key = 'tv:pulse:%s:%s:%s:%s:%s:%s:%s' % (
+    config.CURRENT_VERSION_ID,
+    match_cache.generation(),
+    turned,
+    slam_store.today().isoformat(),
+    i18n.get_lang(),
+    sees_bets,
+    in_crew,
+  )
+  found = memcache.get(key)
+  if found is None:
+    viewer = viewer_of(sees_bets, in_crew)
+    moving = [tv_spots.spot_of(kind, viewer) for kind in tv_spots.KINDS if kind.name in MOVING]
+    told = [(one.kind, one.url, one.news) for one in [*moving, *posters(viewer)] if one]
+    # Of a dinner there is a picture too, for as long as nobody at the table minds.
+    told += [str(one.show.get('picture')) for one in moving if one and one.kind == DINNER]
+    told += [(slam_db.ref, slam_db.status, slam_db.draw_at) for slam_db in slam_store.real_slams()]
+    if sees_bets:
+      told += [
+        (bets.ref_of(one.db), one.stage, one.now['left'], bool(one.dinner), *on_air(one))
+        for one in bets.everything()
+      ]
+    points = [(names_of(one), point_url(one)) for one in match_point.points(sees_bets)]
+    # What is in the key already makes another tag as well.
+    news = '%08x' % zlib.crc32(repr(told).encode())
+    tag = '-'.join(map(str, (match_cache.generation(), turned, news)))
+    found = Pulse(tag, points)
+    memcache.set(key, tuple(found), time=MOMENT)
+  return Pulse(*found)
+
+
+def on_air(shown):
+  """What the ones at the dinner of a bet let the TV say of it."""
+  if shown.stage != 'over':
+    return ()
+  return bets.comment(shown), bets.is_on_tv(shown), bets.is_picture_on_tv(shown)
+
+
+def shows(viewer):
+  """Every show that is in and has something to tell now."""
+  names = [name for name in SHOWS if tv_desk.is_on(tv_desk.SHOW, name)]
+  return [ready for ready in (ready_of(SHOWS[name], viewer) for name in names) if ready]
+
+
+def ready_of(one, viewer):
+  """A show with its scenes, or None."""
+  if one.is_closed and not viewer.in_crew:
+    return None
+  try:
+    scenes = list(one.build(viewer))
+  except Exception:
+    logging.exception('tv.show failed name=%s', one.name)
+    return None
+  return Ready(one, scenes) if scenes else None
+
+
+def ticker(viewer, ready):
+  """What runs along the bottom of each channel: {its key: [(what it is about, the line)]}."""
+  found = {channel.key: [] for channel in tv_guide.channels_for(viewer.in_crew)}
+  for point in match_point.points(viewer.sees_bets):
+    line = _('{names}: ο επόμενος αγώνας μπορεί να το κρίνει', names=names_of(point))
+    found[tv_guide.TENNIS].append(('MATCH POINT', line))
+  for kind in tv_spots.KINDS:
+    if kind.name in NO_NEWS:
+      continue
+    one = tv_spots.spot_of(kind, viewer)
+    if one and one.news:
+      where = tv_guide.TENNIS if one.club in (None, clubs.TENNIS) else tv_guide.CLUBS
+      found[where].append((CLUB_NAMES.get(one.club, ''), one.news))
+  top = ' · '.join('%d. %s' % (db.place, name_of(db)) for db in ranked()[:3])
+  if top:
+    found[tv_guide.TENNIS].append(('No. 1', top))
+  # The two channels of the clubs have each other's news as well, their own first.
+  mine, theirs = found[tv_guide.TENNIS], found[tv_guide.CLUBS]
+  found[tv_guide.TENNIS], found[tv_guide.CLUBS] = mine + theirs, theirs + mine
+  if tv_guide.NEW_YORK in found:
+    found[tv_guide.NEW_YORK] = [
+      ('Elo', '%s %s' % (player.persona.short, format_number(player.elo)))
+      for player in the_gang()
+      if player.place
+    ][:8]
+  # The last scene of a trailer has the name of the film.
+  found[tv_guide.CINEMA] = [
+    (_('Σύντομα'), one.scenes[-1].show.get('title') or _(one.show.title))
+    for one in ready
+    if one.show.is_film
+  ]
+  found[tv_guide.SHOP] = [
+    (one.sign, one.news)
+    for one in (tv_spots.spot_of(kind, viewer) for kind in tv_spots.KINDS)
+    if one and one.news and one.kind in SHOPPING
+  ]
+  return found
+
+
+def programme():
+  """All of it as HTML, for site/tv-programme.ts: the shows with their scenes, and the
+  channels with what they have at every hour. It is written again when the pulse changes, on
+  another day and after a few minutes."""
+  sees_bets, in_crew = seat()
+  today, tag = slam_store.today(), pulse().tag
+  key = 'tv:programme:%s:%s:%s:%s:%s:%s' % (
+    config.CURRENT_VERSION_ID,
+    tag,
+    today.isoformat(),
+    i18n.get_lang(),
+    sees_bets,
+    in_crew,
+  )
+  text = memcache.get(key)
+  if text is None:
+    viewer, special = viewer_of(sees_bets, in_crew), tv_desk.special()
+    ready = shows(viewer)
+    on = {one.show.name for one in ready}
+    text = flask.render_template(
+      'tv/shows.html',
+      ready=ready,
+      tag=tag,
+      channels=tv_guide.for_page(tv_guide.channels_for(in_crew), on.__contains__, _, channel_url),
+      tickers=ticker(viewer, ready),
+      midnights=tv_kids.midnights(today),
+      # No ad of these between the shows: they have it already. A dinner can't be on enough.
+      repeats=sorted(
+        {scene.show['spot'] for one in ready for scene in one.scenes if scene.kind == 'spot'}
+        - {DINNER}
+      ),
+      special=special and {name: special[name] for name in ('show', 'channel', 'start')},
+    )
+    memcache.set(key, text, time=KEPT)
+  return markupsafe.Markup(text)
+
+
+def channel_url(channel):
+  if not channel.address:
+    return flask.url_for('tv_home')
+  return flask.url_for('tv_channel', address=channel.address)

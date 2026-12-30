@@ -81,7 +81,7 @@ import {initSummits} from './summits';
 import {initTeams} from './teams';
 import {initTour} from './tour';
 import {initTuneIn} from './tune-in';
-import {initTv} from './tv';
+import {initTv} from './tv-programme';
 import {initUserList, initUserMerge} from './user';
 import {initWatch} from './watch';
 
