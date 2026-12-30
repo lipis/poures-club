@@ -1,0 +1,31 @@
+## The big start of a special night, for whoever presses the button (site/deal-show.ts): the
+## announcer (announcer.py) in the middle, and around him a frame of light bulbs, a sign with
+## what he says and whoever plays tonight. YouTube allows nothing over its player, so all of
+## it goes around him. Who plays and what else happens come from the live part (night_start.html).
+# import 'macro/deal_frame.html' as bulbs
+<dialog class="deal" data-deal="{{announcer.settings()|tojson|forceescape}}" aria-labelledby="deal-title">
+  <canvas class="deal-sky" data-deal-sky aria-hidden="true"></canvas>
+  <p class="deal-sign" id="deal-title"><span class="bi bi-suit-spade-fill" aria-hidden="true"></span> <b>Poures Club</b> <span class="bi bi-suit-heart-fill" aria-hidden="true"></span></p>
+  <p class="deal-try"><span class="bi bi-cone-striped" aria-hidden="true"></span> {{_('Πρόβα: δεν ξεκινάει τίποτα και δεν το ακούει κανείς.')}}</p>
+  # call bulbs.frame()
+    <div class="deal-screen" data-deal-screen></div>
+  # endcall
+  <div class="deal-words">
+    <p class="deal-hint" data-deal-hint hidden><span class="bi bi-arrow-up" aria-hidden="true"></span> {{_('Πάτα το play πάνω στο βίντεο')}}</p>
+    <p class="deal-word" data-deal-word role="status"></p>
+    <p class="deal-luck">{{_('Καλή τύχη σε όλους!')}}</p>
+  </div>
+  <ol class="deal-table" data-deal-table></ol>
+  <form method="dialog" class="deal-tools">
+    <button type="submit" value="stop" class="btn btn-lg" autofocus><span class="bi bi-hand-index-thumb" aria-hidden="true"></span> {{_('Στοπ')}}</button>
+    <button type="button" class="btn btn-lg is-plain" data-deal-plain>{{_('Χωρίς βίντεο')}}</button>
+  </form>
+  <p class="deal-credit">{{bulbs.credit(announcer)}}</p>
+  <section class="deal-card" data-deal-card hidden>
+    <div data-deal-tells></div>
+    <form method="dialog" class="ask-actions">
+      <button type="button" class="btn btn-default" data-deal-again><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> {{_('Ξανά')}}</button>
+      <button type="submit" class="btn btn-primary">{{_('Κλείσιμο')}}</button>
+    </form>
+  </section>
+</dialog>

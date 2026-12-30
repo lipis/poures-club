@@ -1,0 +1,593 @@
+/* The big start of a special night (poker/deal_show.html, site/deal-show.ts): the video of the
+   announcer in a frame of light bulbs, with a sign under it. YouTube allows nothing in front
+   of its player, so the confetti falls behind it until the video is gone. data-scene: lights,
+   voice, count, bow, card. The player takes what the rest leaves (--rest), so that no word
+   ever reaches it. */
+.deal {
+  --edge: clamp(15px, 2.6vmin, 30px);
+  --word: clamp(38px, min(11.5vw, 12vh), 170px);
+  --sign: clamp(20px, 3.4vmin + 6px, 44px);
+  --face: clamp(30px, 6vmin, 56px);
+  --try: 0px;
+  --rest: calc(
+    var(--sign) * 1.2 + var(--try) + var(--edge) * 2 + var(--word) * 2.05 +
+      var(--face) + 160px
+  );
+  --wide: min(
+    100vw - 2 * var(--edge) - 14px,
+    (100dvh - var(--rest)) * 16 / 9,
+    1800px
+  );
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: calc(8px + env(safe-area-inset-top)) 4px
+    calc(8px + env(safe-area-inset-bottom));
+  overflow: hidden;
+  border: 0;
+  background: radial-gradient(
+    90% 62% at 50% 32%,
+    color-mix(in srgb, var(--oc-green-9) 70%, var(--oc-black)),
+    var(--oc-black) 82%
+  );
+  color: var(--oc-white);
+  font-family: var(--font-family-display);
+  text-align: center;
+  &[open] {
+    display: grid;
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto;
+    justify-items: center;
+    gap: 8px;
+  }
+  &::backdrop {
+    background: var(--oc-black);
+  }
+  p {
+    margin: 0;
+  }
+  > :not(.deal-sky) {
+    position: relative;
+    z-index: 1;
+  }
+  /* A word comes in bigger than it is, and then it passes behind the frame. */
+  > .deal-frame {
+    z-index: 2;
+  }
+  &.is-try {
+    --try: 50px;
+  }
+}
+.deal-sky {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* What hangs over it, in neon. */
+.deal-sign {
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  font-size: var(--sign);
+  line-height: 1.2;
+  b {
+    font-weight: 800;
+    text-shadow:
+      0 0 0.12em var(--oc-orange-3),
+      0 0 0.5em var(--oc-orange-6),
+      0 0 1.1em var(--oc-orange-7);
+  }
+  .bi {
+    font-size: 0.72em;
+  }
+  .bi-suit-heart-fill {
+    color: var(--oc-red-6);
+  }
+}
+.deal-try {
+  display: none;
+  grid-row: 2;
+  padding: 4px 12px;
+  border: 2px dashed var(--oc-orange-5);
+  border-radius: 10px;
+  color: var(--oc-orange-3);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-wrap: balance;
+  .deal.is-try & {
+    display: block;
+  }
+}
+
+/* The player, and the bulbs around it: here, and on Poures TV (poker-tv-final.css). It is
+   never smaller than YouTube wants it. */
+.deal-frame {
+  grid-row: 3;
+  padding: var(--edge);
+  border-radius: calc(var(--edge) + 6px);
+  background: var(--oc-gray-9);
+  box-shadow:
+    inset 0 0 0 3px var(--oc-orange-7),
+    0 0 70px color-mix(in srgb, var(--oc-orange-6) 42%, transparent);
+}
+.deal-screen {
+  width: max(200px, var(--wide));
+  min-height: 200px;
+  aspect-ratio: 16 / 9;
+  background: var(--oc-black);
+  iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 200px;
+    border: 0;
+  }
+}
+.deal-bulbs {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  &.is-top,
+  &.is-bottom {
+    inset-inline: var(--edge);
+    height: var(--edge);
+  }
+  &.is-left,
+  &.is-right {
+    inset-block: var(--edge);
+    flex-direction: column;
+    width: var(--edge);
+  }
+  &.is-top {
+    top: 0;
+  }
+  &.is-bottom {
+    bottom: 0;
+  }
+  &.is-left {
+    left: 0;
+  }
+  &.is-right {
+    right: 0;
+  }
+  i {
+    width: calc(var(--edge) * 0.4);
+    height: calc(var(--edge) * 0.4);
+    border-radius: 34%;
+    background: var(--oc-yellow-3);
+    box-shadow: 0 0 calc(var(--edge) * 0.5) var(--oc-yellow-5);
+  }
+}
+@keyframes deal-run {
+  0%,
+  40% {
+    opacity: 1;
+  }
+  60%,
+  100% {
+    opacity: 0.22;
+  }
+}
+@keyframes deal-light {
+  from {
+    opacity: 0.08;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .deal[data-scene='lights'] .deal-bulbs i {
+    animation: deal-light 0.12s linear calc(var(--n) * 90ms) backwards;
+  }
+  :is(.deal[data-scene='voice'], .nt-final) .deal-bulbs i {
+    animation: deal-run 1.05s linear calc(var(--step) * 0.35s - 1.05s) infinite;
+  }
+  :is(.deal, .is-final).is-roar .deal-bulbs i {
+    animation-duration: 0.36s;
+    animation-delay: calc(var(--step) * 0.12s - 0.36s);
+  }
+}
+
+/* The sign: what he says, or whoever plays. */
+.deal-words {
+  grid-row: 4;
+  align-self: center;
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  padding-inline: 10px;
+}
+.deal-word {
+  color: var(--oc-yellow-4);
+  font-size: var(--word);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  text-shadow: 0 0 0.35em
+    color-mix(in srgb, var(--oc-yellow-6) 55%, transparent);
+  .is-table & {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35em;
+    color: var(--oc-white);
+    font-size: calc(var(--word) * 0.66);
+    text-shadow: none;
+  }
+  img,
+  .deal-guest {
+    flex: none;
+    width: 1.6em;
+    height: 1.6em;
+    border: 3px solid var(--oc-yellow-4);
+    border-radius: 0.5em;
+    object-fit: cover;
+  }
+  b {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+.deal-guest {
+  display: grid;
+  place-items: center;
+  background: var(--oc-gray-7);
+}
+.deal-luck {
+  display: none;
+  font-size: clamp(18px, 4.6vmin, 38px);
+  font-weight: 700;
+}
+.deal-hint {
+  justify-self: center;
+  padding: 10px 18px;
+  border-radius: 14px;
+  background: var(--oc-yellow-4);
+  color: var(--oc-gray-9);
+  font-size: clamp(17px, 4.6vmin, 26px);
+  font-weight: 800;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: deal-nod 0.9s ease-in-out infinite alternate;
+  }
+}
+@keyframes deal-nod {
+  to {
+    transform: translateY(-7px);
+  }
+}
+
+/* Whoever plays: a light for each once they are presented. */
+.deal-table {
+  grid-row: 5;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  max-width: 760px;
+  margin: 0;
+  padding: 0 10px;
+  list-style: none;
+  li {
+    width: var(--face);
+    height: var(--face);
+    overflow: hidden;
+    border: 2px solid var(--oc-gray-7);
+    border-radius: 30%;
+    opacity: 0.45;
+    filter: grayscale(1);
+    transition:
+      opacity 0.2s,
+      filter 0.2s;
+  }
+  .is-on {
+    border-color: var(--oc-yellow-4);
+    opacity: 1;
+    filter: none;
+  }
+  img,
+  .deal-guest {
+    display: grid;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  b {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+.deal-tools {
+  grid-row: 6;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  /* Once it has begun there is nothing to stop. Its place stays, so that nothing moves. */
+  .has-begun & {
+    visibility: hidden;
+  }
+  .btn {
+    min-width: 132px;
+    min-height: 50px;
+    border: 2px solid var(--oc-white);
+    border-radius: 14px;
+    background: var(--oc-white);
+    color: var(--oc-gray-9);
+    font-weight: 800;
+  }
+  .is-plain {
+    background: transparent;
+    color: var(--oc-white);
+  }
+}
+.deal-credit {
+  grid-row: 7;
+  max-width: 100%;
+  padding-inline: 12px;
+  color: var(--oc-gray-5);
+  font-family: var(--font-family-base);
+  font-size: 11px;
+  line-height: 1.35;
+  text-wrap: balance;
+  a {
+    color: inherit;
+    text-decoration: underline;
+  }
+}
+
+/* Without the video the whole screen is for the words. */
+.deal:is([data-scene='count'], [data-scene='bow'], [data-scene='card']) {
+  .deal-frame,
+  .deal-table,
+  .deal-credit,
+  .is-plain {
+    display: none;
+  }
+}
+.deal[data-scene='count'] .deal-word {
+  font-size: min(58vw, 52vh);
+  font-variant-numeric: tabular-nums;
+}
+.deal[data-scene='bow'] {
+  .deal-word {
+    font-size: clamp(40px, min(15vw, 24vh), 220px);
+    span {
+      display: inline-block;
+      white-space: nowrap;
+    }
+  }
+  .deal-luck {
+    display: block;
+  }
+  .deal-sky {
+    z-index: 3;
+  }
+  .deal-tools {
+    display: none;
+  }
+}
+
+/* The end of a rehearsal: what else the button does. */
+.deal[data-scene='card'] {
+  .deal-words,
+  .deal-try,
+  .deal-tools {
+    display: none;
+  }
+}
+.deal-card {
+  grid-row: 2 / 7;
+  align-self: center;
+  display: grid;
+  gap: 16px;
+  width: min(100% - 16px, 560px);
+  max-height: 100%;
+  padding: 20px;
+  overflow: auto;
+  border-radius: 20px;
+  background: var(--ui-card);
+  color: var(--ui-text);
+  font-family: var(--font-family-base);
+  font-size: 15px;
+  line-height: 1.4;
+  text-align: left;
+  &[hidden] {
+    display: none;
+  }
+  h2 {
+    margin: 0 0 12px;
+    font-size: 21px;
+  }
+  ul {
+    display: grid;
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr);
+    gap: 10px;
+    > .bi {
+      color: var(--oc-orange-7);
+      font-size: 20px;
+      line-height: 1.1;
+    }
+  }
+  small {
+    display: block;
+    margin-top: 6px;
+    font-size: 13px;
+  }
+}
+/* As it looks on a locked phone. */
+.deal .deal-ping {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--oc-gray-2);
+  color: var(--oc-gray-9);
+  font-size: 14px;
+  line-height: 1.3;
+  img {
+    flex: none;
+    border-radius: 9px;
+  }
+  b {
+    display: block;
+  }
+}
+
+/* A big screen: who plays, the buttons and where the video is from share the last line. */
+@media (min-width: 1000px) and (min-height: 481px) {
+  .deal {
+    --rest: calc(
+      var(--sign) * 1.2 + var(--try) + var(--edge) * 2 + var(--word) * 1.15 +
+        max(var(--face), 50px) + 64px
+    );
+    padding-inline: 24px;
+    &[open] {
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+    }
+    > * {
+      grid-column: 1 / -1;
+    }
+    > .deal-table,
+    > .deal-tools,
+    > .deal-credit {
+      grid-row: 5;
+      align-self: center;
+    }
+    > .deal-table {
+      grid-column: 1;
+      justify-self: start;
+      justify-content: start;
+      padding: 0;
+    }
+    > .deal-tools {
+      grid-column: 2;
+    }
+    > .deal-credit {
+      grid-column: 3;
+      justify-self: end;
+      max-width: 340px;
+      padding: 0;
+      font-size: 12px;
+      text-align: right;
+    }
+  }
+}
+
+/* A phone on its side: the player on the left, the rest next to it. */
+@media (--on-side) {
+  .deal {
+    --edge: 15px;
+    --wide: min(56vw, (100dvh - 46px) * 16 / 9);
+    --word: clamp(26px, 6vw, 46px);
+    padding-inline: max(4px, env(safe-area-inset-left))
+      max(4px, env(safe-area-inset-right));
+    &[open] {
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
+      gap: 5px 10px;
+    }
+    > * {
+      grid-column: 2;
+    }
+    .deal-tools .btn {
+      min-width: 100px;
+      min-height: 42px;
+      padding: 6px 12px;
+      font-size: 15px;
+    }
+  }
+  .deal-frame {
+    grid-row: 1 / -1;
+    grid-column: 1;
+    align-self: center;
+  }
+  .deal-words {
+    grid-row: 3;
+  }
+  .deal-table {
+    grid-row: 4;
+  }
+  .deal-tools {
+    grid-row: 5;
+  }
+  .deal-credit {
+    grid-row: 6;
+    font-size: 10px;
+  }
+  .deal:is([data-scene='count'], [data-scene='bow'], [data-scene='card']) > * {
+    grid-column: 1 / -1;
+  }
+}
+
+/* The same end for whoever has the page of the night open (celebrate()). */
+.deal-party {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 14px;
+  padding: 20px;
+  background: color-mix(in srgb, var(--oc-black) 74%, transparent);
+  color: var(--oc-white);
+  font-family: var(--font-family-display);
+  font-size: clamp(20px, 5.4vmin, 40px);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  pointer-events: none;
+  transition: opacity 0.6s;
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  p {
+    position: relative;
+    margin: 0;
+    text-wrap: balance;
+  }
+  p:first-of-type {
+    color: var(--oc-yellow-4);
+    font-size: clamp(40px, min(15vw, 24vh), 200px);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+  span {
+    display: inline-block;
+    white-space: nowrap;
+  }
+  &.is-over {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    animation: deal-party 0.35s ease-out;
+  }
+}
+@keyframes deal-party {
+  from {
+    opacity: 0;
+  }
+}

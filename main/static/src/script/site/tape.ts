@@ -1,0 +1,129 @@
+// A video in the player of YouTube (announcer.py). It is told what to do with messages, so no
+// script of theirs runs on our page. It has rules of its own: nothing of ours lies over it, a
+// tap on it is for it alone, and its picture and its sound stay together.
+
+const HOST = 'https://www.youtube-nocookie.com';
+const HELLO = 250; // ms from one hello to the next, until it answers
+const QUIET = 1.5; // seconds without a word, and nobody knows where it is any more
+const SOON = 1000; // ms after it was made loud
+const PLAYING = 1;
+const PAUSED = 2;
+
+interface Info {
+  currentTime?: number;
+  playerState?: number;
+}
+
+export class Tape {
+  readonly player = document.createElement('iframe');
+  isReady = false; // it has answered
+  isStuck = false; // the browser lets it play only once somebody has tapped on it
+  isBroken = false; // there is no such video any more, or not for us
+  private readonly over = new AbortController();
+  private state = -1;
+  private last = 0;
+  private heardAt = 0;
+  private loudAt = -SOON;
+
+  constructor(video: string, title: string, from: number, isLoud: boolean) {
+    const url = new URL(`/embed/${video}`, HOST);
+    const wishes = {
+      autoplay: 1,
+      start: from,
+      controls: 0,
+      disablekb: 1,
+      fs: 0,
+      iv_load_policy: 3,
+      playsinline: 1,
+      rel: 0,
+      enablejsapi: 1,
+      origin: location.origin,
+      hl: document.documentElement.lang || 'en',
+      // Whoever doesn't hear it can read it.
+      ...(!isLoud && {mute: 1, cc_load_policy: 1, cc_lang_pref: 'en'}),
+    };
+    for (const [name, value] of Object.entries(wishes))
+      url.searchParams.set(name, String(value));
+    this.player.src = url.href;
+    this.player.title = title;
+    this.player.allow = 'autoplay; encrypted-media; picture-in-picture';
+    // It doesn't play for a page that won't say where it is.
+    this.player.referrerPolicy = 'strict-origin-when-cross-origin';
+    window.addEventListener('message', this.hear, {signal: this.over.signal});
+    const hello = window.setInterval(() => {
+      if (this.isReady) window.clearInterval(hello);
+      else this.send({event: 'listening'});
+    }, HELLO);
+    this.over.signal.addEventListener('abort', () =>
+      window.clearInterval(hello),
+    );
+  }
+
+  /** The second of the video that is on right now, or null while it doesn't play. */
+  get second(): number | null {
+    if (this.state !== PLAYING || !this.heardAt) return null;
+    const gone = (performance.now() - this.heardAt) / 1000;
+    return gone > QUIET ? null : this.last + gone;
+  }
+
+  loud(isLoud: boolean): void {
+    this.tell(isLoud ? 'unMute' : 'mute');
+    if (!isLoud) return;
+    this.tell('setVolume', 100);
+    this.loudAt = performance.now();
+  }
+
+  /** Without its sound: every browser lets it play then. */
+  whisper(): void {
+    this.tell('mute');
+    this.tell('playVideo');
+  }
+
+  stop(): void {
+    this.over.abort();
+    this.player.remove();
+  }
+
+  private tell(func: string, ...args: number[]): void {
+    this.send({event: 'command', func, args});
+  }
+
+  private send(what: object): void {
+    this.player.contentWindow?.postMessage(
+      JSON.stringify({...what, id: 'tape', channel: 'widget'}),
+      HOST,
+    );
+  }
+
+  private readonly hear = ({data, origin, source}: MessageEvent): void => {
+    if (origin !== HOST || source !== this.player.contentWindow) return;
+    let news: {event?: string; info?: Info | number};
+    try {
+      news = JSON.parse(data);
+    } catch {
+      return;
+    }
+    const {event, info} = news;
+    if (!this.isReady) {
+      this.isReady = true;
+      for (const name of ['onStateChange', 'onError', 'onAutoplayBlocked'])
+        this.send({event: 'command', func: 'addEventListener', args: [name]});
+    }
+    if (event === 'onError') this.isBroken = true;
+    if (event === 'onAutoplayBlocked') this.isStuck = true;
+    if (event === 'onStateChange') this.turn(Number(info));
+    if (typeof info !== 'object' || !info) return;
+    if (info.playerState !== undefined) this.turn(info.playerState);
+    if (info.currentTime === undefined) return;
+    this.last = info.currentTime;
+    this.heardAt = performance.now();
+  };
+
+  private turn(state: number): void {
+    // Some browsers stop it when it gets loud without a tap on it: better quiet than still.
+    if (state === PAUSED && performance.now() - this.loudAt < SOON)
+      this.whisper();
+    if (state === PLAYING) this.isStuck = false;
+    this.state = state;
+  }
+}

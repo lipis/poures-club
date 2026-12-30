@@ -1,0 +1,191 @@
+/* What comes before the table on Poures TV (tv/night/final.html, site/poker-tv-final.ts): the
+   announcer in the player of YouTube, in the same frame of light bulbs as on the screen of
+   the host (deal-show.css). YouTube wants nothing over its player, so while it is on
+   (data-shot: final) there is nothing else on the screen. Then come his last words, on all of
+   it (data-shot: deal). */
+.nt-stage:is([data-shot='final'], [data-shot='deal']) .is-final {
+  display: block;
+  inset: 0;
+}
+.nt-stage[data-shot='final'] > :not(.is-final) {
+  display: none;
+}
+.tv-screen:has([data-shot='final']) .tv-bug {
+  display: none;
+}
+.nt-final {
+  --edge: clamp(11px, 2.8cqh, 28px);
+  --sign: clamp(15px, min(6cqh, 4.6cqw), 54px);
+  --word: clamp(26px, min(12cqh, 8.2cqw), 130px);
+  --air: 1.6cqh;
+  --wide: min(
+    100cqw - 2 * var(--edge) - 2cqw,
+    (100cqh - var(--sign) * 1.3 - var(--word) * 1.15 - var(--edge) * 2 - var(--air) * 4) *
+      16 / 9
+  );
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--air);
+  background: radial-gradient(
+    90% 70% at 50% 40%,
+    color-mix(in srgb, var(--oc-green-9) 70%, var(--oc-black)),
+    var(--oc-black) 84%
+  );
+  color: var(--oc-white);
+  font-family: var(--font-family-display);
+  text-align: center;
+  p {
+    margin: 0;
+  }
+  /* A word comes in bigger than it is, and then it passes behind the frame. */
+  .deal-frame {
+    position: relative;
+    z-index: 1;
+    grid-row: 3;
+  }
+}
+.nt-final-sign {
+  font-size: var(--sign);
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  b {
+    font-weight: 800;
+    text-shadow:
+      0 0 0.12em var(--oc-orange-3),
+      0 0 0.5em var(--oc-orange-6),
+      0 0 1.1em var(--oc-orange-7);
+  }
+  .bi {
+    font-size: 0.72em;
+  }
+  .bi-suit-heart-fill {
+    color: var(--oc-red-6);
+  }
+}
+.nt-final-word {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+  height: 1.15em;
+  color: var(--oc-yellow-4);
+  font-size: var(--word);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-shadow: 0 0 0.35em
+    color-mix(in srgb, var(--oc-yellow-6) 55%, transparent);
+  white-space: nowrap;
+  .is-table & {
+    color: var(--oc-white);
+    text-shadow: none;
+    b {
+      font-size: 0.72em;
+    }
+  }
+  .nt-head {
+    position: static;
+    display: block;
+    width: 0.95em;
+    transform: none;
+  }
+}
+
+/* A phone: the lights run above and below him, and he gets all of the width. */
+@container tube (max-width: 599px) {
+  .nt-final {
+    --air: 4px;
+    --wide: min(
+      100cqw,
+      (100cqh - var(--sign) * 1.3 - var(--word) * 1.15 - var(--edge) * 2 - var(--air) * 4) *
+        16 / 9
+    );
+  }
+  .nt-final .deal-frame {
+    padding-inline: 0;
+    border-radius: 0;
+    box-shadow:
+      inset 0 3px 0 var(--oc-orange-7),
+      inset 0 -3px 0 var(--oc-orange-7),
+      0 0 50px color-mix(in srgb, var(--oc-orange-6) 42%, transparent);
+  }
+  .nt-final .deal-bulbs:is(.is-left, .is-right) {
+    display: none;
+  }
+}
+/* A phone on its side: the words are next to him. */
+@container tube (min-aspect-ratio: 2/1) and (max-height: 430px) {
+  .nt-final {
+    --air: 4px;
+    --word: clamp(24px, 4.4cqw, 44px);
+    --sign: clamp(14px, 2.2cqw, 24px);
+    --wide: min(62cqw, (100cqh - var(--edge) * 2 - 10px) * 16 / 9);
+    grid-template: 1fr 1fr / auto minmax(0, 1fr);
+    column-gap: 10px;
+    padding-inline: 8px;
+    .deal-frame {
+      grid-row: 1 / -1;
+      grid-column: 1;
+      align-self: center;
+    }
+  }
+  .nt-final-sign {
+    grid-column: 2;
+    align-self: end;
+    white-space: normal;
+    text-wrap: balance;
+  }
+  .nt-final-word {
+    grid-column: 2;
+    flex-wrap: wrap;
+    height: 2.3em;
+    align-content: start;
+    white-space: normal;
+  }
+}
+
+/* The last words. */
+.nt-stage[data-shot='deal'] {
+  .nt-final {
+    display: grid;
+    grid-template: none;
+    place-content: center;
+  }
+  .nt-final-sign,
+  .deal-frame {
+    display: none;
+  }
+  .nt-final-word {
+    grid-column: 1;
+    flex-wrap: wrap;
+    gap: 0 0.25em;
+    height: auto;
+    font-size: min(27cqh, 15cqw);
+    line-height: 1;
+  }
+}
+
+/* He can be heard with one tap, for whoever has the sound off. */
+.tv-screen:has([data-shot='final']) [data-nt-sound][aria-pressed='false'] {
+  background: var(--oc-yellow-4);
+  color: var(--oc-gray-9);
+  @media (prefers-reduced-motion: no-preference) {
+    animation: nt-hear 0.9s ease-in-out infinite alternate;
+  }
+}
+@keyframes nt-hear {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--oc-yellow-4) 70%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--oc-yellow-4) 25%, transparent);
+  }
+}
+.tv-why:has(.bi-youtube) a {
+  color: inherit;
+  text-decoration: underline;
+}
