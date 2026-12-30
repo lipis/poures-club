@@ -258,6 +258,9 @@ class PageTest(unittest.TestCase):
     self.assertEqual(second['text'], '42 km, 700 up, 3:30:00, {other}-en')
     self.assertEqual(third['text'], '153 km-en')
     self.assertEqual([one['row'] and one['row']['id'] for one in (first, second)], [None, 2])
+    self.assertEqual(first['days'], (date(2019, 5, 5), date(2019, 5, 5)))
+    self.assertEqual(third['days'], (date(2022, 8, 1), date(2023, 8, 1)))
+    self.assertIsNone(last['days'])
     # Everything up to then, and all of it for the one that goes on.
     so_far = [round(one['so_far']) for one in (first, second, third, last)]
     self.assertEqual(so_far, [0, 47, 200, 200])
@@ -316,7 +319,14 @@ class StoryTest(unittest.TestCase):
     self.assertEqual(self.story('today', short)[1]['says'], 'In short-en')
     # Another one every day.
     story, said = self.story('today', today=ANY_DAY)
-    self.assertEqual((story.pictures, story.more), (['seed'], ANY_DAY))
+    self.assertEqual(story.pictures, ['seed'])
+    # It is drawn again for another day, and for another line.
+    others = LIFE | {'lines': [dict(LIFE['lines'][0], text=say('Another line'))]}
+    more = [
+      self.story('today', life, day)[0].more
+      for life, day in ((LIFE, ANY_DAY), (LIFE, date(2027, 3, 4)), (others, ANY_DAY))
+    ]
+    self.assertEqual((story.more, len(set(more))), (more[0], 3))
     self.assertEqual((said['text'], said['day']), (story.title, '1 March 2027'))
     self.assertNotEqual(self.story('today', today=date(2027, 3, 2))[0].title, story.title)
     # Whoever owns nothing.
@@ -329,6 +339,8 @@ class StoryTest(unittest.TestCase):
     self.assertEqual(said['signs'], ['2019', '2021', '2023', 'Now-en'])
     self.assertEqual(said['figures'], ['seed'] * 4)
     self.assertEqual(said['says'], 'Look-en')
+    others = LIFE | {'steps': LIFE['steps'] | {'says': say('Look again')}}
+    self.assertNotEqual(self.story('steps', others)[0].more, story.more)
     # The first one, the last one and some of those in between.
     rows = [dict(STEP, at='%d-01-01' % (2000 + n)) for n in range(14)]
     long = LIFE | {'steps': LIFE['steps'] | {'rows': rows}}

@@ -129,19 +129,29 @@ THUMB = 720
 MOST = 950 * 1000
 
 
+def _to_keep(image, size):
+  """That image with so many pixels on its long side, as good a JPEG as one entity holds."""
+  image.thumbnail((size, size), Image.LANCZOS)
+  for quality in (QUALITY, 75, 60, 40):
+    jpeg = _jpeg(image, quality)
+    if len(jpeg) <= MOST:
+      return jpeg
+  raise PhotoError('too big')
+
+
 def full_and_thumb(raw):
   """(full JPEG, thumb JPEG, (width, height) of the full one)."""
   image = _open(raw)
-  image.thumbnail((FULL, FULL), Image.LANCZOS)
-  for quality in (QUALITY, 75, 60, 40):
-    full = _jpeg(image, quality)
-    if len(full) <= MOST:
-      break
-  else:
-    raise PhotoError('too big')
+  full = _to_keep(image, FULL)
   thumb = image.copy()
   thumb.thumbnail((THUMB, THUMB), Image.LANCZOS)
   return full, _jpeg(thumb), image.size
+
+
+def one_size(raw, size):
+  """(JPEG, (width, height)) for a page that shows it only as big as that."""
+  image = _open(raw)
+  return _to_keep(image, size), image.size
 
 
 def smaller(raw, size):

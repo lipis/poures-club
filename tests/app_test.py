@@ -5143,6 +5143,244 @@ class AppTest(unittest.TestCase):
       other = 'png' if kind != 'png' else 'jpg'
       self.assertEqual(self.client.get('%s.%s' % (name, other)).status_code, 404)
 
+  def a_shot(self, number, when=None):
+    """A photo that looks like none with another number. when: what the camera wrote."""
+    import io
+    import random
+    from PIL import Image
+
+    exif = Image.Exif()
+    if when:
+      exif.get_ifd(0x8769)[0x9003] = when
+    spots = Image.frombytes('L', (17, 16), random.Random(number).randbytes(17 * 16))
+    out = io.BytesIO()
+    spots.resize((680, 640), Image.NEAREST).convert('RGB').save(out, 'JPEG', exif=exif)
+    return out.getvalue()
+
+  def test_road_asks_for_one_thing_a_day(self):
+    from unittest import mock
+    import my_runs
+    import road
+    import road_life_test as made_up
+    import slam_store
+
+    own = sys.modules['control.road_own']
+    rider = self.make_user(road.RIDER)
+    maker = self.make_user(my_runs.OWNER, admin=True)
+    self.client.get('/lang/en/')
+    today = mock.patch.object(slam_store, 'today').start()
+    self.addCleanup(mock.patch.stopall)
+    today.return_value = made_up.ANY_DAY
+
+    def asked(user_db=rider, others=()):
+      with self.app.test_request_context('/', headers={'Cookie': 'lang=en'}):
+        one = own.question(user_db, others)
+        return one and one['key']
+
+    def send(path, **data):
+      return self.client.post(self.at('road') + path, data={'next': '/clubs/', **data})
+
+    def new_today():
+      with self.app.test_request_context('/'):
+        return own.new_today()
+
+    self.assertIsNone(asked())  # there is no page yet
+    self.login(maker)
+    self.share('road')
+    trips = [self.a_trip(3, '2022-08-01')]
+    file = dict(runs=made_up.RUNS, rides=made_up.RIDES, trips=trips)
+    self.put_road(**file, life=made_up.LIFE, pictures=made_up.PICTURES)
+    self.assertEqual(asked(), 'shop')
+    self.assertEqual(asked(others=[{'key': 'face'}]), 'face')
+    # Only whoever it is about is asked, and only they answer.
+    for user_db in (None, self.alice, self.admin, maker):
+      self.client.get('/signout/')
+      if user_db:
+        self.login(user_db)
+      self.assertIsNone(asked(user_db))
+      self.assertIsNone(asked(user_db, [{'key': 'face'}]))
+      for path in ('later/shop/', 'say/says-climb/'):
+        self.assertEqual(send(path, text='Me').status_code, 404 if user_db else 302)
+    self.assertEqual(asked(), 'shop')
+
+    # Later is fine, and that was it for the day.
+    self.login(rider)
+    self.assertEqual(send('later/face/').location, 'http://localhost/clubs/')
+    self.assertIsNone(asked(others=[{'key': 'face'}]))
+    self.assertIsNone(new_today())
+    today.return_value += timedelta(days=1)
+    self.assertEqual(asked(others=[{'key': 'face'}]), 'shop')
+    for path in ('later/No/', 'say/shop/', 'say/says-other/', 'say/day-2021-05-02/'):
+      self.assertEqual(send(path, text='Me').status_code, 404, path)
+
+    # A line of theirs, in every language and in the place of the one that was there.
+    send('say/says-steps/', text='  ')
+    self.assertEqual(asked(), 'shop')  # they said nothing
+    self.assertEqual(
+      send('say/says-steps/', text=' Like <this>\n  one ').location, 'http://localhost/clubs/'
+    )
+    self.assertIsNone(asked())
+    self.assertEqual(new_today(), self.at('road') + '#steps')
+    for lang in ('el', 'da'):
+      self.client.get('/lang/%s/' % lang)
+      page = self.client.get(self.at('road')).text
+      self.assertIn('<span class="road-bubble">Like &lt;this&gt; one</span>', page)
+      self.assertNotIn('Look-' + lang, page)
+    today.return_value += timedelta(days=1)
+    self.assertIsNone(new_today())
+    self.assertEqual(asked(), 'shop')
+    send('say/line/', text='x' * 999)
+    self.assertEqual(new_today(), self.at('road') + '#today')
+
+    # Something else that they answered elsewhere.
+    today.return_value += timedelta(days=1)
+    self.assertEqual(asked(), 'shop')
+    own.over_for_today()
+    self.assertIsNone(asked())
+
+    # A new file leaves it all as it is.
+    self.login(maker)
+    self.put_road(**file, life=made_up.LIFE, pictures=made_up.PICTURES)
+    page = self.client.get(self.at('road')).text
+    self.assertIn('Like &lt;this&gt; one', page)
+
+    # They take it back, or whoever made the page does.
+    mine = page[page.index('id="own"') :].partition('</section>')[0]
+    self.assertEqual(mine.count('<span>%s</span>' % ('x' * 200)), 1)
+    delete = re.findall(r'action="%s(own/[^"]*/delete/)"' % self.at('road'), mine)
+    self.assertEqual(delete[0], 'own/steps/delete/')
+    self.client.get('/signout/')
+    self.assertEqual(send(delete[0]).status_code, 302)
+    self.login(self.admin)
+    self.assertEqual(send(delete[0]).status_code, 404)
+    for user_db, path in zip((maker, rider), delete, strict=True):
+      self.login(user_db)
+      self.assertEqual(send(path).location, self.at('road') + '#own')
+    page = self.client.get(self.at('road')).text
+    self.assertNotIn('Like', page)
+    self.assertNotIn('xxx', page)
+    self.assertIn('Look-da', page)
+
+  def test_road_puts_their_photos_where_they_belong(self):
+    from unittest import mock
+    import my_runs
+    import road
+    import road_life_test as made_up
+    import slam_store
+
+    own = sys.modules['control.road_own']
+    rider = self.make_user(road.RIDER)
+    maker = self.make_user(my_runs.OWNER, admin=True)
+    self.login(maker)
+    self.share('road')
+    today = mock.patch.object(slam_store, 'today', return_value=made_up.ANY_DAY).start()
+    self.addCleanup(mock.patch.stopall)
+    hill = {'up': 1200, 'heights': [[0, 100], [2000, 1300], [4000, 100]]}
+    hills = [self.a_run(5, '2024-08-01', 10000, **hill), self.a_run(6, '2024-08-02', 10000, **hill)]
+    self.put_road(
+      runs=made_up.RUNS + hills,
+      rides=made_up.RIDES,
+      trips=[self.a_trip(3, '2022-08-01')],
+      life=made_up.LIFE,
+      pictures=made_up.PICTURES,
+    )
+    google = GooglePhotos(self)
+
+    def pick(where, *numbers, day=None):
+      """Without a day only Google knows something: that they came just now."""
+      google.created = '%s:00Z' % (day or '2027-02-27 07:10').replace(' ', 'T')
+      when = day and day.replace('-', ':') + ':00'
+      google.pick(where, {'p%d' % number: self.a_shot(number, when) for number in numbers})
+
+    def shots():
+      """[(the part of the page, the id)] of all their photos there."""
+      page = self.client.get(self.at('road')).text
+      page = page[page.index('data-road>') :].partition('id="own"')[0]
+      found = []
+      for section in page.split('<section ')[1:]:
+        name = re.search(r'id="([^"]*)"', section.partition('>')[0])
+        found += [(name and name[1], id) for id in re.findall(r'id="?photo-(\w+)', section)]
+      return found
+
+    def new_today():
+      with self.app.test_request_context('/'):
+        return own.new_today()
+
+    # Nobody else adds to it, and there is no button for them.
+    for user_db in (None, self.alice, self.admin):
+      self.client.get('/signout/')
+      if user_db:
+        self.login(user_db)
+      for where in ('road', 'road/shop'):
+        self.assertEqual(google.ask(where).status_code, 404 if user_db else 302)
+      self.assertNotIn('id="own"', self.client.get(self.at('road')).text)
+    self.login(rider)
+    page = self.client.get(self.at('road')).text
+    self.assertIn('name="next" value="%s#google-photos"' % self.at('road'), page)
+    for where in ('road/climb', 'road/says-climb', 'road/day-1', 'road/other'):
+      self.assertEqual(google.ask(where).status_code, 404, where)
+
+    # From a question, with many at once, although it was answered with the first of them.
+    pick('road/day-2021-05-02', 1, 2)
+    self.assertEqual([part for part, _id in shots()], ['steps', 'steps'])
+    self.assertEqual(new_today(), '%s#photo-%s' % (self.at('road'), shots()[1][1]))
+    # One that says when it was goes there, whatever they were asked, and the shop has its own.
+    pick('road/day-2021-05-02', 3, day='2022-08-01 12:00')
+    pick('road/shop', 4, day='2022-08-01 12:00')
+    # From the end of the page, also those that nobody knows the day of.
+    pick('road', 5, day='2020-01-05 09:10')
+    pick('road', 6)
+    pick('road', 7, day='2024-08-02 10:00')
+    parts = ['steps', 'steps', 'trip-2022-08-01', 'days', 'shop', None, None]
+    self.assertEqual([part for part, _id in shots()], parts)
+    page = self.client.get(self.at('road')).text
+    under = page[page.index('--days: 2') :].partition('</section>')[0]
+    self.assertIn('--column: 2', under)
+    self.assertNotIn('--column: 1', under)
+    album = page[page.rindex('class="road-album"') :].partition('</section>')[0]
+    self.assertEqual(album.count('<figcaption>'), 1)
+    self.assertIn('>Run 1</a>', album)
+
+    # Those of today are listed at the end, each with the way to its place.
+    mine = page[page.index('id="own"') :].partition('</section>')[0]
+    self.assertIn('<details open>', mine)
+    ways = re.findall(r'href="#photo-(\w+)"', mine)
+    self.assertCountEqual(ways, [id for _part, id in shots()])
+
+    # The same one again changes nothing, also from another account.
+    google.pick('road', {'p1': self.a_shot(8), 'another': self.a_shot(5)})
+    self.assertEqual(len(shots()), 7)
+    self.assertIn(shots()[5][1], new_today())
+    # Whoever made the page adds to it too, and that is nobody's answer.
+    today.return_value += timedelta(days=1)
+    self.login(maker)
+    pick('road', 9, day='2020-01-05 09:20')
+    self.assertEqual(len(shots()), 8)
+    self.assertIsNone(new_today())
+
+    # Each has its own address, for whoever sees the page.
+    self.client.get('/signout/')
+    page = self.client.get(self.at('road')).text
+    urls = re.findall(r'src="(%sown-\w+\.jpg)"' % self.at('road'), page)
+    self.assertEqual(len(urls), 8)
+    response = self.client.get(urls[0])
+    self.assertEqual((response.status_code, response.mimetype), (200, 'image/jpeg'))
+    self.assertIn('immutable', response.headers['Cache-Control'])
+    self.assertIn('noindex', response.headers['X-Robots-Tag'])
+    self.assertEqual(self.client.get(self.at('road') + 'own-abc.jpg').status_code, 404)
+    self.share('road', opened=False)
+    self.assertEqual(self.client.get(urls[0]).status_code, 404)
+
+    # And one that they take back is gone, with its picture.
+    self.login(rider)
+    today.return_value += timedelta(days=1)
+    self.assertRegex(self.client.get(self.at('road')).text, r'<details\s*>\s*<summary>Όσα')
+    gone = re.search(r'own-(\w+)', urls[0])[1]
+    self.client.post(self.at('road') + 'own/%s/delete/' % gone)
+    self.assertNotIn(gone, self.client.get(self.at('road')).text)
+    self.assertEqual(self.client.get(urls[0]).status_code, 404)
+    self.assertEqual(len(shots()), 7)
+
   def test_road_goes_up_a_mountain_the_day_after(self):
     import my_runs
     import road
@@ -30046,7 +30284,7 @@ class AppTest(unittest.TestCase):
     places = sys.modules['control.google_photos'].PLACES
     self.assertEqual(
       set(places),
-      {'summit', 'cover', 'family', 'photo', 'gus', 'duo', 'dinner', 'match', 'owner'},
+      {'summit', 'cover', 'family', 'photo', 'gus', 'duo', 'road', 'dinner', 'match', 'owner'},
     )
     bet_db = self.bet_on(self.bob, self.carol)
     self.submit(self.bob, self.bob, self.carol, 3, 0)
@@ -30060,6 +30298,8 @@ class AppTest(unittest.TestCase):
       'gus',
       'owner',
       'duo',
+      'road',
+      'road/shop',
       'dinner/%d' % bet_db.key.id(),
       'match/%d' % match_id,
     ]
@@ -30071,6 +30311,7 @@ class AppTest(unittest.TestCase):
     odd += ['dinner', 'dinner/x', 'dinner/0', 'dinner/' + '9' * 30, 'dinner/first']
     odd += ['dinner/0%d' % bet_db.key.id()]
     odd += ['match', 'match/x', 'match/0', 'match/' + '9' * 30, 'match/0%d' % match_id]
+    odd += ['road/x', 'road/day-', 'road/says-steps']
     for where in names[:-1] + odd:
       self.assertEqual(google.ask(where).status_code, 404, where)
       self.assertEqual(google.add(where).status_code, 404, where)
