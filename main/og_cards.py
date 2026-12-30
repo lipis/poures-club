@@ -35,6 +35,7 @@ from og_scenes import RED_9
 from og_scenes import TEAL_1
 from og_scenes import TEAL_7
 from og_scenes import WHITE
+from og_scenes import INDIGO_9
 from og_scenes import YELLOW_4
 from og_scenes import mix
 
@@ -52,8 +53,6 @@ CYAN_9 = (11, 114, 133)  # oc-cyan-9
 ORANGE_3 = (255, 192, 120)  # oc-orange-3
 ORANGE_6 = (253, 126, 20)  # oc-orange-6
 RED_8 = (224, 49, 49)  # oc-red-8
-PINK_6 = (230, 73, 128)  # oc-pink-6
-GRAPE_9 = (134, 46, 156)  # oc-grape-9
 BLUE_9 = (24, 100, 171)  # oc-blue-9
 ORANGE_9 = (217, 72, 15)  # oc-orange-9
 
@@ -198,19 +197,26 @@ def tv_card(title, line, brand):
   return og_image.jpeg(img)
 
 
-def casino_card(title, kicker, line, brand):
-  """The door of a closed club at night, and the potato in front of it: the drawing of
-  macro/casino.html, 640px wide."""
-  img = _slope(GRAY_9, mix(GRAPE_9, GRAY_9, 0.55))
-  front = _open('casino.png')
-  img.alpha_composite(front, (WIDTH - front.width - 20, HEIGHT - front.height))
-  palette = Palette(PINK_6, WHITE, WHITE, BARS[0])
-  _words(img, title, kicker, line, palette, brand, size=96, width=470, top=170)
+NIGHT_OUT = Palette(YELLOW_4, GRAY_9, WHITE, BARS[0])
+
+
+def _new_york():
+  """The night over it, as on the page (poker-door.css)."""
+  return _slope(mix(INDIGO_9, og_image.NIGHT, 0.6), mix(ORANGE_9, GRAY_9, 0.8))
+
+
+def poker_door_card(title, kicker, line, brand):
+  """A shop with potatoes at night, and what is under it: the drawing of
+  macro/poker_door.html, up to the edge."""
+  img = _new_york()
+  front = _open('poker-door.png')
+  img.alpha_composite(front, (WIDTH - front.width, HEIGHT - front.height))
+  _words(img, title, kicker, line, NIGHT_OUT, brand, size=96, width=470, top=170)
   return og_image.jpeg(img)
 
 
 def _framed(img, side, border=20, radius=34):
-  """A picture in the golden frame that they all have on the wall of the casino
+  """A picture in the golden frame that they all have on the wall of the cellar
   (persona.css). Four times over, for its corners."""
   big, full = 4, side + 2 * border
 
@@ -231,15 +237,15 @@ def _framed(img, side, border=20, radius=34):
 
 
 def persona_card(key, name, nick, brand):
-  """One of the characters of the casino (poker_cast.py), as on its wall. og/personas.zip has
+  """One of the characters who play poker down there (poker_cast.py), as on its wall. og/personas.zip has
   all of them by their key, 400px wide, over their flag."""
-  img = _slope(GRAY_9, mix(GRAPE_9, GRAY_9, 0.55))
+  img = _new_york()
   with zipfile.ZipFile(os.path.join(og_image.ASSETS, 'personas.zip')) as cast:
     face = Image.open(io.BytesIO(cast.read(key + '.webp')))
   art = _framed(face, 400).rotate(-3, Image.BICUBIC, expand=True)
   _put(img, art, WIDTH - art.width - 72, (HEIGHT - art.height) // 2, shade=150)
-  palette = Palette(PINK_6, WHITE, WHITE, BARS[0])
-  _words(img, name, 'Casino Poures', '“%s”' % nick, palette, brand, size=92, width=540, top=190)
+  line = '“%s”' % nick
+  _words(img, name, 'Underground Poker', line, NIGHT_OUT, brand, size=92, width=540, top=190)
   return og_image.jpeg(img)
 
 

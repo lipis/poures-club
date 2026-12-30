@@ -1,4 +1,4 @@
-## The characters of the casino (poker_cast.py), out of the parts that their look names:
+## The characters of the Poker club (poker_cast.py), out of the parts that their look names:
 ## behind the head, the shoulders, the face, and what is on it. What a part looks like is
 ## the same for all of them, and the colours are theirs. Under the drawings is whatever
 ## their pages share (control/poker_persona.py). The looks are in persona.css.
@@ -334,7 +334,7 @@
 ## The top of the page of one of them, and of the one that picks another. chip: what there
 ## is over the name. caller() has the buttons, and numbers the row at the bottom.
 # macro hero(persona, chip='', numbers='')
-  <header class="history-hero staff-hero casino-night persona-hero">
+  <header class="history-hero staff-hero pdoor-night persona-hero">
     <div class="persona-fond" aria-hidden="true">{{hand(persona)}}<span>{{persona.called}}</span></div>
     {{portrait(persona, 'persona-big')}}
     <div class="staff-hero-text">
@@ -347,10 +347,10 @@
   </header>
 # endmacro
 
-## All of them on the wall of the casino, the highest Elo first. among: a list of
-## poker_persona.Player, masked for whoever isn't in the club. chairman: the
-## persona of the captain.
-# macro wall(among, chairman=none)
+## All of them on the wall next to the door, as whoever isn't in the club sees them, the highest
+## Elo first. among: a list of poker_persona.Player. owner: the persona of the owner of the
+## place, who is only in potatoes if anybody asks.
+# macro wall(among, owner=none)
   <ol class="persona-wall">
     # for player in among
       # set one = player.persona
@@ -360,8 +360,8 @@
             # if player.place
               <span class="persona-place">{{player.place}}</span>
             # endif
-            # if one == chairman
-              <em>{{captain_title('poker')}}</em>
+            # if one == owner
+              <em>{{_('Εισαγωγές πατάτας')}}</em>
             # endif
           </span>
           <span class="persona-plate">

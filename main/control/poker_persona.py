@@ -1,4 +1,4 @@
-"""The pages of the characters of the casino (poker_persona.py), like the ATP has them for
+"""The pages of the characters of the Poker club (poker_persona.py), like the ATP has them for
 its players.
 
 1. /clubs/poker/players/<key>/ is for everybody: the flag, the name on the stage, the place
@@ -9,8 +9,8 @@ its players.
 3. /profile/poker/ picks another one and nothing else. A tap on a face, and they are it.
    Whoever runs the club can do it for anybody (?of=<username>), as for their place.
 
-All of them hang next to the door of the casino too, the highest Elo first
-(templates/casino.html)."""
+All of them hang next to the door of the club too, the highest Elo first
+(templates/poker/door.html)."""
 
 import random
 
@@ -46,7 +46,7 @@ def persona(key):
     flask.abort(404)
   nights = poker_store.played()
   among = poker_persona.players(nights)
-  chairman = poker_persona.chairman(among)
+  owner = poker_persona.owner(among)
   at = next((n for n, player in enumerate(among) if player.persona.key == key), None)
   if at is None:
     return flask.redirect(flask.url_for('club_poker'))  # nobody is this one now
@@ -61,13 +61,13 @@ def persona(key):
     'poker/persona.html',
     html_class='clubs-page',
     title=player.persona.name,
-    share_title=_('{name} στο Καζίνο Πουρές', name=player.persona.name),
+    share_title=_('{name}, πόκερ στο υπόγειο', name=player.persona.name),
     description=_('Το όνομα είναι καλλιτεχνικό. Το Elo είναι αληθινό.'),
-    og_image=flask.url_for('og_persona', key=key, v=1),
-    og_image_alt=_('Ένας από τους χαρακτήρες του καζίνου, μπροστά στη σημαία του.'),
+    og_image=flask.url_for('og_persona', key=key, v=2),
+    og_image_alt=_('Ένας από τους χαρακτήρες του υπογείου, μπροστά στη σημαία του.'),
     player=player,
     ranked=sum(one.place is not None for one in among),
-    chairman=chairman,
+    owner=owner,
     around=(among[at - 1] if at else None, among[at + 1] if at + 1 < len(among) else None),
     among=among,
     inside=inside,
@@ -186,7 +186,7 @@ def persona_pick():
     is_me=is_me,
     of=None if is_me else user_db.username,
     player=mine,
-    chairman=poker_persona.chairman(among),
+    owner=poker_persona.owner(among),
     taken=taken,
     tables=[(flag, who, poker_cast.of(flag)) for flag, who in poker_cast.COUNTRIES.items()],
     suggested=random.choice(free) if free else None,
