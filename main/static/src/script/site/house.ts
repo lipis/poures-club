@@ -13,7 +13,13 @@ const subject = (rule: string): string => rule.split('-')[0];
 // The parts of the house that go with what is tapped (poker_home.shows()).
 const build = (form: HTMLFormElement): void => {
   const tapped = all<HTMLInputElement>(':checked', form);
-  const holds = new Set(tapped.map((box) => box.value));
+  const holds = new Set(
+    tapped.flatMap((box) => [box.value, subject(box.value)]),
+  );
+  // What the house covers is there until they say that there is none.
+  for (const none of all<HTMLInputElement>('[value=none]', form)) {
+    if (!none.checked) holds.add(none.name);
+  }
   for (const part of all<SVGGElement>('[data-home]')) {
     const words = (part.dataset.home || '').split(' ');
     const there = words.every(
@@ -71,12 +77,12 @@ const initRules = (form: HTMLFormElement): void => {
     const {hash, href} = window.location;
     const url = new URL(href);
     url.searchParams.set('order', order.value);
-    for (const name of ['has', 'fire', 'balcony', 'area']) {
-      url.searchParams.delete(name);
+    for (const box of all<HTMLInputElement>('[type=checkbox]', form)) {
+      url.searchParams.delete(box.name);
     }
     const more = ':checked:not([name=rule])';
     for (const box of all<HTMLInputElement>(more, form)) {
-      url.searchParams.append(box.name, box.value);
+      url.searchParams.set(box.name, box.value);
     }
     const here = url.pathname + url.search;
     becomePage(here + hash);

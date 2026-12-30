@@ -42,16 +42,17 @@
               # set said = house.supplies|rejectattr('has', 'none')|list
               ## The photo is for those who can change it, and for whoever comes to a night there.
               # set sees_photo = house.photo and form_url
-              # if said or sees_photo
+              # if said or sees_photo or house.kids
                 <div class="house-extras">
                   # if sees_photo
                     {{cards.photo(house)}}
                   # endif
-                  # if said
+                  # if said or house.kids
                     <div class="house-supplies">
                       # for thing in said
-                        {{cards.supply(thing)}}
+                        {{cards.supply(thing, mine)}}
                       # endfor
+                      {{cards.kids(house)}}
                     </div>
                   # endif
                 </div>

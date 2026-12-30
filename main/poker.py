@@ -156,11 +156,13 @@ def remove(players, player_id):
   return [player for player in players if player['id'] != player_id]
 
 
-def bring(brings, thing, player_id, yes):
+def bring(brings, thing, player_id, yes, picked=False):
   """Something for the game that the place hasn't got, {what: player id}: the first who
-  says so brings it, and only they take it back."""
+  says so brings it, or whoever the host `picked`. It is taken back only as theirs."""
   brings = dict(brings or {})
-  if yes:
+  if yes and picked:
+    brings[thing] = player_id
+  elif yes:
     brings.setdefault(thing, player_id)
   elif brings.get(thing) == player_id:
     del brings[thing]

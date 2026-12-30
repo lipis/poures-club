@@ -1,8 +1,8 @@
 ## The place of the night (poker_house.py): its house, with everybody who said yes in it,
 ## and what holds there. On a phone the cards come with a tap, and everywhere once the
 ## night is on it is all one line with the drawings, that opens. Until it starts this is in
-## the live part, with what the house covers for the game: whoever says yes walks in, and
-## whoever could and hasn't finds the chair that is waiting for them.
+## the live part, with what the house covers for the game and whether there are kids: whoever
+## says yes walks in, and whoever could and hasn't finds the chair that is waiting for them.
 ## Whoever lives there says so right here, once. They get the way to the form, and so
 ## does whoever runs the club. Its photo is in front, or else the face of whoever's it is.
 ## A place with a fireplace says so next to its name, and its light is on the cards.
@@ -35,7 +35,7 @@
     # endif
     # if asks_supplies
       {{cards.ask_kit(house, act_url, action_form.csrf_token ~ '<input type="hidden" name="do" value="has">'|safe, live=True)}}
-    # elif supplies
+    # elif supplies or (coming and house.kids)
       # include 'poker/night_supplies.html'
     # endif
     <div class="night-house-in">

@@ -218,6 +218,20 @@
 .home-ember {
   animation: home-glow 1.8s ease-in-out infinite alternate;
 }
+.home-laundry > path {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  rotate: -4deg;
+  animation: home-sway 2.4s ease-in-out infinite alternate;
+  &:nth-child(2) {
+    animation-duration: 1.9s;
+  }
+}
+@keyframes home-sway {
+  to {
+    rotate: 5deg;
+  }
+}
 .home-eyes {
   transform-box: fill-box;
   transform-origin: 50% 50%;
