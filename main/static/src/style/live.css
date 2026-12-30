@@ -1044,6 +1044,13 @@
   &::backdrop {
     background: color-mix(in srgb, var(--oc-black) 62%, transparent);
   }
+  /* The court of a Slam from above, with what is outside its lines. */
+  &[data-look]:not([data-look='']) {
+    background: var(--ct-rim, var(--ct-out));
+    .lt-card {
+      background: var(--ct-floor, var(--ct-in));
+    }
+  }
 }
 .lt-card {
   margin: 14px 14px 0;

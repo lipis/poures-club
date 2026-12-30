@@ -964,7 +964,7 @@ def live_watch(ref):
     story=story_of(live_db, now, 0),
     stage=live_stage,
     names=names,
-    sides=show(live_db, now)['sides'],
+    show=show(live_db, now),
     form=LiveForm(),
   )
 
@@ -1097,7 +1097,7 @@ live_seen.takes_outsiders = True  # see auth.outsiders_only_watch()
 def live_code(ref):
   """The QR code of the stand: whoever scans it is in."""
   live_db = get_live(ref)
-  return svg(live_qr.svg(watch_link(live_db), live_db.surface), 'public, max-age=3600')
+  return svg(live_qr.svg(watch_link(live_db), live_db.court), 'public, max-age=3600')
 
 
 def svg(text, cache):
@@ -1349,7 +1349,7 @@ def live_umpire_box(ref):
       umpire=live_store.is_umpire(user_db, live_db),
       umpires=likely_umpires(user_db, live_db),
       **untold(user_db, live_db),
-      drawing=markupsafe.Markup(live_qr.svg(chair_link(live_db), live_db.surface, live_qr.UMPIRE)),
+      drawing=markupsafe.Markup(live_qr.svg(chair_link(live_db), live_db.court, live_qr.UMPIRE)),
       name_max=NAME_MAX,
       form=LiveForm(),
     )

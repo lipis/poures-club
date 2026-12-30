@@ -6,15 +6,16 @@
 ## middle (live_qr.py), and a ball between them.
 # macro code(live_db, sides)
   <span class="lt-code">
-    <img src="{{url_for('live_code', ref=live_db.ref, on=live_db.surface)}}" alt="{{_('Σκάναρε και μπες στην κερκίδα')}}" width="300" height="300" loading="lazy">
+    <img src="{{url_for('live_code', ref=live_db.ref, on=live_db.court)}}" alt="{{_('Σκάναρε και μπες στην κερκίδα')}}" width="300" height="300" loading="lazy">
     <span class="lt-faces" aria-hidden="true"><img src="{{sides[0].photo}}" alt=""><i></i><img src="{{sides[1].photo}}" alt=""></span>
   </span>
 # endmacro
 
-# macro poster(live_db, sides, watch_link)
+# macro poster(live_db, show, watch_link)
+  # set sides = show.sides
   <dialog class="live-share" id="live-share" data-surface="{{live_db.surface}}" data-look="{{live_db.look}}" aria-label="{{_('Κάλεσε κόσμο')}}">
     <div class="lt-card">
-      <div class="lt-card-top"><span>POURES CLUB</span><span>LIVE TENNIS</span></div>
+      <div class="lt-card-top"><span>{{show.sign}}</span><span>LIVE TENNIS</span></div>
       <p class="lt-card-names">{{sides[0].name}} <i>v</i> {{sides[1].name}}</p>
       {{code(live_db, sides)}}
       <p class="lt-card-line">{{_('Σκάναρε και μπες στην κερκίδα')}}</p>

@@ -13,7 +13,7 @@
   }
 }
 .tune-in-box {
-  --court: var(--ct-in);
+  --court: var(--ct-rim, var(--ct-in));
   --high: 44px;
   display: flex;
   height: var(--high);
@@ -249,21 +249,21 @@
   }
   .is-games &.is-now {
     width: 28px;
-    background: var(--oc-lime-4);
+    background: var(--lit);
     color: var(--oc-gray-9);
   }
 }
 .tune-in-points {
   width: var(--points);
   margin-left: calc(-1 * var(--gap));
-  background: var(--oc-lime-4);
+  background: var(--lit);
   color: var(--oc-gray-9);
   .has-big & {
-    background: var(--oc-yellow-4);
+    background: var(--big);
   }
   &.is-end {
     background: none;
-    color: var(--oc-lime-4);
+    color: var(--lit);
   }
 }
 

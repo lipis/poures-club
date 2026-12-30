@@ -403,6 +403,13 @@
     content: '';
     mask-image: linear-gradient(90deg, transparent 35%, black 62%, black 70%, transparent);
   }
+  /* In a Slam it is all of it: the court, its wall and the city behind them. */
+  &[data-look]:not([data-look=''])::before {
+    background:
+      linear-gradient(0deg, var(--ct-in) 9px, var(--oc-white) 0 12px, var(--ct-out) 0 24px, var(--ct-wall) 0 46px, transparent 0),
+      var(--ct-art) left calc(200px + 29%) bottom 46px / auto 165px repeat-x var(--ct-sky);
+    mask-image: none;
+  }
   > * {
     position: relative;
   }

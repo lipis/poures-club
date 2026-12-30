@@ -73,6 +73,11 @@ class LiveMatch(model.Base):
     return seasons.look_on(look, self.surface) if look else ''
 
   @property
+  def court(self):
+    """The same in one word, for its pictures: its look, or its surface."""
+    return self.look or self.surface
+
+  @property
   def has_umpire(self):
     return bool(self.umpire_key or self.umpire)
 

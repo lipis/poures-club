@@ -14,15 +14,24 @@ EYE = 7  # squares: the three corners
 FACES = (0.5, 0.2)
 UMPIRE = (0.27, 0.27)
 
-# Open Color, as in open-color.css: gray-9, blue-7, orange-8, green-8.
+# Open Color, as in open-color.css: gray-9, blue-7, orange-8 and green-8, and for the courts of
+# the Slams (seasons.py, LOOKS) blue-8, orange-9, violet-8, indigo-9 and grape-8.
 INK = '#212529'
-COURTS = {'hard': '#1c7ed6', 'clay': '#e8590c', 'grass': '#2f9e44'}
+COURTS = {
+  'hard': '#1c7ed6',
+  'clay': '#e8590c',
+  'grass': '#2f9e44',
+  'melbourne': '#1971c2',
+  'paris': '#d9480f',
+  'london': '#6741d9',
+  'new-york': '#364fc7',
+  'finals': '#9c36b5',
+}
 
 
-def svg(link, surface='hard', hole=FACES):
+def svg(link, court='hard', hole=FACES):
   squares = [bytes(row) for row in segno.make(link, error='h', micro=False).matrix]
   size = len(squares)
-  court = COURTS.get(surface, INK)
   # From the middle to its edges: to the sides, and up and down.
   across, along = (round(size * part / 2) for part in hole)
 
@@ -48,7 +57,7 @@ def svg(link, surface='hard', hole=FACES):
   eyes = ''.join(
     '<g transform="translate(%d %d)">'
     '<rect x=".5" y=".5" width="6" height="6" fill="none" stroke="%s"/>'
-    '<rect x="2" y="2" width="3" height="3" rx=".9" fill="%s"/></g>' % (x, y, INK, court)
+    '<rect x="2" y="2" width="3" height="3" rx=".9" fill="%s"/></g>' % (x, y, INK, COURTS.get(court, INK))
     for x, y in ((0, 0), (size - EYE, 0), (0, size - EYE))
   )
   box = (-MARGIN, -MARGIN, size + 2 * MARGIN, size + 2 * MARGIN)
