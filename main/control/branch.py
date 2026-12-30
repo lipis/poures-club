@@ -203,6 +203,8 @@ def admin_branch(key):
   row = row_of(branch, user_dbs)
   heirs = by_name(branch.heirs(user_dbs))
   if flask.request.method == 'POST':
+    if branch.fixed:
+      flask.abort(404)
     tapped_or_400()
     to_id = flask.request.form.get('to', type=int)
     to_db = next((db for db in [*heirs, row.holder] if db and db.key.id() == to_id), None)

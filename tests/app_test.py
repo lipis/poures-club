@@ -12115,6 +12115,22 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.get('/admin/branches/cafe/').status_code, 404)
     self.assertEqual(self.stored(self.alice).branches, ['cafe'])
 
+  def test_a_branch_that_goes_with_something_else(self):
+    """Nobody gives it or takes it back in the admin."""
+    self.a_branch(fixed=True, first='It goes with the coffee machine.')
+    self.alice.branches = ['cafe']
+    self.alice.put()
+    self.login(self.admin)
+    page = self.page('/admin/branches/cafe/')
+    self.assertIn('It goes with the coffee machine.', page)
+    self.assertIn('/admin/user/%d/update/' % self.alice.key.id(), page)
+    for text in ('Take it back', 'One tap.', 'name="to"'):
+      self.assertNotIn(text, page)
+    for to in ('', self.bob.key.id()):
+      response = self.client.post('/admin/branches/cafe/', data={'to': to})
+      self.assertEqual(response.status_code, 404)
+    self.assertEqual(self.stored(self.alice).branches, ['cafe'])
+
   def test_what_they_run_and_said_goes_with_a_member(self):
     import branches
 

@@ -26,10 +26,12 @@
           <a href="{{url_for('user_update', user_id=holder.key.id())}}"><strong>{{holder.nickname or holder.name}}</strong></a>
           <small class="text-muted">{{'Read the rules on %s.' % row.read|date_text('tiny') if row.read else 'Hasn’t read the rules yet.'}}</small>
         </div>
-        <form method="POST" action="{{request.path}}">
-          {{undo_form().csrf_token}}
-          <button class="btn btn-default"><span class="bi bi-box-arrow-in-left" aria-hidden="true"></span> Take it back</button>
-        </form>
+        # if not one.fixed
+          <form method="POST" action="{{request.path}}">
+            {{undo_form().csrf_token}}
+            <button class="btn btn-default"><span class="bi bi-box-arrow-in-left" aria-hidden="true"></span> Take it back</button>
+          </form>
+        # endif
       </div>
       # if one.detail
         <form class="branch-detail" method="POST" action="{{request.path}}">
@@ -47,9 +49,11 @@
   <section class="admin-card">
     <header class="branch-head">
       <h2>{{'Give it to somebody else' if holder else 'Give it to'}}</h2>
-      <small class="text-muted">One tap. They hear it on the phone in ten minutes, so there is time to undo it.</small>
+      # if not one.fixed
+        <small class="text-muted">One tap. They hear it on the phone in ten minutes, so there is time to undo it.</small>
+      # endif
     </header>
-    # if heirs
+    # if heirs and not one.fixed
       <form method="POST" action="{{request.path}}">
         {{undo_form().csrf_token}}
         # if one.detail and not detail

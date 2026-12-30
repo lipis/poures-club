@@ -54,6 +54,9 @@ class Branch:
   nobody = 'Nobody. The admins run it.'
   first = 'There is nobody to give it to yet.'
   detail = ''
+  # It goes with something else that they have, so nobody gives it or takes it back from here.
+  # first says what that is.
+  fixed = False
 
   def __init_subclass__(cls, key=None):
     super().__init_subclass__()
