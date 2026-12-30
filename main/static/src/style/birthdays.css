@@ -58,6 +58,7 @@
     small {
       color: var(--oc-pink-8);
       font-weight: 700;
+      white-space: normal;
     }
   }
 }

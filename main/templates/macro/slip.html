@@ -21,8 +21,8 @@
 
 ## The sign of the free chips (chips.py), where the money has its €: a poker chip of the club, the
 ## biggest that fits in the amount.
-# macro chip(amount=0)
-  <i class="smash-chip chip-{{chips.pieces(amount)[0] if amount else 25}}" aria-hidden="true"></i><span class="sr-only">{{_('μάρκες', n=amount or none)}}</span>
+# macro chip(amount=none)
+  <i class="smash-chip chip-{{chips.pieces(amount)[0] if amount else 25}}" aria-hidden="true"></i><span class="sr-only">{{_('μάρκες', n=amount)}}</span>
 # endmacro
 
 ## The two of a live match, to tap: the one who wins goes on to the court with whoever is looking on

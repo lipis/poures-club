@@ -1329,6 +1329,7 @@
       padding: 9px 4px;
       border-color: transparent;
       line-height: 1.2;
+      white-space: normal;
       @media (--phone) {
         font-size: 15px;
       }
