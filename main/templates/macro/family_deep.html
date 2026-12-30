@@ -1,0 +1,59 @@
+## Long before the oldest year of a family (family_deep.py). How it looks is in family-deep.css,
+## and site/dinosaurs.ts does what a tap does.
+# import 'macro/family.html' as fam with context
+
+# macro all(deep, me, age, oldest, today)
+  <section class="family-deep" id="dinosaurs" aria-label="{{_('Πολύ πριν από εμάς')}}">
+    <div class="deep-guide">
+      <button type="button" class="deep-bird" data-dinosaur="bird" aria-label="{{_('Το πουλί')}}"><img src="/p/img/family/dinosaurs/bird.svg" alt="" width="130" height="112"></button>
+      <div>
+        <h3>{{_('Πολύ πριν από εμάς')}}</h3>
+        <p>{{_('Κι εγώ δεινόσαυρος είμαι! Όλα τα πουλιά είναι. Έλα να δεις την οικογένειά μου.')}}</p>
+      </div>
+    </div>
+    # for one in deep.AGES
+      <div class="deep-age" data-depth="{{loop.index}}">
+        <h4>{{_('Πριν από {n} εκατομμύρια χρόνια', n=one.ago)}}</h4>
+        # if one.remark
+          <p class="deep-remark">{{_(one.remark)}}</p>
+        # endif
+        <div class="deep-row">
+          # for dinosaur in one.dinosaurs
+            {{animal(deep, dinosaur, me, age)}}
+          # endfor
+          # if loop.last
+            {{day(deep, oldest, today)}}
+          # endif
+        </div>
+      </div>
+    # endfor
+  </section>
+# endmacro
+
+
+## The two of them on the same ground, on the same scale.
+# macro animal(deep, one, me, age)
+  <article class="deep-card">
+    <button type="button" class="deep-stage" data-dinosaur="{{one.key}}" style="--ground: {{deep.wide(one)}}; --long: {{one.metres}}; --tall: {{deep.tall(age)}}" aria-label="{{_(one.name)}}">
+      <img src="/p/img/family/dinosaurs/{{one.key}}.svg" alt="" loading="lazy">
+      <span class="deep-me" aria-hidden="true">{{fam.face(me)}}<i></i></span>
+    </button>
+    <h5>{{_(one.name)}} <span>{{_('{n} μέτρα', n=one.metres|num(0 if one.metres >= 2 else 1))}}</span></h5>
+    <p class="deep-means">{{_(one.means)}}</p>
+    <p>{{_(one.fact)}}</p>
+  </article>
+# endmacro
+
+
+## All of it as one day.
+# macro day(deep, oldest, today)
+  <article class="deep-card deep-day">
+    <h5>{{_('Αν όλα αυτά ήταν μία μέρα')}}</h5>
+    <dl>
+      # for one in deep.AGES|reverse
+        <div><dt>{{deep.clock(one.ago)}}</dt><dd>{% for dinosaur in one.dinosaurs %}{{_(dinosaur.name)}}{{', ' if not loop.last}}{% endfor %}</dd></div>
+      # endfor
+      <div class="is-us"><dt>23:59</dt><dd>{{_('Όλα τα χρόνια μας: τα τελευταία {n} δευτερόλεπτα πριν τα μεσάνυχτα', n=deep.seconds([today.year - oldest, 1]|max)|num(2))}}</dd></div>
+    </dl>
+  </article>
+# endmacro

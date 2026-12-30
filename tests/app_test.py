@@ -50437,7 +50437,12 @@ class AppTest(unittest.TestCase):
 
     # There is no photo yet, and this is there for everybody.
     page = photos()
-    self.assertEqual(re.findall(r'<h3>(.+)</h3>', page), ['1983', '1952'])
+    # Under the oldest one it goes on, long before anybody.
+    self.assertEqual(re.findall(r'<h3>(.+)</h3>', page), ['1983', '1952', 'Πολύ πριν από εμάς'])
+    self.assertEqual(
+      re.findall(r'data-dinosaur="(.+?)"', page),
+      ['bird', 't-rex', 'triceratops', 'brachiosaurus', 'stegosaurus', 'eoraptor'],
+    )
     self.assertIn('Γεννήθηκες εσύ!', page)
     self.assertIn('Γεννήθηκε η Θεία Ρένα στοπ', page)
     self.assertNotIn('Ίρις', page)
@@ -50452,7 +50457,7 @@ class AppTest(unittest.TestCase):
       },
     )
     page = photos()
-    self.assertEqual(re.findall(r'<h3>(.+)</h3>', page), ['2023', '2012', '1983', '1952'])
+    self.assertEqual(re.findall(r'<h3>(.+)</h3>', page)[:-1], ['2023', '2012', '1983', '1952'])
     # Both photos of that day say whose birthday it is when they are large, and the first
     # on the page too.
     self.assertEqual(page.count('data-summit-photo="8 Μαρτίου 2012 · 🎂 Θεία Ρένα, 60"'), 2)
