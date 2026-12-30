@@ -5819,6 +5819,7 @@ EN = {
   'Μετά τους στέλνεις την πρόσκλησή τους από την κάρτα τους. Μπαίνουν με το Google τους και βλέπουν μόνο την οικογένεια.': 'Then you send them their invitation from their card. They come in with their Google account and see only the family.',
   'Ο λογαριασμός Google με τον οποίο μπαίνει. Αν τον σβήσεις, θέλει νέα πρόσκληση.': 'The Google account they come in with. Delete it, and they need a new invitation.',
   'Αυτή η πρόσκληση άνοιξε ήδη με άλλον λογαριασμό Google. Μπες με εκείνον.': 'This invitation has already been opened with another Google account. Sign in with that one.',
+  'Αυτή η πρόσκληση είναι για τον λογαριασμό σου στο club. Μπες με εκείνον.': 'This invitation is for your account in the club. Sign in with that one.',
   'Ξενάγηση στο σπίτι': 'Tour of the house',
   'Βάλ’ το στο κινητό σου': 'Put it on your phone',
   'Πάμε σπίτι': 'Let’s go home',

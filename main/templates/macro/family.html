@@ -320,7 +320,7 @@ data-look="{{toy.look}}"{% if toy.hue %} data-hue="{{toy.hue}}"{% endif %}
     # if toy
       ## Theirs already: it plays (site/family-toys.ts).
       <div class="post-toy" {{wall(toy)}}>
-        {{road(toy, goal='🏡')}}
+        {{road(toy, goal='🏚️' if crooked else '🏡')}}
       </div>
     # else
       {{front([])}}

@@ -32,6 +32,20 @@
   </form>
 # endmacro
 
+## Of whoever gets the next house, and how it looks.
+# macro asked()
+  <div class="list-pick">
+    # for value, text, _on, _data in form.sex.iter_choices()
+      <label><input type="radio" name="sex" value="{{value}}" required> {{_(text)}}</label>
+    # endfor
+  </div>
+  <div class="list-pick is-look">
+    # for look in looks
+      <label><input type="radio" name="look" value="{{look.key}}"{{' checked' if loop.first}}> <span aria-hidden="true">{{look.icon}}</span> {{_(look.name)}}</label>
+    # endfor
+  </div>
+# endmacro
+
 # macro house(home)
   # set keeper, is_first = home.keeper, home.keeper.id == homes[0].keeper.id
   # set letter = url_for('family_homes_letter', person_id=keeper.id) if not is_first
@@ -117,11 +131,7 @@
           {{form.csrf_token}}
           <input type="hidden" name="user_id" value="{{coming.key.id()}}">
           <h3>{{_('Το σπίτι θα το κρατάει: {name}', name=coming.nickname or coming.name)}}</h3>
-          <div class="list-sex">
-            # for value, text, _on, _data in form.sex.iter_choices()
-              <label><input type="radio" name="sex" value="{{value}}" required> {{_(text)}}</label>
-            # endfor
-          </div>
+          {{asked()}}
           <button class="btn btn-lg btn-primary btn-loading"><span class="bi bi-house-add-fill" aria-hidden="true"></span> {{_('Άνοιξε το σπίτι')}}</button>
           <p class="help-block">{{_('Μετά γράφεις την πρόσκληση. Μέχρι να την ανοίξει, το σπίτι δεν φαίνεται πουθενά.')}}</p>
         </form>
@@ -131,11 +141,7 @@
         <form class="list-open" method="POST" action="{{url_for('family_homes_open')}}">
           {{form.csrf_token}}
           <input class="form-control" name="nickname" maxlength="30" required autocomplete="off" placeholder="{{_('Παρατσούκλι')}}" aria-label="{{_('Παρατσούκλι')}}">
-          <div class="list-sex">
-            # for value, text, _on, _data in form.sex.iter_choices()
-              <label><input type="radio" name="sex" value="{{value}}" required> {{_(text)}}</label>
-            # endfor
-          </div>
+          {{asked()}}
           <button class="btn btn-default btn-loading"><span class="bi bi-house-add" aria-hidden="true"></span> {{_('Άνοιξε το σπίτι')}}</button>
         </form>
       </details>
