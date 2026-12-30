@@ -915,7 +915,7 @@ DA = {
   'Παίζουμε ακόμα': 'Vi spiller stadig',
   'Παίζουν κι άλλο σετ': 'De spiller et sæt mere',
   'Τελείωσε': 'Den er slut',
-  'Έκλεισε μόνος του': 'Den lukkede af sig selv',
+  'Έκλεισε μόνος του': 'Lukkede af sig selv',
   'Μισή ώρα χωρίς σκορ': 'En halv time uden point',
   'Demo: 2 λεπτά χωρίς σκορ': 'Demo: 2 minutter uden point',
   'Αν συνεχίσουν, θα το δεις εδώ.': 'Fortsætter de, ser du det her.',

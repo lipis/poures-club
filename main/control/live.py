@@ -1604,7 +1604,8 @@ def holds():
   """The same as show() has them, for the homepage. Never breaks it."""
   try:
     user_db, now = me_db(), datetime.utcnow()
-    return [dict(show(db, now), theirs=user_db.key in db.player_keys) for db in on_hold()]
+    my_key = user_db and user_db.key  # an umpire may have no account
+    return [dict(show(db, now), theirs=my_key in db.player_keys) for db in on_hold()]
   except Exception:
     app.logger.exception('live.holds failed')
     return []

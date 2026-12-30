@@ -507,6 +507,7 @@
     margin: 0;
     > span {
       display: flex;
+      flex-wrap: wrap;
       gap: 8px;
     }
     @media (--phone) {

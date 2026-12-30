@@ -80,8 +80,8 @@
     # if score.can_super
       <button class="pad-extra" name="do" value="super">{{_('Super tie break')}}</button>
     # endif
-    # if again
-      ## It is over, or it closed by itself.
+    # if again and (show.over or place == 'chair')
+      ## It is over, or it closed by itself. Under the court the box on it says so (part.html).
       <button class="pad-extra" name="do" value="still">{{again}}</button>
     # elif score.can_go_on
       <button class="pad-extra" name="do" value="more">{{_('Παίζουμε κι άλλο σετ')}}</button>

@@ -47,7 +47,9 @@ count only the sets take longer than that for one. So the next tap of whoever ke
 score puts it on again, and if there is none for STILL hours, it is over.
 
 Whoever may put its score right can also put it on again once it is over (restart()): the
-two players their own, whoever runs Tennis any match, whenever it was.
+two players their own, for as long as they can fix it, and whoever runs Tennis any of them,
+whenever it was. One that was only written down has never been live, and goes on in the
+same way (convert()): its players can do it, and the admins.
 
 Whoever watches and isn't in the Tennis club becomes a tennis fan (Lipis,
 2026-12-27: "we're gonna start collecting fans"): a number, in the order they

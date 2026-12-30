@@ -583,7 +583,11 @@
     background: transparent;
     color: var(--oc-gray-8);
     font-weight: 700;
+    white-space: nowrap;
     touch-action: manipulation;
+    @media (--phone) {
+      padding: 0 8px;
+    }
     &:not(:disabled):hover {
       background: var(--oc-gray-1);
     }
