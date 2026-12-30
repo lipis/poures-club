@@ -1,0 +1,49 @@
+## The picture on top of Trails: everybody is a mountain, as high as they have been, and over
+## them is the next one to climb (trails.skyline()). On a big screen the others are on the
+## left, to measure with. While nobody has been up, it is only those. The more we are, the
+## less room each of us has for a name (trails.css).
+# set goal, empty = skyline.goal, not skyline.marks
+<section class="story-card skyline{{' is-many' if skyline.peaks|length > 4}}{{' is-crowd' if skyline.peaks|length > 7}}{{' is-empty' if empty}}">
+  <div class="skyline-head">
+    <h2>{{_('Η οροσειρά μας')}}</h2>
+    # if empty
+      <p>{{_('Καμία κορυφή δική μας ακόμα. Η πρώτη έξοδος στο βουνό σηκώνει την πρώτη.')}}</p>
+    # else
+      <p>{{_('Κάθε κορυφή είναι ένας από εμάς, όσο ψηλά έχει φτάσει.')}}</p>
+      # if goal
+        <p class="skyline-next"><span><span class="bi bi-flag-fill" aria-hidden="true"></span> {{_('Επόμενος στόχος: {name}', name=_(goal.name))}},</span> <b>{{_('{n} m ακόμα', n=goal.left|num)}}</b></p>
+      # endif
+    # endif
+  </div>
+  <div class="skyline-land" style="--many: {{skyline.peaks|length}}">
+    <svg class="skyline-far" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><path d="M0 1000V850l60-45 45 30 70-105 60 60 50-25 75 85 65-50 55 25 80-120 50 55 45-20 80 95 60-40 55 30 80-115 70 75 50-30V1000z"/></svg>
+    # for mark in skyline.marks
+      <p class="skyline-mark{{' is-next' if mark.goal}}" style="--up: {{'%.2f' % mark.y}}%"><span>{{_(mark.name)}} <b>{{mark.shown}}<small>m</small></b></span></p>
+    # endfor
+    <div class="skyline-range">
+      <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+        # for peak in skyline.peaks
+          <g class="skyline-tone{{peak.tone}}">
+            <path d="{{peak.path}}"/>
+            <path class="skyline-shade" d="{{peak.shade}}"/>
+            # if peak.snow
+              <path class="skyline-snow" d="{{peak.snow}}"/>
+            # endif
+          </g>
+        # endfor
+      </svg>
+      # for peak in skyline.peaks
+        # set where = '--at: %.2f%%; --up: %.2f%%' % (peak.x, peak.y)
+        # if empty
+          <p class="skyline-peak" style="{{where}}"><span class="skyline-tag"><b>{{_(peak.name)}}</b> {{peak.shown}}<small>m</small></span></p>
+        # else
+          # set name = peak.member.nickname or peak.member.name
+          <a class="skyline-peak" href="{{face_url(peak.member)}}" style="{{where}}" title="{{name}}, {{peak.shown}} m">
+            <span class="skyline-tag"><b>{{name}}</b> {{peak.shown}}<small>m</small></span>
+            <img class="garmin-avatar" src="{{peak.member.avatar_url_size(96)}}" alt="">
+          </a>
+        # endif
+      # endfor
+    </div>
+  </div>
+</section>

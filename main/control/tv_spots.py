@@ -44,7 +44,6 @@ import club_elo
 import clubs
 import config
 import former
-import garmin_club
 from i18n import format_number
 from i18n import gettext as _
 import live_store
@@ -66,7 +65,7 @@ from .club_home import url_of
 from .h2h import h2h_record
 from .history import garmin_members
 from .progress import elo_history
-from .watch import linked
+from .watch import rankings
 
 # Days. A result is news for so long, and whoever hasn't played for RUSTY gets oiled.
 NEWS, SORE, RUSTY = 10, 14, 21
@@ -679,7 +678,7 @@ def title_match(viewer):
 
 def best_of(club, *wanted):
   """The first of these records of a club that somebody has."""
-  boards = garmin_club.rankings(club, *linked(garmin_members(club)))
+  boards = rankings(club, garmin_members(club))
   rows = {board['key']: board for board in boards if board['rows']}
   key = next((key for key in wanted if key in rows), None)
   return (key, rows[key]['name'], rows[key]['rows'][0]) if key else (None, '', None)
@@ -730,6 +729,30 @@ def ride(viewer):
     news='%s: %s, %s' % (_(name), value, best['member'].nickname),
     value=value,
     climb=climb,
+    db=best['member'],
+    day=best['date'],
+  )
+
+
+@spot('air', clubs.TRAILS, 'FRESH AIR', 'Καθαρός αέρας')
+def air(viewer):
+  _key, name, best = best_of(clubs.TRAILS, 'top')
+  if not best:
+    return None
+  mine = viewer.is_me(best['member'])
+  if mine:
+    why = _('Το βλέπεις γιατί εκεί πάνω ήσουν εσύ.')
+  elif clubs.TRAILS in viewer.clubs:
+    why = _('Το βλέπεις γιατί λαχάνιασες κι εσύ σε ανηφόρα.')
+  else:
+    why = _('Το βλέπεις γιατί έχεις ώρα να ανοίξεις το παράθυρο.')
+  value = '%s %s' % (best['shown'], best['unit'])
+  return dict(
+    near=ME if mine else viewer.near(best['member'], club=clubs.TRAILS),
+    url=flask.url_for('club_trails'),
+    why=why,
+    news='%s: %s, %s' % (_(name), value, best['member'].nickname),
+    value=value,
     db=best['member'],
     day=best['date'],
   )

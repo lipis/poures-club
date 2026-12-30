@@ -174,7 +174,7 @@ class UserUpdateForm(flask_wtf.FlaskForm):
     'Garmin Connect',
     [wtforms.validators.Optional()],
     filters=[garmin_club.id_filter],
-    description='The end of their Garmin profile link, or the whole link. Marathon and Cycling clubs only; their records show after the next Garmin pull.',
+    description='The end of their Garmin profile link, or the whole link. Marathon, Cycling and Trails clubs only; their records show after the next Garmin pull.',
   )
   poker_site = wtforms.RadioField(
     'Plays poker online',

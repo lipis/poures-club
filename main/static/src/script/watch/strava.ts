@@ -8,12 +8,16 @@
 // in the file itself, so the words here are only for what we don't have to open.
 import {
   type Brought,
+  climbs,
   clock,
+  LISTS,
+  type Named,
   needsTrack,
   type Outing,
-  type Sport,
+  sportOf,
   type Track,
   timed,
+  topOf,
 } from './track';
 
 type Row = {
@@ -24,6 +28,7 @@ type Row = {
   moving: number;
   metres: number;
   up: number;
+  top: number;
 };
 
 const FILE = /^activities\/\S+$/;
@@ -32,12 +37,13 @@ const ELAPSED = 3;
 const MOVING = 4;
 const METRES = 5;
 const CLIMB = 8;
+const HIGHEST = 11;
 const DATE = 1;
 const TYPE = 3;
 
 // The sports by the words we have seen. What isn't here is asked of its file.
 const NEITHER = '';
-const TYPES: Record<string, Sport | typeof NEITHER> = {
+const TYPES: Record<string, Named | typeof NEITHER> = {
   run: 'run',
   'trail run': 'run',
   'virtual run': 'run',
@@ -51,14 +57,15 @@ const TYPES: Record<string, Sport | typeof NEITHER> = {
   'e-mountain bike ride': 'ride',
   radfahrt: 'ride',
   bicicleta: 'ride',
-  walk: NEITHER,
-  hike: NEITHER,
+  hike: 'hike',
+  walk: 'walk',
   swim: NEITHER,
   workout: NEITHER,
   yoga: NEITHER,
   'weight training': NEITHER,
 };
 const OFF = /virtual|virtuel|e-?(mountain )?bike|indoor|treadmill/i;
+const TRAIL = /trail/i;
 
 // The months by how they start, in the languages Strava speaks.
 const MONTHS = [
@@ -136,6 +143,7 @@ export const readList = (text: string): Row[] => {
       moving: number(MOVING),
       metres: number(METRES),
       up: number(CLIMB),
+      top: number(HIGHEST),
     };
   });
 };
@@ -146,15 +154,24 @@ export const fromStrava = async (
   track: (name: string) => Promise<Track | undefined>,
   onDone: (share: number) => void = () => {},
 ): Promise<Brought> => {
-  const brought: Brought = {source: 'strava', total: 0, runs: [], rides: []};
+  const brought: Brought = {
+    source: 'strava',
+    total: 0,
+    runs: [],
+    rides: [],
+    hikes: [],
+  };
   let done = 0;
   for (const row of rows) {
     onDone(done++ / rows.length);
-    const {metres, elapsed, moving, file} = row;
+    const {metres, elapsed, moving, file, up} = row;
     if (!(metres > 0)) continue;
     brought.total += metres;
-    const known = TYPES[row.type.toLowerCase()];
-    if (known === NEITHER) continue;
+    const word = TYPES[row.type.toLowerCase()];
+    if (word === NEITHER) continue;
+    const lasted = moving || elapsed;
+    const known = sportOf(word, metres, lasted, up);
+    if (word && !known) continue;
     let off = OFF.test(row.type) || !file;
     const open =
       file &&
@@ -162,22 +179,27 @@ export const fromStrava = async (
         Number.isNaN(row.when) ||
         (!off && needsTrack(known, metres)));
     const line = open ? await track(file) : undefined;
-    const sport = known ?? line?.sport;
+    const sport = known ?? sportOf(line?.sport, metres, lasted, up);
     const when = line?.at[0] ?? row.when;
     if (!sport || !when) continue;
     off ||= Boolean(line?.off);
+    const trail = sport === 'run' && (TRAIL.test(row.type) || line?.trail);
     const seconds = elapsed || moving;
     const outing: Outing = {
       at: clock(when, line?.ahead),
       m: Math.round(metres),
-      s: Math.round(moving || elapsed),
-      up: Math.round(row.up),
+      s: Math.round(lasted),
+      up: Math.round(up),
       ...(off
         ? {best: {}}
         : timed(sport, metres, seconds, line?.at.length ? line : undefined)),
+      ...(!off && climbs(sport, metres, lasted, up, trail)
+        ? topOf(row.top || line?.top)
+        : {}),
     };
+    if (trail) outing.trail = true;
     if (off) outing.off = true;
-    brought[sport === 'run' ? 'runs' : 'rides'].push(outing);
+    brought[LISTS[sport]].push(outing);
   }
   return brought;
 };
