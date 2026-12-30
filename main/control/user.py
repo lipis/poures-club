@@ -28,6 +28,7 @@ import poker_persona
 import races
 import secret_pages
 import slam_store
+import stream_store
 import task
 import teams
 import tour
@@ -504,6 +505,7 @@ def user_merge():
     bulldogs.move(merged_user_db.key, deprecated_keys)
     secret_pages.move(merged_user_db.key, deprecated_keys)
     branch_talk.forget(deprecated_keys, kept=merged_user_db.key)
+    stream_store.forget([k.id() for k in deprecated_keys], kept=merged_user_db.key.id())
     task.task_calculate_rank()
     return flask.redirect(
       flask.url_for('user_update', user_id=merged_user_db.key.id()),

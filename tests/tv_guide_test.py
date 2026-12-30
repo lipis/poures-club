@@ -1,0 +1,131 @@
+"""The channels of Poures TV and their day (tv_guide.py)."""
+
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'main'))
+
+import tv_guide
+
+DAYS = range(7)
+EVE = tv_guide.NEW_YEARS_EVE
+
+
+def names(channel):
+  return {name for zone in channel.zones for name in zone.shows}
+
+
+def zones_of(channel, day, date=None, is_on=lambda name: True):
+  """The zones of a day in their order, as the browser picks them (site/tv-programme.ts). day:
+  as Python counts them. date: (month, day). is_on: whether a show has something to tell."""
+  zones = [zone for zone in channel.zones if not zone.needs or is_on(zone.needs)]
+  found = {zone.start: zone for zone in zones if zone.date and zone.date == date}
+  for zone in zones if not found else ():
+    if zone.date:
+      continue
+    if zone.days is None:
+      found.setdefault(zone.start, zone)
+    elif day in zone.days:
+      found[zone.start] = zone
+  return [found[start] for start in sorted(found)]
+
+
+def zone_at(channel, day, hour, *more):
+  return [zone for zone in zones_of(channel, day, *more) if zone.start <= hour][-1]
+
+
+class TvGuideTest(unittest.TestCase):
+  def test_a_day_has_no_holes(self):
+    for channel in tv_guide.CHANNELS:
+      for day in DAYS:
+        for date in (None, EVE):
+          for has_all in (True, False):
+            zones = zones_of(channel, day, date, lambda name, is_on=has_all: is_on)
+            starts = [zone.start for zone in zones]
+            self.assertEqual(starts[0], 0, channel.key)
+            self.assertEqual(starts, sorted(set(starts)), channel.key)
+            self.assertLess(starts[-1], 24)
+
+  def test_after_midnight_there_are_only_ads_and_the_week(self):
+    tennis = tv_guide.BY_KEY[tv_guide.TENNIS]
+    for day in DAYS:
+      for hour in range(6):
+        zone = zone_at(tennis, day, hour)
+        self.assertEqual(zone.shows, ('week',))
+        self.assertGreater(zone.ads, 5)
+
+  def test_the_weekend_has_its_own_nights(self):
+    tennis = tv_guide.BY_KEY[tv_guide.TENNIS]
+    thursday, friday = zone_at(tennis, 3, 23), zone_at(tennis, 4, 23)
+    self.assertNotEqual(thursday.title, friday.title)
+    self.assertEqual(friday, zone_at(tennis, 5, 23))
+    self.assertEqual(thursday, zone_at(tennis, 6, 23))
+
+  def test_what_comes_back_comes_at_the_same_time(self):
+    tennis = tv_guide.BY_KEY[tv_guide.TENNIS]
+    for day in DAYS:
+      for hour, first in ((16, 'replay'), (19, 'decider'), (20, 'news'), (22, 'classics')):
+        zone = zone_at(tennis, day, hour)
+        self.assertEqual((zone.start, zone.shows[0]), (hour, first), day)
+      self.assertEqual(zone_at(tennis, day, 21).shows[0], 'week' if day == 6 else 'finals')
+
+  def test_without_a_replay_the_show_before_goes_on(self):
+    tennis = tv_guide.BY_KEY[tv_guide.TENNIS]
+    needed = {'replay', 'classics'}
+    self.assertEqual({zone.needs for zone in tennis.zones} - {None}, needed)
+    for day in DAYS:
+      zones = zones_of(tennis, day, None, lambda name: name not in needed)
+      self.assertFalse(needed & {name for zone in zones for name in zone.shows})
+      self.assertEqual([zone.start for zone in zones], [0, 6, 9, 11, 13, 15, 17, 19, 20, 21, 23])
+
+  def test_poker_is_for_us_alone(self):
+    ours, theirs = tv_guide.channels_for(True), tv_guide.channels_for(False)
+    self.assertEqual(ours, list(tv_guide.CHANNELS))
+    # Nobody misses a number.
+    self.assertEqual(theirs, ours[:-1])
+    self.assertEqual(ours[-1].key, tv_guide.NEW_YORK)
+    self.assertEqual(tv_guide.away_from_tennis(True).key, tv_guide.NEW_YORK)
+    self.assertEqual(tv_guide.away_from_tennis(False).key, tv_guide.CLUBS)
+
+  def test_the_kids_have_no_ads_and_nothing_of_the_grown_ups(self):
+    kids = tv_guide.BY_KEY[tv_guide.KIDS]
+    self.assertEqual({zone.ads for zone in kids.zones}, {0})
+    others = [channel for channel in tv_guide.CHANNELS if channel is not kids]
+    shared = names(kids) & set().union(*map(names, others))
+    self.assertEqual(shared, {'cats'})
+    # They are in bed at nine, but not on the last night of the year.
+    for day in DAYS:
+      self.assertEqual(zone_at(kids, day, 21).shows, ('bed',))
+      self.assertIn('midnight', zone_at(kids, day, 21, EVE).shows)
+      self.assertEqual(zone_at(kids, day, 3, EVE).shows, ('bed',))
+
+  def test_the_addresses(self):
+    self.assertEqual(tv_guide.BY_ADDRESS[''].key, tv_guide.TENNIS)
+    self.assertEqual(len(tv_guide.BY_ADDRESS), len(tv_guide.CHANNELS))
+    # The rest of what is under /tv/.
+    rest = {'now', 'spots', 'programme', 'room', 'replay'}
+    self.assertFalse(rest & set(tv_guide.BY_ADDRESS))
+    self.assertEqual([tv_guide.number_of(one) for one in tv_guide.CHANNELS], [1, 2, 3, 4, 5, 6])
+
+  def test_what_the_browser_gets(self):
+    on = {'news', 'bed', 'midnight', 'classics'}.__contains__
+    pages = tv_guide.for_page(tv_guide.CHANNELS, on, str.upper, lambda channel: '/' + channel.key)
+    self.assertEqual([page['key'] for page in pages], list(tv_guide.BY_KEY))
+    tennis, kids = pages[0], pages[2]
+    self.assertEqual(tennis['name'], 'POURES TV')
+    self.assertEqual(tennis['href'], '/tennis')
+    # What isn't on is left out, and the zone stays with its ads.
+    self.assertEqual(tennis['zones'][0]['shows'], [])
+    self.assertEqual(tennis['zones'][1]['shows'], ['news'])
+    # Sunday, and then Friday and Saturday, as the browser counts them.
+    self.assertEqual([zone['days'] for zone in tennis['zones'] if zone['days']], [[0], [5, 6]])
+    # Of the two hours of the replays the one with something to play.
+    starts = [zone['start'] for zone in tennis['zones']]
+    self.assertNotIn(16, starts)
+    self.assertIn(22, starts)
+    self.assertEqual({zone['date'] for zone in kids['zones']}, {None, '12-31'})
+
+
+if __name__ == '__main__':
+  unittest.main()

@@ -181,40 +181,71 @@ code. In the ranking whoever is on court has a ball on their face.
 
 ## Poures TV
 
-The crew's own channel, at `/tv/`. It's on all day, for everybody.
+The crew's own channel, at `/tv/`. It's on all day, for everybody, and it is the first
+thing on the front page for whoever visits.
 
 1. **A match comes first.** When one starts the channel turns to it by itself, and with
    two on at once, to the one with more people in the stands. The winner stays on for
    three minutes, and then the programme goes on.
-2. **The programme is ads, and every ad is news.** The last match is the evening news,
-   the place above yours on the ranking is a flat for sale, two rivals get the poster of
-   a film, the end of the last game of chess is sport without the sweat, and its World
-   Champion has a throne. Every club with a page has its own. Nobody pays for them, and what
-   they say is true.
-3. **They are for whoever is watching**, from what the site knows already: which clubs
-   they are in, how their last match went, who is on court. Each one says why you see
-   it. What you skip comes later the next time and what you open comes sooner, and only
-   your own browser remembers that.
-4. **During a match** they play on a small TV in the corner, and in a break they take
-   turns with the statistics on the big screen. With an umpire the small TV comes on now
-   and then, because there is something new every minute. With nobody in the chair the
-   score takes its time, so they never stop.
-5. **An ad gives nothing away.** It says what whoever watches can find on the site
-   anyway, and never money or an address, because a TV can hang on a wall. There are two
-   exceptions. One is what is on the match on court (Stoixismash): every member who
-   is signed in sees who has put how much on whom, the two who play too. The other is the
-   dinner of a bet with paparazzi (Bets), and only as much of it as they want.
-6. **It has music too.** A band puts its concerts on it, its songs, flyers with what it has
-   to say, and sometimes a line on its blackboard, the same for everybody. A poster with a
-   day is a real concert: come. One without a day is a concert in another universe, and it
-   says so. A song is silent until you tap it. Then half a minute of it plays, and so does
-   the next one that comes on, until you stop it.
+2. **There are channels.** Poures TV has tennis before anything else and Poures TV 2 the
+   other clubs. One is for small children, the cinema shows trailers of films that nobody has
+   made, and the shop nothing but ads. The crew has one more for itself.
+3. **It has three buttons.** Skip the ads, ask for more of them, or see it on the whole
+   screen. For anything else they turn to another channel, and whoever has had too much
+   tennis does it with one tap. Their own browser remembers which one they like.
+4. **What is on is up to the hour**, and it is the hour of whoever watches: breakfast is at
+   breakfast everywhere. After midnight there are ads and the week that was. What comes back
+   comes back at the same time: a whole match at four, what the next one can end at seven,
+   the news at eight, the final of a Slam at ten, and on Sunday evening all of the week.
+5. **The shows are news, or jokes that nobody can take for news.** The results, what the two
+   said after the match, where every bet stands and who has paid, where everybody gets ready
+   for the Finals and with whom, the last moves of a game of chess. The paparazzi know what
+   the site does, and for how long you have been on your sofa. A show with nothing to tell
+   isn't on, and the others close the gap.
+6. **It is dressed for what is on:** the Finals, or a Slam in the colours of its season. A
+   red light in its corner says "Match point" for as long as the next match can end a bet, a
+   Slam or the Finals.
 7. **A Slam looks like the real one.** On clay it is in Paris and on grass in London, and on
    a hard court in Melbourne from the winter on, in New York from the summer on: the ground,
    the walls, the city behind the stand and the hat of the potato in the chair. The Poures
    Finals are in a dark arena with rings of light, and the crown that hangs in them comes
    down on whoever wins. The scoreboard, the homepage, the header and the pictures go with
-   it. Any other match is on a normal court.
+   it, and so does a match that is played again. Any other one is on a normal court.
+8. **A match can be played again**, from the first point to the last, once somebody has
+   counted all of them. It takes some minutes, with a fast forward that lets go by itself
+   when a set or the match is about to end. The finals of the Slams come first. The list of
+   them doesn't say who won. A match without its points is never called a replay: it has a
+   score, and that is news.
+9. **The kids' channel** has a potato that dances, counts, hides and goes to bed before
+   nine. There are no ads on it, no bets and nobody by name, nobody has to know how to read,
+   and nothing asks them for anything. On the last day of the year it counts down to midnight
+   every time that it is midnight somewhere, so whoever sleeps early has had a new year too.
+10. **Every channel says how many are watching it.** The members see who as well, of the ones
+    who have signed in, but not on the kids' channel. To everybody else they are a number.
+
+### Its ads
+
+1. **Every ad is news.** The place above yours on the ranking is a flat for sale, two rivals
+   get the poster of a film, and the World Champion of chess has a throne. Every club with a
+   page has its own. Nobody pays for them, and what they say is true.
+2. **They are for whoever is watching**, from what the site knows already: which clubs
+   they are in, how their last match went, who is on court. Each one says why you see
+   it. What you skip comes later the next time and what you open comes sooner, and only
+   your own browser remembers that.
+3. **During a match** they play on a small TV in the corner, and in a break they take
+   turns with the statistics on the big screen. With an umpire the small TV comes on now
+   and then, because there is something new every minute. With nobody in the chair the
+   score takes its time, so they never stop.
+4. **An ad gives nothing away.** It says what whoever watches can find on the site
+   anyway, and never money or an address, because a TV can hang on a wall. There are two
+   exceptions. One is what is on the match on court (Stoixismash): every member who
+   is signed in sees who has put how much on whom, the two who play too. The other is the
+   dinner of a bet with paparazzi (Bets), and only as much of it as they want.
+5. **There is music too.** A band puts its concerts on it, its songs, flyers with what it has
+   to say, and sometimes a line on its blackboard, the same for everybody. A poster with a
+   day is a real concert: come. One without a day is a concert in another universe, and it
+   says so. A song is silent until you tap it. Then half a minute of it plays, and so does
+   the next one that comes on, until you stop it.
 
 ## Bets
 
@@ -495,6 +526,12 @@ member can host.
   With one more tap it is Poures TV. It needs no account, it stays on by itself, and an old
   one from a drawer does fine. There is no name and no money on it, and a while after the
   night the address opens nothing.
+- **The night starts with a real announcer.** The host's button plays the one of the World
+  Series of Poker, in his own video on YouTube, and every screen in the room writes the words
+  as he says them. With the last one the cards are dealt: the phone of everybody who is coming
+  rings with good luck and their name, and the page of the night fills with confetti. Whoever
+  runs the night can see it all before, and that tells nobody. If the video doesn't play, the
+  night starts without it.
 - Whoever is coming hears it once on the day, while the shops are still open, with what they
   said that they bring.
 - The five rules that matter most sit on five cards, on a felt with the two colours of the
@@ -714,8 +751,10 @@ at the bottom of every page.
 
 ## The rest
 
-- **An app on your phone**: the site installs from the browser, no store.
-- **Phone notifications**, for whoever turns them on. The site sends no email.
+- **An app on your phone**: the site installs from the browser, no store. On an iPhone
+  poures.club/app shows the buttons to tap, one by one and in the language of the phone.
+- **Phone notifications**, for whoever turns them on. The site sends no email. An iPhone
+  has them only in the app, so the app asks the first time that it opens.
 - **Four languages**: Greek, English, Spanish and Danish.
 - **Year in review**, for the club and for each player, from Christmas Day.
 - **Birthdays**, day and month, for the members.

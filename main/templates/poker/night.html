@@ -10,7 +10,7 @@
 # endmacro
 
 # block content
-  <div class="poker-night" data-poker data-live="{{live_url}}" data-act="{{act_url}}" data-step="{{step}}" data-status="{{stage}}" data-made="{{night_db.made}}" {{'data-share-link="%s" data-share-text="%s"'|safe|format(invite_link, invitation) if invite_link}}>
+  <div class="poker-night" data-poker data-live="{{live_url}}" data-act="{{act_url}}" data-step="{{step}}" data-status="{{stage}}" data-made="{{night_db.made}}" {% if fresh %}data-began="{{fresh.began}}" data-now="{{fresh.now}}" data-luck="{{fresh.luck}}"{% endif %} {{'data-share-link="%s" data-share-text="%s"'|safe|format(invite_link, invitation) if invite_link}}>
     # if night_db.demo or night_db.rehearsal
       <div class="poker-demo-note"><span class="bi bi-cone-striped"></span> {{_('Demo: δεν ειδοποιεί κανέναν, δεν φαίνεται πουθενά και δεν μετράει πουθενά.')}}
         ## A special night is its own demo first: its host's switch to the real one.
@@ -145,14 +145,8 @@
       # include 'poker/night_live.html'
     </div>
     # include 'poker/lost.html'
-    ## The start of a special night counts down like the year does: until zero one
-    ## tap stops it, as everybody hears it at once (site/poker.ts).
-    # if waits_start
-      <dialog class="poker-countdown" data-poker-countdown aria-labelledby="poker-countdown-text">
-        <p id="poker-countdown-text">Shuffle up and deal!</p>
-        <b role="timer" aria-live="assertive">10</b>
-        <form method="dialog"><button type="submit" value="stop" class="btn btn-lg" autofocus><span class="bi bi-hand-index-thumb"></span> {{_('Στοπ')}}</button></form>
-      </dialog>
+    # if waits_start and host
+      # include 'poker/deal_show.html'
     # endif
 
     ## Under the night, for whoever may link them: the guests.
