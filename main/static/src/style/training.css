@@ -210,6 +210,8 @@
   margin: 18px 0;
   .btn {
     flex: 1 1 auto;
+    white-space: normal; /* the name of another contract is as long as it is */
+    text-wrap: balance;
   }
 }
 
