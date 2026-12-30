@@ -23,7 +23,9 @@ import {Stage} from './live-stage';
 import {findVoices, hush, say} from './live-voice';
 import {wakeSound} from './pock';
 import {watchChannel} from './tv';
+import {paintBells} from './tv-bells';
 import {seatOf} from './tv-watching';
+import {connect, isOut} from './tv-window';
 
 const EVERY = 3000;
 const ON_HOLD = 9000; // when it has closed by itself: they still have their seat in the stand
@@ -95,6 +97,7 @@ const initWatch = (root: HTMLElement): void => {
       if (mine !== turn) return;
     } else if (after !== before) stage.stop();
     live.replace(fresh);
+    paintBells();
     listen();
     director.again();
     stage.rest();
@@ -165,7 +168,10 @@ const initWatch = (root: HTMLElement): void => {
     window.clearInterval(lookId);
     const body = new FormData();
     body.set('csrf_token', token());
-    const answer = await ask(root.dataset.watch || '', body);
+    // In the small window they are the same one as on the page that it came out of.
+    const answer = root.dataset.watch
+      ? await ask(root.dataset.watch, body)
+      : null;
     isCounted = true;
     const slot = root.querySelector('[data-live-ticket]');
     if (answer?.status === 200 && slot) {
@@ -196,6 +202,13 @@ const initWatch = (root: HTMLElement): void => {
     wakeHands();
     say(live.part, 'quiet');
   };
+  connect({
+    on: () => ({channel: 'tennis'}),
+    left: () => {
+      const button = root.querySelector<HTMLElement>('[data-live-sound]');
+      if (isLoud && button) setSound(button);
+    },
+  });
   document.addEventListener(
     'click',
     (event) => {
@@ -238,7 +251,7 @@ const initWatch = (root: HTMLElement): void => {
       // For the stand the break is over, without a tap.
       later(() => void poll(true), TIME_IS_UP);
     }
-    director.tick();
+    if (!isOut()) director.tick();
   }, 250);
   every(() => void poll(), EVERY);
   document.addEventListener('visibilitychange', () => void poll(), {

@@ -30,7 +30,7 @@ few members, put them in Tennis and log some matches. Your data is in
       config.py      the club's name and numbers
       i18n.py        the English for every Greek text
       i18n_es.py     the Spanish, and i18n_da.py the Danish
-      cron.yaml      the daily and weekly jobs
+      cron.yaml      the jobs of every hour, day and week
       old/           the 2023 site, read-only
     tests/           one file per feature
     bin/             scripts you run by hand
@@ -46,9 +46,10 @@ Poures TV is many small files. `tv_guide.py` has the channels and what is on at 
 `control/tv_shows.py` the shows, `control/tv_kids.py` the ones for the kids, `replays.py` and
 `control/tv_replay.py` the matches that are played again, and `control/tv_spots.py` the ads.
 `control/tv_programme.py` puts all of it on a page, and `tv_desk.py` is what somebody has
-changed by hand. `audience.py` counts who is watching now, and `tv_ratings.py` keeps how many
-they were on each day. The music is in `gigs.py`, `tracks.py` and `flyers.py`, and `mp3.py`
-reads an MP3 without a library.
+changed by hand. `site/tv-window.ts` takes it out of the browser. `tv_follows.py` is who follows
+what, and `control/tv_bells.py` is what their phones say. `audience.py` counts who is watching
+now, and `tv_ratings.py` keeps how many they were on each day. The music is in `gigs.py`,
+`tracks.py` and `flyers.py`, and `mp3.py` reads an MP3 without a library.
 
 The T-shirt of the tour is in `tour_shirt.py`.
 
@@ -146,10 +147,18 @@ anything that needs a manual step in the Google Cloud console.
   `viewer`. What can't wait goes into `tv_programme.pulse()`. A new one is a function with
   `@show` in `control/tv_shows.py`, a template for each kind of picture in `tv/show/`, and its
   name in a zone of `tv_guide.py`.
+- **A bell of Poures TV rings with news**, never because it is that time again. A new one is
+  `bell` on a zone of `tv_guide.py`, and a function in `control/tv_bells.py` that says all that
+  its show has. Each piece of news has a mark, the same for as long as it is the same news:
+  without one that is its text in Greek, so nothing in there may count the days.
 - **Nothing in the browser is called an ad**, or a blocker hides it. On Poures TV they are
   spots, in the addresses and the classes too. A new one is a function in
   `control/tv_spots.py`, a template in `tv/spot/` and its look in `tv-spots.css`, and it
   asks the same check as the page that it opens.
+- **Whatever is on the screen of Poures TV is also in a window of 432 by 270**, that somebody
+  sees from the corner of an eye. It is the same template, so look at it there too:
+  `/tv/window/`. A match in it is `live/part.html` with `alone`, and what is under the
+  screen of a match goes in `live/under.html`, which isn't in there.
 - **The court of a live match has a look**, once it is of a Slam: that of the real one, from
   `seasons.LOOKS`. Everything that shows a match says its `data-surface` and its `data-look`,
   and has the colours of `courts.css`. The pictures have the same ones in `og_courts.py`, and
