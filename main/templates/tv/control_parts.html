@@ -17,8 +17,8 @@
   </li>
 # endmacro
 
-# macro turn(one)
-  <button type="button" class="tc-turn" role="switch" aria-checked="{{'true' if one.is_on else 'false'}}" data-tc-turn="{{url_for('tv_control_turn', kind=one.kind, name=one.name)}}"><span>{{one.title}}</span> <span class="switch" aria-hidden="true"></span></button>
+# macro turn(one, label='')
+  <button type="button" class="tc-turn" role="switch" aria-checked="{{'true' if one.is_on else 'false'}}" data-tc-turn="{{url_for('tv_control_turn', kind=one.kind, name=one.name)}}"><span>{{label or one.title}}</span> <span class="switch" aria-hidden="true"></span></button>
 # endmacro
 
 ## What has something to tell now, and the rest, whose time comes. screens: {name: HTML}.

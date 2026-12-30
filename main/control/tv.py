@@ -35,6 +35,7 @@ import tv_guide
 from . import live
 from . import poker_tv
 from . import tv_programme
+from . import tv_replay
 from . import tv_shows
 from . import tv_spots
 
@@ -100,10 +101,11 @@ def dressed_for():
   return look or '', slam_db.name if look and look == own else ''
 
 
-def tv_set(channel=None, spots=(), is_page=False):
+def tv_set(channel=None, spots=(), is_page=False, again_db=None):
   """What the set asks for (tv/set.html), wherever it stands: the channel that it opens on,
   what one can turn it to, the match that is on, and the first ads if the page has them
-  already. is_page: it has a page of its own, which shows that match itself."""
+  already. is_page: it has a page of its own, which shows that match itself. again_db: a live
+  match that they came to see again, before the channel."""
   user_db, night, (look, event) = live.me_db(), poker_tv.on_now(), dressed_for()
   live_db, channel = None if night else on_air(), channel or tv_guide.CHANNELS[0]
   in_crew = bool(user_db and user_db.in_crew)
@@ -120,8 +122,12 @@ def tv_set(channel=None, spots=(), is_page=False):
     'headlines': tv_spots.headlines(spots),
     'parade': PARADE,
     'is_page': is_page,
-    'on': state_of(live_db),
+    # After it, whatever is on by then is news.
+    'on': '' if again_db else state_of(live_db),
     'is_on': bool(night or (live_db and live_db.is_open)),
+    'asked': tv_programme.Ready(tv_shows.SHOWS['replay'], [*tv_shows.whole(again_db)])
+    if again_db
+    else None,
     'live': score_on_set(live_db) if live_db and not is_page else None,
     'points': [] if channel.key == tv_guide.KIDS else tv_programme.pulse().points,
     'look': look,
@@ -158,11 +164,20 @@ def tv_channel(address):
   return (auth.crew_required(channel_page) if channel.is_closed else channel_page)(channel)
 
 
-def channel_page(channel):
+@app.route('/tv/replay/<ref>/')
+def tv_again(ref):
+  """A match that is played again (tv_replay.py), and after it the first channel goes on."""
+  live_db = live.get_live(ref)
+  if not tv_replay.can_see(live_db):
+    flask.abort(404)
+  return channel_page(tv_guide.CHANNELS[0], live_db)
+
+
+def channel_page(channel, again_db=None):
   """A channel, and under it what is played and what was. A match goes on the first one."""
   user_db, now = live.me_db(), datetime.utcnow()
   is_first = channel == tv_guide.CHANNELS[0]
-  live_db = on_air() if is_first else None
+  live_db = on_air() if is_first and not again_db else None
   # The header has no need to say what the page shows already (live.seen_here).
   flask.g.on_air = live_db.ref if live_db else ''
   # Not one ad where the kids are, not even waiting in the page.
@@ -171,10 +186,12 @@ def channel_page(channel):
   fan_dbs = live_store.fans() if runs else []
   keys = [fan_db.user_key for fan_db in fan_dbs if fan_db.user_key]
   others = [db for db in live_store.on() if not live_db or db.key != live_db.key]
+  again = tv_replay.shelf()
+  told = {show['one'].ref for show in again} | {live_db.ref if live_db else ''}
   return flask.render_template(
     'tv/home.html',
     html_class='tv-page live-page' if live_db else 'tv-page',
-    title='Poures TV' if is_first else '%s · Poures TV' % _(channel.name),
+    title=title_of(channel, again_db),
     og_image=flask.url_for('og_tv'),
     description=_(
       'Τα κανάλια της παρέας. Αγώνες ζωντανά, εκπομπές όλο το 24ωρο και διαφημίσεις που δεν πουλάνε τίποτα.'
@@ -183,12 +200,15 @@ def channel_page(channel):
     part=markupsafe.Markup(live.part(live_db, user_db, now, place='tv')) if live_db else None,
     is_keeping=live_db and live.keeps_from_the_start(user_db, live_db),
     stage=live_stage,
-    tv=tv_set(channel, spots, is_page=True),
+    tv=tv_set(channel, spots, is_page=True, again_db=again_db),
+    again_db=again_db,
+    again=again,
     shows=[dict(live.show(db, now), viewers=len(live_store.here(db))) for db in others],
+    # With their score, so not one of those that somebody can still see to the end.
     older=[
       dict(live.show(db, now), crowd=live_store.crowd(db))
       for db in live_store.finished()
-      if not live_db or db.key != live_db.key
+      if db.ref not in told
     ],
     can_open=live_store.is_member(user_db),
     demo_db=live_store.demo() if runs else None,
@@ -200,6 +220,12 @@ def channel_page(channel):
     me_db=user_db,
     form=live.LiveForm(),
   )
+
+
+def title_of(channel, again_db):
+  if again_db:
+    return '%s · Poures TV' % ' – '.join(live.player_names(again_db))
+  return 'Poures TV' if channel == tv_guide.CHANNELS[0] else '%s · Poures TV' % _(channel.name)
 
 
 @app.route('/tv/now/')

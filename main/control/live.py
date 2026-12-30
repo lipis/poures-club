@@ -49,6 +49,7 @@ import model
 import og_live
 import press
 import push
+import replays
 import slam_notify
 import slam_store
 import teams
@@ -509,6 +510,7 @@ def part(live_db, user_db, now=None, here=None, place='watch', error=None, pulse
     helps=only_helps(user_db, live_db),
     again=again_text(user_db, live_db, seen['score']),
     is_fresh=is_fresh(user_db, live_db, now),
+    has_replay=seen['over'] and not live_db.demo and replays.is_one(live_db),
     runs=live_store.runs_club(user_db),
     form=LiveForm(),
     error=words(error, live_db, seen['names']) if error else None,

@@ -12,6 +12,7 @@ import clubs
 import countries
 import garmin_club
 import i18n
+import instagram
 import invites
 import meetings
 import model
@@ -25,6 +26,7 @@ import watches
 from main import app
 from . import watch
 from .club import say_in
+from .instagram import valid_name
 
 
 ###############################################################################
@@ -62,6 +64,12 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
     model.User.birthday._verbose_name,
     [wtforms.validators.Optional()],
     description='Τα μέλη βλέπουν μόνο τη μέρα και τον μήνα. Η χρονιά μένει κρυφή.',
+  )
+  instagram = wtforms.StringField(
+    model.User.instagram._verbose_name,
+    [wtforms.validators.Optional(), valid_name],
+    filters=[util.strip_filter],
+    description='Το βλέπουν όλοι στη σελίδα σου, και είναι έτοιμο για tag σε κάθε Story με εσένα. Αν το σβήσεις, δεν βλέπεις ούτε κουμπιά Story.',
   )
   country = wtforms.RadioField(
     model.User.country._verbose_name,
@@ -151,6 +159,8 @@ def profile():
   # In them or at their door: what is typed for the rest goes.
   theirs = [key for key in clubs.KEYS if stands[key].how in ('in', 'waits')]
   form = ProfileUpdateForm(obj=user_db)
+  if user_db.instagram_no:
+    form.instagram.description = 'Έχεις πει όχι, και γι’ αυτό δεν βλέπεις ούτε κουμπιά Story. Γράψε το όνομά σου και μπαίνει παντού.'
   if user_db.world_open:
     form.birthday.description = (
       'Τα μέλη βλέπουν τη μέρα και τον μήνα. Τη χρονιά τη δείχνεις εσύ, αφού έχεις ανοίξει τον κόσμο'
@@ -187,6 +197,7 @@ def profile():
       form.poker_site.data, form.poker_username.data = poker_online.answer(
         user_db, form.poker_site.data, form.poker_username.data
       )
+      user_db.instagram_no = instagram.says_no(user_db, form.instagram.data)
       form.populate_obj(user_db)
       user_db.lang = i18n.get_lang()
       user_db.country = countries.clean(user_db.country)

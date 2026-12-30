@@ -254,6 +254,12 @@
   @media (--phone) {
     padding: 16px;
   }
+  .bk-desks > & + & {
+    margin-top: 18px;
+    @media (--phone) {
+      margin-top: 14px;
+    }
+  }
   > * + *:not(.bk-row) {
     margin-top: 14px;
   }

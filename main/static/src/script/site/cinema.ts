@@ -19,7 +19,7 @@ const PATIENCE = 4000;
 const SIDEWAYS =
   '(orientation: landscape) and (max-height: 500px) and (pointer: coarse)';
 // What has a tap of its own on the picture.
-const OWN = 'a, button, form, dialog, .live-code, .tv-set, .tv-half';
+const OWN = 'a, button, form, dialog, .live-code, .tv-set, .tv-half, .rp-reel';
 
 const html = document.documentElement;
 let isTurned = false; // by the phone, and not by a button

@@ -2,11 +2,12 @@
 # import 'macro/branch.html' as branch with context
 # import 'tv/control_parts.html' as parts
 ## The control room of Poures TV (control/tv_owner.py): what is on every channel, a wall of small
-## screens with a switch under each, and the mood. Its script is site/tv-control.ts.
+## screens with a switch under each, the mood and the old matches. Its script is
+## site/tv-control.ts.
 
 # block content
   <header class="tv-head">
-    <h1><img src="/p/img/tv/logo.svg" alt="" width="54" height="54"> {{_('Κοντρόλ')}}</h1>
+    <h1><img src="/p/img/tv/logo.svg" alt="" width="54" height="54"> <span>{{_('Κοντρόλ')}}{% if director %} <small class="tc-director">{{_('{name}, διευθυντής του Poures TV', name=director.nickname or director.name)}}</small>{% endif %}</span></h1>
     <nav>
       # if backstage_door()
         <a class="btn btn-default btn-lg" href="{{url_for('backstage')}}"><span class="bi bi-music-note-beamed" aria-hidden="true"></span> Backstage</a>
@@ -17,11 +18,11 @@
 
   {{branch.card('tv')}}
 
-  <div class="tc" data-tv-control {{'data-dressed' if is_dressed}}>
+  <div class="tc" data-tv-control>
     {{form.csrf_token}}
 
     # if special
-      <section class="tc-air" data-tc-air="{{special.show}}" data-at="{{special.start}}Z">
+      <section class="tc-air" data-tc-air="{{special.show}}" data-at="{{special.start}}Z" data-channel="{{special.channel}}">
         <b class="tc-lamp">ON AIR</b>
         <p><b>{{special.title}}</b> <span data-tc-when></span></p>
         <form method="POST" action="{{url_for('tv_control_back')}}">
@@ -51,10 +52,10 @@
     </nav>
 
     ## By themselves, or not all of them.
-    <form class="tc-state {{'is-touched' if is_touched}}" method="POST" action="{{url_for('tv_control_reset')}}" data-tc-state>
+    <form class="tc-state {{'is-touched' if out or picked}} {{'is-picked' if picked}}" method="POST" action="{{url_for('tv_control_reset')}}" data-tc-state>
       {{form.csrf_token}}
       <p class="is-own"><i aria-hidden="true"></i> {{_('Όλα παίζουν μόνα τους. Αν δεν πειράξεις τίποτα, έτσι θα συνεχίσουν.')}}</p>
-      <p class="is-hand"><i aria-hidden="true"></i> {{_('Κάτι έχει αλλάξει με το χέρι.')}}</p>
+      <p class="is-hand"><i aria-hidden="true"></i> <span><span data-tc-out {{'hidden' if not out}}>{{_('Εκτός αέρα:')}} <b>{{out|join(', ')}}</b></span>{% if picked %} <span>{{_('Με το χέρι:')}} <b>{{picked|join(', ')}}</b></span>{% endif %}</span></p>
       <button class="btn btn-default"><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> {{_('Άσ’ τα όλα μόνα τους')}}</button>
     </form>
 
@@ -67,7 +68,7 @@
         # if shows
           {{parts.wall(shows, _)}}
         # else
-          <p class="tc-note">{{_('Εδώ παίζουν μόνο διαφημίσεις, όλο το 24ωρο.')}}</p>
+          <p class="tc-note"><a href="#spots" hx-boost="false">{{_('Εδώ παίζουν μόνο διαφημίσεις, όλο το 24ωρο.')}} <span class="bi bi-arrow-down" aria-hidden="true"></span></a></p>
         # endif
       </section>
     # endfor
@@ -75,7 +76,7 @@
     <section class="tc-desk" id="mood">
       <header><h2>{{_('Η διάθεση')}}</h2></header>
       <p class="tc-note">{{_('Έτσι ντύνεται το πρώτο κανάλι.')}}</p>
-      <form class="tc-moods" method="POST" action="{{url_for('tv_control_mood')}}">
+      <form class="tc-moods" method="POST" action="{{url_for('tv_control_mood')}}" hx-swap="innerHTML show:none">
         {{form.csrf_token}}
         # for one in moods
           <button name="mood" value="{{one.name}}" aria-pressed="{{'true' if one.is_on else 'false'}}">
@@ -86,7 +87,23 @@
       </form>
     </section>
 
-    <section class="tc-desk" id="ads">
+    ## The first of them is the one that the channel takes by itself.
+    # if matches|length > 1
+      <section class="tc-desk" id="matches">
+        <header><h2>{{_('Ο αγώνας που ξαναπαίζει')}}</h2></header>
+        <p class="tc-note">{{_('Κάθε μέρα στο πρώτο κανάλι, από τον πρώτο πόντο.')}}</p>
+        <form class="tc-tapes" method="POST" action="{{url_for('tv_control_again')}}" hx-swap="innerHTML show:none">
+          {{form.csrf_token}}
+          # for one in matches
+            <button name="match" value="{{one.name}}" aria-pressed="{{'true' if one.is_on else 'false'}}">
+              <span class="tc-label"><b>{{one.title}}</b>{% if one.tag %}<small>{% if one.icon == 'trophy-fill' %}<i class="bi bi-trophy-fill" aria-hidden="true"></i> {% endif %}{{one.tag}}</small>{% else %}<small>{{_('Κάθε μέρα άλλος')}}</small>{% endif %}</span>
+            </button>
+          # endfor
+        </form>
+      </section>
+    # endif
+
+    <section class="tc-desk" id="spots">
       <header><h2>{{_('Οι διαφημίσεις')}}</h2></header>
       <p class="tc-note">{{_('Παίζουν ανάμεσα στις εκπομπές. Στα παιδιά δεν παίζει καμία.')}}</p>
       {{parts.wall(ads, _, screens)}}

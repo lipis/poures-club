@@ -18,12 +18,14 @@
       # endfor
     </p>
   # endif
-  {{parts.turn(one)}}
+  {{parts.turn(one, _('Στο πρόγραμμα'))}}
   # if one.turned
     # set who, when = one.turned
     <p class="tc-note" data-tc-who>{{_('Το έβγαλε: {name}, {date}', name=(who.nickname or who.name) if who else '?', date=when|local_day|date_text('day'))}}</p>
   # endif
-  # if one.kind == 'show' and one.is_ready
+  # if is_taken
+    <p class="tc-note">{{_('Τώρα παίζεται αγώνας, και το κανάλι είναι δικό του.')}}</p>
+  # elif one.kind == 'show' and one.is_ready
     <form method="POST" action="{{url_for('tv_control_now', name=one.name)}}" data-tc-now>
       {{form.csrf_token}}
       <button class="btn btn-primary btn-lg btn-block"><span class="bi bi-broadcast" aria-hidden="true"></span> {{_('Βάλ’ το στον αέρα τώρα')}}</button>

@@ -9,9 +9,23 @@ import {Tube} from './tv';
 import {ask, Guide, initPreview} from './tv-programme';
 
 const SETTLES = 3200; // ms until a picture stands still
+const MADE_FOR = 480; // pixels across, before it gets as small as its screen (tv-control.css)
 const ROOM_EVERY = 15_000;
 
 let chosen = ''; // the channel whose wall is open, from one page to the next
+
+/** A show that their own set doesn't have, like the bets for whoever has none: as it is on the
+ * big screen. */
+const fetchScenes = async (url: string): Promise<HTMLElement[]> => {
+  const response = await fetch(url, {
+    credentials: 'same-origin',
+    signal: pageSignal(),
+  });
+  const page = document.createElement('template');
+  page.innerHTML = response.ok ? await response.text() : '';
+  const inside = page.content.querySelector('template');
+  return inside ? all('.tv-spot', inside.content) : [];
+};
 
 /** The picture of a show or an ad. A show begins with a card that has its name, which is under
  * the screen anyway, and a trailer with a countdown and its name at the end. */
@@ -24,6 +38,7 @@ class Screen {
   readonly tile: HTMLElement;
   readonly name: string; // 'show/cats', the same on two channels
   isSeen = false;
+  private isAsked = false;
   private readonly tube: Tube;
 
   constructor(tile: HTMLElement) {
@@ -32,8 +47,10 @@ class Screen {
     this.tube = new Tube(tile.querySelector('.tc-set') as HTMLElement);
   }
 
-  get isEmpty(): boolean {
-    return !this.tube.spot;
+  /** It is in front of them, it is in, and there is no picture on it yet. */
+  get isWaiting(): boolean {
+    const isOut = this.tile.classList.contains('is-out');
+    return this.isSeen && !isOut && !this.tube.spot;
   }
 
   /** What an ad has here from the beginning. */
@@ -44,10 +61,20 @@ class Screen {
     return inside ? all('.tv-spot', inside.content) : [];
   }
 
-  play(picture?: HTMLElement): void {
+  play(scenes: HTMLElement[]): void {
+    const picture = pictureOf(scenes);
     if (!picture) return;
     this.tube.play(picture.cloneNode(true) as HTMLElement);
     later(() => this.tile.classList.add('is-still'), SETTLES);
+  }
+
+  /** Once: it may have nothing to tell. */
+  async ask(): Promise<void> {
+    if (this.isAsked) return;
+    this.isAsked = true;
+    const button = this.tile.querySelector<HTMLElement>('[data-tc-open]');
+    const scenes = await fetchScenes(button?.dataset.tcOpen || '');
+    if (this.isWaiting) this.play(scenes);
   }
 }
 
@@ -64,12 +91,13 @@ export const initTvControl = (): void => {
   /** A picture on every screen that is in front of them and isn't dark. */
   const light = (): void => {
     for (const screen of screens) {
-      const isDark = screen.tile.classList.contains('is-out');
-      if (!screen.isSeen || !screen.isEmpty || isDark) continue;
+      if (!screen.isWaiting) continue;
       const [kind, name] = screen.name.split('/');
-      const isShow = kind === 'show';
-      const scenes = isShow ? guide?.programme.show(name)?.scenes : screen.own;
-      screen.play(pictureOf(scenes || []));
+      const scenes = guide?.programme.show(name)?.scenes;
+      if (kind === 'spot') screen.play(screen.own);
+      else if (scenes) screen.play(scenes);
+      else if (guide && !screen.tile.closest('.tc-waiting'))
+        void screen.ask().catch(() => {});
     }
   };
 
@@ -81,7 +109,45 @@ export const initTvControl = (): void => {
     light();
   });
   for (const {tile} of screens) eye.observe(tile);
-  signal.addEventListener('abort', () => eye.disconnect());
+  /** All of them are as wide as the first one that isn't behind something. The big screen is
+   * small too, on a phone. */
+  const ruler = new ResizeObserver(() => {
+    const set = all('.tc-set', root).find(({clientWidth}) => clientWidth);
+    const fit = (width = MADE_FOR): string => String(width / MADE_FOR);
+    root.style.setProperty('--fit', fit(set?.clientWidth));
+    box.style.setProperty('--fit', fit(Math.min(box.clientWidth, MADE_FOR)));
+  });
+  ruler.observe(root);
+  ruler.observe(box);
+  signal.addEventListener('abort', () => {
+    eye.disconnect();
+    ruler.disconnect();
+  });
+
+  /** Somebody plays, so the channel has no show. */
+  const isTaken = (key = ''): boolean =>
+    list.querySelector(`[data-tv-channel="${key}"].is-live`) !== null;
+
+  /** As on the monitors of a real one: red is on the air, and green comes next. */
+  const mark = (): void => {
+    for (const {tile, name} of screens) {
+      const wall = tile.closest<HTMLElement>('[data-tc-wall]');
+      const channel = guide?.programme.channel(wall?.id);
+      if (!guide || !channel) continue;
+      const {slots, index} = guide.programme.now(channel);
+      const isMatch = isTaken(channel.key);
+      const [on, next] = [index, index + 1].map(
+        (at) => !isMatch && `show/${slots[at % slots.length]?.show.name}`,
+      );
+      tile.classList.toggle('is-now', name === on);
+      tile.classList.toggle('is-next', name === next && next !== on);
+    }
+  };
+
+  const draw = (): void => {
+    guide?.draw();
+    mark();
+  };
 
   /** What the channels have now, after every change as well. */
   const renew = async (): Promise<void> => {
@@ -89,7 +155,7 @@ export const initTvControl = (): void => {
     if (signal.aborted) return;
     if (!guide) guide = new Guide(list, programme);
     else if (programme.hasShows) guide.programme = programme;
-    guide.draw();
+    draw();
     light();
   };
 
@@ -108,14 +174,21 @@ export const initTvControl = (): void => {
   );
   if (first) choose(first);
 
-  /** By itself, or not all of it. */
+  /** By themselves, or what is off the air. */
   const state = root.querySelector('[data-tc-state]');
   const say = (): void => {
-    const isOut = Boolean(root.querySelector('.tc-tile.is-out'));
-    state?.classList.toggle(
-      'is-touched',
-      isOut || root.dataset.dressed !== undefined,
+    const names = new Set(
+      all('.tc-tile.is-out .tc-turn > span:first-child', root).map(
+        ({textContent}) => textContent,
+      ),
     );
+    const out = state?.querySelector<HTMLElement>('[data-tc-out]');
+    const list = out?.querySelector('b');
+    if (!state || !out || !list) return;
+    out.hidden = !names.size;
+    list.textContent = [...names].join(', ');
+    const isPicked = state.classList.contains('is-picked');
+    state.classList.toggle('is-touched', names.size > 0 || isPicked);
   };
 
   /** Every switch of it: two channels can have it, and the big screen has one too. */
@@ -190,7 +263,8 @@ export const initTvControl = (): void => {
     const isOn = now >= at;
     const left = isOn ? at + (show?.seconds || 0) * 1000 - now : at - now;
     air.classList.toggle('is-on', isOn);
-    if (isOn && guide && left <= 0) air.hidden = true;
+    if (isTaken(air.dataset.channel) || (isOn && guide && left <= 0))
+      air.hidden = true;
     const seconds = Math.max(0, Math.ceil(left / 1000));
     const text = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
     const when = air.querySelector('[data-tc-when]');
@@ -202,7 +276,7 @@ export const initTvControl = (): void => {
     const room = (): void => void guide?.ask();
     room();
     every(() => {
-      guide?.draw();
+      draw();
       count();
     }, 1000);
     every(() => document.hidden || room(), ROOM_EVERY);

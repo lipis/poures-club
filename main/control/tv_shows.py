@@ -26,8 +26,8 @@ and their matches."""
 
 import collections
 from datetime import date
-import functools
 import importlib
+import itertools
 import random
 
 import flask
@@ -39,6 +39,7 @@ import chess_club
 import club_elo
 import clubs
 import config
+import flyers
 import former
 import garmin_club
 import gigs
@@ -53,21 +54,26 @@ import match_point
 import model
 import poker_persona
 import poker_store
+import replays
 import slam_race
 import slam_store
 import slams
 import teams
+import tracks
 
 from . import live
+from . import tv_replay
 from . import tv_spots
 from .bet import bet_url
 from .bet import dinner_url
 from .camps import name_of as camp_name
+from .flyers import about_flyer
 from .gigs import about_gig
 from .gigs import on_tv as gigs_on_tv
 from .history import garmin_members
 from .match_photo import photo_url
 from .progress import elo_history
+from .tracks import about_track
 from .tv_spots import days_ago
 from .tv_spots import h2h_url
 from .tv_spots import match_line
@@ -79,7 +85,7 @@ from .welcome import rank_moves
 
 # Days. How far back a show looks.
 WEEK = 7
-CLIPS = 60  # the highlights
+RESULTS = 60  # the last matches
 SEEN = 60  # the paparazzi
 ROWS = 5  # of a table on the screen
 SAID = 4  # answers in one press conference
@@ -87,7 +93,7 @@ BILLS = 3
 PLATES = 4  # bets that are on, in one show
 NEXT = 4  # matches of a cup that can be played now
 PLAYERS, CREW = 3, 2  # of the Finals and of everybody else, on their way to them
-POSTERS = 4  # of the band
+POSTERS = SONGS = 4  # of the band, and as many flyers
 JUMPS = 5
 # When the tour is on the hills (it ends before Christmas does), and on the beach.
 SKI = ((12, 28), (1, 6))
@@ -695,26 +701,73 @@ def contender(user_db, place, points):
   )
 
 
+@show('courts', 'Στα γήπεδα', 'RESULTS', 'newspaper')
+def courts(viewer):
+  """The last matches as the papers have them, and nothing more: there is a score, and that is
+  news. What can be played again has shows of its own."""
+  for match_db in since(viewer, RESULTS)[-4:][::-1]:
+    yield story(match_db, 10)
+
+
+@show('replay', 'Πόντο πόντο', 'REPLAY', 'rewind-fill')
+def replay(viewer):
+  """A whole match, from the first serve to the last word of the umpire. Another one every
+  day."""
+  yield from again(viewer, replays.of_the_day(viewer.today, is_final=False))
+
+
+@show('classics', 'Μεγάλοι τελικοί', 'REPLAY', 'trophy-fill')
+def classics(viewer):
+  """The same, and there is a cup at the end of it."""
+  yield from again(viewer, replays.of_the_day(viewer.today, is_final=True))
+
+
 @show('highlights', 'Στιγμιότυπα', 'HIGHLIGHTS', 'film')
 def highlights(viewer):
-  """The last match that was live, set by set, and the ones before it."""
-  recent = since(viewer, CLIPS)
-  live_db = next(iter(live_store.finished()), None)
-  if live_db and live_db.match_key and live_db.match_key in {db.key for db in recent}:
-    shown = live.show(live_db)
-    if shown['columns']:
-      yield scene(
-        'sets',
-        13,
-        match_url(live_db.match_key.get()),
-        ' – '.join(shown['names']),
-        sides=shown['sides'],
-        columns=shown['columns'],
-        surface=live_db.surface,
-        views=live_store.crowd(live_db).views,
-      )
-  for match_db in recent[-3:][::-1]:
-    yield story(match_db, 10)
+  """The points that decided the last match, and the score that each of them made."""
+  yield from again(viewer, replays.last(), is_short=True)
+
+
+def again(viewer, one, is_short=False):
+  """A replays.Replay between the two who play it and how it ended."""
+  live_db = live_store.by_ref(one.ref) if one else None
+  if live_db and replays.is_one(live_db):
+    yield from whole(live_db, one.cup, one.day, is_short)
+
+
+def whole(live_db, cup='', day=None, is_short=False):
+  shown, day = live.show(live_db), day or slam_store.local_date(live_db.created)
+  names, slam = ' – '.join(shown['names']), tv_replay.cup_of(shown, cup)
+  if slam and slam['final']:
+    top, head = slam['round'], slam['name']
+  elif slam:
+    top, head = slam['name'], slam['round']
+  else:
+    top, head = _('Όπως παίχτηκε'), format_date(day, 'long')
+  line = (
+    _('Μόνο οι πόντοι που έκριναν τον αγώνα.')
+    if is_short
+    else _('Όλοι οι πόντοι, από τον πρώτο ως τον τελευταίο. Αν ξέρεις ποιος κέρδισε, μην το πεις.')
+  )
+  yield duel(*(side['db'] for side in shown['sides']), head, line, top=top, seconds=7)
+  yield scene(
+    'replay',
+    tv_replay.film(live_db, is_short)['length'],
+    line='%s, %s' % (names, head),
+    address=tv_replay.address(live_db, is_short),
+    surface=live_db.surface,
+    sign='HIGHLIGHTS' if is_short else 'REPLAY',
+  )
+  yield scene(
+    'sets',
+    9,
+    live.live_url(live_db),
+    names,
+    sides=shown['sides'],
+    columns=shown['columns'],
+    surface=live_db.surface,
+    views=live_store.crowd(live_db).views,
+  )
 
 
 @show('rivals', 'Οι αιώνιοι', 'RIVALS', 'lightning-charge-fill')
@@ -739,7 +792,7 @@ def rivals(viewer):
     )
 
 
-@show('archive', 'Από το αρχείο', 'REPLAY', 'clock-history')
+@show('archive', 'Από το αρχείο', 'ARCHIVE', 'clock-history')
 def archive(viewer):
   """This day in another year, and the very first one."""
   yield from from_spot('archive', viewer)
@@ -911,20 +964,35 @@ def mingles(viewer):
 @show('music', 'Μουσική', 'LIVE MUSIC', 'music-note-beamed')
 def music(viewer):
   """The band, wherever it plays, and only what is put on from its own room (gigs.py): the
-  posters, one after the other, its show at half-time and a line in chalk."""
-  yield from map(as_scene, posters(viewer))
+  posters, one after the other, its songs with a flyer after each, its show at half-time and a
+  line in chalk."""
+  wall, dice = on_the_wall(viewer), dice_of(viewer, 'music')
+  posters, songs, papers = (
+    [one for one in wall if one.kind == name] for name in ('gig', 'track', 'flyer')
+  )
+  yield from map(as_scene, posters[:POSTERS])
+  dice.shuffle(songs)
+  dice.shuffle(papers)
+  for pair in itertools.zip_longest(songs[:SONGS], papers[:SONGS]):
+    yield from map(as_scene, filter(None, pair))
   for name in ('halftime', 'board'):
     yield from from_spot(name, viewer)
 
 
-def posters(viewer):
-  """Every concert that is on the wall. As ads they take turns (control/gigs.py)."""
+def on_the_wall(viewer):
+  """All that the band has up, as ads: every concert, every song and every flyer. Between the
+  shows they take turns (control/gigs.py, tracks.py and flyers.py)."""
   room_db, file = gigs_on_tv()
-  kind = next(kind for kind in tv_spots.KINDS if kind.name == 'gig')
-  return [
-    tv_spots.spot_of(kind._replace(build=functools.partial(about_gig, one, file)), viewer)
-    for one in (gigs.coming(room_db.gigs, viewer.today)[:POSTERS] if file else ())
-  ]
+  if not file:
+    return []
+  found = [('gig', about_gig, one, file, viewer) for one in gigs.coming(room_db.gigs, viewer.today)]
+  found += [('track', about_track, one, file) for one in tracks.on_air(room_db.tracks)]
+  found += [('flyer', about_flyer, one, room_db, file) for one in flyers.up(room_db.flyers, file)]
+  kinds, made = {kind.name: kind for kind in tv_spots.KINDS}, []
+  for name, about, *what in found:
+    build = lambda _viewer, about=about, what=what: about(*what)
+    made.append(tv_spots.spot_of(kinds[name]._replace(build=build), viewer))
+  return [one for one in made if one]
 
 
 ###############################################################################

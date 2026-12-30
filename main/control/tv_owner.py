@@ -1,11 +1,11 @@
-"""The control room of Poures TV, at /tv/control/, for whoever runs it (Tv, below) and the admins:
+"""The control room of Poures TV, at /tv/control/, for its director (Tv, below) and the admins:
 "what goes in, what goes out, ads, moods" (Lipis, 2026-12-30).
 
 On top are the channels, with what is on each of them now. Under the one that they pick is a wall
-of small screens: every show that it has at some hour of the day. Then comes how the first channel
-is dressed, and a screen for each of the ads. The switch under a screen takes it off the air, and
-a tap on it opens it big, to see it before they decide. A show has one more button there: it goes
-on now, and everybody sees it together.
+of small screens: every show that it has at some hour of the day. Then come how the first channel
+is dressed, the old match that it plays again, and a screen for each of the ads. The switch under
+a screen takes it off the air, and a tap on it opens it big, to see it before they decide. A show
+has one more button there: it goes on now, and everybody sees it together.
 
 Whatever they change is on the desk (tv_desk.py), and one tap takes all of it back to how the
 channels run by themselves. So they run also when nobody comes in here.
@@ -13,6 +13,8 @@ channels run by themselves. So they run also when nobody comes in here.
 A switch answers in place, and the rest of the page goes on (site/tv-control.ts). A match that is
 played comes before all this, and what is only for some of us isn't on the desk at all."""
 
+from datetime import datetime
+from datetime import timedelta
 import functools
 
 import flask
@@ -26,18 +28,26 @@ import tv_guide
 import util
 
 from . import tv_programme
+from . import tv_spots
 from .history import viewer
+from .music import directs
+from .music import Music
+from .music import shows_director
 from .secret_page import TapForm
+from .tv import on_air
 from .tv_desk import ads
 from .tv_desk import channels
 from .tv_desk import moods
 from .tv_desk import preview
+from .tv_desk import repeats
+from .tv_desk import show_item
 from .tv_shows import event_on
 from .tv_shows import SHOWS
 
 from main import app
 
 BEFORE = 'tv-before'  # what was on the desk before it was emptied, for whoever didn't mean it
+TITLE = 2.6  # seconds, for the card with the name of a show (tv/ready.html)
 
 
 class Tv(branches.Branch, key='tv'):
@@ -45,12 +55,13 @@ class Tv(branches.Branch, key='tv'):
 
   name = 'Poures TV'
   icon = '/p/img/tv/logo.svg'
+  title = 'Διευθυντής'
   room = 'tv_control'
   nobody = 'Nobody. It runs by itself, and the admins can change it.'
   can = (
     'Λες ποιες εκπομπές και ποιες διαφημίσεις παίζουν, σε κάθε κανάλι.',
     'Βάζεις μια εκπομπή στον αέρα τώρα, και τη βλέπουν όλοι μαζί.',
-    'Διαλέγεις για ποιο κύπελλο είναι ντυμένο το πρώτο κανάλι.',
+    'Διαλέγεις για ποιο κύπελλο είναι ντυμένο το πρώτο κανάλι, και ποιον παλιό αγώνα ξαναπαίζει.',
   )
   cannot = (
     'Όταν παίζεται αγώνας, το πρώτο κανάλι είναι δικό του.',
@@ -72,6 +83,15 @@ def door():
   return branches.runs(viewer(), 'tv')
 
 
+@app.template_global()
+def tv_title(user_db):
+  """What somebody is called on Poures TV, '' for whoever has nothing to do with it. Its director
+  is one like the captains, and the music has its own rules about who may know (music.py)."""
+  if branches.BRANCHES['tv'].has(user_db):
+    return Tv.title
+  return Music.title if directs(user_db) and shows_director() else ''
+
+
 def owner_only(view):
   """Anybody else hears that there is no such page. The view gets whoever it is."""
 
@@ -90,49 +110,68 @@ def back():
   return flask.redirect(flask.url_for('tv_control'))
 
 
-def items(kind):
-  """Every show or ad on the desk, by its name."""
+def is_on_desk(kind, name):
+  """Whether there is such a show or ad, and somebody may turn it."""
   if kind == tv_desk.SPOT:
-    return {one.name: one for one in ads()}
-  return {one.name: one for _channel, shows in channels() for one in shows}
+    return name in [one.name for one in tv_spots.KINDS]
+  return name not in tv_desk.ALWAYS and tv_desk.channel_of(name) is not None
 
 
 def item(kind, name):
-  return items(kind).get(name) or flask.abort(404)
+  if not is_on_desk(kind, name):
+    flask.abort(404)
+  if kind == tv_desk.SPOT:
+    return next(one for one in ads() if one.name == name)
+  return show_item(SHOWS[name], tv_desk.changes().get(kind, {}).get(name), everybody())
 
 
-def is_dressed():
-  """Whether there is something on the desk that no switch shows: a mood, or a match that they
-  picked. A show that was put on is over by itself."""
-  return bool(tv_desk.mood() or tv_desk.replay())
+def everybody():
+  """Whoever may see all that there is on the channels."""
+  return tv_programme.viewer_of(True, True)
 
 
-def is_touched():
-  """Whether anything on it isn't as it would be by itself."""
-  changes = tv_desk.changes()
-  return is_dressed() or any(changes.get(kind) for kind in (tv_desk.SHOW, tv_desk.SPOT))
+def put_on_now():
+  """The show that somebody has put on, with its title, until it is over or a match begins."""
+  special = tv_desk.special()
+  if not special or is_taken(special['show']):
+    return None
+  one = SHOWS[special['show']]
+  ready = tv_programme.ready_of(one, everybody())
+  lasts = timedelta(seconds=TITLE + sum(scene.seconds for scene in ready.scenes) if ready else 0)
+  is_over = datetime.utcnow() > datetime.fromisoformat(special['start']) + lasts
+  return None if is_over else special | {'title': _(one.title)}
+
+
+def is_taken(name):
+  """Whether a match is played now on the channel that this show would go on. Of what only some
+  of us may know there is no word here."""
+  return tv_desk.channel_of(name) == tv_guide.CHANNELS[0] and bool(on_air())
 
 
 @app.route('/tv/control/')
 @owner_only
 def tv_control(me_db):
-  special, spots = tv_desk.special(), ads()
+  walls, spots, matches = channels(), ads(), repeats()
+  shows = {one.name: one for _channel, items in walls for one in items}
   return flask.render_template(
     'tv/control.html',
     html_class='tv-page',
     title=_('Κοντρόλ'),
+    director=branches.holder('tv'),
     walls=[
       (tv_guide.number_of(channel), channel, tv_programme.channel_url(channel), shows)
-      for channel, shows in channels()
+      for channel, shows in walls
     ],
     ads=spots,
     screens={one.name: preview(one.kind, one.name) for one in spots if one.is_ready},
     moods=moods(),
     # How it would look without them.
     own_look=slam_store.look_of(event_on()) or tv_desk.PLAIN,
-    special=special and special | {'title': _(SHOWS[special['show']].title)},
-    is_dressed=is_dressed(),
-    is_touched=is_touched(),
+    special=put_on_now(),
+    # What is not as it would be by itself. A show that was put on is over by itself.
+    out=[one.title for one in [*shows.values(), *spots] if not one.is_on],
+    picked=[one.title for items in (moods(), matches) for one in items if one.name and one.is_on],
+    matches=matches,
     form=TapForm(),
   )
 
@@ -141,10 +180,12 @@ def tv_control(me_db):
 @owner_only
 def tv_control_look(me_db, kind, name):
   """One of them on the big screen, with all that can be done with it."""
+  one = item(kind, name)
   return flask.render_template(
     'tv/look.html',
-    one=item(kind, name),
+    one=one,
     screen=preview(kind, name),
+    is_taken=kind == tv_desk.SHOW and is_taken(name),
     number_of=tv_guide.number_of,
     form=TapForm(),
   )
@@ -154,7 +195,8 @@ def tv_control_look(me_db, kind, name):
 @owner_only
 def tv_control_turn(me_db, kind, name):
   """The switch of a show or an ad. It has turned already where they pressed it."""
-  item(kind, name)
+  if not is_on_desk(kind, name):
+    flask.abort(404)
   tv_desk.turn(kind, name, flask.request.form.get('on') == '1', me_db)
   return '', 204
 
@@ -164,10 +206,10 @@ def tv_control_turn(me_db, kind, name):
 def tv_control_now(me_db, name):
   """This show, on the air, for everybody who is on its channel."""
   one = item(tv_desk.SHOW, name)
-  if one.is_on and one.is_ready:
+  if is_taken(name):
+    flask.flash(_('Τώρα παίζεται αγώνας, και το κανάλι είναι δικό του.'), category='warning')
+  elif one.is_on and one.is_ready:
     tv_desk.put_on(name, me_db)
-    text = _('Βγαίνει στον αέρα: {show}', show=one.title)
-    util.flash_undo(text, _('Πίσω στο πρόγραμμα'), flask.url_for('tv_control_back'))
   return back()
 
 
@@ -188,14 +230,26 @@ def tv_control_mood(me_db):
   return back()
 
 
+@app.route('/tv/control/again/', methods=['POST'])
+@owner_only
+def tv_control_again(me_db):
+  """The old match that the first channel plays, every day until they pick another one."""
+  ref = flask.request.form.get('match') or ''
+  if ref not in [one.name for one in repeats()]:
+    flask.abort(404)
+  tv_desk.pick_replay(ref, me_db)
+  return back()
+
+
 @app.route('/tv/control/reset/', methods=['POST'])
 @owner_only
 def tv_control_reset(me_db):
   """An empty desk. What was on it stays aside, for the undo."""
   before = tv_desk.reset(me_db)
-  model.TvDesk(id=BEFORE, changes=before).put()
-  text = _('Όλα παίζουν μόνα τους.')
-  util.flash_undo(text, _('Αναίρεση'), flask.url_for('tv_control_restore'))
+  if before:
+    model.TvDesk(id=BEFORE, changes=before).put()
+    text = _('Όλα παίζουν μόνα τους.')
+    util.flash_undo(text, _('Αναίρεση'), flask.url_for('tv_control_restore'))
   return back()
 
 
@@ -207,4 +261,3 @@ def tv_control_restore(me_db):
     tv_desk.restore(before_db.changes, me_db)
     before_db.key.delete()
   return back()
-

@@ -87,6 +87,10 @@
     # if place == 'tv'
       <a class="btn btn-default" id="live-in" href="{{live_url(live_db)}}"><span class="bi bi-bar-chart-fill" aria-hidden="true"></span> {{_('Όλος ο αγώνας')}}</a>
     # endif
+    # if has_replay
+      ## Somebody counted all of it, so Poures TV can play it again (replays.py).
+      <a class="btn btn-primary" id="live-again" href="{{url_for('tv_again', ref=live_db.ref)}}"><span class="bi bi-rewind-fill" aria-hidden="true"></span> Replay</a>
+    # endif
     # if can_tap and not helps
       ## On a phone it opens the page of the chair, and else the buttons in place
       ## (live/strip.html).
@@ -103,7 +107,9 @@
     # endif
     # if place != 'tv'
       <button type="button" class="btn btn-default" id="live-invite" data-live-share><span class="bi bi-qr-code" aria-hidden="true"></span> {{_('Κάλεσε κόσμο')}}</button>
-      <button type="button" class="btn btn-default" id="live-publish" data-ask="live-story" data-picture-open data-picture="{{story.url}}" aria-haspopup="dialog"><span class="bi bi-instagram" aria-hidden="true"></span> Story</button>
+      # if has_stories()
+        <button type="button" class="btn btn-default" id="live-publish" data-ask="live-story" data-picture-open data-picture="{{story.url}}" aria-haspopup="dialog"><span class="bi bi-instagram" aria-hidden="true"></span> Story</button>
+      # endif
     # endif
     # if not show.over
       ## The script keeps it as it is.

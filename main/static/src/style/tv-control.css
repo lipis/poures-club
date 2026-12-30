@@ -3,10 +3,21 @@
   display: grid;
   gap: 14px;
   margin-bottom: 44px;
-  > * {
+  > :not(dialog) {
     min-width: 0;
     margin: 0;
   }
+}
+/* Whoever has it, as on the back of a director's chair. */
+.tc-director {
+  display: block;
+  margin-top: 1px;
+  color: var(--ui-muted);
+  font-family: var(--font-family-base);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.3;
 }
 /* The channels: the same as next to the set, all of them at once also on a phone. */
 .tc-channels ul {
@@ -60,11 +71,19 @@
   min-height: 44px;
   p {
     display: flex;
+    flex: 0 1 auto;
     gap: 9px;
+    min-width: 0;
     margin: 0;
     color: var(--ui-muted);
     font-size: 15px;
     font-weight: 600;
+    b {
+      color: var(--ui-text);
+    }
+    span[hidden] {
+      display: none;
+    }
   }
   /* The lamp of the desk. */
   i {
@@ -103,8 +122,7 @@
     display: none;
   }
   p {
-    flex: 1;
-    min-width: 0;
+    flex: 1 1 9em;
     margin: 0;
     font-size: 17px;
     b {
@@ -202,22 +220,31 @@
   &:has(:focus-visible) {
     box-shadow: 0 0 0 3px var(--oc-lime-4);
   }
-  /* What is on it right now, as on the cameras of a real one. */
-  &::after {
-    position: absolute;
-    right: 8px;
-    bottom: 7px;
-    width: 9px;
-    height: 6px;
-    border-radius: 2px;
-    background: var(--oc-lime-4);
-    box-shadow: 0 0 8px var(--oc-lime-4);
-    content: '';
-    pointer-events: none;
+  /* As in a real one: red is on the air, green comes next. */
+  .is-next:not(.is-out) & {
+    box-shadow: 0 0 0 3px var(--oc-green-6);
   }
-  .is-out &::after {
-    background: var(--oc-red-7);
-    box-shadow: none;
+  .is-now:not(.is-out) & {
+    box-shadow:
+      0 0 0 3px var(--oc-red-6),
+      0 0 18px 3px color-mix(in srgb, var(--oc-red-6) 55%, transparent);
+    &::after {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      z-index: 1;
+      padding: 3px 7px 2px 8px;
+      border-radius: 8px 0 0;
+      background: var(--oc-red-6);
+      color: var(--oc-white);
+      font-family: var(--font-family-display);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      line-height: 1.3;
+      content: 'ON AIR';
+      pointer-events: none;
+    }
   }
 }
 /* An old set: the picture falls to a line, and the line goes out. */
@@ -228,10 +255,17 @@
   transition:
     transform 0.24s cubic-bezier(0.3, 1.2, 0.5, 1),
     opacity 0.06s;
+  /* As on a screen of a normal size, and then small, so that all of it fits (--fit comes from
+     the script). */
   .tv-tube {
     position: absolute;
-    inset: 0;
+    top: 0;
+    left: 0;
+    width: 480px;
+    height: 270px;
     border-radius: 0;
+    transform: scale(var(--fit, 0.46));
+    transform-origin: 0 0;
   }
   .is-out & {
     filter: brightness(2.6);
@@ -379,22 +413,78 @@
   }
 }
 
+/* The old matches: tapes on a shelf, and the one that is on sticks out ---------- */
+.tc-tapes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 8px 12px;
+  margin: 0;
+  @media (--phone) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  button {
+    display: block;
+    width: 100%;
+    padding: 9px 26px;
+    border: 0;
+    border-radius: 7px;
+    background:
+      linear-gradient(90deg, transparent 9px, var(--oc-gray-7) 9px 11px, transparent 11px 15px, var(--oc-gray-7) 15px 17px, transparent 17px)
+      0 0 / 100% no-repeat,
+      linear-gradient(-90deg, transparent 9px, var(--oc-gray-7) 9px 11px, transparent 11px 15px, var(--oc-gray-7) 15px 17px, transparent 17px)
+      0 0 / 100% no-repeat,
+      var(--oc-gray-9);
+    text-align: left;
+    transition: transform 0.2s cubic-bezier(0.3, 1.4, 0.5, 1);
+    &:not([aria-pressed='true']):hover {
+      transform: translateX(6px);
+    }
+    &[aria-pressed='true'] {
+      box-shadow: 0 0 0 3px var(--oc-lime-5);
+    }
+  }
+}
+.tc-label {
+  display: block;
+  padding: 5px 10px 6px;
+  border-radius: 3px;
+  border-top: 5px solid var(--oc-orange-6);
+  background: var(--oc-yellow-0);
+  color: var(--oc-gray-9);
+  line-height: 1.25;
+  b,
+  small {
+    display: block;
+    overflow: hidden;
+    font-size: 15px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  small {
+    color: var(--oc-gray-7);
+    font-size: 13px;
+  }
+}
+
 /* The big screen ------------------------------------------------------------- */
 .tc-monitor {
   width: min(720px, calc(100vw - 24px));
   max-height: calc(100dvh - 24px);
   padding: 0;
   overflow-y: auto;
-  h2 {
-    margin: 16px 18px 6px;
-    font-size: 23px;
-  }
 }
 .tc-screen {
   position: relative;
   background: var(--oc-black);
+  .tv-preview {
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+  }
   .tv-preview .tv-tube {
+    width: max(100%, 480px);
     border-radius: 0;
+    transform: scale(var(--fit, 1));
+    transform-origin: 0 0;
   }
 }
 .tc-snow {
@@ -427,6 +517,10 @@
   > :not(.tc-screen) {
     margin-inline: 18px;
   }
+  > h2 {
+    margin-block: 16px 6px;
+    font-size: 23px;
+  }
   .ask & .tc-where {
     display: flex;
     flex-wrap: wrap;
@@ -450,7 +544,7 @@
     min-height: 50px;
     font-size: 16px;
   }
-  form {
+  > form {
     margin-top: 8px;
   }
   .btn-block {
@@ -459,11 +553,12 @@
   }
   .ask & .tc-note {
     margin: 8px 0 0;
+    font-size: 14px;
     font-weight: 400;
     text-align: center;
   }
   /* It has to be in before it goes on. */
-  &.is-out form {
+  &.is-out > form {
     display: none;
   }
 }

@@ -102,7 +102,7 @@
 # endmacro
 
 ## From behind, in the chair of every director: it says who.
-# macro doctor(name)
+# macro doctor(name, title)
   <g transform="translate(176 154) scale(.78)">
     {{gigs.limb('M704 560Q640 560 596 522', 'var(--oc-white)', 26)}}{{gigs.limb('M596 522h1', 'var(--oc-orange-4)', 20)}}
     {{gigs.limb('M896 560Q960 560 1004 522', 'var(--oc-white)', 26)}}{{gigs.limb('M1004 522h1', 'var(--oc-orange-4)', 20)}}
@@ -116,7 +116,7 @@
     <path class="is-limb" fill="none" stroke-width="22" d="M640 534V716M960 534V716"/><path class="is-limb is-in" fill="none" style="--in: var(--oc-orange-8)" stroke-width="14" d="M640 534V716M960 534V716"/>
     <path fill="var(--oc-gray-9)" d="M630 560Q800 572 970 560V664Q800 676 630 664z"/><path fill="none" stroke="var(--oc-gray-6)" stroke-width="3" stroke-dasharray="9 8" d="M646 572Q800 583 954 572V653Q800 664 646 653z"/>
     <text class="bk-chair" x="800" y="620" text-anchor="middle" font-size="{{[42, 430 // (name|length or 1)]|min}}">{{name}}</text>
-    <text class="bk-chair is-title" x="800" y="647" text-anchor="middle" font-size="19" textLength="240">MUSIC DIRECTOR</text>
+    <text class="bk-chair is-title" x="800" y="647" text-anchor="middle" font-size="19" textLength="240">{{title}}</text>
   </g>
 # endmacro
 
@@ -175,7 +175,7 @@
   </svg>
 # endmacro
 
-## name: on the chair.
-# macro at_the_desk(name)
-  <svg class="bk-drawing is-front gig-art" viewBox="0 0 1600 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">{{doctor(name)}}</svg>
+## name and title: on the chair.
+# macro at_the_desk(name, title)
+  <svg class="bk-drawing is-front gig-art" viewBox="0 0 1600 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">{{doctor(name, title)}}</svg>
 # endmacro
