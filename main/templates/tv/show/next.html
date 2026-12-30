@@ -1,0 +1,9 @@
+## A cup that is being played: the matches that can come next.
+<div class="sh-table sh-results sh-next">
+  <p class="sh-table-head"><b>{{show.head}}</b> <span>{{show.sub}}</span></p>
+  <ul>
+    # for round, first_db, second_db in show.rows
+      <li style="--n: {{loop.index0}}"><img src="{{first_db.avatar_url_size(96)}}" alt=""> <span>{{first_db.nickname}}</span> <b>{{round}}</b> <span>{{second_db.nickname}}</span> <img src="{{second_db.avatar_url_size(96)}}" alt=""></li>
+    # endfor
+  </ul>
+</div>

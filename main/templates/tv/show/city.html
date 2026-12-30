@@ -1,0 +1,16 @@
+## New York at night, from across the river.
+<svg class="sh-skyline" viewBox="0 0 640 240" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <path fill="#343a40" d="M0 240V150h34v-26h26v40h20V96h36v52h18V70l10-10V34h4v26l10 10v90h22v-50h40v34h16V88h12V70h22v18h12v74h20V54l14-16 14 16v96h24v-34h36v44h18V92h40v58h16V60l8-10V20h4v30l8 10v100h22v-44h34v28h20v-54h38v70h22v-30h30v106z"/>
+  <path fill="#212529" d="M0 240v-52h48v-22h30v30h30v-58h34v46h30v-30h44v40h26v-62h40v54h30v-36h46v44h30v-68h34v56h34v-30h48v34h30v-50h36v62h30v-24h40v66z"/>
+  <g fill="#ffe066">
+    # for x, y in [(90, 106), (102, 118), (90, 130), (138, 84), (138, 104), (138, 124), (184, 122), (200, 134), (244, 100), (262, 112), (244, 128), (306, 74), (306, 96), (306, 118), (346, 128), (398, 106), (414, 122), (454, 78), (454, 100), (454, 126), (500, 128), (546, 112), (562, 130), (120, 150), (262, 158), (340, 178), (386, 158), (494, 176), (560, 168), (20, 178), (616, 196), (96, 184), (232, 186), (428, 184)]
+      <path d="M{{x}} {{y}}h6v7h-6z"{% if loop.index % 5 == 0 %} class="is-out"{% endif %}/>
+    # endfor
+  </g>
+  <path fill="#101113" d="M0 226h640v14H0z"/>
+</svg>
+<svg class="sh-taxi" viewBox="0 0 120 56" aria-hidden="true"><g stroke="#212529" stroke-width="3" stroke-linejoin="round"><path fill="#fcc419" d="M8 42V30q0-6 8-7l14-3L42 8h34l14 13 18 4q6 2 6 9v8z"/><path fill="#a5d8ff" d="M36 20l8-8h14v9zM62 12h12l9 9H62z"/><path fill="#212529" d="M46 2h24v6H46z"/><rect fill="#495057" x="20" y="33" width="19" height="19" rx="8"/><rect fill="#495057" x="80" y="33" width="19" height="19" rx="8"/></g><path fill="#fff3bf" d="M106 28h8v6h-8z"/><path d="M42 30h34" stroke="#212529" stroke-width="3" stroke-dasharray="4 4"/></svg>
+<div class="ts-say">
+  <p class="sh-neon">{{show.head}}</p>
+  <p class="ts-line">{{show.text}}</p>
+</div>

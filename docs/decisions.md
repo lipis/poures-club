@@ -78,6 +78,14 @@ The short list. If you want to change something here, talk about it first.
   the moment that the button is pressed, and no page has one before its time.
 - **The headlines tease the match, not the person.** They come from the scores, so what
   they say is true, and they read right whoever the two are.
+- **The TV is on all day and has no remote.** Skip the ads, see more of them, or turn to
+  another channel: that is all there is to press. What is on comes from the hour, from the
+  season and from what has happened, so nobody has to fill it in.
+- **A replay has every point in it.** Of a match that nobody counted to the end there is a
+  score, and that is news. It is never called a replay.
+- **A joke on Poures TV can't be taken for news.** What hurts somebody, why they stopped and
+  where they are is what they have said themselves, or a rumour that says so.
+- **The kids' channel asks for nothing.** No ads, no bets, no names, and nobody has to read.
 - **The ads on Poures TV are ours.** They are news of the clubs, with no advertiser behind
   them. They are picked for whoever watches, and nobody fills in what they like.
 - **Music is of whoever made it.** A song is on Poures TV only once they have said yes to that
@@ -188,8 +196,12 @@ The short list. If you want to change something here, talk about it first.
   they are fans with a number, and about a fan the site keeps nothing but that number and
   what they watched, until they sign in. Of an umpire who isn't on the site it keeps only
   the name, and not the number that the chair was sent to.
-- The same goes for the World Championship of chess: the members see who is watching, the
-  rest only how many, and whoever is signed in reads there that the members see them.
+- The same goes for the channels of Poures TV and for the World Championship of chess: the
+  members see who is watching, the rest only how many, and whoever is signed in reads there
+  that the members see them. On the kids' channel everybody is only a number.
+- Everybody gets the same shows on Poures TV, and they are made as for somebody without an
+  account, so what isn't public can't be on. Whoever doesn't see the bets on the site has no
+  bets on their TV either.
 - An ad on Poures TV says why you see it, and nothing that you can't find on the site
   yourself, unless whoever it is about put it there. What you skip or open stays in your
   browser.
