@@ -153,6 +153,13 @@ def plural(count, one, many):
   return gettext(one if abs(count or 0) == 1 else many)
 
 
+def listed(names):
+  """'a, b και c', in the current language."""
+  if len(names) < 2:
+    return ''.join(names)
+  return gettext('{names} και {last}', names=', '.join(names[:-1]), last=names[-1])
+
+
 def format_date(value, style='long'):
   """long: 20 Μαΐου 2026 / 20 May 2026; short: 20 Μάι 26 / 20 May 26;
   weekday: Τετάρτη 20 Μαΐου / Wednesday 20 May, and full with its year;
@@ -827,8 +834,26 @@ EN = {
   'Από το 2021, με βαθμολογία Elo': 'Since 2021, with an Elo ranking',
   # Profile tags
   'Ιδρυτής': 'Founder',
-  'Ιδρυτής των Πουρέδων': 'Poures founder',
   'Ιδρυτής των Πουρέδων, εκεί από το {year}': 'Poures founder, there since {year}',
+  # The badge of a founder (founders.py), and how they sign (push.signed)
+  'Ιδρυτής, {race} στο Dec': 'Founder, {race} at Dec',
+  'Ιδρυτής, στο Dec': 'Founder, at Dec',
+  'Ακόμα εδώ': 'Still here',
+  'Ακόμα εδώ: {clubs}': 'Still here: {clubs}',
+  'Ακόμα εδώ, σε {n} club': 'Still here, in {n} clubs',
+  'Ακόμα {race}': 'Still {race}',
+  'στο Τένις': 'of Tennis',
+  'στο Πόκερ': 'of Poker',
+  'στους Agents': 'of the Agents',
+  'στον Μαραθώνιο': 'of Marathon',
+  'στο Ποδήλατο': 'of Cycling',
+  'στο Warcraft III': 'of Warcraft III',
+  'στο Padel': 'of Padel',
+  'στο Beach volley': 'of Beach volley',
+  'στο 3 on 3': 'of 3 on 3',
+  'στην Poures Academy': 'of the Poures Academy',
+  'Το βλέπουν και οι άλλοι': 'Others see it too',
+  '{name}, ιδρυτής': '{name}, founder',
   'Φυλή στο Warcraft III': 'Warcraft III race',
   'Η φυλή σου στο Warcraft III': 'Your Warcraft III race',
   'Φαίνεται στη σελίδα του Warcraft III και στο προφίλ σου.': 'Shows on the Warcraft III page and your profile.',
@@ -840,7 +865,6 @@ EN = {
   'Κανείς ακόμα. Οι ιδρυτές έρχονται σύντομα.': 'Nobody yet. The founders are on their way.',
   'Warcraft III: εκεί που ξεκίνησαν όλα | {brand}': 'Warcraft III: where it all started | {brand}',
   'Οι Πουρέδες ξεκίνησαν το {year} σε ένα internet café, με το Warcraft III. Και η φυλή του καθενός.': "Poures started in {year} at an internet café, with Warcraft III. And everyone's race.",
-  'Στο Warcraft III: {race}': 'In Warcraft III: {race}',
   'Αρχηγός': 'Captain',
   'Πρώτη σκακιέρα': 'First board',
   'Προπονητής': 'Coach',
@@ -897,10 +921,8 @@ EN = {
   'Στη βαθμολογία, χωρίς αγώνα ακόμα': 'On the ranking, no match yet',
   'Το τένις είναι η βαθμολογία: είσαι μέσα.': 'Tennis is the ranking: you are on it.',
   'Με το Τένις μπαίνεις στη βαθμολογία.': 'Tennis puts you on the ranking.',
-  'Οι ιδρυτές έχουν σήμα στη φωτογραφία τους, και όσοι δεν παίζουν τένις έχουν στη σελίδα τους και κάρτα με τα χρόνια τους στην παρέα.': "Founders have a badge on their photo, and the ones who don't play tennis also get a card on their page with their years in the crew.",
+  'Μια μικρή πατάτα στη φωτογραφία λέει ποιοι ήταν εκεί από την αρχή. Στη σελίδα του ο καθένας έχει τη δική του, με το τι ήταν το 2002 και τι είναι σήμερα.': 'A little potato on a photo says who was there from the start. On their page each of them has one of their own, with what they were in 2002 and what they are today.',
   'Γνώρισε τους ιδρυτές': 'Meet the founders',
-  '{n} χρόνια': '{n} years',
-  'Ένας από την παρέα που τα ξεκίνησε όλα στο Dec, στη Ναυαρίνου, όταν μόλις είχε βγει το Warcraft III.': 'One of the crew that started it all at Dec on Navarinou, when Warcraft III had just come out.',
   'Αποσυρμένος': 'Retired',
   'Δεν είναι πια στην κατάταξη. Οι αγώνες του μένουν στην ιστορία.': 'Not on the ranking any more. Their matches stay in the history.',
   'Αυτή η διεύθυνση είναι σελίδα του site. Διάλεξε άλλη.': 'That address is a page of the site. Pick another one.',
@@ -6460,6 +6482,13 @@ EN = {
   'Κι αυτοί εκεί ψηλά ποιοι είναι;': 'And who are they, up there?',
   'Η οικογένεια! Γεια σας! Φέρατε τυρί;': 'The family! Hello! Did you bring cheese?',
   'Σας ευχαριστούμε!': 'Thank you!',
+  'Πρώτα η παράσταση': 'First, the show',
+  'Παίζεται στις 31, πριν από την ταινία. Στην τελευταία σκηνή είναι όλη η οικογένεια στα θεωρεία.': 'It’s on the 31st, before the film. In the last scene the whole family is up in the boxes.',
+  'Εισιτήριο': 'Ticket',
+  'Θεωρείο': 'Box',
+  'Πάσο ηθοποιού': 'Actor’s pass',
+  'Στη σκηνή': 'On stage',
+  'Και τώρα η ταινία': 'And now the film',
   # The hidden page of the champion (champ.py)
   'Το αδιαφιλονίκητο No. 1': 'The undisputed No. 1',
   '{name}: {n} μέρες στο No. 1': '{name}: {n} days at No. 1',
