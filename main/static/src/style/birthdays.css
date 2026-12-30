@@ -58,7 +58,6 @@
     small {
       color: var(--oc-pink-8);
       font-weight: 700;
-      white-space: normal;
     }
   }
 }
@@ -87,8 +86,7 @@
     flex-direction: column;
     min-width: 0;
   }
-  b,
-  small {
+  b {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -96,6 +94,7 @@
   small {
     color: var(--oc-gray-7);
     font-size: 13px;
+    text-wrap: balance;
   }
 }
 .bday-wish {
