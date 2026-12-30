@@ -120,6 +120,9 @@ anything that needs a manual step in the Google Cloud console.
 - **Today is the day in Greece**: `slam_store.today()`, never `date.today()`. The server's
   clock is on UTC, where it's still yesterday for two or three hours after midnight. The
   day of a saved time is `slam_store.local_date()`.
+- **A filter that speaks the language of whoever looks** goes into the templates through
+  `i18n.as_filter()`, as `num` does. Any other one that gets only a constant (`{{21.4|num}}`)
+  is worked out once, for everybody.
 - **Elo is worked out, not edited.** `task.py` rebuilds it day by day from the
   earliest match that changed. After changing `K_FACTOR` or `START_ELO`, run the
   recalibration from Admin.
