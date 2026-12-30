@@ -325,6 +325,7 @@ def academy_bench():
   km = sum(entry.athlete.km or 0 for entry in found.entries)
   # Out of the circle that the pages of the athletes would make with this one.
   front = importlib.import_module('control.academy_now')
+  calls = importlib.import_module('control.academy_calls')
   own = importlib.import_module('control.academy_own')
   details = importlib.import_module('control.athlete_details')
   waiting = [
@@ -350,6 +351,7 @@ def academy_bench():
       for key, name, on in (('runners', 'Στα πόδια', False), ('riders', 'Στις ρόδες', True))
     ],
     front=front.card_of(me, found.entries, today),
+    calls=calls.card_of(me) if academy.manages(me) else None,
     derby=derby(me, found.boards),
     waiting=[
       (icon, text, [(db, remind(me, db)) for db in member_dbs])

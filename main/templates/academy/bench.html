@@ -4,12 +4,18 @@
 # import 'macro/academy_desk.html' as desk with context
 # import 'macro/branch.html' as branch with context
 # import 'macro/academy_now.html' as who with context
+# import 'macro/academy_calls.html' as call with context
 
 # block content
   <div class="row history-page academy-desk">
     <div class="col-xs-12">
-      {{desk.board('running', line, counts, desks)}}
+      {% call desk.board('running', line, counts, desks) %}
+        # if calls
+          <a class="btn academy-board-call" href="#call"><span class="bi bi-person-plus-fill" aria-hidden="true"></span> {{_('Κάλεσε κάποιον')}}</a>
+        # endif
+      {% endcall %}
       {{who.card(front)}}
+      {{call.card(calls) if calls}}
       {{branch.card('academy')}}
 
       # if own

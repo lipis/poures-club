@@ -1,10 +1,14 @@
 """The sign in the bar on top of every page, for whoever runs a branch where something waits for
 them (branch_desk.py), and the job of every morning that tells them. A phone has room for one
 sign, so bit/header.html shows this one when nobody is at the door of a club of theirs and there
-is no contract to sign."""
+is no contract to sign.
+
+The same job forgets the calls to run or to ride whose time is over (academy_calls.py)."""
 
 import collections
+from datetime import datetime
 
+import academy_calls
 import auth
 import branch_desk
 import branches
@@ -37,6 +41,7 @@ def header_waits():
 @app.route('/admin/cron/branches/')
 @auth.cron_required
 def admin_cron_branches():
-  line = 'cron.branches told=%d' % branch_desk.tell_all()
+  over = academy_calls.forget_old(datetime.utcnow())
+  line = 'cron.branches told=%d calls_over=%d' % (branch_desk.tell_all(), over)
   app.logger.info(line)
   return line

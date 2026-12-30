@@ -28,7 +28,7 @@
   # endif
 # endmacro
 
-## counts: [(a number, what it counts)].
+## counts: [(a number, what it counts)]. caller() is what else is on it.
 # macro board(key, line, counts, desks)
   <header class="academy-board">
     {{chalk(key)}}
@@ -41,6 +41,7 @@
           <li><b>{{number|num}}</b> {{what}}</li>
         # endfor
       </ul>
+      {{caller() if caller}}
       {{switch(desks)}}
     </div>
   </header>

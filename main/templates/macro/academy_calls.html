@@ -1,0 +1,51 @@
+## Whoever has the runners and the riders of the Academy calls somebody to come
+## (control/academy_calls.py): who and what for, and then the message, ready for WhatsApp.
+## Import it with context.
+# import 'macro/google_contacts.html' as contacts with context
+
+# macro card(calls)
+  <section class="story-card academy-call" id="call">
+    <h2>{{_('Ποιον φωνάζουμε;')}}</h2>
+    <form class="call-form" method="POST" action="{{url_for('academy_call')}}" hx-swap="innerHTML show:#call:top">
+      {{calls.tap.csrf_token}}
+      <div class="field-beside">
+        <input class="form-control" name="name" maxlength="{{calls.longest}}" placeholder="{{_('Όνομα')}}" aria-label="{{_('Όνομα')}}" autocomplete="off" required>
+        {{contacts.pick('athlete')}}
+      </div>
+      ## Only their contacts fill it in. Without it WhatsApp asks who it is for.
+      <label class="call-phone" hidden><span class="bi bi-telephone" aria-hidden="true"></span> <input class="form-control" type="tel" name="phone" aria-label="{{_('Τηλέφωνο')}}"></label>
+      <div class="call-sports">
+        # for club, what in calls.sports
+          <label class="call-sport"><input type="checkbox" name="clubs" value="{{club}}"{% if loop.first %} checked{% endif %}> <img src="/p/img/clubs/{{club}}.svg" alt=""> {{_(what)}}</label>
+        # endfor
+      </div>
+      <button class="btn btn-primary">{{_('Φτιάξε το μήνυμα')}}</button>
+    </form>
+    # if calls.sent
+      <ul class="call-sent">
+        # for one in calls.sent
+          <li class="{{'is-new' if one.is_new}}">
+            <span class="call-who">
+              <b>{{one.name}}</b>
+              <small>{{one.what}} · {{one.day|date_text('day')}}{% if one.said_no %} · {{_('Όχι αυτή τη φορά')}}{% endif %}</small>
+            </span>
+            # if one.is_new
+              <div class="call-bubble">
+                <p>{{one.words}}</p>
+                <p>{{calls.way_in}}<br><span>{{one.link}}</span></p>
+              </div>
+            # endif
+            <a class="btn {{'btn-primary' if one.is_new else 'btn-default'}} academy-send" href="{{one.chat}}" target="_blank" rel="noopener"{% if not one.is_new %} aria-label="WhatsApp: {{one.name}}"{% endif %}><span class="bi bi-whatsapp" aria-hidden="true"></span> <span class="call-word">{{_('Στείλε το') if one.is_new else 'WhatsApp'}}</span></a>
+            <form method="POST" action="{{url_for('academy_call_off', secret=one.secret)}}">
+              {{calls.tap.csrf_token}}
+              <button class="btn btn-link call-off" title="{{_('Ακύρωση')}}" aria-label="{{_('Ακύρωση')}}: {{one.name}}"><span class="bi bi-x-lg" aria-hidden="true"></span></button>
+            </form>
+            # if one.is_new
+              <p class="academy-small">{{_('Το αλλάζεις όπως θες πριν φύγει. Ο σύνδεσμος ανοίγει για έναν μόνο.')}}</p>
+            # endif
+          </li>
+        # endfor
+      </ul>
+    # endif
+  </section>
+# endmacro

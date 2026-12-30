@@ -23,6 +23,7 @@ from .slip import SlipGo
 from .chip_bet import ChipBet
 from .branch_note import BranchNote
 from .branch_desk import BranchDesk
+from .academy_call import AcademyCall
 from .contract import Contract
 from .contract import Period
 from .push_subscription import PushSubscription

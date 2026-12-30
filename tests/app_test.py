@@ -14201,7 +14201,7 @@ class AppTest(unittest.TestCase):
     job = '/admin/cron/branches/'
     self.assertEqual(self.client.get(job).status_code, 403)
     morning = self.client.get(job, headers={'X-Appengine-Cron': 'true'})
-    self.assertEqual(morning.text, 'cron.branches told=1')
+    self.assertEqual(morning.text, 'cron.branches told=1 calls_over=0')
     self.assertEqual(heard(), [('bob', 'Καφέδες', 'latte, mocha', '/clubs/')])
     with open(os.path.join(os.path.dirname(__file__), '..', 'main', 'cron.yaml')) as jobs:
       self.assertIn(
@@ -14486,6 +14486,48 @@ class AppTest(unittest.TestCase):
     self.subscribe(mia)
     self.login(mia)
     self.assertNotIn(offer, self.page(self.BENCH))
+
+  def call_out(self, name='Νίκος Βουνίσιος', *clubs, **said):
+    """Whoever is signed in calls somebody. Returns the path of their link."""
+    data = {'name': name, 'clubs': list(clubs) or ['marathon'], **said}
+    to = self.client.post(self.BENCH + 'call/', data=data).location
+    [secret] = re.findall(r'[?&]call=([\w-]+)#call$', to)
+    return '/academy/join/%s/' % secret
+
+  def answers_call(self, path, word):
+    return self.client.post(path, data={'say': word}).location
+
+  def test_whoever_is_called_gets_in_with_their_own_yes(self):
+    import push
+
+    mia = self.runs_the_athletes()
+    sent = self.mock_webpush()
+    self.subscribe(mia)
+    self.login(mia)
+    path = self.call_out('  Νίκος   Βουνίσιος ', 'marathon', 'cycling')
+    # Anybody who has the link reads who calls and what for, and nothing changes with that.
+    self.sign_out()
+    page = self.page(path)
+    self.assertIn('Νίκο, πάμε έξω;', page)
+    self.assertIn('Mia σε περιμένει.', page)
+    self.assertIn('noindex', page)
+    self.assertNotIn('Βουνίσιος', page)
+    # Google asks who they are only after the yes.
+    self.assertRegex(self.answers_call(path, 'yes'), r'/signin/\w+/\?next=%s&' % path)
+    self.assertEqual(
+      self.google('nikos@example.com', next_url=path).location, '/clubs/marathon/#join'
+    )
+    nikos = self.model.User.with_email('nikos@example.com')[0]
+    self.assertEqual(nikos.clubs, ['marathon', 'cycling'])
+    self.assertIn('Είσαι μέσα.', self.page('/clubs/marathon/'))
+    self.assertFalse(nikos.in_lobby)
+    # Whoever called them hears it once, and has them in the card of today.
+    self.run_tasks()
+    [news] = [one for one in self.pushes(sent, 'mia') if nikos.name in one['body']]
+    self.assertTrue(news['url'].endswith(self.BENCH + '#now'))
+    self.login(mia)
+    self.assertIn('Μέσα: τρέξιμο, ποδήλατο', dict(self.who_waits())[nikos.name])
+    self.assertNotIn('Βουνίσιος', self.page(self.BENCH))
 
   def test_what_they_run_and_said_goes_with_a_member(self):
     import branches

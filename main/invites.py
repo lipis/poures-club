@@ -330,6 +330,20 @@ def ask(club, by_db, user_id, now):
   return _change(club, user_id, step, now, by_db)
 
 
+def welcome(keys, by_db, user_db, now):
+  """They said yes to a call that whoever opens these doors sent by hand (academy_calls.py), so
+  they are in. The one who sent it hears it once for all of them."""
+  by_id, heard = by_db.key.id(), False
+  for club in keys:
+    if user_db.outsider or is_member(user_db, club) or needs_captain(club, by_id):
+      continue
+    captain_db = captain(club)
+    told = heard and (not captain_db or captain_db.key == by_db.key)
+    invite = Invite(by_id, IN, now, told)
+    _change(club, user_db.key.id(), lambda _was, invite=invite: invite, now, user_db)
+    heard = True
+
+
 def take_back(club, by_db, user_id, now):
   def step(invite):
     return GONE if invite and can_take_back(by_db, club, invite) else None

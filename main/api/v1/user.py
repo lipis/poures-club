@@ -4,6 +4,7 @@ import flask_restful
 from werkzeug import exceptions
 
 from api import helpers
+import academy_calls
 import admins
 import auth
 import bet
@@ -107,6 +108,7 @@ def delete_user_dbs(user_db_keys):
   teams.forget(user_db_keys)
   bets.forget_guests([user_key.id() for user_key in user_db_keys])
   branch_talk.forget(user_db_keys)
+  academy_calls.forget(user_db_keys)
 
 
 @ndb.transactional(xg=True)

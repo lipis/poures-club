@@ -44,6 +44,9 @@ _SAME = [
 ]
 
 
+_SYLLABLE = re.compile('[αεο][ιί]|[αεο][υύ]|υ[ιί]|[αεηιουωάέήίόύώϊϋΐΰ]')
+
+
 def _all(rules, text):
   for old, new in rules:
     text = re.sub(old, new, text)
@@ -60,6 +63,19 @@ def latin(text):
 def shown(name, lang):
   """A Greek name in a text of that language: 'Χορτιάτης' is Chortiatis in all the others."""
   return latin(name).title() if lang != 'el' and re.search('[α-ω]', name.lower()) else name
+
+
+def vocative(name):
+  """How we call somebody: 'Νίκος' -> 'Νίκο', 'Αλέξανδρος' -> 'Αλέξανδρε', 'Γιάννης' -> 'Γιάννη'.
+  Every other name stays as it is."""
+  if re.search('[ηήαά]ς$', name):
+    return name[:-1]
+  if re.search('ός$', name):
+    return name[:-2] + 'έ'
+  if not re.search('ος$', name):
+    return name
+  *_rest, before, _last = ['', '', *_SYLLABLE.findall(name.lower())]
+  return name[:-2] + ('ο' if re.search('[άέήίόύώΐΰ]', before) or name.endswith('λιος') else 'ε')
 
 
 def sounds(text):

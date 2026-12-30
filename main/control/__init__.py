@@ -69,6 +69,7 @@ from .tennis import *
 from .camps import *
 from .academy import *
 from .academy_now import *
+from .academy_calls import *
 from .athletes import *
 from .athlete_details import *
 from .page_qr import *
