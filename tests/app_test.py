@@ -25300,6 +25300,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual([area for _gang, area in there], [luck.name])
     self.assertEqual({area for _gang, area in there + others}, {a.name for a in poker_turf.AREAS})
     self.assertEqual(gang(), '')  # not set up yet
+    self.assertIn('<b>%s</b></span></p>' % luck.name, self.page(night))
     turfs = {area: name for name, area in there + others}
 
     # A tap for the part of the city and one for the balcony, by whoever lives there.

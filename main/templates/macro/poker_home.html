@@ -238,11 +238,13 @@
   <path d="M{{left}} 201H{{right}}M{{left}} 209H{{right}}" fill="none" stroke-width="5"/><path d="M{{left}} 204H{{right}}" fill="none" stroke-width="20" stroke-dasharray="6.500 4.500" stroke-linecap="butt"/><path d="M{{left}} 201H{{right}}M{{left}} 209H{{right}}" fill="none" stroke="#f8f9fa" stroke-width="2"/><path d="M{{left + 1.2}} 204H{{right}}" fill="none" stroke="#f8f9fa" stroke-width="17" stroke-dasharray="4.100 6.900" stroke-linecap="butt"/>
 # endmacro
 
-## Under the house is the subway, and its stop has the name of whose turf it is. On the form
-## there is one for each part of the city, the others for when they are tapped.
+## Under the house is the subway, and its stop has the name of whose turf it is, once the
+## place is set up. On the form there is one for each part of the city, the others for when
+## they are tapped.
 # macro turf(house, area=none, gang='')
   # set area = area or house.area
-  <p class="home-turf {{'is-off' if area != house.area}}" style="{{felt_css(house.user)}}" data-home="{{area.key}}"><span><b>{{gang or house.gang}}</b> <small>{{area.name}}</small></span></p>
+  # set names = [gang or house.gang, area.name]|select|list
+  <p class="home-turf {{'is-off' if area != house.area}}" style="{{felt_css(house.user)}}" data-home="{{area.key}}"><span><b>{{names[0]}}</b>{% if names[1:] %} <small>{{names[1]}}</small>{% endif %}</span></p>
 # endmacro
 
 ## All of it. `people`: who is inside (control/poker.player_view()), and `asked`: the member
