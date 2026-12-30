@@ -46,22 +46,19 @@ FRESH = 3  # days that a match is news for somebody who wasn't there
 GAMES = 14  # and a game of chess: they come once a week
 AT_ONCE = 20  # names that a page can ask for
 
-# mark: another one for every piece of news, the same in every language. line: all of it.
-News = collections.namedtuple('News', 'mark line')
+# line: all that they hear. mark: what tells it from every other piece of news, in any language.
+# Without one that is the line itself, as it is in Greek.
+News = collections.namedtuple('News', 'line mark', defaults=(None,))
 
 
 ###############################################################################
 # What each show says
 ###############################################################################
-def mark_of(text):
-  return '%08x' % zlib.crc32(text.encode())
-
-
 def news(viewer):
   """The last match."""
   match_db = next(iter(match_cache.matches()[-1:]), None)
   if match_db and tv_spots.days_ago(viewer, match_db.date) < FRESH:
-    yield News(match_db.key.id(), tv_shows.story(match_db).line)
+    yield News(tv_shows.story(match_db).line, match_db.key.id())
 
 
 def decider(viewer):
@@ -69,7 +66,7 @@ def decider(viewer):
   for point in match_point.points(viewer.sees_bets):
     names = tv_programme.names_of(point)
     line = _('{names}: ο επόμενος αγώνας μπορεί να το κρίνει', names=names)
-    yield News(tv_programme.point_url(point), line)
+    yield News(line, tv_programme.point_url(point))
 
 
 def again(viewer, is_final=False):
@@ -79,7 +76,7 @@ def again(viewer, is_final=False):
   if live_db:
     names = ' – '.join(live.player_names(live_db))
     line = _('Από τον πρώτο πόντο ως τον τελευταίο. Ποιος κέρδισε, δεν το λέμε.')
-    yield News(one.ref, '%s. %s' % (', '.join(filter(None, (names, one.cup))), line))
+    yield News('%s. %s' % (', '.join(filter(None, (names, one.cup))), line), one.ref)
 
 
 def finals(viewer):
@@ -90,32 +87,32 @@ def week(viewer):
   """How much they played, on every Sunday that they did."""
   if tv_shows.since(viewer, tv_shows.WEEK):
     shown = next(iter(tv_shows.SHOWS['week'].build(viewer))).show
-    yield News('%d-%d' % viewer.today.isocalendar()[:2], '%s. %s' % (shown['head'], shown['text']))
+    yield News('%s. %s' % (shown['head'], shown['text']), '%d-%d' % viewer.today.isocalendar()[:2])
 
 
 def music(viewer):
   """The next concert, and whatever else is new on the wall of the band."""
   for one in tv_shows.on_the_wall(viewer):
-    yield News(mark_of(one.news), one.news)
+    yield News(one.news)
 
 
 def riding(viewer):
   for one in tv_shows.from_spot('ride', viewer):
-    yield News(mark_of(one.line), one.line)
+    yield News(one.line)
 
 
 def chess(viewer):
   """The match for the title, the last games and whoever has it."""
   for one in tv_shows.from_spot('title_match', viewer):
-    yield News(mark_of(one.line), one.line)
+    yield News(one.line)
   known = tv_shows.players_of_chess()
   for game in chess_club.recent(list(known), 3):
     if game['date'] and tv_spots.days_ago(viewer, game['date']) < GAMES:
       names = ' – '.join(tv_shows.name_of(known[game[side]]) for side in ('white', 'black'))
       result = game['result'].replace('1/2-1/2', '½-½').replace('-', '–')
-      yield News(mark_of('%s %s' % (game['url'], game['date'])), '%s %s' % (names, result))
+      yield News('%s %s' % (names, result), '%s %s' % (game['url'], game['date']))
   for one in tv_shows.from_spot('champion', viewer):
-    yield News(mark_of(one.line), one.line)
+    yield News(one.line)
 
 
 def event(viewer):
@@ -123,7 +120,7 @@ def event(viewer):
   slam_db = tv_shows.event_on()
   for one in [*tv_shows.SHOWS['event'].build(viewer)][-1:]:
     line = '%s. %s' % (one.show['title'], one.show['soon'])
-    yield News('%s %s' % (slam_db.ref, slam_db.status), line)
+    yield News(line, '%s %s' % (slam_db.ref, slam_db.status))
 
 
 # By the bells of tv_guide.py.
@@ -141,10 +138,15 @@ NEWS = {
 
 
 def news_of(name, viewer):
-  """All that a show has to say now. One that somebody took out (tv_desk.py) isn't on."""
+  """All that a show has to say now, each with a short mark. One that somebody took out
+  (tv_desk.py) isn't on."""
   if not tv_desk.is_on(tv_desk.SHOW, name):
     return []
-  return [News(str(mark), line) for mark, line in NEWS[name](viewer)]
+  found = [*NEWS[name](viewer)]
+  with i18n.speaking(i18n.DEFAULT):
+    in_greek = [*NEWS[name](viewer)]
+  marks = [str(one.mark or one.line).encode() for one in in_greek]
+  return [News(one.line, '%08x' % zlib.crc32(mark)) for one, mark in zip(found, marks)]
 
 
 ###############################################################################

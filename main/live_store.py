@@ -1285,8 +1285,17 @@ def tell_followers(live_db, score, at=None):
     deferred.defer(push.live_over, live_db.key, **when)
   elif not number or (is_last and not live_db.demo):
     return  # they hear from tell_if_on() that the last one begins
-  elif memcache.add('live:set:%s:%d' % (live_db.key.id(), number), 1, time=24 * 3600):
+  elif memcache.add(_set_key(live_db, number), 1, time=24 * 3600):
     deferred.defer(push.live_set, live_db.key, number, **when)
+
+
+def _set_key(live_db, number):
+  return 'live:set:%s:%d' % (live_db.key.id(), number)
+
+
+def set_goes_on(live_db, number):
+  """Somebody has taken back the end of that set. They hear of it when it is really over."""
+  memcache.delete(_set_key(live_db, number))
 
 
 def tell_ahead(live_db, now):

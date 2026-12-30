@@ -132,7 +132,7 @@ look but don't touch.
 | When | What |
 | --- | --- |
 | Every day | ranking, reminders, clean-ups (`main/cron.yaml`) |
-| Every hour | the games of the World Championship of chess, while nobody has its page open |
+| Every hour | the games of the World Championship of chess, while nobody has its page open, and the bells of Poures TV |
 | Every Monday | new chess games, through a pull request that merges itself |
 | By hand | Garmin records: the steps are on top of `bin/garmin_snapshot.py`. Those of an Apple Watch or of Strava come from the members themselves |
 

@@ -83,6 +83,9 @@ The short list. If you want to change something here, talk about it first.
 - **It is on while they do something else.** On a computer one tap takes it out of the
   browser, on top of whatever they work on. In there is the picture and nothing else, and what
   one can press shows only with the mouse.
+- **A bell of the TV is one tap, and it only rings with news.** There is nothing to set up and
+  nothing to choose, and nobody has one on without having tapped it. A show with nothing new
+  stays silent, however often it is on.
 - **How many watch is always on the screen, and it is always true.** "It always shows how many
   people are actually watching", also when it is only one. Nobody counts twice, and a robot
   doesn't count at all.
@@ -198,6 +201,8 @@ The short list. If you want to change something here, talk about it first.
   members see who is watching, the rest only how many, and whoever is signed in reads there
   that the members see them. On the kids' channel everybody is only a number. What the site
   keeps of a day of Poures TV is how many watched, for how long and what, and never who.
+- Whoever follows something on Poures TV is a phone or a computer. The site keeps what it takes
+  to ring it, nobody sees whose it is, and with its last bell off there is nothing left of it.
 - Everybody gets the same shows on Poures TV, and they are made as for somebody without an
   account, so what isn't public can't be on. Whoever doesn't see the bets on the site has no
   bets on their TV either.

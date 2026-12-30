@@ -904,12 +904,14 @@ def live_set(live_key, number):
   that is the last one they hear it from live_match(). number: of the set, from 1. If it isn't the
   last one that is over, somebody has taken something back."""
   import live_score
+  import live_store
   import tv_follows
 
   live_db, score, player_dbs = _live_now(live_key)
   if not live_db or live_db.status != 'on' or score.winner is not None:
     return
   if len(score.sets) != number:
+    live_store.set_goes_on(live_db, number)
     return
 
   def says():
