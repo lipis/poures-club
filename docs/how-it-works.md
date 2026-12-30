@@ -283,10 +283,11 @@ thing on the front page for whoever visits.
 9. **Every second break ends with a work of art**, for no reason at all, and that is what the
    line under it says. It is on from so close that nobody knows what it is, so whoever sits at
    the table can guess, and then the camera goes back until all of it hangs on a wall with its
-   label. No painting comes again before all the others have been on. The first one is ours: a
-   potato whose strokes change places until it looks like something Picasso would have painted.
-   A few together are a show, at the hours when people sit around a table. While the TV is on,
-   the screen that it is on doesn't go to sleep.
+   label. The first one is ours: a potato whose strokes change places until it looks like
+   something Picasso would have painted. A few together are a show, at the hours when people
+   sit around a table. No painting comes twice before all of them have been on, and then the
+   ones from longest ago come first. While the TV is on, the screen that it is on doesn't go
+   to sleep.
 10. **It is dressed for what is on:** the Finals, or a Slam in the colours of its season. A
     red light in its corner says "Match point" for as long as the next match can end a bet, a
     Slam or the Finals.

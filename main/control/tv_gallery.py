@@ -2,11 +2,11 @@
 while and has nothing to do with us. Every ad here says why it is on, and these say that there
 is no reason at all.
 
-There is one at the end of every second break (site/tv-programme.ts), and none comes again before
-all the others have been on: a TV can be on in the living room all evening. A few of them have a
-show together, and next to a live match one is an ad like the rest. It begins from so close that
-whoever is at the table can guess which one it is, and then the camera goes back until all of it
-is on the wall, with its label (site/tv-gallery.ts).
+There is one at the end of every second break, and a few of them have a show together. None comes
+twice before all of them have been on (site/tv-programme.ts): a TV can be on in the living room
+all evening. Next to a live match one is an ad like the rest. It begins from so close that whoever
+is at the table can guess which one it is, and then the camera goes back until all of it is on the
+wall, with its label (site/tv-gallery.ts).
 
 The first one is ours: a canvas whose strokes change places in front of whoever watches, from a
 potato as we paint it to one in the manner of Picasso (picasso.py). Nothing of his own is on, and
