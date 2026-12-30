@@ -7155,7 +7155,7 @@ class AppTest(unittest.TestCase):
 
     room, chess = '/tv/backstage/', '/tv/backstage/chess/'
     taps = (
-      *('gig/', 'gig/1/', 'gig/1/undo/', 'halftime/', 'line/', 'line/undo/'),
+      *('gig/', 'gig/1/', 'gig/1/undo/', 'halftime/', 'line/', 'line/undo/', 'instagram/'),
       *('track/', 'track/1/', 'track/1/down/', 'track/1/undo/'),
       *('flyer/', 'flyer/all/', 'flyer/1/', 'flyer/1/undo/'),
     )
@@ -7181,7 +7181,7 @@ class AppTest(unittest.TestCase):
         if user_db:
           self.login(user_db)
         with self.subTest(opened=opened, who=user_db and user_db.username):
-          for path in (room, chess):
+          for path in (room, chess, room + 'story/show.jpg'):
             self.assertEqual(self.client.get(path).status_code, 404)
           for path in taps:
             self.assertEqual(self.client.post(room + path, data={'on': '1'}).status_code, 404)
@@ -7712,6 +7712,109 @@ class AppTest(unittest.TestCase):
     self.assertEqual(len(names()), 3)
     self.assertEqual(names()[-1], first)
     self.assertTrue(self.hears(None, url))
+
+  def stories_of_the_band(self):
+    """{which: its address} of every story that the room has for Instagram."""
+    import html
+
+    page = self.client.get('/tv/backstage/').text
+    urls = [html.unescape(url) for url in re.findall(r'data-picture="([^"]+)"', page)]
+    return {re.search(r'/story/([\w-]+)\.jpg', url)[1]: url for url in urls}
+
+  def test_the_band_on_instagram(self):
+    maker, singer = self.with_a_band()
+    save, name = '/tv/backstage/instagram/', 'Δεν μοιάζει με όνομα του Instagram'
+    self.backstage('line/', text='E = mc²')
+    self.backstage('flyer/', head='Us')
+    # Its page may know what it is called there. That is for them to say, though.
+    page = self.client.get('/tv/backstage/').text
+    self.assertIn('Η μπάντα στο Instagram', page)
+    self.assertNotIn('Ναι, αυτό είναι', page)
+    self.login(maker)
+    link = {'name': 'Instagram', 'icon': 'instagram', 'url': 'https://instagram.com/The_Band/'}
+    self.put_band(self.band_file(2) | {'links': [link]})
+    self.login(singer)
+    page = self.client.get('/tv/backstage/').text
+    self.assertIn('Ναι, αυτό είναι', page)
+    self.assertIn('value="the_band"', page)
+    self.assertEqual(self.stories_of_the_band(), {})
+    self.assertNotIn('@the_band', self.ad(self.ads_for()['flyer']))
+
+    self.assertIn(name, self.backstage('instagram/', name='the band'))
+    self.assertEqual(self.stories_of_the_band(), {})
+    page = self.backstage('instagram/', name='https://www.instagram.com/The.Band/?hl=el')
+    self.assertIn('Έτοιμο, @the.band. Ό,τι έχεις στον αέρα έχει τώρα και Story.', page)
+    self.assertIn('href="https://www.instagram.com/the.band/"', page)
+    self.assertEqual(len(self.stories_of_the_band()), 2)
+    # On the channel it is on the strips of what they say about themselves.
+    shown = self.ad(self.ads_for()['flyer'])
+    strips = shown[shown.index('tf-strips') :]
+    self.assertEqual(strips.count('@the.band'), 11)
+    self.assertNotIn('#name', strips)
+
+    self.assertTrue(self.client.post(save, data={'name': ' '}).location.endswith('#instagram'))
+    self.assertEqual(self.stories_of_the_band(), {})
+    self.assertNotIn('@the.band', self.ad(self.ads_for()['flyer']))
+
+  def test_a_story_of_everything_that_the_band_has_on(self):
+    import io
+    import zlib
+
+    from PIL import Image
+
+    maker, singer = self.with_a_band()
+    self.backstage('instagram/', name='the.band')
+    self.assertEqual(self.stories_of_the_band(), {})
+    today = self.tv_viewer().today
+    self.backstage('line/', text='E = mc²')
+    self.backstage('halftime/', on='1')
+    self.backstage('gig/', stage='pub', where='The cellar', day=str(today))
+    self.backstage('gig/', stage='stadium', where='The moon')
+    self.put_songs(an_mp3(60, 'The encore'), an_mp3(70, 'On no record'))
+    for track in self.tracks():
+      self.client.post('/tv/backstage/track/%s/' % track['id'], data={'on': '1'})
+    self.backstage('flyer/', head='Us', picture='live')
+    self.backstage('flyer/', head='Words only')
+    page = self.client.get('/tv/backstage/').text
+    for id in re.findall(r'"/tv/backstage/flyer/(record-\w+)/"', page):
+      self.backstage('flyer/%s/' % id)
+
+    found = self.stories_of_the_band()
+    kinds = sorted(id.partition('-')[0] for id in found)
+    self.assertEqual(kinds, ['board', *['flyer'] * 4, *['gig'] * 2, 'show', *['track'] * 2])
+    drawn = set()
+    for id, url in found.items():
+      response = self.client.get(url)
+      self.assertEqual(response.mimetype, 'image/jpeg', id)
+      self.assertIn('private', response.headers['Cache-Control'])
+      self.assertEqual(Image.open(io.BytesIO(response.data)).size, (1080, 1920), id)
+      drawn.add(zlib.crc32(response.data))
+    self.assertEqual(len(drawn), len(found))
+    response = self.client.get(url + '&download=1')
+    self.assertRegex(response.headers['Content-Disposition'], r'filename="the-band-\w+\.jpg"')
+    # Nobody else gets one, whatever is on the channel. Somebody who wants nothing of Instagram
+    # for themselves still shares what is of the band.
+    for user_db in (None, self.alice, self.admin):
+      self.assertFalse(self.hears(user_db, url))
+    singer = self.fresh(singer)
+    singer.instagram_no = True
+    singer.put()
+    for user_db in (singer, maker):
+      self.assertTrue(self.hears(user_db, url))
+    self.login(singer)
+    self.assertEqual(self.stories_of_the_band(), found)
+
+    # It is in the language of whoever shares it, and gone with what it is about.
+    self.client.get('/lang/en/', follow_redirects=True)
+    other = self.stories_of_the_band()
+    self.assertEqual(set(other), set(found))
+    self.assertNotEqual(other['show'], found['show'])
+    self.backstage('line/', text='')
+    self.assertNotIn('board', self.stories_of_the_band())
+    for id in ('board', 'nope', 'gig-nope'):
+      self.assertEqual(self.client.get('/tv/backstage/story/%s.jpg' % id).status_code, 404)
+    self.backstage('instagram/', name='')
+    self.assertEqual(self.client.get(found['show']).status_code, 404)
 
   def test_the_chess_of_the_music_director(self):
     from unittest import mock

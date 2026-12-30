@@ -20,6 +20,7 @@ class Backstage(model.Base):
   flyers = ndb.JsonProperty(default=[])  # and so does flyers.py
   # Theirs from Google Photos, for the flyers: [{'name', 'at'}], the newest first
   pictures = ndb.JsonProperty(default=[])
+  instagram = ndb.StringProperty(default='')  # their name there, as instagram.clean() has it
 
 
 class Track(ndb.Model):

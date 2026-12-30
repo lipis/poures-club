@@ -66,6 +66,13 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
   (`shapely`) and photographed in Blender, by scripts that aren't here. The name of the band is
   in New Rocker by Pablo Impallari, Brenda Gallo and Rodrigo Fuenzalida, SIL Open Font License
   1.1 (https://fonts.google.com/specimen/New+Rocker).
+- `band/*.webp`: what is behind the words on the stories of a band (`band_story.py`), 1080x1920
+  browser screenshots of what Poures TV has already: the stages and the teacher in
+  `templates/macro/gigs.html`, the show in `templates/tv/spot/halftime.html`, and the disc in
+  `templates/macro/tracks.html` alone, 720px wide (`record`). The walls behind them are those of
+  `gigs.css`, only taller, with a crowd in front, and a `-plan` is the same stage in white lines
+  on blue. WebP pictures (quality 86, the plans without loss in 64 colours). Take one again when
+  its drawing changes.
 - `flags.zip`: every flag of `flag-icons` (MIT) for the names of the teams, the 4x3
   SVGs as 200x150 WebP pictures (quality 75), stored as they are. After a new version
   of `flag-icons` make it again, with any headless browser that draws an SVG.

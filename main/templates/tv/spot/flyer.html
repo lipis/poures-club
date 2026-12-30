@@ -1,5 +1,6 @@
 ## What the band says about itself (flyers.py), on paper: a photocopy on a wall, with strips at
-## the bottom to take one with you. A record has its cover on it as it is.
+## the bottom to take one with you: the band on Instagram, or else its name. A record has its
+## cover on it as it is.
 # import 'macro/gigs.html' as gigs
 # import 'macro/tracks.html' as songs
 <div class="tf-paper ts-box is-{{show.flyer.kind}} {{'is-bare' if not show.picture}}" data-flyer>
@@ -21,7 +22,13 @@
   </div>
   <div class="tf-strips" aria-hidden="true">
     # for n in range(11)
-      <i class="{{'is-gone' if n in (3, 8)}}">{{gigs.lettering(show.lettering, show.band)}}</i>
+      <i class="{{'is-gone' if n in (3, 8)}}">
+        # if show.instagram
+          <b style="--n: {{show.instagram|length + 1}}">@{{show.instagram}}</b>
+        # else
+          {{gigs.lettering(show.lettering, show.band)}}
+        # endif
+      </i>
     # endfor
   </div>
 </div>

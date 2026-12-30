@@ -6,6 +6,7 @@
 # import 'macro/branch.html' as branch with context
 # import 'macro/gigs.html' as gigs
 # import 'macro/google_photos.html' as google with context
+# import 'macro/story.html' as boxes
 # import 'macro/tracks.html' as listen
 
 ## A spot as it is on the channel, only that it stands still.
@@ -16,6 +17,36 @@
       # include 'tv/spot/' ~ one.kind ~ '.html'
     </div>
   </div></div>
+# endmacro
+
+## The story of something that is on the channel, once the band has a name on Instagram. All of
+## them open the same box (common/share.ts).
+# macro share(id)
+  # set one = stories[id]
+  # if one
+    <button type="button" class="btn btn-default btn-sm bk-story" data-ask="band-story" data-picture-open data-picture="{{one.url}}" data-picture-file="{{one.file}}" data-picture-title="{{one.title}}" data-picture-page="{{one.page}}" aria-haspopup="dialog"><span class="bi bi-instagram" aria-hidden="true"></span> <span>Story</span></button>
+  # endif
+# endmacro
+
+## What the band is called there. It is the first desk until somebody has written it, and then
+## it is out of the way. The name on the small story is the one that they write
+## (site/instagram.ts).
+# macro insta()
+  <section class="bk-desk bk-insta" id="instagram" data-instagram-ask>
+    <div class="bk-insta-story" aria-hidden="true"><div class="tv-spot tv-gig is-on"><div class="tg-wall is-pub"></div>{{gigs.art('pub')}}<b data-instagram-tag data-empty="{{_('η_μπάντα')}}">@{{instagram or known_name}}</b></div></div>
+    <div>
+      <h2>{{_('Η μπάντα στο Instagram')}}</h2>
+      <p>{{_('Ό,τι έχεις στον αέρα έχει και ένα Story, με το όνομα της μπάντας ζωγραφισμένο επάνω. Το ίδιο όνομα είναι και στα χαρτάκια που κόβεις από τις διαφημίσεις.') if instagram else _('Γράψε το μία φορά. Από τότε κάθε συναυλία, τραγούδι και διαφήμιση που βγάζεις στον αέρα έχει και ένα έτοιμο Story, με το όνομα της μπάντας ζωγραφισμένο επάνω.')}}</p>
+      <form class="bk-insta-form" method="POST" action="{{url_for('backstage_instagram')}}">
+        {{form.csrf_token}}
+        <label class="bk-insta-name"><span class="sr-only">Instagram</span> <span class="bi bi-instagram" aria-hidden="true"></span> <input class="form-control" name="name" value="{{instagram or known_name}}" placeholder="{{_('η_μπάντα')}}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" {{'required' if not instagram}}></label>
+        <button class="btn {{'btn-default' if instagram else 'btn-primary'}} btn-loading">{{_('Ναι, αυτό είναι') if known_name and not instagram else _('Αποθήκευση')}}</button>
+      </form>
+      # if instagram
+        <p class="bk-note"><a href="{{instagram_url(instagram)}}" target="_blank" rel="noopener">{{_('Άνοιξέ το στο Instagram')}} <span class="bi bi-box-arrow-up-right" aria-hidden="true"></span></a></p>
+      # endif
+    </div>
+  </section>
 # endmacro
 
 # block content
@@ -42,6 +73,9 @@
       <p class="bk-lead">{{_('Ό,τι κάνεις εδώ βγαίνει αμέσως στην Poures TV.')}} {{_('Το κανάλι λέει και ποιος γράφει στον πίνακα, γιατί η σελίδα της μπάντας είναι δημόσια.') if named else _('Το κανάλι λέει μόνο το όνομα της μπάντας, ποτέ ποιος την έχει.')}} <a href="{{url_for('tv_home')}}">{{_('Άνοιξε την τηλεόραση')}} <span class="bi bi-chevron-right" aria-hidden="true"></span></a></p>
 
       <div class="bk-desks">
+        # if not instagram
+          {{insta()}}
+        # endif
         <section class="bk-desk" id="tracks" data-room-tracks data-url="{{url_for('backstage_track')}}">
           <h2>{{_('Τα τραγούδια')}}</h2>
           <label class="sg-drop" data-tracks-drop>
@@ -64,6 +98,7 @@
                     # else
                       <span class="sg-state">{{_('Στην Poures TV') if track.on else _('Περιμένει το ναι')}}</span>
                     # endif
+                    {{share('track-' ~ track.id)}}
                     <form method="POST" action="{{url_for('backstage_track_down', id=track.id)}}">
                       {{form.csrf_token}}
                       <button class="sg-out btn-loading" title="{{_('Βγάλε το')}}" aria-label="{{_('Βγάλε το: {title}', title=track.title)}}"><span class="bi bi-trash3" aria-hidden="true"></span></button>
@@ -111,10 +146,13 @@
               # for one, spot in wall
                 <li>
                   {{still(spot)}}
-                  <form method="POST" action="{{url_for('backstage_gig_down', id=one.id)}}">
-                    {{form.csrf_token}}
-                    <button class="btn btn-default btn-sm btn-loading" aria-label="{{_('Κατέβασε την αφίσα: {where}', where=one.where)}}"><span class="bi bi-x-lg" aria-hidden="true"></span> {{_('Κατέβασέ την')}}</button>
-                  </form>
+                  <div class="bk-under">
+                    {{share('gig-' ~ one.id)}}
+                    <form method="POST" action="{{url_for('backstage_gig_down', id=one.id)}}">
+                      {{form.csrf_token}}
+                      <button class="btn btn-default btn-sm btn-loading" aria-label="{{_('Κατέβασε την αφίσα: {where}', where=one.where)}}"><span class="bi bi-x-lg" aria-hidden="true"></span> {{_('Κατέβασέ την')}}</button>
+                    </form>
+                  </div>
                 </li>
               # endfor
             </ul>
@@ -172,6 +210,7 @@
                   {{form.csrf_token}}
                   <button class="bk-switch btn-loading" role="switch" aria-checked="{{'true' if is_up else 'false'}}"><span>{{spot.show.head}}</span> <span class="switch" aria-hidden="true"></span></button>
                 </form>
+                {{share('flyer-' ~ one.id)}}
               </li>
             # endfor
           </ul>
@@ -204,7 +243,7 @@
                 </select>
               </label>
             </form>
-            <div class="sg-host">{{listen.listen(song_sound, 'btn btn-default', _('Άκουσέ το'))}}</div>
+            <div class="sg-host bk-row">{{listen.listen(song_sound, 'btn btn-default', _('Άκουσέ το'))}} {{share('show')}}</div>
             <p class="bk-note">{{_('Στο show παίζει ολόκληρο, και μόνο αν το πατήσει όποιος βλέπει.')}}</p>
           </section>
 
@@ -221,10 +260,13 @@
             <div class="bk-row">
               <p class="bk-note">{{_('Σβήνει μόνο του σε {n} {hours}.', n=hours, hours=plural(hours, 'ώρα', 'ώρες')) if line else _('Μένει στο κανάλι 24 ώρες, και μετά σβήνει μόνο του.')}}</p>
               # if line
-                <form method="POST" action="{{url_for('backstage_line')}}">
-                  {{form.csrf_token}}
-                  <button class="btn btn-default btn-sm btn-loading"><span class="bi bi-eraser-fill" aria-hidden="true"></span> {{_('Σβήσε το')}}</button>
-                </form>
+                <div class="bk-under">
+                  {{share('board')}}
+                  <form method="POST" action="{{url_for('backstage_line')}}">
+                    {{form.csrf_token}}
+                    <button class="btn btn-default btn-sm btn-loading"><span class="bi bi-eraser-fill" aria-hidden="true"></span> {{_('Σβήσε το')}}</button>
+                  </form>
+                </div>
               # endif
             </div>
           </section>
@@ -255,7 +297,14 @@
             </section>
           # endif
         </div>
+        # if instagram
+          {{insta()}}
+        # endif
       </div>
     </div>
   </div>
+  # set one = stories.values()|first
+  # if one
+    {{boxes.story_box('band-story', one, one.title, one.page, _('Story για το Instagram της μπάντας'), _('Η Κοινοποίηση αντιγράφει και ένα link: τα εισιτήρια, τον δίσκο ή την Poures TV. Στο Instagram βάλε το αυτοκόλλητο Link και κάνε επικόλληση.'), tags=['@' ~ instagram], always=true)}}
+  # endif
 # endblock

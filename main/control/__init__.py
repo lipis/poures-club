@@ -85,6 +85,7 @@ from .gigs import *
 from .music import *
 from .tracks import *
 from .flyers import *
+from .band_story import *
 from .backstage import *
 from .poker import *
 from .poures_chips import *

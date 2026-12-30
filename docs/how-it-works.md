@@ -189,10 +189,11 @@ The crew's own channel, at `/tv/`. It's on all day, for everybody.
    is signed in sees who has put how much on whom, the two who play too. The other is the
    dinner of a bet with paparazzi (Bets), and only as much of it as they want.
 6. **It has music too.** A band puts its concerts on it, its songs, flyers with what it has
-   to say, and sometimes a line on its blackboard, the same for everybody. A poster with a
-   day is a real concert: come. One without a day is a concert in another universe, and it
-   says so. A song is silent until you tap it. Then half a minute of it plays, and so does
-   the next one that comes on, until you stop it.
+   to say, and sometimes a line on its blackboard, the same for everybody. The strips at the
+   foot of a flyer have its Instagram, so you know whom to follow. A poster with a day is a
+   real concert: come. One without a day is a concert in another universe, and it says so. A
+   song is silent until you tap it. Then half a minute of it plays, and so does the next one
+   that comes on, until you stop it.
 7. **A Slam looks like the real one.** On clay it is in Paris and on grass in London, and on
    a hard court in Melbourne from the winter on, in New York from the summer on: the ground,
    the walls, the city behind the stand and the hat of the potato in the chair. The Poures

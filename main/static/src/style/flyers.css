@@ -150,7 +150,7 @@
     &.is-gone {
       margin: 0.2cqw 0 -0.2cqw;
       background: var(--oc-gray-8);
-      .gig-name {
+      :is(.gig-name, b) {
         display: none;
       }
     }
@@ -158,6 +158,15 @@
   .gig-name {
     flex: none;
     width: 10.4cqh;
+    transform: rotate(-90deg);
+  }
+  /* So many letters, as long as a strip. */
+  b {
+    font-family: var(--font-family-display);
+    font-size: min(2.4cqh, 11.4cqh / (var(--n) * 0.58));
+    font-weight: 800;
+    line-height: 1;
+    white-space: nowrap;
     transform: rotate(-90deg);
   }
 }
@@ -369,6 +378,12 @@
         font-size: 13px;
       }
     }
+  }
+  /* Over the switch, which is as big as all of it. */
+  .bk-story {
+    position: relative;
+    display: block;
+    margin-left: auto;
   }
   li:not(.is-up) .bk-screen {
     filter: grayscale(1) opacity(0.5);
