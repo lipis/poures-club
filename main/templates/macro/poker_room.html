@@ -3,7 +3,7 @@
 ## the last hand of Rounders, 8♠ 9♠ on 6♦ 7♠ 10♥ 2♣ A♠. The looks are in poker-room.css.
 # from 'macro/persona.html' import face with context
 # from 'macro/poker_boss.html' import boss
-# from 'macro/poker_door.html' import taxi
+# from 'macro/poker_door.html' import sign, street, taxi
 
 # set SUITS = {
   'heart': 'M10 18.500L2.200 10.300C-1 6.700 1.500 1.800 5.400 1.800 7.800 1.800 9.300 3.200 10 4.800 10.700 3.200 12.200 1.800 14.600 1.800 18.500 1.800 21 6.700 17.800 10.300z',
@@ -32,9 +32,10 @@
   </g>
 # endmacro
 
-## What is behind all of them: bricks, a lamp, and a window on the wheels of Avenue P.
+## What is behind all of them: bricks, a lamp, and a window on the wheels of Avenue P. The
+## street itself is over it, for a box that has the height for it (poker-room.css).
 # macro back(id)
-  <svg class="pdoor-scene" viewBox="-56 -60 672 560" aria-hidden="true">
+  <svg class="pdoor-scene proom-back" viewBox="-56 -60 672 560" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
     <defs>
       <pattern id="{{id}}-brick" width="48" height="28" patternUnits="userSpaceOnUse"><rect width="48" height="28" fill="var(--brick)"/><path d="M0 1.500H48M0 15.500H48M2 1.500V15.500M26 15.500V28" stroke="var(--mortar)" stroke-width="3"/></pattern>
       <radialGradient id="{{id}}-light" gradientUnits="userSpaceOnUse" cx="280" cy="96" r="330"><stop offset="0" stop-color="#ffe066" stop-opacity=".62"/><stop offset=".5" stop-color="#ffd43b" stop-opacity=".2"/><stop offset="1" stop-color="#ffd43b" stop-opacity="0"/></radialGradient>
@@ -42,6 +43,7 @@
     </defs>
     <path d="M-80 -60H660V500H-80z" fill="url(#{{id}}-brick)"/>
     <path d="M-80 -60H660V500H-80z" fill="url(#{{id}}-light)"/>
+    <g class="proom-street"><g transform="translate(0 -254)">{{street()}}</g><path d="M-80 -60H660V-48H-80z" fill="#868e96" stroke="#212529" stroke-width="3"/></g>
     <path d="M-80 0H660" stroke="#212529" stroke-width="14"/><path d="M-80 0H660" stroke="#868e96" stroke-width="8"/><path d="M-80 -2H660" stroke="#ced4da" stroke-width="1.600" opacity=".6"/>
     <g clip-path="url(#{{id}}-window)">
       <path d="M26 28H146V76H26z" fill="#364fc7"/><path d="M26 62H146V76H26z" fill="#868e96"/>
@@ -71,6 +73,7 @@
   # set places = ([] if owner else [(194, 118, 172)]) + [(346, 142, 158), (56, 142, 158), (446, 180, 168), (-54, 180, 168)]
   <div class="proom">
     {{back(id)}}
+    {{sign()}}
     # if owner
       <a class="proom-owner" href="{{office}}" aria-label="{{_('Το πίσω δωμάτιο')}}">{{boss(id ~ '-boss')}}</a>
     # endif

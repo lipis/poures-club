@@ -61,13 +61,11 @@ def poker_cameras():
     'poker/cameras.html',
     html_class='clubs-page',
     title='Οι κάμερες',
-    me=me,
     night=night_db,
     table=sorted(among, key=lambda one: one.user.key.id() not in coming)[:TABLE],
     coming=[one for one in among if one.user.key.id() in coming],
     guests=len([p for p in night_db.players or [] if not p['user']]) if night_db else 0,
-    # Whoever isn't on the list of a night by invitation only has nothing to say about it.
-    silent=[one for one in files if not one.inside] if night_db and not night_db.private else [],
+    silent=silent(night_db, files),
     live=live(night_db) if night_db and night_db.status == 'live' else None,
     till=till(nights),
     missing=max(gone, key=lambda one: one.away, default=None),
@@ -172,6 +170,13 @@ def tip(files):
 ###############################################################################
 # All together
 ###############################################################################
+def silent(night_db, files):
+  """Whoever may still say that they come. A night by invitation only has its own list."""
+  if not night_db or night_db.private or night_db.status != 'open':
+    return []
+  return [one for one in files if not one.inside]
+
+
 def live(night_db):
   """What is on the table right now: {'in': how many play, 'pot': cents}."""
   if night_db.tournament:

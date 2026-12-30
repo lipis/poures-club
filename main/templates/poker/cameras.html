@@ -62,7 +62,7 @@
         <div class="ctu-split">
           # set words
             # if live
-              <b>{{_('Παίζεται τώρα')}}</b> <span>{{_('{n} στο τραπέζι', n=live.in)}} · {{live.pot|poker_money}}</span>
+              <b><a href="{{url_for('poker_night', ref=night.ref)}}">{{_('Παίζεται τώρα')}}</a></b> <span>{{_('{n} στο τραπέζι', n=live.in)}} · {{live.pot|poker_money}}</span>
             # else
               <b>{{_('Οι κάμερες βλέπουν και τα φύλλα')}}</b>
             # endif

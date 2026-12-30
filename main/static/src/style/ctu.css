@@ -275,7 +275,10 @@
       inset: 0;
     }
   }
-  @media (--tablet-up) {
+  .is-door {
+    grid-column: 1 / -1;
+  }
+  @media (--laptop-up) {
     grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr) minmax(0, 1fr);
     .is-main {
       grid-row: 1 / span 2;
@@ -283,11 +286,6 @@
     }
     .is-door {
       grid-column: 2 / -1;
-    }
-  }
-  @media (--phone) {
-    .is-door {
-      grid-column: 1 / -1;
     }
   }
 }

@@ -24,7 +24,7 @@
               # else
                 {{clock(until=nights.next.starts_at.isoformat() ~ 'Z')}}
               # endif
-              <span><b>{{poker_name(nights.next) or _('Η επόμενη βραδιά')}}</b> <small>{{poker_when(nights.next)}}</small></span>
+              <span><b>{{poker_name(nights.next) or (_('Πάμε στο τραπέζι') if nights.next.status == 'live' else _('Η επόμενη βραδιά'))}}</b> <small>{{poker_when(nights.next)}}</small></span>
             </a>
           # endif
           # if launched

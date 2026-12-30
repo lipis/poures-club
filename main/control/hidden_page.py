@@ -202,8 +202,9 @@ def for_a_few(me):
       ref, who = summit_db.key.id(), 'Only who was there, and the admins'
       url, image = flask.url_for('summit_view', ref=ref), flask.url_for('og_summit', ref=ref)
       pages.append(Page(summit_db.name, url, 'flag', image, who=who, ways=[menu]))
-  if poker_store.is_member(me) and captain_of(clubs.POKER):
-    who = 'Only %s and the admins' % captain_of(clubs.POKER).nickname
+  owner_db = captain_of(clubs.POKER)
+  if owner_db:
+    who = 'Only %s and the admins' % owner_db.nickname
     name, url, image = 'The cameras', flask.url_for('poker_cameras'), flask.url_for('og_poker_door')
     ways = ['the camera in the card room', 'the screens in the back room']
     pages.append(Page(name, url, 'camera-video', image, who=who, ways=ways, link=''))
