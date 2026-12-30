@@ -11,7 +11,8 @@ class RunLog(model.Base):
   (control/road.py), 'road-own' is what they added to it themselves (road_own.py), and
   those with 'duo' are of that of duo.py. 'rafters' has everything of that of rafters.py,
   'band' the words of that of band.py, 'champ' those of champ.py, and 'foodie', 'dj' and
-  'radio' everything of foodie.py, dj.py and radio.py but their pictures.
+  'radio' everything of foodie.py, dj.py and radio.py but their pictures. 'annex' and
+  'annex-name' are of annex.py, 'annex-guests' and 'annex-demo' of annex_guests.py.
   'watch-<member id>' is what a member brought from their watch (control/watch.py)."""
 
   _use_memcache = False

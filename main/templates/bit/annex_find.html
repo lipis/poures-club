@@ -1,0 +1,27 @@
+## The step of a training where somebody finds the name (annex.py). `mine` and `boss` come from
+## training.html: an admin who looks changes nothing.
+# import 'macro/annex.html' as annex with context
+# set door = annex_door()
+<div class="annex-find" data-annex="{{door.mark}}" data-url="{{url_for('annex_now')}}">
+  {{annex.front(door)}}
+  <div class="annex-words">
+    # if door.name
+      <p class="annex-name">{{door.name}}</p>
+      <p>{{_('Αυτό είναι. Πήρε το OK, και μένει μόνο η υπογραφή σου.')}}</p>
+    # elif door.waits
+      <p class="annex-name">{{door.waits.text}}</p>
+      <p>{{_('Περιμένει το OK. Το δίνει: {name}. Μόλις το πάρει, ανάβει το φως.', name=boss.nickname if boss else '')}}</p>
+      <form method="POST" action="{{url_for('annex_withdraw')}}" hx-swap="innerHTML show:none">
+        {{undo_form().csrf_token}}
+        <button class="btn btn-default" {{'disabled' if not mine}}><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> {{_('Βρήκα καλύτερο')}}</button>
+      </form>
+    # else
+      <form class="annex-write" method="POST" action="{{url_for('annex_propose')}}" hx-swap="innerHTML show:none">
+        {{undo_form().csrf_token}}
+        <input class="form-control" name="name" maxlength="28" required autocomplete="off" aria-label="{{_('Το όνομα')}}" placeholder="{{_('Γράψε το όνομα…')}}" data-annex-name {{'disabled' if not mine}}>
+        <button class="btn btn-primary btn-loading" {{'disabled' if not mine}}>{{_('Βάλ’ το στην πόρτα')}}</button>
+      </form>
+    # endif
+    {{annex.turned(door)}}
+  </div>
+</div>

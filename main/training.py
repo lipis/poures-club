@@ -169,7 +169,7 @@ def did(user_key, branch, step_key):
   )
 
 
-@ndb.transactional()
+@ndb.transactional(xg=True)  # a contract may be saved too (annex.py)
 def sign(user_key, branch, day, wants=''):
   """Their signature: they know the rules, and all of it is open. Another one later on is for
   whatever has changed in it since. wants: what they wrote on it themselves."""

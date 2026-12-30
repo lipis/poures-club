@@ -17,9 +17,11 @@ import flask
 from google.appengine.ext import ndb
 
 import academy_store
+import annex
 import auth
 import bet
 import bets
+import branches
 import clubs
 import eggs
 import legends
@@ -89,6 +91,7 @@ ABOUT = {
   'foodie': ('The foodie', '', ''),
   'dj': ('The DJ', 'vinyl', ''),
   'radio': ('The radio', 'broadcast', ''),
+  annex.KEY: ('The door', 'door-closed', ''),
 }
 # Some have names in their file, which the code doesn't know: {key: what gives the file}.
 # There `band` is the name of the page, and `name` whoever it is about.
@@ -228,6 +231,10 @@ def for_a_few(me):
     url, ways = flask.url_for('stream_wall'), [menu, 'the page of a member']
     image = og_page_url('default')
     pages.append(Page('Google Photos', url, 'images', image, who='Only you', ways=ways, link=''))
+  if branches.listens(me) and annex.is_in(me):
+    url, image = flask.url_for('annex'), og_page_url('default')
+    who = 'Only you and whoever you gave it to'
+    pages.append(Page('The door', url, 'door-closed', image, who=who, ways=[menu], link=''))
   if can_see(me):
     pages.append(
       Page(

@@ -5,6 +5,7 @@
 //
 // Whatever somebody has written and not sent is there when they come back to the page, also in
 // another language.
+import {again} from '../common/again';
 import {all} from '../common/dom';
 import {morph, parse} from '../common/morph';
 import {visit} from '../common/nav';
@@ -30,21 +31,6 @@ const readDraft = (): string => {
   } catch {
     return '';
   }
-};
-
-/** How long until a page asks again: `since` something was last said or written. Whoever leaves
- *  one open for hours isn't waiting for the next second. */
-const pace = (since: number): number => {
-  const minutes = (Date.now() - since) / 60_000;
-  return minutes < 3 ? 3000 : minutes < 15 ? 10_000 : 30_000;
-};
-
-/** Calls it again and again for as long as the page is open. */
-const again = (ask: () => Promise<void>, since: () => number): void => {
-  later(async () => {
-    await ask();
-    again(ask, since);
-  }, pace(since()));
 };
 
 /** As tall as what is in it, where the browser doesn't do that by itself (field-sizing). */
