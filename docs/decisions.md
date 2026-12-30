@@ -125,7 +125,9 @@ The short list. If you want to change something here, talk about it first.
   ad or link. Only the game comes out, once it is over: the Elo and how they finished, next
   to the character that each of them is out there, never to their name or to the night it
   was. The story of a night stays inside too, until the captain or an admin lets that one
-  out, with the characters in it, no money and no day. A founder who isn't in it can put
+  out, with the characters in it, no money and no day. All that comes out is for the crew:
+  nobody tells a visitor, or whoever is still in the lobby, that there is a club like that,
+  and that goes for its chips too. A founder who isn't in it can put
   people in, and watch what the club puts on for them, with the characters and without a
   name, an amount or a place.
 - What somebody puts on a bet, wins or owes is for signed-in tennis people, and what they

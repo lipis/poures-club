@@ -20454,9 +20454,10 @@ class AppTest(unittest.TestCase):
   def test_what_is_a_secret_is_on_no_ad(self):
     poker, _runner, _founder = self.news_of_every_club()
     # Of a closed club there is its sign and nothing else: not who won, nor when and where
-    # the next night is, and it says the same to whoever is in it.
+    # the next night is, and it says the same to whoever is in it. A visitor gets no sign of it.
+    self.assertNotIn('poker', [one.club for one in self.ads_for().values()])
     signs = set()
-    for user_db in (None, self.bob, poker, self.admin):
+    for user_db in (self.bob, poker, self.admin):
       ads = self.ads_for(user_db)
       self.assertEqual([one.kind for one in ads.values() if one.club == 'poker'], ['pub'])
       signs.add(self.ad(ads['pub']) + ads['pub'].why + ads['pub'].news)
@@ -28713,6 +28714,8 @@ class AppTest(unittest.TestCase):
     self.poker_players()
     self.alice.owns = ['poker']
     self.alice.put()
+    # In the club from the start: until the morning's job, one more is another deal for all.
+    petra = self.member_of('petra', 'poker', founder=True)
     ref = self.tournament_of(self.bob, self.alice, self.carol).ref
     pub, story = '/clubs/poker/news/pub/', '/clubs/poker/news/%s/' % ref
     door = story + 'door/'
@@ -28729,7 +28732,7 @@ class AppTest(unittest.TestCase):
     his = poker_cast.BY_KEY[self.persona_of(self.bob)]
     self.client.get('/signout/')
     self.assertIn('/signin/', self.client.post(door, data={'out': '1'}).location)
-    for user_db in (self.bob, self.member_of('petra', 'poker', founder=True)):
+    for user_db in (self.bob, petra):
       self.login(user_db)
       page = self.page(story)
       for word in (his.last, '10 Ιανουαρίου 2026', '#3'):
