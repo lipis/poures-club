@@ -5,10 +5,10 @@ import flask
 import flask_wtf
 import wtforms
 
-import academy
 import academy_store
 import admins
 import auth
+import branch_talk
 import chess_club
 import clubs
 import countries
@@ -150,21 +150,9 @@ class UserUpdateForm(flask_wtf.FlaskForm):
   active = wtforms.BooleanField(model.User.active._verbose_name)
   founder = wtforms.BooleanField(model.User.founder._verbose_name)
   named_poures = wtforms.BooleanField(model.User.named_poures._verbose_name)
-  owns_smash = wtforms.BooleanField(model.User.owns_smash._verbose_name)
-  academy = wtforms.StringField(
-    model.User.academy._verbose_name,
-    [wtforms.validators.Optional()],
-    filters=[academy.clean],
-  )
-  academy_tennis = wtforms.BooleanField(model.User.academy_tennis._verbose_name)
   race = wtforms.SelectField(
     'Warcraft III race',
     choices=races.choices(),
-    validate_choice=False,
-  )
-  owns = wtforms.SelectMultipleField(
-    model.User.owns._verbose_name,
-    choices=clubs.choices(),
     validate_choice=False,
   )
   clubs = wtforms.SelectMultipleField(
@@ -224,61 +212,28 @@ def admins_refusal(user_db, form):
   return admins.refusal(admin_dbs(), {user_db.key: (is_on, is_on and user_db.email_locked)})
 
 
-# What only one member has at a time: they came up with the name, and they own Stoixismash.
-ONLY_ONE = ('named_poures', 'owns_smash')
+def named_by_others(user_db):
+  """The other members who have the tag of whoever came up with the name: one at most."""
+  query = model.User.query(model.User.named_poures == True)
+  return [other_db for other_db in query if other_db.key != user_db.key]
 
 
-def take_off_others(user_db, tag):
+def take_name_off_others(user_db):
   """It moves, never doubles."""
-  query = model.User.query(getattr(model.User, tag) == True)
-  others = [u for u in query if u.key != user_db.key]
+  others = named_by_others(user_db)
   for other_db in others:
-    setattr(other_db, tag, False)
-  if others:
-    ndb.put_multi(others)
+    other_db.named_poures = False
+  ndb.put_multi(others)
 
 
-def holder(user_db, tag):
-  """The other member who has it now, or None."""
-  for other_db in model.User.query(getattr(model.User, tag) == True):
-    if other_db.key != user_db.key:
-      return other_db
-  return None
-
-
-def academy_place(user_db):
-  """The branch of the Academy that somebody else has now, or ''."""
-  others = [other_db for other_db in academy_store.everybody() if other_db.key != user_db.key]
-  return next((branch.place for branch in academy.branches(others)), '')
-
-
-def take_clubs_off_others(user_db):
-  """One owner per club: the clubs this member owns now leave anyone else."""
-  owned = set(user_db.owns)
-  if not owned:
-    return
-  others = {}
-  for other_db in model.User.query(model.User.owns.IN(sorted(owned))):
-    if other_db.key == user_db.key or other_db.key in others:
-      continue
-    other_db.owns = [key for key in other_db.owns if key not in owned]
-    others[other_db.key] = other_db
-  if others:
-    ndb.put_multi(list(others.values()))
-
-
-def club_owners(user_db):
-  """{club key: other member} who own a club now, for the admin user edit."""
-  others = [u for u in model.User.query(model.User.owns > '') if u.key != user_db.key]
-  return clubs.owners(others)
-
-
-def chess_spelling(form):
-  """Check the username on chess.com and keep their spelling; False if missing."""
-  spelled = chess_club.lookup(form.chess.data)
-  if spelled:
-    form.chess.data = spelled
-  return bool(spelled)
+def chess_spelling(form, user_db):
+  """Check the username on chess.com and keep their spelling, and the flag they have there
+  if they have none here yet; False if missing."""
+  account = chess_club.lookup(form.chess.data)
+  if account:
+    form.chess.data = account.name
+    user_db.chess_flag = user_db.chess_flag or account.flag or ''
+  return bool(account)
 
 
 class MemberPicker(Picker, name='member'):
@@ -361,7 +316,7 @@ def user_update(user_id=0):
       form.chess.errors.append('Not a chess.com username.')
     elif form.chess.data and not model.User.is_chess_available(form.chess.data, user_db.key):
       form.chess.errors.append('Another member already has this chess.com username.')
-    elif form.chess.data and form.chess.data != user_db.chess and not chess_spelling(form):
+    elif form.chess.data and form.chess.data != user_db.chess and not chess_spelling(form, user_db):
       form.chess.errors.append('No such player on chess.com.')
     elif form.garmin.data and not garmin_club.is_valid_id(form.garmin.data):
       form.garmin.errors.append('Not a Garmin Connect profile link.')
@@ -386,13 +341,10 @@ def user_update(user_id=0):
       and not model.User.is_email_available(form.email.data, user_db.key)
     ):
       form.email.errors.append('Another member already has this email.')
-    elif form.academy_tennis.data and not form.academy.data and not academy_place(user_db):
-      form.academy.errors.append('No branch is open yet: give its owner a place first.')
     elif refused := admins_refusal(user_db, form):
       form.admin.errors = [refused]
     else:
       was_player = user_db.is_player
-      had_place = academy.owned_place(user_db)
       old_email = user_db.email
       form.poker_site.data, form.poker_username.data = poker_online.answer(
         user_db, form.poker_site.data, form.poker_username.data
@@ -401,7 +353,7 @@ def user_update(user_id=0):
       if not email_locked and (user_db.active or user_db.email != old_email):
         # The admin's word is enough until they sign in with Google.
         user_db.verified = bool(user_db.email)
-      user_db.owns = clubs.clean(user_db.owns)
+      # Whoever runs a club stays in it: that is changed in Branches.
       user_db.clubs = clubs.clean(user_db.clubs, owns=user_db.owns)
       if not set(clubs.GARMIN) & set(user_db.clubs):
         user_db.garmin = ''
@@ -417,15 +369,11 @@ def user_update(user_id=0):
       if auth.current_user_key() == user_db.key:
         user_db.admin = True
         user_db.active = True
-      partner_dbs = academy.tidy(user_db, had_place, academy_store.everybody())
-      ndb.put_multi([user_db, *partner_dbs])
-      academy_store.forget()
+      user_db.put()
       # The admin put them in: they are at no door of these any more.
       invites.forget([user_db.key.id()], user_db.club_tags_keys())
-      for tag in ONLY_ONE:
-        if getattr(user_db, tag):
-          take_off_others(user_db, tag)
-      take_clubs_off_others(user_db)
+      if user_db.named_poures:
+        take_name_off_others(user_db)
       if was_player != is_player:
         task.task_calculate_rank()
       # Opened from the player page: back there (under the new username if
@@ -456,11 +404,7 @@ def user_update(user_id=0):
     garmin_clubs=clubs.GARMIN,
     poker=clubs.POKER,
     poker_sites=poker_online.SITES,
-    name_holder=holder(user_db, 'named_poures'),
-    smash_owner=holder(user_db, 'owns_smash'),
-    academy_place=academy_place(user_db),
-    academy_longest=academy.LONGEST,
-    club_owners=club_owners(user_db),
+    name_holder=next(iter(named_by_others(user_db)), None),
     countries=countries.NATIVE,
     today=slam_store.today(),
     api_url=flask.url_for('api.admin.user', user_key=user_db.key.urlsafe().decode())
@@ -556,6 +500,7 @@ def user_merge():
     academy_store.forget()
     teams.move(merged_user_db.key, deprecated_keys)
     secret_pages.move(merged_user_db.key, deprecated_keys)
+    branch_talk.forget(deprecated_keys, kept=merged_user_db.key)
     task.task_calculate_rank()
     return flask.redirect(
       flask.url_for('user_update', user_id=merged_user_db.key.id()),
@@ -576,8 +521,8 @@ def user_merge():
 
 @ndb.transactional(xg=True)
 def merge_user_dbs(user_db, deprecated_keys):
-  """Closes the accounts that were merged into user_db. Their clubs, the ones they
-  are captain of, Stoixismash and the Academy move to the kept member."""
+  """Closes the accounts that were merged into user_db. Their clubs and whatever they
+  run (branches.py) move to the kept member."""
   # TODO: Merge the rest of the user data (matches) too
   user_db = user_db.key.get()
   deprecated_dbs = ndb.get_multi(deprecated_keys)
@@ -591,6 +536,9 @@ def merge_user_dbs(user_db, deprecated_keys):
       user_db.academy = deprecated_db.academy
       user_db.academy_tennis = deprecated_db.academy_tennis
     deprecated_db.academy, deprecated_db.academy_tennis = '', False
+    user_db.branches = list(dict.fromkeys([*user_db.branches, *deprecated_db.branches]))
+    user_db.rules_read = {**deprecated_db.rules_read, **user_db.rules_read}
+    deprecated_db.branches = []
     deprecated_db.clubs = []
     deprecated_db.auth_ids = []
     deprecated_db.active = False

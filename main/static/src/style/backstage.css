@@ -1,0 +1,582 @@
+/* The room that a band runs its side of Poures TV from (backstage.html): the drawing on top
+   (macro/backstage.html) with a TV that is on, and a desk for each thing under it. What is
+   on the channel itself is in gigs.css. */
+
+/* The room -------------------------------------------------------------------- */
+.bk-room {
+  --brick: color-mix(in srgb, var(--oc-grape-9) 38%, var(--oc-gray-9));
+  --mortar: color-mix(in srgb, var(--oc-violet-3) 11%, var(--brick));
+  container-type: size;
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 7;
+  margin: 20px 0 18px;
+  border-radius: 18px;
+  background: var(--brick);
+  @media (--phone) {
+    aspect-ratio: 1;
+    margin: 0 -15px 14px;
+    border-radius: 0;
+  }
+}
+/* One pixel of the drawing, which covers all of the room and starts from its middle. */
+.bk-room > * {
+  --k: max(100cqw / 1600, 100cqh / 700);
+}
+.bk-wall {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(calc(420 * var(--k)) calc(300 * var(--k)) at 50% calc(50cqh - 60 * var(--k)), color-mix(in srgb, var(--oc-violet-5) 46%, transparent), transparent),
+    radial-gradient(calc(420 * var(--k)) calc(150 * var(--k)) at 50% calc(50cqh - 290 * var(--k)), color-mix(in srgb, var(--oc-pink-5) 46%, transparent), transparent),
+    radial-gradient(calc(420 * var(--k)) calc(330 * var(--k)) at calc(50cqw - 550 * var(--k)) calc(50cqh - 60 * var(--k)), color-mix(in srgb, var(--oc-indigo-5) 34%, transparent), transparent),
+    linear-gradient(var(--mortar) calc(3 * var(--k)), transparent 0) 0 0 / 100% calc(28 * var(--k)),
+    conic-gradient(from 270deg at calc(3 * var(--k)) calc(28 * var(--k)), var(--mortar) 90deg, transparent 0) 0 0 / calc(76 * var(--k)) calc(56 * var(--k)),
+    conic-gradient(from 270deg at calc(3 * var(--k)) calc(28 * var(--k)), var(--mortar) 90deg, transparent 0) calc(38 * var(--k)) calc(28 * var(--k)) / calc(76 * var(--k)) calc(56 * var(--k));
+}
+.bk-drawing {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  &.is-front {
+    pointer-events: none;
+  }
+}
+.bk-spot {
+  cursor: pointer;
+  &:hover {
+    filter: brightness(1.12);
+  }
+}
+.bk-slate {
+  fill: color-mix(in srgb, var(--oc-green-9) 58%, var(--oc-gray-9));
+}
+.bk-chalk {
+  stroke: color-mix(in srgb, var(--oc-white) 86%, transparent);
+  stroke-width: 3.4;
+  text {
+    fill: color-mix(in srgb, var(--oc-white) 90%, var(--oc-yellow-2));
+    font-family: var(--font-family-hand);
+  }
+}
+.bk-chair {
+  fill: var(--oc-white);
+  font-family: var(--font-family-display);
+  font-weight: 800;
+  text-transform: uppercase;
+  &.is-title {
+    fill: var(--oc-lime-4);
+  }
+}
+.bk-stencil {
+  fill: var(--oc-yellow-4);
+  font-family: var(--font-family-display);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.bk-name {
+  position: absolute;
+  top: calc(50cqh - 338 * var(--k));
+  right: 0;
+  left: 0;
+  margin: 0;
+  color: var(--oc-pink-1);
+  font-family: var(--font-family-hand);
+  font-size: calc(88 * var(--k));
+  font-weight: 400;
+  line-height: 1;
+  text-align: center;
+  text-shadow:
+    0 0 0.05em var(--oc-pink-4),
+    0 0 0.16em var(--oc-pink-5),
+    0 0 0.5em var(--oc-pink-6);
+}
+/* What the band has on the channel, as it is on it. */
+.bk-tv {
+  position: absolute;
+  top: calc(50cqh - 228 * var(--k));
+  left: calc(50cqw - 252 * var(--k));
+  width: calc(480 * var(--k));
+  aspect-ratio: 16 / 9;
+  box-sizing: content-box;
+  border: calc(12 * var(--k)) solid var(--oc-gray-8);
+  border-radius: calc(20 * var(--k));
+  background: var(--oc-black);
+  box-shadow: 0 0 0 calc(4 * var(--k)) var(--oc-gray-9);
+}
+.bk-tv .tv-tube {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(8 * var(--k));
+}
+/* On the wall next to it: whether anything is, and what time it is where the band comes from. */
+:is(.bk-air, .bk-clock) {
+  position: absolute;
+  top: calc(50cqh - 98 * var(--k));
+  box-sizing: border-box;
+  width: calc(88 * var(--k));
+  height: calc(38 * var(--k));
+  border: calc(4 * var(--k)) solid var(--oc-gray-9);
+  border-radius: calc(8 * var(--k));
+  background: var(--oc-gray-8);
+  color: var(--oc-gray-6);
+  font-family: var(--font-family-display);
+  font-size: calc(18 * var(--k));
+  font-weight: 800;
+  line-height: calc(30 * var(--k));
+  text-align: center;
+  white-space: nowrap;
+}
+.bk-air {
+  left: calc(50cqw + 260 * var(--k));
+  .bk-room:has(.bk-tv.is-on) & {
+    background: var(--oc-red-7);
+    color: var(--oc-white);
+    box-shadow: 0 0 calc(30 * var(--k)) var(--oc-red-6);
+  }
+}
+.bk-clock {
+  left: calc(50cqw - 348 * var(--k));
+  color: var(--oc-gray-5);
+  font-size: calc(17 * var(--k));
+  font-variant-numeric: tabular-nums;
+  time {
+    color: var(--oc-lime-4);
+  }
+}
+/* The test card, until there is something. */
+.bk-nothing {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  border-radius: calc(8 * var(--k));
+  background: linear-gradient(var(--oc-gray-9), var(--oc-gray-9)) 50% 50% / 76% 34% no-repeat, var(--tv-bars);
+  color: var(--oc-white);
+  font-family: var(--font-family-display);
+  font-size: calc(30 * var(--k));
+  font-weight: 800;
+}
+.bk-tv:not(.is-on) .tv-tube {
+  visibility: hidden;
+}
+
+.bk-nod {
+  transform-box: fill-box;
+  transform-origin: 50% 90%;
+  animation: bk-nod 0.96s ease-in-out infinite alternate;
+}
+.bk-level {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: bk-level 0.48s calc(var(--n) * -0.17s) ease-in-out infinite alternate;
+}
+.bk-fader {
+  animation: bk-fader 2.8s calc(var(--n) * -0.6s) ease-in-out infinite alternate;
+}
+.bk-spark {
+  animation: bk-spark 1.7s steps(1) infinite;
+}
+@keyframes bk-nod {
+  from {
+    transform: rotate(-2.4deg);
+  }
+  to {
+    transform: rotate(2.4deg) translateY(3px);
+  }
+}
+@keyframes bk-level {
+  to {
+    transform: scaleY(0.4);
+  }
+}
+@keyframes bk-fader {
+  to {
+    transform: translate(2px, 9px);
+  }
+}
+@keyframes bk-spark {
+  0%,
+  9%,
+  18% {
+    opacity: 1;
+  }
+  5%,
+  14%,
+  24%,
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.bk-nod, .bk-level, .bk-fader, .bk-spark) {
+    animation: none;
+  }
+}
+
+/* The desks ------------------------------------------------------------------- */
+.bk-lead {
+  margin: 0 0 18px;
+  font-size: 17px;
+  text-wrap: pretty;
+  a {
+    font-weight: 700;
+    white-space: nowrap;
+  }
+}
+.bk-desks {
+  margin-bottom: 40px;
+  container: desks / inline-size;
+  label:not([hidden]) {
+    display: block;
+  }
+  label {
+    margin: 0;
+    font-weight: 400;
+    > span:first-child:not(.bk-screen) {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--oc-gray-7);
+      font-size: 14px;
+      font-weight: 600;
+    }
+  }
+}
+.bk-desk {
+  padding: 20px 22px;
+  border: 1px solid var(--oc-gray-2);
+  border-radius: 18px;
+  background: var(--oc-white);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--oc-gray-9) 6%, transparent);
+  scroll-margin-top: 80px;
+  @media (--phone) {
+    padding: 16px;
+  }
+  > * + *:not(.bk-row) {
+    margin-top: 14px;
+  }
+  /* The song, where its button was. */
+  .th-song {
+    position: static;
+    width: 100%;
+    height: 200px;
+    aspect-ratio: auto;
+  }
+  form + form,
+  .bk-note {
+    margin-top: 8px;
+  }
+  h2 {
+    margin: 0 0 12px;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    text-align: left;
+  }
+}
+/* The concerts take the whole row, the rest share the next one. Where only two fit, the chess
+   takes a row of its own. */
+.bk-more {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  align-items: start;
+  gap: 18px;
+  margin-top: 18px;
+  @media (--phone) {
+    gap: 14px;
+    margin-top: 14px;
+  }
+  @container desks (min-width: 618px) and (max-width: 935px) {
+    .bk-chess {
+      grid-column: 1 / -1;
+    }
+  }
+}
+.bk-note {
+  margin: 0;
+  color: var(--oc-gray-7);
+  font-size: 14px;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.bk-wrong {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--oc-red-0);
+  color: var(--oc-red-9);
+  font-weight: 600;
+}
+.bk-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-top: 10px;
+  > .bk-note {
+    flex: 1;
+    min-width: 10em;
+    margin: 0;
+  }
+}
+/* A spot, as big as there is room for it. */
+.bk-screen {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  background: var(--oc-gray-9);
+  .tv-spot {
+    cursor: default;
+  }
+}
+
+/* A new concert: which stage, where and when. */
+.bk-stages {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+  @media (--phone) {
+    gap: 8px;
+  }
+  label {
+    position: relative;
+    text-align: center;
+    cursor: pointer;
+  }
+  input {
+    position: absolute;
+    opacity: 0;
+  }
+  .bk-screen {
+    aspect-ratio: 16 / 10;
+    transition: transform 0.2s;
+    .gig-art {
+      position: absolute;
+      inset: auto 0 5%;
+      width: 100%;
+      height: 92%;
+    }
+    .gig-more {
+      display: inline;
+    }
+    .tv-spot {
+      cursor: pointer;
+    }
+  }
+  b {
+    display: block;
+    margin-top: 6px;
+    color: var(--oc-gray-7);
+    font-size: 15px;
+    line-height: 1.25;
+    @media (--phone) {
+      font-size: 13px;
+    }
+  }
+  label:not(:has(:checked)) .bk-screen {
+    filter: saturate(0.35) brightness(0.82);
+  }
+  label:hover .bk-screen {
+    transform: translateY(-2px);
+  }
+  :checked ~ .bk-screen {
+    box-shadow:
+      0 0 0 3px var(--oc-white),
+      0 0 0 6px var(--oc-lime-5);
+  }
+  :checked ~ b {
+    color: var(--oc-gray-9);
+  }
+  :focus-visible ~ .bk-screen {
+    outline: 3px solid var(--oc-blue-5);
+    outline-offset: 6px;
+  }
+}
+.bk-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) 170px minmax(0, 1.4fr) auto;
+  align-items: end;
+  gap: 12px;
+  &:has([data-room-tickets][hidden]) {
+    grid-template-columns: minmax(0, 1fr) 170px auto;
+  }
+  .btn {
+    min-height: 42px;
+  }
+  @media (--phone) {
+    &,
+    &:has([data-room-tickets][hidden]) {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+    }
+  }
+}
+.bk-posters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 18px 14px;
+  margin: 0;
+  padding: 18px 0 4px;
+  border-top: 1px solid var(--oc-gray-2);
+  list-style: none;
+  form {
+    margin-top: 8px;
+    text-align: right;
+  }
+}
+
+/* On or off, as big as a finger. */
+.bk-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 700;
+  text-align: left;
+}
+
+.bk-chalkboard {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 16px 18px;
+  border: 10px solid var(--oc-orange-8);
+  border-bottom-width: 16px;
+  border-radius: 10px;
+  background:
+    radial-gradient(60% 40% at 76% 22%, color-mix(in srgb, var(--oc-white) 8%, transparent), transparent),
+    linear-gradient(160deg, color-mix(in srgb, var(--oc-green-9) 62%, var(--oc-gray-9)), color-mix(in srgb, var(--oc-teal-9) 52%, var(--oc-gray-9)));
+  color: color-mix(in srgb, var(--oc-white) 92%, var(--oc-yellow-2));
+  font-family: var(--font-family-hand);
+  font-size: 26px;
+  line-height: 1.2;
+  resize: none;
+  &::placeholder {
+    color: color-mix(in srgb, var(--oc-white) 42%, transparent);
+  }
+  &:focus {
+    outline: 3px solid var(--oc-lime-4);
+    outline-offset: 1px;
+  }
+}
+
+/* The chess ------------------------------------------------------------------- */
+.bk-chess-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  img {
+    flex: none;
+    width: 64px;
+    height: 64px;
+    border-radius: 12px;
+    background: var(--oc-violet-9);
+  }
+  p {
+    margin: 0;
+    line-height: 1.25;
+  }
+  b {
+    display: block;
+    font-family: var(--font-family-display);
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+}
+.bk-numbers {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  gap: 8px;
+  max-width: 420px;
+  margin-bottom: 0;
+  dt {
+    color: var(--oc-gray-7);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  dd {
+    font-family: var(--font-family-display);
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+  }
+}
+.bk-games {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 8px;
+  &:empty {
+    display: none;
+  }
+}
+.bk-game {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--oc-gray-1);
+  color: inherit;
+  &:is(:hover, :focus) {
+    background: var(--oc-gray-2);
+    color: inherit;
+    text-decoration: none;
+  }
+  &.is-waiting {
+    background: var(--oc-lime-2);
+  }
+}
+/* The same floor as in the room. */
+.bk-chessboard {
+  display: grid;
+  flex: none;
+  grid-template: repeat(8, minmax(0, 1fr)) / repeat(8, minmax(0, 1fr));
+  width: 132px;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 6px;
+  i {
+    min-width: 0;
+    min-height: 0;
+    background: var(--oc-gray-2);
+    &.is-dark {
+      background: var(--oc-violet-4);
+    }
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+.bk-game-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  line-height: 1.3;
+  b {
+    font-size: 17px;
+  }
+  span,
+  small {
+    font-size: 14px;
+  }
+  small span {
+    white-space: nowrap;
+  }
+}

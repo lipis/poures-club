@@ -70,7 +70,8 @@ Everything is under **Admin** in the account menu.
 | Page | What it is for |
 | --- | --- |
 | Admin | what the crew did lately, and what waits for you |
-| Members | add, edit, merge or delete a member; admins, founders, captains, the branch of the Academy |
+| Members | add, edit, merge or delete a member; admins, founders, and who is in which club |
+| Branches | who runs what: every club, Stoixismash, the Academy. The rules of each, and one tap to give it, move it or take it back |
 | Notify | a message to the phones of whoever you pick, if they have notifications on |
 | Players | who is on the tennis ranking |
 | Slams & Finals | every tournament, and a new one |
@@ -93,8 +94,11 @@ Everything is under **Admin** in the account menu.
   than one at once there is **Many from Google Contacts**. A member with something
   missing has a button on their page too, and it never changes what is there. Google asks
   you first, and nothing else from your contacts is kept.
-- **A club needs a captain.** Tick **Owner** next to the club on the member's
-  page. Captains can hand over to somebody else themselves.
+- **A club needs a captain.** Open it in Admin > Branches and tap the face of whoever
+  gets it, one of its members. They hear it on the phone ten minutes later, so there is
+  time to undo it. Captains can hand over to somebody else themselves.
+- **What may they do there?** The same page has the rules, as short as they are in the
+  captain's own room. It also says who hasn't read them yet.
 - **Two players agreed on a bet.** It waits on your homepage until you or the Tennis
   captain sets it.
 - **A match is wrong.** Open it and press Edit. The ranking follows by itself.

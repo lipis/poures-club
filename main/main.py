@@ -125,6 +125,13 @@ def poker_christmas():
   return seasons.poker_christmas(flask.request.endpoint, slam_store.today())
 
 
+def season_now():
+  """The season outside the houses of the poker places (macro/poker_home.html)."""
+  import slam_store
+
+  return seasons.season(slam_store.today())
+
+
 def year_now():
   """The year in Greece, for the footer."""
   import slam_store
@@ -165,6 +172,7 @@ app.jinja_env.globals['poker_christmas'] = poker_christmas
 app.jinja_env.globals['poker_pub'] = poker_club.PUB
 app.jinja_env.globals['poker_owner'] = '%s “%s” %s' % poker_club.OWNER
 app.jinja_env.globals['recency_meter'] = recency_meter
+app.jinja_env.globals['season_now'] = season_now
 app.jinja_env.globals['unheard_clubs'] = unheard_clubs
 app.jinja_env.globals['year_now'] = year_now
 app.jinja_env.globals['founder_avatar'] = founder_avatar
@@ -204,6 +212,7 @@ def load_config_db():
   migrate.phones(config.CONFIG_DB)
   migrate.band_page(config.CONFIG_DB)
   migrate.said_yes(config.CONFIG_DB)
+  migrate.chess_flags(config.CONFIG_DB)
   app.config.update(
     CONFIG_DB=config.CONFIG_DB,
     SECRET_KEY=config.SECRET_KEY,

@@ -21,12 +21,14 @@ from .bet import BetImage
 from .slip import Slip
 from .slip import SlipGo
 from .chip_bet import ChipBet
+from .branch_note import BranchNote
 from .contract import Contract
 from .contract import Period
 from .push_subscription import PushSubscription
 from .slam import Slam
 from .poker_night import PokerNight
 from .deleted_night import DeletedNight
+from .poker_houses import PokerHouseImage
 from .poker_houses import PokerHouses
 from .poker_personas import PokerPersonas
 from .poker_portrait import PokerPortrait
@@ -43,6 +45,7 @@ from .run_log import RunLog
 from .run_film import RunFilm
 from .run_film import RunFilmPart
 from .run_picture import RunPicture
+from .backstage import Backstage
 from .watch import Watch
 from .secret_page import SecretPage
 from .admin_letter import AdminLetter

@@ -302,6 +302,13 @@ class BringTest(unittest.TestCase):
       self.assertEqual(poker.bring(brings, 'mat', player_id, yes), brings)
     self.assertEqual(poker.bring(brings, 'mat', 'u1', False), {})
     self.assertEqual(poker.bring({}, 'mat', 'u1', False), {})
+    # Whoever the host picks takes the place of who said so, and the last pick counts.
+    for player_id in ('u2', 'g1'):
+      brings = poker.bring(brings, 'mat', player_id, True, picked=True)
+      self.assertEqual(brings, {'mat': player_id})
+    # It is taken back as theirs, and never from somebody that the page was too late to show.
+    self.assertEqual(poker.bring(brings, 'mat', 'u2', False, picked=True), brings)
+    self.assertEqual(poker.bring(brings, 'mat', 'g1', False, picked=True), {})
 
   def test_whoever_leaves_the_table_brings_nothing(self):
     players = table('Alice', 'nikos')

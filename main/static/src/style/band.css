@@ -739,6 +739,89 @@
     }
   }
 
+  /* The T-shirt of the tour, from behind: its top has the shape, and the rest of it is as long
+     as the list. */
+  .band-tour {
+    display: grid;
+    gap: 14px 40px;
+    margin: 34px 0 28px;
+    scroll-margin-top: 80px;
+    @media (--laptop-up) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+      align-items: center;
+    }
+    .btn {
+      margin-top: 16px;
+      background: var(--oc-gray-9);
+      color: var(--oc-white);
+    }
+  }
+  .band-shirt {
+    container-type: inline-size;
+    justify-self: center;
+    width: 100%;
+    max-width: 660px;
+    > div {
+      position: relative;
+      padding: 17cqi 25cqi 6cqi;
+      background: linear-gradient(var(--oc-gray-9), var(--oc-gray-9)) 50% 100% / 54.2cqi calc(100% - 34cqi) no-repeat;
+      color: var(--oc-gray-1);
+      font-family: 'Manrope Variable', sans-serif;
+      filter: drop-shadow(0 8px 10px color-mix(in srgb, var(--oc-black) 24%, transparent));
+    }
+    svg:first-child {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      overflow: visible;
+      fill: var(--oc-gray-9);
+      .is-wire,
+      .is-seam {
+        fill: none;
+        stroke: var(--oc-gray-7);
+        stroke-width: 3;
+        stroke-linecap: round;
+      }
+    }
+    ol {
+      position: relative;
+      margin: 5cqi 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    li {
+      display: grid;
+      grid-template-columns: 4.6em minmax(0, 1fr);
+      gap: 0.5em;
+      padding: 0.36em 0;
+      font-size: clamp(12px, 2.7cqi, 18px);
+      font-weight: 700;
+      line-height: 1.25;
+      span:first-child {
+        color: var(--oc-pink-4);
+        font-variant-numeric: tabular-nums;
+      }
+      a {
+        color: inherit;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      &.is-dream {
+        color: var(--oc-gray-5);
+        span:first-child {
+          color: var(--oc-cyan-4);
+        }
+      }
+    }
+  }
+  .band-shirt-name {
+    position: relative;
+    display: block;
+    width: 100%;
+    fill: var(--oc-gray-1);
+  }
+
   .band-quote {
     img {
       width: 100%;

@@ -40,6 +40,7 @@ from .secret_page import link_of
 CLUB_OF = {
   '42195': clubs.MARATHON,
   'bets-page': clubs.TENNIS,
+  'chips': clubs.POKER,
   'h2h': clubs.TENNIS,
   'live': clubs.TENNIS,
   'match': clubs.TENNIS,

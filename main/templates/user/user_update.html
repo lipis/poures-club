@@ -163,7 +163,8 @@
           </fieldset>
         </fieldset>
 
-        # set picked = form.clubs.data or []
+        ## Whoever runs a club stays in it.
+        # set picked = (form.clubs.data or []) + user_db.owns
         <fieldset class="account-panel account-clubs">
           <legend>Tags</legend>
           <label class="account-switch user-edit-founder">
@@ -181,57 +182,33 @@
               </small>
             </span>
           </label>
-          <label class="account-switch user-edit-named">
-            {{form.owns_smash()}}
-            <span><span class="bi bi-shop"></span> Owner of Stoixismash
-              <small>
-                Their name is on its page, and they can delete a coupon that was a mistake. One member only.
-                # if smash_owner
-                  {{smash_owner.nickname or smash_owner.name}} has it now: ticking it here moves it.
-                # endif
-              </small>
-            </span>
-          </label>
-          ## One line for a branch: whoever has it, and whoever runs its tennis (academy.py).
-          <div class="user-edit-academy {{'has-error' if form.academy.errors}}">
-            <label for="academy"><img class="club-svg" src="/p/img/academy/mark.svg" alt=""> Poures Academy
-              <small>
-                The place of the branch they own. It opens the page of the Academy, with their name on it, and the desk of its coach for them.
-                # if academy_place
-                  Now open: {{academy_place}}. The same place here moves it.
-                # endif
-              </small>
-            </label>
-            {{form.academy(class='form-control', maxlength=academy_longest, autocomplete='off', placeholder='A town')}}
-            {{forms.field_errors(form.academy)}}
-            <label class="account-switch">
-              {{form.academy_tennis()}}
-              <span>Co-owner, runs the tennis <small>Of the branch that is open: no need to type the place.</small></span>
-            </label>
-          </div>
-          # set owned = form.owns.data or []
+          # if user_db.key
+            ## Who runs what is given in one place (control/branch.py).
+            # set runs = branches_of(user_db)
+            <p class="user-edit-runs">
+              <span class="bi bi-signpost-split" aria-hidden="true"></span>
+              # if runs
+                Runs {% for one in runs %}<a href="{{url_for('admin_branch', key=one.key)}}">{{in_english(one.name)}}</a>{{', ' if not loop.last else '.'}}{% endfor %}
+
+              # else
+                Runs nothing.
+              # endif
+              <a href="{{url_for('admin_branches')}}">Who runs what</a>
+            </p>
+          # endif
           <fieldset class="form-group user-edit-clubs">
             <legend class="control-label">Clubs</legend>
-            <div class="club-rows">
+            <div class="club-picks">
               # for key, icon, name in clubs
-                # set owner = club_owners.get(key)
-                <div class="club-row">
-                  <label class="club-pick">
-                    <input type="checkbox" name="clubs" value="{{key}}" {{'checked' if key in picked}}>
-                    <span><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}</span>
-                  </label>
-                  <label class="owner-toggle" title="Owner of {{_(name)}}">
-                    <input type="checkbox" name="owns" value="{{key}}" {{'checked' if key in owned}}>
-                    <span><span class="bi bi-lightning-charge-fill"></span> Owner</span>
-                  </label>
-                  # if owner
-                    <small class="owner-now">now {{owner.nickname or owner.name}}</small>
-                  # endif
-                </div>
+                # set owned = key in user_db.owns
+                <label class="club-pick">
+                  <input type="checkbox" name="clubs" value="{{key}}" {{'checked' if key in picked}} {{'disabled' if owned}}>
+                  <span><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}{% if owned %} <span class="bi bi-lightning-charge-fill" title="Runs it"></span>{% endif %}</span>
+                </label>
               # endfor
             </div>
             {{forms.field_errors(form.clubs)}}
-            <p class="help-block">{{form.clubs.description}} <span class="bi bi-lightning-charge-fill"></span> Owner: one per club, ticking it moves it from whoever has it now.</p>
+            <p class="help-block">{{form.clubs.description}}{% if user_db.owns %} <span class="bi bi-lightning-charge-fill"></span> They run it, so they stay in it.{% endif %}</p>
             <div class="account-poker" id="poker-box" {{'hidden' if poker not in picked and not form.poker_username.data}}>
               {% call picks.one_of('poker_site', form.poker_site.label.text, poker_sites, form.poker_site.data) %}
                 <div class="one-of-box">
@@ -346,21 +323,6 @@
       raceBox.hidden = !warcraftPick.checked;
     });
   }
-  // An owner is always in their club: Owner ticks the club, leaving the club drops Owner.
-  document.querySelectorAll('.user-edit-clubs .club-row').forEach(function (row) {
-    var member = row.querySelector('input[name="clubs"]');
-    var owner = row.querySelector('input[name="owns"]');
-    if (!member || !owner) return;
-    owner.addEventListener('change', function () {
-      if (owner.checked && !member.checked) {
-        member.checked = true;
-        member.dispatchEvent(new Event('change'));
-      }
-    });
-    member.addEventListener('change', function () {
-      if (!member.checked) owner.checked = false;
-    });
-  });
   // Live preview: the card follows what you type.
   document.querySelectorAll('[data-preview-input]').forEach(function (input) {
     var target = document.querySelector('[data-preview="' + input.dataset.previewInput + '"]');
