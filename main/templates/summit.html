@@ -54,7 +54,7 @@
   # set db = row.db
   <div class="row history-page summits">
     <div class="col-xs-12">
-      <header class="summit-hero {{'summit-hero-photo' if db.cover}}">
+      <header class="summit-hero {{'summit-hero-photo' if db.cover or row.number}}">
         {{cards.picture(row, 'full')}}
         # if can_cover
           <div class="summit-hero-tools">
@@ -77,6 +77,8 @@
         </div>
       </header>
 
+      <div class="{{'summit-wall' if row.number}}">
+      <div class="summit-told">
       <section class="story-card">
         <h2>{{_('Ποιοι ήταν εκεί')}}</h2>
         # if row.people
@@ -225,6 +227,22 @@
           </div>
         </section>
       # endif
+      </div>
+
+      ## Drawn for it and for no other (summit_posters.py).
+      # if row.number
+        # set poster_url = summit_poster_url(row, 'poster')
+        <aside class="summit-poster">
+          <button type="button" data-ask="summit-poster" aria-haspopup="dialog">
+            <img data-drawn="{{poster_url}}" alt="{{_('Αφίσα')}}: {{row.name}}" width="1000" height="1400">
+          </button>
+          <a href="{{summit_poster_url(row, 'print')}}" download hx-boost="false"><span class="bi bi-printer"></span> {{_('Για εκτύπωση')}}</a>
+        </aside>
+        <dialog class="ask summit-close-up" id="summit-poster" aria-label="{{_('Αφίσα')}}: {{row.name}}">
+          <button type="button" data-ask-close aria-label="{{_('Κλείσιμο')}}"><img src="{{poster_url}}" alt="" width="1000" height="1400" loading="lazy"></button>
+        </dialog>
+      # endif
+      </div>
 
       <nav class="summit-steps">
         # if before

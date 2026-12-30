@@ -2552,6 +2552,7 @@ EN = {
   'Δοκιμαστικό αποτέλεσμα': 'Pretend result',
   # Slam: the poster of the draw
   'Αφίσα': 'Poster',
+  'Για εκτύπωση': 'To print',
   'Λήψη': 'Download',
   'Η αφίσα της κλήρωσης': 'The poster of the draw',
   'Η κλήρωση: {name}': 'The draw: {name}',

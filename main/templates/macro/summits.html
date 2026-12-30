@@ -1,9 +1,13 @@
-## A summit's picture: its cover, or drawn peaks while it has none.
+## A summit's picture: its cover, or the drawing of its poster while it has none. That takes a
+## while the first time, and some peaks are there until it comes.
 # macro picture(row, size='thumb')
   # if row.db.cover
     <img class="summit-cover" src="{{url_for('summit_photo', ref=row.id, photo_id=row.db.cover, size=size)}}" alt="{{row.name}}" {{'loading="lazy"'|safe if size == 'thumb'}}>
   # else
     <span class="summit-drawn summit-tone-{{row.db.year % 5}}" aria-hidden="true"><i></i><i></i><i></i></span>
+    # if row.number
+      <img class="summit-cover" data-drawn="{{summit_poster_url(row, 'card' if size == 'thumb' else 'hero')}}" alt="">
+    # endif
   # endif
 # endmacro
 
