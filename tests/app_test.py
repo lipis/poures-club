@@ -12648,7 +12648,7 @@ class AppTest(unittest.TestCase):
     self.tank = self.member_of('tank', 'agents')
     self.switch = self.member_of('switch', 'agents')
     self.neo = self.member_of('neo', 'chess')
-    self.stop_the_clock(push, 'control.meeting')
+    self.stop_the_clock(push, 'control.meeting', 'control.history')
     self.now = datetime(2027, 1, 10, 18, 0)
     meetings.ask('agents', self.trinity, self.now, **values)
 
