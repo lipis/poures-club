@@ -7717,6 +7717,25 @@ class AppTest(unittest.TestCase):
     self.login(self.bob)
     self.assertEqual(self.client.get(url + 'link.jpg').status_code, 404)
 
+  def test_a_dj_goes_by_the_name_on_the_booth_on_tv_too(self):
+    """Once everybody may open the page it is on a billboard there, which doesn't say whose
+    it is."""
+    _maker, url = self.at_the_decks()
+    self.client.post(url + 'name/', data={'name': 'Somebody', 'flag': 'br'})
+    page_db = self.model.SecretPage.get_by_id('dj')
+    page_db.open = True
+    page_db.put()
+    told, rest = self.programme()
+    billboard, *_legends = self.posters(told, 'figures')
+    self.assertIn('href="%s"' % url, billboard)
+    ad = self.ads_for(self.bob)['figure']
+    for shown in (billboard, self.ad(ad)):
+      self.assertIn('<p class="ts-head">Somebody</p>', shown)
+      self.assertNotIn(self.alice.nickname, shown)
+    said = [dict(rest['tickers']['tennis'])['PUBLIC FIGURES'], ad.news]
+    for line in said:
+      self.assertRegex(line, '^Somebody: ')
+
   # A file at the door of its page (control/page_files.py) -------------------------
   def test_a_file_for_a_page_waits_there_for_one_tap(self):
     from unittest import mock

@@ -79,6 +79,11 @@ def booth(data):
   return data['name'] or (user_db.nickname if user_db else 'DJ')
 
 
+def on_stage():
+  """The name they go by, for whatever leads to the page and says whose it is."""
+  return booth(saved())
+
+
 ###############################################################################
 # The page
 ###############################################################################
