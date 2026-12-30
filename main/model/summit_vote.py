@@ -5,7 +5,7 @@ import model
 
 class SummitBallot(model.Base):
   """The cities to choose from for the next summit, whoever holds the veto and what
-  an admin decided in the end (control/summit_vote.py). There is one, with the id
+  was decided in the end (control/summit_vote.py). There is one, with the id
   'next'."""
 
   cities = ndb.StringProperty(repeated=True)  # summit_cities.CITIES
@@ -14,6 +14,8 @@ class SummitBallot(model.Base):
   declined_key = ndb.KeyProperty(kind=model.User)  # who said no, until there is another
   city = ndb.StringProperty()  # the final one
   weekend = ndb.StringProperty()  # the final one's Thursday, 2030-05-02
+  summit = ndb.StringProperty()  # the id of the Summit that came out of it
+  nudged = ndb.DateProperty()  # the day that whoever hadn't voted heard it on the phone
 
 
 class SummitVote(model.Base):

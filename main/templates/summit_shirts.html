@@ -42,6 +42,9 @@
               </div>
             </div>
           # endfor
+          # if order.more
+            <p class="muted">{{plural(order.more, 'Και 1 ακόμα, που το βλέπουν μόνο οι admin.', 'Και {n} ακόμα, που τα βλέπουν μόνο οι admin.').format(n=order.more)}}</p>
+          # endif
         </section>
       # else
         <p class="muted">{{_('Κανείς δεν έχει ζητήσει ακόμα.')}}</p>

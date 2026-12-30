@@ -14,6 +14,8 @@
 ## The member's Elo in the clubs that keep one (club_elo.py), next to the club.
 # set elos = club_elos(user_db)
 # set founder_tag = user_db.founder
+## A marathon under three hours (garmin_club.sub_3()), on every page of theirs.
+# set sub_3_tag = sub_3_of(user_db)
 # set godfather_tag = user_db.named_poures and not tennis_profile
 ## The mentor of the Poures, for life (mentors.py): on every page of theirs.
 # set mentor_tag = user_db.mentor
@@ -36,6 +38,9 @@
   <ul class="user-tags {{tags_class}}">
     # if founder_tag
       <li class="tag-founder"><a href="{{history_url}}#founders"><img class="club-svg" src="/p/img/clubs/everything.svg" alt=""> {{_('Ιδρυτής')}}</a></li>
+    # endif
+    # if sub_3_tag
+      <li class="tag-sub-3" title="{{_('Μαραθώνιος')}}: {{sub_3_tag.shown}}"><a href="{{athlete_url(user_db)}}#sub-3"><span class="bi bi-stopwatch-fill"></span> Sub-3</a></li>
     # endif
     # if egg_tag
       <li class="tag-egg"><a href="{{url_for('egg_page')}}"><img class="club-svg" src="/p/img/potato-wink.svg?{{config.CURRENT_VERSION_ID}}" alt=""> Easter eggs</a></li>

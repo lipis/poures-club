@@ -18,9 +18,15 @@ knocks.
 3. With a yes to the captain they are in. With a yes to anybody else they are at the door,
    and the captain hears at once.
 
+Whoever isn't on the site yet is called by hand, on WhatsApp, with a way in that is only theirs
+(academy_calls.py). Only whoever has the last word sends one, so a yes to it is a yes to the
+captain: welcome().
+
 At the door it is the same for everybody. The captain says yes or no. Founders and admins
 can answer in the captain's place, but nobody answers for themselves; the admins hear of it
 when no captain does. A no, of either, can be taken back for QUIET. Then the others hear.
+For running and riding whoever has the Academy (academy.py) is as good as the captain, and
+sees to it from its bench.
 
 In each club a person has one invitation at a time, and a knock is one from
 themselves. Once it is answered it is forgotten after KEPT, and until then only
@@ -41,6 +47,8 @@ from google.appengine.api import memcache
 from google.appengine.ext import deferred
 from google.appengine.ext import ndb
 
+import academy
+import academy_store
 import club_notify
 import clubs
 import i18n
@@ -77,15 +85,18 @@ def is_member(user_db, club):
 
 def keeps(user_db, club):
   """Whether this member has the last word on who gets in: the captain, a new one at the end
-  of their training."""
-  return bool(user_db and user_db.active and club in user_db.open_clubs)
+  of their training, and for running and riding whoever has the Academy too."""
+  if not user_db or not user_db.active:
+    return False
+  return club in user_db.open_clubs or academy.keeps(user_db, club)
 
 
 def keepers(club):
-  """Everybody who does, to hear who is at the door. Nobody in a club without a captain:
+  """Everybody who does, to hear who is at the door. Nobody in a club without any of them:
   there whoever decides() is as good."""
-  captain_db = captain(club)
-  return [captain_db] if captain_db else []
+  branch = academy_store.branch() if club in academy.CLUBS else None
+  owner_db = branch.owner if branch and academy.manages(branch.owner) else None
+  return list({db.key: db for db in (captain(club), owner_db) if db}.values())
 
 
 def decides(user_db, club):
@@ -357,6 +368,19 @@ def ask(club, by_db, user_id, now):
   return came or _change(club, user_id, step, now, by_db)
 
 
+def welcome(keys, by_db, user_db, now):
+  """They said yes to a call that whoever keeps these clubs sent by hand, so they are in.
+  Whoever sent it hears it once for all of them."""
+  by_id, heard = by_db.key.id(), False
+  for club in keys:
+    if user_db.outsider or is_member(user_db, club) or needs_captain(club, by_id):
+      continue
+    told = heard and all(db.key == by_db.key for db in keepers(club))
+    invite = Invite(by_id, IN, now, told)
+    _change(club, user_db.key.id(), lambda _was, invite=invite: invite, now, user_db)
+    heard = True
+
+
 def take_back(club, by_db, user_id, now):
   def step(invite):
     return GONE if invite and can_take_back(by_db, club, invite) else None
@@ -480,6 +504,8 @@ def _send(to_db, club, invite, user_db, by_db):
   with push.in_lang(to_db):
     title, body = text(club, invite.state, user_db, mine, by_db)
     url = _url(club, invite, user_db, mine)
+    if not mine and academy.keeps(to_db, club):
+      url = flask.url_for('academy_bench') + '#now'
   return push.send(to_db, title, body, url, tag=_tag(club, user_db), again=True)
 
 

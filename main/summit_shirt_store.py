@@ -4,8 +4,8 @@ Everybody says it for themselves: on the page of a summit that they were at and,
 one where the next is decided (control/summit_vote.py). The size is asked once, with the first
 shirt, and only they and whoever orders see it.
 
-The next summit isn't in the list yet, so what they want from it is under next_ref(). Once an admin
-adds it, where and when the vote had it, all of that goes with it (settle())."""
+The next summit isn't in the list yet, so what they want from it is under next_ref(). Once it is
+there, where and when the vote had it, all of that goes with it (settle())."""
 
 import collections
 
@@ -90,3 +90,20 @@ def was_next(summit_db):
 def settle(summit_db):
   if was_next(summit_db):
     forget(next_ref(summit_db.year), to=summit_db.key.id())
+
+
+def drop(summit_db):
+  """This one goes, and what everybody wanted from it. But if the vote had decided it, that waits
+  at the vote again."""
+  forget(summit_db.key.id(), to=next_ref(summit_db.year) if was_next(summit_db) else None)
+
+
+def join(user_key, old_keys):
+  """These accounts were all one person's: what they wanted goes to the one that stays."""
+  keys = [ndb.Key(model.SummitShirts, key.id()) for key in (user_key, *old_keys)]
+  found = [db for db in ndb.get_multi(keys) if db]
+  if found:
+    size = next((db.size for db in found if db.size), None)
+    wants = list(dict.fromkeys(want for db in found for want in db.wants))
+    model.SummitShirts(key=keys[0], size=size, wants=wants).put()
+    ndb.delete_multi(keys[1:])

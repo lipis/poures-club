@@ -121,8 +121,9 @@ html {
   margin-left: auto;
 }
 
-/* The Agents have a meeting coming: the club's icon, its rain falling until */
-/* the member says "I'm in" (agents-rain.svg), then still with a green mark. */
+/* Something waits for them, and one tap leads to it (bit/header.html). When it is */
+/* a meeting of the Agents, the rain of the club's icon falls until they say "I'm */
+/* in" (agents-rain.svg), then it is still, with a green mark. */
 .meeting-sign {
   position: relative;
   flex: none;
@@ -133,7 +134,15 @@ html {
     width: 100%;
     height: 100%;
   }
-  /* How many wait for the captain to open. */
+  /* A branch without a picture of its own (macro/branch.html). */
+  .bi {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    color: var(--oc-gray-7);
+    font-size: 22px;
+  }
+  /* How many wait for whoever has to see to them. */
   b {
     position: absolute;
     top: -6px;

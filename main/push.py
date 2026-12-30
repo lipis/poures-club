@@ -532,6 +532,33 @@ def summit_star(user_db):
   return send(user_db, title, body, url, tag='summit-star')
 
 
+def summit_in(user_db):
+  """Somebody let them in where the summits are (summit_crew.py)."""
+  with in_lang(user_db):
+    title = i18n.gettext('Κάτι άνοιξε για σένα')
+    body = i18n.gettext('Έλα να δεις. Και μην το πεις πουθενά.')
+    url = flask.url_for('summit_list')
+  return send(user_db, title, body, url, tag='summit-in')
+
+
+def summit_vote_waits(user_db):
+  """They haven't voted yet for where or when the next one is."""
+  with in_lang(user_db):
+    title = i18n.gettext('Πού πάμε;')
+    body = i18n.gettext('Λείπει ακόμα η ψήφος σου.')
+    url = flask.url_for('summit_vote')
+  return send(user_db, title, body, url, tag='summit-vote')
+
+
+def summit_asks(user_db, summit_id):
+  """They haven't said whether they come to the next one."""
+  with in_lang(user_db):
+    title = i18n.gettext('Έρχεσαι;')
+    body = i18n.gettext('Πες ναι ή όχι με ένα πάτημα, για να ξέρουμε πόσοι είμαστε.')
+    url = flask.url_for('summit_view', ref=summit_id)
+  return send(user_db, title, body, url, tag='summit-ask')
+
+
 def signed(by_db, club_key=None):
   """Whoever did something in a club, in the language of the moment. A founder who isn't its
   captain always signs as one, so that nobody wonders what they have to do with it (Lipis,

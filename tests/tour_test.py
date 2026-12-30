@@ -17,7 +17,7 @@ OPEN = list(tour.STOPS)
 
 class TourTest(unittest.TestCase):
   def test_clubs_in_club_order_and_each_opens_with_its_cover(self):
-    slides = tour.slides(OPEN)
+    slides = tour.slides(OPEN, in_summits=True)
     stops = list(dict.fromkeys(slide.club for slide in slides if slide.club))
     # After the clubs, with no cover.
     self.assertEqual(stops.pop(), tour.SUMMITS)
@@ -34,6 +34,13 @@ class TourTest(unittest.TestCase):
     keys = [key for key in OPEN if key != clubs.AGENTS]
     self.assertNotIn(clubs.AGENTS, [slide.club for slide in tour.slides(keys + ['padel'])])
 
+  def test_the_summits_are_only_for_whoever_is_in_them(self):
+    for founder in (False, True):
+      for new in (False, True):
+        for slide in tour.slides(OPEN, founder=founder, new=new):
+          self.assertNotEqual(slide.club, tour.SUMMITS)
+          self.assertNotIn('ummit', slide.title + slide.text)
+
   def test_founders_get_their_own(self):
     plain, founder = tour.slides(OPEN), tour.slides(OPEN, founder=True)
     arts = [slide.art for slide in founder if not slide.club]
@@ -49,7 +56,7 @@ class TourTest(unittest.TestCase):
 
   def test_every_word_has_its_english(self):
     for founder in (False, True):
-      for slide in tour.slides(OPEN, founder=founder):
+      for slide in tour.slides(OPEN, founder=founder, in_summits=True):
         for text in (slide.title, slide.text):
           if any('α' <= letter <= 'ω' for letter in text):
             self.assertTrue(text in i18n.EN, text)

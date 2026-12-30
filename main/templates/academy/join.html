@@ -1,0 +1,79 @@
+## What is behind the link of a call to run or to ride (control/academy_calls.py): who calls them,
+## a yes and what it is like. After the yes it welcomes them. call: None once it opens nothing.
+# extends 'base.html'
+# import 'macro/academy_crew.html' as crew
+# import 'macro/academy_desk.html' as desk with context
+# import 'macro/athlete_animal.html' as zoo
+# import 'macro/outing.html' as out with context
+# import 'macro/utils.html' as utils
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+# block content
+  <div class="row history-page">
+    <article class="col-xs-12 join">
+      <header class="academy-board join-board">
+        <div class="academy-board-text">
+          <span class="academy-board-home"><img src="/p/img/academy/mark.svg" alt=""> Poures Academy</span>
+          # if call
+            <h1>{{title}}</h1>
+            <p class="join-by">{{desk.face(by, 128)}} {{_('{name} το ξέρει ήδη.', name=by.nickname or by.name) if is_inside else description}}</p>
+          # else
+            <h1>{{_('Αυτός ο σύνδεσμος δεν ανοίγει πια.')}}</h1>
+            <p>{{_('Ζήτα καινούριο από όποιον σου τον έστειλε.')}}</p>
+          # endif
+        </div>
+        {{desk.chalk('running')}}
+      </header>
+      # if call
+        # set rides = call.clubs == ['cycling']
+        <div class="story-card join-card {{'is-riding' if rides}}">
+          {{crew.scene('riding' if rides else 'running')}}
+          # if is_inside
+            # if has_watch
+              <p class="join-note">{{_('Το ρολόι σου το ξέρουμε ήδη. Τα λέμε στη γραμμή.')}}</p>
+              <a class="btn btn-primary btn-block" href="{{club_url}}">{{_('Στο club')}} <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
+            # else
+              <p class="join-egg">{{zoo.animal('egg')}} <span>{{_('Προς το παρόν είσαι αυγό. Βάλε το ρολόι σου, να δούμε τι θα βγει.')}}</span></p>
+              <a class="btn btn-primary btn-block" href="{{club_url}}"><span class="bi bi-smartwatch" aria-hidden="true"></span> {{_('Βάλε το ρολόι σου')}}</a>
+            # endif
+          # elif is_mine
+            <p class="join-note">{{_('Έτσι το βλέπει όποιος πατήσει τον σύνδεσμο.')}}</p>
+            <a class="btn btn-default btn-block" href="{{url_for('academy_bench', _anchor='call')}}"><span class="bi bi-chevron-left" aria-hidden="true"></span> {{_('Πίσω στον πάγκο')}}</a>
+          # elif is_in
+            <p class="join-note">{{_('Είσαι ήδη μέσα. Τα λέμε στη γραμμή.')}}</p>
+            <a class="btn btn-primary btn-block" href="{{club_url}}">{{_('Στο club')}} <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
+          # elif is_outside
+            <p class="join-note">{{_('Ο λογαριασμός σου είναι σε ομάδα παίχτη, και με αυτόν δεν μπαίνεις στο club. Πες το σε όποιον σε κάλεσε.')}}</p>
+          # else
+            # if said_no
+              <p class="join-note">{{_('Εντάξει, άλλη φορά. Αν αλλάξεις γνώμη, ο σύνδεσμος ανοίγει ως τις {day}.', day=until|date_text('day'))}}</p>
+            # endif
+            <form method="POST" hx-boost="false">
+              {{tap.csrf_token}}
+              <button class="btn btn-primary btn-block" name="say" value="yes"{{' data-to-google' if not me}}>{{utils.brand_mark('google') if not me}} {{_('Ναι, έρχομαι')}}</button>
+              {{utils.way_out() if not me}}
+              # if not said_no
+                <button class="btn btn-default btn-block" name="say" value="no">{{_('Άλλη φορά')}}</button>
+              # endif
+              # if not me
+                <p class="academy-small">{{_('Μπαίνεις με το Google σου. Στο club φαίνονται το όνομα και η φωτογραφία σου, και τα αλλάζεις όποτε θέλεις.')}} <a href="{{url_for('privacy')}}">{{_('Απόρρητο')}}</a></p>
+              # endif
+            </form>
+          # endif
+          <ul>
+            <li><span class="bi bi-people-fill" aria-hidden="true"></span> {{_('Ξεκινάμε μαζί και γυρίζουμε μαζί.')}}</li>
+            <li><span class="bi bi-smartwatch" aria-hidden="true"></span> {{_('Με Garmin, Apple Watch ή Strava βλέπεις τα ρεκόρ σου δίπλα στα δικά μας. Και χωρίς ρολόι, έρχεσαι κανονικά.')}}</li>
+            <li><span class="bi bi-phone" aria-hidden="true"></span> {{_('Το κινητό μένει στην τσέπη.')}}</li>
+          </ul>
+        </div>
+        ## The first one to come to.
+        {{out.cards(outings_for(call.clubs[0])) if is_inside}}
+      # elif branch
+        <a class="btn btn-default" href="{{url_for('academy_home')}}">Poures Academy <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
+      # endif
+    </article>
+  </div>
+# endblock

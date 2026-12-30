@@ -2,9 +2,8 @@
 club that is open, as if whoever is looking were its member. A closed one
 (clubs.CLOSED) shows only its door. Founders get
 their own version, with where it all started and what a founder has. After the
-clubs come the teams, and then the summits: they aren't a club and only
-whoever has been to one sees the real ones, so everything in their slides is
-made up.
+clubs come the teams, and for whoever is in them (summit_crew.py) the summits: they
+aren't a club, and everything in their slides is made up.
 
 Plain module: no App Engine imports. The words are here and the pictures in
 templates/tour.html: a slide's `art` names the block that draws it. Greek
@@ -179,8 +178,8 @@ TEAM_SLIDE = _slide(
   'Προπονητής, βοηθός, ατζέντης: μέλη με δεύτερη δουλειά ή άνθρωποι από έξω. Τους προσλαμβάνεις με ένα πάτημα και υπογράφουν. Με τρεις ήττες στη σειρά μιλάει η διοίκηση.',
 )
 
-# The summits, with nothing real in them (Lipis, 2026-12-27: everyone who takes
-# the tour hears about them).
+# The summits, with nothing real in them. Nobody else hears about them here (Lipis,
+# 2026-12-30: "Nothing goes public ever, only for members of summits").
 SUMMITS = 'summits'
 SUMMIT_SLIDES = [
   _slide(SUMMITS, *slide)
@@ -188,7 +187,7 @@ SUMMIT_SLIDES = [
     (
       'map',
       'Κάθε summit στον χάρτη',
-      'Summit λέμε κάθε φορά που η παρέα φεύγει για κάπου. Τα βλέπουν μόνο όσοι έχουν πάει έστω σε ένα.',
+      'Summit λέμε κάθε φορά που η παρέα φεύγει για κάπου. Τα βλέπουν μόνο όσοι είναι μέσα.',
     ),
     (
       'trip',
@@ -218,14 +217,14 @@ SUMMIT_MAP = summits.chart(SPOTS, [spot.name for spot in SPOTS])
 WEEK = (3, 0, 5, 0, 0, 1, 0)
 
 
-def slides(open_keys, founder=False, new=False):
+def slides(open_keys, founder=False, new=False, in_summits=False):
   """The slides in club order, for the clubs in open_keys that have a stop.
   new: they just signed in for the first time."""
   found = [HELLO_FOUNDER, DEC] if founder else [HELLO_NEW if new else HELLO]
   for key in clubs.KEYS:
     if key in open_keys:
       found += [_slide(key, art, title, text) for art, title, text in STOPS.get(key, [])]
-  found += [TEAM_SLIDE, *SUMMIT_SLIDES]
+  found += [TEAM_SLIDE, *(SUMMIT_SLIDES if in_summits else [])]
   if founder:
     return [*found, PERKS, END_FOUNDER]
   return [*found, END if clubs.any_open() else END_LOCKED]

@@ -230,6 +230,47 @@
   <path d="M800 1760q90-54 170 0t54 170-130 100-140-90 46-180z" fill="none" stroke="var(--oc-red-9)" stroke-width="13" opacity=".2"/><path d="M1040 1960q14-6 18 8t-12 16q-16 0-16-10t10-14z" fill="var(--oc-red-9)" opacity=".2"/>
 # endmacro
 
+## A record on its way out of its sleeve, in front of the lamps, with everybody under it.
+# macro dj()
+  <defs>
+    <pattern id="qr-lamps" width="44" height="44" patternUnits="userSpaceOnUse"><path d="M0 0h44v44H0zM12 5q-7 0-7 7v20q0 7 7 7h20q7 0 7-7V12q0-7-7-7z" fill="var(--night)" fill-rule="evenodd"/></pattern>
+    <g id="qr-fan"><path d="M-50 240C-50 140-58 50-50 14-46-6-26-8-12-16V-32H12V-16C26-8 46-6 50 14 58 50 50 140 50 240z"/><rect x="-20" y="-72" width="40" height="50" rx="20"/></g>
+    <path id="qr-up" d="M-40 14Q-66-10-60-44L-44-112M40 14Q66-10 60-44L44-112" fill="none" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+    <path id="qr-fist" d="M40 14Q68-10 58-48L36-120" fill="none" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+  </defs>
+  <g class="qr-glow" fill="var(--oc-yellow-2)">
+    # for x, y in ((-2, 0), (0, 3), (1, 8), (23, 1), (24, 6), (22, 10), (-1, 14), (1, 20), (23, 15), (25, 22), (0, 27), (24, 28), (5, -5), (12, -8), (18, -4), (9, -12), (20, -11), (2, -9), (-6, 6), (-8, 17), (29, 4), (31, 13), (-5, 25), (30, 24))
+      <rect x="{{x * 44 + 5}}" y="{{y * 44 + 5}}" width="34" height="34" rx="7"/>
+    # endfor
+  </g>
+  <rect x="-528" y="-1188" width="2112" height="3828" fill="url(#qr-lamps)"/>
+  <circle cx="540" cy="636" r="566" fill="var(--oc-black)"/>
+  <g fill="none" stroke="var(--oc-gray-8)" stroke-width="4">
+    # for r in (548, 530, 512, 494, 470, 452, 434, 416, 398, 374, 356, 338, 320)
+      <circle cx="540" cy="636" r="{{r}}" opacity="{{0.9 if r in (494, 470, 398, 374) else 0.5}}"/>
+    # endfor
+  </g>
+  <path d="M540 636L196 186A566 566 0 0 1 356 100zM540 636L842 157A566 566 0 0 1 948 244z" fill="var(--oc-white)" opacity=".09"/>
+  <rect x="56" y="486" width="968" height="996" rx="12" fill="var(--oc-black)" opacity=".5"/>
+  <rect x="56" y="470" width="968" height="996" rx="12" fill="color-mix(in srgb, var(--oc-yellow-1) 40%, var(--oc-gray-2))"/>
+  <path d="M56 1330Q400 1462 1024 1440v14q0 12-12 12H68q-12 0-12-12zM1024 482v400q-26-190-60-412h48q12 0 12 12z" fill="var(--oc-gray-9)" opacity=".06"/>
+  <rect x="104" y="494" width="872" height="872" rx="16" fill="var(--oc-white)"/>
+  # for row, y, big, gap, fill in ((0, 1590, 1.02, 116, 'color-mix(in srgb, var(--oc-red-9) 26%, var(--oc-black))'), (1, 1690, 1.6, 176, 'color-mix(in srgb, var(--oc-red-9) 10%, var(--oc-black))'))
+    <g fill="{{fill}}" stroke="none">
+      # for n in range(18 if not row else 12)
+        # set x = -430 + n * gap + (n * 37) % 41
+        # set turn = (n * 5) % 7 - 3
+        <g transform="translate({{x}} {{y + (n * 29) % 34}}) rotate({{turn}}) scale({{big}})"><use href="#qr-fan"/>
+          # if (n + row) % 3 != 1
+            <use href="#{{'qr-up' if (n + row) % 3 else 'qr-fist'}}" stroke="{{fill}}"/>
+          # endif
+        </g>
+      # endfor
+    </g>
+  # endfor
+  <path d="M-528 1800h2112v860H-528z" fill="color-mix(in srgb, var(--oc-red-9) 10%, var(--oc-black))"/>
+# endmacro
+
 ## One of the fireworks.
 # macro burst(x, y, big, fill, spark, wait)
   <g class="qr-burst" style="transform-origin: {{x}}px {{y}}px; animation-delay: {{wait}}s"><g transform="translate({{x}} {{y}}) scale({{big}})" fill="none" stroke-linecap="round" stroke-width="7"><path d="M0-30V-78M15-26L39-67.5M26-15L67.5-39M30 0H78M26 15L67.5 39M15 26L39 67.5M0 30V78M-15 26L-39 67.5M-26 15L-67.5 39M-30 0H-78M-26-15L-67.5-39M-15-26L-39-67.5" stroke="var(--oc-{{fill}})"/><path d="M15-56L18-68M41-41L50-50M56-15L68-18M56 15L68 18M41 41L50 50M15 56L18 68M-15 56L-18 68M-41 41L-50 50M-56 15L-68 18M-56-15L-68-18M-41-41L-50-50M-15-56L-18-68M0-94V-100M47-81L50-87M81-47L87-50M94 0H100M81 47L87 50M47 81L50 87M0 94V100M-47 81L-50 87M-81 47L-87 50M-94 0H-100M-81-47L-87-50M-47-81L-50-87" stroke="var(--oc-{{spark}})"/></g></g>
@@ -271,7 +312,7 @@
 ## two of (icon, words). line: what is under the name, ours if there is nothing. link: from a
 ## page that says itself whose it is (my_year.html), what the code opens.
 # macro card(look, name, tags=[], line='', link='')
-  # set scene = {'champ': champ, 'runs': runs, 'road': road, 'duo': duo, 'rafters': rafters, 'band': band, 'bus': bus, 'bet': bet, 'foodie': foodie, 'year': year}
+  # set scene = {'champ': champ, 'runs': runs, 'road': road, 'duo': duo, 'rafters': rafters, 'band': band, 'bus': bus, 'bet': bet, 'foodie': foodie, 'dj': dj, 'year': year}
   # set code = card_code(link)
   # if code
     <dialog class="qr-card" id="qr-card" data-look="{{look}}" data-share-code aria-labelledby="qr-card-name">

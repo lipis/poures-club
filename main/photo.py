@@ -161,6 +161,20 @@ def smaller(raw, size):
   return _jpeg(image)
 
 
+def dots(raw, most):
+  """(PNG, (width, height)) of a photo for a wall of lamps: a dot for each, so many of them
+  on its long side, and only how bright it is."""
+  image = _open(raw).convert('L')
+  image.thumbnail((most, most), Image.LANCZOS)
+  # From the dark to the light, whatever the hour was. A lamp has no more than 32 steps, and
+  # that makes half a file.
+  image = ImageOps.autocontrast(image, cutoff=1).point(lambda value: value // 8 * 255 // 31)
+  image.info = {}
+  out = io.BytesIO()
+  image.save(out, 'PNG', optimize=True)
+  return out.getvalue(), image.size
+
+
 SPOTS = 16  # across a photo and down it, for its look
 
 
