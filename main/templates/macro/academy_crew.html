@@ -1,6 +1,7 @@
 ## The potatoes of the Poures Academy (academy/home.html), one for each of its sports, out there
 ## and not in a frame: scene('running'), scene('riding'), scene('tennis'). They stand at the
-## bottom of a drawing that a card cuts as wide as it is.
+## bottom of a drawing that a card cuts as wide as it is. Two more are for the days that nobody
+## has a photo of yet (academy/own.html): scene('mountain') and scene('shop').
 # from 'macro/potato.html' import body, headband, helmet
 
 # set ink = '#343a40'
@@ -50,8 +51,17 @@
   {{limb('M50 38Q60 38 66 28')}}
 # endmacro
 
+## At the door of a shop, and glad that you came.
+# macro keeper(id)
+  {{limb('M25 48Q23 60 24 73')}}{{shoe(22, 76)}}
+  {{limb('M41 48Q44 60 43 73')}}{{shoe(41, 76)}}
+  {{limb('M14 38Q3 44 8 55')}}
+  {{body(id)}}
+  {{limb('M50 36Q62 34 63 16')}}
+# endmacro
+
 # macro potato_of(key, id)
-  {{runner(id) if key == 'running' else rider(id) if key == 'riding' else player(id)}}
+  {{runner(id) if key in ('running', 'mountain') else rider(id) if key == 'riding' else keeper(id) if key == 'shop' else player(id)}}
 # endmacro
 
 ## One of them alone, on its way to somewhere (academy/athlete.html).
@@ -73,6 +83,19 @@
       <path d="M-60 128L40 48 88 86 176 14 262 92 312 56 470 132V160H-60z" fill="#91a7ff"/><path d="M176 14L150 35.5 164 44 176 36 190 46 202 37.5z" fill="#fff"/><path d="M40 48L22 62.5 36 66 44 60 56 61z" fill="#fff"/>
       <path d="M-60 122Q80 92 220 112 330 126 460 100V160H-60z" fill="#69db7c"/>
       <path d="M-60 118H460V170H-60z" fill="#495057"/><path d="M-60 142H460" stroke="#ffe066" stroke-width="3.5" stroke-dasharray="26 18"/>
+    # elif key == 'mountain'
+      ## The path goes up, as they all do.
+      <path d="M-60 130L66 34 122 84 206 8 286 88 332 58 470 136V160H-60z" fill="#adb5bd"/><path d="M206 8L176 35 192 45 206 36 222 47 236 38z" fill="#fff"/><path d="M66 34L44 51 60 55 68 48 84 50z" fill="#fff"/>
+      <path d="M-60 116Q60 82 190 104 320 124 460 84V160H-60z" fill="#69db7c"/>
+      <path d="M-60 128Q90 112 210 124 330 134 460 116V170H-60z" fill="#a9763f"/><path d="M96 146h16M182 152h20M276 144h14M146 138h9M240 136h11" stroke="#7a5228" stroke-width="3.5" stroke-linecap="round"/>
+    # elif key == 'shop'
+      <path d="M-60-10H460V132H-60z" fill="#ffe8cc"/><path d="M-60 128H460V170H-60z" fill="#ced4da"/><path d="M-60 128H460" stroke="#adb5bd" stroke-width="3"/>
+      ## What is in the window, and the door.
+      <g stroke="{{ink}}" stroke-width="2.4" stroke-linejoin="round"><rect x="92" y="48" width="60" height="62" rx="4" fill="#d0ebff"/><path d="M92 79H152" /><rect x="226" y="46" width="64" height="83" rx="4" fill="#20c997"/><rect x="235" y="55" width="46" height="40" rx="3" fill="#d0ebff"/><path d="M280 106v9" stroke-width="4" stroke-linecap="round"/></g>
+      <g stroke="{{ink}}" stroke-linecap="round" stroke-linejoin="round">{{shoe(102, 72)}}{{shoe(127, 72, 0, '#4dabf7')}}{{shoe(102, 103, 0, '#fcc419')}}{{shoe(127, 103, 0, '#f783ac')}}</g>
+      # for x in range(60, 340, 28)
+        <path d="M{{x}} 14h28v22q0 9-14 9t-14-9z" fill="{{'#fa5252' if loop.index % 2 else '#fff'}}" stroke="{{ink}}" stroke-width="2.4" stroke-linejoin="round"/>
+      # endfor
     # else
       ## The net is on the way out of the picture.
       <path d="M-60 104Q60 74 190 96 320 112 460 84V160H-60z" fill="#8ce99a"/>

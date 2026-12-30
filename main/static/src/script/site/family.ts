@@ -2,7 +2,7 @@
 // by digit, so that each of them can turn its own way (family-clock.css). The
 // server has drawn it all, and draws it again when a day goes by or the moment
 // comes. And the lift of the house, that goes down through the years.
-import {all} from '../common/dom';
+import {all, isCovered} from '../common/dom';
 import {ledDigit} from '../common/led';
 import {refresh} from '../common/nav';
 import {every, later, pageSignal} from '../common/page';
@@ -52,10 +52,16 @@ export const initFamilyClocks = (): void => {
       });
       clock.shown = text;
     }
-    if (chapter() !== drawn) {
+    // Not under a film that is still playing, or a countdown: once they are closed.
+    if (chapter() !== drawn && !isCovered()) {
       drawn = chapter();
       // A moment later, for the server to be there too.
-      later(() => void refresh(), 1000);
+      later(() => {
+        void refresh(false, () => {
+          if (isCovered()) drawn = '';
+          return !isCovered();
+        });
+      }, 1000);
     }
   };
   tick();
