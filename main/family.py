@@ -39,7 +39,8 @@ they are in any: they look around and change nothing (looked_after()). Their par
 have the card of their own kids as well, until those are 17 (runs()). And whoever is
 under 18 has a room to do up, in place of a profile (family_room.py). Every morning their
 phone rings with what is going on in the house, if they have tapped the bell for it
-(family_morning.py).
+(family_morning.py), and every Sunday there is a box for their ideas, which only their uncles
+and aunts read (family_box.py).
 
 There can be more families, each in a house of its own with a keeper of its own
 (family_homes.py). All that is of one says so (`home`), and whatever is shown, looked for
@@ -267,15 +268,24 @@ def is_new(person_db):
   return person_db.is_keeper and person_db.key.id() != KEEPER and not person_db.came
 
 
+def is_waiting(person_db):
+  """Whether the house they are in still waits for its keeper. Until then nobody else finds it
+  either, so all can be ready before (family_homes.py)."""
+  if person_db.is_keeper or person_db.home == KEEPER:
+    return is_new(person_db)
+  keeper_db = model.FamilyPerson.get_by_id(int(person_db.home))
+  return bool(keeper_db) and is_new(keeper_db)
+
+
 def everywhere_of(user_db, new=False):
   """Who this member of the club is in every family that they are in, the first one first. A
-  house that has been opened for them is there once they have come in, or with `new`."""
+  new house is there once its keeper has come in, or with `new`."""
   if not user_db or not user_db.key or not user_db.active:
     return []
   theirs = model.FamilyPerson.user_key == user_db.key
   person_dbs = sorted(_inside(model.FamilyPerson.query(theirs)), key=lambda db: db.created)
   if person_dbs:
-    return [Person(db, user_db) for db in person_dbs if new or not is_new(db)]
+    return [Person(db, user_db) for db in person_dbs if new or not is_waiting(db)]
   if user_db.admin and user_db.username == OWNER and not model.FamilyPerson.get_by_id(KEEPER):
     return [Person(new_keeper(user_db), user_db)]
   return []
@@ -308,6 +318,19 @@ def settle(people):
     if one and person.db.spouse != one.id:
       person.db.spouse = one.id
       person.db.put()
+
+
+def give_children(person_db, people):
+  """When somebody comes in who is married to the keeper, the children who were here before
+  are of both: that couldn't be asked then. Of those who come after it is. people: everybody
+  who was here before."""
+  couple = kin.ASKS['child']
+  if person_db.relation not in couple or any(one.relation.key in couple for one in people):
+    return
+  for one in people:
+    if one.relation.kind == 'child' and not one.db.parent:
+      one.db.parent = one.parent = person_db.key.id()
+      one.db.put()
 
 
 def lives(people, me, now):

@@ -298,8 +298,56 @@ class ChessClubTest(unittest.TestCase):
     games['games'][0]['move_by'] = 0
     with mock.patch.object(requests, 'get', return_value=response):
       self.assertIsNone(chess_club.running(['samanat', 'lipis'])[0]['until'])
-    with mock.patch.object(requests, 'get', side_effect=requests.ConnectionError()):
+    with (
+      mock.patch.object(requests, 'get', side_effect=requests.ConnectionError()),
+      self.assertLogs() as logs,
+    ):
       self.assertEqual(chess_club.running(['samanat']), [])
+    self.assertEqual(logs.output, ['WARNING:root:chess.no_answer reason=ConnectionError'])
+
+  def test_running_games_stay_when_chess_com_does_not_answer(self):
+    from unittest import mock
+    import requests
+
+    def game(white, black, move):
+      fen = '8/8/8/8/8/8/8/K6k w - - 0 %d' % move
+      return {'white': white, 'black': black, 'fen': fen, 'url': white + black, 'start_time': 9}
+
+    def ask(before, **said):
+      """said: what chess.com says for each of them, one time after the other, which is their
+      games or the code of an answer without any."""
+      said = {name: list(answers) for name, answers in said.items()}
+
+      def get(url, **_):
+        found = said[url.split('/')[-2]].pop(0)
+        is_code = isinstance(found, int)
+        return mock.Mock(status_code=found if is_code else 200, json=lambda: {'games': found})
+
+      with mock.patch.object(requests, 'get', get), mock.patch.object(chess_club.time, 'sleep'):
+        found = chess_club.running(['ann', 'ben', 'cat'], before=before)
+      self.assertEqual([answers for answers in said.values() if answers], [])
+      return found
+
+    def moves(games):
+      return {one['url']: one['number'] for one in games}
+
+    first, second = game('ann', 'ben', 30), game('ben', 'cat', 20)
+    before = ask((), ann=[[first]], ben=[[first, second]], cat=[[second]])
+    self.assertEqual(moves(before), {'annben': 30, 'bencat': 20})
+    # It answers for nobody: they are as they were, if anything is known of them.
+    with self.assertLogs():
+      self.assertEqual(ask(before, ann=[500], ben=[500], cat=[500]), before)
+      self.assertEqual(ask((), ann=[500], ben=[500], cat=[500]), [])
+      # One answer is enough: Ann's game is over, and Ben's other one is as it was.
+      self.assertEqual(moves(ask(before, ann=[[]], ben=[500], cat=[500])), {'bencat': 20})
+      later = game('ben', 'cat', 21)
+      self.assertEqual(
+        moves(ask(before, ann=[500], ben=[500], cat=[[later]])), {'annben': 30, 'bencat': 21}
+      )
+    # Whoever is refused is asked about once more, and a name that is gone has no games.
+    self.assertEqual(
+      moves(ask(before, ann=[429, [first]], ben=[[first]], cat=[404])), {'annben': 30}
+    )
 
   def test_recent_games_newest_first(self):
     games = chess_club.recent(['lipis', 'samanat', 'trooper8', 'chris-top', 'itsouk', 'dr_s_prime'])

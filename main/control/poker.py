@@ -12,6 +12,7 @@ phones ask for it every few seconds and swap it in, and every tap posts to
 /poker/<id>/act/ and gets it back, so nothing reloads the whole page."""
 
 from datetime import datetime
+from datetime import time
 from datetime import timedelta
 from datetime import UTC
 import io
@@ -23,6 +24,7 @@ from google.appengine.ext import ndb
 import wtforms
 
 import auth
+import bags
 import club_notify
 import google_contacts
 import house_rules
@@ -47,6 +49,7 @@ import util
 
 from main import app
 from . import gus_hand
+from . import room_screen
 from .contact_pick import Picker
 from .contact_pick import Row
 from .og import drawn
@@ -840,6 +843,55 @@ def who_brings(thing, views, house):
   return sorted(({'who': view, 'own': theirs.get(view['user'])} for view in others), key=order)
 
 
+def bag_context(night_db, user_db, views):
+  """What everybody brings to a night with their own drinks (bags.py), for the table (their
+  `views` by id) and its host: the three kinds, with the one of theirs open, who brings each
+  bottle, and who has a tablet."""
+  if not poker_store.packs_bags(night_db):
+    return {}
+  packed = night_db.bags or {}
+  me = poker_store.me_id(user_db, night_db)
+  mine = bags.in_order(packed.get(me, ()))
+  drinks = [key for key in mine if key != bags.TABLET]
+  first = bags.BOTTLES[drinks[0] if drinks else bags.FAVOURITE].kind
+  shelf = []
+  for kind, name in bags.KINDS.items():
+    bottles = [
+      {
+        'bottle': bottle,
+        # The others: their own is the one with the tick.
+        'by': [view for view in bags.who_brings(packed, bottle.key, views) if view['id'] != me],
+        'mine': bottle.key in mine,
+        'favourite': bottle.key == bags.FAVOURITE,
+      }
+      for bottle in bags.BOTTLES.values()
+      if bottle.kind == kind
+    ]
+    shelf.append({'kind': kind, 'name': name, 'open': kind == first, 'bottles': bottles})
+  for key, view in views.items():
+    view['bag'] = ', '.join(_(name) for name in bags.names(packed.get(key)))
+  return {
+    'shelf': shelf,
+    'packs': me in views,
+    'tablets': bags.who_brings(packed, bags.TABLET, views),
+    'my_tablet': bags.TABLET in mine,
+    # Whoever lives there has one, and brings it nowhere.
+    'at_home': poker_house.lives_there(user_db, night_db),
+  }
+
+
+def shop_context(night_db, now):
+  """Where to buy them and until when, for as long as there is a shop open for it."""
+  if not poker_store.packs_bags(night_db):
+    return {}
+  day = poker_store.shopping_day(night_db)
+  closes, last = bags.closing(day)
+  end = poker_store.to_utc(datetime.combine(day, time(max((closes, *(last or ()))))))
+  if now >= end:
+    return {}
+  return {'shop': bags.SHOP, 'shop_day': day, 'shop_closes': closes, 'last_hours': last}
+
+
 def live_context(night_db, user_db, error=None):
   """Everything the live part of the page shows, as this visitor sees it."""
   now = datetime.utcnow()
@@ -935,6 +987,7 @@ def live_context(night_db, user_db, error=None):
     'seconds': None if open_night else poker_stats.seconds(night_db),
     'can_delete': host and not has_money(night_db),
     'waits_start': poker_store.waits_start(night_db),
+    'drinks': poker_store.own_drinks(night_db),
     'ready': poker_notify.ready(night_db, now),
     'place_open': bool(poker_store.place_by(night_db)),
     'max_now': max_now,
@@ -969,6 +1022,9 @@ def live_context(night_db, user_db, error=None):
   }
   if night_db.status == 'open':
     context.update(house_context(night_db, user_db, views, host))
+    context.update(bag_context(night_db, user_db, views))
+    context.update(shop_context(night_db, now))
+  context['room'] = room_screen.way_in(user_db, night_db)
   if night_db.tournament:
     context.update(tour_context(night_db, context, now))
   if night_db.private and host:
@@ -1021,13 +1077,17 @@ def invitation_context(night_db, user_db, state, error=None):
   now = datetime.utcnow()
   local = poker_store.to_local(night_db.starts_at)
   max_now = night_db.max_buy_in if state == 'again' else poker_store.max_now(night_db, now)
-  coming, house = [], {}
+  coming, inside = [], {}
   if state == 'in':
     user_dbs = poker_store.user_dbs(night_db)
     coming = [player_view(player, user_dbs) for player in night_db.players]
-    house = house_context(night_db, user_db, dict((view['id'], view) for view in coming))
+    views = dict((view['id'], view) for view in coming)
+    inside = house_context(night_db, user_db, views) | bag_context(night_db, user_db, views)
+  if state in ('asked', 'in'):
+    inside |= shop_context(night_db, now)
+    inside['room'] = room_screen.way_in(user_db, night_db)
   return {
-    **house,
+    **inside,
     'night_db': night_db,
     'state': state,
     'host_db': night_db.user_key.get(),
@@ -1303,7 +1363,6 @@ def poker_night(ref):
     name=poker_store.name_text(night_db),
     place=poker_store.place_text(night_db) if shows_place else '',
     starts_local=poker_store.to_local(night_db.starts_at),
-    drinks=poker_store.own_drinks(night_db),
     table_link=table_link(night_db) if shows_link else None,
     shows_rules=rule_changes.can_join(user_db) or poker_store.reads_rules(user_db, night_db),
     is_own=poker_store.is_own(user_db, night_db),
@@ -1358,9 +1417,10 @@ def poker_live(ref):
 
 def header_night():
   """The special night, for the header of its host and of whoever is invited: from
-  their invitation until it ends, a sign and the time (bit/night_chip.html). None
-  for everybody else, after a no, and on the night's own pages, which say it all
-  (Lipis, 2026-12-27). Never breaks a page."""
+  their invitation until it ends, a sign and the time (bit/night_chip.html), and a mark
+  while whoever is coming hasn't said a word about what they bring, straight to the
+  question. None for everybody else, after a no, and on the night's own pages, which say it
+  all (Lipis, 2026-12-27). Never breaks a page."""
   try:
     user_db = me_db()
     night_db = poker_store.special_night() if user_db else None
@@ -1374,8 +1434,14 @@ def header_night():
     now = datetime.utcnow()
     is_on = night_db.status == 'live'
     timer = night_timer(night_db, now) if is_on else None
+    asks = (
+      poker_store.packs_bags(night_db)
+      and poker_store.at_table(user_db, night_db)
+      and poker_store.me_id(user_db, night_db) not in (night_db.bags or {})
+    )
     return {
-      'url': night_url(night_db),
+      'url': night_url(night_db) + ('#bag' if asks else ''),
+      'asks': night_db.made if asks else '',
       'on': is_on,
       'at': int(night_db.starts_at.replace(tzinfo=UTC).timestamp()),
       'since': timer['since'] if timer and timer['running'] else None,
@@ -1804,6 +1870,19 @@ def tap(night_db, user_db, what, form, host, now):
       db.brings = poker.bring(db.brings, thing, who, yes, picked=not ours)
 
     return poker_store.change(night_db, bring)[1]
+
+  if what == 'pack':
+    # A bottle or a tablet of their own, or not after all. Nobody hears of it either.
+    thing, out = form.get('thing') or '', form.get('out') or ''
+
+    def pack(db):
+      if not poker_store.packs_bags(db):
+        return 'not-yours'
+      if not poker.find(db.players, me) or not bags.known(thing or out):
+        return 'not-yours'
+      db.bags = bags.pack(db.bags, me, thing or out, bool(thing))
+
+    return poker_store.change(night_db, pack)[1]
 
   if what == 'leave':
     player = poker.find(night_db.players, player_id)

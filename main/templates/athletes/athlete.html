@@ -33,6 +33,9 @@
           <div class="zoo-actions">
             # if plays
               <a class="pick-chip player-chip" href="{{url_for('player_profile', username=user_db.username)}}"><span class="bi bi-chevron-left" aria-hidden="true"></span> {{_('Τενιστικό προφίλ')}}</a>
+              # if edits_athlete(user_db)
+                <a class="pick-chip player-chip player-admin-edit" href="{{url_for('athlete_edit', username=user_db.username, next=request.path)}}" title="{{_('Διόρθωση')}}" aria-label="{{_('Διόρθωση')}}"><span class="bi bi-pencil"></span></a>
+              # endif
             # else
               # include 'bit/player_chips.html'
             # endif

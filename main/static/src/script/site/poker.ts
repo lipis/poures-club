@@ -8,6 +8,7 @@
 import {refresh} from '../common/nav';
 import {every, later, pageSignal} from '../common/page';
 import {initGus, showGus} from './gus';
+import {seeBag} from './night-chip';
 
 export const initPoker = (): void => {
   const root = document.querySelector<HTMLElement>('[data-poker]');
@@ -253,6 +254,7 @@ export const initPoker = (): void => {
     tick();
     showFace();
     showGus(live);
+    seeBag(live, root.dataset.made || '');
     catchUp();
   };
 
@@ -372,8 +374,10 @@ export const initPoker = (): void => {
   let taps = 0; // how many were ever sent
   const poll = async (): Promise<void> => {
     // Not under an open question either: its button would be gone. The QR
-    // code can stay open while people sit down.
-    const asking = document.querySelector('dialog[open]:not(#poker-qr)');
+    // codes can stay open while people sit down.
+    const asking = document.querySelector(
+      'dialog[open]:not(#poker-qr, #room-box)',
+    );
     if (polling || waiting || asking || document.hidden || typing()) return;
     if (catchUp()) return;
     polling = true;
@@ -528,6 +532,7 @@ export const initPoker = (): void => {
   }
 
   initGus(live);
+  seeBag(live, root.dataset.made || '');
   if (root.hasAttribute('data-poker-big')) initBig(root);
 };
 

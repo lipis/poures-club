@@ -16,6 +16,7 @@ import re
 import unicodedata
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
+from unidecode import unidecode
 
 from greek import capitals as _caps
 import og_scenes
@@ -42,6 +43,12 @@ FONTS = {
   'hand': 'Mansalva-Regular.ttf',
   'news': 'SofiaSansExtraCondensed-Black.ttf',
   'mono': 'JetBrainsMono-Bold.ttf',
+  # The posters of the summits (summit_posters.py) and their T-shirts (summit_shirts.py).
+  'peaks': 'BigShoulders-Black.ttf',
+  'peaks-small': 'BigShoulders-Bold.ttf',
+  'rock': 'NewRocker-Regular.ttf',
+  'cards': 'Rye-Regular.ttf',
+  'poster': 'Shrikhand-Regular.ttf',
 }
 
 
@@ -87,6 +94,21 @@ def _plain(text):
   """Somebody's own words with only what can be drawn, on one line."""
   text = unicodedata.normalize('NFC', re.sub(r'\s+', ' ', text or ''))
   return re.sub(' +', ' ', STRANGE.sub(' ', text)).strip()
+
+
+@functools.cache
+def _has(weight, letter):
+  """Whether the font has it: one that it hasn't comes out as an empty box."""
+  font = _font(weight, 100)
+  return bytes(font.getmask(letter)) != bytes(font.getmask('\uffff'))
+
+
+def said(weight, text):
+  """The same words with the letters that the font has: Ő is an O in one that has only O."""
+  return ''.join(
+    letter if letter == ' ' or _has(weight, letter) else unidecode(letter)
+    for letter in _plain(text)
+  )
 
 
 def _fit(draw, text, weight, size, max_width, min_size=36):

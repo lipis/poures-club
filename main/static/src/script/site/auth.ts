@@ -1,15 +1,27 @@
-import {all} from '../common/dom';
+// Wherever there is a button of Google to sign in with. Inside another app it can't work, so
+// the way out of the app takes its place (signin_button in macro/utils.html).
+import {all, on} from '../common/dom';
+import {insideApp, wayOut} from '../common/in-app';
 
 export const initAuth = (): void => {
-  // "Keep me signed in" adds remember=true to every provider link.
-  const box = document.querySelector<HTMLInputElement>('.remember input');
-  if (!box) return;
-  const update = (): void => {
-    for (const link of all<HTMLAnchorElement>('.auth-provider')) {
-      const href = link.href.replace('&remember=true', '');
-      link.href = box.checked ? `${href}&remember=true` : href;
+  if (!insideApp()) return;
+  for (const button of all('.auth-provider')) button.hidden = true;
+  for (const box of all('.auth-inside')) box.hidden = false;
+  for (const link of all<HTMLAnchorElement>('[data-way-out]')) {
+    link.href = wayOut();
+  }
+  // The one on top goes straight to Google: here to the page that says why not.
+  const top = document.querySelector<HTMLAnchorElement>('.topbar-signin');
+  if (top) top.href = top.href.replace(/\/signin\/\w+\//, '/signin/');
+};
+
+export const initAuthOnce = (): void => {
+  on('click', '[data-copy-page]', async (_event, button) => {
+    try {
+      await navigator.clipboard.writeText(location.href);
+      button.textContent = button.dataset.copied || '';
+    } catch {
+      window.prompt('', location.href);
     }
-  };
-  box.addEventListener('change', update);
-  update();
+  });
 };

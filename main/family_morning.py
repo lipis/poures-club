@@ -9,7 +9,8 @@ by itself.
 
 There is always something in it. First what this day is, then what has changed since the
 morning before, then what is near. On a day with nothing of all that there is something to do,
-or something out of the pages about space and the generations (quiet()).
+or something out of the pages about space and the generations (quiet()). On a Sunday a tap
+leads to the box for their ideas (family_box.py).
 
 Nobody writes any of it: it is worked out on the morning itself. The keeper sees what the next
 one says, for each of them, and can have it ring on their own phone first.
@@ -23,6 +24,7 @@ from datetime import datetime
 from datetime import time
 from datetime import timedelta
 
+import family_box
 import family_cohorts
 import family_midnight
 import family_space
@@ -36,7 +38,7 @@ LASTS = timedelta(hours=10)  # a phone that is off until then doesn't say good m
 FEW, MOST = 2, 3  # things in one of them: more than that nobody reads on the front of a phone
 NEAR = 7  # days: what comes after that isn't news yet
 CHRISTMAS = (12, 25)
-WEDNESDAY, SATURDAY, SUNDAY = 2, 5, 6
+WEDNESDAY, FRIDAY, SATURDAY = 2, 4, 5
 
 # title and body: as a phone shows them. to: where a tap leads, (the endpoint, its values and
 # the part of the page).
@@ -44,9 +46,9 @@ Morning = namedtuple('Morning', 'title body to')
 News = namedtuple('News', 'icon text to')
 
 # A house on a morning. people: everybody in it. lives: {id: family_clock.Life}. ready: the
-# ids of those with a card for the new year. uncles: {id of a small one: whom they can call}.
-# has_film: there are photos for one. And since the morning before, came: who has rung the
-# bell of the house for the first time, drawn: who has something new on the fridge, photos:
+# ids of those with a card for the new year. uncles: {id of a small one: theirs, and their
+# aunts}. has_film: there are photos for one. And since the morning before, came: who has rung
+# the bell of the house for the first time, drawn: who has something new on the fridge, photos:
 # how many there are.
 House = namedtuple('House', 'people lives ready uncles has_film came drawn photos')
 
@@ -137,6 +139,9 @@ def _today(kids, party, house, day):
   if party:
     age = house.lives[party[0].id].age
     yield News('🎉', _('Σήμερα γίνεσαι {n}!', n=age), _room(party[0]))
+  if day.weekday() == family_box.SUNDAY and any(house.uncles.get(kid.id) for kid in kids):
+    asks = family_box.asks(family_box.sparks(day)[0].key, day)
+    yield News('💡', _('Το κουτί των ιδεών άνοιξε! {asks}', asks=asks), _home('box'))
   born = [one for one in house.people if one.id not in inside and _turns(one, house, day)]
   if born:
     text = _('Γενέθλια σήμερα: {names}. Πάρε τηλέφωνο ή φτιάξε μια ζωγραφιά!', names=names(born))
@@ -218,16 +223,16 @@ def _near(kids, house, day):
 ###############################################################################
 def quiet(kids, house, day):
   """Something to do, on three days of the week, and always something to know."""
-  uncles = house.uncles.get(kids[0].id)
+  uncles = [one for one in house.uncles.get(kids[0].id, []) if one.call_url]
   if day.weekday() == WEDNESDAY:
     yield News('🖍️', _('Το ψυγείο θέλει μια καινούρια ζωγραφιά!'), _paper(kids[0]))
-  elif day.weekday() == SATURDAY and house.has_film:
-    text = _('Μαζέψτε τους όλους στον καναπέ, και παίξτε την ταινία μας!')
-    yield News('🍿', text, _home('photos'))
-  elif day.weekday() == SUNDAY and uncles:
+  elif day.weekday() == FRIDAY and uncles:
     # Another one every week.
     name = uncles[day.toordinal() // 7 % len(uncles)].nickname
     yield News('📞', _('Πάρε σήμερα ένα τηλέφωνο: {name}!', name=name), _room(kids[0]))
+  elif day.weekday() == SATURDAY and house.has_film:
+    text = _('Μαζέψτε τους όλους στον καναπέ, και παίξτε την ταινία μας!')
+    yield News('🍿', text, _home('photos'))
   yield to_know(house, day)
 
 

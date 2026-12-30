@@ -1,5 +1,6 @@
+import logging
+
 import flask
-from authlib.integrations.flask_client import OAuthError
 
 import auth
 import config
@@ -30,6 +31,26 @@ PERMISSIONS = {
   'family_contacts_state': 'family_contacts_back',  # control/family_contacts.py
 }
 
+KNOWS = 'google_knows'  # in the session: the permissions they have said yes to
+
+
+def heads_up(permission, why):
+  """The page before Google's own, the first time on a device: `why` it is about to ask.
+  None once they have seen it, or have said yes before. It sends the same form again."""
+  if flask.request.form.get('told') or permission in flask.session.get(KNOWS, []):
+    return None
+  return flask.render_template(
+    'auth/google_asks.html',
+    html_class='google-asks',
+    title='Google',
+    why=why,
+    back=util.get_next_url() or flask.url_for('welcome'),
+  )
+
+
+def said_yes(permission):
+  flask.session[KNOWS] = sorted({permission, *flask.session.get(KNOWS, [])})
+
 
 @app.route('/api/auth/callback/google/')
 def google_authorized():
@@ -39,13 +60,13 @@ def google_authorized():
       return flask.redirect(flask.url_for(back, **flask.request.args))
   try:
     token = google.authorize_access_token()
-  except OAuthError:
-    token = None
-  if not token:
-    flask.flash('You denied the request to sign in.')
-    return flask.redirect(flask.url_for('signin', next=util.get_next_url()))
+    me = token.get('userinfo') or google.userinfo(token=token)
+  except Exception as error:  # also when Google can't be reached
+    if flask.request.args.get('error') != 'access_denied':
+      logging.warning('google sign-in: %r', error)
+      return auth.not_signed_in('Η είσοδος δεν πέτυχε. Δοκίμασε ξανά.')
+    return auth.not_signed_in('Δεν μπήκες ακόμα. Όποτε θέλεις, πάτα ξανά το κουμπί του Google.')
 
-  me = token.get('userinfo') or google.userinfo(token=token)
   auth_id, email, verified = google_account(me)
   response = auth.guest_sign_in(auth_id, email, verified, google_name(me), google_picture(me))
   if response:
