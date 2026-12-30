@@ -22,7 +22,7 @@ Some more are only a name so far: padel, beach volley, 3 on 3.
 | --- | --- | --- |
 | Visitor | not signed in | look at everything that is public |
 | Tennis fan | came to watch a live match | the same, and add a photo of it once they sign in |
-| New user | signed in, and in no club yet | the same, starting from the lobby: every club but Poker, with whoever is first in it |
+| New user | signed in, and in no club yet | the same, starting from the lobby: every club but Poker, with whoever is first in it and one tap that asks for it |
 | Member | in a club | see what is only for the crew too, like the birthdays and Panta Rhei |
 | Player | a member of the Tennis club | log matches, bet, enter Slams, play for any country |
 | Captain | one per club | run that club: who gets in, its members, its events, a message to everybody |
@@ -30,18 +30,30 @@ Some more are only a name so far: padel, beach volley, 3 on 3.
 | Admin | runs the site: at least two, never more than three | everything in [admin.md](admin.md) |
 | Team, from outside | not in the crew: signs a contract to be behind a player | watch, ask a player for a seat in their box, and build their own profile |
 
-Sign-in is with Google only, and it puts nobody in a club. **All of them are locked for
-now**: nobody can ask to get in, and only whoever runs a club puts somebody in it, so its
-captain, a founder or an admin. Two of them are special:
+Sign-in is with Google only, and it puts nobody in a club. **Getting into one takes two:**
+whoever wants in, and whoever has the club.
+
+- **You ask**, with one tap in the lobby, on the page of the club, on your profile or at the
+  end of the tour. Its captain hears it on the phone, sees everybody who is at the door in one
+  list, and says yes or no to each. You hear the answer. After a no you can ask again in a
+  week.
+- **Or they call you**, from the same page, and you say yes or no. A no changes nothing. The
+  captain's own call needs only your yes. The founders and the admins can call you too, and
+  answer in the captain's place. For Marathon and Cycling the owner of the Academy is as good
+  as the captain.
+- **There is no other way in.** Nobody is put in a club, nobody answers for themselves, and
+  a watch opens nothing: its records come after. While a club has no captain, its door is for
+  the founders and the admins.
+
+Two of them are special:
 
 - **Tennis** is the ranking, and whoever is in it is on it. Whoever leaves keeps their
   history, and their page says "Retired".
-- **Agents** calls you. A member invites you, you say yes or no, and after a yes
-  the captain has the last word. A no changes nothing.
+- **Agents** is by invitation only. Any of its members can call you, and after your yes the
+  captain has the last word.
 
-The locked ones are in `LOCKED`, in `main/clubs.py`. A club that isn't there has a door:
-one tap on its page asks, and its captain hears it on the phone and says yes or no.
-After a no you can ask again in a week. In Marathon and Cycling a Garmin opens it at once.
+A club can also be locked, in `LOCKED` in `main/clubs.py`: then nobody asks for it, and it
+only calls.
 
 ## Who runs what
 
@@ -186,6 +198,12 @@ The crew's own channel, at `/tv/`. It's on all day, for everybody.
    day is a real concert: come. One without a day is a concert in another universe, and it
    says so. A song is silent until you tap it. Then half a minute of it plays, and so does
    the next one that comes on, until you stop it.
+7. **A Slam looks like the real one.** On clay it is in Paris and on grass in London, and on
+   a hard court in Melbourne from the winter on, in New York from the summer on: the ground,
+   the walls, the city behind the stand and the hat of the potato in the chair. The Poures
+   Finals are in a dark arena with rings of light, and the crown that hangs in them comes
+   down on whoever wins. The scoreboard, the homepage, the header and the pictures go with
+   it. Any other match is on a normal court.
 
 ## Bets
 
@@ -344,14 +362,16 @@ out. After the draw the postcards are of whoever is still in.
 ## Poker nights
 
 **The poker club plays underground.** It is New York in the first years of the century,
-everybody has just learned Texas Hold'em, and the old gang is back in the basement of the
-local pub, O'Poures. What goes on down there is for its members and the admins: the nights,
-who plays and who won, the stakes, the money, the places, the talk. The rest of the crew finds
-a steel door in the cellar, with a potato in a leather jacket in front of it that says they're
-closed tonight, and so does a founder who isn't in the club. Nothing comes out but the Elo
-and how a tournament ended for each of them, once it is over, and whatever the owner of the
-place lets the paper say. **And nothing of it leaves the crew:** whoever isn't signed in, or is
-still in the lobby, finds no page of it, no picture, no ad and no word.
+everybody has just learned Texas Hold'em, and the old gang is back in the basement of the local
+pub, O'Poures. What goes on down there is for its members and the admins: the nights, who plays
+and who won, the stakes, the money, the places, the talk. The rest of the crew finds a steel
+door in the cellar, with a potato in a leather jacket in front of it that says they're closed
+tonight, and so does a founder who isn't in the club. They can ask to get in there, and hear
+that the owner decides, but not who that is. Nothing comes out but the Elo and how a tournament
+ended for each of them, once it is over, and whatever the owner of the place lets the paper
+say. **And nothing of it leaves the crew:** whoever isn't signed in, or is still in the lobby,
+finds no page of it, no picture, no ad and no word, unless the club calls them. Then they have
+an invitation, and nothing else.
 
 **Every big night makes the front page** of The Daily Peel, the paper on the bar: a
 tournament, or a night with a name of its own. Nobody writes it. The headline, the photo and
@@ -524,13 +544,25 @@ most, and who sits in their box. What else they do in the club is at the end of 
 We play on chess.com, mostly with days for each move, and the page of the club has the
 ranking, the tables and every game.
 
+- **Each of us is one of the gods.** Whoever leads the Elo of the club is our Magnus, and the
+  others are the champion of the world that they play like: Kasparov, Karpov, Fischer,
+  Kramnik, Anand, Gukesh or Sindarov, no two of us the same. Nobody picks one. It comes out of
+  all the games between us, so it can change on a Monday. It takes five games to get one, and
+  until then you are a pawn.
+- **They have a page,** which says why that one, with the average of all of us next to each
+  number, how they play, their openings, whoever they meet and their points in the tour. The
+  nicest game that they've won is their Immortal, to play again move by move, with the time
+  that each of the two took. The posters of all of us on the page of the club lead there, and
+  so does a card on their own page.
+- **Whoever is in the chess club** also sees there how it goes between the two of them, and how
+  to beat them.
 - **The games that are on** are there live, as on the broadcast of a tour: both of them on
   camera, the board, and a clock that runs to the deadline of whoever is to move. It is at
   most five minutes behind.
 - **Everybody plays under a flag,** any in the world. It starts as the one of their account
   on chess.com, and one tap changes it.
-- **Every Monday** the new games come in by themselves, with Stockfish's opinion on how each
-  of them ended.
+- **Every Monday** the new games come in by themselves, and Stockfish reads every move of
+  them.
 
 ### The Poures Chess Tour
 

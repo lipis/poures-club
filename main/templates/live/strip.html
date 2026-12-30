@@ -39,6 +39,14 @@
     # elif show.over and live_db.match_key
       <p class="strip-note"><span class="bi bi-list-ol" aria-hidden="true"></span> {{_('Ό,τι αλλάζεις εδώ περνάει και στη βαθμολογία.')}}</p>
     # endif
+    # if courts
+      ## A demo can be the final of anything, to see what each court looks like.
+      <div class="strip-courts" role="group" aria-label="{{_('Γήπεδο')}}">
+        # for court in courts
+          <button class="strip-court" name="do" value="court-{{court.look or 'normal'}}" data-surface="{{court.surface}}" data-look="{{court.look}}" aria-pressed="{{(court.look == live_db.look)|tojson}}"><i aria-hidden="true"></i> {{court.name}}</button>
+        # endfor
+      </div>
+    # endif
     <p class="pad-lost" role="status"><span class="bi bi-wifi-off" aria-hidden="true"></span> {{_('Χωρίς σήμα. Ό,τι πάτησες θα μετρήσει μόλις γυρίσει.')}}</p>
     {{buttons.refused()}}
   </form>

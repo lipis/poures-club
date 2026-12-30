@@ -94,8 +94,13 @@ The short list. If you want to change something here, talk about it first.
   chased.
 - **"Just a simple thing to talk to me."** Whoever runs something has one box to say what is
   missing or what happened. Nothing else to fill in, and somebody answers.
-- **Whoever runs a club puts people in it.** Anybody can sign up and look around, and
-  nobody gets into a club alone. For now they can't even ask: every club is locked.
+- **"The owner has to approve. There's no other way to get in."** Anybody can sign up and
+  look around, and a club is for whoever its captain says yes to. It works both ways: nobody
+  is put in a club without their own yes. One tap asks and one tap answers, and nobody has to
+  say why.
+- **"We are the chess gods."** Which one somebody is comes out of their games, and nobody
+  chooses it. Every number that says why is one that anybody can count again. What we write
+  about the real ones, and about whoever we watch, is their chess and nothing else.
 - **"What's your tennis nationality?"** The page of a player is about their tennis, as on
   the ATP's site, and what they say about it is for fun: any flag, one tap for everything,
   and nobody types. It changes on a page of its own that changes nothing else.
@@ -135,16 +140,17 @@ The short list. If you want to change something here, talk about it first.
   hour if you gave it, are for you and the admins, unless you open your Panta Rhei page.
 - The notebook of a player is for them, for whoever sits in their box and for the admins.
   That somebody asked them for a seat, and what they said, stays between the two.
-- **What goes on downstairs stays downstairs.** The poker club is a closed one: who is
-  in it, its nights, the money, the places and the names its members play with online are
-  for its members and the admins, and nobody else hears a word of it, on no page, picture,
-  ad or link. Only the game comes out, once it is over: the Elo and how they finished, next
-  to the character that each of them is out there, never to their name or to the night it
-  was. The story of a night stays inside too, until the captain or an admin lets that one
-  out, with the characters in it, no money and no day. All that comes out is for the crew:
+- **What goes on downstairs stays downstairs.** The poker club is a closed one: who is in
+  it, its nights, the money, the places and the names its members play with online are for
+  its members and the admins, and nobody else hears a word of it, on no page, picture, ad
+  or link. Only the game comes out, once it is over: the Elo and how they finished, next to
+  the character that each of them is out there, never to their name or to the night it was.
+  The story of a night stays inside too, until the captain or an admin lets that one out,
+  with the characters in it, no money and no day. All that comes out is for the crew:
   nobody tells a visitor, or whoever is still in the lobby, that there is a club like that,
-  and that goes for its chips too. A founder who isn't in it can put
-  people in, and watch what the club puts on for them, with the characters and without a
+  and that goes for its chips too. The one exception is whoever the club calls. Whoever
+  waits at its door isn't told who decides. A founder who isn't in it has a word on who
+  gets in, and can watch what the club puts on for them, with the characters and without a
   name, an amount or a place.
 - What somebody puts on a bet, wins or owes is for signed-in tennis people, and what they
   put on a live match is for every signed-in member. The bill of
@@ -221,6 +227,9 @@ The short list. If you want to change something here, talk about it first.
   member lives shows nowhere.
 - Nothing says who stands better in a game of chess that is still being played. The bar next
   to it is only the pieces on the board, and Stockfish gets to see it when it's over.
+- On Poures TV a Slam looks like the real one of its ground and its season, and the Finals
+  have an arena that nothing else has. That is for them only: on any other day clay is just
+  clay.
 - The logo is a potato. It belongs to all the clubs, so it carries nothing of
   any one of them. The one of the Academy has come up, and its branch has the name of the
   place on its leaves.

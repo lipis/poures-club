@@ -235,10 +235,13 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .admin-door {
-    color: var(--oc-red-8);
-    font-weight: 700;
-  }
+}
+/* Somebody waits for a yes at the door of a club. */
+.admin-club small.admin-door,
+.admin-door,
+.admin-door a {
+  color: var(--oc-red-8);
+  font-weight: 700;
 }
 
 /* Manage links -------------------------------------------------------------- */
