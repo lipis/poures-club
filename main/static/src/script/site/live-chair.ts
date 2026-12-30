@@ -20,6 +20,7 @@ export const initChair = (root: HTMLElement): void => {
   const live = new LivePart(root);
   const silent = root.querySelector<HTMLElement>('.chair-silent');
   let isAsking = false;
+  let isLeaving = false;
   let turnId = 0;
 
   /** When they change ends, so do their halves: one passes in front of the other, and
@@ -85,12 +86,15 @@ export const initChair = (root: HTMLElement): void => {
   };
 
   const leave = (status: number): void => {
+    if (isLeaving) return;
+    isLeaving = true;
     if (status === 403) void visit(root.dataset.watch || '/');
+    else if (status === 404) void visit(root.dataset.gone || '/');
     else window.location.reload();
   };
 
   const poll = async (isNew = false): Promise<void> => {
-    if (isAsking || pad.isBusy || document.hidden) return;
+    if (isLeaving || isAsking || pad.isBusy || document.hidden) return;
     isAsking = true;
     const tag = isNew ? '' : live.part.dataset.tag || '';
     const answer = await ask(

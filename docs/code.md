@@ -176,6 +176,9 @@ anything that needs a manual step in the Google Cloud console.
   somebody else has just said waits for a second tap (`live_score.already()`). Nothing
   about the score is saved but the taps: `live_score.replay()` works out the rest. What
   happens to the match besides them goes in its log (`live_store.happened()`).
+- **A deleted live match waits on the side**, with the match that is saved of it
+  (`live_store.delete()`), so that `live_store.restore()` can put everything back. Whatever a
+  live match starts to leave somewhere else has to go and to come back with it.
 - **A show of Poures TV is made once, for everybody**, as for somebody without an account, and
   kept for some minutes. So it never asks who is signed in: what it may know is in its
   `viewer`. What can't wait goes into `tv_programme.pulse()`. A function that looks something

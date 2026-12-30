@@ -246,7 +246,13 @@ code. In the ranking whoever is on court has a ball on their face.
     long ago it was. A match that was only written down can go live too: with one tap of its
     players for the first three hours, and of an admin at any time. If nobody counts
     anything, the other side of the switch leaves it as it was.
-12. **The pictures.** Anybody can publish the match as it is at that moment, as a story
+12. **Deleted.** Whoever runs Tennis can delete a live match, on the air or long over, and
+    the two players one of theirs until it has a finished set. All that it counted for goes
+    with it: the result, the Elo, the Slam and the bets. A result that was there before it went
+    live stays, as it was then. One tap does it, and one more brings everything back. Later that
+    is up to the admins, for 30 days, in Admin > Forgotten matches. Whoever was watching goes on
+    to Poures TV.
+13. **The pictures.** Anybody can publish the match as it is at that moment, as a story
     or a post, and afterwards the final score with who won in front. It is the front page
     instead when the match was for a bet, or once somebody adds a photo or talks to the
     press. The link has a poster of the two, and the score only once it is final.

@@ -9,7 +9,7 @@
 # endblock
 
 # block content
-  <div class="live-chair" data-live="chair" data-part="{{url_for('live_part', ref=live_db.ref)}}" data-watch="{{live_url(live_db)}}" hx-boost="false">
+  <div class="live-chair" data-live="chair" data-part="{{url_for('live_part', ref=live_db.ref)}}" data-watch="{{live_url(live_db)}}" data-gone="{{url_for('tv_home')}}" hx-boost="false">
     <h1 class="sr-only">{{show.names|join(' – ')}}</h1>
     <p class="pad-lost" role="status"><span class="bi bi-wifi-off" aria-hidden="true"></span> {{_('Χωρίς σήμα. Ό,τι πάτησες θα μετρήσει μόλις γυρίσει.')}}</p>
     {{part}}
