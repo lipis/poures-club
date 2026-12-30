@@ -664,9 +664,9 @@ member can host.
 - The goal is that everybody ends up with their own. Next to what is missing there is a quiet
   link to order it online, for whoever lives there and for the host, until somebody brings it.
 - **When everybody brings their own drinks**, the page says where to buy them and until when
-  that is open on the day. There are rums, whiskeys and wines, three bottles of each with the
-  prices of the shop, and two taps say which one somebody brings. The others see it. Nothing
-  is ordered or paid on the site, and whoever says nothing brings whatever they like.
+  that is open on the day. There are rums, whiskeys, vodkas and wines, three bottles of each
+  with the prices of the shop, and two taps say which one somebody brings. The others see it.
+  Nothing is ordered or paid on the site, and whoever says nothing brings whatever they like.
 - They can bring **a tablet** too, if they don't mind: one tap, and there is one more for the
   clock and for Poures TV.
 - **Any tablet is a screen of the night.** It scans a code, or somebody types a short address
