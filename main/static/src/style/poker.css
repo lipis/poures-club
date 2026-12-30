@@ -2373,43 +2373,25 @@
   margin-right: 2px;
 }
 
-/* A pile of chips: 8 × 25, 8 × 100, 1 × 500. */
-.poker-pile {
+/* What everybody starts with, a pile of each chip: 8 × 25, 8 × 100, 1 × 500. */
+.poker-piles {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-/* The club's own chips (Lipis, 2026-12-21): red 25, white and blue 100, green 500, black 1000.
-   The free chips of Stoixismash are the same ones (slip.css). */
-.chip-25 {
-  --chip: var(--oc-red-7);
-  --chip-mark: var(--oc-white);
-  --chip-ink: var(--oc-white);
-}
-.chip-100 {
-  --chip: var(--oc-white);
-  --chip-mark: var(--oc-blue-6);
-  --chip-ink: var(--oc-blue-8);
-}
-.chip-500 {
-  --chip: var(--oc-green-7);
-  --chip-mark: var(--oc-white);
-  --chip-ink: var(--oc-white);
-}
-.chip-1000 {
-  --chip: var(--oc-gray-9);
-  --chip-mark: var(--oc-white);
-  --chip-ink: var(--oc-white);
-}
-.poker-pile-chip {
-  padding: 3px 8px;
-  border: 2px dashed var(--chip-mark);
-  border-radius: 9px;
-  background: var(--chip);
-  color: var(--chip-ink);
+  align-items: flex-end;
+  justify-content: center;
+  gap: 14px;
+  color: var(--felt-ink, var(--oc-white));
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 500;
+  text-align: center;
   white-space: nowrap;
+  .chip-pile {
+    margin: 0 auto 5px;
+  }
+  @media (--tablet-up) {
+    --chip-wide: 64px;
+    gap: 22px;
+    font-size: 15px;
+  }
 }
 
 /* An admin links a guest to the member they became. */
@@ -2474,12 +2456,6 @@
   margin-top: 14px;
   padding-top: 12px;
   border-top: 1px dashed color-mix(in srgb, var(--felt-ink, var(--oc-white)) 25%, transparent);
-  .poker-pile {
-    justify-content: center;
-  }
-  .poker-pile-chip {
-    box-shadow: 0 3px 0 color-mix(in srgb, var(--oc-gray-9) 45%, transparent);
-  }
 }
 
 .poker-bubble {

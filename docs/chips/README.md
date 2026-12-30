@@ -26,7 +26,9 @@ the maker. Change it there and run it again, never a file by hand. The photos ar
 
 ## How many of each
 
-Everybody starts with eight 25s, eight 100s and the rest in 500s and 1000s.
+**100 of the 25, 100 of the 100, 50 of the 500 and 50 of the 1000** (decided on 30 December
+2026). Everybody starts with eight 25s, eight 100s and the rest in 500s and 1000s, so these
+were the three ways to split 300:
 
 | 25 / 100 / 500 / 1000 | Worth | Enough for |
 | --- | --- | --- |
@@ -34,9 +36,9 @@ Everybody starts with eight 25s, eight 100s and the rest in 500s and 1000s.
 | 80 / 80 / 80 / 60 | 110,000 | 10 players, with everything on top |
 | 75 / 75 / 75 / 75 | 121,875 | 9 players, with everything on top |
 
-The first one is on the site and in the photos: the most players, and the trays of a case
-come in fifties. For another one change `CASE` in `main/poures_chips.py`, and take the photo
-of the case again.
+The first one is enough for the most players, and the trays of a case come in fifties. It is
+on the site and in the photos: for another one change `CASE` in `main/poures_chips.py`, and
+take the photo of the case again.
 
 ## Print them
 

@@ -15,6 +15,7 @@ import chips
 import club_notify
 import live_store
 import model
+import poker_tour
 import push
 import slips
 import stakes
@@ -27,6 +28,7 @@ from .bet import BetForm
 
 COIN = 5  # euros of one coin of the piles on the court, as in smash.ts
 MOST_COINS = 20  # of a pile
+MOST_CHIPS = 8  # of a pile, also there
 GUEST_COOKIE = 'smash'  # whose chips a visitor has
 GUEST_DAYS = 400
 
@@ -53,9 +55,11 @@ def coins(euros):
   return min(max(1, round(euros / COIN)), MOST_COINS)
 
 
-def pile(amount):
-  """The poker chips of an amount, as the page draws them."""
-  return chips.pieces(amount)[:MOST_COINS]
+def piles(amount):
+  """[(chip, how many)] of an amount, as the page draws them: a pile of each of the poker chips,
+  the biggest first."""
+  found = chips.pieces(amount)
+  return [(value, min(found.count(value), MOST_CHIPS)) for value in reversed(poker_tour.CHIPS)]
 
 
 def chip_sides(live_db):
@@ -131,7 +135,7 @@ app.jinja_env.globals.update(
   show_slips=show_slips,
   slip_url=slip_url,
   slip_coins=coins,
-  slip_pile=pile,
+  slip_piles=piles,
   slip_score=score_text,
   slip_whatsapp=whatsapp,
   slips_on_homepage=on_homepage,
