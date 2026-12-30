@@ -2040,7 +2040,6 @@ DA = {
   'Αν πεις ναι, τον τελευταίο λόγο τον έχει {the} {title}: {name}.': 'Siger du ja, har klubbens {title}, {name}, det sidste ord.',
   'Αν πεις ναι, τον τελευταίο λόγο τον έχει {the} {title}.': 'Siger du ja, har klubbens {title} det sidste ord.',
   'Αν πεις όχι, όλα μένουν όπως είναι.': 'Siger du nej, bliver alt, som det er.',
-  'Όχι τώρα': 'Ikke nu',
   'Μπαίνω': 'Jeg er med',
   'Ναι, θέλω': 'Ja, gerne',
   'Εντάξει, όλα είναι όπως πριν': 'I orden, alt er som før',

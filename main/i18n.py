@@ -2311,7 +2311,6 @@ EN = {
   'Αν πεις ναι, τον τελευταίο λόγο τον έχει {the} {title}: {name}.': 'If you say yes, the {title} has the last word: {name}.',
   'Αν πεις ναι, τον τελευταίο λόγο τον έχει {the} {title}.': 'If you say yes, the {title} has the last word.',
   'Αν πεις όχι, όλα μένουν όπως είναι.': 'If you say no, everything stays as it is.',
-  'Όχι τώρα': 'Not now',
   'Μπαίνω': 'I’m in',
   'Ναι, θέλω': 'Yes, I’d like to',
   'Εντάξει, όλα είναι όπως πριν': 'All right, everything is as it was',

@@ -2040,7 +2040,6 @@ ES = {
   'Αν πεις ναι, τον τελευταίο λόγο τον έχει {the} {title}: {name}.': 'Si dices que sí, la última palabra la tiene el {title}: {name}.',
   'Αν πεις ναι, τον τελευταίο λόγο τον έχει {the} {title}.': 'Si dices que sí, la última palabra la tiene el {title}.',
   'Αν πεις όχι, όλα μένουν όπως είναι.': 'Si dices que no, todo sigue igual.',
-  'Όχι τώρα': 'Ahora no',
   'Μπαίνω': 'Entro',
   'Ναι, θέλω': 'Sí, quiero',
   'Εντάξει, όλα είναι όπως πριν': 'Vale, todo sigue igual',
