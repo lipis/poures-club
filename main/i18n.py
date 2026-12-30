@@ -691,7 +691,7 @@ EN = {
   '{New} στο club {club} θα είναι: {name}. Εσύ μένεις μέλος, κι έχεις δέκα λεπτά για να το πάρεις πίσω. Σίγουρα;': 'Make {name} the {club} {title}? You stay a member, and you have ten minutes to take it back.',
   '{New} στο club {club} θα είναι: {name}. Σίγουρα;': 'Make {name} the {club} {title}?',
   '{New} στο club {club}: {name}.': '{name} is the new {club} {title}.',
-  'Δεν παίρνεται πια πίσω: το γυρίζουν μόνο {new}, οι ιδρυτές ή ο admin.': 'It’s too late to take it back. Only the new {title}, the founders or the admin can give it back.',
+  'Δεν παίρνεται πια πίσω: το γυρίζουν μόνο {new}, οι ιδρυτές ή ο admin.': 'It’s too late to take it back. Only whoever has it now, the founders or the admin can give it back.',
   'Δεν έγινε. Δοκίμασε ξανά.': "That didn't work. Try again.",
   'Είσαι {new}: {club}': "You're the new {club} {title}",
   'Το club ήρθε σε σένα από: {name}. Από εδώ και πέρα εσύ βάζεις και βγάζεις μέλη.': '{name} handed it over to you. From now on you add and remove the members.',

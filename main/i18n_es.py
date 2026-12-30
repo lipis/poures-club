@@ -468,7 +468,7 @@ ES = {
   '{New} στο club {club} θα είναι: {name}. Εσύ μένεις μέλος, κι έχεις δέκα λεπτά για να το πάρεις πίσω. Σίγουρα;': '¿Nombrar a {name} {title} de {club}? Tú sigues siendo miembro, y tienes diez minutos para echarte atrás.',
   '{New} στο club {club} θα είναι: {name}. Σίγουρα;': '¿Nombrar a {name} {title} de {club}?',
   '{New} στο club {club}: {name}.': '{name} es el nuevo {title} de {club}.',
-  'Δεν παίρνεται πια πίσω: το γυρίζουν μόνο {new}, οι ιδρυτές ή ο admin.': 'Ya no puedes deshacerlo. Solo el nuevo {title}, los fundadores o el admin pueden devolvértelo.',
+  'Δεν παίρνεται πια πίσω: το γυρίζουν μόνο {new}, οι ιδρυτές ή ο admin.': 'Ya no puedes deshacerlo. Solo quien lo tiene ahora, los fundadores o el admin pueden devolvértelo.',
   'Δεν έγινε. Δοκίμασε ξανά.': 'No ha funcionado. Inténtalo de nuevo.',
   'Είσαι {new}: {club}': 'Eres el nuevo {title} de {club}',
   'Το club ήρθε σε σένα από: {name}. Από εδώ και πέρα εσύ βάζεις και βγάζεις μέλη.': '{name} te lo ha cedido. Desde ahora tú añades y quitas a los miembros.',

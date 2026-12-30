@@ -96,7 +96,11 @@ Everything is under **Admin** in the account menu.
   you first, and nothing else from your contacts is kept.
 - **A club needs a captain.** Open it in Admin > Branches and tap the face of whoever
   gets it, one of its members. They hear it on the phone ten minutes later, so there is
-  time to undo it. Captains can hand over to somebody else themselves.
+  time to undo it. Captains can hand over to somebody else themselves, with the same ten
+  minutes.
+- **Something in a club needs you.** The back door on its page leads to the room that it is
+  run from, whoever its captain is. The clubs without a page have theirs on the page of all
+  the clubs.
 - **What may they do there?** The same page has the rules, as short as they are in the
   captain's own room. It also says who hasn't read them yet.
 - **Two players agreed on a bet.** It waits on your homepage until you or the Tennis
