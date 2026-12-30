@@ -275,6 +275,8 @@ export const stop = (): void => {
   isOn = false;
 };
 
+export const isLoud = (): boolean => isOn;
+
 /** Sound on, or off. Says which. */
 export const toggle = (name: string, act: string): boolean => {
   isOn = !isOn;

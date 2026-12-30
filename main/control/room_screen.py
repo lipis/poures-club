@@ -26,6 +26,7 @@ import io
 import flask
 import segno
 
+import announcer
 import config
 import poker_store
 import poker_tv as acts  # its own name would hide control/poker_tv.py (control/__init__.py)
@@ -104,6 +105,8 @@ def state_of(night_db, now):
     'starts': channel.epoch(times.starts),
     'zone': int(poker_store.to_local(now).utcoffset().total_seconds() * 1000),
     'status': night_db.status,
+    # The announcer on the screen of the host (announcer.py), and the game itself.
+    'curtain': channel.epoch(night_db.curtain) if night_db.curtain else None,
     'began': channel.epoch(night_db.began) if night_db.began else None,
     # Whether there is something on the channel right now, and from when on there is.
     'tv': bool(act),
@@ -119,7 +122,7 @@ def sealed(response):
 
 @app.route('/room/<key>/')
 def room_clock(key):
-  """?demo: the whole night in a minute, only on this screen."""
+  """?demo: the whole night in less than two minutes, only on this screen."""
   night_db = night_of(key)
   key = key_of(night_db)
   return sealed(
@@ -128,6 +131,7 @@ def room_clock(key):
       key=key,
       address=address(key),
       state=state_of(night_db, datetime.utcnow()),
+      deal=announcer.settings(),
       year=night_db.key.id(),
       is_demo='demo' in flask.request.args,
     )
