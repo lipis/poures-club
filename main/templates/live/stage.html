@@ -2,6 +2,7 @@
 ## whoever is watching, the two players where the score puts them, the umpire and the
 ## ball, which site/live-stage.ts moves. Everything that matters is in the square in
 ## the middle, the only part a phone shows.
+# import 'live/looks.html' as looks
 # import 'live/potato.html' as potato
 # macro racket()
   ## Held on the right, and it swings around the hand (site/live-stage.ts).
@@ -35,7 +36,7 @@
 
 ## Each has an id of their own: whoever comes and goes, the others keep their face and glide
 ## to their new seat (live-stage.css).
-# macro seat(place, person)
+# macro seat(place, person, look)
   # set x, y, size = place
   # set wide = 100 if person.db else 64
   <g class="ct-fan {{'ct-spud ct-spud-%d' % (person.number % 4) if not person.db}}" id="ct-fan-{{person.id}}" style="transform: translate({{'%.1f' % x}}px, {{'%.1f' % y}}px) scale({{'%.4f' % (size / wide)}})">
@@ -43,14 +44,22 @@
       <title>{{person.db.nickname}}</title>
       <image href="{{person.db.avatar_url_size(96)}}" width="100" height="100" clip-path="url(#ct-seat-face)" preserveAspectRatio="xMidYMid slice"/>
     # else
-      ## Somebody without a face for this visitor: a potato, each in a shade of its own.
+      ## Somebody without a face for this visitor: a potato, each in a shade of its own. In a
+      ## Slam some of them have a hat like that of the umpire.
       # if person.fan
         <title>No. {{person.fan}}</title>
       # endif
       <path d="M8 38C6 20 18 8 34 9s24 12 23 28-10 24-25 24S10 55 8 38z"/>
       <path class="ct-spud-face" d="M23 32v5M40 32v5M24 46q8 6 16 0"/>
+      # if look and person.number % 3 == 1
+        <g><use class="ct-hat" href="#ct-hat" transform="translate(0 -4)"/></g>
+      # endif
     # endif
   </g>
+# endmacro
+
+# macro everywhere(stage)
+  {{- 'x="%d" y="%d" width="%d" height="%d"'|format(-2 * stage.WIDTH, -stage.ROUND, 5 * stage.WIDTH, stage.HEIGHT + 2 * stage.ROUND)|safe -}}
 # endmacro
 
 ## What never moves, once in the page (watch.html): the court() below only points at it.
@@ -64,23 +73,33 @@
       <pattern id="ct-mesh" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M0 0H7M0 0V7" class="ct-mesh"/></pattern>
       <linearGradient id="ct-night" x1="0" x2="0" y1="0" y2="1"><stop offset=".22" class="ct-night-top"/><stop offset=".6" class="ct-night-low"/></linearGradient>
       <radialGradient id="ct-light" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate({{stage.WIDTH / 2}} {{stage.HEIGHT / 2}}) scale({{stage.WIDTH / 2 + stage.ROUND}} {{stage.HEIGHT / 2 + stage.ROUND}})"><stop offset="0" class="ct-light-on"/><stop offset="1" class="ct-light-off"/></radialGradient>
+      ## The normal court is all of it, and that of a Slam a few of these (live/looks.html).
       <g id="ct-back">
         ## The seats stop after ROUND, and on the widest screens the dark goes on.
-        # set all = 'x="%d" y="%d" width="%d" height="%d"'|format(-2 * stage.WIDTH, -stage.ROUND, 5 * stage.WIDTH, stage.HEIGHT + 2 * stage.ROUND)
-        <rect class="ct-dark" {{all|safe}}/>
-        <path class="ct-seat" d="{{shapes.far_seats}}"/>
-        <path class="ct-side" d="{{shapes.side_stands}}"/>
-        <path class="ct-seat" d="{{shapes.side_seats}}"/>
-        <rect {{all|safe}} fill="url(#ct-night)"/>
-        <path class="ct-ground" d="{{shapes.ground}}"/>
-        <path class="ct-court" d="{{shapes.court}}"/>
+        # set all = everywhere(stage)
+        <g id="ct-far">
+          <rect class="ct-dark" {{all}}/>
+          <path class="ct-seat" d="{{shapes.far_seats}}"/>
+        </g>
+        <g id="ct-sides">
+          <path class="ct-side" d="{{shapes.side_stands}}"/>
+          <path class="ct-seat" d="{{shapes.side_seats}}"/>
+        </g>
+        <rect id="ct-dusk" {{all}} fill="url(#ct-night)"/>
+        <g id="ct-floor">
+          <path class="ct-ground" d="{{shapes.ground}}"/>
+          <path class="ct-court" d="{{shapes.court}}"/>
+        </g>
         <path class="ct-stripes" d="{{shapes.stripes}}"/>
-        <path class="ct-lines" d="{{shapes.lines}}"/>
-        <path class="ct-net-shadow" d="{{shapes.net_shadow}}"/>
-        <rect {{all|safe}} fill="url(#ct-light)"/>
+        <g id="ct-lines">
+          <path class="ct-lines" d="{{shapes.lines}}"/>
+          <path class="ct-net-shadow" d="{{shapes.net_shadow}}"/>
+        </g>
+        <rect {{all}} fill="url(#ct-light)"/>
       </g>
       <g id="ct-front">
         <path class="ct-wall" d="{{shapes.side_walls}} {{shapes.back_wall}}"/>
+        <path class="ct-trim" d="{{shapes.trim}}"/>
         <path class="ct-net" d="{{shapes.net}}"/>
         <path fill="url(#ct-mesh)" d="{{shapes.net}}"/>
         <path class="ct-band" d="{{shapes.band}} {{shapes.strap}}"/>
@@ -91,24 +110,29 @@
 # endmacro
 
 # macro court(stage, show, spots, stand, umpire_db)
+  # set look = show.live_db.look
   <svg class="ct" viewBox="0 0 {{stage.WIDTH}} {{stage.HEIGHT}}" aria-hidden="true">
-    <use href="#ct-back"/>
+    # if look
+      {{looks.back(look, stage, show, spots, stand|length, everywhere(stage))}}
+    # else
+      <use href="#ct-back" id="ct-normal"/>
+    # endif
     <g class="ct-stand" id="ct-stand">
       # for person in stand[:stage.SEATS * stage.ROWS]
-        {{seat(stage.seats()[loop.index0], person)}}
+        {{seat(stage.seats()[loop.index0], person, look)}}
       # endfor
     </g>
     ## The stand has something to say while nobody counts (site/live-claps.ts).
     <g class="ct-claps" id="ct-claps" data-keep data-word="{{_('κλαπ')}}"></g>
     <use href="#ct-front"/>
-    <g class="ct-board {{'is-big' if show.big}}" id="ct-board">
+    <g class="ct-board {{'is-big' if show.big}}" id="ct-board" data-sign="{{show.sign}}">
       ## The two at the sides also carry the name of the ad that is on (site/tv.ts).
       # set big = show.big.text if show.big
       # for x in ((800,) if big and big|length > 14 else (565, 800, 1035))
-        <text x="{{x}}" y="194" text-anchor="middle">{{big or ('POURES TV' if x == 800 else 'POURES CLUB')}}</text>
+        <text x="{{x}}" y="194" text-anchor="middle" {{('style="font-size: %.1fpx"' % looks.board_size(show.sign))|safe if x != 800 and not big and show.sign|length > 15}}>{{big or ('POURES TV' if x == 800 else show.sign)}}</text>
       # endfor
     </g>
-    {{chair(stage, umpire_db, show.live_db.umpire)}}
+    {{chair(stage, umpire_db, show.live_db.umpire, look)}}
     ## Always in this order: an element that moves in the page can't glide.
     # for side in show.sides
       {{player(side, spots[side.side], stage)}}
@@ -118,14 +142,16 @@
   </svg>
 # endmacro
 
-# macro chair(stage, umpire_db, umpire)
+# macro chair(stage, umpire_db, umpire, look)
   # set x, y, meter = stage.place(stage.CHAIR, 0)
   <g class="ct-chair" id="ct-chair" transform="translate({{'%.1f' % x}} {{'%.1f' % y}})">
     <rect class="ct-shadow" x="-40" y="-7" width="86" height="15" rx="7"/>
     <path class="ct-chair-legs" d="M-24 0L-15 -92M30 0L21 -92M-22 -18H28M-20 -40H26M-18 -64H24"/>
     <rect class="ct-chair-seat" x="-27" y="-104" width="60" height="16" rx="6"/>
-    <path class="ct-chair-legs" d="M33 -96V-196"/>
-    <path class="ct-shade" d="M-44 -190Q3 -238 80 -190z"/><path class="ct-shade-stripe" d="M-12 -190Q8 -228 18 -214Q30 -214 48 -190z"/>
+    # if look != 'finals'
+      <path class="ct-chair-legs" d="M33 -96V-196"/>
+      <path class="ct-shade" d="M-44 -190Q3 -238 80 -190z"/><path class="ct-shade-stripe" d="M-12 -190Q8 -228 18 -214Q30 -214 48 -190z"/>
+    # endif
     <g transform="translate(-31 -164)">
       # if umpire_db
         <rect class="ct-frame" x="1" y="0" width="64" height="64" rx="17"/>
@@ -134,7 +160,10 @@
         <rect class="ct-frame" x="1" y="0" width="64" height="64" rx="17"/>
         <text class="ct-umpire-letter" x="33" y="44" text-anchor="middle">{{umpire[0]|upper}}</text>
       # else
-        {{potato.umpire()}}
+        {{potato.umpire(hat='<use href="#ct-hat"/>'|safe if look)}}
+      # endif
+      # if look and (umpire_db or umpire)
+        <use class="ct-hat" href="#ct-hat" transform="translate(3 -15) rotate(-8 32 20) scale(.92)"/>
       # endif
     </g>
     ## Asleep, until they count again.

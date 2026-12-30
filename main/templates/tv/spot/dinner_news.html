@@ -1,0 +1,46 @@
+## The dinner of a bet as the paparazzi have it (control/dinner_news.py): what the two let them
+## say, or a photo of nobody.
+# if show.two
+  <div class="dn-front" aria-hidden="true">
+    <img class="dn-house" src="/p/img/bet/{{show.food.house}}.svg" alt="">
+    # if show.picture
+      # set names = show.two|map(attribute='nickname')|join(' & ')
+      <figure class="is-whole"><img src="{{show.picture}}" alt=""><figcaption style="--letters: {{names|length}}">{{names}}</figcaption></figure>
+    # else
+      # for user_db in show.two
+        <figure><img src="{{user_db.avatar_url_size(320)}}" alt=""><figcaption style="--letters: {{user_db.nickname|length}}">{{user_db.nickname}}</figcaption></figure>
+      # endfor
+    # endif
+    <img class="dn-potato" src="/p/img/tv/paparazzo.svg" alt="">
+    <i></i><i></i><i></i>
+  </div>
+  <div class="ts-say">
+    <p class="ts-top {{'is-now' if show.stage == 'now'}}">{{show.day}}</p>
+    <p class="ts-head">{{_('Στο ίδιο τραπέζι!')}}</p>
+    <p class="ts-line"><span class="bi bi-geo-alt-fill" aria-hidden="true"></span> {{_(show.place.name)}}</p>
+    <p class="ts-note">{{_(show.food.prize)}}.{% if show.host %} {{_('Κερνάει: {name}.', name=show.host.nickname)}}{% endif %}</p>
+  </div>
+  <div class="ts-crawl"><b>{{'LIVE' if show.stage == 'now' else _('Φήμες') if show.stage == 'soon' else _('Μάρτυρες')}}</b>
+    <div class="dn-list" aria-hidden="true"><p>
+      # if show.guests or show.has_others
+        {{show.said}}
+        # for user_db in show.guests
+          <span><img src="{{user_db.avatar_url_size(96)}}" alt=""> {{user_db.nickname}}</span>
+        # endfor
+        # if show.has_others
+          <span><span class="bi bi-eyeglasses"></span> {{_('άγνωστα πρόσωπα με μαύρα γυαλιά')}}</span>
+        # endif
+      # else
+        {{_('Μόνο οι δύο τους, και ένα κερί.')}}
+      # endif
+    </p></div>
+  </div>
+# else
+  <img class="dn-blur" src="/p/img/tv/no-comment.svg" alt="">
+  <div class="ts-say">
+    <p class="ts-top">{{_('Αποκλειστικό')}}</p>
+    <p class="ts-head">{{_('«Ουδέν σχόλιο.»')}}</p>
+    <p class="ts-line">{{_('Κάποιοι, κάπου, κάτι έφαγαν.')}}</p>
+    <p class="ts-note">{{_('Η φωτογραφία είναι αυθεντική. Η πατάτα έτρεχε.')}}</p>
+  </div>
+# endif

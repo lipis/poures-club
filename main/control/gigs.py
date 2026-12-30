@@ -10,6 +10,7 @@ A live match has the show at its own half-time and on the whole of its screen: t
 for it then (tv_halftime(), site/live-director.ts), and never as one of the other spots."""
 
 from datetime import datetime
+import zlib
 
 import flask
 
@@ -40,7 +41,18 @@ def on_tv():
 
 
 def about_band(file):
-  return {'band': file['band'], 'lettering': file['lettering']}
+  """Its name, and how they paint it. A flyer alone has that a dozen times and the outline is
+  long, so it is a picture of its own (control/flyers.py) and no page has to carry it."""
+  painted = file['lettering']
+  url = flask.url_for('tv_band_name', version=name_version(file))
+  return {
+    'band': file['band'],
+    'lettering': {'url': url, 'width': painted['width'], 'height': painted['height']},
+  }
+
+
+def name_version(file):
+  return '%08x' % zlib.crc32(file['lettering']['path'].encode())
 
 
 def picture_url(name, file):

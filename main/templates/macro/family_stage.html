@@ -93,6 +93,65 @@
 # endmacro
 
 
+## The stage from the front, with everybody on it, the furry one last. How each of them is there
+## is up to whoever calls it.
+# macro front(stars)
+  <div class="front-stage" data-set="parlour" style="--many: {{stars|length + 1}}">
+    <i class="act-wall"></i><i class="act-floor"></i>
+    <div class="front-cast">
+      # for star in stars + [none]
+        <span style="--n: {{loop.index0}}">{{caller(star)}}</span>
+      # endfor
+    </div>
+    <i class="front-side" aria-hidden="true"></i><i class="front-side is-right" aria-hidden="true"></i>
+    <i class="front-top" aria-hidden="true"></i>
+    <i class="front-lights" aria-hidden="true"></i>
+  </div>
+# endmacro
+
+
+## On the last evening of a year the play comes before the film (macro/family_midnight.html).
+## bill: as in control/family_stage.py.
+# macro tonight(bill, me)
+  {{wardrobe()}}
+  <div class="eve-play">
+    <h3>{{_('Πρώτα η παράσταση')}}</h3>
+    <a class="eve-screen" href="{{url_for('family_show')}}">
+      # call(star) front(bill.stars)
+        {{puppet(star) if star else guest()}}
+      # endcall
+      <span class="eve-go"><span class="bi bi-play-fill" aria-hidden="true"></span> {{_('Ανοίγει η αυλαία')}}</span>
+    </a>
+    <div class="play-bill">
+      <p>{{_('Παίζεται στις 31, πριν από την ταινία. Στην τελευταία σκηνή είναι όλη η οικογένεια στα θεωρεία.')}}</p>
+      # if bill.mine or bill.box
+        <div class="play-ticket{{' is-pass' if bill.mine}}">
+          <div class="ticket-main">
+            {{fam.face(me)}}
+            <p>
+              <small>{{_('Πάσο ηθοποιού') if bill.mine else _('Εισιτήριο')}}</small>
+              <b>{{me.nickname}}</b>
+              # if bill.mine
+                {{part(bill.mine)}}
+              # else
+                <span>{{bill.title}}</span>
+              # endif
+            </p>
+          </div>
+          <div class="ticket-stub">
+            # if bill.mine
+              <span class="bi bi-star-fill" aria-hidden="true"></span> <small>{{_('Στη σκηνή')}}</small>
+            # else
+              <small>{{_('Θεωρείο')}}</small> <b>{{bill.box}}</b>
+            # endif
+          </div>
+        </div>
+      # endif
+    </div>
+  </div>
+# endmacro
+
+
 ## What a part is called: what they have called it themselves, and what it is.
 # macro part(star)
   # if star.called
