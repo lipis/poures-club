@@ -388,8 +388,9 @@
   }
   li {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
+    gap: 8px 12px;
     min-height: 60px;
     padding: 7px 10px;
     border: 1px solid var(--ui-border);
@@ -402,8 +403,9 @@
       height: 40px;
       border-radius: 10px;
     }
+    /* As wide as it says, and under the name where both of them don't fit. */
     .btn {
-      flex: none;
+      flex: 1 0 auto;
     }
   }
   .try-after,
@@ -433,7 +435,7 @@
   }
 }
 .try-who {
-  flex: 1;
+  flex: 1000 1 110px;
   min-width: 0;
   b,
   small {
@@ -543,6 +545,8 @@
   summary.btn {
     display: inline-block;
     min-height: 44px;
+    padding-right: 0;
+    padding-left: 0;
     line-height: 30px;
   }
   &[open] {
