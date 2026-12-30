@@ -1,6 +1,7 @@
 """The list of the houses of the families, /family/homes/ (family_homes.py): for the keeper of
 the first one, who opens the rest, and for the head of the families, if there is one. For
-everybody else it isn't there."""
+everybody else it isn't there. The head has rules in it, and a line to whoever listens
+(branches.py)."""
 
 from datetime import datetime
 import functools
@@ -10,6 +11,7 @@ import flask_wtf
 import wtforms
 
 import auth
+import branches
 import family
 import family_homes
 import model
@@ -17,6 +19,7 @@ import summits
 import util
 
 from main import app
+from main import once
 from .family import HOUSE
 from .family import LetterForm
 from .family import TapForm
@@ -57,6 +60,45 @@ def for_the_list(f):
     return f(me, *args, **kwargs)
 
   return family_only(decorated_function)
+
+
+class Families(branches.Branch, key='families'):
+  """It goes with the house of a member of the club: a tick on it, in this list and nowhere
+  else. For all the other admins there is no such branch."""
+
+  name = 'Οι οικογένειες'
+  icon = 'houses-fill'
+  title = 'Αρχηγός των οικογενειών'
+  room = 'family_homes_view'
+  nobody = 'Nobody yet, so it is yours to run.'
+  first = 'It goes with a house. Tick it on that house, in the list of the families.'
+  fixed = True
+  can = (
+    'Λες ποιος έχει οικογένεια και ποια είναι η επόμενη.',
+    'Ανοίγεις σπίτια και γράφεις την πρόσκλησή τους.',
+    'Διαλέγεις πώς φαίνονται τα σπίτια που ανοίγουν, και το δικό σου.',
+    'Γράφεις ιδέες, και σβήνεις όσες έγιναν.',
+  )
+  cannot = (
+    'Σε σπίτι άλλου μπαίνεις μόνο αν σου δώσει κλειδί.',
+    'Τα email και τα τηλέφωνα των άλλων δεν φαίνονται εδώ.',
+    'Σπίτι με κόσμο μέσα δεν κλείνει.',
+  )
+  asks = (
+    'Πριν ανοίξεις ένα σπίτι, ρώτα την οικογένεια αν το θέλει.',
+    'Ό,τι δεις σε ένα σπίτι μένει εκεί.',
+    'Για τα παιδιά αποφασίζουν οι γονείς τους.',
+  )
+
+  def has(self, user_db):
+    return any(user_db.key == head_db.key for head_db in self.query())
+
+  def query(self):
+    return once('family_heads', '', family_homes.head_dbs)
+
+  def shows_to(self, admin_db):
+    opener = family_homes.opener()
+    return family_homes.opens(opener) and opener.user_db.key == admin_db.key
 
 
 def house_of(person_id):

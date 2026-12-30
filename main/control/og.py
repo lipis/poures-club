@@ -497,6 +497,30 @@ def og_chess():
   )
 
 
+@app.route('/og/chess/<username>.jpg')
+def og_chess_player(username):
+  """Somebody of the club as the god of chess that they are, as on the top of their page."""
+  chess_profile = importlib.import_module('control.chess_profile')
+  user_db = model.User.get_by('username', username)
+  one = chess_profile.poster_of(user_db)
+  if not one:
+    flask.abort(404)
+  kicker = '#%d · Elo %d' % (one.place, round(one.elo)) if one.place else 'Σκάκι'
+  return jpg(
+    drawn(
+      og_cards.god_card,
+      user_db.nickname,
+      chess_profile.tagline(one.school.god),
+      kicker,
+      face(avatars.many([user_db]), user_db),
+      chess_profile.flag_of(user_db),
+      one.school.god.key if one.school.god else None,
+      brand(),
+    ),
+    3600,
+  )
+
+
 @app.route('/og/chess-tour/<int:year>.png')
 def og_chess_tour(year):
   """The first three of a tour, or only the board of the club while nobody has points."""

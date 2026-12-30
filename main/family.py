@@ -37,7 +37,9 @@ too, and Santa is on his way in one of them.
 Until somebody is 16 the keeper does everything for them, in the clubs too, if
 they are in any: they look around and change nothing (looked_after()). Their parents
 have the card of their own kids as well, until those are 17 (runs()). And whoever is
-under 18 has a room to do up, in place of a profile (family_room.py).
+under 18 has a room to do up, in place of a profile (family_room.py). Every morning their
+phone rings with what is going on in the house, if they have tapped the bell for it
+(family_morning.py).
 
 There can be more families, each in a house of its own with a keeper of its own
 (family_homes.py). All that is of one says so (`home`), and whatever is shown, looked for
@@ -224,6 +226,23 @@ def rings(me, person, people, today):
   """Whether somebody takes the selfie of another (control/family_bell.py). A member of
   the club has a picture on their profile."""
   return not person.user_db and is_theirs(me, person, people, today)
+
+
+def signs_in(person):
+  """Whether somebody has an account to come in with, or the keeper has written one."""
+  return bool(person.db.came or person.email)
+
+
+def wakes(person, people, today):
+  """Whose good morning comes to the phone of somebody (family_morning.py): of a small one
+  their own, and of a parent that of their kids who have no account."""
+  if has_room(person, today):
+    return [person]
+  is_theirs = lambda kid: (
+    (person.is_keeper and kid.relation.kind == 'child')
+    or person.id in {one.id for one in kin.parents_of(kid, people)}
+  )
+  return [kid for kid in people if has_room(kid, today) and not signs_in(kid) and is_theirs(kid)]
 
 
 def adds_photos(person, today):
