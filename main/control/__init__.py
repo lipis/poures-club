@@ -67,6 +67,8 @@ from .branch import *
 from .training import *
 from .meeting import *
 from .invite import *
+from .bulldog import *
+from .bulldog_demo import *
 from .team import *
 from .tennis import *
 from .camps import *

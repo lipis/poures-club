@@ -68,7 +68,8 @@ const softly = (share: number): number =>
   share < 0.5 ? 4 * share ** 3 : 1 - (2 - 2 * share) ** 3 / 2;
 
 export const initFamilyShow = (): void => {
-  const found = document.querySelector<HTMLElement>('[data-show]');
+  // By its class: at half-time the broadcast of a live match has a data-show too.
+  const found = document.querySelector<HTMLElement>('.family-show');
   if (!found) return;
   const show = found;
   const signal = pageSignal(); // of this page, also after it has been left
