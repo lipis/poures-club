@@ -42,6 +42,7 @@ SIZE = WIDTH, HEIGHT
 BLACK = (0, 0, 0)  # oc-black
 YELLOW_1 = (255, 243, 191)  # oc-yellow-1
 YELLOW_2 = (255, 236, 153)  # oc-yellow-2
+YELLOW_6 = (250, 176, 5)  # oc-yellow-6
 YELLOW_9 = (230, 119, 0)  # oc-yellow-9
 LIME_3 = (192, 235, 117)  # oc-lime-3
 TEAL_8 = (9, 146, 104)  # oc-teal-8
@@ -205,6 +206,40 @@ def casino_card(title, kicker, line, brand):
   img.alpha_composite(front, (WIDTH - front.width - 20, HEIGHT - front.height))
   palette = Palette(PINK_6, WHITE, WHITE, BARS[0])
   _words(img, title, kicker, line, palette, brand, size=96, width=470, top=170)
+  return og_image.jpeg(img)
+
+
+def _framed(img, side, border=20, radius=34):
+  """A picture in the golden frame that they all have on the wall of the casino
+  (persona.css). Four times over, for its corners."""
+  big, full = 4, side + 2 * border
+
+  def plate(inset):
+    """What is so far from the edge of the frame, with its corners."""
+    mask = Image.new('L', (full * big,) * 2, 0)
+    box = [inset * big, inset * big, (full - inset) * big - 1, (full - inset) * big - 1]
+    ImageDraw.Draw(mask).rounded_rectangle(box, (radius - inset * 3 // 4) * big, 255)
+    return mask.resize((full, full), Image.LANCZOS)
+
+  art = Image.new('RGBA', (full, full), (0, 0, 0, 0))
+  for color, inset in ((YELLOW_9, 0), (YELLOW_6, 3), (YELLOW_9, border - 3)):
+    art.paste(color, (0, 0, full, full), plate(inset))
+  photo = Image.new('RGB', (full, full))
+  photo.paste(img.resize((side, side), Image.LANCZOS), (border, border))
+  art.paste(photo, (0, 0), plate(border))
+  return art
+
+
+def persona_card(key, name, nick, brand):
+  """One of the characters of the casino (poker_cast.py), as on its wall. og/personas.zip has
+  all of them by their key, 400px wide, over their flag."""
+  img = _slope(GRAY_9, mix(GRAPE_9, GRAY_9, 0.55))
+  with zipfile.ZipFile(os.path.join(og_image.ASSETS, 'personas.zip')) as cast:
+    face = Image.open(io.BytesIO(cast.read(key + '.webp')))
+  art = _framed(face, 400).rotate(-3, Image.BICUBIC, expand=True)
+  _put(img, art, WIDTH - art.width - 72, (HEIGHT - art.height) // 2, shade=150)
+  palette = Palette(PINK_6, WHITE, WHITE, BARS[0])
+  _words(img, name, 'Casino Poures', '“%s”' % nick, palette, brand, size=92, width=540, top=190)
   return og_image.jpeg(img)
 
 

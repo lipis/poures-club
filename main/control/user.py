@@ -21,6 +21,7 @@ import model
 import my_year
 import poker_house
 import poker_online
+import poker_persona
 import races
 import secret_pages
 import slam_store
@@ -529,6 +530,7 @@ def user_merge():
 
     deprecated_keys = [k for k in user_db_keys if k != merged_user_db.key]
     poker_house.forget([k.id() for k in deprecated_keys], kept=merged_user_db.key.id())
+    poker_persona.forget([k.id() for k in deprecated_keys], kept=merged_user_db.key.id())
     merge_user_dbs(merged_user_db, deprecated_keys)
     teams.move(merged_user_db.key, deprecated_keys)
     secret_pages.move(merged_user_db.key, deprecated_keys)

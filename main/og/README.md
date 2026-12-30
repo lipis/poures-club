@@ -40,6 +40,11 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
   `static/img/road/`. `bicycle` is the one of Bootstrap Icons (MIT) in white at 160px, the
   others are 300px wide for `cup`, 360 for `ring`, 400 for `top`, 420 for `shock`, 460 for
   `astro`, 480 for `station` and 640 for `rider`.
+- `personas.zip`: the characters of the casino (`poker_cast.py`) by their key, for the share
+  image of each one (`persona_card()` in `og_cards.py`): browser screenshots of `face()` in
+  `templates/macro/persona.html`, 400px wide over the flag, as WebP pictures (quality 82),
+  stored as they are. Take one again when its look changes, and raise the `v` in
+  `control/poker_persona.py`.
 - `flags.zip`: every flag of `flag-icons` (MIT) for the names of the teams, the 4x3
   SVGs as 200x150 WebP pictures (quality 75), stored as they are. After a new version
   of `flag-icons` make it again, with any headless browser that draws an SVG.

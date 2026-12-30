@@ -1,0 +1,81 @@
+## Who is behind a persona and how it goes for them, on its page: only for the club
+## (control/poker_persona.for_the_club()).
+# set lines = [
+  (_('βραδιές')|capitalize, 'nights', false),
+  (_('τουρνουά')|capitalize, 'tournaments', false),
+  (_('Νίκες σε τουρνουά'), 'wins', false),
+  (_('Μέσα στα λεφτά'), 'paid', false),
+  ('Bubble', 'bubbles', false),
+  (_('Η καλύτερη βραδιά'), 'best', true),
+  (_('Καθαρά'), 'net', true),
+]
+<div class="page-aside">
+  <section class="story-card persona-real">
+    <h2>{{_('Πίσω από τα γυαλιά')}}</h2>
+    <a href="{{url_for('player_profile', username=inside.user.username)}}">
+      <img src="{{inside.user.avatar_url_size(160)}}" alt="">
+      <b>{{inside.user.nickname}}</b>
+    </a>
+    <p><span class="bi bi-lock" aria-hidden="true"></span> {{_('Όλα αυτά τα βλέπει μόνο το club. Οι άλλοι βλέπουν την περσόνα και το Elo της.')}}</p>
+    # if one == chairman
+      <a class="elo-rules-link" href="{{url_for('poker_chairman')}}"><span class="bi bi-lightning-charge" aria-hidden="true"></span> {{_('Το προεδρικό γραφείο')}}</a>
+    # endif
+  </section>
+
+  <section class="page-main story-card tennis-lines">
+    <h2>{{_('Στο τραπέζι')}}</h2>
+    # if inside.ever
+      <table>
+        <thead>
+          <tr><th></th><th>{{inside.year}}</th><th>{{_('Καριέρα')}}</th></tr>
+        </thead>
+        <tbody>
+          # for what, key, is_money in lines
+            <tr>
+              <th>{{what}}</th>
+              # for row in (inside.now, inside.ever)
+                # if not row
+                  <td>–</td>
+                # elif is_money
+                  <td class="{{'win' if row[key] > 0 else 'loss' if row[key] < 0}}">{{row[key]|poker_money(sign=True)}}</td>
+                # else
+                  <td>{{row[key]|num}}</td>
+                # endif
+              # endfor
+            </tr>
+          # endfor
+        </tbody>
+      </table>
+    # else
+      <p class="soon">{{_('Ούτε ένα χέρι ακόμα.')}}</p>
+    # endif
+  </section>
+
+  # if inside.nights
+    <section class="story-card persona-nights">
+      <h2>{{_('Οι τελευταίες βραδιές')}}</h2>
+      # for one in inside.nights
+        <a href="{{url_for('poker_night', ref=one.night.ref)}}">
+          <span class="bi bi-{{one.night.kind|poker_icon}}" aria-hidden="true"></span>
+          <span><b>{{one.name or one.day}}</b>
+            <small>{{one.day ~ ' · ' if one.name}}{{'#%d '|format(one.place) ~ _('από {n} παίχτες', n=one.of) if one.place else _('{n} παίχτες', n=one.of)}}{{' · Elo %+d' % one.elo if one.elo}}</small>
+          </span>
+          <b class="{{'win' if one.net > 0 else 'loss' if one.net < 0}}">{{one.net|poker_money(sign=True)}}</b>
+        </a>
+      # endfor
+    </section>
+  # endif
+</div>
+
+## Whoever is right above and right below them. The others have all of them on the page.
+<nav class="tennis-around" aria-label="{{_('Κατάταξη')}}">
+  # for other in around
+    # if other
+      <a href="{{url_for('persona', key=other.persona.key)}}">
+        <span class="bi bi-chevron-{{'left' if loop.first else 'right'}}" aria-hidden="true"></span>
+        {{cast.portrait(other.persona)}}
+        <span><small>{{'#%d'|format(other.place) if other.place else '–'}} {{other.user.nickname}}</small> <b>{{other.persona.short}}</b></span>
+      </a>
+    # endif
+  # endfor
+</nav>

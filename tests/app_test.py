@@ -311,10 +311,12 @@ class AppTest(unittest.TestCase):
     lobby = importlib.import_module('control.lobby')
     with self.app.test_request_context('/'):
       rows = {row['icon']: row['first'] for row in lobby.rows(self.member_of('neo'))}
-      first = {icon: [one.member.username for one in found] for icon, found in rows.items()}
     self.assertEqual(rows['warcraft'] + rows['agents'], [])
-    # Who wins in there stays in there.
-    self.assertEqual((first['poker'], len(first['chess'])), ([], 1))
+    # Who wins in there stays in there. Out here it's their persona.
+    [poker] = rows.pop('poker')
+    self.assertIsNone(poker.member)
+    self.assertEqual(poker.persona.key, self.persona_of(self.bob))
+    self.assertEqual(len(rows['chess']), 1)
     # The longest race that somebody has run says the most.
     [marathon], [cycling] = rows['marathon'], rows['cycling']
     self.assertEqual((marathon.member.username, marathon.value), ('bob', '50:00'))
@@ -8518,15 +8520,20 @@ class AppTest(unittest.TestCase):
       self.assertEqual('/signin/' in page, not user_db)
       for word in ('/alice/', 'Alice', 'poker-avatar', 'poker-card', '/rules/poker/', 'Admin'):
         self.assertNotIn(word, page.replace('Admin</a>', ''), word)
+      # But for the character that she is out there.
+      self.assertIn('/clubs/poker/players/%s/' % self.persona_of(self.alice), page)
       self.assertNotIn('Καζίνο', self.page('/alice/'))  # nor is it on her page
     # In the club: who is in, by name, and what a night is like until the first one.
     self.login(self.alice)
-    page = self.page('/clubs/poker/')
+    page, hers = (
+      self.page('/clubs/poker/'),
+      '/clubs/poker/players/%s/' % self.persona_of(self.alice),
+    )
     self.assertNotIn('data-casino-door', page)
-    self.assertIn('href="/alice/"', page)
+    self.assertRegex(page, r'href="%s" title="[^"]+">\s*<span class="persona-seat">' % hers)
     self.assertEqual(page.count('class="poker-avatar"'), 1)
     self.assertEqual(page.count('class="poker-card"'), 5)
-    self.assertIn('href="/clubs/poker/"', self.page('/alice/'))
+    self.assertIn('href="%s"' % hers, self.page('/alice/'))
     # What the others see is a tap away.
     self.assertIn('href="/clubs/poker/?view=door"', page)
     door = self.page('/clubs/poker/?view=door')
@@ -8534,7 +8541,7 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('poker-avatar', door)
     # Admins are in too.
     self.login(self.admin)
-    self.assertIn('href="/alice/"', self.page('/clubs/poker/'))
+    self.assertIn('<span class="poker-name">Alice', self.page('/clubs/poker/'))
     # A member who is no longer active is not at the table.
     self.alice.active = False
     self.alice.put()
@@ -25107,6 +25114,281 @@ class AppTest(unittest.TestCase):
       list(self.model.PokerHouses.get_by_id('poker').houses), [str(self.alice.key.id())]
     )
 
+  def persona_of(self, user_db):
+    """The key of the character that they are in the casino."""
+    import poker_persona
+
+    return poker_persona.of(user_db).persona.key
+
+  def free_persona(self):
+    import poker_cast
+    import poker_persona
+
+    taken = {player.persona for player in poker_persona.players()}
+    return next(persona for persona in poker_cast.CAST if persona not in taken)
+
+  def tournament_of(self, *user_dbs, at=datetime(2026, 1, 10, 20)):
+    """One of 20 € that is over: the first of these won it, the last was out first."""
+    ids = ['u%d' % user_db.key.id() for user_db in user_dbs]
+    actions = [{'kind': 'in', 'player': pid, 'cents': 2000, 'times': 1} for pid in ids]
+    actions += [{'kind': 'bust', 'player': pid} for pid in reversed(ids[1:])]
+    return self.closed_night('freezeout', [(pid, '') for pid in ids], actions, at)
+
+  def outside_the_casino(self):
+    """A visitor, a member of another club and a founder who doesn't play, one by one."""
+    founder = self.member_of('founder', 'chess', founder=True)
+    for user_db in (None, self.member_of('neighbour', 'tennis', 'chess'), founder):
+      self.login(user_db) if user_db else self.client.get('/signout/')
+      yield user_db
+
+  def test_poker_everybody_is_dealt_a_persona(self):
+    from unittest import mock
+
+    import poker_cast
+    import poker_persona
+
+    def cron():
+      return self.client.get('/admin/cron/poker/', headers={'X-Appengine-Cron': 'true'}).text
+
+    self.poker_players()
+    both = [self.persona_of(db) for db in (self.alice, self.bob)]
+    # Whoever looks changes nothing. The morning's job writes down what they saw.
+    self.login(self.alice)
+    self.page('/clubs/poker/')
+    self.assertIsNone(self.model.PokerPersonas.get_by_id('poker'))
+    self.assertIn('settled=1', cron())
+    self.assertIn('settled=0', cron())
+    # Another one from every country, before a second one from any, and the first two stay.
+    for n in range(len(poker_cast.COUNTRIES) - 2):
+      self.member_of('m%d' % n, 'poker')
+    among = poker_persona.players()
+    flags = {player.persona.flag for player in among}
+    self.assertEqual((len(among), flags), (19, set(poker_cast.COUNTRIES)))
+    self.assertEqual([self.persona_of(db) for db in (self.alice, self.bob)], both)
+    # The code and the members are no secret, so the luck of the deal is.
+    dealt = {player.user.username: player.persona.key for player in among}
+    with mock.patch.object(self.config, 'SECRET_KEY', b'of somebody else'):
+      other = {one.user.username: one.persona.key for one in poker_persona.players()}
+    self.assertNotEqual(other, dealt)
+    self.assertEqual((other['alice'], other['bob']), tuple(both))
+    # There is one for everybody up to the last of them, and then the pages do without.
+    for n in range(len(poker_cast.CAST) - 18):
+      late = self.member_of('late%d' % n, 'poker')
+    among = poker_persona.players()
+    self.assertEqual({player.persona for player in among}, set(poker_cast.CAST))
+    without = next(
+      db
+      for db in self.model.User.query().fetch()
+      if not poker_persona.of(db, among) and db.clubs and 'poker' in db.clubs
+    )
+    self.assertIsNotNone(late)
+    self.login(without)
+    self.assertNotIn('id="persona"', self.page('/clubs/poker/'))
+    self.assertEqual(self.client.get('/profile/poker/').location, '/clubs/poker/')
+
+  def test_outside_the_casino_there_are_only_characters(self):
+    self.poker_players()
+    self.alice.owns = ['poker']
+    self.alice.put()
+    # Whoever played without being in the club is one of them too. A demo makes nobody known.
+    self.tournament_of(self.bob, self.alice, self.carol)
+    first, second, third = (self.persona_of(db) for db in (self.bob, self.alice, self.carol))
+    for _user_db in self.outside_the_casino():
+      page = self.page('/clubs/poker/')
+      wall = page[page.index('id="players"') : page.index('class="footer"')]
+      places = [wall.index('/clubs/poker/players/%s/' % key) for key in (first, second, third)]
+      self.assertEqual(places, sorted(places))
+      self.assertEqual(wall.count('<em>Πρόεδρος</em>'), 1)
+      self.assertIn('<em>Πρόεδρος</em>', wall[places[1] : places[2]])
+      self.assertEqual(wall.count('class="persona-elo"'), 3)
+      for word in ('Alice', 'Bob', 'Carol', '"/alice/', '"/bob/', '€', '<img', 'Freezeout'):
+        self.assertNotIn(word, wall)
+
+  def test_the_page_of_a_persona(self):
+    import i18n
+    import poker_cast
+
+    self.poker_players()
+    night_db = self.tournament_of(self.bob, self.alice)
+    his = poker_cast.BY_KEY[self.persona_of(self.bob)]
+    url = '/clubs/poker/players/%s/' % his.key
+    for _user_db in self.outside_the_casino():
+      page = self.page(url)
+      page = page[page.index('persona-page') : page.index('class="footer"')]
+      for word in (his.last, '“%s”' % his.nick, his.country, his.legend.split()[0], '#1', '1.516'):
+        self.assertIn(word, page)
+      for word in ('Alice', 'Bob', '"/bob/', '€', 'Freezeout', 'Πίσω από', '/profile/', '<img'):
+        self.assertNotIn(word, page)
+      self.assertIn('/clubs/poker/players/%s/' % self.persona_of(self.alice), page)
+    # The club finds who it is, and how it goes for them.
+    self.login(self.alice)
+    page = self.page(url)
+    for word in (
+      'Πίσω από τα γυαλιά',
+      'href="/bob/"',
+      '+20\xa0€',
+      'href="/poker/%d/' % night_db.key.id(),
+    ):
+      self.assertIn(word, page)
+    self.assertNotIn('/profile/poker/', page)
+    self.login(self.bob)
+    self.assertIn('href="/profile/poker/"', self.page(url))
+    self.login(self.admin)
+    self.assertIn('href="/profile/poker/?of=bob"', self.page(url))
+    # Nobody is this one now, and nobody ever was that one.
+    free = '/clubs/poker/players/%s/' % self.free_persona().key
+    self.assertEqual(self.client.get(free).location, '/clubs/poker/')
+    self.assertEqual(self.client.get('/clubs/poker/players/nobody/').status_code, 404)
+    # The picture of the link says as much as everybody knows, whoever has it.
+    for key in (his.key, self.free_persona().key):
+      image = self.client.get('/og/poker/%s.jpg' % key)
+      self.assertEqual((image.status_code, image.mimetype), (200, 'image/jpeg'))
+      self.assertLess(len(image.data), 600 * 1000)
+    self.assertEqual(self.client.get('/og/poker/nobody.jpg').status_code, 404)
+    for lang in i18n.LANGUAGES[1:]:
+      self.client.get('/lang/%s/' % lang)
+      for path in (url, '/profile/poker/?of=bob', '/profile/poker/?of=alice'):
+        page = self.page(path)
+        page = page[page.index('persona-page') : page.index('class="footer"')]
+        self.assertNotRegex(page, '[α-ωά-ώ]', (lang, path))
+
+  def test_poker_a_persona_is_picked_with_a_tap(self):
+    import poker_cast
+
+    self.poker_players()
+    url, save = '/profile/poker/', '/profile/poker/save/'
+    hers, his, free = (
+      self.persona_of(self.alice),
+      self.persona_of(self.bob),
+      self.free_persona().key,
+    )
+    for user_db in self.outside_the_casino():
+      responses = self.client.get(url), self.client.post(save, data={'key': free})
+      self.assertEqual([one.status_code for one in responses], [404 if user_db else 302] * 2)
+    self.login(self.alice)
+    page = self.page(url)
+    self.assertEqual(page.count('name="key"'), len(poker_cast.CAST) + 1)  # with the one of the dice
+    self.assertRegex(page, r'value="%s"[^>]* disabled' % his)
+    self.assertRegex(page, r'value="%s"[^>]* aria-pressed="true"' % hers)
+    # A free one is theirs, and nobody else has moved.
+    self.assertEqual(self.client.post(save, data={'key': free}).location, url)
+    self.assertIn('Χάρηκα, %s.' % poker_cast.BY_KEY[free].short, self.page(url))
+    self.assertEqual((self.persona_of(self.alice), self.persona_of(self.bob)), (free, his))
+    # The one of somebody else isn't, and there is no other.
+    self.client.post(save, data={'key': his})
+    self.assertIn('Μόλις την πήρε κάποιος άλλος', self.page(url))
+    self.assertEqual((self.persona_of(self.alice), self.persona_of(self.bob)), (free, his))
+    self.assertEqual(self.client.post(save, data={'key': 'nobody'}).status_code, 400)
+    # For somebody else: only whoever runs the club.
+    self.assertEqual(self.client.get(url + '?of=bob').status_code, 404)
+    self.assertEqual(self.client.post(save + '?of=bob', data={'key': hers}).status_code, 404)
+    self.alice.owns = ['poker']
+    self.alice.put()
+    self.assertIn('name="key"', self.page(url + '?of=bob'))
+    self.client.post(save + '?of=bob', data={'key': hers})
+    self.assertEqual((self.persona_of(self.alice), self.persona_of(self.bob)), (free, hers))
+    # An admin who doesn't play has none.
+    self.login(self.admin)
+    self.assertEqual(self.client.get(url).location, '/clubs/poker/')
+    self.assertEqual(self.client.post(save, data={'key': his}).status_code, 400)
+    self.assertEqual(self.client.get(url + '?of=nobody').status_code, 404)
+
+  def test_a_persona_goes_with_its_member(self):
+    import poker_persona
+
+    self.poker_players()
+    dan = self.member_of('dan', 'poker')
+    poker_persona.settle()
+    alice, bob, dans = (self.persona_of(db) for db in (self.alice, self.bob, dan))
+    # Two accounts of the same person: the one that is kept keeps its own.
+    self.login(self.admin)
+    keys = [user_db.key.urlsafe().decode() for user_db in (self.alice, self.bob)]
+    data = {'user_keys': ','.join(keys), 'user_key': keys[0], 'name': 'A', 'username': 'alice'}
+    self.client.post('/admin/user/merge/', data=dict(data, email='a@example.com'))
+    self.client.delete(
+      '/api/v1/admin/user/', query_string={'user_keys': dan.key.urlsafe().decode()}
+    )
+    self.assertEqual(
+      self.model.PokerPersonas.get_by_id('poker').dealt, {str(self.alice.key.id()): alice}
+    )
+    self.assertEqual(self.persona_of(self.stored(self.alice)), alice)
+    # Unless it had none: then it's the one of the other.
+    poker_persona.forget([self.alice.key.id()])
+    self.assertTrue(poker_persona.pick(self.stored(self.alice), bob))
+    poker_persona.forget([self.alice.key.id()], kept=self.carol.key.id())
+    self.assertEqual(
+      self.model.PokerPersonas.get_by_id('poker').dealt, {str(self.carol.key.id()): bob}
+    )
+    self.assertNotEqual(dans, bob)
+
+  def test_the_office_of_the_chairman(self):
+    import i18n
+
+    url, google = '/clubs/poker/chairman/', GooglePhotos(self)
+
+    def photo():
+      found = re.search(r'/clubs/poker/chairman/\w+\.jpg', self.page(url))
+      return found and found[0]
+
+    def chair_to(new, old=None):
+      for user_db, owns in ((old, []), (new, ['poker'])):
+        if user_db:
+          user_db.owns = owns
+          user_db.put()
+
+    self.poker_players()
+    self.login(self.bob)
+    self.assertEqual(self.client.get(url).status_code, 404)  # nobody has the chair
+    self.assertNotIn(url, self.page('/clubs/poker/'))
+    chair_to(self.alice)
+    # The club finds it, with the photo of their profile. Only they and the admins change it.
+    self.assertIn('href="%s"' % url, self.page('/clubs/poker/'))
+    page = self.page(url)
+    self.assertRegex(page, r'<b>Alice</b>\s*Πρόεδρος')
+    self.assertIn('/clubs/poker/players/%s/' % self.persona_of(self.alice), page)
+    for word in ('value="chairman"', 'chair-tools', 'take-down'):
+      self.assertNotIn(word, page)
+    self.assertEqual(google.ask('chairman').status_code, 404)
+    self.assertEqual(self.client.post(url + 'take-down/').status_code, 404)
+    self.assertIsNone(photo())
+    self.login(self.alice)
+    self.assertIn('chair-tools', self.page(url))
+    google.pick('chairman', {'one': self.jpeg((300, 400))})
+    self.assertIn('width="300" height="400"', self.page(url))
+    hers = photo()
+    self.login(self.bob)
+    image = self.client.get(hers)
+    self.assertEqual((image.status_code, image.mimetype), (200, 'image/jpeg'))
+    self.assertIn('private', image.headers['Cache-Control'])
+    # For the rest of the world there is no such page, and no such photo.
+    for _user_db in self.outside_the_casino():
+      self.assertEqual([self.client.get(one).status_code for one in (url, hers)], [404, 404])
+      for path in ('/clubs/poker/', '/clubs/poker/players/%s/' % self.persona_of(self.alice)):
+        self.assertNotIn(url, self.page(path))
+    # Whoever has the chair after them starts with their own photo.
+    chair_to(self.bob, self.alice)
+    self.login(self.alice)
+    self.assertIsNone(photo())
+    self.assertEqual(self.client.get(hers).status_code, 404)
+    self.assertEqual(google.ask('chairman').status_code, 404)
+    chair_to(self.alice, self.bob)
+    self.assertEqual(photo(), hers)
+    for lang in i18n.LANGUAGES[1:]:
+      self.client.get('/lang/%s/' % lang)
+      page = self.page(url)
+      page = page[page.index('chair-page') : page.index('class="footer"')]
+      self.assertNotRegex(page, '[α-ωά-ώ]', lang)
+    # Down it goes when they say so, and with them.
+    self.client.post(url + 'take-down/')
+    self.assertEqual((photo(), self.model.PokerPortrait.query().count()), (None, 0))
+    self.login(self.admin)
+    google.pick('chairman', {'one': self.jpeg((300, 400))})
+    self.assertEqual(self.model.PokerPortrait.query().count(), 1)
+    self.client.delete(
+      '/api/v1/admin/user/', query_string={'user_keys': self.alice.key.urlsafe().decode()}
+    )
+    self.assertEqual(self.model.PokerPortrait.query().count(), 0)
+
   def back_of(self, user_db):
     """The back of this member's cards: where the picture is, and the picture itself."""
     from control import card_back
@@ -27102,7 +27384,8 @@ class AppTest(unittest.TestCase):
     # Carol won it: she leads the Elo now, and the records say so.
     page = self.client.get('/clubs/poker/').get_data(as_text=True)
     elo = page[page.index('id="elo"') : page.index('</section>', page.index('id="elo"'))]
-    self.assertLess(elo.index('href="/carol/"'), elo.index('href="/alice/"'))
+    first, second = ('/players/%s/' % self.persona_of(db) for db in (self.carol, self.alice))
+    self.assertLess(elo.index(first), elo.index(second))
     self.assertIn('id="records"', page)
     self.assertIn('Το μεγαλύτερο pot', page)  # an admin sees the money records
     with self.client.session_transaction() as session:
@@ -28259,7 +28542,8 @@ class AppTest(unittest.TestCase):
     google = GooglePhotos(self)
     places = sys.modules['control.google_photos'].PLACES
     self.assertEqual(
-      set(places), {'summit', 'cover', 'family', 'photo', 'gus', 'duo', 'dinner', 'match'}
+      set(places),
+      {'summit', 'cover', 'family', 'photo', 'gus', 'duo', 'dinner', 'match', 'chairman'},
     )
     bet_db = self.bet_on(self.bob, self.carol)
     self.submit(self.bob, self.bob, self.carol, 3, 0)
@@ -28271,6 +28555,7 @@ class AppTest(unittest.TestCase):
       'family',
       'photo/%d' % self.bob.key.id(),
       'gus',
+      'chairman',
       'duo',
       'dinner/%d' % bet_db.key.id(),
       'match/%d' % match_id,
