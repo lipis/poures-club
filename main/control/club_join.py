@@ -6,7 +6,7 @@ One tap asks to get in, another takes it back, and both bring back the same page
 wants them in, and says yes or no (invite.py). A locked club (clubs.LOCKED) has no door: its
 page only says so.
 
-Once they are in, Chess needs a chess.com username, and Marathon and Cycling a Garmin
+Once they are in, Chess needs a chess.com username, and the clubs of the watches a Garmin
 profile or a file in its place (watch.py): their pages ask for it right there, and it
 can wait. Poker asks where they play online, and "nowhere" will do (poker_online.py).
 The Agents are by invitation only. Leaving a club is on the profile."""
@@ -39,6 +39,7 @@ from .club_home import url_of
 from .profile import check_chess
 from .profile import check_garmin
 from .profile import check_poker_username
+from . import watch
 
 # The field of the member each club can't do without.
 NEEDS = {key: 'garmin' for key in clubs.GARMIN}
@@ -200,18 +201,18 @@ def save_need(user_key, **needed):
   return user_db
 
 
-def garmin_step(user_db):
-  """The state 'It's public now' was said for: a new pull or another Garmin
-  brings the button back."""
+def garmin_step(user_db, club):
+  """The state 'It's public now' was said for, on the page of this club: a new pull or
+  another Garmin brings the button back."""
   return '%s %s %s' % (
     user_db.garmin,
-    garmin_club.missing(user_db.garmin),
+    watch.ranks_of(club).missing(user_db.garmin),
     garmin_club.updated() or '',
   )
 
 
-def garmin_told(user_db):
-  return flask.session.get('garmin-told') == garmin_step(user_db)
+def garmin_told(user_db, club):
+  return flask.session.get('garmin-told') == garmin_step(user_db, club)
 
 
 @app.route('/clubs/garmin/public/', methods=['POST'])
@@ -222,14 +223,14 @@ def garmin_public():
   if not ClubTapForm().validate_on_submit():
     flask.abort(400)
   user_db = auth.current_user_db()
-  if garmin_club.missing(user_db.garmin):
-    step = garmin_step(user_db)
-    if memcache.add('garmin-told-%s-%s' % (user_db.key.id(), step), 1, time=push.JOINED_QUIET):
-      deferred.defer(push.garmin_opened, user_db.key)
-    flask.session['garmin-told'] = step
   key = next((key for key in clubs.GARMIN if key in user_db.club_tags_keys()), clubs.MARATHON)
   if flask.request.form.get('club') in clubs.GARMIN:
     key = flask.request.form['club']
+  if watch.garmin_missing(user_db, key):
+    step = garmin_step(user_db, key)
+    if memcache.add('garmin-told-%s-%s' % (user_db.key.id(), step), 1, time=push.JOINED_QUIET):
+      deferred.defer(push.garmin_opened, user_db.key)
+    flask.session['garmin-told'] = step
   return club_page(key)
 
 

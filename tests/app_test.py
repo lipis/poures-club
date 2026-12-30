@@ -230,7 +230,7 @@ class AppTest(unittest.TestCase):
 
     pages = [url for _, _, _, url in importlib.import_module('control.history').CLUBS if url]
     keys = [url.split('/')[2] for url in pages if url.startswith('/clubs/')]
-    self.assertEqual(len(keys), 7)
+    self.assertEqual(len(keys), 8)
     for key in keys:
       neo.clubs = [key]
       neo.put()
@@ -279,7 +279,7 @@ class AppTest(unittest.TestCase):
     # Tennis leads, with the top of its ranking. Some clubs have no page yet.
     links = re.findall(r'<a class="my-club-link" href="([^"]+)"', page)
     self.assertEqual(links[0], '/clubs/tennis/')
-    self.assertEqual(len(set(links)), 7)
+    self.assertEqual(len(set(links)), 8)
     for path in links:
       self.assertEqual(self.client.get(path).status_code, 200, path)
     top = page[page.index('class="lobby-top"') : page.index('my-club-go')]
@@ -1313,7 +1313,8 @@ class AppTest(unittest.TestCase):
     icons = lambda page: re.findall(
       r'class="club-icon" src="/p/img/clubs/([\w-]+)\.svg"', page[page.index('id="clubs"') :]
     )
-    open_ones = ['tennis', 'chess', 'agents', 'marathon', 'cycling', 'bulldogs', 'warcraft']
+    open_ones = ['tennis', 'chess', 'agents', 'marathon', 'cycling', 'trails', 'bulldogs']
+    open_ones += ['warcraft']
     self.assertEqual(icons(page), open_ones + ['padel', 'beach-volley', '3on3'])
     self.assertEqual(icons(self.as_seen_by(self.bob, '/clubs/'))[:3], ['tennis', 'poker', 'chess'])
     self.client.get('/signout/')
@@ -2503,6 +2504,7 @@ class AppTest(unittest.TestCase):
       ('/clubs/warcraft3/', '/og/warcraft3.png'),
       ('/clubs/marathon/', '/og/marathon.png'),
       ('/clubs/cycling/', '/og/cycling.png'),
+      ('/clubs/trails/', '/og/trails.png'),
     ]:
       html = self.client.get(page).get_data(as_text=True)
       shown = re.search(r'<meta property="og:image" content="([^"]*)"', html).group(1)
@@ -2547,7 +2549,7 @@ class AppTest(unittest.TestCase):
     with mock.patch.object(og_image, 'render', wraps=og_image.render) as render:
       self.client.get('/og/page/clubs-page.png')
     self.assertEqual(render.call_args.kwargs['tiles'][0], 'tennis')
-    self.assertEqual(len(render.call_args.kwargs['tiles']), 7)
+    self.assertEqual(len(render.call_args.kwargs['tiles']), 8)
 
   def test_the_homepage_shares_all_the_clubs(self):
     from unittest import mock
@@ -2563,7 +2565,7 @@ class AppTest(unittest.TestCase):
       with mock.patch.object(og_image, 'render', wraps=og_image.render) as render:
         self.assertEqual(self.client.get(url).status_code, 200)
       self.assertIsNone(render.call_args.kwargs['theme'], url)
-      self.assertEqual(len(render.call_args.kwargs['around']), 7, url)
+      self.assertEqual(len(render.call_args.kwargs['around']), 8, url)
 
   def test_the_link_of_the_vote_shares_the_faces_of_the_founders(self):
     from unittest import mock
@@ -10312,6 +10314,7 @@ class AppTest(unittest.TestCase):
     for club, title, english in (
       ('marathon', 'Προπονητής', 'Coach'),
       ('cycling', 'Αρχηγός του δρόμου', 'Road captain'),
+      ('trails', 'Οδηγός βουνού', 'Mountain guide'),
     ):
       url = '/clubs/%s/' % club
       self.client.get('/lang/el/')
@@ -11725,6 +11728,7 @@ class AppTest(unittest.TestCase):
 
   def test_tour_shows_your_own_records(self):
     import garmin_club
+    import trails
 
     self.addCleanup(garmin_club._cache.clear)
     garmin_club._cache[garmin_club.RECORDS_PATH] = {
@@ -11733,6 +11737,7 @@ class AppTest(unittest.TestCase):
         'alice-g': {'1': {'value': 250}, '3': {'value': 1500}, '6': {'value': 14000}},
         'bob-g': {'3': {'value': 1400}, '9': {'value': 700}},
       },
+      'trails': {'alice-g': trails.best_of([self.a_mountain(climb=1234, top=1950)])},
     }
 
     def slide(name):
@@ -11741,6 +11746,7 @@ class AppTest(unittest.TestCase):
 
     # Visitors, and members with no Garmin: made up, and marked so.
     self.assertIn('4:08:47', slide('marathon-records'))
+    self.assertIn('tour-example', slide('trails-records'))
     self.login(self.alice)
     self.assertIn('tour-example', slide('marathon-records'))
     self.bob.garmin, self.bob.clubs = 'bob-g', ['marathon']
@@ -11755,8 +11761,11 @@ class AppTest(unittest.TestCase):
     self.assertEqual(re.findall(r'tour-place">(\d)<', own), ['2', '1'])
     # Nothing public in cycling: that one stays an example.
     self.assertIn('tour-example', slide('cycling-records'))
+    own = slide('trails-records')
+    self.assertNotIn('tour-example', own)
+    self.assertEqual(re.findall(r'<b>([\d.,]+)<small>', own), ['1.234', '1.950', '14,00'])
     # From a file it is the same, and at the end there is nothing left to add.
-    add = 'data-tour-needs="marathon cycling"'
+    add = 'data-tour-needs="marathon cycling trails"'
     self.assertNotIn(add, self.page('/tour/'))
     self.bring(self.an_outing('2026-05-01 08:00', 5200, 1500, best={5000: 1300}))
     self.assertEqual(re.findall(r'<b>([\d:]+)<small>', slide('marathon-records')), ['21:40'])
@@ -11793,15 +11802,18 @@ class AppTest(unittest.TestCase):
       self.assertEqual(re.findall(r'garmin-board garmin-\w+" id="([\w-]+)"', page)[-1], 'total')
 
   def test_garmin_pages_link_to_each_other(self):
-    for club, other in (('marathon', 'cycling'), ('cycling', 'marathon')):
+    import clubs
+
+    for club in clubs.GARMIN:
       page = self.client.get('/clubs/%s/' % club).get_data(as_text=True)
       switch = page.split('class="garmin-switch"')[1].split('</nav>')[0]
-      self.assertIn('href="/clubs/%s/" aria-current="page"' % club, switch)
-      self.assertIn('href="/clubs/%s/">' % other, switch)
       # And again at the end, after the rankings.
       end = page.split('class="clubs-next"')[1].split('</nav>')[0]
-      self.assertIn('href="/clubs/%s/"' % other, end)
+      self.assertIn('href="/clubs/%s/" aria-current="page"' % club, switch)
       self.assertNotIn('href="/clubs/%s/"' % club, end)
+      for other in set(clubs.GARMIN) - {club}:
+        self.assertIn('href="/clubs/%s/">' % other, switch)
+        self.assertIn('href="/clubs/%s/"' % other, end)
 
   def test_garmin_records(self):
     import garmin_club
@@ -11910,6 +11922,153 @@ class AppTest(unittest.TestCase):
     self.alice.put()
     self.login(self.bob)
     self.assertNotIn('Τα ρεκόρ σου είναι κρυφά', self.page('/clubs/marathon/'))
+
+  # The Trails club (trails.py): the same watches, up a mountain ---------------------
+  def a_mountain(self, climb=1100, top=0, meters=14000, seconds=18000, sport='hike', day=1):
+    at = '2026-06-%02d 07:30' % day
+    return {'at': at, 'sport': sport, 'm': meters, 's': seconds, 'up': climb, 'top': top}
+
+  def test_everybody_is_a_mountain_on_trails(self):
+    import trails
+
+    run = self.a_mountain(900, 700, 21000, 9000, 'run', day=2)
+    data = {
+      'updated': '2026-12-19',
+      'people': {'bob-g': {}, 'shy-g': {}},
+      'trails': {'bob-g': trails.best_of([self.a_mountain(1400, 2100), run]), 'shy-g': {}},
+    }
+    self.pulled_garmin(data)
+    # While nobody has been up, the mountains themselves wait for the first of us.
+    page = self.page('/clubs/trails/')
+    self.assertIn('Ανεβαίνεις βουνά; Μπες στο club!', page)
+    self.assertIn('Καμία κορυφή δική μας ακόμα', page)
+    self.assertEqual(
+      re.findall(r'class="skyline-tag"><b>(\w+)</b>', page), ['Όλυμπος', 'Άθως', 'Χορτιάτης']
+    )
+    self.assertNotIn('class="skyline-mark', page)
+    self.assertIn('Κανένα ρεκόρ ακόμα', page)
+
+    self.bob.garmin, self.bob.clubs = 'bob-g', ['trails']
+    self.bob.put()
+    self.member_of('shy', 'trails', garmin='shy-g')
+    self.member_of('late', 'trails', garmin='late-g')
+    self.member_of('bare', 'trails')
+    page = self.page('/clubs/trails/')
+    land = page[page.index('class="skyline-land"') : page.index('class="garmin-boards"')]
+    self.assertRegex(land, r'<a class="skyline-peak" href="/bob/"[^>]* title="Bob, 2\.100 m"')
+    # The one after his is Olympus, and those on the way there are to measure with.
+    self.assertIn('Επόμενος στόχος: Όλυμπος', page)
+    self.assertIn('818 m ακόμα', page)
+    self.assertEqual(
+      re.findall(r'class="skyline-mark( is-next)?"[^>]*><span>(\w+)', land),
+      [(' is-next', 'Όλυμπος'), ('', 'Άθως'), ('', 'Χορτιάτης')],
+    )
+    self.assertEqual(
+      re.findall(r'garmin-board garmin-\w+" id="([\w-]+)"', page),
+      ['climb', 'top', 'run', 'hike', 'total'],
+    )
+    boards = page[page.index('class="garmin-boards"') :]
+    self.assertRegex(boards, r'1 Ιουνίου 2026\s+</small>')
+    self.assertIn('<span class="bi bi-tree"></span> Πεζοπορία</li>', boards)
+    self.assertIn('1.400<small>m</small>', boards)
+    self.assertIn('21,00<small>km</small>', boards)
+    self.assertIn('0,3 φορές το Έβερεστ', boards)
+    # Whoever has no mountain there may just have none: nobody is said to hide it.
+    self.assertNotIn('Κρυφά ρεκόρ', page)
+    for says, username in (
+      ('Χωρίς ρεκόρ ακόμα', 'shy'),
+      ('Περιμένουν το επόμενο τράβηγμα από το Garmin', 'late'),
+      ('Δεν έχουν πει ακόμα από πού έρχονται τα δικά τους', 'bare'),
+    ):
+      self.assertRegex(page, r'%s:\s*<a href="/%s/">' % (says, username))
+    # Only the ones in there are asked for their mountains.
+    self.member_of('road', 'marathon', garmin='road-g')
+    ids = lambda how='': self.client.get('/clubs/garmin/ids.json' + how).get_json()
+    self.assertEqual(ids(), ['bob-g', 'late-g', 'road-g', 'shy-g'])
+    self.assertEqual(ids('?club=trails'), ['bob-g', 'late-g', 'shy-g'])
+    # Whoever runs too has a page with all of their records, next to the one of their tennis.
+    self.bob.clubs = ['tennis', 'marathon', 'trails']
+    self.bob.put()
+    self.assertIn('class="skyline-peak" href="/athletes/bob/"', self.page('/clubs/trails/'))
+
+  def test_a_mountain_that_garmin_doesnt_show(self):
+    import trails
+
+    data = {
+      'people': {'known': {'3': {'value': 1200.0}}},
+      'totals': {'known': {'lifetime': 5000}},
+      'trails': {'shut': {}, 'known': {}},
+    }
+    self.pulled_garmin(data)
+    self.alice.clubs = ['trails']
+    self.alice.put()
+    self.login(self.alice)
+    public = 'Ούτε όνομα ούτε χάρτη.'
+    self.assertIn(public, self.page('/clubs/trails/'))
+    for garmin, notice in (
+      ('new-one', 'Δες τώρα ότι είναι δημόσια τα trail και οι πεζοπορίες σου'),
+      ('shut', 'Δεν βλέπουμε κανένα βουνό σου στο Garmin'),
+    ):
+      self.alice.garmin = garmin
+      self.alice.put()
+      for url in ('/clubs/trails/', '/profile/'):
+        page = self.page(url)
+        self.assertIn(notice, page, url)
+        self.assertIn(public, page, url)
+        self.assertIn('Πώς μπαίνουν τα βουνά σου', page, url)
+        self.assertNotIn('Αντέγραψε εδώ', page, url)
+    # In more clubs, the profile speaks of the first one that something is missing from.
+    self.alice.garmin, self.alice.clubs = 'known', ['marathon', 'trails']
+    self.alice.put()
+    self.assertNotIn('club-invite', self.page('/clubs/marathon/'))
+    page = self.page('/profile/')
+    self.assertIn('Δεν βλέπουμε κανένα βουνό σου στο Garmin', page)
+    self.assertIn('Παίρνουμε τα ρεκόρ και τη συνολική απόσταση', page)
+    # They say that they opened them, and it asks again once somebody has looked.
+    button = 'action="/clubs/garmin/public/"'
+    self.assertIn(button, self.page('/clubs/trails/'))
+    self.client.post('/clubs/garmin/public/', data={'club': 'trails'})
+    self.assertNotIn(button, self.page('/clubs/trails/'))
+    data['updated'] = '2026-12-31'
+    self.assertIn(button, self.page('/clubs/trails/'))
+    data['trails']['known'] = trails.best_of([self.a_mountain()])
+    for url in ('/clubs/trails/', '/profile/'):
+      self.assertNotIn('Δεν βλέπουμε κανένα βουνό', self.page(url))
+      self.assertNotIn(button, self.page(url))
+
+  def test_mountains_from_a_file(self):
+    self.pulled_garmin({'updated': '2026-12-19', 'people': {}})
+    neo = self.member_of('neo', 'marathon', 'trails')
+    self.login(neo)
+    hike = self.an_outing('2026-08-02 06:30', 14000, 28000, 1400, top=2100)
+    trail = self.an_outing('2026-05-01 08:00', 21000, 9000, 900, trail=True)
+    ride = self.an_outing('2026-05-02 08:00', 60000, 9000, 2000)
+    self.bring(trail, rides=[ride], hikes=[hike], source='strava')
+    page = self.page('/clubs/trails/')
+    self.assertIn('1 τρέξιμο, 1 ποδηλατάδα και 1 πεζοπορία.', page)
+    self.assertRegex(
+      page, r'<a href="#climb"><b>#1</b> Τα πιο πολλά υψομετρικά <span>1\.400 m</span>'
+    )
+    self.assertRegex(page, r'<a href="#run"><b>#1</b> Το πιο μεγάλο trail <span>21,00 km</span>')
+    # Everybody sees them. The climb of a ride is for the other club.
+    self.client.get('/signout/')
+    page = self.page('/clubs/trails/')
+    self.assertIn('title="Neo, 2.100 m"', page)
+    self.assertIn('2.300<small>m</small>', page[page.index('id="total"') :])
+    # One from before we read hikes has no mountain in it, whatever they had climbed.
+    self.login(neo)
+    file_db = self.model.Watch.keys_of(neo.key.id())[0].get()
+    file_db.trails = None
+    file_db.put()
+    page = self.page('/clubs/trails/')
+    self.assertIn('Φέρε ξανά το αρχείο σου', page)
+    self.assertRegex(page, r'Χωρίς ρεκόρ ακόμα:\s*<a href="/neo/">')
+    self.assertNotIn('Φέρε ξανά το αρχείο σου', self.page('/clubs/marathon/'))
+    self.bring(trail)
+    self.assertNotIn('Φέρε ξανά το αρχείο σου', self.page('/clubs/trails/'))
+    # Only runs and hikes: whoever has nothing else is as welcome.
+    self.bring(hikes=[hike])
+    self.assertIn('1 πεζοπορία.', self.page('/clubs/trails/'))
 
   def test_admins_hear_when_a_garmin_needs_a_pull(self):
     import garmin_club
@@ -12506,11 +12665,11 @@ class AppTest(unittest.TestCase):
     best = {str(length): time for length, time in (best or {}).items()}
     return {'at': at, 'm': meters, 's': seconds, 'up': climb, 'best': best, **more}
 
-  def bring(self, *runs, rides=(), source='apple', total=0, raw=None, **form):
+  def bring(self, *runs, rides=(), hikes=(), source='apple', total=0, raw=None, **form):
     """What the device of whoever is signed in sends for the file they picked."""
     import io
 
-    log = {'source': source, 'total': total, 'runs': runs, 'rides': rides}
+    log = {'source': source, 'total': total, 'runs': runs, 'rides': rides, 'hikes': hikes}
     raw = json.dumps(log).encode() if raw is None else raw
     return self.client.post(
       '/profile/watch/',
@@ -12528,6 +12687,7 @@ class AppTest(unittest.TestCase):
       return watch, 0, 0
     self.assertEqual(file_db.runs, len(rows_db.data['runs']))
     self.assertEqual(file_db.rides, len(rows_db.data['rides']))
+    self.assertEqual(file_db.hikes, len(rows_db.data['hikes']))
     return watch, file_db.runs, file_db.rides
 
   def pulled_garmin(self, data):
@@ -20999,7 +21159,7 @@ class AppTest(unittest.TestCase):
 
   def test_a_garmin_opens_no_door(self):
     self.chess_door()
-    self.trinity.owns = ['chess', 'marathon', 'cycling']
+    self.trinity.owns = ['chess', 'marathon', 'cycling', 'trails']
     self.trinity.put()
     self.neo.garmin = 'MrAnderson'
     self.neo.put()
@@ -21397,15 +21557,15 @@ class AppTest(unittest.TestCase):
     # What a club asks for is one tap away, once they are in.
     self.assertRegex(page, r'data-tour-needs="poker" *>')
     self.assertRegex(page, r'data-tour-needs="chess" hidden>')
-    self.assertRegex(page, r'data-tour-needs="marathon cycling" *>')
+    self.assertRegex(page, r'data-tour-needs="marathon cycling trails" *>')
     neo.watch = 'apple'  # from a file, so there is nothing left to ask
     neo.put()
-    self.assertNotIn('data-tour-needs="marathon cycling"', self.page('/tour/'))
+    self.assertNotIn('data-tour-needs="marathon cycling trails"', self.page('/tour/'))
     neo.poker_site, neo.garmin, neo.watch = 'none', 'MrAnderson', 'garmin'
     neo.put()
     page = self.page('/tour/')
     self.assertNotIn('data-tour-needs="poker"', page)
-    self.assertNotIn('data-tour-needs="marathon cycling"', page)
+    self.assertNotIn('data-tour-needs="marathon cycling trails"', page)
     # Nothing opens with the tap, but for whoever runs a club that has no captain.
     self.assertNotIn('data-opens', page)
     neo.founder = True
@@ -21446,7 +21606,7 @@ class AppTest(unittest.TestCase):
     self.lock_doors()
     self.neo.garmin = 'MrAnderson'
     self.neo.put()
-    pages = ['/clubs/%s/' % key for key in ('chess', 'marathon', 'cycling', 'warcraft3')]
+    pages = ['/clubs/%s/' % key for key in ('chess', *clubs.GARMIN, 'warcraft3')]
     for user_db in (None, self.neo, self.bob):
       if user_db:
         self.login(user_db)
@@ -24828,6 +24988,7 @@ class AppTest(unittest.TestCase):
     import chess_store
     import garmin_club
     import slam_store
+    import trails
 
     today = slam_store.today()
     for days, *match in (
@@ -24843,12 +25004,12 @@ class AppTest(unittest.TestCase):
     bet_db.goals = [8, 6]  # on top of the sets from before: Alice got there today
     bet_db.put()
     poker = self.member_of('rita', 'poker')
-    runner = self.member_of('ron', 'marathon', 'cycling', garmin='ron-g')
+    runner = self.member_of('ron', 'marathon', 'cycling', 'trails', garmin='ron-g')
     founder = self.member_of('phil', 'warcraft', 'chess', founder=True, chess='phil')
     mag = self.member_of('mag', 'chess', chess='mag')
     runner.birthday = (today + timedelta(3)).replace(year=1984)
     runner.put()
-    # The last tournament, the next night of the club, a game of chess and two records.
+    # The last tournament, the next night of the club, a game of chess and three records.
     rita, guest = 'u%d' % poker.key.id(), 'g1'
     taps = [{'kind': 'in', 'player': pid, 'cents': 2000, 'times': 1} for pid in (rita, guest)]
     taps.append({'kind': 'bust', 'player': guest})
@@ -24883,7 +25044,12 @@ class AppTest(unittest.TestCase):
       '6': {'value': 12521, 'date': '2026-11-08', 'name': 'Marathon'},
       '8': {'value': 203400, 'date': '2026-10-18', 'name': 'Ride'},
     }
-    garmin_club._cache[garmin_club.RECORDS_PATH] = {'people': {'ron-g': records}, 'totals': {}}
+    hike = {'at': '2026-08-02 06:30', 'sport': 'hike', 'm': 14000, 's': 28000}
+    garmin_club._cache[garmin_club.RECORDS_PATH] = {
+      'people': {'ron-g': records},
+      'totals': {},
+      'trails': {'ron-g': trails.best_of([hike | {'up': 1400, 'top': 2912}])},
+    }
     return poker, runner, founder
 
   def everything_on_tv(self):
@@ -25083,7 +25249,7 @@ class AppTest(unittest.TestCase):
     kenji, _contract = self.in_team(self.alice)
     neo = self.member_of('neo')  # signed in, and in no club
     everybody = {'news', 'movie', 'weather', 'wanted', 'watch', 'perfume', 'archive'}
-    everybody |= {'chess', 'run', 'ride', 'vhs', 'agents', 'winner', 'poures', 'smash'}
+    everybody |= {'chess', 'run', 'ride', 'air', 'vhs', 'agents', 'winner', 'poures', 'smash'}
     everybody |= {'champion', 'title_match', 'regulars'}
     crew = everybody | {'birthday', 'pub'}
     for user_db, wanted in (
