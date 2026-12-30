@@ -44,7 +44,10 @@ for side in bet.SIDES:
 # Everybody that the code calls by name. They keep what is theirs when they pick another
 # username (User.rename), because User.known() still finds them.
 NAMES = {*PAGES, mentors.USERNAME}
-GIVEN = {'band': 'band_page'}  # and those whose member isn't in the code, by their key
+GIVEN = {
+  'band': 'band_page',
+  'dj': 'dj_page',
+}  # and those whose member isn't in the code, by their key
 
 
 def pages_of(user_db):

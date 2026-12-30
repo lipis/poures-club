@@ -41,6 +41,7 @@ from .band import band_share
 from .band import saved as band_file
 from .champ import champ_share
 from .club import captain_of
+from .dj import dj_share
 from .family import at_home
 from .family import family_person
 from .family_homes import list_keeper
@@ -85,13 +86,14 @@ ABOUT = {
   'band': ('The band', 'music-note-beamed', ''),
   'champ': ('The champion', '', 'a thumb up on the page of one match'),
   'foodie': ('The foodie', '', ''),
+  'dj': ('The DJ', 'vinyl', ''),
 }
 # Some have names in their file, which the code doesn't know: {key: what gives the file}.
 # There `band` is the name of the page, and `name` whoever it is about.
 NAMED = {'band': band_file}
 # Their share images: the site draws them, or they came in the file of the page.
 DRAWN = {eggs.RUNS: 'og_my_runs', 'road': 'og_road', 'duo': 'og_duo', 'rafters': 'og_rafters'}
-FILES = {'band': band_share, 'champ': champ_share, 'foodie': foodie_share}
+FILES = {'band': band_share, 'champ': champ_share, 'foodie': foodie_share, 'dj': dj_share}
 
 
 def share_image(key):

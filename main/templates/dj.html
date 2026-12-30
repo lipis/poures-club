@@ -1,0 +1,205 @@
+# extends 'base.html'
+# import 'macro/dj.html' as art with context
+# import 'macro/google_photos.html' as google with context
+# import 'macro/qr_card.html' as qr with context
+# import 'macro/secret.html' as secret with context
+
+## The hidden page of dj.py. site/dj.ts turns the lights on, and the crowd is in the hands of
+## whoever is looking. The desk at the end is only for those who put things on the page.
+
+## One thing on the desk with what takes it off, and for an hour what puts it back.
+# macro off(what, one, name)
+  <form method="POST" action="{{url_for('dj_back' if one.gone else 'dj_off', what=what, id=one.id)}}" hx-swap="innerHTML show:none" hx-push-url="false">
+    {{form.csrf_token}}
+    # if one.gone
+      <button class="btn btn-default btn-sm btn-loading"><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> {{_('Αναίρεση')}}</button>
+    # else
+      <button class="dj-off btn-loading" title="{{_('Βγάλε το')}}" aria-label="{{_('Βγάλε το: {title}', title=name)}}"><span class="bi bi-trash3" aria-hidden="true"></span></button>
+    # endif
+  </form>
+# endmacro
+
+# macro wrong_with(which)
+  # if wrong[which]
+    <p class="dj-wrong" role="alert"><span class="bi bi-exclamation-triangle-fill" aria-hidden="true"></span> {{wrong[which]}}</p>
+  # endif
+# endmacro
+
+# block content
+  {{secret.bar(name)}}
+  # set next = nights[0] if nights else None
+  # set left = '' if not next else _('απόψε') if not next.left else _('αύριο') if next.left == 1 else _('σε {n} μέρες', n=next.left)
+  # set show = {
+    'name': name,
+    'photos': photos,
+    'night': [day_of(next).strftime('%d.%m'), next.where, left] if next else [],
+    'go': _('Άσ’ το!'),
+    'answers': answers,
+    'words': {
+      'click': _('Αυτό ήταν κλικ, όχι drop.'),
+      'early': _('Νωρίς. Δεν πρόλαβαν να σκύψουν.'),
+      'good': _('Έτσι. Το πάτωμα το ένιωσε.'),
+      'late': _('Τους παίδεψες. Σου αξίζει.'),
+      'bar': _('Κάποιοι πήγαν για ποτό.'),
+    },
+  }
+  <div class="dj" data-dj='{{show|tojson}}'>
+
+    ## The floor --------------------------------------------------------------------
+    <section class="dj-stage" data-dj-stage>
+      <canvas data-dj-back aria-hidden="true"></canvas>
+      <div class="dj-booth" data-dj-booth>
+        <h1 style="--letters: {{[name|length, 5]|max}}">{{name}} <span class="fi fi-{{flag}}" data-dj-flag="flag" aria-hidden="true"></span></h1>
+      </div>
+      <canvas data-dj-front aria-hidden="true"></canvas>
+      <button type="button" class="dj-pad" data-dj-pad aria-label="{{_('Κράτα το πλήθος')}}"><span data-dj-word data-go="{{_('Άσ’ το')}}">{{_('Κράτα')}}</span></button>
+      <button type="button" class="dj-sound" data-dj-sound hidden aria-pressed="true" aria-label="{{_('Ήχος')}}"><span class="bi bi-volume-up-fill" aria-hidden="true"></span></button>
+      <span class="fi fi-poures" data-dj-flag="ours" hidden></span>
+    </section>
+
+    <section class="dj-bar">
+      <p class="dj-said" data-dj-said aria-live="polite">{{_('Κράτα το πλήθος. Άφησέ το όταν δεν αντέχει άλλο.')}}</p>
+      <form class="dj-ask" hx-boost="false" data-dj-ask>
+        <label for="dj-song">{{_('Παραγγελιές')}}</label>
+        <span><input id="dj-song" name="song" maxlength="40" autocomplete="off" enterkeyhint="send" placeholder="{{_('Ποιο τραγούδι θες;')}}"><button aria-label="{{_('Ζήτα το')}}"><span class="bi bi-hand-index-thumb-fill" aria-hidden="true"></span></button></span>
+      </form>
+    </section>
+
+    ## What they have played ---------------------------------------------------------
+    # if sets
+      # set first = sets[0]
+      <section class="dj-sets" id="sets" data-dj-sets>
+        <h2>{{_('Τα sets')}}</h2>
+        <div class="dj-deck" data-dj-deck>
+          <button type="button" class="dj-plate" data-dj-plate aria-label="{{_('Η βελόνα')}}">{{art.turntable(name, sets|length)}}</button>
+          <div class="dj-now">
+            <p data-dj-title>{{first.title}}</p>
+            <a class="btn dj-play" href="{{first.url}}" target="_blank" rel="noopener" data-dj-play data-stop="{{_('Σήκωσε τη βελόνα')}}"><span class="bi bi-play-fill" aria-hidden="true"></span> <span>{{_('Βάλ’ το να παίζει')}}</span></a>
+            <div class="dj-player" data-dj-player hidden></div>
+            <a class="dj-there" href="{{first.url}}" target="_blank" rel="noopener" data-dj-there>{{_('Άνοιξέ το στο')}} <span>{{sites[first.site].name}}</span> <span class="bi bi-box-arrow-up-right" aria-hidden="true"></span></a>
+          </div>
+        </div>
+        ## One alone is on the turntable already.
+        <ul class="dj-crate" {{'hidden' if sets|length == 1}}>
+          # for one in sets
+            <li><a href="{{one.url}}" target="_blank" rel="noopener" data-dj-set="{{player(one)}}" data-site="{{one.site}}" data-number="{{loop.revindex}}" {{'aria-current="true"'|safe if loop.first}} aria-label="{{one.title}}">{{art.sleeve(one.title, sites[one.site].name, loop.revindex, name)}}</a></li>
+          # endfor
+        </ul>
+      </section>
+    # endif
+
+    ## Where they play next ------------------------------------------------------------
+    # if nights
+      <section class="dj-nights" id="nights">
+        <h2>{{_('Πού παίζει')}}</h2>
+        <ul>
+          # for one in nights
+            <li>{{art.bracelet(one, day_of(one))}}</li>
+          # endfor
+        </ul>
+      </section>
+    # endif
+
+    # if photos
+      <p class="dj-lamps"><span class="bi bi-camera-video-off-fill" aria-hidden="true"></span> {{_('Στην πίστα δεν βγάζουμε φωτογραφίες. Ό,τι έγινε, το λένε τα φωτάκια.')}}</p>
+    # endif
+
+    ## The desk ------------------------------------------------------------------------
+    # if form
+      <section class="dj-desk" id="desk" data-dj-desk>
+        <h2>{{_('Πίσω από τα decks')}}</h2>
+        <p>{{_('Από εδώ μπαίνουν όλα στη σελίδα. Αυτό το κομμάτι δεν το βλέπουν οι άλλοι.')}}</p>
+        <div class="dj-cards">
+          <div class="dj-card">
+            <h3>{{_('Τα sets')}}</h3>
+            {{wrong_with('set')}}
+            <form method="POST" action="{{url_for('dj_set')}}" hx-swap="innerHTML show:none" hx-push-url="false">
+              {{form.csrf_token}}
+              <label for="dj-link">{{_('Το link ενός set, από Mixcloud, SoundCloud ή YouTube')}}</label>
+              <span class="dj-row"><input class="form-control" id="dj-link" name="url" required autocomplete="off" inputmode="url" placeholder="https://" value="{{typed.url if wrong.set}}"><button class="btn btn-primary btn-loading">{{_('Βάλ’ το')}}</button></span>
+            </form>
+            # if saved.sets
+              <ul>
+                # for one in saved.sets
+                  <li class="{{'is-off' if one.gone}}">
+                    # if one.gone
+                      <span>{{one.title}}</span>
+                    # else
+                      <textarea class="dj-title" rows="1" maxlength="80" autocomplete="off" aria-label="{{_('Τίτλος')}}" data-dj-rename="{{url_for('dj_set_title', id=one.id)}}">{{one.title}}</textarea>
+                    # endif
+                    {{off('sets', one, one.title)}}
+                  </li>
+                # endfor
+              </ul>
+            # endif
+          </div>
+
+          <div class="dj-card">
+            <h3>{{_('Πού παίζει')}}</h3>
+            {{wrong_with('night')}}
+            # set was = typed if wrong.night else {}
+            <form method="POST" action="{{url_for('dj_night')}}" hx-swap="innerHTML show:none" hx-push-url="false">
+              {{form.csrf_token}}
+              <div class="dj-fields">
+                <label class="is-wide"><span>{{_('Πού')}}</span> <input class="form-control" name="where" required maxlength="40" autocomplete="off" value="{{was.where}}"></label>
+                <label><span>{{_('Πότε')}}</span> <input class="form-control" type="date" name="day" required min="{{today}}" value="{{was.day or today}}"></label>
+                <label><span>{{_('Link, αν έχει')}}</span> <input class="form-control" name="url" inputmode="url" autocomplete="off" placeholder="https://" value="{{was.url}}"></label>
+              </div>
+              <button class="btn btn-primary btn-loading">{{_('Βάλ’ το')}}</button>
+            </form>
+            # if saved.nights
+              <ul>
+                # for one in saved.nights|sort(attribute='day')
+                  <li class="{{'is-off' if one.gone}}"><span><b>{{day_of(one)|date_text('tiny')}}</b> {{one.where}}</span> {{off('nights', one, one.where)}}</li>
+                # endfor
+              </ul>
+            # endif
+          </div>
+
+          <div class="dj-card">
+            <h3>{{_('Φωτογραφίες')}}</h3>
+            <p>{{_('Ανάβουν στον τοίχο, ένα φωτάκι για κάθε κουκκίδα. Η φωτογραφία η ίδια δεν μένει πουθενά.')}}</p>
+            # if room > 0
+              {{google.button('dj', _('Πρόσθεσε από το Google Photos'))}}
+            # endif
+            # if saved.photos
+              <ul class="dj-shots">
+                # for one in saved.photos
+                  <li class="{{'is-off' if one.gone}}">
+                    # if not one.gone
+                      <img src="{{url_for('dj_photo', id=one.id)}}" alt="" width="{{one.width}}" height="{{one.height}}" loading="lazy">
+                    # endif
+                    {{off('photos', one, loop.index)}}
+                  </li>
+                # endfor
+              </ul>
+            # endif
+          </div>
+
+          <div class="dj-card">
+            <h3>{{_('Όνομα και σημαία')}}</h3>
+            <form method="POST" action="{{url_for('dj_name')}}" hx-push-url="false">
+              {{form.csrf_token}}
+              <div class="dj-fields">
+                <label class="is-wide"><span>{{_('Τι γράφει το booth')}}</span> <input class="form-control" name="name" maxlength="{{dj.NAME}}" autocomplete="off" placeholder="{{name}}" value="{{saved.name}}"></label>
+              </div>
+              <label class="flag-pick">
+                <span class="flag-big fi fi-{{flag}}" data-flag aria-hidden="true"></span>
+                <span class="flag-text">
+                  <span>{{_('Σημαία')}}</span>
+                  <select class="form-control" name="flag" data-flags>
+                    # for key, label in flags
+                      <option value="{{key}}" {{'selected' if key == flag}}>{{label}}</option>
+                    # endfor
+                  </select>
+                </span>
+              </label>
+              <button class="btn btn-primary btn-loading">{{_('Αποθήκευση')}}</button>
+            </form>
+          </div>
+        </div>
+      </section>
+    # endif
+  </div>
+  {{qr.card('dj', name, [('', 'GUEST LIST +1')], _('Δεν μιλάει. Βάζει μουσική.'))}}
+# endblock

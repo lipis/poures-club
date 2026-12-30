@@ -4269,8 +4269,9 @@ class AppTest(unittest.TestCase):
     for key in secret_pages.PAGES:
       self.share(key)
     self.client.post('/admin/hidden/band/member/', data={'member': self.alice.key.id()})
+    self.client.post('/admin/hidden/dj/member/', data={'member': self.bob.key.id()})
     addresses = {self.at(key): name for key, name in secret_pages.members().items()}
-    self.assertEqual(addresses[self.at('band')], 'alice')
+    self.assertEqual([addresses[self.at(key)] for key in ('band', 'dj')], ['alice', 'bob'])
     seen = self.walk().values()
     self.assertGreater(len(seen), 30)
     for path, text in seen:
@@ -4290,6 +4291,7 @@ class AppTest(unittest.TestCase):
     self.fill_the_pages()
     links = self.links_to_the_pages()
     self.client.post('/admin/hidden/band/member/', data={'member': self.alice.key.id()})
+    self.client.post('/admin/hidden/dj/member/', data={'member': self.bob.key.id()})
     for key, username in secret_pages.members().items():
       page, member = self.at(key), self.model.User.get_by('username', username)
       with self.subTest(key=key):
@@ -4527,6 +4529,7 @@ class AppTest(unittest.TestCase):
     self.put_rafters(json.dumps(self.rafters_file()).encode())
     self.put_band(self.band_file(2, photos=2))
     self.put_champ(json.dumps(self.champ_file(match_db.key.id())).encode())
+    self.put_dj()
     return maker
 
   def sent_links(self):
@@ -7107,8 +7110,8 @@ class AppTest(unittest.TestCase):
     self.assertIsNone(secret_pages.member_of('band'))
     # In the list it has the names of its file, and the member with that name is ready.
     listed = html('/admin/hidden/')
-    self.assertIn('<b>The Band <small>Φοίβη Νότα</small></b>', listed)
-    self.assertIn('<details open>', listed)
+    asks_whose = lambda name: listed.split('<b>The Band <small>%s<' % name)[1].split('</form>')[0]
+    self.assertIn('<details open>', asks_whose('Φοίβη Νότα'))
     self.assertIn('<option value="%d" selected>Phoebe</option>' % singer.key.id(), listed)
     self.assertNotIn('>Dora</option>', listed)
     self.assertIn('The Band', html('/admin/'))
@@ -7154,8 +7157,7 @@ class AppTest(unittest.TestCase):
         self.assertEqual(self.client.post('/profile/photo/phoebe/').json, {})
     self.login(maker)
     listed = html('/admin/hidden/')
-    self.assertIn('<b>The Band <small>Phoebe</small></b>', listed)
-    self.assertNotIn('<details open>', listed)
+    self.assertIn('<details >', asks_whose('Phoebe'))
 
     # They have the switch, and so does whoever made it. Nobody but them adds the file.
     page = html(url)
@@ -7193,7 +7195,8 @@ class AppTest(unittest.TestCase):
     singer.active = False
     singer.put()
     self.assertIsNone(secret_pages.member_of('band'))
-    self.assertIn('<details open>', html('/admin/hidden/'))
+    listed = html('/admin/hidden/')
+    self.assertIn('<details open>', asks_whose('Φοίβη Νότα'))
     self.client.post(pick, data={'member': self.alice.key.id()})
     self.assertIn('band-stage', html('/alice/'))
     self.client.post(pick, data={'member': ''})
@@ -7344,6 +7347,250 @@ class AppTest(unittest.TestCase):
     for file in bad:
       self.assertIn('This is not a file', self.put_band(file).get_data(as_text=True))
 
+  # Somebody at the decks (dj.py, control/dj.py) -----------------------------------
+  def put_dj(self, **more):
+    """A set, a night and a photo on that page, as its desk puts them there."""
+    import dj
+    import photo
+
+    data, (width, height) = photo.dots(self.jpeg((90, 60)), dj.DOTS)
+    self.model.RunPicture(id='dj-p1', version='p1', data=data).put()
+    self.model.RunLog(
+      id='dj',
+      data=dj.EMPTY
+      | {
+        'sets': [
+          {
+            'id': 's1',
+            'site': 'mixcloud',
+            'url': 'https://www.mixcloud.com/x/late-set/',
+            'what': '/x/late-set/',
+            'title': 'Late <set>',
+          }
+        ],
+        'nights': [{'id': 'n1', 'where': 'The <roof>', 'day': '2099-01-01', 'url': ''}],
+        'photos': [{'id': 'p1', 'google': 'g1', 'look': '', 'width': width, 'height': height}],
+      }
+      | more,
+    ).put()
+
+  def at_the_decks(self):
+    """(whoever made the page, its address), once somebody has got it. They are signed in."""
+    maker, _private = self.private_pages()
+    self.client.post('/admin/hidden/dj/member/', data={'member': self.alice.key.id()})
+    self.login(self.alice)
+    return maker, self.at('dj')
+
+  def dj_data(self):
+    return self.model.RunLog.get_by_id('dj', use_cache=False).data
+
+  def test_a_dj_puts_everything_on_the_page(self):
+    from types import SimpleNamespace
+    from unittest import mock
+    import dj_sets
+
+    _maker, url = self.at_the_decks()
+    page = self.page(url)
+    # Their own name and an empty stage, until they put something on it.
+    self.assertIn('>Alice <span class="fi fi-br"', page)
+    self.assertNotIn('data-dj-sets', page)
+    self.assertNotIn('id="nights"', page)
+
+    def post(path, **data):
+      response = self.client.post(url + path, data=data, follow_redirects=True)
+      self.assertEqual(response.status_code, 200)
+      return response.text
+
+    page = post('name/', name=' DJ  "Somebody" ', flag='gr')
+    self.assertIn('>DJ &#34;Somebody&#34; <span class="fi fi-gr"', page)
+    self.assertIn('og:title" content="DJ &#34;Somebody&#34; |', page)
+
+    said = {'title': 'Late <set>'}
+    answer = SimpleNamespace(status_code=200, ok=True, json=lambda: said)
+    with mock.patch.object(dj_sets.requests, 'get', return_value=answer):
+      page = post('set/', url='Listen: https://www.mixcloud.com/x/late-set/')
+      self.assertIn('Late &lt;set&gt;', page)
+      self.assertIn('data-dj-set="https://player-widget.mixcloud.com/', page)
+      self.assertNotIn('<iframe', page)  # not before somebody wants to listen
+      self.assertIn('<ul class="dj-crate" hidden>', page)  # it is on the turntable already
+      said['title'] = 'Another'
+      page = post('set/', url='https://youtu.be/abc_EFG-123')
+      self.assertIn('<ul class="dj-crate" >', page)
+      # What they pasted stays there when it is no set.
+      page = post('set/', url='https://example.com/"set"')
+      self.assertIn('Θέλει το link ενός set', page)
+      self.assertIn('value="https://example.com/&#34;set&#34;"', page)
+    last, first = self.dj_data()['sets']
+    self.assertEqual((last['title'], first['title']), ('Another', 'Late <set>'))
+    renamed = self.client.post(url + 'set/%s/' % first['id'], data={'title': 'Closing'})
+    self.assertEqual((renamed.status_code, self.dj_data()['sets'][1]['title']), (204, 'Closing'))
+
+    page = post('night/', where='The <roof>', day='2099-07-01', url='tickets.example.com/1')
+    self.assertIn('The &lt;roof&gt;', page.split('id="desk"')[0])
+    self.assertIn('href="https://tickets.example.com/1"', page)
+    page = post('night/', where='A "barn"', day='2001-01-01')
+    self.assertIn('Αυτή η νύχτα πέρασε.', page)
+    self.assertIn('value="A &#34;barn&#34;"', page)
+    self.assertEqual(len(self.dj_data()['nights']), 1)
+
+    # One tap takes it off, and for an hour one puts it back.
+    night = self.dj_data()['nights'][0]['id']
+    for what, id, name in (('sets', last['id'], 'Another'), ('nights', night, 'The &lt;roof&gt;')):
+      page = post('%s/%s/off/' % (what, id))
+      stage, desk = page.split('id="desk"')
+      self.assertNotIn(name, stage)
+      self.assertIn(name, desk)
+      self.assertIn('%s%s/%s/back/' % (url, what, id), desk)
+      self.assertIn(name, post('%s/%s/back/' % (what, id)).split('id="desk"')[0])
+    self.assertEqual(self.client.post(url + 'name/x/off/').status_code, 404)
+
+  def test_only_whoever_has_the_page_gets_to_the_desk(self):
+    from unittest import mock
+
+    maker, url = self.at_the_decks()
+    self.put_dj()
+    before = self.dj_data()
+    taps = ('name/', 'set/', 'set/s1/', 'night/', 'sets/s1/off/', 'nights/n1/off/')
+    taps += ('photos/p1/back/',)
+    for user_db in (self.alice, maker):
+      self.login(user_db)
+      self.assertIn('id="desk"', self.page(url))
+      with mock.patch.dict(self.app.config, WTF_CSRF_ENABLED=True):
+        for path in taps:
+          self.assertEqual(self.client.post(url + path).status_code, 400, path)
+    link = self.links_to_the_pages()['dj']
+    google = GooglePhotos(self)
+    for opened in (False, True):
+      page_db = self.model.SecretPage.get_by_id('dj')
+      page_db.open = opened
+      page_db.put()
+      for user_db in (None, self.bob, self.admin):
+        self.client.get('/signout/')
+        if user_db:
+          self.login(user_db)
+        with self.subTest(opened=opened, who=user_db and user_db.username):
+          self.assertEqual(self.client.get(url).status_code, 200 if opened else 404)
+          for address in (url, link):  # it takes no form itself, and gives nothing away
+            self.assertEqual(self.client.post(address).status_code, 405 if opened else 404)
+          for address in (url, link) if opened else (link,):
+            page = self.client.get(address, follow_redirects=True).text
+            self.assertIn('Late &lt;set&gt;', page)
+            for word in ('id="desk"', 'csrf_token', '/off/', 'data-dj-rename', '/google-photos/'):
+              self.assertNotIn(word, page)
+          for path in taps:
+            for address in (url, link):
+              self.assertEqual(self.client.post(address + path).status_code, 404, path)
+          self.assertEqual(google.ask('dj').status_code, 404 if user_db else 302)
+    self.assertEqual(self.dj_data(), before)
+
+  def test_the_photos_of_a_dj_are_only_lights(self):
+    import importlib
+    import io
+    from unittest import mock
+    from PIL import Image
+    import dj
+
+    _maker, url = self.at_the_decks()
+    google = GooglePhotos(self)
+    self.assertIn('name="where" value="dj"', self.page(url))
+    place = importlib.import_module('control.dj').DjPhotos('')
+    self.assertEqual(place.about(), [self.alice.key.id()])
+
+    def dark(lamps, size=(800, 600), quality=90):
+      """A photo of a dark room with so many lamps on, from the left."""
+      image = Image.new('RGB', (80, 60), '#050505')
+      for n in range(lamps):
+        image.paste('#282020', (n * 10 + 2, 10, n * 10 + 8, 30))
+      out = io.BytesIO()
+      image.resize(size).save(out, 'JPEG', quality=quality)
+      return out.getvalue()
+
+    google.pick('dj', {'two': dark(2), 'three': dark(3), 'bad': b'no photo'})
+    photos = self.dj_data()['photos']
+    self.assertEqual([one['google'] for one in photos], ['two', 'three'])
+    self.assertEqual([one['width'] for one in photos], [dj.DOTS, dj.DOTS])
+    lights = [url + 'lights-%s.png' % one['id'] for one in photos]
+    page = self.page(url)
+    for address in lights:
+      response = self.client.get(address)
+      image = Image.open(io.BytesIO(response.data))
+      self.assertEqual((response.mimetype, image.mode), ('image/png', 'L'))
+      self.assertIn('private', response.headers['Cache-Control'])
+      self.assertIn(address, page)
+    # Nothing else of them is kept, and the same one isn't there twice.
+    pictures = lambda: self.model.RunPicture.query().count()
+    before = pictures()
+    google.pick('dj', {'three': dark(3), 'copy': dark(3, (1200, 900), 60)})
+    self.assertEqual((len(self.dj_data()['photos']), pictures()), (2, before))
+    for one in photos:
+      picture_db = self.model.RunPicture.get_by_id('dj-' + one['id'])
+      self.assertLess(len(picture_db.data), 20000)
+
+    # Off the wall at once, for good after an hour.
+    self.client.post(url + 'photos/%s/off/' % photos[0]['id'])
+    self.assertEqual([self.client.get(one).status_code for one in lights], [404, 200])
+    self.client.post(url + 'photos/%s/back/' % photos[0]['id'])
+    self.assertEqual(self.client.get(lights[0]).status_code, 200)
+    self.client.post(url + 'photos/%s/off/' % photos[0]['id'])
+    with mock.patch.object(importlib.import_module('control.dj'), 'datetime', Later):
+      self.addCleanup(setattr, Later, 'ahead', timedelta(0))
+      Later.ahead = timedelta(minutes=61)
+      self.client.post(url + 'name/', data={'name': '', 'flag': 'br'})
+    self.assertEqual([one['google'] for one in self.dj_data()['photos']], ['three'])
+    self.assertEqual(pictures(), before - 1)
+
+    # There is room for so many.
+    one = self.dj_data()['photos'][0]
+    self.put_dj(photos=[one | {'id': str(n), 'google': str(n)} for n in range(dj.PHOTOS)])
+    self.assertNotIn('name="where" value="dj"', self.page(url))
+
+  def test_the_night_of_a_dj_goes_on_until_the_morning(self):
+    import importlib
+    from unittest import mock
+
+    _maker, url = self.at_the_decks()
+    self.put_dj(nights=[{'id': 'n', 'where': 'The roof', 'day': '2027-03-10', 'url': ''}])
+    control = importlib.import_module('control.dj')
+    stage = lambda: self.page(url).split('id="desk"')[0]
+    # In UTC: Greece is two hours ahead in March.
+    for at, said in (
+      (datetime(2027, 3, 9, 12), 'αύριο'),
+      (datetime(2027, 3, 10, 3), 'αύριο'),
+      (datetime(2027, 3, 10, 7), 'απόψε'),
+      (datetime(2027, 3, 11, 3), 'απόψε'),
+      (datetime(2027, 3, 11, 7), None),
+    ):
+      with self.subTest(at), mock.patch.object(control, 'datetime') as clock:
+        clock.utcnow.return_value = at
+        page = stage()
+        self.assertEqual('The roof' in page, bool(said))
+        self.assertIn(said or 'data-dj-stage', page)
+
+  def test_the_picture_of_the_link_to_a_dj(self):
+    import html
+    import io
+    from PIL import Image
+
+    _maker, url = self.at_the_decks()
+
+    def picture():
+      found = re.search('og:image" content="http://localhost([^"]+)', self.page(url))[1]
+      response = self.client.get(html.unescape(found))
+      self.assertEqual(Image.open(io.BytesIO(response.data)).size, (1200, 630))
+      self.assertIn('private', response.headers['Cache-Control'])
+      return found, response.data
+
+    first = picture()
+    self.assertEqual(picture(), first)
+    # It has what is on the booth, and then another address too.
+    for booth in ({'name': 'Somebody', 'flag': 'es'}, {'name': 'Somebody', 'flag': 'gr'}):
+      self.client.post(url + 'name/', data=booth)
+      then, first = first, picture()
+      self.assertNotEqual(first[0], then[0])
+      self.assertNotEqual(first[1], then[1])
+    self.login(self.bob)
+    self.assertEqual(self.client.get(url + 'link.jpg').status_code, 404)
+
   # A file at the door of its page (control/page_files.py) -------------------------
   def test_a_file_for_a_page_waits_there_for_one_tap(self):
     from unittest import mock
@@ -7381,14 +7628,14 @@ class AppTest(unittest.TestCase):
     self.assertEqual(leave(raw=b'{}'), 404)
     self.assertEqual(leave(raw=b''), 404)
     self.assertEqual(self.app.test_client().post('/page-file/band/', data=b'{}').status_code, 404)
-    self.assertNotIn('Put it on', notes(maker))
+    self.assertNotIn('Put it on</button>', notes(maker))
     self.assertEqual(leave(), 204)
     at = str(next(clock) - 1)
     self.assertEqual(leave(**{'X-File-At': at}), 404)
 
     # Nothing has changed yet, and only whoever may add the file hears of it.
     self.assertEqual(on_the_page(), first)
-    self.assertNotIn('Put it on', notes(self.admin))
+    self.assertNotIn('Put it on</button>', notes(self.admin))
     self.assertNotIn('waits for one of', self.client.get('/admin/').text)
     page = notes(maker)
     self.assertIn('<strong>New for The Band.</strong> Two &lt;new&gt; songs', page)
@@ -7407,7 +7654,7 @@ class AppTest(unittest.TestCase):
     # One tap, and the way back.
     page = tap('on').text
     self.assertIn('The band is on stage.', page)
-    self.assertNotIn('Put it on', page)
+    self.assertNotIn('Put it on</button>', page)
     second = on_the_page()
     self.assertEqual((first['since'] != 1999, second['since']), (True, 1999))
     self.assertNotIn('The band is on stage.', tap('on').text)  # the second tap of two
@@ -40400,6 +40647,7 @@ class AppTest(unittest.TestCase):
         'owner',
         'house',
         'band-flyer',
+        'dj',
         'stream',
       },
     )
@@ -40421,6 +40669,7 @@ class AppTest(unittest.TestCase):
       'dinner/%d' % bet_db.key.id(),
       'house/%d' % self.bob.key.id(),
       'band-flyer',
+      'dj',
       'stream/%d' % self.bob.key.id(),
       'match/%d' % match_id,
     ]
@@ -40434,7 +40683,7 @@ class AppTest(unittest.TestCase):
     odd += ['match', 'match/x', 'match/0', 'match/' + '9' * 30, 'match/0%d' % match_id]
     odd += ['house', 'house/x', 'house/²', 'house/0', 'house/' + '9' * 30]
     odd += ['house/0%d' % self.bob.key.id(), 'house/%d' % self.carol.key.id()]  # not in the club
-    odd += ['road/x', 'road/day-', 'road/says-steps']
+    odd += ['road/x', 'road/day-', 'road/says-steps', 'dj/x']
     odd += ['stream', 'stream/x', 'stream/0', 'stream/%d' % self.bob.key.id()]
     for where in names[:-1] + odd:
       self.assertEqual(google.ask(where).status_code, 404, where)
