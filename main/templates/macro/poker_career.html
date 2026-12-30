@@ -1,0 +1,95 @@
+## The career of one of the characters of the Poker club (poker_career.py): the podium, the
+## hand they hold, and the table of all time. Everybody can see all of it, so nothing in here
+## says who they are, when it was or what for. The looks are in poker-career.css.
+# from 'macro/poker_back.html' import spud
+# from 'macro/poker_room.html' import card
+# import 'macro/persona.html' as cast with context
+
+## One card of a hand (poker_career.Card), face down while it's still to come. A fifth ace has
+## no suit left for it: it came out of a sleeve.
+# macro shown(one)
+  # set face = one.face
+  <svg class="career-card {{'is-out' if face and not one.used}}" viewBox="-2 -2 54 74" role="img" aria-label="{{_('Κλειστό φύλλο') if not face else face.name or _('Από το μανίκι')}}">
+    # if not face
+      <rect width="50" height="70" rx="6" fill="#fff" stroke="#212529" stroke-width="2.600"/>
+      <rect x="5" y="5" width="40" height="60" rx="3" fill="#c92a2a"/>
+      <path d="M5 17L17 5M5 29L29 5M5 41L41 5M5 53L45 13M5 65L45 25M17 65L45 37M29 65L45 49M41 65L45 61M45 17L33 5M45 29L21 5M45 41L9 5M45 53L5 13M45 65L5 25M33 65L5 37M21 65L5 49M9 65L5 61" stroke="#ff8787" stroke-width="1.300" opacity=".5"/>
+      <g stroke="#212529"><rect x="10" y="24" width="30" height="22" rx="8" fill="#fff"/>{{spud(14.500, 28.500, -14, '#ffa94d', 21)}}</g>
+    # elif face.suit
+      {{card(face.rank, face.suit, '')}}
+    # else
+      <rect width="50" height="70" rx="6" fill="#fff" stroke="#212529" stroke-width="2.600"/>
+      <text x="{{12 if face.rank != '10' else 14}}" y="20" text-anchor="middle" fill="#212529">{{face.rank}}</text>
+      <g stroke="#212529">{{spud(6, 26, -14, '#ffa94d', 11)}}{{spud(14, 38, -14, '#ffa94d', 30)}}</g>
+    # endif
+  </svg>
+# endmacro
+
+## The two cards of theirs, and on the table the ones that their last tournaments dealt them.
+# macro table(hand)
+  <section class="career-felt">
+    <div class="career-says">
+      <h2>{{hand.name}}</h2>
+      <p>{{_('Δύο φύλλα είναι δικά τους, και πέντε είναι τα τελευταία τους τουρνουά: η πρώτη θέση είναι άσος, η δεύτερη ρήγας, η τρίτη ντάμα. Τη θέση τη δίνει η τέχνη, το χρώμα η τύχη.')}}</p>
+      # if hand.waits == 5
+        <p><b>{{_('Το flop έρχεται με το πρώτο τουρνουά.')}}</b></p>
+      # endif
+    </div>
+    <div class="career-own">{% for one in hand.own %}{{shown(one)}}{% endfor %}</div>
+    <ol class="career-board">
+      # for one in hand.board
+        <li><small>{{('Flop', '', '', 'Turn', 'River')[loop.index0]}}</small>{{shown(one)}}<b>{{'#%d'|format(one.place) if one.place}}</b></li>
+      # endfor
+    </ol>
+  </section>
+# endmacro
+
+## How many times first, second and third. They stand on the highest step they ever reached,
+## and until then they look at it from behind.
+# macro podium(persona, career=none)
+  # set times = career.podium if career else (0, 0, 0)
+  # set steps = [
+    (112, 86, 1, _('1η θέση'), '#fcc419', '#ffe066'),
+    (6, 124, 2, _('2η θέση'), '#ced4da', '#f8f9fa'),
+    (218, 150, 3, _('3η θέση'), '#fd7e14', '#ffa94d'),
+  ]
+  # set top = steps|selectattr(2, 'eq', 1 if times[0] else 2 if times[1] else 3)|first
+  # set up = 104 if times|sum else 62
+  <svg class="career-podium" viewBox="{{'0 -22 330 256' if times|sum else '0 78 330 156'}}" role="img" aria-label="{% for step in steps %}{{step[3]}}: {{times[step[2] - 1]}}{{', ' if not loop.last}}{% endfor %}">
+    {{cast.face(persona, 'x="%s" y="%s" width="106" height="106"'|format(top[0], top[1] - up))}}
+    <g stroke="#212529" stroke-width="3.500" stroke-linejoin="round">
+      # for x, y, place, label, fill, light in steps
+        <path d="M{{x}} {{y}}H{{x + 106}}V232H{{x}}z" fill="{{fill}}"/><path d="M{{x}} {{y}}H{{x + 106}}V{{y + 13}}H{{x}}z" fill="{{light}}"/>
+      # endfor
+    </g>
+    # for x, y, place, label, fill, light in steps
+      <text class="career-times" x="{{x + 53}}" y="{{y + 56}}" text-anchor="middle">{{times[place - 1]}}</text><text x="{{x + 53}}" y="{{y + 73}}" text-anchor="middle">{{label}}</text>
+    # endfor
+  </svg>
+# endmacro
+
+## The table of all time, on the blackboard of the house. greats: a list of poker_persona.Great.
+# macro all_time(greats, me=none)
+  # set best = greats|map(attribute='hand')|sort(attribute='worth')|last
+  <section class="career-ever" id="all-time">
+    <h2>{{_('Όλων των εποχών')}}</h2>
+    <ol>
+      # for one in greats
+        <li class="{{'me' if me and one.user and one.user.key == me}}">
+          <a class="career-line" href="{{url_for('persona', key=one.persona.key)}}">
+            <span class="career-no">{{loop.index}}</span>
+            {{cast.portrait(one.persona)}}
+            <span class="career-who"><b>{{one.user.nickname if one.user else one.persona.short}}</b>
+              <small>{{one.persona.short ~ ' · ' if one.user}}{{_('Το πιο ψηλό Elo')}} {{one.career.elo|num}}{{' · %s %s'|format(one.career.days|num, plural(one.career.days, 'μέρα στο No. 1', 'μέρες στο No. 1')) if one.career.days}}</small>
+              <small class="{{'is-best' if one.hand == best}}">{{one.hand.name}}{{' · ' ~ _('Το καλύτερο χέρι τώρα') if one.hand == best}}</small>
+            </span>
+            <span class="career-best" aria-hidden="true">{% for face in one.hand.best %}<svg class="career-card" viewBox="-2 -2 54 74">{{card(face.rank, face.suit, '')}}</svg>{% endfor %}</span>
+            # for times in one.career.podium
+              <span class="career-medal {{'is-none' if not times}}" title="{{(_('1η θέση'), _('2η θέση'), _('3η θέση'))[loop.index0]}}">{{times}}</span>
+            # endfor
+          </a>
+        </li>
+      # endfor
+    </ol>
+  </section>
+# endmacro
