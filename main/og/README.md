@@ -43,6 +43,12 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
   others are 300px wide for `cup`, 360 for `ring`, 400 for `top`, 420 for `shock`, 460 for
   `astro`, 480 for `station`, 640 for `rider` and 3040 for the eight `fans`, one next to the
   other, saved with 256 colours.
+- `animals.zip`: whoever runs or rides as the animal that they are (`animals.py`), by its key,
+  for the share image of each one (`animal_card()` in `og_cards.py`), and `herd` for all of them:
+  1200x630 browser screenshots of `animal()` in `templates/macro/athlete_animal.html`, 68% as
+  tall as the picture and 24% from its right end, over `scene()` in
+  `templates/macro/athlete_scene.html`, as WebP pictures (quality 82), stored as they are. Take
+  one again when its look changes, and raise `ANIMALS` in `og_cards.py`.
 - `personas.zip`: the characters of the Poker club (`poker_cast.py`) by their key, for the share
   image of each one (`persona_card()` in `og_cards.py`): browser screenshots of `face()` in
   `templates/macro/persona.html`, 400px wide over the flag, as WebP pictures (quality 82),

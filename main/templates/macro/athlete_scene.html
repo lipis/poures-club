@@ -1,0 +1,192 @@
+## Where each animal of whoever runs or rides lives (animals.py), behind its drawing: scene('wolf').
+## It stands on 298 out of 340. On a phone there is only the middle of it, from 310 to 890.
+
+# macro tree(x, y, tall, fill, trunk='#a9763f')
+  <path d="M{{x}} {{y}}v-{{tall}}" stroke="{{trunk}}" stroke-width="9" stroke-linecap="round" fill="none"/><path d="M{{x}} {{y - tall * 1.9}}L{{x + tall * 0.62}} {{y - tall * 0.5}}H{{x - tall * 0.62}}z" fill="{{fill}}" stroke="{{fill}}" stroke-width="12" stroke-linejoin="round"/>
+# endmacro
+
+## A tree of the plain, as wide as its shade.
+# macro acacia(x, y, size, fill)
+  <g transform="translate({{x}} {{y}}) scale({{size}})"><path d="M-3 0Q-2-40-26-64M-3-6Q0-44 24-70M-3 0q1-40-2-74" fill="none" stroke="{{fill}}" stroke-width="7" stroke-linecap="round"/><path d="M-66-62Q-60-84-30-84-10-104 16-92 50-98 66-72 70-62 58-62z" fill="{{fill}}"/></g>
+# endmacro
+
+# macro cloud(x, y, size=1, fill='#fff', opacity='0.85')
+  <path transform="translate({{x}} {{y}}) scale({{size}})" d="M8 40Q-8 40-4 26 0 14 16 17 20-2 40 0 58 2 62 17 76 10 84 22 92 40 74 40z" fill="{{fill}}" opacity="{{opacity}}"/>
+# endmacro
+
+# macro tuft(x, y, fill)
+  <path d="M{{x}} {{y}}q-2-12-9-17M{{x}} {{y}}q0-14 1-23M{{x}} {{y}}q2-11 9-16" fill="none" stroke="{{fill}}" stroke-width="5" stroke-linecap="round"/>
+# endmacro
+
+# macro land(fill, line)
+  <path d="{{line}}V340H0z" fill="{{fill}}"/>
+# endmacro
+
+# set FAR = 'M0 226Q150 150 330 196 470 230 610 178 780 118 930 190 1080 240 1200 176'
+# set NEAR = 'M0 258Q190 214 400 250 610 284 830 240 1030 202 1200 254'
+# set GROUND = 'M0 296Q300 280 620 288 900 296 1200 280'
+
+# macro wolf()
+  <g fill="#fff"><path d="M90 52l4 11 11 4-11 4-4 11-4-11-11-4 11-4zM356 40l3 9 9 3-9 3-3 9-3-9-9-3 9-3zM228 104l3 8 8 3-8 3-3 8-3-8-8-3 8-3zM1010 120l3 9 9 3-9 3-3 9-3-9-9-3 9-3zM1118 46l4 11 11 4-11 4-4 11-4-11-11-4 11-4zM700 26l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" opacity="0.9"/><path d="M480 74h0.1M150 130h0.1M950 40h0.1M1060 176h0.1M40 150h0.1M620 60h0.1" stroke="#fff" stroke-width="5" stroke-linecap="round"/></g>
+  <path d="M850 40q-46 10-46 54 0 46 48 52 36 2 50-30-46 6-58-24-10-28 6-52z" fill="#ffec99"/>
+  {{land('#3b4ba8', FAR)}}
+  # for x, tall in ((40, 40), (110, 54), (190, 46), (342, 50), (396, 34), (820, 42), (892, 58), (968, 44), (1060, 60), (1150, 46))
+    {{tree(x, 268, tall, '#2b3a8c', '#2b3a8c')}}
+  # endfor
+  {{land('#2b2f77', NEAR)}}{{land('#212529', GROUND)}}
+# endmacro
+
+# macro goat()
+  {{cloud(120, 46, 1.2)}}{{cloud(930, 30, 1.5)}}
+  <path d="M-20 300L170 70 260 170 350 60 470 210 600 90 720 214 850 40 960 170 1050 96 1230 300z" fill="#adb5bd"/>
+  <path d="M170 70l-48 58 26-8 20 16 24-22 22 14zM350 60l-46 58 22-6 20 16 26-20 20 12zM850 40l-54 62 28-10 24 22 26-24 24 12zM1050 96l-34 28 20-2 14 14 20-18 18 8z" fill="#fff"/>
+  <path d="M0 300L90 220 180 262 300 190 398 258 520 236 700 244 806 262 890 186 1010 262 1110 210 1200 268V340H0z" fill="#868e96"/>
+  {{land('#51cf66', GROUND)}}
+  {{tuft(356, 290, '#2f9e44')}}{{tuft(846, 294, '#2f9e44')}}{{tuft(170, 290, '#2f9e44')}}{{tuft(1050, 290, '#2f9e44')}}
+# endmacro
+
+# macro eagle()
+  <rect x="884" y="26" width="92" height="92" rx="40" fill="#fff3bf"/>
+  {{cloud(60, 60, 1.6)}}{{cloud(336, 34, 0.9)}}{{cloud(760, 128, 1.3)}}{{cloud(1040, 150, 1.4)}}{{cloud(230, 170, 1.2)}}
+  <path d="M-20 320L150 190 260 262 380 168 520 276 690 214 810 280 930 160 1060 262 1220 190V340H-20z" fill="#748ffc"/>
+  <path d="M380 168l-44 34 24-2 18 12 22-14 20 8zM930 160l-46 42 24-4 20 14 24-18 22 6zM150 190l-36 28 20-2 16 12 20-14 16 6z" fill="#fff"/>
+  <path d="M0 312Q180 276 360 300 600 330 820 298 1020 270 1200 306V340H0z" fill="#e7f5ff"/>
+# endmacro
+
+# macro fox()
+  # for x, tall, fill in ((50, 62, '#20c997'), (140, 84, '#12b886'), (246, 66, '#38d9a9'), (344, 92, '#12b886'), (420, 56, '#38d9a9'), (792, 60, '#38d9a9'), (866, 88, '#12b886'), (962, 66, '#20c997'), (1056, 92, '#12b886'), (1150, 64, '#38d9a9'))
+    {{tree(x, 280, tall, fill)}}
+  # endfor
+  {{land('#ffc078', GROUND)}}
+  <g fill="#f76707"><path d="M330 312q8-12 20-6-4 12-20 6zM872 306q8-12 20-6-4 12-20 6zM200 308q8-12 20-6-4 12-20 6zM1010 306q8-12 20-6-4 12-20 6z"/></g><g fill="#fab005"><path d="M392 322q8-12 20-6-4 12-20 6zM812 322q8-12 20-6-4 12-20 6zM90 316q8-12 20-6-4 12-20 6zM1110 312q8-12 20-6-4 12-20 6z"/></g>
+# endmacro
+
+# macro horse()
+  {{cloud(150, 40, 1.2)}}{{cloud(860, 34, 1.3)}}
+  ## The stand, with everybody in it.
+  <path d="M0 196H1200V262H0z" fill="#e599f7"/><path d="M0 196H1200" stroke="#ae3ec9" stroke-width="10"/>
+  <g stroke-linecap="round" stroke-width="16"><path d="M30 222h0.1M150 224h0.1M270 222h0.1M390 224h0.1M510 222h0.1M700 224h0.1M820 222h0.1M940 224h0.1M1060 222h0.1M1180 224h0.1" stroke="#fff"/><path d="M90 220h0.1M210 226h0.1M330 220h0.1M450 226h0.1M640 220h0.1M760 226h0.1M880 220h0.1M1000 226h0.1M1120 220h0.1" stroke="#ffe066"/><path d="M60 246h0.1M180 248h0.1M300 246h0.1M420 248h0.1M730 246h0.1M850 248h0.1M970 246h0.1M1090 248h0.1" stroke="#fcc2d7"/><path d="M120 246h0.1M240 248h0.1M360 246h0.1M790 248h0.1M910 246h0.1M1030 248h0.1M1150 246h0.1" stroke="#fff"/></g>
+  <path d="M0 262H1200V340H0z" fill="#ff922b"/><path d="M0 278H1200" stroke="#fff" stroke-width="9"/><path d="M60 278v24M200 278v24M340 278v24M860 278v24M1000 278v24M1140 278v24" stroke="#fff" stroke-width="7"/><path d="M0 322H1200" stroke="#ffc078" stroke-width="4" stroke-dasharray="46 30"/>
+# endmacro
+
+# macro husky()
+  <path d="M0 96Q180 20 360 84 560 150 760 70 980-6 1200 78V130Q990 46 780 122 560 196 350 132 180 82 0 146z" fill="#63e6be" opacity="0.65"/><path d="M0 150Q200 90 400 144 620 196 830 128 1030 66 1200 128V160Q1020 102 840 164 620 230 390 178 200 128 0 184z" fill="#b197fc" opacity="0.55"/>
+  # for x, tall in ((60, 56), (150, 76), (250, 54), (350, 78), (424, 50), (806, 56), (880, 82), (976, 56), (1070, 74), (1156, 54))
+    {{tree(x, 280, tall, '#2b8a3e', '#5c636a')}}<path d="M{{x}} {{280 - tall * 1.9}}l{{tall * 0.26}} {{tall * 0.6}}q-{{tall * 0.13}}-{{tall * 0.1}}-{{tall * 0.26}} 0-{{tall * 0.13}}-{{tall * 0.1}}-{{tall * 0.26}} 0z" fill="#fff" stroke="#fff" stroke-width="10" stroke-linejoin="round"/>
+  # endfor
+  {{land('#f8f9fa', GROUND)}}
+  <path d="M320 60h0.1M200 40h0.1M90 24h0.1M420 110h0.1M860 52h0.1M790 90h0.1M960 120h0.1M1080 40h0.1M640 34h0.1M520 60h0.1M30 110h0.1M1150 130h0.1" stroke="#fff" stroke-width="9" stroke-linecap="round"/>
+# endmacro
+
+# macro swallow()
+  <rect x="236" y="34" width="88" height="88" rx="38" fill="#ffec99"/>
+  {{cloud(70, 100, 1.4)}}{{cloud(338, 60, 1)}}{{cloud(820, 30, 1.4)}}{{cloud(1030, 120, 1.2)}}
+  {{land('#96f2d7', FAR)}}
+  ## The roofs, and what is in bloom.
+  <path d="M40 300v-62l54-34 54 34v62zM170 300v-44l44-28 44 28v44zM940 300v-58l52-34 52 34v58zM1070 300v-42l44-28 44 28v42z" fill="#fff"/><path d="M28 244l66-42 66 42M160 260l54-34 54 34M928 248l64-42 64 42M1060 262l54-34 54 34" fill="none" stroke="#fa5252" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/><path d="M84 262h20v38h-20zM982 264h20v36h-20zM206 272h16v28h-16zM1106 272h16v28h-16z" fill="#4dabf7"/>
+  {{land('#ffd8a8', GROUND)}}
+  # for x in (346, 394, 812, 866)
+    <path d="M{{x}} 296v-34" stroke="#2f9e44" stroke-width="5"/><path d="M{{x - 13}} 262q0-13 13-13t13 13-13 13-13-13z" fill="{{'#f783ac' if loop.index is odd else '#ffd43b'}}"/><path d="M{{x}} 262h0.1" stroke="#fff" stroke-width="9" stroke-linecap="round"/>
+  # endfor
+# endmacro
+
+# macro cheetah()
+  <rect x="780" y="44" width="160" height="160" rx="70" fill="#fff3bf"/>
+  {{land('#ff922b', FAR)}}{{acacia(352, 256, 1.15, '#a61e4d')}}{{acacia(1040, 246, 1.5, '#a61e4d')}}{{acacia(120, 252, 1.3, '#a61e4d')}}{{acacia(864, 250, 0.8, '#a61e4d')}}
+  {{land('#e8590c', NEAR)}}{{land('#ffa94d', GROUND)}}
+  {{tuft(330, 300, '#d9480f')}}{{tuft(412, 312, '#d9480f')}}{{tuft(824, 306, '#d9480f')}}{{tuft(884, 300, '#d9480f')}}{{tuft(120, 304, '#d9480f')}}{{tuft(1090, 300, '#d9480f')}}
+# endmacro
+
+# macro antelope()
+  {{cloud(110, 44, 1.3)}}{{cloud(842, 40, 1.2)}}
+  {{land('#63e6be', FAR)}}{{acacia(346, 262, 1.1, '#2b8a3e')}}{{acacia(1070, 240, 1.4, '#2b8a3e')}}{{acacia(160, 250, 1, '#2b8a3e')}}
+  {{land('#94d82d', NEAR)}}{{land('#ffe066', GROUND)}}
+  {{tuft(334, 306, '#f59f00')}}{{tuft(402, 314, '#f59f00')}}{{tuft(818, 308, '#f59f00')}}{{tuft(880, 302, '#f59f00')}}{{tuft(90, 304, '#f59f00')}}{{tuft(1000, 304, '#f59f00')}}{{tuft(1140, 300, '#f59f00')}}
+# endmacro
+
+# macro dragon()
+  ## A cave, with what grows in there.
+  <path d="M0 0H1200V60L1160 128 1118 58 1060 178 1004 50 960 96 906 44 866 150 818 40 760 74 690 30 560 34 450 66 404 34 352 148 306 48 250 98 204 46 150 186 96 56 46 120 0 58z" fill="#212529"/>
+  <g stroke="#fff" stroke-opacity="0.35" stroke-width="3" stroke-linejoin="round"><path d="M330 300l-20-50 16-28 20 26-2 52zM352 300l4-70 18-22 14 30-14 62z" fill="#66d9e8"/><path d="M848 300l-8-64 18-26 16 30-6 60zM876 300l14-46 20-14 4 26-22 34z" fill="#f783ac"/><path d="M120 300l-14-60 18-28 20 32-4 56zM150 300l12-40 20-12 2 24-18 28z" fill="#ffd43b"/><path d="M1080 300l-14-58 18-26 20 30-4 54zM1110 300l12-40 20-12 2 24-18 28z" fill="#63e6be"/></g>
+  {{land('#343a40', GROUND)}}
+# endmacro
+
+# macro phoenix()
+  <path d="M0 340V214Q40 250 66 176 100 246 150 150 176 240 226 196 254 120 300 190 336 120 356 66 372 184 426 166 452 232 510 212 600 262 690 210 750 238 786 160 836 186 852 82 884 150 934 206 962 128 1004 216 1040 150 1078 214 1120 166 1160 232 1184 214 1200 186V340z" fill="#e03131"/>
+  <path d="M0 340V264Q40 286 84 236 130 290 172 224 214 288 262 246 310 208 354 158 382 248 432 240 510 292 620 276 740 286 794 228 834 246 856 174 892 244 952 208 984 276 1034 226 1080 288 1132 244 1170 282 1200 262V340z" fill="#fd7e14"/>
+  <path d="M320 120h0.1M420 90h0.1M240 80h0.1M150 50h0.1M790 70h0.1M900 40h0.1M980 90h0.1M1090 60h0.1M60 110h0.1M1160 130h0.1M560 40h0.1M680 60h0.1" stroke="#ffd43b" stroke-width="10" stroke-linecap="round"/>
+  {{land('#343a40', GROUND)}}
+# endmacro
+
+# macro octopus()
+  <path d="M120 0L30 340H190L220 0zM420 0L390 340H560L520 0zM820 0L880 340H1040L930 0z" fill="#fff" opacity="0.13"/>
+  # for x, y, size in ((340, 70, 26), (374, 34, 16), (322, 128, 14), (858, 90, 30), (826, 44, 18), (890, 150, 14), (120, 90, 24), (160, 48, 14), (1080, 70, 26), (1040, 130, 16))
+    <rect x="{{x}}" y="{{y}}" width="{{size}}" height="{{size}}" rx="{{size * 0.45}}" fill="#a5d8ff" fill-opacity="0.5" stroke="#d0ebff" stroke-width="3"/>
+  # endfor
+  <path d="M340 304q-22-40 0-72t-6-70M376 304q20-30 2-58t10-50M850 304q22-34 2-66t10-60M886 304q-16-26 2-48t-6-42M90 304q-22-44 0-80t-8-74M130 304q20-30 2-58M1070 304q22-40 2-76t10-62M1110 304q-16-26 2-48" fill="none" stroke="#20c997" stroke-width="11" stroke-linecap="round"/>
+  <g><path d="M226 180q28-30 60 0-32 30-60 0l-20-16v32z" fill="#ffd43b"/><path d="M978 214q-28-28-56 0 28 28 56 0l18-15v30z" fill="#ff8787"/><path d="M268 174h0.1M938 208h0.1" stroke="#212529" stroke-width="6" stroke-linecap="round"/></g>
+  {{land('#ffe8cc', GROUND)}}<path d="M322 312l5 9 10 1-7 7 2 10-10-5-9 5 2-10-8-7 10-1z" fill="#ff922b"/>
+# endmacro
+
+# macro centaur()
+  {{cloud(180, 36, 1.2)}}{{cloud(730, 26, 1)}}
+  {{land('#c0eb75', FAR)}}
+  ## What is left of the temple.
+  <g fill="#fff"><path d="M322 128h30v150h-30zM372 128h30v150h-30zM836 168h30v110h-30zM888 128h30v150h-30zM938 128h30v150h-30zM206 188h30v90h-30z"/><path d="M308 108h108v22H308zM876 108h106v22H876zM316 276h92v14h-92zM828 276h152v14H828zM198 276h46v14h-46zM828 160h46v12h-46z"/></g><path d="M332 134v138M342 134v138M382 134v138M392 134v138M898 134v138M908 134v138M948 134v138M958 134v138M846 176v96M856 176v96M216 194v78M226 194v78" stroke="#dee2e6" stroke-width="4"/>
+  {{tree(80, 280, 60, '#74b816')}}{{tree(1080, 280, 70, '#74b816')}}{{tree(1160, 280, 48, '#5c940d')}}
+  {{land('#82c91e', GROUND)}}
+# endmacro
+
+# macro foal()
+  <rect x="850" y="30" width="86" height="86" rx="37" fill="#ffe066"/>{{cloud(110, 50, 1.2)}}{{cloud(330, 24, 1)}}{{cloud(1010, 60, 1.3)}}
+  {{land('#8ce99a', FAR)}}
+  <path d="M0 236H452M748 236H1200M0 264H452M748 264H1200" stroke="#fff" stroke-width="11"/><path d="M40 216v80M170 216v80M310 216v80M440 216v80M760 216v80M890 216v80M1030 216v80M1170 216v80" stroke="#fff" stroke-width="14" stroke-linecap="round"/>
+  {{land('#51cf66', GROUND)}}
+  # for x, y, fill in ((338, 312, '#fff'), (384, 322, '#ffd43b'), (412, 306, '#fcc2d7'), (806, 312, '#fff'), (850, 324, '#fcc2d7'), (882, 308, '#ffd43b'), (90, 312, '#fff'), (210, 316, '#ffd43b'), (1010, 310, '#fff'), (1110, 314, '#fcc2d7'))
+    <path d="M{{x}} {{y}}h0.1" stroke="{{fill}}" stroke-width="15" stroke-linecap="round"/><path d="M{{x}} {{y}}h0.1" stroke="#f59f00" stroke-width="5" stroke-linecap="round"/>
+  # endfor
+# endmacro
+
+# macro tortoise()
+  {{cloud(150, 40, 1.2)}}{{cloud(1000, 50, 1.3)}}
+  {{land('#b2f2bb', FAR)}}
+  ## The hare sleeps under its tree.
+  <path d="M346 292Q354 210 340 150" fill="none" stroke="#a9763f" stroke-width="16" stroke-linecap="round"/><path d="M262 150Q256 104 300 98 316 50 366 66 420 56 426 106 456 140 420 162 380 186 340 168 280 186 262 150z" fill="#2f9e44"/>
+  <g stroke="#343a40" stroke-width="3.5" stroke-linejoin="round"><path d="M372 274Q360 236 368 222 380 226 386 258M388 268Q388 230 402 220 410 230 402 262" fill="#fff"/><path d="M356 296Q352 262 388 260 432 262 436 296z" fill="#fff"/></g><path d="M380 280q5 4 10 0M396 280q5 4 10 0" fill="none" stroke="#343a40" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M414 232h12l-12 14h12M434 206h15l-15 17h15M456 174h18l-18 20h18" fill="none" stroke="#1864ab" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M846 298V190M926 298V190" stroke="#868e96" stroke-width="8" stroke-linecap="round"/><path d="M838 176H934V214H838z" fill="#fff" stroke="#343a40" stroke-width="3.5"/><path d="M838 176h16v19h-16zM870 176h16v19h-16zM902 176h16v19h-16zM854 195h16v19h-16zM886 195h16v19h-16zM918 195h16v19h-16z" fill="#343a40"/>
+  {{tree(1080, 284, 66, '#40c057')}}{{tree(80, 284, 58, '#40c057')}}
+  {{land('#ffd8a8', GROUND)}}
+# endmacro
+
+# macro hedgehog()
+  {{land('#b197fc', FAR)}}{{land('#8ce99a', NEAR)}}{{land('#51cf66', GROUND)}}
+  # for x, y, size in ((346, 296, 1.5), (408, 304, 0.9), (850, 300, 1.3), (892, 306, 0.8), (120, 296, 1.7), (1060, 296, 1.6))
+    <g transform="translate({{x}} {{y}}) scale({{size}})"><path d="M-9 0Q-6-20-8-34H8Q6-20 9 0z" fill="#fff"/><path d="M-32-32Q-30-66 0-66 30-66 32-32 0-24-32-32z" fill="#fa5252"/><path d="M-14-46h0.1M4-54h0.1M18-42h0.1" stroke="#fff" stroke-width="9" stroke-linecap="round"/></g>
+  # endfor
+  {{tuft(322, 306, '#2b8a3e')}}{{tuft(438, 316, '#2b8a3e')}}{{tuft(806, 312, '#2b8a3e')}}{{tuft(220, 308, '#2b8a3e')}}{{tuft(990, 306, '#2b8a3e')}}
+  <path d="M150 60h0.1M330 44h0.1M420 90h0.1M800 60h0.1M880 110h0.1M1010 50h0.1M1120 100h0.1M60 120h0.1" stroke="#fff" stroke-width="8" stroke-linecap="round"/>
+# endmacro
+
+# macro egg()
+  {{cloud(130, 50, 1.2)}}{{cloud(330, 40, 0.9)}}{{cloud(800, 46, 1.2)}}{{cloud(1020, 60, 1.2)}}
+  {{land('#d8f5a2', FAR)}}{{land('#c0eb75', NEAR)}}{{land('#94d82d', GROUND)}}
+  {{tuft(334, 306, '#5c940d')}}{{tuft(420, 316, '#5c940d')}}{{tuft(810, 312, '#5c940d')}}{{tuft(876, 304, '#5c940d')}}{{tuft(150, 308, '#5c940d')}}{{tuft(1060, 304, '#5c940d')}}
+# endmacro
+
+## {the animal: (its sky from the top to the ground, what is in front of it)}
+# set places = {
+  'wolf': ('#4c3fa8', '#748ffc', wolf), 'goat': ('#66d9e8', '#e3fafc', goat), 'eagle': ('#339af0', '#d0ebff', eagle),
+  'fox': ('#96f2d7', '#e6fcf5', fox), 'horse': ('#fcc2d7', '#fff0f6', horse), 'husky': ('#364fc7', '#91a7ff', husky),
+  'swallow': ('#74c0fc', '#e7f5ff', swallow), 'cheetah': ('#ff6b6b', '#ffe066', cheetah), 'antelope': ('#99e9f2', '#f8f9fa', antelope),
+  'dragon': ('#495057', '#868e96', dragon), 'phoenix': ('#5f3dc4', '#ff8787', phoenix), 'octopus': ('#339af0', '#1864ab', octopus),
+  'centaur': ('#ffe066', '#fff9db', centaur), 'foal': ('#a5d8ff', '#f8f9fa', foal), 'tortoise': ('#99e9f2', '#f8f9fa', tortoise),
+  'hedgehog': ('#d0bfff', '#f3f0ff', hedgehog), 'egg': ('#ffec99', '#fff9db', egg)}
+
+# macro scene(key, id='scene')
+  # set top, bottom, front = places[key]
+  <svg class="animal-scene" viewBox="0 0 1200 340" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs><linearGradient id="{{id}}-sky" x2="0" y2="1"><stop stop-color="{{top}}"/><stop offset="1" stop-color="{{bottom}}"/></linearGradient></defs>
+    <path d="M0 0H1200V340H0z" fill="url(#{{id}}-sky)"/>{{front()}}
+  </svg>
+# endmacro

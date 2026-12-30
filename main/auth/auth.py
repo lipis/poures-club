@@ -262,6 +262,7 @@ def signout():
   leave_family()
   leave_outsider()
   flask.session.pop('google_contacts', None)  # control/google_contacts.py
+  flask.session.pop('family_house', None)  # control/family.py
   return flask.redirect(util.param('next') or flask.url_for('welcome'))
 
 

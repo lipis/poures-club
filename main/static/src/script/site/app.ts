@@ -35,7 +35,12 @@ import {initRoad} from './road';
 import {initRockets} from './rockets';
 import {initSanta} from './santa';
 import {initEggs, initEggsPage} from './eggs';
-import {initFamilyCalls, initFamilyClocks, initFamilyLift} from './family';
+import {
+  initFamilyCalls,
+  initFamilyClocks,
+  initFamilyLift,
+  initFamilyRelations,
+} from './family';
 import {initFamilyBell} from './family-bell';
 import {initFamilyCohorts} from './family-cohorts';
 import {initFamilyDoor} from './family-door';
@@ -150,6 +155,7 @@ export const initPage = (): void => {
   initFamilyEasel();
   initFamilyLetter();
   initFamilyLift();
+  initFamilyRelations();
   initFamilyRoom();
   initFamilyToys();
   initFar();
