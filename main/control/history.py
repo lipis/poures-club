@@ -432,8 +432,10 @@ def club_poker():
   played = poker_store.played()
   can_demo = poker_store.can_demo(me)
   new_year = poker_store.new_year_start(me)
+  coming = poker_store.upcoming_for(me)
   nights = {
-    'upcoming': poker_store.rehearsals(me) + poker_store.upcoming_for(me),
+    'upcoming': poker_store.rehearsals(me) + coming,
+    'next': coming[0] if coming else None,
     'demo': poker_store.demo() if can_demo else None,
     'can_demo': can_demo,
     # The year that is ending, as in the night's name.
@@ -477,7 +479,9 @@ def club_poker():
   peek = None if past or nights['upcoming'] else poker_club.PEEK
   members = poker_club.seats(poker_store.members(), [row['user'] for row in elo_rows])
   # Who they are for everybody outside (poker_persona.py).
-  personas = {one.user.key.id(): one.persona for one in poker_persona.players(played)}
+  among = poker_persona.players(played)
+  personas = {one.user.key.id(): one.persona for one in among}
+  come = [p['user'] for p in coming[0].players or []] if coming else []
   return flask.render_template(
     'history_poker.html',
     rule_ideas=rule_changes.waiting(me),
@@ -497,6 +501,9 @@ def club_poker():
     users=users,
     my_id=me.key.id(),
     personas=personas,
+    table=poker_persona.across(among, me, come),
+    # Behind the camera of the card room (poker_cameras.py).
+    watches=bool(owner) and (me.admin or me.key == owner.key),
     totals={
       'nights': len(played),
       'tournaments': len([1 for night_db in played if night_db.tournament]),
