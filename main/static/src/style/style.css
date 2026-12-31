@@ -136,9 +136,11 @@
 @import './tv-window.css';
 @import './tv-bells.css';
 @import './tune-in.css';
+@import './fans.css';
 @import './poker.css';
 @import './poker-invite.css';
 @import './poker-bags.css';
+@import './poker-glasses.css';
 @import './deal-show.css';
 @import './poker-letter.css';
 @import './poures-chips.css';

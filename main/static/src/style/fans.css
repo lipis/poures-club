@@ -1,0 +1,636 @@
+/* The Poures Fan Club (fans.py, templates/fans.html, templates/macro/fans.html). Each section
+   has the two colours of its scarf, wherever there is something of it. */
+.fan-tennis {
+  --scarf: var(--oc-green-8);
+  --scarf-2: var(--oc-lime-4);
+}
+.fan-garmin {
+  --scarf: var(--oc-indigo-7);
+  --scarf-2: var(--oc-orange-5);
+}
+.fan-scarf,
+.fan-potato,
+.fan-cheer {
+  display: block;
+  overflow: visible;
+}
+
+/* On a tile of the clubs page. */
+.fan-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--oc-white);
+  .fan-scarf {
+    width: 36px;
+  }
+}
+
+/* In the colours of the section, until it is on. */
+.btn-primary:is(.fan-tennis, .fan-garmin):not([aria-pressed='true']) {
+  border-color: var(--scarf);
+  background: var(--scarf);
+}
+
+/* The way in on the pages of a section, and then their card in small (bit/fan_strip.html). */
+.fan-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  margin: 8px 0;
+  padding: 10px 20px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow);
+  .history-page & {
+    margin: 0 0 18px;
+  }
+  @media (--phone) {
+    padding: 10px 14px;
+  }
+}
+.fan-strip-who {
+  display: flex;
+  flex: 1 1 300px;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  color: var(--ui-text);
+  &:hover,
+  &:focus {
+    color: var(--ui-text);
+    text-decoration: none;
+    .fan-potato {
+      transform: rotate(-6deg) scale(1.06);
+    }
+  }
+  .fan-potato {
+    flex: none;
+    width: 54px;
+    transition: transform 0.25s cubic-bezier(0.3, 1.8, 0.5, 1);
+  }
+  b {
+    display: block;
+    font-family: var(--font-family-display);
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1.25;
+  }
+  small {
+    display: block;
+    color: var(--ui-muted);
+    font-size: 14px;
+    text-wrap: pretty;
+  }
+}
+.fan-strip-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  @media (--phone) {
+    flex: 1 0 100%;
+    > * {
+      flex: 1;
+    }
+    .btn {
+      width: 100%;
+    }
+  }
+}
+
+/* The same on the page of whoever they came for, with all of them in a row that stands behind the
+   edge of it, as behind a wall (bit/fan_bench.html). */
+.fan-bench {
+  position: relative;
+  min-height: 74px;
+  overflow: hidden;
+  > p {
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0;
+    a {
+      color: var(--ui-text);
+    }
+    b {
+      display: block;
+      font-family: var(--font-family-display);
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+    small {
+      display: block;
+      color: var(--ui-muted);
+      font-size: 14px;
+      text-wrap: balance;
+    }
+  }
+  form {
+    margin: 0;
+  }
+}
+.fan-bench-seats {
+  display: flex;
+  flex: none;
+  align-self: flex-end;
+  margin-bottom: -16px;
+  /* Under the name that they shout. */
+  @media (--phone) {
+    flex: 1 0 100%;
+    order: 1;
+  }
+  .fan-seat {
+    flex: none;
+    width: 38px;
+    &:last-child {
+      margin-right: 10px;
+    }
+    &.is-me {
+      width: 48px;
+      margin: 0 4px 0 0;
+      svg {
+        width: 52px;
+      }
+      b {
+        display: none;
+      }
+    }
+  }
+}
+
+/* Their page ------------------------------------------------------------------- */
+.fans .fans-hero {
+  margin-bottom: 22px;
+  background: linear-gradient(135deg, var(--oc-green-9) 0%, var(--oc-gray-9) 72%);
+  .hero-art svg {
+    width: 88%;
+  }
+  p {
+    max-width: 560px;
+    text-wrap: pretty;
+  }
+}
+
+/* The card: who they are, through which gates they come in, and their number on the stub. */
+.fan-card {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  position: relative;
+  margin: 0 0 24px;
+  padding: 22px 0 16px 26px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow);
+  @media (--phone) {
+    flex-wrap: wrap;
+    gap: 14px 16px;
+    padding: 24px 18px 0;
+    .btn {
+      flex: 1 0 100%;
+    }
+  }
+  /* The scarf, along its edge. */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 8px;
+    background: repeating-linear-gradient(90deg, var(--scarf) 0 22px, var(--scarf-2) 22px 44px);
+  }
+}
+.fan-card-face {
+  flex: none;
+  width: 104px;
+  @media (--phone) {
+    width: 72px;
+  }
+}
+.fan-card-text {
+  flex: 1;
+  min-width: 0;
+  small {
+    color: var(--ui-muted);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+  }
+  strong {
+    display: block;
+    overflow: hidden;
+    font-family: var(--font-family-display);
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+  }
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    padding: 4px 10px;
+    border-radius: 8px;
+    background: var(--ui-hover);
+    color: var(--ui-muted);
+    font-size: 13px;
+    b {
+      color: var(--scarf);
+    }
+    &.is-idol {
+      padding: 2px 10px 2px 3px;
+      background: var(--scarf);
+      font-weight: 700;
+      a {
+        color: var(--oc-white);
+      }
+      img {
+        width: 24px;
+        height: 24px;
+        border-radius: 6px;
+      }
+    }
+  }
+}
+.fan-card-no {
+  display: grid;
+  flex: none;
+  align-self: stretch;
+  align-content: center;
+  justify-items: center;
+  min-width: 132px;
+  padding: 8px 20px 0;
+  border-left: 2px dashed var(--oc-gray-4);
+  font-family: var(--font-family-display);
+  @media (--phone) {
+    flex: 1 0 100%;
+    grid-template-columns: auto auto 1fr auto;
+    align-items: center;
+    justify-items: start;
+    gap: 8px;
+    padding: 8px 0 10px;
+    border-top: 2px dashed var(--oc-gray-4);
+    border-left: 0;
+  }
+  small {
+    color: var(--ui-muted);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  b {
+    color: var(--scarf);
+    font-size: 44px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+    line-height: 1.05;
+  }
+  /* There is only one No. 1. */
+  &.is-first b {
+    color: var(--oc-yellow-7);
+  }
+  /* What the turnstile reads. */
+  span {
+    width: 92px;
+    height: 26px;
+    margin-top: 6px;
+    background: repeating-linear-gradient(90deg, var(--oc-gray-9) 0 2px, transparent 2px 5px, var(--oc-gray-9) 5px 9px, transparent 9px 11px, var(--oc-gray-9) 11px 12px, transparent 12px 16px);
+    @media (--phone) {
+      margin-top: 0;
+    }
+  }
+}
+
+/* Whoever they came for (bit/fan_idols.html). */
+.fan-idols {
+  margin: 0 0 26px;
+  h2 {
+    margin: 0;
+    font-size: 20px;
+    text-align: left;
+  }
+  > p {
+    margin: 2px 0 10px;
+    color: var(--ui-muted);
+  }
+}
+.fan-idols-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  form {
+    display: contents;
+  }
+  /* In one row that goes on to the side, up to the edges of the screen. */
+  @media (--phone) {
+    flex-wrap: nowrap;
+    margin: 0 -15px;
+    padding: 0 15px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
+.fan-idol {
+  flex: none;
+  width: 80px;
+  padding: 7px 4px 5px;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: var(--ui-card);
+  color: var(--ui-text);
+  &:hover,
+  &:focus-visible {
+    border-color: var(--scarf-2);
+  }
+  &[aria-pressed='true'] {
+    border-color: var(--scarf);
+    background: color-mix(in srgb, var(--scarf-2) 36%, var(--ui-card));
+  }
+  img {
+    width: 54px;
+    height: 54px;
+    border-radius: 14px;
+    background: var(--oc-gray-2);
+    object-fit: cover;
+  }
+  b {
+    display: block;
+    margin-top: 4px;
+    overflow: hidden;
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* The gates. */
+.fan-gates {
+  display: grid;
+  gap: 24px;
+  @media (--desktop-up) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.fan-gate {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow);
+}
+.fan-stand {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 78px;
+  padding: 0 16px;
+  background: linear-gradient(var(--oc-blue-2), var(--oc-blue-1));
+  > p {
+    margin: 0 0 12px;
+    color: var(--oc-gray-8);
+    font-size: 15px;
+    font-weight: 700;
+  }
+}
+.fan-seat {
+  position: relative;
+  flex: 0 1 46px;
+  min-width: 0;
+  margin-bottom: -8px;
+  svg {
+    width: 48px;
+  }
+  &:nth-child(even) {
+    margin-bottom: -2px;
+  }
+  /* They sit closer the more they are, but nobody hides behind the edge. */
+  &:last-child {
+    flex-shrink: 0;
+  }
+  @media (--phone) {
+    &:nth-child(10) {
+      flex-shrink: 0;
+    }
+    &:nth-child(n + 11) {
+      display: none;
+    }
+  }
+  &.is-me {
+    z-index: 1;
+    flex: none;
+    order: 0;
+    width: 58px;
+    margin: 0 8px -4px;
+    svg {
+      width: 58px;
+    }
+    b {
+      position: absolute;
+      top: -17px;
+      left: 50%;
+      padding: 1px 8px;
+      border-radius: 7px;
+      background: var(--oc-gray-9);
+      color: var(--oc-white);
+      font-size: 11px;
+      transform: translateX(-50%);
+    }
+  }
+}
+.fan-wall {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  position: relative;
+  height: 196px;
+  padding: 0 34px 0 28px;
+  border-top: 10px solid color-mix(in srgb, var(--scarf) 70%, var(--oc-gray-9));
+  background: linear-gradient(color-mix(in srgb, var(--oc-gray-9) 26%, transparent), transparent 40%), var(--scarf);
+  color: var(--oc-white);
+  .fan-door {
+    flex: none;
+    width: 134px;
+  }
+  .fan-scarf {
+    align-self: center;
+    width: 176px;
+    transform: rotate(-7deg);
+  }
+  @media (max-width: 575px) {
+    padding: 0 22px 0 20px;
+    .fan-door {
+      width: min(116px, 31vw);
+    }
+    .fan-scarf {
+      display: none;
+    }
+  }
+}
+.fan-no {
+  align-self: center;
+  font-family: var(--font-family-display);
+  small {
+    display: block;
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    line-height: 1;
+    text-transform: uppercase;
+  }
+  b {
+    display: block;
+    color: var(--scarf-2);
+    font-size: min(132px, 34vw);
+    font-weight: 800;
+    letter-spacing: -0.06em;
+    line-height: 0.98;
+  }
+}
+.fan-gate-name {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  h2 {
+    margin: 0;
+    font-size: 24px;
+    text-align: left;
+    text-wrap: balance;
+  }
+  span {
+    flex: none;
+    color: var(--ui-muted);
+  }
+  b {
+    color: var(--ui-text);
+    font-size: 20px;
+  }
+}
+.fan-gate-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 20px 26px 22px;
+  @media (--phone) {
+    padding: 18px 20px 20px;
+  }
+  > p {
+    margin: 2px 0 14px;
+    color: var(--ui-muted);
+  }
+  ul {
+    display: grid;
+    gap: 10px;
+    margin: 0 0 20px;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: flex;
+    gap: 12px;
+    text-wrap: pretty;
+    .bi {
+      color: var(--scarf);
+      font-size: 18px;
+      line-height: 1.4;
+    }
+  }
+  details {
+    margin-top: 14px;
+    summary {
+      color: var(--ui-accent);
+      font-weight: 700;
+      cursor: pointer;
+    }
+  }
+  ol {
+    max-height: 300px;
+    margin: 8px 0 0;
+    padding: 0;
+    overflow: auto;
+    list-style: none;
+    li {
+      gap: 10px;
+      padding: 6px 0;
+      border-top: 1px solid var(--ui-border);
+    }
+    b {
+      min-width: 2.2em;
+      font-variant-numeric: tabular-nums;
+    }
+    small {
+      margin-left: auto;
+      color: var(--ui-muted);
+    }
+  }
+}
+.fan-way {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-top: auto;
+  p {
+    margin: 0;
+  }
+  form {
+    margin: 0;
+  }
+  .bi-check-square-fill {
+    color: var(--scarf);
+  }
+}
+.fan-in {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+  p {
+    display: flex;
+    gap: 8px;
+  }
+}
+.fan-leave {
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--ui-muted);
+  text-decoration: underline;
+  &:hover {
+    color: var(--ui-text);
+  }
+}
+.fan-clubs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ui-border);
+  a {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 12px 6px 8px;
+    border-radius: 10px;
+    background: var(--ui-hover);
+    color: var(--ui-text);
+    font-size: 14px;
+    font-weight: 700;
+  }
+  img {
+    width: 22px;
+    height: 22px;
+  }
+}

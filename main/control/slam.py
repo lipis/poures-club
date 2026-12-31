@@ -26,6 +26,7 @@ import auth
 import avatars
 import camps
 import config
+import fans
 import i18n
 from i18n import gettext as _
 import model
@@ -213,9 +214,10 @@ def current_slam():
 
 def next_draw():
   """How far the draw of the coming Slam is (slam_store.until), for the
-  header of the tennis players."""
+  header of the tennis players and of their fans."""
   user_db = auth.current_user_db()
-  slam_db = current_slam() if user_db and user_db.active and user_db.is_player else None
+  is_player = bool(user_db) and user_db.active and user_db.is_player
+  slam_db = current_slam() if is_player or fans.in_section(user_db, fans.TENNIS) else None
   return slam_store.until(slam_db.draw_at) if slam_db and slam_db.status == 'open' else None
 
 

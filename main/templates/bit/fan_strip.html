@@ -1,0 +1,43 @@
+## Be a fan with one tap, on the pages of what there is to be a fan of (control/fan.py). It is slim,
+## as whoever came for something else has to find that. Once they are in it is their card in
+## small, with the bell. fan_keys: the sections that the page is about.
+# import 'macro/fans.html' as fan_club with context
+# import 'tv/bell.html' as fan_bells
+# set ways = fan_ways(*fan_keys)
+# if ways
+  # set my_fan = my_fan_label()
+  # set is_mine = ways|map('last')|select|list|length > 0
+  # set key = fan_keys[0] if fan_keys|length == 1 else ''
+  <section class="fan-strip fan-{{ways[0][0].key}}" id="fan">
+    <a class="fan-strip-who" href="{{url_for('fan_club')}}{{'#card' if is_mine else '#' ~ key if key}}">
+      {{fan_club.fan('fan-strip', current_user.user_db.avatar_url_size(96) if is_mine and current_user.id > 0 else '')}}
+      <span>
+        # if is_mine
+          <b>{{my_fan}}</b>
+          <small>{{_('Η κάρτα σου')}} <span class="bi bi-chevron-right" aria-hidden="true"></span></small>
+        # elif key == 'tennis'
+          <b>{{_('Δεν παίζεις; Γίνε fan!')}}</b>
+          <small>{{_('Έχεις το τελευταίο σκορ πάνω σε κάθε σελίδα, και δεν χάνεις αγώνα.')}}</small>
+        # elif key == 'garmin'
+          <b>{{_('Κουράζεσαι και μόνο που τους βλέπεις; Γίνε fan!')}}</b>
+          <small>{{_('Έχεις το τελευταίο ρεκόρ πάνω σε κάθε σελίδα, και δεν χάνεις κανένα.')}}</small>
+        # else
+          <b>{{_('Μέχρι τότε, γίνε fan!')}}</b>
+          <small>{{_('Διάλεξε θύρα και μπες αμέσως. Δεν ρωτάμε κανέναν.')}}</small>
+        # endif
+      </span>
+    </a>
+    <div class="fan-strip-ways">
+      # for section, is_in in ways
+        # if is_in
+          {{fan_club.bell(section)}}
+        # else
+          {% call fan_club.tap(section, request.path) %}<button class="btn btn-primary btn-loading fan-{{section.key}}" type="submit">{{_('Γίνε fan') if key else _('Θύρα {n}: {name}', n=section.gate, name=section.name)}}</button>{% endcall %}
+        # endif
+      # endfor
+    </div>
+    # if is_mine
+      {{fan_bells.words()}}
+    # endif
+  </section>
+# endif
