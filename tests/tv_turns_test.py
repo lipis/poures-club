@@ -3,6 +3,7 @@ needs node and `pnpm install`, as the site does."""
 
 import json
 import os
+import random
 import shutil
 import subprocess
 import unittest
@@ -41,7 +42,7 @@ class TurnsTest(unittest.TestCase):
 
   def test_what_is_for_sale_waits_for_its_turn(self):
     told = ['news', 'film', 'face']
-    plain, less = self.play([ADS, SALE, [], 60], [ADS, SALE, told, 60])
+    plain, less = self.play([[ADS], SALE, [], 60], [[ADS], SALE, told, 60])
     for evening, never in ((plain, []), (less, told)):
       seen = evening['seen']
       with self.subTest(never):
@@ -52,9 +53,27 @@ class TurnsTest(unittest.TestCase):
         self.assertLess(max(steps), 9)  # and they aren't forgotten
         self.assertLess(evening['longest'], 2 * len(ADS))  # the ones that wait don't pile up
 
+  def test_none_comes_back_before_the_others(self):
+    """The server sends two in three of them each time, in another order."""
+    dice = random.Random(8)
+    ads = ADS + ['chess', 'watch', 'rain', 'cats', 'shoes', 'gift']
+    batches = [dice.sample(ads, 12) for _ in range(20)]
+    [evening] = self.play([batches, SALE, [], 120])
+    seen = evening['seen']
+    self.assertEqual({*seen}, {*ads})
+    last, steps = {}, []
+    for n, one in enumerate(seen):
+      steps += [n - last[one]] if one in last else []
+      last[one] = n
+    self.assertGreater(min(steps), 12)
+    # What had to wait has the news of today when its turn comes.
+    self.assertEqual(evening['old'], 0)
+
   def test_there_is_always_something_on(self):
     alone, told, nothing = self.play(
-      [SALE, SALE, [], 9], [ADS, SALE, ADS[::2] + ADS[9:], 9], [ADS, SALE, ADS, 2]
+      [[SALE], SALE, [], 9],
+      [[ADS], SALE, ADS[::2] + ADS[9:], 9],
+      [[ADS], SALE, ADS, 2],
     )
     self.assertNotIn(None, alone['seen'])
     self.assertEqual({*told['seen']}, {*SALE})

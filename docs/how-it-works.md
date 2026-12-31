@@ -265,23 +265,31 @@ thing on the front page for whoever visits.
 1. **A match comes first.** When one starts the channel turns to it by itself, and with
    two on at once, to the one with more people in the stands. The winner stays on for
    three minutes, and then the programme goes on.
-2. **There are channels.** Poures TV has tennis before anything else and Poures TV 2 the
-   other clubs. One is for small children, the cinema shows trailers of films that nobody has
-   made, and the shop has teleshopping and nothing but ads. The crew has one more for itself.
-3. **It has very few buttons.** Skip the ads, ask for more of them, or see it bigger or in a
+2. **There are four channels**, and no more. Poures TV has tennis before anything else, and
+   Poures TV 2 has everything else: the other clubs, trailers of films that nobody has made,
+   and teleshopping, most of it at three in the morning. One is for small children. The crew
+   has one more for itself.
+3. **It changes channel by itself**, so it can be on in a room for a whole evening and nobody
+   has to do anything. Every four minutes or so, when a show ends, it turns to the next channel.
+   The shows and the ads that this screen hasn't had for longest come first. It never leaves a
+   match, and when one starts it comes back from wherever it is. It doesn't go to the channel of
+   the kids, and it doesn't leave it either. Whoever turns it to a channel stays there, until
+   nobody has touched it for an hour. One button starts it and stops it.
+4. **It has very few buttons.** Skip the ads, ask for more of them, or see it bigger or in a
    small window. For anything else they turn to another channel, and whoever has had too much
    tennis does it with one tap. Their own browser remembers which one they like.
-4. **On a computer it goes out of the browser**, into a small window that stays on top of
+5. **On a computer it goes out of the browser**, into a small window that stays on top of
    everything else while they work, and they put it wherever they like. The channels turn in
    there too. A match that starts comes on by itself, with a score to read from the corner of
    an eye. What they tap in it opens in the browser, and until they bring it back the screen on
    the page is empty, so nobody counts as two. Safari has nothing that stays on top: there it
    is a small window like any other.
-5. **What is on is up to the hour**, and it is the hour of whoever watches: breakfast is at
-   breakfast everywhere. After midnight there are ads and the week that was. What comes back
-   comes back at the same time: a whole match at four, what the next one can end at seven,
-   the news at eight, the final of a Slam at ten, and on Sunday evening all of the week.
-6. **It has bells**, and one tap is all there is to them, with an account or without one. The
+6. **What is on is up to the hour**, and it is the hour of whoever watches: breakfast is at
+   breakfast everywhere. After midnight there is the week that was, and more ads than at any
+   other hour. What comes back comes back at the same time: a whole match at four, what the next
+   one can end at seven, the news at eight, the final of a Slam at ten, and on Sunday evening
+   all of the week.
+7. **It has bells**, and one tap is all there is to them, with an account or without one. The
    one next to the name of a channel rings for the best of it: on the first one, when a match
    starts and on Sunday evening. Every show with an hour of its own has one as well, and so has
    a live match, which rings after every set and at the end. A show rings at its hour, by the
@@ -289,54 +297,54 @@ thing on the front page for whoever visits.
    the next match can decide, where the band plays next. Of an old match that is on it says who
    is in it, and not who won. Nobody hears the same thing twice: not whoever is watching, not
    the two on court, and not a member whose own notifications have said it already.
-7. **The shows are news, or jokes that nobody can take for news.** The results, what the two
+8. **The shows are news, or jokes that nobody can take for news.** The results, what the two
    said after the match, where every bet stands and who has paid, where everybody gets ready
    for the Finals and with whom, the last moves of a game of chess. The paparazzi know what
    the site does, and for how long you have been on your sofa. A show with nothing to tell
    isn't on, and the others close the gap.
-8. **When nobody plays, the crazy ones are on**, and the public figures. The first are a face
+9. **When nobody plays, the crazy ones are on**, and the public figures. The first are a face
    in black and white, as big as the screen, with what they did in lights: two marathons in
    one go, more climb on a bike than Olympus has, a win that nobody expected, a game of chess
    that takes months. Whoever has run a marathon under three hours comes first. The clock
    runs its last seconds, and at the finish line they get their colours back. The others
    change every day. A public figure is on a billboard over a street at night, with a crowd of
    potatoes in front of it, and a tap opens their page.
-9. **Every second break ends with a work of art**, for no reason at all, and that is what the
-   line under it says. It is on from so close that nobody knows what it is, so whoever sits at
-   the table can guess, and then the camera goes back until all of it hangs on a wall with its
-   label. The first one is ours: a potato whose strokes change places until it looks like
-   something Picasso would have painted. A few together are a show, at the hours when people
-   sit around a table. No painting comes twice before all of them have been on, and then the
-   ones from longest ago come first. While the TV is on, the screen that it is on doesn't go
-   to sleep.
-10. **It is dressed for what is on:** the Finals, or a Slam in the colours of its season. A
+10. **Every second break ends with a work of art**, for no reason at all, and that is what the
+    line under it says. It is on from so close that nobody knows what it is, so whoever sits at
+    the table can guess, and then the camera goes back until all of it hangs on a wall with its
+    label. The first one is ours: a potato whose strokes change places until it looks like
+    something Picasso would have painted. A few together are a show, at the hours when people
+    sit around a table. No painting comes twice before all of them have been on, and then the
+    ones from longest ago come first. While the TV is on, the screen that it is on doesn't go
+    to sleep.
+11. **It is dressed for what is on:** the Finals, or a Slam in the colours of its season. A
     red light in its corner says "Match point" for as long as the next match can end a bet, a
     Slam or the Finals.
-11. **A Slam looks like the real one.** On clay it is in Paris and on grass in London, and on
+12. **A Slam looks like the real one.** On clay it is in Paris and on grass in London, and on
     a hard court in Melbourne from the winter on, in New York from the summer on: the ground,
     the walls, the city behind the stand and the hat of the potato in the chair. The Poures
     Finals are in a dark arena with rings of light, and the crown that hangs in them comes
     down on whoever wins. The scoreboard, the homepage, the header and the pictures go with
     it, and so does a match that is played again. Any other one is on a normal court.
-12. **A match can be played again**, from the first point to the last, once somebody has
+13. **A match can be played again**, from the first point to the last, once somebody has
     counted all of them. It takes some minutes, with a fast forward that lets go by itself
     when a set or the match is about to end. The finals of the Slams come first. The list of
     them doesn't say who won. A match without its points is never called a replay: it has a
     score, and that is news.
-13. **The kids' channel** has a potato that dances, counts, hides and goes to bed before
+14. **The kids' channel** has a potato that dances, counts, hides and goes to bed before
     nine. There are no ads on it, no bets and nobody by name, nobody has to know how to read,
     and nothing asks them for anything. On the last day of the year it counts down to midnight
     every time that it is midnight somewhere, so whoever sleeps early has had a new year too.
-13. **The screen says how many are watching it right now**, to everybody: next to the clock,
+15. **The screen says how many are watching it right now**, to everybody: next to the clock,
     on the page, on a phone and on the whole screen. It is always the real number, so whoever
     is alone with it reads that it is a private screening. Somebody who has the channel and
     the page of the match open is one. The members see who as well, of the ones who have
     signed in, but not on the kids' channel. To everybody else they are a number.
-14. **It has ratings.** The site keeps how many watched on each day, for how long, at what
+16. **It has ratings.** The site keeps how many watched on each day, for how long, at what
     hour, and which channel, show and ad. A viewer is somebody who stayed for five seconds,
     once a day. It is how many and never who: a day is a handful of numbers. The admins have
     them on a page, with how many are watching each channel now.
-13. **It runs by itself, and it has a director,** who decides what goes in and what stays out.
+17. **It runs by itself, and it has a director,** who decides what goes in and what stays out.
     In the control room every show and every ad has a small screen, a switch and how many
     watched it in the last seven days, and all the ratings are there too. A tap on the screen
     opens it big, and from there a show goes on the air at once, for everybody together.
@@ -372,8 +380,8 @@ thing on the front page for whoever visits.
    Once the night is over the same tap says that you were there, also for the ones from before
    the site. Every night that you were at is on the back of your own T-shirt, which comes as a
    PDF for a print shop and as a story. Nobody has one before their first night.
-6. **The shop has nothing to sell.** The things of the club come on one after the other on the
-   shop channel, and now and then one of them between the shows: the T-shirt of the tour, the
+6. **The shop has nothing to sell.** The things of the club come on one after the other on
+   Poures TV 2, and now and then one of them between the shows: the T-shirt of the tour, the
    poster of the next draw and, for whoever is signed in, what a card table needs. "Buy now"
    means that a shop somewhere has it, and a tap opens our own page that says which one.
    "Coming soon" is for what isn't ready yet. The poster is free, and the T-shirt costs a night
