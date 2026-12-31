@@ -26,6 +26,9 @@ SQUARE, CHANGE, SPOTS, ROOM, OVER = ACTS = ('square', 'change', 'spots', 'room',
 
 EVE = timedelta(hours=1)  # the square, before midnight
 CLOSE = timedelta(seconds=60)  # and from here on the potato comes down its pole
+CLUBS = timedelta(
+  seconds=120
+)  # before that it goes round all of the clubs (control/tv_new_year.py)
 MINUTE = timedelta(seconds=78)  # the change of the year, with its show
 LATE = timedelta(hours=3)  # after the hour of the start nobody comes any more
 AFTER = timedelta(hours=14)  # the end stays on until everybody is awake

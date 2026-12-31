@@ -14,6 +14,7 @@ import {all} from '../common/dom';
 import {becomePage, refresh, visit} from '../common/nav';
 import {every, later, pageSignal} from '../common/page';
 import {isCinema} from './cinema';
+import {AFTER as ROUND_AFTER, BEFORE as ROUND_BEFORE} from './clubs-midnight';
 import {runKidsCountdown} from './kids-countdown';
 import {clockText, isStill, learn, Spots, sing, Tube} from './tv';
 import {bellFor, paintBells, setChannel, setHour} from './tv-bells';
@@ -27,6 +28,7 @@ import {Zapping} from './tv-zapping';
 const TENNIS = 'tennis';
 const KIDS = 'kids';
 const MIDNIGHT = 'midnight'; // the show that waits for one
+const CHANGE = 'change'; // and the one of all the other channels, when it is midnight here
 const LAST = 'tv-channel'; // in localStorage
 const AD = 10; // seconds, as the guide counts one
 const IDENT = 2.2; // the name of the channel, before every show
@@ -229,6 +231,21 @@ class Programme {
     return found;
   }
 
+  /** The change of the year, while it is on: on every channel at the same time but the one of
+   * the kids, by the clock of whoever watches. */
+  private change(channel: Channel, at: number): (Slot & {into: number}) | null {
+    const show = this.show(CHANGE);
+    const ours = this.midnights.find(({flag}) => !flag);
+    if (!show || !ours || channel.key === KIDS) return null;
+    const into = (at - ours.at) / 1000 + ROUND_BEFORE;
+    const seconds = ROUND_BEFORE + ROUND_AFTER;
+    return into >= 0 && into < seconds ? {show, seconds, into} : null;
+  }
+
+  isChange(channel: Channel, at: number): boolean {
+    return this.change(channel, at) !== null;
+  }
+
   /** What somebody has put on this channel by hand, while it is on. */
   private byHand(channel: Channel, at: number): (Slot & {into: number}) | null {
     const {special} = this;
@@ -250,7 +267,8 @@ class Programme {
     const zones = this.zones(channel, at);
     const zone = zones.filter(({start}) => start <= at.getHours()).pop();
     if (!zone) throw new Error(`Nothing is on: ${channel.key}`);
-    const special = this.byHand(channel, at.getTime());
+    const time = at.getTime();
+    const special = this.change(channel, time) ?? this.byHand(channel, time);
     if (special) {
       const {into, ...slot} = special;
       const once = {...zone, title: slot.show.title, ads: 0};
@@ -431,6 +449,10 @@ class Player {
       return;
     }
     const {show} = slots[index];
+    if (isSpecial && show.name === CHANGE) {
+      this.startChange();
+      return;
+    }
     if (into >= show.seconds) {
       // It is in a break, and nobody turns a TV on for the ads: what comes after them.
       this.now = this.following();
@@ -471,6 +493,8 @@ class Player {
       if (next && next.at !== this.struck && now > next.at - BEFORE * 1000)
         this.strike(next);
     } else void this.spots.fill();
+    const isFree = !this.isAsked && !['match', 'midnight'].includes(this.mode);
+    if (isFree && this.programme.isChange(this.channel, now)) this.tune();
     const begins = this.programme.begins(this.channel);
     if (begins > this.called && now >= begins) {
       this.called = begins;
@@ -685,7 +709,8 @@ class Player {
     // An ad and a scene bring their own (Tube).
     if (why && (isMatch || mode === 'ident')) why.textContent = '';
     if (skip) skip.hidden = !isAds;
-    if (more) more.hidden = hasNoShow || isMatch || this.channel.key === KIDS;
+    const isFixed = isMatch || mode === 'midnight';
+    if (more) more.hidden = hasNoShow || isFixed || this.channel.key === KIDS;
     if (fast) {
       fast.hidden = !this.replay;
       fast.setAttribute('aria-pressed', String(this.replay?.isFast ?? false));
@@ -704,6 +729,23 @@ class Player {
     this.began = Date.now() - sum(scenes.slice(0, scene).map(secondsOf)) * 1000;
     this.ends = this.began + seconds * 1000;
     this.playScene();
+  }
+
+  /** Two minutes in all the clubs, and one of wishes. It goes by the clock and never waits. */
+  private startChange(): void {
+    const {slots, into} = this.now;
+    const {show, seconds} = slots[0];
+    this.setMode('midnight');
+    this.began = Date.now() - into * 1000;
+    this.until = this.began + seconds * 1000;
+    this.ends = this.until;
+    const spot = document.importNode(show.scenes.at(-1) as HTMLElement, true);
+    const clubs = spot.querySelector<HTMLElement>('[data-midnight]');
+    if (clubs)
+      clubs.dataset.at = new Date(
+        this.began + ROUND_BEFORE * 1000,
+      ).toISOString();
+    this.put(spot);
   }
 
   /** The next scene. A work of art that they have had is another one now, for as long. */

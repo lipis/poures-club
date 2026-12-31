@@ -30452,7 +30452,8 @@ class AppTest(unittest.TestCase):
     in_guide = {
       name for channel in tv_guide.CHANNELS for zone in channel.zones for name in zone.shows
     }
-    self.assertEqual(in_guide, set(shows))
+    # The change of the year has a minute, and no hour (tv_new_year.py).
+    self.assertEqual(in_guide, set(shows) - {'change'})
     # What somebody has written, and the name of a place, which is the same in every language.
     found = set()
     typed = ('Το σερβίς ήρθε. Εγώ ακόμα έρχομαι.', '7 Θάλασσες', 'Alicoσπιτο')
@@ -30509,6 +30510,8 @@ class AppTest(unittest.TestCase):
       self.make_finals(4)
       look()
     with self.on_day(date(2026, 7, 10)):
+      look()
+    with self.on_day(date(2026, 12, 31)):
       look()
     # And one is there only on the day of a night of the Poker club.
     self.reunion_night()
@@ -32075,6 +32078,41 @@ class AppTest(unittest.TestCase):
       self.assertIn('<b data-tv-total>3</b>', page)
     self.assertEqual(self.day_on_tv(), ((0, 0), {}))
     self.assertNotIn('Poker', self.tv('/admin/tv/watching/', self.admin).text)
+
+  def test_the_year_changes_in_every_club(self):
+    """Two minutes before midnight the TV goes round all of them, with the same time for each. A
+    visitor hears nothing of poker, here either."""
+    import clubs
+
+    self.everything_on_tv()
+    keys = {stop[0] for stop in importlib.import_module('control.tv_new_year').STOPS}
+    self.assertEqual(keys, set(clubs.KEYS))
+    for user_db in (None, self.alice):
+      wanted = keys if user_db else keys - {clubs.POKER}
+      for day in (date(2026, 12, 31), date(2027, 1, 1)):
+        with self.on_day(day):
+          shows, rest = self.programme(user_db)
+        page = shows['change']
+        self.assertEqual(set(re.findall(r'class="cm-stop is-([\w-]+)"', page)), wanted)
+        self.assertEqual(set(re.findall(r'class="cm-wish is-([\w-]+)"', page)), wanted)
+        starts = [float(one) for one in re.findall(r'data-cm-from="([\d.]+)"', page)]
+        self.assertEqual((starts[0], starts[-1]), (120, 18))
+        times = {round(one - other, 1) for one, other in zip(starts[1:], starts[2:], strict=False)}
+        self.assertLessEqual(max(times) - min(times), 0.11)
+        # It is about the same change on both days, and leads nowhere.
+        self.assertIn('<b>2027</b>', page)
+        self.assertNotRegex(page, r'2028|href="[^#]|<img|€|Alice|Bob')
+        self.assertEqual(bool(re.search('(?i)poker|πόκερ', page)), bool(user_db))
+        # The set needs to know when midnight is, and no channel has it in its hours.
+        self.assertTrue(rest['midnights'])
+        self.assertNotIn('change', json.dumps(rest['channels']))
+        # All day long the line along the bottom says when to be here.
+        self.assertEqual('23:58' in json.dumps(rest['tickers']), day.month == 12)
+    for day in (date(2026, 12, 29), date(2027, 1, 2), date(2027, 7, 1)):
+      with self.on_day(day):
+        shows, rest = self.programme(self.alice)
+      self.assertNotIn('change', shows)
+      self.assertNotIn('23:58', json.dumps(rest['tickers']))
 
   def test_the_kids_have_a_channel_of_their_own(self):
     """Nobody of ours is on it, and there is no ad, no bet, no link and no score."""
