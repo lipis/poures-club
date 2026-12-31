@@ -487,11 +487,12 @@
   @media (--phone) {
     padding: 15px 14px;
   }
-  /* The screen stays in front of them while they go down the songs. */
+  /* Next to the songs the screen stays in front of them while they go down. When not all of this
+     desk fits, it stays from where its end can be seen. --tall is from site/mtv-studio.ts. */
   &.is-look {
-    @media (--tablet-up) {
+    @media (--laptop-up) {
       position: sticky;
-      top: 76px;
+      top: min(76px, calc(100dvh - var(--tall, 0px) - 16px));
     }
   }
 }

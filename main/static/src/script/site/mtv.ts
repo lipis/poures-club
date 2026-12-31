@@ -1,5 +1,6 @@
 // Poures MTV on a screen (templates/tv/show/mtv.html): one part of a song after the other, without
-// an end. Whose turn it is goes by the clock (mtv-order.ts), so everybody hears the same. Whoever
+// an end. Whose turn it is goes by the clock of the site (mtv-order.ts, common/clock.ts), and so
+// everybody hears the same. Whoever
 // goes to the next one before its time is ahead of the others from then on, until a song has its
 // premiere: that one is for everybody at the same moment.
 //
@@ -12,6 +13,7 @@
 //
 // Whoever has turned the channel on with a tap hears it. A page that opens on it by itself has to
 // keep quiet, as every browser wants it, and says so with one big button.
+import {siteNow} from '../common/clock';
 import {musicStarts, onMusic} from '../common/music';
 import {later} from '../common/page';
 import {
@@ -59,7 +61,7 @@ export const want = (isLoud: boolean): void => {
 };
 
 /** What the guide says of the channel, for whoever has another one on. */
-export const lineOf = (root: HTMLElement, at = Date.now()): Line => {
+export const lineOf = (root: HTMLElement, at = siteNow()): Line => {
   const {songs, premiere} = airOf(root);
   const {song, starts, ends} = turnAt(songs, at, premiere);
   return {
@@ -116,7 +118,7 @@ export class Mtv {
     this.tell = tell;
     this.air = airOf(root);
     this.box = root.querySelector('[data-mtv-video]') as HTMLElement;
-    this.turn = this.turnOf(Date.now());
+    this.turn = this.turnOf(siteNow());
     current = this;
     this.start();
   }
@@ -148,9 +150,9 @@ export class Mtv {
     return this.song.sound ? this.clip : this.tape;
   }
 
-  /** By the clock of this screen, which may be ahead. */
+  /** What time it is on this screen, which may be ahead. */
   private get now(): number {
-    return Date.now() + this.ahead;
+    return siteNow() + this.ahead;
   }
 
   /** What is on at a time of that clock. Whoever isn't together with the others waits for a
@@ -165,7 +167,7 @@ export class Mtv {
     const {songs, premiere} = this.air;
     if (!premiere || this.been === premiere.at) return false;
     const {isPremiere, starts, ends} = turnAt(songs, premiere.at, premiere);
-    const now = Date.now();
+    const now = siteNow();
     return Boolean(isPremiere) && now >= starts && now < ends - FALL;
   }
 

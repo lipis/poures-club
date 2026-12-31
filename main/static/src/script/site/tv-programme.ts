@@ -15,6 +15,7 @@
 // and the set stays, whatever is played on the first channel. Only a set that has been left on for
 // long goes there, and only for the one night at the end of the year.
 import {keepAwake} from '../common/awake';
+import {hearTime} from '../common/clock';
 import {all} from '../common/dom';
 import {becomePage, refresh, visit} from '../common/nav';
 import {every, later, pageSignal} from '../common/page';
@@ -1158,11 +1159,13 @@ export class Guide {
 
   /** Says that they are here, and asks who else is. was: the channel that they left. */
   async ask(channel?: Channel, was = ''): Promise<Room | null> {
+    const asked = Date.now();
     try {
       const response = await fetch(this.urlOf(channel?.key, was), {
         credentials: 'same-origin',
         signal: pageSignal(),
       });
+      hearTime(response, asked);
       if (!response.ok) return null;
       const room: Room = await response.json();
       wear(room.styles);
@@ -1197,6 +1200,7 @@ export class Guide {
 ///////////////////////////////////////////////////////////////////////////////
 export const ask = async (list: HTMLElement): Promise<Programme> => {
   let html = '';
+  const asked = Date.now();
   try {
     // This script has the player for the music (mtv.ts). An older one, on a page that has been
     // open for long, doesn't say so and never hears of that channel.
@@ -1204,6 +1208,7 @@ export const ask = async (list: HTMLElement): Promise<Programme> => {
       credentials: 'same-origin',
       signal: pageSignal(),
     });
+    hearTime(response, asked);
     if (response.ok) html = await response.text();
   } catch {
     // No signal.

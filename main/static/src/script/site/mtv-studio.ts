@@ -3,6 +3,7 @@
 // at once, and the monitor next to it shows it (mtv-monitor.ts). MP3s come in as in the room of the
 // band (mp3-drop.ts), and a video tells by itself what it is called and how long it is (tape.ts).
 import htmx from 'htmx.org';
+import {hearTime, siteNow} from '../common/clock';
 import {all} from '../common/dom';
 import {fetchDocument, refresh} from '../common/nav';
 import {every, later, pageSignal} from '../common/page';
@@ -53,7 +54,7 @@ const initAir = (box: HTMLElement): void => {
   const eyes = box.querySelector<HTMLElement>('[data-ms-eyes]');
   if (!line || !title || !band) return;
   let from = 0; // when the line begins
-  let until = 0;
+  let drawn = 0;
 
   const block = (turn: Turn): HTMLElement => {
     const song = songs[turn.song];
@@ -79,7 +80,8 @@ const initAir = (box: HTMLElement): void => {
 
   const draw = (now: number): void => {
     from = now - BEFORE * 1000;
-    until = now + AFTER * 1000;
+    drawn = now;
+    const until = now + AFTER * 1000;
     const all: HTMLElement[] = [];
     for (let at = from; at < until; ) {
       const turn = turnAt(songs, at, premiere);
@@ -101,8 +103,9 @@ const initAir = (box: HTMLElement): void => {
   };
 
   const tick = (): void => {
-    const now = Date.now();
-    const isNew = now > until - (AFTER * 1000) / 2;
+    const now = siteNow();
+    // It is earlier once this device has heard that its clock is wrong.
+    const isNew = now > drawn + (AFTER * 1000) / 2 || now < drawn;
     if (isNew) draw(now);
     const on = songs[turnAt(songs, now, premiere).song];
     title.textContent = on.title;
@@ -115,11 +118,13 @@ const initAir = (box: HTMLElement): void => {
 
   const count = async (): Promise<void> => {
     if (document.hidden || !eyes || !box.dataset.room) return;
+    const asked = Date.now();
     try {
       const response = await fetch(box.dataset.room, {
         credentials: 'same-origin',
         signal: pageSignal(),
       });
+      hearTime(response, asked);
       const {counts = {}} = response.ok ? await response.json() : {};
       eyes.textContent = String(counts[MTV] ?? 0);
     } catch {
@@ -140,7 +145,7 @@ const initPremiere = (box: HTMLElement): void => {
   if (!count || !hour || !at) return;
   hour.textContent = clock(at);
   const tick = (): void => {
-    const left = at - Date.now();
+    const left = at - siteNow();
     count.textContent = left > 0 ? countdown(left) : count.dataset.on || '';
   };
   tick();
@@ -190,6 +195,14 @@ const initBand = (page: HTMLElement): void => {
       requestAnimationFrame(roll);
     };
     roll();
+  }
+  const desk = page.querySelector<HTMLElement>('.is-look');
+  if (desk) {
+    const fit = new ResizeObserver(() =>
+      desk.style.setProperty('--tall', `${desk.offsetHeight}px`),
+    );
+    fit.observe(desk);
+    pageSignal().addEventListener('abort', () => fit.disconnect());
   }
 
   let about: HTMLElement | null = null;
@@ -311,17 +324,17 @@ const initBand = (page: HTMLElement): void => {
   };
   wire(document);
 
-  const desk = page.querySelector<HTMLElement>('[data-ms-songs]');
-  if (desk?.dataset.url) {
-    const {url} = desk.dataset;
+  const songs = page.querySelector<HTMLElement>('[data-ms-songs]');
+  if (songs?.dataset.url) {
+    const {url} = songs.dataset;
     // The first ones are on the monitor too, and the page says what is missing. They go in after
     // whoever has dropped them has left as well, and then the page that is there stays as it is.
     initMp3s(
-      desk,
+      songs,
       () => url,
       token,
       async () => {
-        if (desk.isConnected) await refresh();
+        if (songs.isConnected) await refresh();
       },
     );
   }
