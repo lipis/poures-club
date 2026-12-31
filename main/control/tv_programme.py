@@ -61,7 +61,7 @@ NO_NEWS = ('agents', 'pub', 'winner', 'poures', 'crazy', 'figure', tv_gallery.NA
 WHO = ('crazy', 'figures')
 # Ads that are on between the shows as well, though a show has them: they can't be on enough.
 AGAIN = (DINNER, 'gig', 'track', 'flyer', 'crazy', 'figure', *THINGS)
-# What runs along the bottom of the shop channel.
+# Things of the shop that run along the bottom of the channel that has it.
 SHOPPING = (*THINGS, 'shoes', 'perfume', 'car', 'gift', 'closet', 'watch', 'bet', 'pub', 'wanted')
 
 # When something happens, every set that is on asks for the next programme in the same seconds.
@@ -190,17 +190,8 @@ def ticker(viewer, ready):
   top = ' · '.join('%d. %s' % (db.place, name_of(db)) for db in ranked()[:3])
   if top:
     found[tv_guide.TENNIS].append(('No. 1', top))
-  # The two channels of the clubs have each other's news as well, their own first.
-  mine, theirs = found[tv_guide.TENNIS], found[tv_guide.CLUBS]
-  found[tv_guide.TENNIS], found[tv_guide.CLUBS] = mine + theirs, theirs + mine
-  if tv_guide.NEW_YORK in found:
-    found[tv_guide.NEW_YORK] = [
-      ('Elo', '%s %s' % (player.persona.short, format_number(player.elo)))
-      for player in the_gang()
-      if player.place
-    ][:8]
   # The last scene of a trailer has the name of the film.
-  found[tv_guide.CINEMA] = [
+  films = [
     (
       one.scenes[-1].show.get('when') or _('Σύντομα'),
       one.scenes[-1].show.get('title') or _(one.show.title),
@@ -209,7 +200,17 @@ def ticker(viewer, ready):
     if one.show.is_film
   ]
   shopping = [tv_spots.spot_of(kind, viewer) for kind in tv_spots.KINDS if kind.name in SHOPPING]
-  found[tv_guide.SHOP] = [piece(one.sign, one.news) for one in shopping if one and one.news]
+  sales = [piece(one.sign, one.news) for one in shopping if one and one.news]
+  # The two channels of the clubs have each other's news as well, their own first.
+  mine, theirs = found[tv_guide.TENNIS], found[tv_guide.CLUBS]
+  found[tv_guide.TENNIS] = mine + theirs
+  found[tv_guide.CLUBS] = theirs + films + sales + mine
+  if tv_guide.NEW_YORK in found:
+    found[tv_guide.NEW_YORK] = [
+      ('Elo', '%s %s' % (player.persona.short, format_number(player.elo)))
+      for player in the_gang()
+      if player.place
+    ][:8]
   return found
 
 

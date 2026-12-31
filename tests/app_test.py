@@ -30050,16 +30050,18 @@ class AppTest(unittest.TestCase):
       self.assertEqual(path, '/chips/')
       self.assertIn('id="%s"' % where, page)
 
-    # All of them together are the show of the shop channel, and nobody else has them for news.
+    # All of them together are a show of the channel that has everything but tennis, and no
+    # other one has them for news.
     for user_db, wanted in ((None, ['shirt']), (self.alice, [*ours, 'shirt'])):
       told, rest = self.programme(user_db)
       self.assertEqual(re.findall(r'class="tv-spot tv-(\w+)', told['sale']), wanted)
       self.assertFalse({*shop.THINGS} & {*rest['repeats']})  # they are between the shows as well
       for channel, lines in rest['tickers'].items():
         found = {sign for sign, _line in lines} & {'SUPER JUMBO', 'ONE NIGHT ONLY'}
-        self.assertEqual(bool(found), channel == tv_guide.SHOP, channel)
-    [zone] = tv_guide.BY_KEY[tv_guide.SHOP].zones
-    self.assertEqual(zone.shows, ('sale',))
+        self.assertEqual(bool(found), channel == tv_guide.CLUBS, channel)
+    for channel in tv_guide.CHANNELS:
+      is_on = any('sale' in zone.shows for zone in channel.zones)
+      self.assertEqual(is_on, channel.key == tv_guide.CLUBS, channel.key)
 
     # The poster is ready with the draw, and then it has everybody on it.
     slam_db = self.make_slam(self.slam_players(4))
@@ -30600,22 +30602,12 @@ class AppTest(unittest.TestCase):
       told, rest = self.programme(user_db)
       self.assertFalse(closed & set(told))
       self.assertNotIn('new-york', rest['tickers'])
-      self.assertEqual(
-        [one['key'] for one in rest['channels']], ['tennis', 'clubs', 'kids', 'cinema', 'shop']
-      )
+      self.assertEqual([one['key'] for one in rest['channels']], ['tennis', 'clubs', 'kids'])
       self.assertEqual(
         set(self.room(user_db, c='new-york', v='me')['counts']),
         {one['key'] for one in rest['channels']},
       )
-      for path in (
-        'programme/',
-        'spots/',
-        'room/?c=new-york&v=me',
-        'watching/',
-        'kids/',
-        'cinema/',
-        'shop/',
-      ):
+      for path in ('programme/', 'spots/', 'room/?c=new-york&v=me', 'watching/', 'kids/'):
         self.assertNotRegex(self.tv('/tv/' + path, user_db).text, word, path)
       for path in ('/tv/', '/tv/2/', '/'):
         page = self.tv(path, user_db).text
@@ -30630,7 +30622,8 @@ class AppTest(unittest.TestCase):
     # are, and not which of us is one of them.
     told, rest = self.programme(agent)
     self.assertLessEqual(closed - {'chips'}, set(told))
-    self.assertEqual((rest['channels'][5]['key'], rest['channels'][5]['number']), ('new-york', 6))
+    last = rest['channels'][-1]
+    self.assertEqual((last['key'], last['number']), ('new-york', 4))
     page = self.tv('/tv/new-york/', agent).text
     self.assertRegex(page, r'<title>\s*New York · Poures TV')
     self.assertRegex(page, r'data-of="tennis" href="/tv/new-york/" data-tv-channel="new-york"')
@@ -30701,20 +30694,21 @@ class AppTest(unittest.TestCase):
   def test_who_watches_each_channel(self):
     neo = self.member_of('neo')
     # A visitor is a number that the page has made up, and an account is its own.
-    self.room(c='cinema', v='one')
-    self.room(c='cinema', v='two')
-    self.room(neo, c='cinema')
-    found = self.room(self.carol, c='cinema')
-    self.assertEqual(found['counts']['cinema'], 4)
+    self.room(c='clubs', v='one')
+    self.room(c='clubs', v='two')
+    self.room(neo, c='clubs')
+    found = self.room(self.carol, c='clubs')
+    self.assertEqual(found['counts']['clubs'], 4)
     self.assertEqual((found['names'], found['more']), (['Carol', 'Neo'], 2))
     for user_db, who in ((None, {'v': 'one'}), (neo, {})):
-      found = self.room(user_db, c='cinema', **who)
-      self.assertEqual((found['counts']['cinema'], found['names'], found['more']), (4, None, 0))
+      found = self.room(user_db, c='clubs', **who)
+      self.assertEqual((found['counts']['clubs'], found['names'], found['more']), (4, None, 0))
     # They turn to another one, and are nowhere else.
-    found = self.room(self.carol, c='shop', was='cinema')
-    self.assertEqual((found['counts']['cinema'], found['counts']['shop']), (3, 1))
+    found = self.room(self.carol, c='tennis', was='clubs')
+    self.assertEqual((found['counts']['clubs'], found['counts']['tennis']), (3, 1))
     # Whoever only asks isn't there, and of the kids' channel there is only a number.
-    self.assertEqual(self.room(self.alice)['counts']['shop'], 1)
+    self.assertEqual(self.room(self.alice)['counts']['tennis'], 1)
+    self.room(self.carol, c='clubs', was='tennis')
     self.room(self.bob, c='kids')
     found = self.room(self.alice, c='kids')
     self.assertEqual((found['counts']['kids'], found['names'], found['more']), (2, None, 0))
@@ -30730,9 +30724,9 @@ class AppTest(unittest.TestCase):
     )
     # Whoever isn't in a club yet can tell that the members see them, and a member has no need to.
     seen = 'Τα μέλη βλέπουν ότι είσαι εδώ.'
-    self.assertIn(seen, self.tv('/tv/cinema/', neo).text)
+    self.assertIn(seen, self.tv('/tv/2/', neo).text)
     for user_db in (None, self.alice):
-      self.assertNotIn(seen, self.tv('/tv/cinema/', user_db).text)
+      self.assertNotIn(seen, self.tv('/tv/2/', user_db).text)
 
   def test_how_many_watch_is_on_every_screen(self):
     """The number is part of the picture, for everybody, and not only in the list next to it."""
@@ -30906,7 +30900,7 @@ class AppTest(unittest.TestCase):
       return re.findall(r'data-tally="(.*?)"', self.tv(path, user_db).text)
 
     it_counts = ['/tv/watched/']
-    for path in ('/', '/tv/', '/tv/2/', '/tv/kids/', '/tv/cinema/', '/tv/shop/'):
+    for path in ('/', '/tv/', '/tv/2/', '/tv/kids/'):
       self.assertEqual(told(path), it_counts, path)
     self.assertEqual(told('/tv/new-york/', self.alice), it_counts)
     self.assertEqual(told('/rules/'), [])
@@ -31017,14 +31011,11 @@ class AppTest(unittest.TestCase):
 
     dave, erin = self.make_user('dave'), self.make_user('erin')
     for viewer in ('one', 'two', 'three'):
-      self.room(v=viewer, c='cinema')
+      self.room(v=viewer, c='clubs')
     self.room(v='one', c='kids')  # the same one, in another window
     self.room(self.alice, c='new-york')
     self.room(self.bob, c='tennis')
-    channels = {
-      'Poures TV': 1, 'Poures TV 2': 0, 'Small Fry': 1, 'At the movies': 3, 'Teleshopping': 0,
-      'New York': 1,
-    }  # fmt: skip
+    channels = {'Poures TV': 1, 'Poures TV 2': 3, 'Small Fry': 1, 'New York': 1}
     # They read it in English, like all of their pages, and it is on the first one of them too.
     for path in ('/admin/tv/', '/admin/tv/watching/', '/admin/'):
       page = self.tv(path, self.admin).text
@@ -31071,7 +31062,7 @@ class AppTest(unittest.TestCase):
     title_db = self.chess_drawn(crew)
     self.tv(page % 'two')
     self.tv(page % 'three', crew['gil'])
-    self.room(v='two', c='cinema')  # the same one, in another window
+    self.room(v='two', c='clubs')  # the same one, in another window
     self.assertEqual(seen(), (['3'], ['3']))
     link = 'href="/clubs/chess/championship/%d/"' % title_db.year
     self.assertIn(link, self.tv('/admin/', self.admin).text)
@@ -31087,8 +31078,6 @@ class AppTest(unittest.TestCase):
       ('/tv/', 'Poures TV'),
       ('/tv/2/', 'Poures TV 2 · Poures TV'),
       ('/tv/kids/', 'Πουρεδάκια · Poures TV'),
-      ('/tv/cinema/', 'Σινεμά · Poures TV'),
-      ('/tv/shop/', 'Τηλεαγορά · Poures TV'),
     ):
       page = self.tv(path).text
       self.assertRegex(page, r'<title>\s*%s\b' % title)
@@ -31097,6 +31086,10 @@ class AppTest(unittest.TestCase):
       )
     for path in ('/tv/tennis/', '/tv/1/', '/tv/nothing/', '/tv/replay/1/', '/tv/replay/x/film/'):
       self.assertEqual(self.client.get(path).status_code, 404, path)
+    # Whoever has kept the address of a channel that went into another one finds its shows.
+    for path in ('/tv/cinema/', '/tv/shop/'):
+      page = self.client.get(path)
+      self.assertEqual((page.status_code, page.location), (301, '/tv/2/'), path)
     # The first one is on top of the homepage of whoever visits, and in the lobby.
     for user_db, has_one in (
       (None, True),
@@ -31126,7 +31119,7 @@ class AppTest(unittest.TestCase):
     neo = self.member_of('neo')
     for key, user_db in (
       ('tennis', None),
-      ('cinema', neo),
+      ('clubs', neo),
       ('kids', None),
       ('new-york', self.alice),
     ):
@@ -31189,7 +31182,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.get(now % other_db.ref).text, live_db.ref)
     self.assertIn('data-on="%s"' % live_db.ref, self.small(c='tennis', live=other_db.ref))
     # On another channel there is no match.
-    self.assertNotIn('data-live="watch"', self.small(c='cinema', live=live_db.ref))
+    self.assertNotIn('data-live="watch"', self.small(c='clubs', live=live_db.ref))
 
   def test_an_old_match_goes_out_of_the_browser(self):
     live_db = self.whole_match(self.alice, self.bob)
@@ -31206,7 +31199,7 @@ class AppTest(unittest.TestCase):
     dave = self.member_of('dave', 'poker')
     with self.tv_at(22, 30):
       self.assertIn('data-tv-night=', self.tv('/tv/', dave).text)
-      for path in ('/tv/2/', '/tv/kids/', '/tv/cinema/', '/tv/new-york/'):
+      for path in ('/tv/2/', '/tv/kids/', '/tv/new-york/'):
         page = self.tv(path, dave).text
         self.assertNotIn('data-tv-night=', page)
         self.assertIn('data-on="night"', page)
@@ -31309,7 +31302,7 @@ class AppTest(unittest.TestCase):
         self.assertEqual(page.count('data-tv-words'), 1)
         self.assertRegex(page, r'data-url="/tv/follow/" data-key="[\w-]{80,}" data-app="/app/"')
     rings = {one.key for one in tv_guide.CHANNELS if tv_guide.bells_of(one)}
-    self.assertEqual(rings, {tv_guide.TENNIS, tv_guide.CLUBS, tv_guide.CINEMA})
+    self.assertEqual(rings, {tv_guide.TENNIS, tv_guide.CLUBS})
 
   def test_a_live_match_has_a_bell_for_whoever_is_not_in_it(self):
     live_db = self.open_live()
@@ -31931,7 +31924,7 @@ class AppTest(unittest.TestCase):
     def said():
       """What stands over its name at the end of the trailer, and along the bottom."""
       shows, rest = self.programme()
-      along = [tag for tag, text in rest['tickers']['cinema'] if text == slam_db.name]
+      along = [tag for tag, text in rest['tickers']['clubs'] if text == slam_db.name]
       return re.findall(r'class="ts-top">([^<]+)<', shows['event'])[-1:] + along
 
     self.assertEqual(said(), ['Σύντομα'] * 2)

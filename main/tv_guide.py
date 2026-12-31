@@ -7,8 +7,13 @@ running all the time").
    for more of them or turn to another channel, and that is all there is.
 2. The hours are those of whoever watches. The page of the programme is turned by the browser
    (site/tv-programme.ts), so breakfast is at breakfast in Thessaloniki and in New York.
-3. After midnight there are only ads and the week that was. Tennis has the afternoons and the
-   evenings, and before that there is something for the kids, the cats and whoever is hungry.
+3. There are four of them, and no more (Lipis, 2026-12-31: "keep having 4 channels"): one with
+   tennis before anything else, one with everything else in one place, the one of the kids and the
+   one that is only for us. Nobody has to know where something is: a TV that nobody touches goes
+   from one to the other by itself (site/tv-zapping.ts). So a zone has enough shows for whoever
+   has it on for hours. Tennis has the afternoons and the evenings, and before that there is
+   something for the kids, the cats and whoever is hungry. After midnight there is the week that
+   was, and more ads than at any other hour.
 4. Whatever comes back, comes back at the same time (Lipis, the same day: "have shows like
    specific times"): at four a match from its first point to its last, at seven what the next
    one can end, at eight the news, at ten the final of a Slam, and on Sunday the week from its
@@ -36,7 +41,8 @@ running all the time").
    together are a show, at the hours when people sit around a table.
 10. The shop has the things of the club, and says of each what can be done about it (Lipis, the
    same day: "put the chips and the new set and everything as a buy now, coming soon and stuff
-   like that in the TV").
+   like that in the TV"). It is between the shows, and at three in the night there is little
+   else, as on every TV.
 
 What is in a show is in control/tv_shows.py and control/tv_kids.py. One with nothing to tell
 isn't on, and nobody notices: the programme closes the gap by itself. So a show that is only
@@ -64,8 +70,7 @@ Channel = namedtuple('Channel', 'key name address zones is_closed best', default
 FRIDAY, SATURDAY, SUNDAY = 4, 5, 6
 WEEKEND = (FRIDAY, SATURDAY)
 
-TENNIS, CLUBS, KIDS = 'tennis', 'clubs', 'kids'
-CINEMA, SHOP, NEW_YORK = 'cinema', 'shop', 'new-york'
+TENNIS, CLUBS, KIDS, NEW_YORK = 'tennis', 'clubs', 'kids', 'new-york'
 NEW_YEARS_EVE = (12, 31)
 LIVE = 'live'  # the bell for every match that is played: it comes before any show
 
@@ -75,7 +80,12 @@ CHANNELS = (
     'Poures TV',
     '',
     (
-      Zone(0, 'Μετά τα μεσάνυχτα', ('week',), 7),
+      Zone(
+        0,
+        'Μετά τα μεσάνυχτα',
+        ('week', 'gallery', 'finals', 'wild', 'rivals', 'crazy', 'archive'),
+        5,
+      ),
       Zone(6, 'Πρωινό με πατάτα', ('morning', 'news', 'archive'), 2),
       Zone(9, 'Άγρια ζωή', ('wild', 'crazy', 'cats', 'archive'), 2),
       Zone(11, 'Πριν από το φαγητό', ('courts', 'figures', 'wild', 'paparazzi')),
@@ -137,31 +147,97 @@ CHANNELS = (
         needs='classics',
         bell='classics',
       ),
-      Zone(23, 'Singles & Mingles', ('mingles', 'gallery', 'music', 'press', 'music'), 4),
-      Zone(23, 'Πάρτι', ('music', 'mingles', 'music', 'cats'), 3, WEEKEND, bell='music'),
+      Zone(
+        23,
+        'Singles & Mingles',
+        ('mingles', 'gallery', 'music', 'press', 'figures', 'music', 'crazy', 'paparazzi'),
+        4,
+      ),
+      Zone(
+        23,
+        'Πάρτι',
+        ('music', 'mingles', 'crazy', 'music', 'cats', 'figures', 'wild', 'paparazzi'),
+        3,
+        WEEKEND,
+        bell='music',
+      ),
     ),
     best=(LIVE, 'week'),
   ),
+  # Everything else: the other clubs, the films that nobody has made, the shop.
   Channel(
     CLUBS,
     'Poures TV 2',
     '2',
     (
-      Zone(0, 'Ποιος κοιμάται;', ('vhs', 'chess'), 5),
-      Zone(7, 'Τρέξε πρώτα', ('running', 'crazy', 'riding', 'ski')),
+      Zone(
+        0,
+        'Μεταμεσονύκτια προβολή',
+        ('bagel', 'gang', 'vhs', 'never', 'gallery', 'chips', 'comeback', 'chess', 'sequel'),
+      ),
+      Zone(3, 'Τηλεαγορά', ('sale', 'vhs', 'bagel', 'gallery', 'never'), 5),
+      Zone(7, 'Τρέξε πρώτα', ('running', 'crazy', 'comeback', 'riding', 'sale', 'ski')),
       Zone(
         7,
         'Κυριακάτικη βόλτα',
-        ('riding', 'crazy', 'running', 'ski'),
+        ('riding', 'crazy', 'comeback', 'running', 'sale', 'ski'),
         3,
         (SUNDAY,),
         bell='riding',
       ),
-      Zone(12, 'Χωρίς ιδρώτα', ('chess', 'gallery', 'champion', 'riding')),
-      Zone(17, 'Όλα τα club', ('running', 'chess', 'crazy', 'riding', 'champion', 'vhs')),
-      Zone(21, 'Βραδιά σκάκι', ('champion', 'gallery', 'chess', 'vhs'), bell='chess'),
+      Zone(
+        12,
+        'Χωρίς ιδρώτα',
+        ('chess', 'sale', 'gallery', 'sequel', 'champion', 'off-season', 'riding', 'never'),
+      ),
+      Zone(
+        17,
+        'Λίγο απ’ όλα',
+        (
+          'running',
+          'event',
+          'chess',
+          'sale',
+          'crazy',
+          'bagel',
+          'riding',
+          'comeback',
+          'champion',
+          'vhs',
+          'never',
+        ),
+      ),
+      Zone(
+        20,
+        'Σαββατιάτικη πρεμιέρα',
+        ('event', 'chips', 'sequel', 'vhs', 'never', 'gang', 'sale', 'bagel', 'comeback'),
+        2,
+        (SATURDAY,),
+        bell='event',
+      ),
+      Zone(
+        21,
+        'Βραδιά σκάκι',
+        (
+          'champion',
+          'never',
+          'chess',
+          'gallery',
+          'gang',
+          'sale',
+          'vhs',
+          'event',
+          'chips',
+          'riding',
+          'bagel',
+          'running',
+          'sequel',
+          'comeback',
+        ),
+        bell='chess',
+      ),
     ),
-    best=('chess',),
+    best=('chess', 'event'),
   ),
   Channel(
     KIDS,
@@ -184,32 +260,6 @@ CHANNELS = (
     ),
   ),
   Channel(
-    CINEMA,
-    'Σινεμά',
-    'cinema',
-    (
-      Zone(0, 'Μεταμεσονύκτια προβολή', ('bagel', 'gang', 'never', 'chips'), 2),
-      Zone(10, 'Απογευματινή παράσταση', ('event', 'off-season', 'comeback', 'sequel', 'never'), 2),
-      Zone(
-        20,
-        'Βραδινή προβολή',
-        ('never', 'event', 'sequel', 'chips', 'gang', 'comeback', 'bagel'),
-        2,
-      ),
-      Zone(
-        20,
-        'Σαββατιάτικη πρεμιέρα',
-        ('event', 'chips', 'sequel', 'never', 'gang', 'bagel'),
-        1,
-        (SATURDAY,),
-        bell='event',
-      ),
-    ),
-    best=('event',),
-  ),
-  # The one for whoever wants more ads.
-  Channel(SHOP, 'Τηλεαγορά', 'shop', (Zone(0, 'Ανοιχτά όλο το 24ωρο', ('sale',), 5),)),
-  Channel(
     NEW_YORK,
     'New York',
     'new-york',
@@ -223,6 +273,8 @@ CHANNELS = (
 )
 BY_KEY = {channel.key: channel for channel in CHANNELS}
 BY_ADDRESS = {channel.address: channel for channel in CHANNELS}
+# Two of them had an address before they went into another one, and somebody may have kept it.
+MOVED = {'cinema': CLUBS, 'shop': CLUBS}
 
 
 def channels_for(in_crew):

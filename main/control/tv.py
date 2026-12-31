@@ -172,6 +172,9 @@ def tv_home():
 def tv_channel(address):
   """Any other channel. The one that is only for us asks a visitor to sign in, as every page
   of its club does."""
+  if address in tv_guide.MOVED:
+    moved = tv_guide.BY_KEY[tv_guide.MOVED[address]]
+    return flask.redirect(tv_programme.channel_url(moved), code=301)
   channel = tv_guide.BY_ADDRESS.get(address)
   if not channel:
     flask.abort(404)

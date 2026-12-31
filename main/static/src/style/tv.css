@@ -143,12 +143,6 @@
   &:is([data-channel='new-york'], [data-tv-channel='new-york']) {
     --chan: var(--oc-yellow-5);
   }
-  &:is([data-channel='cinema'], [data-tv-channel='cinema']) {
-    --chan: var(--oc-grape-3);
-  }
-  &:is([data-channel='shop'], [data-tv-channel='shop']) {
-    --chan: var(--oc-orange-5);
-  }
 }
 .tv {
   display: grid;

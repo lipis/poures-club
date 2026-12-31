@@ -26,7 +26,6 @@ import {nextOf, Zapping} from './tv-zapping';
 
 const TENNIS = 'tennis';
 const KIDS = 'kids';
-const SHOP = 'shop';
 const MIDNIGHT = 'midnight'; // the show that waits for one
 const LAST = 'tv-channel'; // in localStorage
 const AD = 10; // seconds, as the guide counts one
@@ -665,7 +664,7 @@ class Player {
     const {mode, now} = this;
     const isAds = mode === 'ads';
     const isMatch = mode === 'match';
-    const isShop = !now.slots.length;
+    const hasNoShow = !now.slots.length;
     // Under the picture: there is an ad that is a button itself.
     const [what, why, skip, more, fast] = [
       'what',
@@ -679,13 +678,13 @@ class Player {
     if (what) {
       const players = all('.tv-match .lb-name', this.root);
       const names = players.map((one) => one.textContent?.trim()).join(' – ');
-      const title = isShop ? now.zone.title : this.show.title;
+      const title = hasNoShow ? now.zone.title : this.show.title;
       what.textContent = isMatch ? names : isAds ? this.words : title;
     }
     // An ad and a scene bring their own (Tube).
     if (why && (isMatch || mode === 'ident')) why.textContent = '';
     if (skip) skip.hidden = !isAds;
-    if (more) more.hidden = isShop || isMatch || this.channel.key === KIDS;
+    if (more) more.hidden = hasNoShow || isMatch || this.channel.key === KIDS;
     if (fast) {
       fast.hidden = !this.replay;
       fast.setAttribute('aria-pressed', String(this.replay?.isFast ?? false));
@@ -857,8 +856,7 @@ class Player {
 // The channels
 ///////////////////////////////////////////////////////////////////////////////
 const remember = (key: string): void => {
-  // The kids turned it there, or somebody was only passing by.
-  if (key === KIDS || key === SHOP) return;
+  if (key === KIDS) return; // the kids turned it there
   try {
     localStorage.setItem(LAST, key);
   } catch {

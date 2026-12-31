@@ -48,13 +48,21 @@ class TvGuideTest(unittest.TestCase):
             self.assertEqual(starts, sorted(set(starts)), channel.key)
             self.assertLess(starts[-1], 24)
 
-  def test_after_midnight_there_are_only_ads_and_the_week(self):
+  def test_after_midnight_there_is_the_week_and_the_most_ads(self):
     tennis = tv_guide.BY_KEY[tv_guide.TENNIS]
+    night = zone_at(tennis, 0, 0)
     for day in DAYS:
-      for hour in range(6):
-        zone = zone_at(tennis, day, hour)
-        self.assertEqual(zone.shows, ('week',))
-        self.assertGreater(zone.ads, 5)
+      self.assertEqual({zone_at(tennis, day, hour) for hour in range(6)}, {night})
+    self.assertEqual(night.shows[0], 'week')
+    self.assertGreater(night.ads, max(zone.ads for zone in tennis.zones if zone is not night))
+
+  def test_everything_that_isnt_tennis_is_in_one_place(self):
+    rest = tv_guide.BY_KEY[tv_guide.CLUBS]
+    self.assertLessEqual({'running', 'riding', 'chess', 'never', 'event', 'sale'}, names(rest))
+    # A TV that nobody touches is on it for hours, and nothing comes back before the others.
+    for zone in rest.zones:
+      self.assertEqual(len(zone.shows), len(set(zone.shows)), zone.title)
+      self.assertGreaterEqual(len(zone.shows), 5, zone.title)
 
   def test_the_weekend_has_its_own_nights(self):
     tennis = tv_guide.BY_KEY[tv_guide.TENNIS]
@@ -107,7 +115,7 @@ class TvGuideTest(unittest.TestCase):
     for name, (channel, zone) in bells.items():
       # It is about the show that begins then, and there is one bell for each.
       self.assertIn(name, zone.shows)
-      self.assertIn(channel.key, (tv_guide.TENNIS, tv_guide.CLUBS, tv_guide.CINEMA))
+      self.assertIn(channel.key, (tv_guide.TENNIS, tv_guide.CLUBS))
       others = [one for each in tv_guide.CHANNELS for one in each.zones if one.bell == name]
       self.assertEqual(others, [zone])
       self.assertIsNone(zone.date)
@@ -138,8 +146,10 @@ class TvGuideTest(unittest.TestCase):
     self.assertEqual(len(tv_guide.BY_ADDRESS), len(tv_guide.CHANNELS))
     # The rest of what is under /tv/.
     rest = {'now', 'spots', 'programme', 'room', 'replay', 'watching', 'window', 'follow'}
-    self.assertFalse(rest & set(tv_guide.BY_ADDRESS))
-    self.assertEqual([tv_guide.number_of(one) for one in tv_guide.CHANNELS], [1, 2, 3, 4, 5, 6])
+    self.assertFalse(rest & {*tv_guide.BY_ADDRESS, *tv_guide.MOVED})
+    self.assertFalse({*tv_guide.BY_ADDRESS} & {*tv_guide.MOVED})
+    self.assertLessEqual({*tv_guide.MOVED.values()}, {*tv_guide.BY_KEY})
+    self.assertEqual([tv_guide.number_of(one) for one in tv_guide.CHANNELS], [1, 2, 3, 4])
 
   def test_what_the_browser_gets(self):
     on = {'news', 'bed', 'midnight', 'classics'}.__contains__
