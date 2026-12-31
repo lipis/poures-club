@@ -52,6 +52,8 @@ class SegmentsTest(unittest.TestCase):
     # Whoever won on the thirteenth. Nobody did in the one that they left at one set each.
     self.assertEqual(found.unlucky, 1)
     self.assertEqual(dict(found.weekdays), {6: 1, 2: 3})
+    self.assertEqual(segments.played(ROWS)['ann'], (3, date(2025, 3, 2)))
+    self.assertEqual(segments.played(ROWS)['dan'], (1, date(2026, 5, 20)))
     met = segments.met(ROWS)
     self.assertEqual(met[frozenset(('ben', 'ann'))], 2)
     self.assertEqual(segments.only_first(met), frozenset(('ann', 'ben')))

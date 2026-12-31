@@ -170,6 +170,12 @@ def games():
   return found
 
 
+@once
+def at_the_board():
+  """How many of games() each of us has played, by their key."""
+  return segments.Counter(db.key for _game, dbs in games() for db in dbs)
+
+
 def won_by(game):
   """Which of the two in a game of chess, White is 0, or None."""
   return {'1-0': 0, '0-1': 1}.get(game['Result'])
@@ -697,13 +703,13 @@ def who(viewer, dice):
   if not faces():
     return None
   db = dice.choice(faces())
-  rows = [row for row in match_cache.rows() if db.key in row[1:3]]
-  mine = sum(db.key in (white.key, black.key) for _game, (white, black) in games())
+  matches, first = worked_out('played', segments.played).get(db.key, (0, None))
+  at_chess = at_the_board()[db.key]
   text = _('Μέλος, κι ας λέει ό,τι θέλει.')
-  if len(rows) > 1:
-    text = _('{n} αγώνες τένις, από το {year}.', n=format_number(len(rows)), year=rows[0][0].year)
-  elif mine > 1:
-    text = _('{n} παρτίδες σκάκι, χωρίς να ιδρώσει.', n=mine)
+  if matches > 1:
+    text = _('{n} αγώνες τένις, από το {year}.', n=format_number(matches), year=first.year)
+  elif at_chess > 1:
+    text = _('{n} παρτίδες σκάκι, χωρίς να ιδρώσει.', n=at_chess)
   return dict(
     draw='who %s' % db.key.id(),
     url=flask.url_for('player_profile', username=db.username),

@@ -13,6 +13,7 @@ import flask
 import clubs
 from i18n import format_date
 from i18n import gettext as _
+from once import once
 import seasons
 import segments
 import slam_store
@@ -39,6 +40,7 @@ SEASONS = {
 }
 
 
+@once
 def waiting():
   """[(a cup that has a draw to come, slam_store.until() of it)], the next one first."""
   found = [
@@ -66,9 +68,10 @@ def url_of_slam(slam_db):
   return flask.url_for('slam_view', ref=slam_db.ref)
 
 
-def going(slam_db):
-  """Who has said yes, and still has a page."""
-  return [db for db in slam_store.entrant_dbs(slam_db) if has_a_page(db)]
+@once
+def going():
+  """Who has said yes to the next one of waiting(), and still has a page."""
+  return [db for db in slam_store.entrant_dbs(waiting()[0][0]) if has_a_page(db)]
 
 
 ###############################################################################
@@ -88,7 +91,7 @@ def countdown(viewer, dice):
     place=place_of(slam_db),
     until=until['stamp'],
     day=until['local'],
-    going=going(slam_db),
+    going=going(),
     text=_(segments.WAITING[number]),
   )
 
@@ -102,7 +105,7 @@ def oracle(viewer, dice):
   if not waiting():
     return None
   slam_db, _until = waiting()[0]
-  found = going(slam_db)
+  found = going()
   if len(found) < 2:
     return None
   db = dice.choice(found)

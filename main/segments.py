@@ -74,6 +74,16 @@ def met(rows):
   return Counter(frozenset((row[1], row[2])) for row in rows if row[1] != row[2])
 
 
+def played(rows):
+  """{somebody: (how many matches they have played, the day of the first one)}. rows: the oldest
+  first."""
+  times, first = Counter(who for row in rows for who in row[1:3]), {}
+  for row in rows:
+    for who in row[1:3]:
+      first.setdefault(who, row[0])
+  return {who: (n, first[who]) for who, n in times.items()}
+
+
 def only_first(found):
   """The one of a Counter that has more than any other, or None when there are two of them."""
   best = found.most_common(2)
