@@ -14,15 +14,20 @@ import flask
 
 from . import live
 from .camps import AHEAD
-from .slam import current_slam
 from .slam import next_draw
-from .slam import slam_url
 from .summit_vote import first_hand
 from .summit_vote import last_vote
 from .tv_header import safely
 from .tv_header import waits_for
 
 from main import app
+
+# Where each of them leads, and the page that it is about.
+WAYS = {
+  'draw': ('slam_current', 'slam_view'),
+  'vote': ('summit_vote', 'summit_vote'),
+  'hand': ('summit_vote', 'summit_vote'),
+}
 
 
 @app.template_global()
@@ -44,6 +49,5 @@ def one_countdown():
   if not ahead:
     return None
   count = min(ahead, key=lambda left: left['at'])
-  is_draw = count['what'] == 'draw'
-  count['url'] = slam_url(current_slam()) if is_draw else flask.url_for('summit_vote')
-  return None if count['url'] == flask.request.path else count
+  way, page = WAYS[count['what']]
+  return None if flask.request.endpoint == page else {**count, 'url': flask.url_for(way)}
