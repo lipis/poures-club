@@ -81,7 +81,8 @@ What the big nights are called is in `poker_store.SPECIALS`, and their logo, PSO
 `macro/psop.html`.
 `control/tv_programme.py` puts all of it on a page, `tv_desk.py` is what somebody has changed
 by hand, and `control/tv_owner.py` the control room that they do it from. `site/tv-window.ts`
-takes the picture out of the browser. A TV stays on for hours, so `site/tv-dress.ts` puts the
+takes the picture out of the browser, and `control/big_screen.py` puts it on a huge screen, with
+a phone for its remote. A TV stays on for hours, so `site/tv-dress.ts` puts the
 styles of a new version on it while it plays. Its script is the old one until somebody loads
 the page again. `tv_follows.py` is who follows what, and `control/tv_bells.py` is what their
 phones say. `audience.py` counts who is watching now, and `tv_ratings.py` keeps how many they
@@ -290,6 +291,10 @@ anything that needs a manual step in the Google Cloud console.
   own, written the way it was in 2015: old tablets have to run it. No arrow functions, no `let`,
   no `gap` in there, and a test looks. It takes nothing from the rest of the site, so a change
   to the styles doesn't reach it either.
+- **The page of a huge screen** (`templates/tv/big.html`) is written the same way, because a TV
+  has the browser of the year that it was made in. It only holds a frame and never loads again:
+  then the screen wouldn't be full any more, and nobody is there to press the button. What is in
+  the frame has `is-big` on it, and `big-screen.css` takes away all that somebody could press.
 - **Club keys and usernames are addresses.** Never rename a key in `clubs.py`.
 - **A member has one username, in two fields.** `User.nickname` is how they wrote it, and
   what everybody sees. `User.username` is the address that comes out of it. Only

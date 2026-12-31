@@ -1,0 +1,112 @@
+/* Poures TV on a huge screen (control/big_screen.py): what is in its frame, and the remote on the
+   phone. The page around the frame has its own styles in it (templates/tv/big.html). */
+
+/* Nobody can press anything there, so nothing looks like it, and they read it from the sofa. */
+.is-big {
+  cursor: none;
+  pointer-events: none;
+}
+.tv-window.is-big {
+  --bar: 7.4vh;
+  --sign: min(3.4vh, 2.9vw);
+  :is(.tv-under, .tv-keys, #live-sound) {
+    display: none;
+  }
+  .tv-bug {
+    top: 2vh;
+    right: 2vh;
+  }
+  .live-corner {
+    top: 2vh;
+    right: 2vh;
+  }
+  .live-screen .lb-strip {
+    top: 2vh;
+    left: 2vh;
+  }
+  /* The numbers of a break. */
+  .ls.ls {
+    font-size: min(5.4cqh, 3cqw);
+  }
+}
+
+.nt-page.is-big .tv-under {
+  font-size: 2.8vh;
+}
+
+/* Where to find it, under the TV on its page. */
+.tv-huge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 0;
+  color: var(--ui-muted);
+  font-size: 15px;
+  .bi {
+    font-size: 20px;
+  }
+}
+.ask .room-box-huge {
+  margin: 16px 0 0;
+}
+
+/* The remote ---------------------------------------------------------------------- */
+.big-remote {
+  --chan: var(--oc-lime-4);
+  display: grid;
+  gap: 10px;
+  max-width: 460px;
+  margin: 0 auto;
+  h1 {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+  }
+  > p {
+    margin: 0 0 10px;
+    color: var(--ui-muted);
+    font-size: 17px;
+  }
+  button {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 76px;
+    padding: 10px 18px;
+    border: 0;
+    border-radius: 18px;
+    background: var(--oc-gray-8);
+    color: var(--oc-white);
+    font-family: var(--font-family-display);
+    font-size: 21px;
+    font-weight: 800;
+    text-align: left;
+    small {
+      display: block;
+      color: var(--oc-gray-4);
+      font-family: var(--font-family-base);
+      font-size: 14px;
+      font-weight: 500;
+    }
+    &:active {
+      transform: scale(0.98);
+    }
+    .tv-key {
+      flex: none;
+      width: 46px;
+      height: 42px;
+    }
+    /* What is on has the colour of the channel. */
+    &[aria-pressed='true'] {
+      background: var(--chan);
+      color: var(--oc-gray-9);
+      small {
+        color: var(--oc-gray-8);
+      }
+      .tv-key {
+        background: var(--oc-white);
+      }
+    }
+  }
+}

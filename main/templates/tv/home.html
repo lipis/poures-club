@@ -49,6 +49,9 @@
     # include 'tv/set.html'
   # endif
 
+  ## A TV that nobody can touch has an address of its own (control/big_screen.py).
+  <p class="tv-huge"><span class="bi bi-tv" aria-hidden="true"></span> <span>{{_('Έχεις μεγάλη οθόνη; Γράψε εκεί')}} <a href="{{url_for('big_page')}}" target="_blank" rel="noopener"><b>{{big_address()}}</b></a></span></p>
+
   ## By the clock of whoever watches, so the script writes it.
   <section class="tv-day" data-tv-day hidden>
     <h2>{{_('Σήμερα στο κανάλι')}}</h2>
