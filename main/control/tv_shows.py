@@ -19,7 +19,8 @@ Three rules for what is in them:
    The paparazzi have what is on the site, and whoever is watching: them they catch on their
    own sofa, and how long they have been there is known to their browser alone.
 3. Poker is New York. It is only on for us, and even then there are only characters in it
-   (poker_persona.masked()): no name of ours, no night, no place and no money.
+   (poker_persona.masked()): no name of ours and no money, and no night and no place either but
+   the one that has a trailer (tv_reunion.py).
 
 A trailer is a show too. Nobody of ours is named in one, unless the film is about two rivals
 and their matches."""

@@ -1,0 +1,1460 @@
+/* A night of the Poker club that is still ahead, on Poures TV (control/tv_reunion.py), like the
+   final table of the World Series: black, gold and the green of the felt. Three sizes, as for
+   every other ad (tv-spots.css). */
+
+.tv-spot:has(.pn-strip, .pn-series) {
+  --gold: var(--oc-yellow-4);
+}
+/* Letters out of a mould. */
+.pn-gold {
+  padding-bottom: 0.06em;
+  background: linear-gradient(
+    var(--oc-yellow-0),
+    var(--oc-yellow-4) 42%,
+    var(--oc-orange-6) 54%,
+    var(--oc-yellow-2) 92%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.pn-series {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  color: var(--gold);
+  font-size: 1.25em;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+/* What runs under most of them: when, and under what name. */
+.pn-strip {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  box-sizing: border-box;
+  height: 11.5cqh;
+  padding-right: 1.4em;
+  overflow: hidden;
+  border-top: 0.4cqh solid var(--gold);
+  background: var(--oc-black);
+  color: var(--oc-white);
+  font-size: min(2cqw, 4cqh);
+  font-weight: 700;
+  white-space: nowrap;
+  b {
+    display: flex;
+    align-items: center;
+    align-self: stretch;
+    padding: 0 1em;
+    background: var(--oc-red-8);
+    font-weight: 800;
+    letter-spacing: 0.04em;
+  }
+  strong {
+    color: var(--gold);
+    font-family: var(--font-family-display);
+    font-size: 1.6em;
+    font-weight: 800;
+  }
+  .pn-live {
+    margin-left: auto;
+  }
+  .bi {
+    color: var(--oc-red-6);
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    height: 14cqh;
+    font-size: 4.2cqw;
+    .pn-live {
+      display: none;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    height: 9cqh;
+    font-size: min(3.7cqw, 4.2cqh);
+    .pn-live {
+      display: none;
+    }
+  }
+}
+.pn-live .bi {
+  .tv-spot.is-on & {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: live-blink 1.6s steps(2, jump-none) infinite;
+    }
+  }
+}
+
+/* A card, as big as the letters around it. */
+.pn-card {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.08em;
+  box-sizing: border-box;
+  width: 1.75em;
+  height: 2.4em;
+  border-radius: 0.26em;
+  background: var(--oc-white);
+  box-shadow: 0 0.12em 0.3em color-mix(in srgb, var(--oc-black) 50%, transparent);
+  color: var(--oc-gray-9);
+  line-height: 1;
+  rotate: -6deg;
+  + .pn-card {
+    margin-left: -0.35em;
+    rotate: 6deg;
+  }
+  b {
+    font-weight: 800;
+    letter-spacing: -0.04em;
+  }
+  .bi {
+    font-size: 0.8em;
+  }
+  &.is-red {
+    color: var(--oc-red-7);
+  }
+}
+
+/* The big one ------------------------------------------------------------------------ */
+.tv-reunion {
+  background: var(--oc-black);
+  .ts-in {
+    grid-template-columns: minmax(0, 0.72fr) minmax(0, 1fr);
+    gap: 0 4cqw;
+  }
+  .ts-head {
+    font-size: 5.6em;
+    letter-spacing: -0.02em;
+    line-height: 0.96;
+  }
+  .ts-top {
+    letter-spacing: 0.06em;
+  }
+  .ts-line {
+    color: var(--oc-gray-4);
+    font-size: 1.3em;
+  }
+  .pn-live {
+    color: var(--oc-white);
+    .bi {
+      color: var(--oc-red-6);
+    }
+  }
+  .pn-clock {
+    font-size: 3.9em;
+    line-height: 1;
+    .clock24 {
+      padding-inline: 0;
+      background: none;
+    }
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    .ts-in {
+      grid-template-columns: minmax(0, 0.5fr) minmax(0, 1fr);
+    }
+    .ts-head {
+      font-size: 2.6em;
+    }
+    .pn-series {
+      font-size: 0.72em;
+      letter-spacing: 0.02em;
+    }
+    .pn-clock {
+      font-size: 2.1em;
+    }
+    .ts-top {
+      font-size: 0.72em;
+      letter-spacing: 0.02em;
+    }
+    .ts-line {
+      font-size: 0.8em;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    .ts-in {
+      grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+      gap: 2cqh 0;
+    }
+    .ts-head {
+      font-size: 3.7em;
+    }
+    .pn-series {
+      font-size: 0.95em;
+      letter-spacing: 0.04em;
+    }
+    .pn-clock {
+      font-size: 3em;
+    }
+    .ts-line {
+      font-size: 1em;
+    }
+  }
+}
+/* What waits for the two lines in the dark. */
+.pn-late {
+  .tv-spot.is-on & {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: pn-late 0.9s 6.2s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+    }
+  }
+}
+.pn-prize {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  min-height: 0;
+}
+.pn-bracelet {
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+  filter: drop-shadow(0 0 3cqh color-mix(in srgb, var(--oc-yellow-6) 55%, transparent));
+}
+/* From the ceiling, over the stage. */
+.pn-lights {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  i {
+    position: absolute;
+    top: -12cqh;
+    left: calc(50% - 21cqw);
+    width: 42cqw;
+    height: 130cqh;
+    background: linear-gradient(color-mix(in srgb, var(--oc-yellow-4) 44%, transparent), transparent 82%);
+    clip-path: polygon(48% 0, 52% 0, 100% 100%, 0 100%);
+    transform-origin: 50% 0;
+    rotate: var(--at);
+    opacity: 0.7;
+    &:nth-child(1) {
+      --at: 26deg;
+      left: 18cqw;
+    }
+    &:nth-child(2) {
+      --at: 9deg;
+      left: 24cqw;
+    }
+    &:nth-child(3) {
+      --at: -9deg;
+      right: 24cqw;
+      left: auto;
+    }
+    &:nth-child(4) {
+      --at: -26deg;
+      right: 18cqw;
+      left: auto;
+    }
+  }
+  .tv-spot.is-on & {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: pn-late 0.5s 6s both;
+      i {
+        animation: pn-sway 7s ease-in-out infinite alternate;
+        &:nth-child(even) {
+          animation-direction: alternate-reverse;
+        }
+      }
+    }
+  }
+}
+.pn-cut {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 8cqh 9cqw;
+  opacity: 0;
+  p {
+    color: var(--oc-gray-1);
+    font-family: var(--font-family-display);
+    font-size: min(7.4cqw, 15cqh);
+    font-weight: 800;
+    line-height: 1.06;
+    text-align: center;
+    text-wrap: balance;
+  }
+  .tv-spot.is-on & {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: pn-cut 2.9s linear both;
+      &.is-second {
+        animation-delay: 3.1s;
+      }
+    }
+  }
+}
+@keyframes pn-cut {
+  0% {
+    transform: scale(0.94);
+    opacity: 0;
+  }
+  12%,
+  86% {
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.04);
+    opacity: 0;
+  }
+}
+@keyframes pn-late {
+  from {
+    transform: translateY(5cqh);
+    opacity: 0;
+  }
+}
+@keyframes pn-sway {
+  to {
+    rotate: calc(var(--at) * -0.35);
+  }
+}
+
+/* The table -------------------------------------------------------------------------- */
+.tv-felt {
+  background: var(--oc-black);
+  .ts-in {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    padding: 23cqh 18cqw 35cqh;
+    text-align: center;
+  }
+  .ts-say {
+    z-index: 2;
+    align-items: center;
+    gap: 0.55em;
+  }
+  .ts-head {
+    filter: drop-shadow(0 0.06em 0.08em color-mix(in srgb, var(--oc-black) 60%, transparent));
+    font-size: 3.6em;
+  }
+  .ts-line {
+    font-weight: 800;
+  }
+  .pn-series {
+    font-size: 1.05em;
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    .ts-in {
+      padding: 22cqh 16cqw 32cqh;
+    }
+    .ts-say {
+      gap: 0.25em;
+    }
+    .ts-head {
+      font-size: 1.9em;
+    }
+    .ts-line {
+      font-size: 1em;
+    }
+    .pn-series,
+    .pn-maybe {
+      display: none;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    .ts-in {
+      padding: 20cqh 21cqw 26cqh;
+    }
+    .ts-head {
+      font-size: 2.7em;
+    }
+    .ts-line {
+      font-size: 1.15em;
+    }
+    .pn-series {
+      font-size: 0.75em;
+      letter-spacing: 0;
+    }
+  }
+}
+.pn-table {
+  --seat: 17cqh;
+  position: absolute;
+  inset: 14cqh 9cqw 24cqh;
+  @container spot (max-aspect-ratio: 3/2) {
+    --seat: min(17cqw, 13cqh);
+    inset: 11cqh 12cqw 19cqh;
+  }
+}
+.pn-felt {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 2.4cqh solid var(--oc-gray-8);
+  border-radius: 25cqh;
+  background:
+    radial-gradient(ellipse 62% 74% at 50% 42%, color-mix(in srgb, var(--oc-lime-4) 34%, transparent), transparent),
+    var(--oc-green-9);
+  box-shadow:
+    inset 0 0 0 0.5cqh var(--oc-black),
+    inset 0 0 5cqh color-mix(in srgb, var(--oc-black) 55%, transparent),
+    0 0 9cqh color-mix(in srgb, var(--oc-green-7) 60%, transparent);
+  /* The line that the bets have to cross. */
+  &::after {
+    position: absolute;
+    inset: 3.4cqh;
+    border: 0.45cqh solid color-mix(in srgb, var(--oc-yellow-4) 75%, transparent);
+    border-radius: 20cqh;
+    content: '';
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    border-width: 1.6cqh;
+    border-radius: 24cqw;
+    &::after {
+      inset: 2.4cqh;
+      border-width: 0.3cqh;
+      border-radius: 19cqw;
+    }
+  }
+}
+/* Somebody, with the lamp behind them. Whoever sits on our side is in front of the table. */
+.pn-seat {
+  position: absolute;
+  top: calc(var(--y) * 1%);
+  left: calc(var(--x) * 1%);
+  width: var(--seat);
+  height: var(--seat);
+  translate: -50% -62%;
+  &:nth-child(n + 6):nth-child(-n + 9) {
+    z-index: 2;
+    translate: -50% -38%;
+  }
+  > span {
+    position: absolute;
+    inset: 0;
+    filter: brightness(0) drop-shadow(0 0 0.35cqh var(--oc-yellow-4)) drop-shadow(0 0 1.4cqh var(--oc-orange-6));
+  }
+  .persona-face {
+    filter: none;
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    top: calc(var(--ty) * 1%);
+    left: calc(var(--tx) * 1%);
+    &:nth-child(n + 6):nth-child(-n + 9) {
+      z-index: 0;
+    }
+    &:is(:nth-child(6), :nth-child(7)) {
+      z-index: 2;
+    }
+  }
+  .tv-spot.is-on & {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: pn-sits 0.7s calc(0.3s + var(--n) * 0.32s) cubic-bezier(0.3, 1.4, 0.5, 1) both;
+    }
+  }
+}
+@keyframes pn-sits {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+.pn-maybe {
+  color: var(--gold);
+  span {
+    display: inline-block;
+    .tv-spot.is-on & {
+      @media (prefers-reduced-motion: no-preference) {
+        animation: pn-late 0.4s 5s both;
+        &:nth-child(2) {
+          animation-delay: 6s;
+        }
+        &:nth-child(3) {
+          animation-delay: 7.2s;
+        }
+      }
+    }
+  }
+}
+
+/* The house -------------------------------------------------------------------------- */
+.tv-coming {
+  background: var(--oc-black);
+  .ts-in {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    padding: 5cqh 58cqw 15cqh 4.5cqw;
+  }
+  .ts-say {
+    gap: 0.6em;
+  }
+  .ts-top {
+    font-size: 1em;
+  }
+  .ts-head {
+    font-size: 4.2em;
+    line-height: 0.94;
+    text-shadow: 0 0 0.5em var(--oc-black);
+  }
+  .ts-line {
+    color: var(--oc-gray-3);
+    span {
+      display: inline-block;
+    }
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    .ts-in {
+      padding: 4cqh 52cqw 17cqh 4cqw;
+    }
+    .ts-say {
+      gap: 0.35em;
+    }
+    .ts-top {
+      display: none;
+    }
+    .ts-head {
+      font-size: 2.5em;
+    }
+    .ts-line {
+      font-size: 0.85em;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    .ts-in {
+      align-items: start;
+      padding: 4cqh 5cqw calc(9cqh + min(66cqw, 54cqh));
+    }
+    .ts-say {
+      align-items: center;
+      gap: 0.35em;
+      text-align: center;
+    }
+    .ts-head {
+      font-size: 3.4em;
+    }
+    .ts-line {
+      font-size: 1.05em;
+    }
+  }
+}
+/* On its street, that goes on behind the words, under the sky of the drawing. In the dark there
+   is only the shape of it. */
+.pn-house {
+  position: absolute;
+  inset: 0 0 11.5cqh;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--oc-indigo-9) 42%, var(--oc-gray-9));
+  .home {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: min(120cqh, 66cqw);
+    overflow: visible;
+    border-radius: 0;
+  }
+  &::after {
+    position: absolute;
+    inset: 0 34cqw 0 0;
+    background: linear-gradient(90deg, var(--oc-black) 30%, transparent);
+    content: '';
+  }
+  .tv-spot.is-on & {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: pn-switch 4.6s linear both;
+    }
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    bottom: 14cqh;
+    .home {
+      width: 62cqw;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    bottom: 9cqh;
+    .home {
+      right: 50%;
+      width: min(100cqw, 81cqh);
+      translate: 50% 0;
+    }
+    &::after {
+      display: none;
+    }
+  }
+}
+@keyframes pn-switch {
+  0%,
+  70% {
+    filter: brightness(0.13) saturate(0.5);
+  }
+  71%,
+  75% {
+    filter: none;
+  }
+  76%,
+  84% {
+    filter: brightness(0.13) saturate(0.5);
+  }
+  85%,
+  88% {
+    filter: brightness(0.8);
+  }
+  89%,
+  93% {
+    filter: brightness(0.13) saturate(0.5);
+  }
+  94%,
+  100% {
+    filter: none;
+  }
+}
+/* The name of it, by hand and in neon, and on with the lights. */
+.pn-neon {
+  --glow: var(--oc-pink-5);
+  color: var(--oc-pink-0);
+  font-family: var(--font-family-hand);
+  font-size: 3em;
+  line-height: 1.1;
+  text-shadow:
+    0 0 0.05em var(--glow),
+    0 0 0.2em var(--glow),
+    0 0 0.5em var(--glow);
+  .tv-spot.is-on & {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: pn-neon 1.6s 3.2s steps(1) both;
+    }
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    font-size: 1.7em;
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    font-size: 2em;
+  }
+}
+@keyframes pn-neon {
+  0%,
+  22%,
+  60% {
+    opacity: 0;
+  }
+  8%,
+  44%,
+  80%,
+  100% {
+    opacity: 1;
+  }
+}
+
+/* The hours -------------------------------------------------------------------------- */
+.tv-hours {
+  background: radial-gradient(ellipse 80% 70% at 50% 0, var(--oc-green-9), var(--oc-black) 78%);
+  .ts-in {
+    grid-template: auto auto auto / minmax(0, 1fr);
+    align-content: space-between;
+    gap: 2cqh 0;
+  }
+  .ts-note {
+    letter-spacing: 0.06em;
+    text-align: right;
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    .pn-series {
+      justify-content: center;
+    }
+    .ts-note {
+      text-align: center;
+    }
+  }
+}
+.pn-hours {
+  display: flex;
+  flex-direction: column;
+  align-self: center;
+  gap: 0.5em;
+  li {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0 0.8em;
+    padding: 0.2em 0.9em 0.2em 0.2em;
+    border-radius: 0.4em;
+    background: color-mix(in srgb, var(--oc-white) 8%, transparent);
+    font-size: 1.5em;
+    line-height: 1.15;
+    b {
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .tv-spot.is-on & {
+      @media (prefers-reduced-motion: no-preference) {
+        animation: pn-late 0.5s 0.2s both;
+        &:nth-child(2) {
+          animation-delay: 0.6s;
+        }
+        &:nth-child(3) {
+          animation-delay: 1s;
+        }
+        &:nth-child(4) {
+          animation-delay: 3.2s;
+        }
+        &:nth-child(5) {
+          animation-delay: 4.4s;
+        }
+        &:nth-child(6) {
+          animation-delay: 5.8s;
+        }
+      }
+    }
+  }
+  .is-big {
+    background: linear-gradient(90deg, var(--oc-red-9), var(--oc-red-7));
+    box-shadow: 0 0 0 0.09em var(--gold);
+    font-size: 1.95em;
+    .pn-note {
+      font-size: 0.55em;
+    }
+  }
+  .pn-note {
+    font-size: 0.72em;
+    opacity: 0.75;
+    text-align: right;
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    gap: 0.25em;
+    li {
+      font-size: 0.95em;
+      &:nth-last-child(2) {
+        display: none;
+      }
+    }
+    .is-big {
+      font-size: 1.2em;
+    }
+    .pn-note {
+      display: none;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    gap: 0.6em;
+    li {
+      grid-template-columns: auto minmax(0, 1fr);
+      font-size: 1.25em;
+      text-align: left;
+    }
+    .is-big {
+      font-size: 1.32em;
+      .pn-note {
+        font-size: 0.72em;
+      }
+    }
+    .clock24 {
+      grid-row: span 2;
+    }
+    .pn-note {
+      text-align: left;
+    }
+  }
+}
+
+/* Whoever might sit down --------------------------------------------------------------- */
+.tv-contender {
+  background: var(--oc-black);
+}
+.pn-one {
+  position: absolute;
+  inset: 0 0 11.5cqh;
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 0 5cqw;
+  padding: 4cqh 5cqw;
+  background: radial-gradient(ellipse 60% 90% at 78% 40%, var(--oc-green-9), var(--oc-black) 88%);
+  .ts-say {
+    grid-column: 2;
+    gap: 0.55em;
+  }
+  .ts-head {
+    font-size: 3.9em;
+  }
+  .ts-top {
+    font-size: 1.7em;
+  }
+  &:not(.is-1) {
+    opacity: 0;
+  }
+  .tv-spot.is-on & {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: pn-turn 6.2s linear both;
+      &.is-2 {
+        animation-delay: 6s;
+      }
+      &.is-3 {
+        animation: pn-in 0.4s 12s both;
+      }
+      .pn-stamp {
+        animation: pn-slam 0.35s 1.4s cubic-bezier(0.4, 0, 1, 1) both;
+      }
+      &.is-2 .pn-stamp {
+        animation-delay: 7.4s;
+      }
+      &.is-3 .pn-stamp {
+        animation-delay: 13.4s;
+      }
+    }
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    inset: 0 0 14cqh;
+    .ts-say {
+      gap: 0.3em;
+    }
+    .ts-head {
+      font-size: 2.1em;
+    }
+    .ts-top {
+      font-size: 1em;
+    }
+    .ts-line {
+      font-size: 0.95em;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    inset: 0 0 9cqh;
+    grid-template: 44cqh minmax(0, auto) / minmax(0, 1fr);
+    align-content: start;
+    gap: 2cqh 0;
+    padding: 0 5cqw;
+    .ts-say {
+      grid-column: 1;
+      grid-row: 2;
+    }
+    .ts-head {
+      font-size: 2.6em;
+    }
+    .ts-top {
+      font-size: 1.2em;
+    }
+  }
+}
+@keyframes pn-turn {
+  0% {
+    transform: translateX(5cqw);
+    opacity: 0;
+  }
+  6%,
+  95% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes pn-in {
+  from {
+    transform: translateX(5cqw);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes pn-slam {
+  from {
+    transform: scale(3) rotate(-14deg);
+    opacity: 0;
+  }
+}
+.pn-face {
+  position: absolute;
+  inset: 0 54cqw 0 0;
+  overflow: hidden;
+  clip-path: polygon(0 0, 100% 0, 88% 100%, 0 100%);
+  .persona {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 90cqh);
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: 0;
+    transform: translate(-50%, -50%);
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    inset: 0 0 auto;
+    height: 44cqh;
+    clip-path: polygon(0 0, 100% 0, 100% 92%, 0 100%);
+    .persona {
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      aspect-ratio: auto;
+      background-size: cover;
+      transform: none;
+    }
+    .persona-face {
+      inset: 2% auto auto 50%;
+      width: auto;
+      height: 112%;
+      aspect-ratio: 1;
+      translate: -50% 0;
+    }
+  }
+}
+.pn-stamp {
+  padding: 0.12em 0.55em;
+  border: 0.14em solid var(--oc-red-6);
+  border-radius: 0.25em;
+  color: var(--oc-red-5);
+  font-family: var(--font-family-display);
+  font-size: 1.45em;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.15;
+  rotate: -3deg;
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    font-size: 0.85em;
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    font-size: 1.1em;
+  }
+}
+.pn-hand {
+  display: flex;
+  align-items: center;
+  font-size: 1.3em;
+  span:last-child {
+    margin-left: 0.8em;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  > span:last-child b {
+    display: block;
+    color: var(--gold);
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    font-size: 0.75em;
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    font-size: 1em;
+    text-align: left;
+  }
+}
+
+/* What they post --------------------------------------------------------------------------- */
+.tv-chipper {
+  background: linear-gradient(var(--oc-cyan-8), var(--oc-cyan-4));
+  .ts-in {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    justify-items: center;
+    padding: 3cqh 5cqw 14.5cqh;
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    .ts-in {
+      padding: 3cqh 4cqw 17cqh;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    .ts-in {
+      padding: 3cqh 5cqw 12cqh;
+    }
+  }
+}
+.pn-chirps {
+  display: grid;
+  gap: 0.6em;
+  width: min(100%, 146cqh);
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    gap: 0.35em;
+  }
+}
+.pn-chirp {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.1em 0.9em;
+  padding: 0.75em 1.1em;
+  border-radius: 1em;
+  background: var(--oc-white);
+  box-shadow: 0 0.4em 1.2em color-mix(in srgb, var(--oc-cyan-9) 45%, transparent);
+  color: var(--oc-gray-9);
+  text-align: left;
+  .pn-who {
+    grid-row: span 2;
+    width: 4.3em;
+  }
+  .pn-text {
+    grid-column: 2 / -1;
+    font-size: 1.75em;
+    font-weight: 600;
+    line-height: 1.18;
+    text-wrap: pretty;
+  }
+  .pn-bird {
+    grid-area: 1 / 3;
+    width: 1.9em;
+  }
+  &:nth-child(even) {
+    margin-left: 2.4em;
+  }
+  .tv-spot.is-on & {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: pn-pops 0.5s calc(0.2s + var(--n) * 2.4s) cubic-bezier(0.3, 1.5, 0.5, 1) both;
+    }
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    padding: 0.3em 0.7em;
+    border-radius: 0.7em;
+    .pn-who {
+      width: 2.3em;
+    }
+    .pn-text {
+      font-size: 0.95em;
+    }
+    &:nth-child(even) {
+      margin-left: 0;
+    }
+    &:nth-child(3) {
+      display: none;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    gap: 0.1em 0.7em;
+    .pn-who {
+      width: 3.4em;
+    }
+    .pn-text {
+      font-size: 1.4em;
+    }
+    &:nth-child(even) {
+      margin-left: 0;
+    }
+  }
+}
+@keyframes pn-pops {
+  from {
+    transform: translateY(24%) scale(0.86);
+    opacity: 0;
+  }
+}
+.pn-name {
+  font-size: 1.15em;
+  b {
+    font-weight: 800;
+  }
+  span {
+    color: var(--oc-gray-6);
+  }
+  @container spot (max-width: 420px) {
+    font-size: 0.85em;
+  }
+}
+.pn-bird {
+  fill: var(--oc-cyan-5);
+  stroke: var(--oc-gray-9);
+  stroke-width: 4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+/* And the pictures they post ------------------------------------------------------------------- */
+.tv-gratin {
+  background: linear-gradient(35deg, var(--oc-yellow-5), var(--oc-orange-6) 30%, var(--oc-pink-7) 62%, var(--oc-grape-8));
+  .ts-in {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    justify-items: center;
+    padding: 3cqh 4cqw 14.5cqh;
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    .ts-in {
+      padding: 4cqh 4cqw 18cqh;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    .ts-in {
+      padding: 3cqh 5cqw 12cqh;
+    }
+  }
+}
+.pn-posts {
+  display: flex;
+  align-items: flex-start;
+  gap: 3.4em;
+}
+.pn-post {
+  display: grid;
+  gap: 0.45em;
+  box-sizing: border-box;
+  width: 56cqh;
+  max-width: 42cqw;
+  padding: 0.65em 0.8em 0.8em;
+  border-radius: 0.8em;
+  background: var(--oc-white);
+  box-shadow: 0 0.5em 1.4em color-mix(in srgb, var(--oc-grape-9) 50%, transparent);
+  color: var(--oc-gray-9);
+  text-align: left;
+  rotate: -2deg;
+  &:nth-child(even) {
+    margin-top: 1.4em;
+    rotate: 1.8deg;
+  }
+  .pn-name {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    font-size: 1em;
+    > .bi {
+      margin-left: auto;
+    }
+  }
+  .pn-who {
+    width: 1.9em;
+  }
+  .pn-likes {
+    display: flex;
+    gap: 0.45em;
+    font-size: 0.9em;
+    .bi {
+      color: var(--oc-red-6);
+    }
+  }
+  .pn-text {
+    font-size: 1.2em;
+    line-height: 1.2;
+    b {
+      font-weight: 800;
+    }
+  }
+  .tv-spot.is-on & {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: pn-pops 0.5s calc(0.2s + var(--n) * 2.6s) cubic-bezier(0.3, 1.4, 0.5, 1) both;
+      .pn-likes .bi {
+        animation: pn-likes 0.5s calc(1.6s + var(--n) * 2.6s) both;
+      }
+    }
+  }
+  /* The small ones have room for one of them. */
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    grid-template: auto auto minmax(0, 1fr) / 58cqh minmax(0, 1fr);
+    gap: 0.3em 0.8em;
+    width: 91cqw;
+    max-width: none;
+    rotate: -1deg;
+    + .pn-post {
+      display: none;
+    }
+    .pn-photo {
+      grid-row: 1 / span 3;
+      grid-column: 1;
+      height: 57cqh;
+      aspect-ratio: auto;
+    }
+    .pn-name,
+    .pn-likes {
+      grid-column: 2;
+      font-size: 0.8em;
+    }
+    .pn-text {
+      grid-column: 2;
+      font-size: 1.15em;
+    }
+    .pn-name .pn-who {
+      display: none;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    width: min(88cqw, 66cqh);
+    max-width: none;
+    + .pn-post {
+      display: none;
+    }
+    .pn-text {
+      font-size: 1.35em;
+    }
+  }
+}
+@keyframes pn-likes {
+  from {
+    transform: scale(0);
+  }
+  60% {
+    transform: scale(1.7);
+  }
+}
+.pn-photo {
+  --pic: 100%;
+  position: relative;
+  container: photo / size;
+  width: 100%;
+  aspect-ratio: 1.12;
+  overflow: hidden;
+  border-radius: 0.3em;
+  background: linear-gradient(var(--oc-indigo-9), var(--oc-indigo-6));
+  > * {
+    position: absolute;
+  }
+  /* What everybody put on everything. */
+  &::after {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    background: radial-gradient(ellipse 70% 70% at 50% 45%, transparent 55%, color-mix(in srgb, var(--oc-black) 45%, transparent));
+    content: '';
+  }
+  .nt-taxi {
+    right: -4%;
+    bottom: -2%;
+    left: auto;
+    z-index: 3;
+    width: 100%;
+    height: auto;
+  }
+  &.is-mirror {
+    background: linear-gradient(90deg, var(--oc-teal-4) 0 8%, var(--oc-teal-3) 8% 16%, var(--oc-teal-4) 16%);
+  }
+  &.is-sofa {
+    background: linear-gradient(var(--oc-orange-3) 74%, var(--oc-orange-8) 0);
+  }
+  &.is-cards {
+    background: linear-gradient(120deg, var(--oc-grape-4), var(--oc-pink-3));
+  }
+  &.is-snow {
+    background:
+      radial-gradient(ellipse 1.6cqh 1.6cqh, var(--oc-white) 96%, transparent) 0 0 / 19cqh 17cqh,
+      radial-gradient(ellipse 1cqh 1cqh, var(--oc-white) 96%, transparent) 9cqh 7cqh / 13cqh 21cqh,
+      linear-gradient(var(--oc-gray-9), var(--oc-indigo-8));
+  }
+}
+.pn-me {
+  bottom: -6%;
+  left: 50%;
+  z-index: 1;
+  height: 92%;
+  aspect-ratio: 1;
+  translate: -50% 0;
+  .is-taxi & {
+    bottom: 22%;
+    left: 40%;
+    height: 72%;
+  }
+  .is-sofa & {
+    bottom: 16%;
+    left: 42%;
+    height: 70%;
+  }
+  .is-cards & {
+    left: 38%;
+  }
+  .is-snow & {
+    bottom: -10%;
+    height: 80%;
+    filter: brightness(0.55);
+  }
+}
+.pn-found {
+  right: 5%;
+  bottom: 6%;
+  z-index: 3;
+  display: flex;
+  font-size: 13cqh;
+}
+.pn-mirror {
+  inset: 5% 12% -8%;
+  border: 2.4cqh solid var(--oc-orange-8);
+  border-radius: 9cqh;
+  background: linear-gradient(120deg, var(--oc-cyan-0), var(--oc-cyan-2) 46%, var(--oc-white) 47% 54%, var(--oc-cyan-1) 55%);
+}
+/* The phone in the mirror, with its flash on. */
+.pn-flash {
+  right: 24%;
+  bottom: 8%;
+  z-index: 3;
+  width: 17cqh;
+  height: 26cqh;
+  border: 1.4cqh solid var(--oc-gray-9);
+  border-radius: 3cqh;
+  background: var(--oc-gray-8);
+  &::before {
+    position: absolute;
+    top: -4cqh;
+    left: -4cqh;
+    width: 16cqh;
+    height: 16cqh;
+    background: var(--oc-white);
+    clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%);
+    content: '';
+    .tv-spot.is-on & {
+      @media (prefers-reduced-motion: no-preference) {
+        animation: pn-flash 2.4s infinite;
+      }
+    }
+  }
+}
+@keyframes pn-flash {
+  0%,
+  70%,
+  100% {
+    scale: 0.6;
+  }
+  76% {
+    scale: 2.2;
+  }
+}
+.pn-lamp {
+  top: 0;
+  right: 6%;
+  width: 34cqh;
+  height: 74%;
+  background: linear-gradient(color-mix(in srgb, var(--oc-yellow-2) 90%, transparent), transparent);
+  clip-path: polygon(34% 0, 66% 0, 100% 100%, 0 100%);
+}
+.pn-couch {
+  right: 3%;
+  bottom: -4%;
+  left: 3%;
+  z-index: 2;
+  height: 37%;
+  border: 1.4cqh solid var(--oc-gray-9);
+  border-radius: 7cqh 7cqh 0 0;
+  background: linear-gradient(90deg, var(--oc-teal-8) 16%, var(--oc-teal-6) 16% 50%, var(--oc-gray-9) 50% 51.2%, var(--oc-teal-6) 51.2% 84%, var(--oc-teal-8) 84%);
+}
+/* What the photographer didn't see behind the sofa. */
+.pn-chips {
+  right: 14%;
+  bottom: 30%;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: 1cqh;
+  i {
+    width: 11cqh;
+    height: 26cqh;
+    border: 1cqh solid var(--oc-gray-9);
+    border-radius: 2cqh;
+    background: repeating-linear-gradient(var(--oc-red-7) 0 2.6cqh, var(--oc-white) 2.6cqh 3.4cqh, var(--oc-red-7) 3.4cqh 5cqh);
+    &:nth-child(2) {
+      height: 38cqh;
+      filter: hue-rotate(110deg);
+    }
+    &:nth-child(3) {
+      height: 18cqh;
+      filter: hue-rotate(200deg);
+    }
+  }
+}
+
+/* The papers (poker-tv-spots.css has their looks) --------------------------------------------- */
+.tv-extra {
+  background:
+    radial-gradient(ellipse 70% 70% at 30% 20%, color-mix(in srgb, var(--oc-yellow-4) 24%, transparent), transparent),
+    repeating-linear-gradient(94deg, transparent 0 7cqw, color-mix(in srgb, var(--oc-black) 26%, transparent) 7cqw 7.3cqw),
+    var(--oc-orange-9);
+  .ts-in {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    justify-items: center;
+    padding: 4cqh 5cqw 15.5cqh;
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    .ts-in {
+      padding: 4cqh 4cqw 18cqh;
+    }
+    .nt-heads {
+      font-size: 1.75em;
+    }
+    .is-peel .nt-heads {
+      font-size: 1.6em;
+    }
+    .nt-mast b {
+      font-size: 1.1em;
+    }
+    .nt-mast span {
+      font-size: 0.65em;
+    }
+    .nt-under {
+      font-size: 0.85em;
+    }
+    .nt-columns {
+      display: none;
+    }
+  }
+}
+
+/* The door -------------------------------------------------------------------------------------- */
+.tv-knock {
+  --brick: color-mix(in srgb, var(--oc-orange-9) 30%, var(--oc-gray-9));
+  --mortar: color-mix(in srgb, var(--oc-orange-9) 9%, var(--oc-gray-9));
+  &.tv-spot {
+    background:
+      radial-gradient(60% 90% at 30% 0, color-mix(in srgb, var(--oc-yellow-5) 34%, transparent), transparent),
+      linear-gradient(var(--mortar) 0.7cqh, transparent 0.7cqh) 0 0 / 100% 7.4cqh,
+      conic-gradient(at 0.7cqh 7.4cqh, transparent 270deg, var(--mortar) 0) 0 0 / 24cqh 14.8cqh,
+      conic-gradient(at 0.7cqh 7.4cqh, transparent 270deg, var(--mortar) 0) 12cqh 7.4cqh / 24cqh 14.8cqh,
+      var(--brick);
+  }
+  .ts-in {
+    padding-bottom: 14cqh;
+  }
+  .pdoor-bouncer {
+    align-self: end;
+    width: auto;
+    height: 76cqh;
+    max-width: 100%;
+    margin: 0 auto -5cqh;
+  }
+  .ts-head {
+    font-size: 4.6em;
+  }
+  .ts-line {
+    font-size: 2em;
+    font-weight: 800;
+  }
+  .ts-top {
+    letter-spacing: 0.05em;
+  }
+  .pn-open {
+    padding: 0.35em 0.8em;
+    border-radius: 0.3em;
+    background: var(--oc-red-8);
+    font-size: 1.4em;
+    font-weight: 700;
+    rotate: -1.5deg;
+    b {
+      color: var(--gold);
+      font-weight: 800;
+    }
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    .ts-in {
+      padding-bottom: 17cqh;
+    }
+    .pdoor-bouncer {
+      height: 66cqh;
+    }
+    .ts-head {
+      font-size: 2.3em;
+    }
+    .ts-line {
+      font-size: 1.2em;
+    }
+    .ts-top {
+      font-size: 0.7em;
+      letter-spacing: 0;
+    }
+    .pn-open {
+      font-size: 0.85em;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    .ts-in {
+      padding-bottom: 12cqh;
+    }
+    .pdoor-bouncer {
+      height: 27cqh;
+      margin-bottom: 0;
+    }
+    .ts-head {
+      font-size: 3.4em;
+    }
+    .ts-line {
+      font-size: 1.5em;
+    }
+    .pn-open {
+      font-size: 1.15em;
+    }
+  }
+}

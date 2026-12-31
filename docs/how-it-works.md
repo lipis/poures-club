@@ -366,11 +366,13 @@ thing on the front page for whoever visits.
    and then, because there is something new every minute. With nobody in the chair the
    score takes its time, so they never stop.
 4. **An ad gives nothing away.** It says what whoever watches can find on the site
-   anyway, and never money or an address, because a TV can hang on a wall. There are three
+   anyway, and never money or an address, because a TV can hang on a wall. There are four
    exceptions. One is what is on the match on court (Stoixismash): every member who
    is signed in sees who has put how much on whom, the two who play too. Another is the
-   dinner of a bet with paparazzi (Bets), and only as much of it as they want. And the shop
-   says about how much a thing costs, where somebody sells it.
+   dinner of a bet with paparazzi (Bets), and only as much of it as they want. Before a big
+   night of the poker club all of the crew hears at what time it is and in whose house, and only
+   the characters are in the ads, so nobody can tell who is coming. And the shop says about how
+   much a thing costs, where somebody sells it.
 5. **There is music too.** A band puts its concerts on it, its songs, flyers with what it has
    to say, and sometimes a line on its blackboard, the same for everybody. The strips at the
    foot of a flyer have its Instagram, so you know whom to follow. A song is silent until you
