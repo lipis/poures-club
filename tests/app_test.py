@@ -29780,6 +29780,12 @@ class AppTest(unittest.TestCase):
       flask.g.lang = lang
       return flask.render_template('tv/spots.html', spots=[one])
 
+  def with_a_face(self, user_db):
+    """They have a photo, so Poures TV can ask who it is."""
+    user_db = self.fresh(user_db)
+    user_db.google_photo = 'https://lh3.googleusercontent.com/a/x=s96-c'
+    user_db.put()
+
   def in_big_shoes(self):
     """`with self.in_big_shoes():` one win is enough for the ads of the shoes of No. 1."""
     from unittest import mock
@@ -30040,9 +30046,12 @@ class AppTest(unittest.TestCase):
     self.dinner_tap(self.alice, form, 'press', said='no')
     found['dinner_news'].append(self.ads_for()['dinner_news'])
     self.dinner_tap(self.alice, form, 'time', off=1)
-    # The poster of a draw that is ahead, and of the same one once everybody is on it.
+    # The poster of a draw that is ahead, its clock and who has seen it in a potato. And the poster
+    # of the same one once everybody is on it.
     slam_db = self.make_slam(self.slam_players(4))
-    found['print'] = [self.ads_for()['print']]
+    ads = self.ads_for()
+    for kind in ('print', 'countdown', 'oracle'):
+      found[kind] = [ads[kind]]
     self.draw_slam(slam_db)
     found['print'].append(self.ads_for()['print'])
     # The shoes are of somebody whom more people have lost to.
@@ -30058,6 +30067,13 @@ class AppTest(unittest.TestCase):
         ads = self.ads_for(user_db)
         for kind in self.reunion_ads():
           found.setdefault(kind, []).append(ads[kind])
+    # The time machine goes to an old day with three on the ranking, and one of us has a face.
+    for one, other in ((dave, erin), (erin, self.carol)):
+      self.submit(self.admin, one, other, 2, 0, day=self.tv_viewer().today - timedelta(60))
+    self.with_a_face(self.alice)
+    ads = self.ads_for()
+    for kind in ('machine', 'who'):
+      found[kind] = [ads[kind]]
     self.assertEqual(set(found), {kind.name for kind in tv_spots.KINDS})
     for kind, ads in found.items():
       for one in ads:
@@ -30090,6 +30106,8 @@ class AppTest(unittest.TestCase):
     everybody |= {'chess', 'run', 'ride', 'air', 'vhs', 'agents', 'winner', 'poures', 'smash'}
     everybody |= {'champion', 'title_match', 'regulars', 'crazy', 'figure', 'painting'}
     everybody |= {'tonight', 'yacht', 'shine', 'shirt', 'car', 'gift', 'real', 'world'}
+    everybody |= {'guess', 'mate', 'quiz', 'teletext', 'pair', 'useless', 'departures', 'postcard'}
+    everybody |= {'excuses', 'stars', 'lost', 'interruption', 'fukitol'}
     priced = {'deck', 'mat', 'spare'}
     crew = everybody | {'birthday', 'pub', 'crisps', 'case'} | priced
     for user_db, wanted in (
@@ -30731,6 +30749,163 @@ class AppTest(unittest.TestCase):
     legends = {'/rafa/', '/roger/', '/nole/', '/magnus/', '/kipchoge/'}
     self.assertEqual(seen[False], {self.at('foodie'), *legends})
     self.assertEqual(seen[True], {*seen[False], '/gus/'})
+
+  def segments_on_tv(self, user_db=None):
+    """[(what the hat of the browser knows it by, its kind)] of all the random segments between
+    the shows (control/tv_segments.py)."""
+    with self.nobody_has_asked():
+      text = self.tv('/tv/programme/', user_db).text
+    found = re.search(r'<template data-tv-segments>(.*?)</template>', text, re.S)
+    return re.findall(r'data-draw="((\w+)[^"]*)"', found[1]) if found else []
+
+  def test_the_random_segments_of_poures_tv(self):
+    """Whatever comes out of the hat, it says all of it in every language."""
+    from collections import Counter
+    from random import Random
+    import flask
+    import i18n
+    import once
+
+    tv_segments = importlib.import_module('control.tv_segments')
+    tv_spots = importlib.import_module('control.tv_spots')
+    self.everything_on_tv()
+    self.make_slam(self.slam_players(4))
+    for user_db in (self.alice, self.bob, self.carol):
+      self.with_a_face(user_db)
+    lots = self.segments_on_tv()
+    kinds = Counter(kind for _lot, kind in lots)
+    self.assertEqual(set(kinds), set(tv_segments.SEGMENTS))
+    self.assertLessEqual(max(kinds.values()), tv_segments.EACH)
+    self.assertEqual(len(set(lots)), len(lots))
+
+    def print_one(viewer, kind, seed):
+      what = tv_segments.drawn(kind.name, viewer, Random(seed))
+      one = tv_spots.ready(kind, tv_segments.about(what))
+      return flask.render_template('tv/spots.html', spots=[one])
+
+    for lang in i18n.LANGUAGES:
+      with self.app.test_request_context('/'), once.asking_once(), self.assertNoLogs(level='ERROR'):
+        flask.g.lang = lang
+        viewer = self.tv_viewer()
+        for kind in tv_spots.KINDS:
+          for seed in range(12 if kind.name in tv_segments.SEGMENTS else 0):
+            page, what = print_one(viewer, kind, seed), (kind.name, seed, lang)
+            self.assertNotRegex(page, r'None|\{\w', what)
+            if lang != 'el':
+              self.assertEqual(re.findall('[α-ωά-ώ]+', page), [], what)
+            # The shows count on it: the same dice, and all of them have the same all day long.
+            self.assertEqual(page, print_one(viewer, kind, seed), what)
+
+  def test_a_segment_that_breaks_is_only_left_out(self):
+    """And so is a whole show: there is always something on."""
+    from unittest import mock
+    import flask
+
+    tv_segments = importlib.import_module('control.tv_segments')
+    self.everything_on_tv()
+    printed = flask.render_template
+
+    def most_of_them(template, **what):
+      names = [one.kind for one in what.get('spots', ())]
+      names += [what['item'].show.name] if template == 'tv/ready.html' else []
+      if {'archive', 'pair'} & {*names}:
+        raise ValueError(names)
+      return printed(template, **what)
+
+    broken = mock.patch.dict(tv_segments.SEGMENTS, quiz=lambda viewer, dice: 1 // 0)
+    with broken, mock.patch('flask.render_template', side_effect=most_of_them):
+      with self.assertLogs(level='ERROR') as logs, self.nobody_has_asked():
+        text = self.tv('/tv/programme/').text
+    names = re.findall('data-tv-show="(.*?)"', text)
+    self.assertNotIn('archive', names)
+    self.assertLessEqual({'week', 'random', 'quiz'}, {*names})
+    [segments] = re.findall('<template data-tv-segments>(.*?)</template>', text, re.S)
+    kinds = {*re.findall(r'data-draw="(\w+)', segments)}
+    self.assertEqual({'quiz', 'pair'} & kinds, set())
+    self.assertLessEqual({'guess', 'mate', 'teletext', 'useless'}, kinds)
+    said = '\n'.join(logs.output)
+    for line in ('tv.segment failed name=quiz', 'tv.not_printed name=archive', 'name=pair'):
+      self.assertIn(line, said)
+
+  def test_the_director_takes_a_segment_out_of_the_hat(self):
+    self.everything_on_tv()
+    self.login(self.director())
+    self.assertEqual(self.client.post('/tv/control/turn/spot/quiz/').status_code, 204)
+    self.assertNotIn('quiz', {kind for _lot, kind in self.segments_on_tv()})
+    shows, _rest = self.programme()
+    self.assertNotIn('tv-quiz', repr(shows))
+    self.assertIn('tv-guess', shows['quiz'])  # it has more than that
+
+  def test_the_cups_that_are_ahead_on_poures_tv(self):
+    """A clock and a potato that knows, for a draw that everybody has heard of."""
+    self.everything_on_tv()
+    players = self.slam_players(4)
+
+    def kinds():
+      return {kind for _lot, kind in self.segments_on_tv()}
+
+    def board():
+      """[(what the board of the airport says, whether it's leaving)]."""
+      page = self.ad(self.ads_for()['departures'])
+      rows = re.findall(r'<li class="(.*?)">(.*?)</li>', page, re.S)
+      return [(' '.join(re.sub('<.*?>', '', row).split()), bool(is_on)) for is_on, row in rows]
+
+    ahead = {'countdown', 'oracle'}
+    with self.on_day(date(2026, 12, 31)):
+      # No draw yet: every one of the next seasons is late.
+      self.assertEqual(ahead & kinds(), set())
+      self.assertEqual([is_on for _says, is_on in board()], [False] * 4)
+      self.assertIn('Pouralian Open 2027', board()[0][0])
+      # What is only for a try is on no TV.
+      self.make_slam(players, demo=True, name='Demo Open')
+      self.assertEqual(ahead & kinds(), set())
+      self.assertNotIn('Demo Open', repr((board(), self.programme()[0]['slams'])))
+
+      slam_db = self.make_slam(players[:3], name='Pouralian Open 2027')
+      self.assertLessEqual(ahead, kinds())
+      says, is_on = board()[0]
+      self.assertTrue(is_on)
+      self.assertRegex(says, r'\d\d:\d\d Pouralian Open 2027')
+      self.assertEqual([is_on for _says, is_on in board()], [True, False, False, False])
+      page = self.ad(self.ads_for()['countdown'])
+      self.assertIn('Pouralian Open 2027', page)
+      self.assertEqual(page.count('<li><img'), 3)
+      # It says somebody else every time, and only somebody who plays.
+      seen = {self.ads_for()['oracle'].show['db'].username for _ in range(40)}
+      self.assertLessEqual(seen, {db.username for db in players[:3]})
+      self.assertGreater(len(seen), 1)
+      self.assertIn('Pouralian Open 2027', self.programme()[0]['slams'])
+
+      # Nobody waits for the names any more.
+      self.login(players[3])
+      self.client.post('/slam/%s/join/' % slam_db.ref)
+      self.draw_slam(slam_db)
+      self.assertEqual(ahead & kinds(), set())
+      self.assertEqual([is_on for _says, is_on in board()], [False] * 3)
+      self.assertNotIn('Pouralian Open 2027', repr(board()))
+
+  def test_the_finals_that_are_ahead_on_poures_tv(self):
+    from random import Random
+    from unittest import mock
+
+    tv_segments = importlib.import_module('control.tv_segments')
+    tv_slams = importlib.import_module('control.tv_slams')
+    self.everything_on_tv()
+    players = self.slam_players(4)
+    with self.on_day(date(2024, 12, 28)):
+      self.fix_race(2024, players)
+      self.make_finals(4, confirm=players[:2])
+      page = self.ad(self.ads_for()['countdown'])
+      self.assertIn('Poures Finals 2024', page)
+      self.assertIn('data-place="finals"', page)
+      with self.app.test_request_context('/'):
+        asked = tv_slams.how_many_go(self.tv_viewer(), Random(3))
+        self.assertEqual((asked[0], asked[1][asked[2]]), ('Πόσοι παίζουν στο Poures Finals 2024;', '4'))
+        # When it is, is one of the answers, and the others are never.
+        text, answers, right, _more = tv_slams.when_it_is(self.tv_viewer(), Random(3))
+        self.assertRegex(answers[right], r'\d\d:\d\d$')
+        with mock.patch.object(tv_segments, 'QUESTIONS', []):
+          self.assertIsNone(tv_segments.quiz(self.tv_viewer(), Random(3)))
 
   def test_the_works_of_art_of_poures_tv(self):
     """They come out of nowhere at the end of a break, and none is like the rest of it."""
@@ -32533,12 +32708,13 @@ class AppTest(unittest.TestCase):
     noise = ''.join(random.Random(4).choices([chr(n) for n in range(0x100, 0x500)], k=1_200_000))
     for text, times in ((full, 1), (noise, 2)):
       memcache.flush_all()
-      with mock.patch('flask.render_template', return_value=text) as written:
+      with mock.patch('flask.render_template', return_value=text) as printed:
         for _ in range(2):
           page = self.client.get('/tv/programme/')
           self.assertEqual(page.status_code, 200)
           self.assertTrue(page.text == text)
-      self.assertEqual(written.call_count, times)
+      written = [call for call in printed.call_args_list if call.args[0] == 'tv/shows.html']
+      self.assertEqual(len(written), times)
 
   # The score of a Slam match again (control/score_replay.py) --------------------------------
   def score_again(self, path, user_db=None):

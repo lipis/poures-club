@@ -191,8 +191,7 @@ def counts():
 def some_match(viewer, dice):
   """(the number of an old match, its row), between two who have a page. Or None."""
   rows, known = match_cache.rows(), people()
-  for _n in range(TRIES if rows else 0):
-    number = dice.randrange(len(rows))
+  for number in dice.sample(range(len(rows)), min(TRIES, len(rows))):
     row = rows[number]
     if row[1] in known and row[2] in known and days_ago(viewer, row[0]) > OLD:
       return number, row
@@ -209,8 +208,7 @@ def standing(day):
 def some_day(viewer, dice, most=PODIUM):
   """(a day of long ago on which somebody played, the ranking on it), or None."""
   old = [day for day in days() if days_ago(viewer, day) > OLD]
-  for _n in range(TRIES if old else 0):
-    day = dice.choice(old)
+  for day in dice.sample(old, min(TRIES, len(old))):
     found = standing(day)
     if len(found) >= most:
       return day, found
@@ -637,13 +635,15 @@ def page_of_tennis(viewer, dice):
   found = some_match(viewer, dice)
   if not found:
     return None
-  day = found[1][0]
+  number, (day, *_rest) = found
   lines = []
   for row in (rows[number] for number in days()[day]):
     if row[1] in known and row[2] in known:
       names = ' – '.join(name_of(known[key]) for key in row[1:3])
       lines.append((names, '%d–%d' % row[3:5]))
-  return page(302, _('Τένις'), format_date(day, 'full'), lines[:LINES], url_of(clubs.TENNIS))
+  # The shows are one for everybody, and the page of the club isn't (club_home.ranking_url()).
+  url = match_url(match_cache.matches()[number])
+  return page(302, _('Τένις'), format_date(day, 'full'), lines[:LINES], url)
 
 
 def page_of_chess(viewer, dice):

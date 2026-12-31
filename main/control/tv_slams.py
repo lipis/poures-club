@@ -16,6 +16,7 @@ from i18n import gettext as _
 import seasons
 import segments
 import slam_store
+import tv_desk
 
 from .tv_segments import asked
 from .tv_segments import question
@@ -244,7 +245,7 @@ def on_their_way(viewer):
   """The clock first, for as long as there is one."""
   dice = dice_of(viewer, 'slams')
   yield from scenes(viewer, dice, ('countdown', 'oracle', 'departures'))
-  asked_now = quiz(viewer, dice, ABOUT_SLAMS)
+  asked_now = tv_desk.is_on(tv_desk.SPOT, 'quiz') and quiz(viewer, dice, ABOUT_SLAMS)
   if asked_now:
     yield scene_of('quiz', dict(asked_now, tells=TELLS))
   yield from scenes(viewer, dice, ('postcard', 'postcard'))
