@@ -23225,8 +23225,11 @@ class AppTest(unittest.TestCase):
       self.assertEqual(self.receipt(user_db, url), [*names, waiter % 165])
       self.assertIn(text, self.page(url))
       self.assertEqual('data-ask="bet-order"' in self.page(url), user_db is not self.carol)
+    # The total with its €: the number of what changed last on the page can have a 165 in it too.
+    total = '165\u00a0€'
+    self.assertIn(total, self.bet_page_at(self.carol, url))
     for page in (self.bet_page_at(neo, url), self.signed_out(url)):
-      for text in ('149,50', '165', 'Βάζεις', 'Μαζεύ', 'Για τον σερβιτόρο'):
+      for text in ('149,50', total, 'Βάζεις', 'Μαζεύ', 'Για τον σερβιτόρο'):
         self.assertNotIn(text, page)
 
     # The tip is up to Bob, who lost, on his own page.
