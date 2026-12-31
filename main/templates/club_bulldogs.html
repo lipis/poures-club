@@ -135,10 +135,12 @@
               # if one.fresh
                 <p class="dogs-hush">{{HUSH}}</p>
               # endif
-              {{dogs.pencil(room, one)}}
-              # if one.can_answer
-                {{dogs.answer(room, one, tap, _('Πεινάω!') if one.food else _('Μέσα!'), look='dogs-chalk', on='dogs-chalk')}}
-              # endif
+              <div class="dogs-do">
+                {{dogs.pencil(room, one)}}
+                # if one.can_answer
+                  {{dogs.answer(room, one, tap, _('Πεινάω!') if one.food else _('Μέσα!'), look='dogs-chalk', on='dogs-chalk')}}
+                # endif
+              </div>
             </li>
           # endfor
         </ul>

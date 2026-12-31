@@ -13947,6 +13947,9 @@ class AppTest(unittest.TestCase):
     self.assertEqual(re.findall(r'class="dogs-mat is-(\w+)"', page), ['lunch'])
     self.assertIn('The dog had two', page)
     self.assertNotIn('στις 1<', page)
+    page = self.as_seen_by(self.laika, club + 'evenings/2026-07-04-food/')
+    self.assertIn('Τι έμεινε από εκείνο το τραπέζι;', page)
+    self.assertNotIn('βράδυ', page)
     self.assertEqual(self.tap_glass(self.fido, 'food')[0], 404)
     self.assertEqual(self.tap_glass(self.fido, '2027-01-07-beer')[0], 404)
 

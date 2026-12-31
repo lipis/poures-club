@@ -457,6 +457,8 @@ def open_form(room, day, evening_db=None):
   ]
   if not evening_db:
     form.what.choices.append((bulldogs.FOOD, _('Φαγητό')))
+  elif bulldogs.is_food(evening_db):
+    form.note.label.text = _('Τι έμεινε από εκείνο το τραπέζι;')
   if flask.request.method == 'GET':
     form.day.data = day
     for name, answer in was.items():

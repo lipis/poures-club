@@ -38,6 +38,7 @@
   --far: color-mix(in srgb, var(--oc-indigo-8) 52%, var(--oc-gray-9));
   --walk: var(--oc-gray-7);
   --kerb: var(--oc-gray-6);
+  --pavement: url('/p/img/bulldogs/pavement.svg') calc(2000px - 6.875cqw);
   --side: 18px;
   isolation: isolate;
   display: grid;
@@ -47,6 +48,7 @@
   &.is-winter {
     --walk: var(--oc-gray-2);
     --kerb: var(--oc-white);
+    --pavement: url('/p/img/bulldogs/pavement-winter.svg') 2000px;
   }
   &.is-spring {
     --far: color-mix(in srgb, var(--oc-grape-7) 56%, var(--oc-gray-9));
@@ -96,13 +98,13 @@
   }
 }
 
-/* The pavement and the road go on, past the end of the drawing. */
+/* The pavement and the road go on, past the end of the drawing. Under it they are plain. */
 .dogs-front::before {
   position: absolute;
   inset: auto -2000px 0;
   z-index: -1;
-  height: 19.05%;
-  background: linear-gradient(var(--oc-gray-9) 0 2.6%, var(--walk) 0 36.8%, var(--kerb) 0 43.9%, var(--oc-gray-8) 0);
+  height: 20.667%;
+  background: linear-gradient(transparent 8.1%, var(--oc-gray-9) 0 10.5%, var(--walk) 0 41.9%, var(--kerb) 0 48.4%, var(--oc-gray-8) 0) 2000px 0 / 100% 100% no-repeat, var(--pavement) 0 / auto 100% repeat-x;
   content: '';
 }
 
@@ -559,7 +561,6 @@
 /* The week, and next to it whatever else there is to say about it ---------------------------- */
 .dogs-board {
   min-width: 0;
-  margin-bottom: 28px;
   padding: 18px 10px 14px;
   border: 10px solid var(--wood);
   border-radius: 14px;
@@ -569,16 +570,6 @@
   box-shadow: var(--ui-shadow);
   @media (--tablet-up) {
     padding: 22px 22px 18px;
-  }
-  @media (--laptop-up) {
-    display: grid;
-    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
-    gap: 0 44px;
-    padding: 24px 32px 22px;
-    &.is-bare {
-      grid-template-columns: minmax(0, 620px);
-      justify-content: center;
-    }
   }
   h2,
   h3 {
@@ -666,7 +657,28 @@
 .dogs-board {
   --glass: 28px;
   @media (--tablet-up) {
+    --glass: 40px;
+  }
+}
+
+/* On the page it has two halves, where there is room: the week, and what is on. With nothing
+   on, the week is in the middle. The tour has only the glasses (tour.css). */
+.dogs-page .dogs-board {
+  margin-bottom: 28px;
+  @media (--tablet-up) {
     --glass: 46px;
+  }
+  @media (--laptop-up) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    gap: 0 44px;
+    padding: 24px 32px 22px;
+  }
+  &.is-bare {
+    @media (--laptop-up) {
+      grid-template-columns: minmax(0, 620px);
+      justify-content: center;
+    }
   }
 }
 
@@ -726,7 +738,7 @@
   list-style: none;
   li {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 0 4px;
     padding: 9px 0;
@@ -757,13 +769,12 @@
     color: var(--oc-yellow-2);
     font-size: 15px;
   }
-  .dogs-pencil {
+  .dogs-do {
+    display: flex;
     grid-column: 2;
     grid-row: 1 / span 2;
-  }
-  .dogs-answer {
-    grid-column: 3;
-    grid-row: 1 / span 2;
+    align-items: center;
+    gap: 4px;
   }
   /* The taps go next to the names, or under them where these need the room. */
   @media (--phone) {
@@ -778,12 +789,15 @@
       order: 1;
     }
     p.dogs-in {
-      flex: 1 1 5.6em;
+      flex: 1 1 auto;
       order: 0;
       min-width: 5.6em;
     }
     p:first-child {
       order: -1;
+    }
+    .dogs-do {
+      margin-top: 4px;
     }
   }
 }
@@ -1156,6 +1170,7 @@
     form {
       display: grid;
       gap: 8px;
+      max-width: 560px;
       margin-top: 14px;
     }
     summary {
