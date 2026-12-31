@@ -780,10 +780,10 @@ member can host.
 **The chips are our own**, the same on the site and, once somebody makes them, on the table:
 red 25, white and blue 100, green 500, black 1000. One side is the potato of the logo, the
 other one is purée. A night shows in piles what everybody starts with, and the free chips of
-Stoixismash lie in the same piles. They have a page for whoever is signed in, with a small link
-at the bottom of the site: each of them in 3D, to toss like a coin, all of them in their case and
-what each stack starts with. Whoever has a place without a deck, chips or a mat finds the shop
-for it there. How they are made is in [chips](chips/README.md).
+Stoixismash lie in the same piles. They have a page for everybody, with a small link at the
+bottom of the site: each of them in 3D, to toss like a coin, all of them in their case and what
+each stack starts with. Whoever has a place without a deck, chips or a mat finds the shop for it
+there. How they are made is in [chips](chips/README.md).
 
 The site only counts. The money is on the table, in real life.
 

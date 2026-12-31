@@ -9029,6 +9029,7 @@ ES = {
   'Φτάνουν για {n} παίχτες.': 'Dan para {n} jugadores.',
   'Έτσι ξεκινάς': 'Así empiezas',
   'Τι λείπει από τη γιάφκα σου;': '¿Qué le falta a tu Yavka?',
+  'Τι λείπει από το τραπέζι σου;': '¿Qué le falta a tu mesa?',
   'KEM Arrow, φαρδιά, super jumbo': 'KEM Arrow, ancha, super jumbo',
   'Με αυτήν παίζουμε πάντα. Δύο στο κουτί, μία μπλε και μία κόκκινη.': 'Con esta jugamos siempre. Dos en la caja, una azul y una roja.',
   '300 σε βαλίτσα, χωρίς νούμερα': '300 en un maletín, sin números',
