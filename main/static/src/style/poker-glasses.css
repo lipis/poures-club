@@ -217,15 +217,25 @@ svg:is(.drink, .bar-champagne, .bar-cigar) {
     font-weight: 700;
   }
   .poker-table & form {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 6px;
     max-width: 440px;
     margin: 0 auto;
   }
+  /* Five in a row. On a phone, when somebody brings more kinds than that, three. */
   button {
+    --row: 5;
+    @media (--phone) {
+      .is-many > & {
+        --row: 3;
+      }
+    }
     display: grid;
+    flex: none;
     justify-items: center;
+    width: calc((100% - (var(--row) - 1) * 6px) / var(--row) - 0.1px);
     gap: 5px;
     min-width: 0;
     padding: 9px 2px 7px;
@@ -276,6 +286,102 @@ svg:is(.drink, .bar-champagne, .bar-cigar) {
 }
 .poker-table.is-set {
   padding-bottom: 14px;
+}
+
+/* The pie of the new year (pie.py). Not a word of it before it is cut, and then it comes before
+   the question for the glass. */
+.table-pie {
+  display: none;
+  grid-column: 1 / -1;
+  .is-open > & {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+  }
+  .is-open > &:has(form) ~ .table-ask.is-dry {
+    display: none;
+  }
+  .poker-table & p {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    max-width: none;
+    margin: 0;
+    color: var(--oc-white);
+    font-size: 15px;
+    font-weight: 700;
+    text-align: left;
+  }
+  button {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 9px 20px 9px 14px;
+    border: 2px solid var(--oc-yellow-4);
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--oc-gray-9) 40%, transparent);
+    color: var(--oc-white);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.35;
+    text-align: left;
+    cursor: pointer;
+    b {
+      display: block;
+      font-size: 16px;
+      font-weight: 800;
+    }
+    @media (hover: hover) {
+      &:hover {
+        background: color-mix(in srgb, var(--oc-gray-9) 60%, transparent);
+      }
+    }
+  }
+}
+:is(.bar-slice, .bar-coin) {
+  flex: none;
+  display: block;
+  height: auto;
+}
+/* It leans on the glass of whoever found it. The question of a glass goes by the whole bar, so
+   nothing in between may have a position. */
+.table-glasses li {
+  > :is(.drink, .table-mine) {
+    grid-area: 1 / 1;
+  }
+  > :is(img, i) {
+    grid-area: 2 / 1;
+  }
+  > .bar-coin {
+    z-index: 1;
+    grid-area: 1 / 1;
+    align-self: end;
+    justify-self: end;
+    margin: 0 -4px -5px 0;
+    pointer-events: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .table-pie button .bar-slice {
+    animation: pie-waits 2.6s ease-in-out infinite;
+  }
+  .table-pie.is-now .bar-coin {
+    animation: coin-turns 0.36s linear 5 both;
+  }
+}
+@keyframes pie-waits {
+  50% {
+    transform: rotate(-5deg) scale(1.06);
+  }
+}
+@keyframes coin-turns {
+  from {
+    transform: scaleX(1);
+  }
+  50% {
+    transform: scaleX(-1);
+  }
 }
 
 /* And on the table of the channel ---------------------------------------------------- */

@@ -104,7 +104,7 @@
 
 ## And next to it a glass, on a night with their own drinks.
 # macro bullets(row)
-  <span class="nt-bullets" aria-hidden="true">{% for n in range([row.bullets, 7]|min) %}<i class="chip-{{[25, 100, 1000, 500][(row.n + loop.index0) % 4]}}"></i>{% endfor %}{% if 'glass' in row %}{{bar.glass(row.glass, 24)}}{% endif %}</span>
+  <span class="nt-bullets" aria-hidden="true">{% for n in range([row.bullets, 7]|min) %}<i class="chip-{{[25, 100, 1000, 500][(row.n + loop.index0) % 4]}}"></i>{% endfor %}{% if 'glass' in row %}{{bar.glass(row.glass, 24)}}{% if row.coin %}{{bar.coin(20)}}{% endif %}{% endif %}</span>
 # endmacro
 
 ## Everybody at the table. cookie: where the owner is right now, if anywhere.

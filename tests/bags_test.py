@@ -28,12 +28,12 @@ class BagsTest(unittest.TestCase):
     # Which bottles show is up to the styles: a kind that isn't in there opens nothing.
     with open(os.path.join(MAIN, 'static', 'src', 'style', 'poker-bags.css')) as css:
       styles = css.read()
-    for kind in bags.KINDS:
+    for kind in (*bags.KINDS, 'own'):
       self.assertIn('.bag-shelf:has(#bag-%s:checked) > &.bag-row-%s' % (kind, kind), styles)
     self.assertIn('repeat(%d, minmax(0, 1fr))' % len(bags.KINDS), styles)
 
   def test_every_word_of_the_shelf_is_in_the_other_languages(self):
-    words = [*bags.KINDS.values(), *bags.LEVELS, 'Τάμπλετ']
+    words = [*bags.KINDS.values(), *bags.OTHERS.values(), *bags.LEVELS, 'Τάμπλετ']
     words += [bottle.name for bottle in bags.BOTTLES.values()]
     for word in words:
       if any('α' <= letter <= 'ω' for letter in word.lower()):
@@ -74,8 +74,33 @@ class BagsTest(unittest.TestCase):
     self.assertEqual(glass(['jameson'], 'water'), ('water', 'cyan-2', 'Νερό'))
     self.assertEqual(glass(None, 'wine'), ('wine', 'red-9', 'Κρασί'))
     # And an empty one: a tablet is nothing to drink, and neither is what isn't there any more.
-    for bag, said in ((None, ''), ([], None), (['tablet'], ''), (['gone-from-the-shop'], 'gin')):
+    for bag, said in ((None, ''), ([], None), (['tablet'], ''), (['gone-from-the-shop'], 'milk')):
       self.assertIsNone(bags.glass(bag, said))
+
+  def test_of_their_own_they_only_say_what_it_is(self):
+    self.assertEqual(set(bags.KINDS) & set(bags.OTHERS), set())
+    self.assertEqual(
+      [bottle.kind for bottle in bags.OWN_BOTTLES.values()], [*bags.KINDS, *bags.OTHERS]
+    )
+    # After those of the shop and before the tablet, with the name of its kind and no price.
+    packed = bags.pack({'u1': ['tablet', 'jameson']}, 'u1', 'own-gin', True)
+    self.assertEqual(packed, {'u1': ['jameson', 'own-gin', 'tablet']})
+    self.assertEqual(bags.names(packed['u1']), ['Jameson', 'Τζιν', 'Τάμπλετ'])
+    self.assertEqual(bags.OWN_BOTTLES['own-gin'].cents, 0)
+    # It is what goes in their glass, whatever they said before, until it stays at home.
+    said = bags.poured({'u1': 'water', 'u2': 'rum'}, 'u1', 'own-gin', True)
+    self.assertEqual(said, {'u1': 'gin', 'u2': 'rum'})
+    self.assertEqual(bags.glass(packed['u1'], said['u1']).kind, 'gin')
+    self.assertEqual(bags.poured(said, 'u1', 'own-beer', False), said)
+    self.assertEqual(bags.poured(said, 'u1', 'own-gin', False), {'u2': 'rum'})
+    self.assertEqual(bags.poured(said, 'u1', 'jameson', True), said)
+    self.assertEqual(bags.poured(None, 'u1', 'tablet', True), {})
+
+  def test_they_can_drink_what_is_there(self):
+    usual = [*bags.KINDS, 'water']
+    self.assertEqual(bags.pours(None), usual)
+    self.assertEqual(bags.pours({'u1': ['jameson', 'tablet'], 'u2': ['own-rum']}), usual)
+    self.assertEqual(bags.pours({'u1': ['own-beer', 'gone']}), [*bags.KINDS, 'beer', 'water'])
 
   def test_every_drink_has_its_glass_its_colour_and_its_word(self):
     for name in ('macro', 'poker_glasses.html'), ('poker', 'night_glasses.html'):

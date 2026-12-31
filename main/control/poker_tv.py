@@ -27,6 +27,7 @@ import bags
 import clubs
 from i18n import gettext as _
 import model
+import pie
 import poker_cast
 import poker_club
 import poker_cookies
@@ -338,8 +339,10 @@ def pour(show, table):
     said, packed = show.night_db.glasses or {}, show.night_db.bags or {}
   else:
     return False
+  coin = None if show.demo else pie.lucky(show.night_db.slices)
   for row in table:
     row['glass'] = bags.glass(packed.get(row['who']), said.get(row['who']))
+    row['coin'] = row['who'] == coin
   return True
 
 
@@ -403,7 +406,8 @@ def scene(show, user_db=None, seen=(), values=None):
       watched=watched(show, user_db, values), peak=values['peak'],
     )  # fmt: skip
   return dict(
-    show=show, act=show.act, year=year_of(show), zipper=poker_press.ZIPPER, table=table,
+    show=show, act=show.act, year=year_of(show), table=table,
+    zipper=poker_press.zipper(show.now >= show.times.midnight),
     line=by_odds(table), heat=poker_tv.heat(show.actions), told=told(show, table),
     champion=next((row for row in table if row['who'] == champion), None), owner=poker_club.OWNER,
     pub=poker_club.PUB, hour=hour_of(show), demo=show.demo, in_room=not user_db, is_theirs=theirs,
@@ -461,7 +465,11 @@ def burnt(show):
 
 
 def poured(show):
-  return '' if show.demo else str((show.night_db.bags, show.night_db.glasses, burnt(show)))
+  return (
+    ''
+    if show.demo
+    else str((show.night_db.bags, show.night_db.glasses, show.night_db.slices, burnt(show)))
+  )
 
 
 def tag_of(show, seen, values, cookie):

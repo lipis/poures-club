@@ -10,15 +10,17 @@
       # if not it
         <g class="drink-none"><path d="M7 11H33L30.500 42Q30.200 45 27 45H13Q9.800 45 9.500 42z" fill="var(--oc-white)" fill-opacity=".16" stroke="var(--oc-white)" stroke-dasharray="5 4.500"/></g>
         <g class="drink-champagne">{{flute()}}</g>
-      # elif it.kind in ('rum', 'whiskey')
+      # elif it.kind == 'rum'
+        ## Low and heavy, with a peel of orange over the rim.
+        <path d="M3 15H33L31 41.500Q30.700 45 27 45H9Q5.300 45 5 41.500z" fill="var(--oc-white)" fill-opacity=".45"/>
+        <path class="drink-level" d="M3.700 23H32.300L31.200 39H4.800z" fill="var(--pour)" stroke="none"/>
+        <rect x="7" y="18" width="14" height="14" rx="2.500" transform="rotate(-10 14 25)" fill="var(--oc-white)" fill-opacity=".7" stroke="none"/>
+        <path d="M3 15H33L31 41.500Q30.700 45 27 45H9Q5.300 45 5 41.500zM5 39H31" fill="none"/>
+        <g fill="none" stroke-linecap="butt"><path d="M19.500 21.500C17.500 10 23 5.500 29 6 35.500 7 35 13.500 30.500 17 26 20.500 26 26 32.500 28.500" stroke-width="9"/><path d="M19.300 20.300C17.500 10 23 5.500 29 6 35.500 7 35 13.500 30.500 17 26 20.500 26 25.500 31.400 28" stroke="var(--oc-orange-1)" stroke-width="4.800"/><path d="M18.300 20.500C16.500 9.600 22.600 4.700 29.200 5.200 36.500 6.500 35.700 14 31.100 17.700 27 21 27 25 31.800 27.300" stroke="var(--oc-orange-6)" stroke-width="3"/></g>
+      # elif it.kind == 'whiskey'
         <path d="M7 11H33L30.500 42Q30.200 45 27 45H13Q9.800 45 9.500 42z" fill="var(--oc-white)" fill-opacity=".45"/>
         <path class="drink-level" d="M8 22H32L30.500 42Q30.200 45 27 45H13Q9.800 45 9.500 42z" fill="var(--pour)" stroke="none"/>
-        # if it.kind == 'rum'
-          <g fill="var(--oc-white)" fill-opacity=".72" stroke="none"><rect x="11.500" y="18" width="9" height="9" rx="2" transform="rotate(-14 16 22)"/><rect x="20" y="22" width="9" height="9" rx="2" transform="rotate(18 24 26)"/></g>
-          <path d="M26 11A8 8 0 0 1 38 8L33.500 17z" fill="var(--oc-lime-5)"/>
-        # else
-          <rect x="13" y="19" width="14" height="14" rx="2.500" transform="rotate(-8 20 26)" fill="var(--oc-white)" fill-opacity=".7" stroke="none"/>
-        # endif
+        <rect x="13" y="19" width="14" height="14" rx="2.500" transform="rotate(-8 20 26)" fill="var(--oc-white)" fill-opacity=".7" stroke="none"/>
         <path d="M7 11H33L30.500 42Q30.200 45 27 45H13Q9.800 45 9.500 42z" fill="none"/>
       # elif it.kind == 'vodka'
         <path d="M4 9H36L20 27z" fill="var(--oc-white)" fill-opacity=".45"/>
@@ -29,6 +31,30 @@
         <path d="M11 4H29Q33 20 25 26 20 29 15 26 7 20 11 4z" fill="var(--oc-white)" fill-opacity=".45"/>
         <path class="drink-level" d="M9.800 14H30.200Q30.500 22 25 26 20 29 15 26 9.500 22 9.800 14z" fill="var(--pour)" stroke="none"/>
         <path d="M11 4H29Q33 20 25 26 20 29 15 26 7 20 11 4zM20 28V43M12 44H28" fill="none"/>
+      # elif it.kind == 'gin'
+        <path d="M9 7H31Q38 20 29 27 20 32 11 27 2 20 9 7z" fill="var(--oc-white)" fill-opacity=".45"/>
+        <path class="drink-level" d="M6 14.500H34Q34.500 22 29 27 20 32 11 27 5.500 22 6 14.500z" fill="var(--pour)" stroke="none"/>
+        <g fill="var(--oc-white)" fill-opacity=".8" stroke="none"><rect x="10" y="12" width="9" height="9" rx="2" transform="rotate(-12 14 16)"/><rect x="18" y="16" width="9" height="9" rx="2" transform="rotate(16 22 20)"/></g>
+        <path d="M9 7H31Q38 20 29 27 20 32 11 27 2 20 9 7zM20 31V43M12 44H28" fill="none"/>
+        <path d="M23 9A8 8 0 0 1 36 4L31.500 14z" fill="var(--oc-lime-4)"/>
+      # elif it.kind == 'tequila'
+        <path d="M9 17H31L28.500 42Q28.200 45 25 45H15Q11.800 45 11.500 42z" fill="var(--oc-white)" fill-opacity=".45"/>
+        <path class="drink-level" d="M9.700 24H30.300L28.500 42Q28.200 45 25 45H15Q11.800 45 11.500 42z" fill="var(--pour)" stroke="none"/>
+        <path d="M9 17H31L28.500 42Q28.200 45 25 45H15Q11.800 45 11.500 42z" fill="none"/>
+        <path d="M8 16H32" stroke="var(--oc-white)" stroke-width="5" stroke-dasharray="1.500 5"/>
+        <path d="M22 17A9 9 0 0 1 36 11L32 22z" fill="var(--oc-lime-5)"/>
+      # elif it.kind == 'tsipouro'
+        <path d="M14 5H26V13Q26 18 31 24 34 28 34 33V39Q34 45 28 45H12Q6 45 6 39V33Q6 28 9 24 14 18 14 13z" fill="var(--oc-white)" fill-opacity=".45"/>
+        <path class="drink-level" d="M9 24H31Q34 28 34 33V39Q34 45 28 45H12Q6 45 6 39V33Q6 28 9 24z" fill="var(--pour)" stroke="none"/>
+        <path d="M14 5H26V13Q26 18 31 24 34 28 34 33V39Q34 45 28 45H12Q6 45 6 39V33Q6 28 9 24 14 18 14 13zM12 5H28" fill="none"/>
+        <path d="M12 33V37" stroke="var(--oc-white)" stroke-width="3"/>
+      # elif it.kind == 'beer'
+        <path d="M28 19H33Q38 19 38 24V31Q38 36 33 36H28" fill="none"/>
+        <path d="M5 11H29V41Q29 45 25 45H9Q5 45 5 41z" fill="var(--oc-white)" fill-opacity=".45"/>
+        <path class="drink-level" d="M5 15H29V41Q29 45 25 45H9Q5 45 5 41z" fill="var(--pour)" stroke="none"/>
+        <path d="M12.500 24V38M21.500 24V38" stroke="var(--oc-yellow-1)" stroke-width="3"/>
+        <path d="M5 11H29V41Q29 45 25 45H9Q5 45 5 41z" fill="none"/>
+        <path d="M5 16Q0 11 5 7 6 1 13 3 18-1 23 3 30 2 30 8 34 13 29 16 26 20 22 16 18 21 14 16 9 20 5 16z" fill="var(--oc-yellow-0)"/>
       # else
         <path d="M10 6H30L28 42Q27.800 45 25 45H15Q12.200 45 12 42z" fill="var(--oc-white)" fill-opacity=".45"/>
         <path class="drink-level" d="M10.700 15H29.300L28 42Q27.800 45 25 45H15Q12.200 45 12 42z" fill="var(--pour)" stroke="none"/>
@@ -86,5 +112,27 @@
         # endif
       </g>
     </g>
+  </svg>
+# endmacro
+
+## A slice of the pie of the new year, with a bite of sugar on top (pie.py).
+# macro slice(size=62)
+  <svg class="bar-slice" viewBox="0 0 120 84" width="{{size}}" height="{{size * 84 // 120}}" aria-hidden="true">
+    <g stroke="var(--oc-gray-9)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M8 44L92 10Q112 22 114 40L112 66Q70 82 10 66z" fill="var(--oc-yellow-4)"/>
+      <path d="M8 44L92 10Q112 22 114 40Q66 58 8 44z" fill="var(--oc-orange-3)"/>
+      <path d="M22 42L88 16Q103 25 106 36 66 50 22 42z" fill="var(--oc-white)" stroke="none"/>
+      <path d="M12 56Q66 70 112 53" fill="none" stroke="var(--oc-orange-5)" stroke-width="3"/>
+      <g fill="var(--oc-orange-7)" stroke-width="3"><path d="M54 34q7-6 13-1-5 7-13 1z"/><path d="M80 25q8-4 12 2-7 5-12-2zM76 39q7-5 13 0-6 6-13 0z"/></g>
+    </g>
+  </svg>
+# endmacro
+
+## The coin that was in it.
+# macro coin(size=30)
+  <svg class="bar-coin" viewBox="0 0 48 48" width="{{size}}" height="{{size}}" aria-hidden="true">
+    <path d="M24 4A20 20 0 1 1 23.990 4z" fill="var(--oc-yellow-5)" stroke="var(--oc-gray-9)" stroke-width="4"/>
+    <path d="M24 10A14 14 0 1 1 23.990 10z" fill="var(--oc-yellow-3)" stroke="var(--oc-yellow-8)" stroke-width="2.500"/>
+    <path d="M24 15L26.800 20.800 33 21.600 28.500 26 29.700 32.200 24 29.200 18.300 32.200 19.500 26 15 21.600 21.200 20.800z" fill="var(--oc-orange-7)"/>
   </svg>
 # endmacro

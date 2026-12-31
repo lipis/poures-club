@@ -290,15 +290,27 @@ VOICES = [
   ('crossword_guy', '39 down: “they are back”. Six letters. No idea.'),
 ]  # fmt: skip
 
-# What runs around the tower in the square.
+# What runs around the tower in the square and along the bottom of the screen, and what is only
+# news on the one side of midnight.
 ZIPPER = [
   'TV IS AS BIG AS THE MOVIES NOW',
   'EVERYBODY’S COUSIN PLAYS TEXAS HOLD’EM',
   '%s ON AVENUE P DENIES EVERYTHING' % PUB.upper(),
-  'PLEASE DO NOT CALL ANYBODY AT MIDNIGHT: ALL LINES ARE BUSY',
   'WALK IF YOU CAN. TAXI IF YOU CAN’T',
+]
+AHEAD = [
+  'PLEASE DO NOT CALL ANYBODY AT MIDNIGHT: ALL LINES ARE BUSY',
   'POTATO DROPS AT MIDNIGHT. STAND BACK',
 ]
+BEHIND = [
+  'ALL LINES ARE STILL BUSY. WRITE A LETTER',
+  'THE POTATO HAS LANDED. THE CITY IS FINE',
+]
+
+
+def zipper(is_new_year):
+  """The news of the city, in capitals."""
+  return ZIPPER + (BEHIND if is_new_year else AHEAD)
 
 
 def news(part):

@@ -560,6 +560,7 @@ def save_change(night_key, fn):
   night_db.brings = poker.still_brought(night_db.brings, night_db.players)
   night_db.bags = poker.still_packed(night_db.bags, night_db.players)
   night_db.glasses = poker.still_packed(night_db.glasses, night_db.players)
+  night_db.slices = poker.still_packed(night_db.slices, night_db.players)
   night_db.step = (night_db.step or 0) + 1
   night_db.put()
   return night_db, None

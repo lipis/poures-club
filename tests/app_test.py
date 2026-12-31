@@ -43676,6 +43676,21 @@ class AppTest(unittest.TestCase):
       self.act(url, do='pack', thing=thing)
     self.assertEqual(packed(), {bob: ['jameson', 'tablet']})
 
+    # Or their own, from anywhere: they say what it is, and that is what their glass has.
+    live = self.act(url, do='pack', thing='own-gin')
+    self.assertIn('Κρασί Φέρνω δικό μου', words(live))
+    self.assertIn('Τι θα έχει το ποτήρι σου; Ρούμι Ουίσκι Βότκα Κρασί Τζιν Τεκίλα', words(live))
+    self.assertIn('Bob Jameson, Τζιν, Τάμπλετ', words(live))
+    self.assertIn('<li title="Bob: Τζιν">', live)
+    self.assertIn('name="out" value="own-gin" aria-pressed="true"', live)
+    self.act(url, do='pack', out='jameson')
+    live = self.client.get(url).get_data(as_text=True)
+    self.assertIn('id="bag-own" value="own" checked', live)
+    self.act(url, do='pack', thing='jameson')
+    live = self.act(url, do='pack', out='own-gin')
+    self.assertIn('<li title="Bob: Ουίσκι">', live)
+    self.assertEqual(packed(), {bob: ['jameson', 'tablet']})
+
     # The others see it, and so does the host, next to their own.
     self.login(self.carol)
     live = self.act(url, do='yes')
@@ -44401,7 +44416,7 @@ class AppTest(unittest.TestCase):
     page = self.act(url, do='glass', thing='wine')
     self.assertEqual((table(page)[1], fresh().bags), (('Bob: Κρασί', 'wine'), {bob: ['jameson']}))
     # Nothing that isn't there, and nobody drinks who isn't at the table.
-    self.act(url, do='glass', thing='gin')
+    self.assertNotIn('value="gin"', self.act(url, do='glass', thing='gin'))
     self.login(self.admin)
     self.assertFalse(asks(self.act(url, do='glass', thing='rum')))
     self.assertEqual(fresh().glasses, {bob: 'wine'})
@@ -44444,6 +44459,72 @@ class AppTest(unittest.TestCase):
     night_db.status = 'closed'
     night_db.put()
     self.assertNotIn('table-bar', reads(self.alice))
+
+  def test_poker_there_is_a_coin_in_the_pie_of_a_night_over_the_change_of_the_year(self):
+    from unittest import mock
+
+    import pie
+    import poker_notify
+
+    night_db, at, reads = self.ten_night()
+    url, ask, cut = '/poker/2026/', 'value="slice"', 'class="table-bar is-open"'
+    slices = lambda: self.fresh(night_db).slices  # noqa: E731
+    alice, bob = ('u%d' % db.key.id() for db in (self.alice, self.bob))
+    nikos = self.fresh(night_db).players[2]['id']
+    roll = self.enterContext(mock.patch.object(pie.random, 'random', return_value=0.99))
+    self.enterContext(mock.patch.object(pie.bite, '__defaults__', (lambda: roll(),)))
+    # It is in the page before that, for the moment that the year changes, and nobody sees it.
+    at(21, 59)
+    page = reads(self.bob)
+    self.assertEqual((ask in page, cut in page), (True, False))
+    self.act(url, do='slice')
+    self.assertEqual(slices(), {})
+    at(22, 0)
+    page = reads(self.bob)
+    self.assertEqual((ask in page, cut in page), (True, True))
+    self.assertIn('Δάγκωσε το κομμάτι σου.', page)
+    # One bite each, and nobody bites for somebody else.
+    page = self.act(url, do='slice')
+    self.assertIn('Τίποτα. Το φλουρί είναι ακόμα μέσα.', page)
+    self.assertNotIn(ask, page)
+    for who in (alice, nikos, bob, 'u1'):
+      self.act(url, do='slice', player=who)
+    self.assertEqual(slices(), {bob: False})
+    # Whoever runs the night bites for the guests, and only for them.
+    page = reads(self.admin)
+    self.assertIn('Δάγκωσε για: Nikos', page)
+    self.act(url, do='slice', player=alice)
+    self.assertEqual(slices(), {bob: False})
+    self.login(self.alice)
+    self.assertIn('Δάγκωσε το κομμάτι σου.', self.page(url))
+    roll.return_value = 0
+    page = self.act(url, do='slice', player=nikos)
+    self.assertEqual(slices(), {bob: False, nikos: True})
+    self.assertIn('Το φλουρί το βρήκε: Nikos', page)
+    self.assertIn('table-pie is-now', page)
+    # It is found: there is nothing to bite for any more, in the middle of the game too.
+    self.act(url, do='slice')
+    self.assertEqual(slices(), {bob: False, nikos: True})
+    at(23, 20)
+    self.act(url, do='count')
+    at(23, 30, 40)
+    page = self.act(url, do='begin')
+    self.assertIn('Το φλουρί το βρήκε: Nikos', page)
+    self.assertNotIn(ask, page)
+    # The TV has it next to their glass, and in the news by the name that they have there.
+    at(23, 50)
+    page = self.page('/tv/night/')
+    self.assertEqual(page.count('class="bar-coin"'), 1)
+    self.assertIn('found the coin in the pie', page)
+    self.assertNotIn('Nikos', page)
+    # Whoever finds it reads that it is theirs. A night that begins again has a whole pie.
+    db = self.fresh(night_db)
+    db.slices, db.status = {bob: True}, 'open'
+    db.showtime = db.curtain = db.began = None
+    db.put()
+    self.assertIn('Το φλουρί είναι δικό σου.', reads(self.bob))
+    self.assertIsNone(poker_notify.go_back(night_db))
+    self.assertEqual(slices(), {})
 
   def test_poker_the_glasses_go_with_whoever_had_them(self):
     import poker_notify
@@ -45701,6 +45782,10 @@ class AppTest(unittest.TestCase):
     self.assertEqual((len(said), more), (5, ['1']))
     self.assertIn('6 BOTTLES ALREADY.', page)
     self.assertIn('2 TABLETS TOO.', page)
+    # Whatever is their own is there as what it is.
+    said, more, page = shelf(['own-gin', 'jameson'], ['own-gin'])
+    self.assertEqual((said, more), ([(2, 'Τζιν'), (1, 'Jameson')], []))
+    self.assertIn('3 BOTTLES ALREADY.', page)
     # A tablet is nothing to drink.
     self.assertIn('ON THE TABLE SO FAR: ICE', shelf(['tablet'])[2])
     # Once somebody has dealt nobody packs any more.
@@ -46661,7 +46746,23 @@ class AppTest(unittest.TestCase):
     self.send_news(night_db)
     key = self.room_key(night_db)
     root = '/room/%s/' % key
-    # The host, an admin and whoever comes have the code, only the first two its demo.
+    # The host, an admin and whoever comes have the code, only the first two its demo. Next to
+    # the tablets the first two turn any of them into the clock, and the rest have nothing to
+    # try until they say that they bring one.
+    words = 'Δουλεύει το ρολόι στο τάμπλετ σου; Δοκίμασέ το από τώρα.'
+    self.login(self.bob)
+    html = self.client.get('/poker/2026/').get_data(as_text=True)
+    for what in ('data-ask="room-box"', words, 'Δοκίμασε το ρολόι'):
+      self.assertNotIn(what, html)
+    self.login(self.alice)
+    html = self.client.get('/poker/2026/').get_data(as_text=True)
+    self.assertIn('data-ask="room-box"', html)
+    self.assertNotIn(words, html)
+    for user_db in (self.alice, self.bob):
+      self.login(user_db)
+      html = self.act('/poker/2026/', do='pack', thing='tablet')
+      for what in ('data-ask="room-box"', words, 'Δοκίμασε το ρολόι'):
+        self.assertIn(what, html)
     for user_db, sees, demo in (
       (self.alice, True, True),
       (self.admin, True, True),

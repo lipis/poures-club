@@ -282,9 +282,9 @@ anything that needs a manual step in the Google Cloud console.
   and without one they aren't there.
 - **The bottles that people bring to a poker night, their shop and its hours** are all in
   `bags.py`. A day on which the shops close early goes in its `LAST_HOURS`, and without one
-  the page has only the hours of any week. What goes in a glass on the table and in which colour
-  is in there too, in `DRINKS` and `COLOURS`, and every kind has its own glass in
-  `macro/poker_glasses.html`.
+  the page has only the hours of any week. The kinds that somebody can bring from anywhere else
+  are in `OTHERS`. What goes in a glass on the table and in which colour is in there too, in
+  `DRINKS` and `COLOURS`, and every kind has its own glass in `macro/poker_glasses.html`.
 - **The clock for the tablets of a poker night** (`templates/poker/room.html`) is a page on its
   own, written the way it was in 2015: old tablets have to run it. No arrow functions, no `let`,
   no `gap` in there, and a test looks. It takes nothing from the rest of the site, so a change

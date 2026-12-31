@@ -7,6 +7,9 @@ bottle or two, and a tablet if they have one (Lipis, 2026-12-30).
   whatever they like.
 - The prices are the shop's own, from its page in December 2026. When they change, or the
   shop does, only the lists here do.
+- Or they bring their own, from anywhere, and then they only say what it is (Lipis,
+  2026-12-31: "they should still choose [...] their kind for the glass"). Of these there are
+  more kinds.
 - A tablet is for the clock and for Poures TV: "if they don't mind", and "the more the
   better".
 - LAST_HOURS has the days on which the shops close early. Without one the page only says when
@@ -92,12 +95,32 @@ BOTTLES = {
 }
 FAVOURITE = 'chairmans-spiced'  # of the house
 
+# Their own have no price and no name but that of their kind.
+OWN = 'own-'
+OTHERS = {'gin': 'Τζιν', 'tequila': 'Τεκίλα', 'tsipouro': 'Τσίπουρο', 'beer': 'Μπύρα'}
+_PLAIN = {
+  'rum': ('orange-4', 'gray-8', 'gray-0', 'orange-7'),
+  'whiskey': ('yellow-6', 'gray-8', 'gray-0', 'orange-8'),
+  'vodka': ('blue-0', 'red-7', 'gray-0', 'red-7'),
+  'wine': ('green-9', 'red-9', 'gray-0', 'red-9'),
+  'gin': ('teal-1', 'teal-7', 'gray-0', 'teal-7'),
+  'tequila': ('yellow-3', 'green-8', 'gray-0', 'green-8'),
+  'tsipouro': ('gray-0', 'blue-7', 'gray-0', 'blue-7'),
+  'beer': ('orange-9', 'yellow-5', 'gray-0', 'yellow-7'),
+}
+OWN_BOTTLES = {
+  OWN + kind: Bottle(OWN + kind, kind, '', name, 0, *_PLAIN[kind])
+  for kind, name in (KINDS | OTHERS).items()
+}
+ALL = BOTTLES | OWN_BOTTLES
+
 # What goes in a glass, and in which colour: that of its kind, or of the bottle that has one of
 # its own.
-DRINKS = KINDS | {'water': 'Νερό'}
+DRINKS = KINDS | OTHERS | {'water': 'Νερό'}
 Glass = collections.namedtuple('Glass', 'kind colour name')
 COLOURS = {
   'rum': 'orange-8', 'whiskey': 'yellow-6', 'vodka': 'blue-1', 'wine': 'red-9', 'water': 'cyan-2',
+  'gin': 'cyan-1', 'tequila': 'yellow-3', 'tsipouro': 'blue-0', 'beer': 'yellow-5',
   'havana-3': 'yellow-2', 'diplomatico': 'orange-9', 'glenfiddich-15': 'orange-6',
   'malagousia': 'yellow-3', 'magiko-vouno': 'grape-9',
 }  # fmt: skip
@@ -105,7 +128,7 @@ CIGAR = timedelta(hours=6)  # of poker, and the one on the table is a stub
 
 
 def known(thing):
-  return thing == TABLET or thing in BOTTLES
+  return thing == TABLET or thing in ALL
 
 
 def pack(bags, player_id, thing, yes):
@@ -118,9 +141,29 @@ def pack(bags, player_id, thing, yes):
 
 
 def in_order(bag):
-  """The bottles as they stand on the shelf, and the tablet last. Whatever isn't on the shelf
-  any more isn't in the bag either."""
-  return [key for key in (*BOTTLES, TABLET) if key in bag]
+  """The bottles as they stand on the shelf, then their own, and the tablet last. Whatever isn't
+  on the shelf any more isn't in the bag either."""
+  return [key for key in (*ALL, TABLET) if key in bag]
+
+
+def poured(glasses, player_id, thing, yes):
+  """A bottle of their own goes in their glass too, whatever they said before, and out of it when
+  it stays at home. Those of the shop don't: a glass goes by them anyway (glass())."""
+  if thing not in OWN_BOTTLES:
+    return glasses or {}
+  kind, glasses = OWN_BOTTLES[thing].kind, dict(glasses or {})
+  if yes:
+    glasses[player_id] = kind
+  elif glasses.get(player_id) == kind:
+    del glasses[player_id]
+  return glasses
+
+
+def pours(bags):
+  """What they can have in their glass: what the shop has, whatever else somebody at the table
+  brings, and water."""
+  brought = {ALL[key].kind for bag in (bags or {}).values() for key in bag if key in ALL}
+  return [kind for kind in DRINKS if kind not in OTHERS or kind in brought]
 
 
 def glass(bag, said=''):
@@ -128,7 +171,7 @@ def glass(bag, said=''):
   their first bottle. None is an empty one."""
   if said in DRINKS:
     return Glass(said, COLOURS[said], DRINKS[said])
-  bottle = next((BOTTLES[key] for key in in_order(bag or ()) if key != TABLET), None)
+  bottle = next((ALL[key] for key in in_order(bag or ()) if key != TABLET), None)
   if not bottle:
     return None
   kind = bottle.kind
@@ -142,7 +185,7 @@ def burnt(began, now):
 
 def names(bag):
   """What is in it, in words."""
-  return ['Τάμπλετ' if key == TABLET else BOTTLES[key].name for key in in_order(bag or ())]
+  return ['Τάμπλετ' if key == TABLET else ALL[key].name for key in in_order(bag or ())]
 
 
 def who_brings(bags, thing, views):
