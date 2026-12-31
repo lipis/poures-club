@@ -7,7 +7,7 @@
 .tv-car,
 .tv-gift,
 .champ-garage {
-  --didot: 'GFS Didot', 'Times New Roman', serif;
+  --didot: var(--font-family-didot);
   /* The dark, the plain and the bright of it. */
   --gold-dark: color-mix(in srgb, var(--oc-yellow-7) 62%, var(--oc-gray-7));
   --gold: color-mix(in srgb, var(--oc-yellow-4) 78%, var(--oc-gray-5));

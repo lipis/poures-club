@@ -78,6 +78,7 @@ from .annex_guests import *
 from .branch import *
 from .branch_desk import *
 from .training import *
+from .organization import *
 from .support import *
 from .thoughts import *
 from .pact import *
@@ -105,6 +106,7 @@ from .live_forgotten import *
 from .score_replay import *
 from .chess_tour import *
 from .chess_arbiter import *
+from .fan import *
 from .tv import *
 from .tv_replay import *
 from .tv_bells import *
@@ -121,7 +123,10 @@ from .band_tour import *
 from .backstage import *
 from .poker import *
 from .tv_header import *
+from .countdown import *
 from .room_screen import *
+from .big_screen import *
+from .lounge import *
 from .poures_chips import *
 from .card_back import *
 from .poker_house import *
@@ -145,6 +150,7 @@ from .tv_build_up import *
 from .tv_bar import *
 from .tv_houses import *
 from .tv_new_york import *
+from .tv_old_city import *
 from .tv_segments import *
 from .tv_slams import *
 from .tv_mtv import *

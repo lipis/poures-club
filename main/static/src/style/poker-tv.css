@@ -663,6 +663,8 @@
     line-height: 1.1;
     white-space: nowrap;
     &.is-due {
+      /* With no room for one next to the other, every second one is higher. */
+      top: calc(38% - mod(var(--at), 2) * clamp(0, (128 - var(--step)) * 1000, 1) * 34%);
       color: var(--oc-gray-3);
       font-size: calc(18 * var(--s));
       transform: translate(-50%, -50%);

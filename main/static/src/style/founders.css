@@ -1,0 +1,301 @@
+/* The wall of the founders (founders.html): the potato on top, and a share in a frame for each. */
+.founders-page {
+  --gilt: var(--oc-yellow-6);
+  --dark: var(--oc-gray-8);
+}
+.wall-head {
+  margin: 48px 0 0;
+  text-align: center;
+  h1 {
+    margin: 34px 0 8px;
+    text-align: center;
+  }
+  > h1 + p {
+    margin: 0;
+    color: var(--oc-gray-7);
+    font-size: 17px;
+  }
+  .btn {
+    margin-top: 18px;
+    @media (--phone) {
+      display: none;
+    }
+  }
+}
+/* As many in a row as fit, all of one height, and the last ones in the middle. */
+.wall {
+  --many: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 72px 44px;
+  margin: 84px 0 40px;
+  padding: 0;
+  list-style: none;
+  > li {
+    display: flex;
+    flex: 0 0 calc((100% - (var(--many) - 1) * 44px) / var(--many));
+    min-width: 0;
+  }
+  @media (--desktop-up) {
+    --many: 3;
+  }
+  @media (--wide-up) {
+    --many: 4;
+  }
+  @media (--phone) {
+    --many: 1;
+    margin-top: 72px;
+    > li {
+      max-width: 420px;
+    }
+  }
+}
+
+/* The frame: four sides that meet in the corners, a white border inside, and the wire that it hangs
+   from. */
+.framed {
+  --wood: 13px;
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 11px;
+  border: var(--wood) solid;
+  border-color: color-mix(in srgb, var(--gilt) 82%, var(--oc-white)) color-mix(in srgb, var(--gilt) 84%, var(--oc-orange-9)) color-mix(in srgb, var(--gilt) 66%, var(--oc-orange-9)) var(--gilt);
+  outline: 2.5px solid var(--dark);
+  background: var(--oc-white);
+  box-shadow: inset 0 0 0 2.5px var(--dark), inset 0 6px 10px 2px color-mix(in srgb, var(--oc-gray-9) 22%, transparent), 0 26px 34px -18px color-mix(in srgb, var(--oc-gray-9) 60%, transparent);
+  transform-origin: 50% -40px; /* the nail */
+  @media (prefers-reduced-motion: no-preference) {
+    transition: rotate 0.5s cubic-bezier(0.3, 1.8, 0.5, 1);
+  }
+  &::before {
+    content: '';
+    position: absolute;
+    bottom: calc(100% + var(--wood) + 2px);
+    left: 50%;
+    width: 46%;
+    height: 32px;
+    background: url('/p/img/shares/wire.svg') center / 100% 100% no-repeat;
+    translate: -50%;
+  }
+}
+/* One of them never hangs straight, until somebody touches it. */
+.wall > :nth-child(5n + 2) > .framed:not(:hover, :focus-within) {
+  rotate: -0.8deg;
+  @media (--phone) {
+    rotate: -0.5deg;
+  }
+}
+
+/* The potato, with its name on a plate. */
+.framed.is-portrait {
+  --wood: 14px;
+  width: 188px;
+  margin: 0 auto;
+  padding: 0;
+  /* The colour of the logo, whose corners are round: a shadow inside would show through them. */
+  background: var(--oc-lime-4);
+  box-shadow: 0 26px 34px -18px color-mix(in srgb, var(--oc-gray-9) 60%, transparent);
+  > img {
+    display: block;
+    width: 100%;
+    outline: 2.5px solid var(--dark);
+    outline-offset: -2.5px;
+  }
+}
+.wall-plate {
+  position: relative;
+  display: inline-block;
+  margin: 14px 0 0;
+  padding: 5px 16px 7px;
+  border: 2px solid var(--dark);
+  border-radius: 3px;
+  background: linear-gradient(var(--oc-yellow-2), var(--oc-yellow-4));
+  line-height: 1.3;
+  b {
+    display: block;
+    font-family: var(--font-family-didot);
+    font-size: 19px;
+    font-weight: 400;
+  }
+  small {
+    font-size: 13px;
+  }
+}
+
+/* The share itself, engraved. Its border and the rosette behind the potato were drawn with Python, by
+   a script that isn't here: the lines of a banknote are two waves around each other. */
+.share {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 8px 10px 11px;
+  border: 18px solid;
+  border-image: url('/p/img/shares/border.svg') 32 / 18px round;
+  background: color-mix(in srgb, var(--oc-yellow-0) 62%, var(--oc-white));
+  color: var(--oc-gray-9);
+  text-align: center;
+  p {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.4;
+    text-wrap: balance;
+  }
+  > p + p {
+    margin-top: 7px;
+  }
+  small {
+    color: var(--oc-gray-7);
+    font-size: 13px;
+  }
+  h2 {
+    margin: 0;
+    font-family: var(--font-family-didot);
+    font-size: 32px;
+    font-weight: 400;
+    line-height: 1.1;
+    text-align: inherit;
+    small {
+      display: block;
+      margin-top: 3px;
+      color: inherit;
+      font-size: 17px;
+    }
+  }
+}
+.share > .share-number {
+  display: flex;
+  justify-content: space-between;
+  color: var(--oc-red-8);
+  font-family: var(--font-family-didot);
+  font-size: 17px;
+}
+.share-potato {
+  display: grid;
+  place-items: center;
+  width: 168px;
+  height: 168px;
+  margin: -14px auto 6px;
+  background: url('/p/img/shares/rosette.svg') center / contain no-repeat;
+  > svg {
+    width: 74px;
+    height: 74px;
+    overflow: visible;
+  }
+}
+.share > .share-holder {
+  margin: 12px 0 10px;
+  small {
+    display: block;
+  }
+  a {
+    color: var(--oc-blue-9);
+    font-family: var(--font-family-hand);
+    font-size: 34px;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+}
+.share-end {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 14px;
+  text-align: left;
+  b {
+    display: block;
+    margin-bottom: 2px;
+    font-family: var(--font-family-didot);
+    font-size: 15px;
+    font-weight: 400;
+  }
+  small {
+    display: block;
+    line-height: 1.35;
+  }
+  img {
+    flex: none;
+    width: 58px;
+  }
+}
+/* To cut off, one a year. */
+.share-coupons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 14px 0 0;
+  padding: 0;
+  border: 1.5px dashed var(--oc-teal-9);
+  border-width: 1.5px 0 0 1.5px;
+  list-style: none;
+  li {
+    padding: 7px 8px 9px;
+    border: 1.5px dashed var(--oc-teal-9);
+    border-width: 0 1.5px 1.5px 0;
+    font-size: 13px;
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+  b {
+    display: block;
+    color: var(--oc-teal-9);
+    font-family: var(--font-family-didot);
+    font-size: 19px;
+    font-weight: 400;
+  }
+  small {
+    display: block;
+    color: var(--oc-red-8);
+  }
+  .is-now {
+    background: color-mix(in srgb, var(--oc-teal-1) 70%, transparent);
+  }
+}
+
+/* On paper it is only the share of whoever prints it (data-print), as big as the sheet and without
+   the frame: that one is waiting at home. */
+@media print {
+  .founders-page:has(.is-mine) {
+    print-color-adjust: exact;
+    &,
+    body {
+      display: block;
+      min-height: 0;
+      padding: 0;
+      background: none;
+    }
+    body > :not(.container),
+    .container > :not(.wall),
+    .wall > :not(.is-mine),
+    .framed::before {
+      display: none;
+    }
+    .container,
+    .wall,
+    .is-mine {
+      display: block;
+      width: auto;
+      max-width: none;
+      margin: 0;
+      padding: 0;
+    }
+    .framed {
+      padding: 0;
+      border: 0;
+      outline: 0;
+      box-shadow: none;
+    }
+    .share {
+      zoom: 1.35;
+      height: auto;
+      break-inside: avoid;
+      padding: 16px 24px 20px;
+      border-width: 26px;
+      border-image-width: 26px;
+    }
+  }
+}

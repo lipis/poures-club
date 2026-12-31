@@ -52,6 +52,8 @@ class Music(branches.Branch, key='music'):
     'Για τους άλλους γράφουμε μόνο ό,τι θα τους λέγαμε και μπροστά τους.',
   )
   small = 'Τα ψιλά γράμματα παίζονται και ανάποδα.'
+  why = 'Μια τηλεόραση θέλει μπάντα.'
+  under = 'tv'
   steps = (
     branches.Step(
       'song',
@@ -84,6 +86,9 @@ class Music(branches.Branch, key='music'):
 
   def shows_to(self, admin_db):
     return secret_pages.always_sees(KEY, admin_db)
+
+  def is_heard_by(self, user_db):
+    return is_open(KEY) and bool(band_file())
 
 
 @app.template_global('backstage_door')

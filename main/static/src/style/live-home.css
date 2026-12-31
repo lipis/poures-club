@@ -111,33 +111,6 @@
   .lt-stub::after {
     background-image: radial-gradient(var(--oc-white) 2px, transparent 2.5px);
   }
-  summary {
-    margin-bottom: 8px;
-    color: var(--ui-accent);
-    font-weight: 700;
-    cursor: pointer;
-  }
-  ol {
-    max-height: 340px;
-    margin: 0 0 14px;
-    padding: 0;
-    overflow: auto;
-    list-style: none;
-  }
-  li {
-    display: flex;
-    gap: 10px;
-    padding: 6px 0;
-    border-top: 1px solid var(--ui-border);
-    b {
-      min-width: 2.2em;
-      font-variant-numeric: tabular-nums;
-    }
-    small {
-      margin-left: auto;
-      color: var(--ui-muted);
-    }
-  }
   .btn {
     border-radius: 10px;
     font-weight: 700;
@@ -155,10 +128,6 @@
       }
       > p:not(.ll-count) {
         flex: 1;
-      }
-      > details {
-        flex-basis: 100%;
-        order: 1;
       }
     }
   }

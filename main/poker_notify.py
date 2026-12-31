@@ -37,17 +37,24 @@ import flask
 from google.appengine.ext import deferred
 from google.appengine.ext import ndb
 
+import announcer
 import bags
 import club_notify
 import i18n
 import model
 import poker
 import poker_store
+import poker_tv
 import push
 
 QUIET = 10 * 60  # seconds after the last change before anybody hears of it
 SLACK = 5  # seconds more for the task, as no two clocks agree
 HURRY = timedelta(minutes=30)  # before the start: hurry up
+EARLY = timedelta(hours=1)  # before the start, and its host has the big button
+TEN = timedelta(minutes=10)  # from the button to the announcer
+TRY = timedelta(seconds=20)  # the same in a rehearsal
+SHOW = timedelta(seconds=announcer.DEAL - announcer.FROM)  # and up to his last words
+SPARE = timedelta(seconds=4)  # that the page of the host may be late
 CALL = timedelta(minutes=15)  # before midnight: whoever watches from home hears it
 SHOPPING = 15  # o'clock in Greece: the shops are open for a few hours more
 AHEAD = timedelta(minutes=90)  # the hourly job looks this far for the next one
@@ -57,6 +64,7 @@ TAGS = {
   'shops': 'shops',
   'hurry': 'start',
   'ready': 'start',
+  'ten': 'start',
   'start': 'start',
 }
 # Seconds these are worth to a phone that was off; the rest, until the start.
@@ -65,6 +73,7 @@ LATE_TTL = {
   'off': push.TTL,
   'answers': push.TTL,
   'shops': 5 * 60 * 60,
+  'ten': int(TEN.total_seconds()),
   'start': 2 * 60 * 60,
 }
 
@@ -83,10 +92,10 @@ def clean(night_db):
     dict(player, seat=None) for player in night_db.players if player['user'] in (None, host_id)
   ]
   night_db.actions = []
-  night_db.brings, night_db.bags = {}, {}
+  night_db.brings, night_db.bags, night_db.glasses, night_db.slices = {}, {}, {}, {}
   night_db.answers = night_db.answers_at = None
   night_db.status, night_db.closed = 'open', None
-  night_db.curtain = night_db.began = None
+  night_db.showtime = night_db.curtain = night_db.began = None
   night_db.seconds, night_db.forgotten = None, False
   night_db.gus = None
 
@@ -311,7 +320,8 @@ def with_place(line, night_db, changed):
 
 def text(what, night_db, changed=(), before=None, name=''):
   """(title, body) of a message, in the language of the moment. changed: what is
-  different, who answered what, or what they have in their bag. name: of who reads it."""
+  different, who answered what, what they have in their bag, or that their glass has nothing in
+  it. name: of who reads it."""
   _ = i18n.gettext
   if what == 'invited':
     return _('Έχεις πρόσκληση'), _(poker_store.INVITATION)
@@ -336,7 +346,10 @@ def text(what, night_db, changed=(), before=None, name=''):
     return title, with_place(line, night_db, changed)
   if what == 'ready':
     title = _('Ξεκινάμε στις {time}', time=time)
-    return title, _('Τσέκαρέ τα όλα. Τότε βγαίνει και το μεγάλο κουμπί.')
+    return title, _('Τσέκαρέ τα όλα. Από το μεγάλο κουμπί ως το deal είναι δέκα λεπτά.')
+  if what == 'ten':
+    line = _('Βρες τη θέση σου.')
+    return _('Δέκα λεπτά'), '%s %s' % (line, _('Το ποτήρι σου είναι άδειο.')) if changed else line
   if what == 'start':
     line = _('Καλή τύχη, {name}!', name=name) if name else _('Καλή τύχη!')
     return 'Shuffle up and deal!', with_place(line, night_db, ())
@@ -419,7 +432,8 @@ def script(night_db, somebody):
       *([shopping] if shops_at(night_db) else ()),
       (_('Μισή ώρα πριν'), 'hurry', ()),
       (_('Μισή ώρα πριν, μόνο εσύ'), 'ready', ()),
-      (_('Με το μεγάλο κουμπί'), 'start', ()),
+      (_('Με το μεγάλο κουμπί'), 'ten', ()),
+      (_('10 λεπτά μετά, στο «deal»'), 'start', ()),
       (_('10 λεπτά αφού σβήσεις τη βραδιά'), 'off', ()),
     )
   ]
@@ -671,7 +685,7 @@ def send_hurry(night_key, now=None):
 @ndb.transactional()
 def _take_hurry(night_key, now):
   night_db = night_key.get(use_cache=False)
-  if not night_db or night_db.rehearsal or night_db.status != 'open':
+  if not night_db or night_db.rehearsal or night_db.status != 'open' or night_db.showtime:
     return None
   if not night_db.starts_at - HURRY <= now < night_db.starts_at:
     return None  # it moved, or the tests run their tasks at once
@@ -692,15 +706,97 @@ def _once(night_db, what):
 
 
 def ready(night_db, now):
-  """What its host has on the felt: 'check' in the last half hour, everything to
-  look over, and 'start' once it is time, the big button too. Nothing opens
-  earlier than that (Lipis, 2026-12-27), but in a rehearsal it all does. ''
-  before."""
+  """What its host has on the felt: 'start' from an hour before the start on, the big
+  button, as they begin whenever everybody is there (Lipis, 2026-12-31), and 'check' in the
+  half hour before that, everything to look over. Nothing opens earlier, but in a rehearsal
+  it all does. '' before."""
   if not night_db.special or night_db.status != 'open':
     return ''
-  if night_db.rehearsal or now >= night_db.starts_at:
+  opens = opens_at(night_db)
+  if night_db.rehearsal or now >= opens:
     return 'start'
-  return 'check' if now >= night_db.starts_at - HURRY else ''
+  return 'check' if now >= opens - HURRY else ''
+
+
+def opens_at(night_db):
+  """When its host gets the big button."""
+  return night_db.starts_at - EARLY
+
+
+def count(night_db, now):
+  """The big button: ten minutes on every screen, whatever the hour is (Lipis, 2026-12-31:
+  "no matter what, it's gonna be 10 minutes before the show"), and then the announcer. From here
+  on it goes by itself, also when the phone of the host is asleep by then. (What went wrong, the
+  end of the countdown), and None for that one unless this tap began it."""
+  called = []
+
+  def go(db):
+    called[:] = []
+    if db.status != 'open' or db.showtime:
+      return None  # a second tap
+    if ready(db, now) != 'start':
+      return 'too-early'
+    if len(db.players) < 2:
+      return 'too-few'
+    wait = TRY if db.rehearsal else TEN
+    db.showtime = poker_tv.showtime(now, poker_store.midnight(db), wait, SHOW)
+    called.append(db.showtime)
+
+  night_db, error = poker_store.change(night_db, go)
+  if error or not called:
+    return error, None
+  left = (called[0] + SHOW + SPARE - now).total_seconds()
+  deferred.defer(start_by_itself, night_db.key, called[0], _countdown=int(left))
+  deferred.defer(send_ten, night_db.key, called[0], _countdown=SLACK)
+  return None, called[0]
+
+
+def send_ten(night_key, showtime, now=None):
+  """Everybody at the table finds their seat, and whoever has an empty glass hears that too
+  (bags.glass()). Nothing for a tap that its host took back in the meantime. Returns how many
+  heard."""
+  club_notify.ensure_config()
+  now = now or datetime.utcnow()
+  night_db = night_key.get(use_cache=False)
+  if not night_db or night_db.rehearsal or not poker_store.waits_start(night_db):
+    return 0
+  if night_db.showtime != showtime:
+    return 0
+  people = [str(night_db.user_key.id()), *coming(night_db)]
+  return sum(_send(night_db, key, 'ten', now, is_dry(night_db, key)) for key in people)
+
+
+def is_dry(night_db, key):
+  """There is a glass in front of this member, and nothing in it."""
+  who, packed, said = 'u%s' % key, night_db.bags or {}, night_db.glasses or {}
+  return poker_store.has_glasses(night_db) and not bags.glass(packed.get(who), said.get(who))
+
+
+def hold(night_db):
+  """Not yet after all: the countdown never was."""
+
+  def go(db):
+    if db.status == 'open':
+      db.showtime = db.curtain = None
+
+  return poker_store.change(night_db, go)[1]
+
+
+def start_by_itself(night_key, showtime, now=None, last=False):
+  """The last words of the announcer were a moment ago, and the page of the host should have
+  said so. It is closed, or has no signal: the night begins all the same. Whoever stopped that
+  countdown hears nothing. last: it has waited for a video that began late, once."""
+  now = now or datetime.utcnow()
+  night_db = night_key.get(use_cache=False)
+  if not night_db or night_db.status != 'open' or night_db.showtime != showtime:
+    return
+  left = (max(showtime, night_db.curtain or showtime) + SHOW + SPARE - now).total_seconds()
+  if left > 2:
+    # The tests run their tasks at once.
+    if not last:
+      deferred.defer(start_by_itself, night_key, showtime, last=True, _countdown=int(left) + 1)
+    return
+  start(night_db, now)
 
 
 def curtain(night_db, now, gone):
@@ -717,8 +813,8 @@ def curtain(night_db, now, gone):
 
 
 def start(night_db, now):
-  """The host's big button. It never starts by itself: from here on there is
-  money on the table, and every phone of the table rings at once."""
+  """The end of the countdown of its host, on the last words of the announcer. From here on
+  there is money on the table, and every phone of the table rings at once."""
   started = []
 
   def go(db):

@@ -290,15 +290,27 @@ VOICES = [
   ('crossword_guy', '39 down: “they are back”. Six letters. No idea.'),
 ]  # fmt: skip
 
-# What runs around the tower in the square.
+# What runs around the tower in the square and along the bottom of the screen, and what is only
+# news on the one side of midnight.
 ZIPPER = [
   'TV IS AS BIG AS THE MOVIES NOW',
   'EVERYBODY’S COUSIN PLAYS TEXAS HOLD’EM',
   '%s ON AVENUE P DENIES EVERYTHING' % PUB.upper(),
-  'PLEASE DO NOT CALL ANYBODY AT MIDNIGHT: ALL LINES ARE BUSY',
   'WALK IF YOU CAN. TAXI IF YOU CAN’T',
+]
+AHEAD = [
+  'PLEASE DO NOT CALL ANYBODY AT MIDNIGHT: ALL LINES ARE BUSY',
   'POTATO DROPS AT MIDNIGHT. STAND BACK',
 ]
+BEHIND = [
+  'ALL LINES ARE STILL BUSY. WRITE A LETTER',
+  'THE POTATO HAS LANDED. THE CITY IS FINE',
+]
+
+
+def zipper(is_new_year):
+  """The news of the city, in capitals."""
+  return ZIPPER + (BEHIND if is_new_year else AHEAD)
 
 
 def news(part):
@@ -314,11 +326,12 @@ def news(part):
 # some browsers would hide it.
 Slot = namedtuple('Slot', 'at seconds kind key')
 
-SQUARE, SPLIT, AD, CLUB, STAR, TALLY, PAGE, POST, PAPER, VOICE = KINDS = (
-  'square', 'split', 'sale', 'club', 'star', 'tally', 'page', 'post', 'paper', 'voice',
+SQUARE, SPLIT, AD, CLUB, STAR, TALLY, JOKE, PAGE, POST, PAPER, VOICE = KINDS = (
+  'square', 'split', 'sale', 'club', 'star', 'tally', 'joke', 'page', 'post', 'paper', 'voice',
 )  # fmt: skip
 SECONDS = {
-  SQUARE: 20, SPLIT: 12, AD: 10, CLUB: 11, STAR: 17, TALLY: 14, PAGE: 9, POST: 8, PAPER: 10, VOICE: 8,
+  SQUARE: 20, SPLIT: 12, AD: 10, CLUB: 11, STAR: 17, TALLY: 14, JOKE: 14, PAGE: 9, POST: 8, PAPER: 10,
+  VOICE: 8,
 }  # fmt: skip
 
 # What was sold that winter, and what the clubs of the crew would have looked like in it
@@ -331,15 +344,20 @@ STARS = ('shoes', 'chaser', 'car', 'closet', 'perfume', 'prints', 'gift')
 # Where it is, what everybody has said about coming, in numbers (control/tv_build_up.py), and what
 # they bring.
 TALLIES = ('field', 'coming', 'bottles', 'tank', 'muck', 'yearbook')
-DECKS = {AD: ADS, CLUB: CLUBS, STAR: STARS, TALLY: TALLIES}
-# These two are pages of the usual programme (tv_spots.py), and somebody else fills them in.
-BORROWED = (STAR, TALLY)
+# For the table itself. Each of them says something else every time (control/tv_segments.py).
+JOKES = ('fukitol', 'excuses', 'stars', 'lost')
+DECKS = {AD: ADS, CLUB: CLUBS, STAR: STARS, TALLY: TALLIES, JOKE: JOKES}
+# These are pages of the usual programme (tv_spots.py), and somebody else fills them in.
+BORROWED = (STAR, TALLY, JOKE)
 
 # The order of things. After a page about somebody comes what they have to say about it.
 EVE = (
   SQUARE, PAGE, POST, TALLY, CLUB, SQUARE, STAR, AD, PAPER, TALLY, SQUARE, PAGE, POST, AD, VOICE,
 )  # fmt: skip
 AFTER = (SPLIT, AD, PAGE, POST, TALLY, STAR, CLUB, PAPER, SPLIT, PAGE, POST, TALLY, AD, VOICE)
+# And where the cards are, from the button of the host on (Lipis, 2026-12-31: "it's all about
+# that night"): nobody there needs a club, only something to laugh about between two hands.
+TABLE = (AD, JOKE, PAGE, POST, STAR, JOKE, PAPER, AD, PAGE, POST, JOKE, TALLY, VOICE)
 
 
 def shuffled(keys, *seed):

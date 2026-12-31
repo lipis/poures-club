@@ -11,6 +11,7 @@
 # set mine = current_user.user_db and current_user.user_db.key == house.user.key
 # set form_url = house_form_url(house.user, night_db)
 # set coming = night_db.status == 'open'
+# set fed = pig.leaves if pig else 0
 
 # if coming or house.rules or house.photo or house.fire
   <section class="poker-panel night-house {{'is-open' if coming}}">
@@ -39,9 +40,9 @@
       # include 'poker/night_supplies.html'
     # endif
     <div class="night-house-in">
-      <div class="home-view">{{homes.home(house, players, asked=current_user.user_db if coming and can_sit, party=night_db.special)}}{{homes.turf(house)}}</div>
+      <div class="home-view">{{homes.home(house, players, asked=current_user.user_db if coming and can_sit, party=night_db.special, fed=fed)}}{{homes.turf(house)}}</div>
       # if house.rules
-        {{cards.table(house)}}
+        {{cards.table(house, fed=fed)}}
       # endif
     </div>
     # if form_url

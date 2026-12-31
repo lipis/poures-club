@@ -1,8 +1,8 @@
 /* Typography: self-hosted variable fonts and the heading scale. */
 /* Inter (with optical sizes) sets the text, Manrope the headings and the big */
 /* numbers, Mansalva what is written by hand (polaroid.css) and GFS Didot what is for */
-/* the few who can afford it (tv-number-one.css). Only the Greek, the */
-/* Cyrillic and the Latin cuts ship; each file is fetched only when a page has */
+/* the few who can afford it (tv-number-one.css) and the statutes (statutes.css). Only the */
+/* Greek, the Cyrillic and the Latin cuts ship; each file is fetched only when a page has */
 /* characters in its unicode-range. Mansalva has no Cyrillic, so the hand of */
 /* Shantell Sans writes those letters, as big and as thick as its own. Neither has */
 /* GFS Didot: there Times writes them. */

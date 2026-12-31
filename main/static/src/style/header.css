@@ -214,8 +214,8 @@ html {
   }
 }
 
-/* The days to the end of the vote for the next summit or to its first hand */
-/* (founders), and to the draw of the next Slam (tennis players). */
+/* The one countdown of the header (control/countdown.py): to the draw of the next Slam, to */
+/* the end of the vote for the next summit or to its first hand. */
 .count-chip {
   display: flex;
   flex: none;
@@ -250,6 +250,13 @@ html {
       background: var(--oc-red-9);
     }
   }
+  /* On its last day it can't sit still. */
+  &.is-last .bi {
+    animation: count-chip-hop 4s ease-in-out infinite;
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
   .count-chip-short {
     display: none;
   }
@@ -261,11 +268,22 @@ html {
       display: none;
     }
   }
-  @media (max-width: 1099px) {
-    &.count-chip-later {
-      display: none;
-    }
-  }
+}
+@keyframes count-chip-hop {
+  0%, 82%, 100% { transform: none; }
+  86% { transform: translateY(-4px) rotate(-14deg); }
+  90% { transform: rotate(10deg); }
+  94% { transform: translateY(-2px) rotate(-6deg); }
+}
+/* There is one at a time. A page with a clock of its own has only that, and so has the channel, */
+/* and whoever has an invitation (tune-in.css) has no other anywhere until it is over. */
+body:has([data-countdown]) .count-chip,
+.tv-page .count-chip,
+.tv-page:has([data-nt-clock]) .tune-in-next:not(.is-on),
+.family-page:has([data-kids-countdown]) .tune-in-next,
+body:has(.tune-in-next, .tune-in-box.is-night)
+  :is([data-countdown], .proom-next .clock24, .ctu-open .clock24[data-until]) {
+  display: none;
 }
 
 /* Admins: the new sign-ups of the last days. */
@@ -437,36 +455,31 @@ html {
     overflow: hidden;
     font-size: 16px;
   }
-  .topbar .whats-new-chip {
-    padding: 0 10px;
-  }
   .topbar-signin {
     padding: 0 12px;
   }
 }
 
-/* Next to a countdown the chips are only their picture, and so is everything up to a small */
-/* laptop while something waits for them. */
-.topbar:has(.count-chip, .tune-in-next) :is(.whats-new-text, .install-chip-text) {
+/* Next to a countdown the chip of the app is only its picture, and so is everything up to a */
+/* small laptop while something waits for them. On a tablet and a phone what a fan has on their */
+/* TV needs the room too. */
+.topbar:has(.count-chip, .tune-in-next) .install-chip-text {
   display: none;
+}
+@media (--tablet-down) {
+  .topbar:has(.tune-in-box.is-past) .install-chip-text {
+    display: none;
+  }
+}
+@media (max-width: 479px) {
+  .topbar:has(.tune-in-box.is-past) .topbar-brand-name {
+    display: none;
+  }
 }
 @media (max-width: 1199px) {
   .topbar-signs:has(.sign-ups-badge, .meeting-sign) {
-    :is(.whats-new-text, .install-chip-text),
+    .install-chip-text,
     & ~ .account .account-name {
-      display: none;
-    }
-  }
-}
-
-/* For its few days the special night comes first (tune-in.css), and the other countdowns are */
-/* only their number. */
-@media (max-width: 1749px) {
-  .topbar:has(.tune-in-next) {
-    .count-chip-short {
-      display: inline;
-    }
-    .count-chip-long {
       display: none;
     }
   }
@@ -483,13 +496,13 @@ html {
   }
 }
 
-/* While a match or a poker night is on it is the news of the day: What's new and the app */
-/* wait, and what is only a name makes room for the score. */
-.topbar:has(.tune-in-box) {
+/* While a match or a poker night is on it is the news of the day: the app waits, and what is */
+/* only a name makes room for the score. */
+.topbar:has(.tune-in-box:not(.is-past)) {
   .topbar-nav {
     flex-shrink: 0;
   }
-  :is(.whats-new-chip, .install-chip, .count-chip) {
+  :is(.install-chip, .count-chip) {
     display: none;
   }
   &:has(.sign-ups-badge, .meeting-sign) :is(.topbar-brand-name, .account-name) {
@@ -845,7 +858,6 @@ html {
   .topbar-inner {
     gap: 6px;
   }
-  .topbar .whats-new-chip,
   .topbar-signin {
     padding: 0 8px;
     font-size: 13px;
