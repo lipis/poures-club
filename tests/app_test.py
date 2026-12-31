@@ -14029,7 +14029,7 @@ class AppTest(unittest.TestCase):
     kenji, _contract = self.in_team(self.alice)
     new = self.member_of('new')
     secrets = ('The Fox', 'Made-up', 'google.com/maps', 'Red bones', 'evenings/', '21:00', 'Demo')
-    secrets += ('Cuba', 'Bone marrow', 'dogs-drink', 'is-long')
+    secrets += ('Cuba', 'Bone marrow', 'dogs-drink', 'is-long', 'dogs-levels', 'Level')
     for user_db in (None, new, self.neo, self.alice, founder, kenji):
       self.login(user_db) if user_db else self.client.get('/signout/')
       name = user_db.username if user_db else 'visitor'
@@ -14469,6 +14469,81 @@ class AppTest(unittest.TestCase):
     say('')
     self.assertNotIn('dogs-drink', self.as_seen_by(self.fido, club))
 
+  def been_there(self, *evenings):
+    """Old ones at the pub, a day apart and the last one yesterday: who was at each."""
+    first = date(2027, 1, 7) - timedelta(days=len(evenings))
+    for n, who in enumerate(evenings):
+      start = datetime.combine(first + timedelta(days=n), time(19))
+      keys = [user_db.key for user_db in who]
+      day = start.date().isoformat()
+      self.model.Evening(
+        id=day, user_key=keys[0], starts_at=start, going_keys=keys, created=start
+      ).put()
+
+  def stairs(self, user_db):
+    """What they see there: {level: the names on it}, and what it says to them."""
+    page = self.as_seen_by(user_db, '/clubs/bulldogs/')
+    page = page[page.index('id="levels"') :]
+    top, *steps = re.split(r'<li class="is-(\d)[^"]*"', page[: page.index('</section>')])
+    there = {
+      int(n): re.findall(r'title="(\w+), \d+ βραδι', step)
+      for n, step in zip(steps[::2], steps[1::2])
+    }
+    self.assertEqual(list(there), [6, 5, 4, 3, 2, 1])
+    top = ' '.join(re.sub(r'<[^>]*>', ' ', top[top.index('</h2>') :]).split())
+    return {n: names for n, names in there.items() if names}, top
+
+  def test_bulldogs_the_levels(self):
+    self.start_bulldogs()
+    there, says = self.stairs(self.fido)
+    self.assertEqual(there, {1: ['Rex', 'Fido', 'Laika']})
+    self.assertIn('Level 1 Άλλη μία βραδιά και σου λένε «Κάπου σε ξέρω»', says)
+    # Laika was there on her own, so nobody else knows her.
+    both = (self.rex, self.fido)
+    self.been_there((self.laika,), *[both] * 5, (self.fido,), *[both] * 3)
+    there, says = self.stairs(self.fido)
+    self.assertEqual(there, {4: ['Rex', 'Fido'], 2: ['Laika']})
+    self.assertIn('Level 4 Άλλη μία βραδιά για το πτυχίο. Σου λείπει μια μπίρα με: Laika.', says)
+    self.assertIn('--done: 0.9', self.page('/clubs/bulldogs/'))
+    self.assertIn('Άλλες 2 βραδιές για το πτυχίο.', self.stairs(self.rex)[1])
+    self.assertIn(
+      'Level 2 Άλλες 2 βραδιές και σου λένε «Τα συνηθισμένα;»', self.stairs(self.laika)[1]
+    )
+    # An evening counts once it's over.
+    for user_db in (self.fido, self.laika):
+      self.tap_glass(user_db)
+    self.assertEqual(self.stairs(self.fido)[0], there)
+    self.now = datetime(2027, 1, 8, 9)
+    there, says = self.stairs(self.fido)
+    self.assertEqual(there, {5: ['Fido'], 4: ['Rex'], 2: ['Laika']})
+    self.assertIn('Level 5 Πτυχίο από 7 Ιανουαρίου 2027. Τους ξέρεις όλους.', says)
+    page = self.page('/clubs/bulldogs/')
+    self.assertEqual(page.count('Πτυχίο: Fido'), 1)
+    self.assertLess(page.index('Πτυχίο: Fido'), page.index('6 Ιαν 27'))
+    # An old one that somebody puts up counts as well.
+    self.assertIn('Μετράνε και οι παλιές.', says)
+    self.send_evening(self.laika, 'new', old=True, day='2026-05-01')
+    self.assertEqual(self.stairs(self.laika)[0], {5: ['Fido'], 4: ['Rex'], 3: ['Laika']})
+
+  def test_bulldogs_the_god_of_them(self):
+    """It takes a drink with their name, and no evening at all."""
+    self.start_bulldogs()
+    self.been_there((self.rex, self.fido), (self.rex,))
+    self.assertNotIn(6, self.stairs(self.laika)[0])
+    self.assertIn('Ένα ποτό με το όνομά σου', self.page('/clubs/bulldogs/'))
+    self.name_the_pub('Cuba Laika')
+    there, says = self.stairs(self.laika)
+    self.assertEqual(there, {6: ['Laika'], 2: ['Rex', 'Fido']})
+    self.assertIn('Level ∞ Πιο πάνω δεν έχει.', says)
+    self.assertNotIn('dogs-paws', self.page('/clubs/bulldogs/'))
+    # An admin sees it all without being a regular: only the drink puts them on it.
+    says = self.stairs(self.admin)[1]
+    self.assertEqual(says, 'Κάθε βραδιά στο μαγαζί σε ανεβάζει.')
+    self.name_the_pub('Cuba Admin')
+    there, says = self.stairs(self.admin)
+    self.assertEqual(there, {6: ['Admin'], 2: ['Rex', 'Fido'], 1: ['Laika']})
+    self.assertIn('Level ∞', says)
+
   def test_bulldogs_the_door_of_an_admin(self):
     """They see all of it without being a regular, and get in like everybody."""
     self.start_bulldogs()
@@ -14569,6 +14644,12 @@ class AppTest(unittest.TestCase):
       self.assertNotIn('/profile/#birthday', page)
       self.assertIn('<h2>Cuba Κροκέτα</h2>', page)
       self.assertNotIn('/clubs/bulldogs/drink/', page)
+      # There is somebody on every level, and whoever looks has one of them to meet.
+      stairs = page[page.index('id="levels"') : page.index('id="drink"')]
+      self.assertEqual(stairs.count('<ul class="dogs-crowd">'), 6)
+      self.assertIn('Άλλες 2 βραδιές για το πτυχίο.', stairs)
+      self.assertIn('Σου λείπει μια μπίρα με: Νιόκι.', stairs)
+      self.assertIn('Πτυχίο: Τηγανητή', page)
       # Nobody of ours, and nothing about where we really go and what we have there.
       for secret in ('Fido', 'Laika', 'The Fox', 'google.com/maps', 'Bone marrow'):
         self.assertNotIn(secret, page)
@@ -14604,7 +14685,7 @@ class AppTest(unittest.TestCase):
     dice, demo = random.Random(1), '/clubs/bulldogs/demo/'
     letters = 'αβγδεζηθικλμνξοπρστυφχψωάέήίόύώΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ .,!;'
     words = lambda n: 'Λ' + ''.join(dice.choices(letters, k=n - 2)) + 'Λ'
-    for days in (-4, -9, -14, -20, -27, -33, -41, -48, -55, 0, 2, 16):
+    for days in (-4, -9, -14, -20, -27, -33, -41, -48, -55, -62, -69, -76, 0, 2, 16):
       day, why = (date(2027, 1, 7) + timedelta(days=days)).isoformat(), words(60)
       note = {} if days >= 0 else {'note': words(120)}
       self.assertEqual(self.send_evening(self.rex, day, of=demo, why=why, **note).status_code, 302)
