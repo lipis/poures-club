@@ -255,6 +255,12 @@ with the QR code. In the ranking whoever is on court has a ball on their face.
     or a post, and afterwards the final score with who won in front. It is the front page
     instead when the match was for a bet, or once somebody adds a photo or talks to the
     press. The link has a poster of the two, and the score only once it is final.
+14. **Virtual.** To try all of this together with nobody on court, whoever runs Tennis starts a
+    match that plays itself, from the page that opens a live one: two of the ranking, by chance,
+    in the final of a Slam, for 5, 15 or 40 minutes. Everybody has it where they have any other
+    match, on their phones too, and can bet on it, and everywhere it says VIRTUAL. It counts
+    nowhere, a real match comes before it, and there is one at a time. The next one takes it
+    away with every bet on it, and so do three hours after its end.
 
 ## The fan club
 
@@ -446,13 +452,14 @@ the last record on it.
    score takes its time, so they never stop.
 4. **An ad gives nothing away.** It says what whoever watches can find on the site
    anyway, and never money or an address, because a TV can hang on a wall. There are four
-   exceptions. One is what is on the match on court (Stoixismash): every member who
-   is signed in sees who has put how much on whom, the two who play too. Another is the
+   exceptions. One is what is on the match on court (Stoixismash): whoever is in the
+   Tennis club sees who has put how much on whom, the two who play too. Another is the
    dinner of a bet with paparazzi (Stoixismash too), and only as much of it as they want. Before
    a big night of the poker club all of the crew hears at what time it is and in whose house, and
    only the characters are in the ads, so nobody can tell who is coming. In its last hours they
-   hear how many are, how many said no and how many haven't said a word, and never who. And the
-   shop says about how much a thing costs, where somebody sells it.
+   hear how many are, how many said no and how many haven't said a word, and never who. The
+   bottles that are coming to the table stand on a shelf, so many of each, and nobody hears who
+   brings them. And the shop says about how much a thing costs, where somebody sells it.
 5. **There is music too.** A band puts its concerts on it, its songs, flyers with what it has
    to say, and sometimes a line on its blackboard, the same for everybody. The strips at the
    foot of a flyer have its Instagram, so you know whom to follow. A song is silent until you
@@ -489,7 +496,18 @@ the last record on it.
     One has what everybody else sees of them, their prints on the clay, with the days that they
     have been on top. The last one is the wardrobe, with a pair for every win, and still nothing
     to wear.
-11. **A few have nothing to say.** A company that sells excuses, the stars of the potato, what
+11. **There is one good chair at the bar, and it is reserved** for whoever runs the channel. They
+    sit in it with a glass of rum, filmed like the things of No. 1 and drawn like a comic: the
+    browser makes the drawing out of the photo of their profile. What they are called is where
+    they stand on the ranking. That is the chaser, with how far it is to the top, and the
+    chairman for as long as nobody is above them.
+12. **The places of the poker club are open all night, or nobody has ever opened them.** The ones
+    that are set up have their name in neon on the roof, an arrow to the door, and what a taxi
+    driver or the neighbour upstairs thought of it. The others are lost and abandoned, with
+    boards on the windows and one letter of the sign that still tries. Whoever has one like that
+    sees their own, and a tap opens the form that turns the lights on. They stand in the New York
+    of the club, and nothing says where they really are.
+13. **A few have nothing to say.** A company that sells excuses, the stars of the potato, what
     was left behind in the changing rooms, a picture that goes off by itself, and Fukitol, the
     pill for whoever lost again. It is half a tennis ball and half a potato, and it says on the
     screen that it isn't a medicine. They say something else every time.
@@ -502,7 +520,7 @@ on somebody else's live match for euros or free chips.
 | You bet | On | With | Who may |
 | --- | --- | --- | --- |
 | a dinner | yourself, against the other one | a player | players |
-| euros | a live match of two others | a member who says yes | members |
+| euros | a live match of two others | a player who says yes | players |
 | free chips | a live match of two others | the house | everybody |
 
 On top is the one thing to do now. While a match is on that you may put euros on, it is that
@@ -510,8 +528,8 @@ match. Otherwise a player finds the players to bet a dinner with. The other ways
 one tap away. Below is one list with every bet, whatever it is for: first what waits for you,
 then what is on, then what is over, and the pictures of the dinners at the end. The dinners
 are the big bets, so they come before the euros, on bigger tickets. The first bet of all is
-No. 1 and stays at the top, also once it's over. Whoever isn't in tennis doesn't see the
-dinners, and whoever isn't a member sees no euros.
+No. 1 and stays at the top, also once it's over. Whoever isn't in tennis sees neither the
+dinners nor the euros.
 
 **The odds of a dinner.** While it isn't decided, a dinner shows the chances of the two to
 get to their number first. They come from the Elo and the sets that each still needs, so they
@@ -590,8 +608,8 @@ dishes, the drinks and the prices, are in `main/bet_places.py`.
 ### A live match
 
 Who wins a match that is live. Anybody can play with free chips, without an account too, and
-members can also put money on it with each other. Never the two who play that match.
-Whoever isn't a member sees no euros, and can't be asked.
+whoever is in the Tennis club can also put money on it with each other. Never the two who play
+that match. Everybody else sees no euros, and can't be asked.
 
 **Free chips**
 
@@ -610,7 +628,7 @@ Whoever isn't a member sees no euros, and can't be asked.
 The way in is under every live match and on Poures TV. The rules are on top of
 `main/chips.py`.
 
-**Euros, between members**
+**Euros, between players**
 
 1. **The till opens with the match** and closes with the end of its first set. No live match,
    no bets. The owner can make that the middle of the first set, or leave it open for as long
@@ -630,7 +648,11 @@ The way in is under every live match and on Poures TV. The rules are on top of
    the match is never saved.
 6. **One bet, not many:** somebody has one coupon on a match, and two people have one
    with each other at a time.
-7. **It has an owner,** one member that an admin picks in Admin > Branches. Their name is at
+7. **On a virtual match nobody owes anything,** so every member bets euros on it, whatever their
+   club is. A friend who hasn't answered after half a minute is in, so nobody waits, and
+   somebody can try it alone. Nothing of it counts together with the real ones, the chips
+   neither.
+8. **It has an owner,** one member that an admin picks in Admin > Branches. Their name is at
    the end of the page, and they can delete a coupon of a live match that was a mistake, like an admin,
    unless they are on it. The control room is theirs, and nothing else in the admin.
 
@@ -698,10 +720,16 @@ and who won, the stakes, the money, the places, the talk. The rest of the crew f
 door in the cellar, with a potato in a leather jacket in front of it that says they're closed
 tonight, and so does a founder who isn't in the club. They can ask to get in there, and hear
 that the owner decides, but not who that is. Nothing comes out but the Elo and how a tournament
-ended for each of them, once it is over, and whatever the owner of the place lets the paper
-say. **And nothing of it leaves the crew:** whoever isn't signed in, or is still in the lobby,
+ended for each of them, once it is over, whatever the owner of the place lets the paper say, and
+what the houses are called, in the ads of Poures TV.
+**And nothing of it leaves the crew:** whoever isn't signed in, or is still in the lobby,
 finds no page of it, no picture, no ad and no word, unless the club calls them. Then they have
 an invitation, and nothing else.
+
+**The big nights have a name of their own: PSOP**, the Poures Series of Poker. Its letters are
+gold and the O is the potato of the club with the visor of a dealer. The biggest one is the Main
+Event, and the year is in its name, so the next one has another name. What the four letters
+stand for depends on whom you ask.
 
 **Every big night makes the front page** of The Daily Peel, the paper on the bar: a
 tournament, or a night with a name of its own. Nobody writes it. The headline, the photo and
@@ -776,7 +804,8 @@ member can host.
   same: it is built in one of seven ways, in the colours of its owner's deck, and
   everything they tap has its spot in it. The shoes are at the door, whoever smokes is on
   the balcony, and the cat sleeps by the fire, or sits on the roof where there is none. The
-  kids have the room with the star, and its light goes off where it has to be quiet.
+  guinea pig is a black one that never stops eating. The kids have the room with the star, and
+  its light goes off where it has to be quiet.
 - The house is in the New York of the club, before anybody played online: in Manhattan when
   the real one is in the centre of a city, in Brooklyn when it is in a neighbourhood, in New
   Jersey when it is in the suburbs. There it has **a gang of its own**, like the Bowery
@@ -822,7 +851,7 @@ member can host.
   deck of whoever lives there: smoking, shoes, drinks, the quiet hours and until when it goes
   on. Where one of them has no answer, the next one of the form gets its card. **The rest are
   around the table**, on a smaller deck with only the drawings, and a tap says what each of
-  them means. The dog and the cat are around it too.
+  them means. The dog, the cat and the guinea pig are around it too.
 - All the places share one deck, so no two have the same card, and a table ranks them by
   their hand. The first hand is a poor one and nobody picks it: a card changes only when they
   beat Gus Hansen.

@@ -1,5 +1,6 @@
 ## All of Times Square is about one thing (control/tv_new_york.py): the signs light up one after
 ## the other, and then they all say the same.
+# import 'macro/psop.html' as psop
 # import 'tv/night/art.html' as art
 # import 'tv/night/square.html' as outside
 <div class="ny-square" aria-hidden="true">
@@ -9,7 +10,7 @@
   <b class="is-d">BRAND NEW CLUB</b>
   <b class="is-e">{{show.pub|upper}}<small>AVENUE P</small></b>
   <b class="is-f">OFFICIAL!<small>WE ASKED TWICE</small></b>
-  <b class="is-g">ALL IN</b>
+  <b class="is-g">{{psop.logo('psop-sign', '')}}</b>
   <b class="is-h">FIRST TIME<br>IN MANY YEARS</b>
   <b class="is-i">SHUFFLE UP <br>AND DEAL</b>
 </div>
@@ -18,4 +19,4 @@
 </div>
 <div class="ny-jumbo is-1" aria-hidden="true"><b>FOR THE FIRST TIME IN MANY YEARS</b></div>
 <div class="ny-jumbo is-2" aria-hidden="true"><b>OFFICIALLY</b></div>
-<div class="ny-jumbo is-3" aria-hidden="true"><b>TONIGHT <span>{{show.night.hour}}</span></b><em>{{show.pub|upper}}, NEW YORK</em></div>
+<div class="ny-jumbo is-3" aria-hidden="true">{{psop.logo('psop-jumbo', '')}}<b>TONIGHT <span>{{show.night.hour}}</span></b><em>{{show.night.year}} MAIN EVENT, {{show.pub|upper}}</em></div>

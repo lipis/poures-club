@@ -69,15 +69,16 @@ same way (convert()): its players can do it, and the admins.
 Whoever watches and isn't in the Tennis club becomes a tennis fan (fans.py), with a
 number and a ticket. Being a fan makes nobody a member of anything.
 
-A demo (LiveMatch.demo) is a virtual match, for whoever runs Tennis to try all of this alone
-(Lipis, 2026-12-31: "virtual matches using the real crew ... one match at the time", "enable the
-virtual bets as well"). Two real players play the final of a Slam by themselves (live_demo.py),
-for as many minutes as somebody has picked. It goes through the same code as any other, and these
-keep it away from what is real:
-- Only whoever runs Tennis sees it, demo_for(), and a real match comes first. It says what it is
-  wherever it shows (LiveMatch.sign), and only the phone of whoever started it rings.
-- It never becomes a saved match, so there is no Elo, ranking, record or Slam in it. The bets on
-  it have a kind of their own (model.DemoSlip, model.DemoChipBet), and nobody owes anything.
+A demo (LiveMatch.demo) is a virtual match, that whoever runs Tennis starts to try all of this
+(Lipis, 2026-12-31: "virtual matches using the real crew ... one match at the time", and then
+"bets and everything for everyone"). Two real players play the final of a Slam by themselves
+(live_demo.py), for as many minutes as somebody has picked. Everybody sees it and bets on it, as
+it goes through the same code as any other, and these keep it away from what is real:
+- A real match comes first, and nobody but whoever runs Tennis touches its score. It says what it
+  is wherever it shows, and on the phones too (LiveMatch.sign).
+- It never becomes a saved match, so there is no Elo, ranking, record or Slam in it, and it makes
+  nobody a fan. The bets on it have a kind of their own (model.DemoSlip, model.DemoChipBet), and
+  nobody owes anything.
 - There is one at a time, and erase() takes all of it away: with the next one, when somebody
   deletes it, or by itself some hours later (close_forgotten()).
 """
@@ -164,10 +165,8 @@ def open_ones():
   return [live_db for live_db in _opened() if not live_db.demo]
 
 
-def demo_for(user_db):
-  """The demo that isn't over, for whoever runs Tennis, or None. Nobody else hears of one."""
-  if not runs_club(user_db):
-    return None
+def demo_open():
+  """The demo that isn't over, or None."""
   return next((live_db for live_db in _opened() if live_db.demo), None)
 
 
@@ -230,8 +229,8 @@ def by_themselves(now):
 
 
 def by_ref(ref):
-  """The match of an address: its number, or the secret link of the demo. One that was
-  cancelled has none."""
+  """The match of an address: its number, or the token of the demo. One that was cancelled has
+  none."""
   if ref.startswith('demo-'):
     live_db = demo()
     return live_db if live_db and live_db.ref == ref else None
@@ -1502,7 +1501,7 @@ def set_goes_on(live_db, number):
 
 def tell_ahead(live_db, now):
   """The same in a demo. It has no taps to wait for: whatever happens in it is known by now. And
-  whoever started it hears that it is on, once they have played a game, and that one set is left
+  everybody hears that it is on, once they have played a game, and that one set is left
   (tell_if_on())."""
   score, games, sets = live_score.Score(), 0, 0
   for action in live_score.live_actions(live_db.actions):

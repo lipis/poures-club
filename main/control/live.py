@@ -439,8 +439,8 @@ def before(live_db):
 ###############################################################################
 def viewer_of(user_db, live_db):
   """Who is asking, as audience.py counts them. The two players are on the court, not in the
-  stand."""
-  if user_db and user_db.key in live_db.player_keys:
+  stand, but for the ones of a demo."""
+  if user_db and user_db.key in live_db.player_keys and not live_db.demo:
     return None
   return audience.who_asks(user_db)
 
@@ -949,9 +949,9 @@ def never_stored():
 @app.route('/live/demo/', methods=['POST'])
 @auth.login_required
 def live_start_demo():
-  """A virtual match, for whoever runs Tennis: two of the crew play a final by themselves. look:
-  whose final it is (live_demo.COURTS), ANY of them if they don't say, and length: one of
-  live_demo.LENGTHS. It counts for nothing, and nobody else finds it."""
+  """Whoever runs Tennis starts a virtual match, which is on for everybody: two of the crew play a
+  final by themselves. look: whose final it is (live_demo.COURTS), ANY of them if they don't say,
+  and length: one of live_demo.LENGTHS. It counts for nothing."""
   user_db, form = me_db(), flask.request.form
   if not live_store.runs_club(user_db):
     flask.abort(403)
@@ -1134,19 +1134,19 @@ def live_tv(ref):
 def live_seen(ref):
   """Somebody has really opened the page: that is one more view and, while the match
   is on, a fan's ticket for whoever isn't in the Tennis club. Answers with the
-  ticket."""
+  ticket. Nobody becomes a fan of a demo."""
   live_db = get_live(ref)
   if not LiveForm().validate_on_submit():
     flask.abort(400)
   user_db = me_db()
-  is_player = bool(user_db) and user_db.key in live_db.player_keys
+  is_player = bool(user_db) and user_db.key in live_db.player_keys and not live_db.demo
   # What opens a page by itself is no fan, and nobody's view.
-  if live_db.demo or audience.is_robot() or is_player:
+  if audience.is_robot() or is_player:
     return no_store(('', 204))
   fan_db = fans.watches(user_db, live_db)
   viewer, at_once = None, 0
   if live_db.status == 'on':
-    viewer = 'u%d' % user_db.key.id() if user_db else 'f%d' % fan_db.number
+    viewer = 'f%d' % fan_db.number if fan_db and not user_db else viewer_of(user_db, live_db)
     at_once = len(audience.of_match(live_db, viewer))
   try:
     live_store.count_view(live_db.key, viewer, at_once)
@@ -1215,7 +1215,8 @@ def picture_title(live_db, seen):
 
 
 def short_link(live_db):
-  """The address as somebody types it. The one of a demo is nobody else's."""
+  """The address as somebody types it. The one of a demo is too long for that, and it is on the
+  channel."""
   url = flask.url_for('tv_home') if live_db.demo else live_url(live_db)
   return util.site_root().split('://')[-1] + url.rstrip('/')
 
@@ -1688,9 +1689,8 @@ def live_now():
 
 def _live_now():
   here = seen_here()
-  live_dbs = [live_db for live_db in live_store.on() if live_db.ref != here]
-  if not live_dbs:
-    live_dbs = [live_db for live_db in [my_demo()] if live_db and live_db.ref != here]
+  on_dbs = live_store.on() or [demo_now()]
+  live_dbs = [live_db for live_db in on_dbs if live_db and live_db.ref != here]
   if not live_dbs:
     # Theirs, that everybody forgot: it is one tap away from going on.
     live_dbs = [live_db for live_db in on_hold(only_mine=True) if live_db.ref != here]
@@ -1787,21 +1787,22 @@ def seen_here():
   return flask.g.get('on_air', '')  # the page of the channel (tv.py)
 
 
-def my_demo(encore=False):
-  """The demo, for whoever runs Tennis and for as long as it plays: so their header shows what
-  everybody's does in a real match. Nobody else's does (Lipis, 2026-12-27: "it's always the
-  demo for the captains and for the admins"). It never takes the place of a poker night, but
-  for whoever started it. encore: and its winner for a while, on the channel."""
+def demo_now(encore=False):
+  """The demo, for as long as it plays: the header and the channel have it for everybody, as they
+  have a real match. It never takes the place of a poker night, but for whoever started it. Once
+  it is on hold it is only for whoever can put it on again. encore: and its winner for a while,
+  on the channel."""
   from .tv_header import has_night
 
   user_db, now = me_db(), datetime.utcnow()
-  live_db = live_store.demo_for(user_db)
-  if not live_db or live_db.user_key != user_db.key and has_night(user_db):
+  live_db = live_store.demo_open()
+  if not live_db or not (user_db and live_db.user_key == user_db.key) and has_night(user_db):
     return None
   score = live_store.score_of(live_db, now)
-  if score.winner is None:
-    return live_db if live_db.status == 'on' or not encore else None
-  return live_db if encore and now - score.at < live_store.ENCORE else None
+  if score.winner is not None:
+    return live_db if encore and now - score.at < live_store.ENCORE else None
+  is_there = live_db.status == 'on' or not encore and live_store.runs_club(user_db)
+  return live_db if is_there else None
 
 
 def stake(score, pause):

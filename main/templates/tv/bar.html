@@ -1,0 +1,74 @@
+## Who sits in the chair of the bar, and what they hold (control/tv_bar.py). The colours are in
+## tv-bar.css.
+
+## Somebody in a striped suit, 1250 x 1000 like the picture of the chair. Their head is their own
+## photo as somebody would draw it: soft first, then what is darker than what is around it, and
+## all of that in ten flat tones. The rest of the photo stays outside the line of the head, which
+## is where a head usually is in a picture of a profile.
+# macro sitter(face)
+  <svg class="ba-sitter" viewBox="0 0 1250 1000" stroke="var(--ink)" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round">
+    <defs>
+      <filter id="ba-drawn" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
+        <feColorMatrix values=".25 .55 .2 0 0  .25 .55 .2 0 0  .25 .55 .2 0 0  0 0 0 1 0"/>
+        <feGaussianBlur stdDeviation="1.5" result="soft"/>
+        <feGaussianBlur stdDeviation="21" result="around"/>
+        <feComposite in="soft" in2="around" operator="arithmetic" k2="1.6" k3="-.8" k4=".12"/>
+        <feComponentTransfer><feFuncR type="discrete" tableValues=".07 .07 .18 .42 .64 .83 .93 .98 1 1"/><feFuncG type="discrete" tableValues=".04 .04 .08 .21 .37 .57 .73 .88 .95 .95"/><feFuncB type="discrete" tableValues=".02 .02 .03 .08 .13 .23 .42 .66 .85 .85"/></feComponentTransfer>
+      </filter>
+      <path id="ba-head" d="M92 99C88 86 85 74 86 63L82 57 87 50 85 41 92 37 93 27 101 25 105 14 114 14 121 4 130 6 139-3 149 0 160-8 170-2 183-5 190 2 201 1 207 9 217 11 221 21 229 27 230 38 235 46 230 56C232 71 229 84 226 96 226 116 225 136 221 154 217 172 209 190 199 205 190 217 180 224 168 227 152 229 138 222 126 211 113 199 104 184 101 166L99 150C91 150 85 138 84 124 83 110 86 99 92 99z"/>
+      <clipPath id="ba-cut"><use href="#ba-head"/></clipPath>
+      <linearGradient id="ba-root" x1="0" y1="0" x2="0" y2="1"><stop offset=".02" stop-color="#000"/><stop offset=".1" stop-color="#fff"/></linearGradient>
+      <mask id="ba-roots"><rect width="336" height="336" fill="url(#ba-root)" stroke="none"/></mask>
+      <pattern id="ba-chalk" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(7)"><path d="M13 0v26" stroke="var(--chalk)" stroke-width="1.8"/></pattern>
+      <pattern id="ba-chalks" href="#ba-chalk" patternTransform="rotate(-7)"/>
+    </defs>
+    <path d="M722 440C780 456 850 466 898 494 944 522 962 594 970 684L988 1010H620V760z" fill="var(--suit-lit)"/>
+    <path d="M528 440C470 456 400 466 352 494 306 522 288 594 280 684L262 1010H640V760z" fill="var(--suit)"/>
+    <path d="M528 440C470 456 400 466 352 494 306 522 288 594 280 684L262 1010H640V760z" fill="url(#ba-chalk)"/>
+    <path d="M722 440C780 456 850 466 898 494 944 522 962 594 970 684L988 1010H620V760z" fill="url(#ba-chalks)"/>
+    <path d="M900 650C905 730 900 806 884 880M372 650C362 706 362 764 372 822" fill="none"/>
+    <path d="M826 652L842 622 858 646 878 616 896 642 902 694 836 706z" fill="var(--square)"/>
+    <path d="M832 676L900 664" fill="none"/>
+    <path d="M540 420L625 806 712 420C680 478 570 478 540 420z" fill="var(--shirt)"/>
+    <path d="M625 800L708 432C698 452 680 462 660 468L640 700z" fill="var(--shirt-dim)" stroke="none"/>
+    <path d="M553 330C553 388 548 408 534 428L625 528 718 428C706 404 702 378 702 330z" fill="var(--skin-dark)"/>
+    <path d="M616 396C644 412 676 402 700 366 702 396 707 412 716 428L625 524 594 490C616 460 622 424 616 396z" fill="var(--skin-dim)" stroke="none"/>
+    <g transform="translate(404 66) scale(1.42)" stroke-width="4">
+      <use href="#ba-head" fill="var(--hair)"/>
+      <g clip-path="url(#ba-cut)"><g mask="url(#ba-roots)"><image href="{{face}}" width="336" height="336" preserveAspectRatio="xMidYMid slice" filter="url(#ba-drawn)"/></g></g>
+      <path d="M96 50C97 42 99 37 103 32M108 38C110 30 114 25 119 21M126 27C129 20 134 15 140 12M147 20C151 14 156 10 162 7M169 19C174 13 179 10 185 8M191 23C195 18 199 15 204 13M210 33C213 28 216 25 220 23M223 48C225 43 227 40 230 38" fill="none" stroke="var(--strand)" stroke-width="2"/>
+    </g>
+    <path d="M530 394C518 410 514 430 520 450L570 530 624 462C590 450 550 426 530 394z" fill="var(--shirt)"/>
+    <path d="M702 382C722 402 734 422 734 450L682 530 624 462C654 448 686 418 702 382z" fill="var(--shirt-dim)"/>
+    <path d="M520 434C468 480 438 530 424 576L486 590 452 628C500 700 560 780 622 822 590 710 554 570 520 434z" fill="var(--lapel)"/>
+    <path d="M734 434C784 480 812 530 826 576L764 590 798 628C750 700 690 780 628 822 660 710 696 570 734 434z" fill="var(--lapel-lit)"/>
+    <rect x="612" y="860" width="26" height="26" rx="10" fill="var(--button)"/>
+  </svg>
+# endmacro
+
+## Their arm, up to the glass, and then what is in front of it: four fingers.
+# macro sleeve()
+  <svg class="ba-sleeve" viewBox="0 0 1250 1000" stroke="var(--ink)" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round">
+    <defs><pattern id="ba-chalky" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(-3)"><path d="M12 0v24" stroke="var(--chalk)" stroke-width="1.8"/></pattern></defs>
+    <path d="M150 1010C144 900 150 790 170 652L292 652C306 790 320 900 324 1010z" fill="var(--suit-lit)"/>
+    <path d="M150 1010C144 900 150 790 170 652L292 652C306 790 320 900 324 1010z" fill="url(#ba-chalky)"/>
+    <path d="M176 760C196 772 214 776 236 774M306 850C286 862 268 866 250 864" fill="none"/>
+    <path d="M166 612L296 612 301 662 161 662z" fill="var(--shirt)"/>
+    <path d="M262 612L296 612 301 662 268 662z" fill="var(--shirt-dim)" stroke="none"/>
+    <rect x="180" y="630" width="15" height="15" rx="5" fill="var(--button)" stroke-width="4"/>
+    <path d="M186 616C174 590 142 572 128 540 114 508 112 470 122 448 130 434 146 432 158 440L200 560 284 570 280 616z" fill="var(--skin)"/>
+  </svg>
+# endmacro
+
+# macro fingers()
+  <svg class="ba-fingers" viewBox="0 0 1250 1000" stroke="var(--ink)" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round">
+    # for x, y, long, turn in ((124, 444, 168, 4), (119, 482, 182, 3), (124, 520, 172, 2), (138, 556, 146, 0))
+      <g transform="translate({{x}} {{y}}) rotate({{turn}})">
+        <path d="M4 17C4 6 14 0 28 1L{{long - 22}} 3C{{long - 8}} 4 {{long}} 11 {{long}} 20 {{long}} 30 {{long - 9}} 36 {{long - 24}} 36L26 36C12 36 4 28 4 17z" fill="var(--skin)"/>
+        <path d="M10 14C12 7 18 5 28 5L{{long - 24}} 7C{{long - 12}} 8 {{long - 6}} 12 {{long - 6}} 17 {{long - 60}} 15 56 14 10 14z" fill="var(--skin-lit)" stroke="none"/>
+        <path d="M{{long - 9}} 13C{{long - 22}} 12 {{long - 27}} 15 {{long - 27}} 20 {{long - 27}} 25 {{long - 22}} 27 {{long - 9}} 27" fill="var(--nail)" stroke-width="2.5"/>
+        <path d="M{{(long * 0.46)|round(1)}} 11C{{(long * 0.44)|round(1)}} 17 {{(long * 0.44)|round(1)}} 21 {{(long * 0.46)|round(1)}} 26" fill="none" stroke-width="2.5"/>
+      </g>
+    # endfor
+  </svg>
+# endmacro

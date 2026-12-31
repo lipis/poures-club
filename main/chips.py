@@ -8,16 +8,15 @@ waters", and its owner "has the upper hand"). The euros between two members are 
 3. A visitor starts with 100, and a fan of the tennis (fans.py) with 400. Whoever makes an
    account and signs the contract waits for the owner, and with a yes they are on the roster: they
    start with 1000, and their name is on the table. The members of the clubs are on it already.
-   Nobody gets to the euros this way: those stay between members.
+   Nobody gets to the euros this way: those are for the Tennis club (slips.can_see()).
 4. They are the chips of the club's poker, with the same colours: red 25, white and blue 100,
    green 500, black 1000. So whoever has fewer than 25 left gets 100 from the house.
 5. The owner of Stoixismash, whoever that is, runs the roster from the control room
    (/stoixismash/office/), and so do the admins. Whoever the owner takes off it plays as a
    visitor does, and a member can't put euros on anything either.
 
-A bet on a demo (live_store.py) is a model.DemoChipBet, and only the page of whoever runs Tennis
-asks for those: of(names, demo=True). They count from the start of the roster, so nobody's own
-chips change.
+A bet on a demo (live_store.py) is a model.DemoChipBet: of(names, demo=True). They count from the
+start again, so nobody's own chips change.
 
 How many chips somebody has isn't saved: purse() counts them from their bets, and the matches
 say how those went. What a visitor has is in their browser's name until they sign the
@@ -103,7 +102,7 @@ def is_on_roster(user_db):
   """Every member, but for whoever the owner took off it, and whoever the owner said yes to."""
   if not user_db or not user_db.active or user_db.outsider:
     return False
-  if slips.can_see(user_db):
+  if slips.is_member(user_db):
     return not slips.is_out(user_db)
   return user_db.smash == IN
 
@@ -244,7 +243,7 @@ def adopt(user_db, guest):
 def sign(user_db):
   """The contract, from their side. The owner's is next. False when there is nothing to sign: they
   are on the roster, they have signed, or the owner has said no."""
-  if user_db.smash or slips.can_see(user_db):
+  if user_db.smash or slips.is_member(user_db):
     return False
   user_db.smash, user_db.smash_signed = ASKED, datetime.utcnow()
   user_db.put()
@@ -260,7 +259,7 @@ def can_change(user_db, by_db):
     and not user_db.outsider
     and not runs_it(user_db)
     and user_db.key != by_db.key
-    and (user_db.smash or slips.can_see(user_db))
+    and (user_db.smash or slips.is_member(user_db))
   )
 
 
@@ -331,7 +330,7 @@ def office():
       out.append(row)
   asked.sort(key=lambda row: row.user.smash_signed)
   for rows in (roster, out):
-    rows.sort(key=lambda row: (slips.can_see(row.user), -row.over, row.user.nickname.lower()))
+    rows.sort(key=lambda row: (slips.is_member(row.user), -row.over, row.user.nickname.lower()))
   since = datetime.utcnow() - timedelta(RECENT_DAYS)
   visitors = [who for who, some in by_who.items() if who[0] == 'g' and some[-1].db.at > since]
   on = [one for some in by_who.values() for one in some if one.stage == 'on']

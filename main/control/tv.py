@@ -73,11 +73,13 @@ PARADE = (
 
 
 def on_air():
-  """The match on the channel: the one with the most people in the stand, or the demo, for
-  whoever runs Tennis. When nobody plays the last one stays on for a little longer, with its
-  winner and the confetti, and then it is None."""
+  """The match on the channel: the one with the most people in the stand, or the demo. When nobody
+  plays the last one stays on for a little longer, with its winner and the confetti, and then it
+  is None."""
   return (
-    live_store.on_channel() or live.my_demo(encore=True) or live_store.just_ended(datetime.utcnow())
+    live_store.on_channel()
+    or live.demo_now(encore=True)
+    or live_store.just_ended(datetime.utcnow())
   )
 
 

@@ -18,7 +18,7 @@
   ## live match are the end of its scoreboard.
   # set table = slips_on_homepage(live_now().live_db if live_now() else none)
   # if table and table.sides
-    {{sides(table.sides)}}
+    {{sides(table.sides, table.in_chips)}}
   # endif
   # if me_db
     <section class="home-me">
