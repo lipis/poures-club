@@ -10,15 +10,17 @@
       # if not it
         <g class="drink-none"><path d="M7 11H33L30.500 42Q30.200 45 27 45H13Q9.800 45 9.500 42z" fill="var(--oc-white)" fill-opacity=".16" stroke="var(--oc-white)" stroke-dasharray="5 4.500"/></g>
         <g class="drink-champagne">{{flute()}}</g>
-      # elif it.kind in ('rum', 'whiskey')
+      # elif it.kind == 'rum'
+        ## Low and heavy, with a peel of orange over the rim.
+        <path d="M3 15H33L31 41.500Q30.700 45 27 45H9Q5.300 45 5 41.500z" fill="var(--oc-white)" fill-opacity=".45"/>
+        <path class="drink-level" d="M3.700 23H32.300L31.200 39H4.800z" fill="var(--pour)" stroke="none"/>
+        <rect x="7" y="18" width="14" height="14" rx="2.500" transform="rotate(-10 14 25)" fill="var(--oc-white)" fill-opacity=".7" stroke="none"/>
+        <path d="M3 15H33L31 41.500Q30.700 45 27 45H9Q5.300 45 5 41.500zM5 39H31" fill="none"/>
+        <g fill="none" stroke-linecap="butt"><path d="M19.500 21.500C17.500 10 23 5.500 29 6 35.500 7 35 13.500 30.500 17 26 20.500 26 26 32.500 28.500" stroke-width="9"/><path d="M19.300 20.300C17.500 10 23 5.500 29 6 35.500 7 35 13.500 30.500 17 26 20.500 26 25.500 31.400 28" stroke="var(--oc-orange-1)" stroke-width="4.800"/><path d="M18.300 20.500C16.500 9.600 22.600 4.700 29.200 5.200 36.500 6.500 35.700 14 31.100 17.700 27 21 27 25 31.800 27.300" stroke="var(--oc-orange-6)" stroke-width="3"/></g>
+      # elif it.kind == 'whiskey'
         <path d="M7 11H33L30.500 42Q30.200 45 27 45H13Q9.800 45 9.500 42z" fill="var(--oc-white)" fill-opacity=".45"/>
         <path class="drink-level" d="M8 22H32L30.500 42Q30.200 45 27 45H13Q9.800 45 9.500 42z" fill="var(--pour)" stroke="none"/>
-        # if it.kind == 'rum'
-          <g fill="var(--oc-white)" fill-opacity=".72" stroke="none"><rect x="11.500" y="18" width="9" height="9" rx="2" transform="rotate(-14 16 22)"/><rect x="20" y="22" width="9" height="9" rx="2" transform="rotate(18 24 26)"/></g>
-          <path d="M26 11A8 8 0 0 1 38 8L33.500 17z" fill="var(--oc-lime-5)"/>
-        # else
-          <rect x="13" y="19" width="14" height="14" rx="2.500" transform="rotate(-8 20 26)" fill="var(--oc-white)" fill-opacity=".7" stroke="none"/>
-        # endif
+        <rect x="13" y="19" width="14" height="14" rx="2.500" transform="rotate(-8 20 26)" fill="var(--oc-white)" fill-opacity=".7" stroke="none"/>
         <path d="M7 11H33L30.500 42Q30.200 45 27 45H13Q9.800 45 9.500 42z" fill="none"/>
       # elif it.kind == 'vodka'
         <path d="M4 9H36L20 27z" fill="var(--oc-white)" fill-opacity=".45"/>
