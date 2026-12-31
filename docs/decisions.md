@@ -35,10 +35,13 @@ The short list. If you want to change something here, talk about it first.
   to get it, and that's all: nobody counts who always comes without.
 - **Strict about results and money, easy about the rest.** The pot, the places
   and the scores must be right. The clock and the seats are up to the table.
-- **A bet is always for the same thing:** a dinner for two, up to 100 €. Enough to
-  care, and nobody has to agree on more. Only the food and the sets change. Whoever
-  won pays for it, and whoever lost leaves the tip. Whoever joins them at the table pays
-  for themselves.
+- **Every bet in one place.** The dinners and the money on live matches have one name, one
+  page and one list, Stoixismash. Only the rules that have to be different are: you play for
+  your own dinner, and never put money on your own match.
+- **A bet between two players is always for the same thing:** a dinner for two, up to
+  100 €. Enough to care, and nobody has to agree on more. Only the food and the sets
+  change. Whoever won pays for it, and whoever lost leaves the tip. Whoever joins them at
+  the table pays for themselves.
 - **At a dinner the club is the maître.** Everybody says what they drink, and that's it:
   who comes, the order, the bill and the tip are taken care of. The evening is for the
   match and for the next one.

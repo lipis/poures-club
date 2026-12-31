@@ -88,6 +88,21 @@
   # endif
 # endmacro
 
+## Who is closer to paying, from the sets that each still needs: it moves with every match.
+# macro odds(shown)
+  # set percents = bets.percents(shown)
+  <span class="bet-odds">
+    <b class="{{'is-ahead' if percents[0] >= 50}}">{{percents[0]}}%</b>
+    <span>{{_('Ποιος θα κεράσει;')}}</span>
+    <b class="{{'is-ahead' if percents[1] >= 50}}">{{percents[1]}}%</b>
+    <span class="bet-odds-bar" aria-hidden="true">
+      # for percent in percents
+        <i class="{{'is-ahead' if percent >= 50}}" style="width: {{percent}}%"></i>
+      # endfor
+    </span>
+  </span>
+# endmacro
+
 ## Where a bet is, in a few words.
 # macro stage_text(shown)
   # if shown.stage == 'open'
@@ -103,40 +118,6 @@
   # else
     {{days_text(shown)}}
   # endif
-# endmacro
-
-## One bet in a list.
-# macro row(shown)
-  <a class="bet-row bet-night is-{{shown.stage}}" href="{{bet_url(shown)}}">
-    <span class="bet-faces">
-      # for player in shown.players
-        {{face(player, shown.legends[loop.index0])}}
-      # endfor
-    </span>
-    <span class="bet-versus">
-      <b>{{shown.players[0].nickname}} <i>vs</i> {{shown.players[1].nickname}}</b>
-      <span>{{bet_food(shown).emoji}} {{_(bet_food(shown).prize)}}, <span class="bet-row-place">{{_(bet_places.PLACES[shown.place].name)}}</span></span>
-    </span>
-    <span class="bet-end">
-      # if shown.stage in ('on', 'over')
-        <b>{{shown.now.sets[0]}}–{{shown.now.sets[1]}}</b>
-      # else
-        <b>{{_('{a} και {b} σετ', a=shown.now.left[0], b=shown.now.left[1])}}</b>
-      # endif
-      # set asking = bets.asking(shown, me_db)
-      <span>
-        # if asking
-          {{_('{name} θέλει να έρθει στο δείπνο', name=bets.name_of(shown, asking[0].id))}}
-        # elif bets.to_do(shown, me_db) == 'come'
-          {{_('Σε καλούν για δείπνο!')}}
-        # elif bets.is_member(me_db) and bets.is_planned(shown)
-          {{bets.when_text(shown)}}
-        # else
-          {{stage_text(shown)}}
-        # endif
-      </span>
-    </span>
-  </a>
 # endmacro
 
 ## Who owes the dinner, and since when. Once the bill is in they had it, and only its

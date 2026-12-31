@@ -39,7 +39,6 @@ from .secret_page import link_of
 # under /clubs/ have the club's own key as the second.
 CLUB_OF = {
   '42195': clubs.MARATHON,
-  'bets-page': clubs.TENNIS,
   'chips': clubs.POKER,
   'h2h': clubs.TENNIS,
   'live': clubs.TENNIS,

@@ -436,7 +436,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('home-ranking', html)
     self.assertIn('/alice/', html)
     # Their footer has no bets, Slam or Race, an admin's neither.
-    links = ('href="/bets/"', 'href="/slams/"', 'href="/race/"')
+    links = ('href="/slams/"', 'href="/race/"')
     footer = lambda page: page.split('<footer')[1]
     for admin in (False, True):
       neo.admin = admin
@@ -2313,7 +2313,7 @@ class AppTest(unittest.TestCase):
       '/og/chess.png',
       '/og/agents.png',
       '/og/records.png',
-      '/og/page/bets-page.png',
+      '/og/page/stoixismash.png',
       '/og/page/app-page.png',
       '/og/player/dora.png',
       '/og/player/alice.png',
@@ -2724,7 +2724,7 @@ class AppTest(unittest.TestCase):
         '<h2>Poures Finals</h2>',
         'href="/tv/"',
         'href="/rules/#elo"',
-        'href="/bets/"',
+        'href="/stoixismash/"',
         'href="/profile/"',
         'href="/birthdays/"',
         'href="/clubs/poker/"',
@@ -4836,7 +4836,7 @@ class AppTest(unittest.TestCase):
       self.assertIn('data-bet-flag="/%s/"' % side.legend, html)
       self.assertEqual(self.client.get('/%s/' % side.legend).status_code, 200)
     with mock.patch('slam_store.today', return_value=bet.STARTED + timedelta(4)):
-      for url in ('/bets/', '/the-bet/'):
+      for url in ('/stoixismash/', '/the-bet/'):
         self.assertIn('Μέρα 5', self.client.get(url).get_data(as_text=True), url)
 
     sides = tuple(side._replace(goal=goal) for side, goal in zip(bet.SIDES, (50, 6)))
@@ -4844,7 +4844,7 @@ class AppTest(unittest.TestCase):
       self.assertIn('Ο επόμενος αγώνας μπορεί', score()[1])
       play(second, first, 3, 0, date(2026, 1, 4))
       self.assertIn('Πληρώνει: %s' % second.nickname, score()[1])
-      self.assertIn('4 Ιανουαρίου 2026', self.client.get('/bets/').get_data(as_text=True))
+      self.assertIn('4 Ιανουαρίου 2026', self.client.get('/stoixismash/').get_data(as_text=True))
 
     import slam_store
 
@@ -4878,7 +4878,9 @@ class AppTest(unittest.TestCase):
       dinner_db.created -= timedelta(hours=25)
       dinner_db.put()
       self.assertNotIn('the-bet', home())
-      self.assertIn('src="/bets/dinner/first/', self.client.get('/bets/').get_data(as_text=True))
+      self.assertIn(
+        'src="/bets/dinner/first/', self.client.get('/stoixismash/').get_data(as_text=True)
+      )
 
   def test_road_opens_for_everybody(self):
     import my_runs
@@ -6826,7 +6828,7 @@ class AppTest(unittest.TestCase):
     self.offer(self.alice, self.bob)
     self.offer(self.alice, self.carol)
     url, says, _stamp = self.ticket(self.alice)
-    self.assertEqual(url, '/bets/')
+    self.assertEqual(url, '/stoixismash/?dinner=1')
     self.assertIn('Δες τες', says)
 
   def test_a_lost_bet_with_the_champion(self):
@@ -21912,14 +21914,14 @@ class AppTest(unittest.TestCase):
     self.assertIn('Alice', self.heard[0].title)
 
     # Bob has it on the homepage and answers on its page, under the rules. Nobody else can.
+    waits = r'(?s)class="slip-strip is-dinner[^>]*href="%s">(?:(?!</a>).)*%%s' % url
     self.login(self.bob)
     page = self.page('/')
-    self.assertLess(page.index('Περιμένουν εσένα'), page.index('href="%s"' % url))
-    self.assertNotIn('Τα στοιχήματά σου', page)
+    self.assertRegex(page, waits % 'Απάντησε')
     self.login(self.alice)
     page = self.page('/')
-    self.assertLess(page.index('Τα στοιχήματά σου'), page.index('href="%s"' % url))
-    self.assertNotIn('Περιμένουν εσένα', page)
+    self.assertRegex(page, waits % 'Απαντάει: Bob')
+    self.assertNotRegex(page, waits % 'Απάντησε')
     page = self.bet_page(self.bob, bet_db)
     self.assertLess(page.index('Τέλος.'), page.index('action="%syes/"' % url))
     for user_db in (self.alice, self.carol):
@@ -21938,8 +21940,7 @@ class AppTest(unittest.TestCase):
       self.assertEqual(self.saved_bets()[0].status, 'agreed')
     self.login(self.carol)
     page = self.page('/')
-    self.assertLess(page.index('Περιμένουν εσένα'), page.index('href="%s"' % url))
-    self.assertNotIn('Τα στοιχήματά σου', page)
+    self.assertRegex(page, waits % 'Σφράγισέ το')
     self.assertIn('%sset/' % url, self.bet_page(self.carol, bet_db))
     self.answer(self.carol, bet_db, 'set')
     [bet_db] = self.saved_bets()
@@ -21973,7 +21974,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('Το φιλοδώρημα: Alice', page)
     self.assertIn('5 μέρες', page)
     self.client.get('/signout/')
-    page = self.page('/bets/')
+    page = self.page('/stoixismash/')
     self.assertLess(page.index('Κρίθηκαν'), page.index('4–3'))
 
     # It is told once: the match after it is just a match.
@@ -21981,7 +21982,7 @@ class AppTest(unittest.TestCase):
     self.submit(self.bob, self.bob, self.alice, 2, 0)
     self.run_tasks()
     self.assertEqual([heard for heard in self.heard if heard.url.startswith(url)], [])
-    self.assertIn('4–3', self.page('/bets/'))
+    self.assertIn('4–3', self.page('/stoixismash/'))
 
   def bet_on(self, player1, player2):
     """One that both agreed on: whoever is first to 3 sets."""
@@ -22042,7 +22043,7 @@ class AppTest(unittest.TestCase):
     self.login(self.alice)
     page = self.page('/')
     self.assertIn('Κι άλλο 1 στοίχημα', page)
-    self.assertIn('Τα στοιχήματά σου', page)
+    self.assertIn('class="slip-strip is-dinner', page)
     self.submit(self.alice, self.alice, self.bob, 3, 1)
     self.assertEqual(on_top(), url)
     self.login(self.bob)
@@ -22105,7 +22106,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(len(self.saved_bets()), 2)
     self.login(self.bob)
     self.assertIn('Χρωστάει δείπνο: Alice', self.page('/alice/'))
-    self.assertNotIn('href="/bets/alice/"', self.page('/bets/') + self.page('/alice/'))
+    self.assertNotIn('href="/bets/alice/"', self.page('/stoixismash/') + self.page('/alice/'))
     GooglePhotos(self).pick('dinner/%d' % self.saved_bets()[0].key.id(), {'a': self.jpeg()})
     self.offer(self.alice, self.bob)
     self.assertEqual(len(self.saved_bets()), 3)
@@ -22195,7 +22196,7 @@ class AppTest(unittest.TestCase):
     self.client.post(
       '/clubs/tennis/manage/', data={'user_id': self.bob.key.id(), 'action': 'remove'}
     )
-    self.assertEqual(self.client.get(path).location, '/bets/')
+    self.assertEqual(self.client.get(path).location, '/stoixismash/')
 
   def dinners(self):
     """How many are saved: (dinners, images)."""
@@ -22233,7 +22234,7 @@ class AppTest(unittest.TestCase):
         self.client.get('/signout/')
       page = self.page(url)
       self.assertIn(debt, page)
-      self.assertIn(debt, self.page('/bets/'))
+      self.assertIn(debt, self.page('/stoixismash/'))
       self.assertEqual(button in page, may)
       if user_db:
         self.assertEqual(google.ask(where).status_code, 302 if may else 404)
@@ -22260,12 +22261,12 @@ class AppTest(unittest.TestCase):
     self.client.get('/signout/')
     before = picture(url)
     self.assertTrue(before.endswith('-full.jpg'))
-    self.assertTrue(picture('/bets/').endswith('-thumb.jpg'))
-    for path in (before, picture('/bets/')):
+    self.assertTrue(picture('/stoixismash/').endswith('-thumb.jpg'))
+    for path in (before, picture('/stoixismash/')):
       response = self.client.get(path)
       self.assertEqual((response.status_code, response.mimetype), (200, 'image/jpeg'))
       self.assertIn('noindex', response.headers['X-Robots-Tag'])
-    self.assertNotIn(debt, self.page(url) + self.page('/bets/'))
+    self.assertNotIn(debt, self.page(url) + self.page('/stoixismash/'))
 
     # Only one: another takes its place, and nobody is told again.
     self.login(self.alice)
@@ -22521,7 +22522,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(page.count('<small>%s</small>' % wants), 2)
     self.assertIn('Τραπέζι για δύο', page)
     home = self.page('/')
-    self.assertLess(home.index('Περιμένουν εσένα'), home.rindex(url))
+    self.assertLess(home.rindex(url), home.index('Απάντησε'))
     self.assertIn('Carol θέλει να έρθει στο δείπνο', home)
 
     # Either of the two answers. A yes is heard at once, and a no can still be taken back.
@@ -22536,7 +22537,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('Neo θέλει να έρθει στο δείπνο', self.page('/'))
     self.dinner_tap(self.bob, form, 'guests', refuse=neo)
     self.assertEqual(self.wait(minutes=11), ['neo'])
-    self.assertNotIn('Περιμένουν εσένα', self.page('/'))
+    self.assertNotIn('Απάντησε', self.page('/'))
     page = self.bet_page_at(neo, url)
     self.assertIn(full, page)
     self.assertEqual(self.glass_of(page), '')
@@ -23045,7 +23046,7 @@ class AppTest(unittest.TestCase):
     self.dinner_tap(self.bob, form, 'bill', bill='150', off='1')
     self.assertEqual(self.wait(minutes=1), [])
     self.assertIsNone(self.puts(self.bob, url))
-    self.assertIn('Χρωστάει δείπνο: ', self.page('/bets/'))
+    self.assertIn('Χρωστάει δείπνο: ', self.page('/stoixismash/'))
 
     # The list says 148 € for the three, and the waiter a bit more: 50 € of it is Carol's, and
     # Alice, who won, pays the rest for both, as it isn't over 100. Bob leaves the tip, up to
@@ -23094,7 +23095,7 @@ class AppTest(unittest.TestCase):
 
     # Only the picture is missing, however long they take with it.
     self.wait(days=20)
-    page = self.page('/') + self.page('/bets/')
+    page = self.page('/') + self.page('/stoixismash/')
     self.assertEqual(page.count('Λείπει μόνο η φωτογραφία'), 2)
     self.assertNotIn('Χρωστάει δείπνο', page)
     self.assertNotIn('data-led', page)
@@ -23489,7 +23490,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(
       [(heard.to, heard.url) for heard in self.heard], [(second.username, '/the-bet/')]
     )
-    for path in ('/the-bet/', '/bets/'):
+    for path in ('/the-bet/', '/stoixismash/'):
       self.assertIn('src="/bets/dinner/first/', self.page(path))
     self.login(self.admin)
     self.client.delete('/api/v1/admin/user/?user_keys=%s' % second.key.urlsafe().decode())
@@ -23558,7 +23559,7 @@ class AppTest(unittest.TestCase):
       [(heard.to, heard.title) for heard in self.heard], [('alice', '🐔 Bob: Κότα!')]
     )
     self.client.get('/signout/')
-    self.assertIn('Κότες της εβδομάδας', self.page('/bets/'))
+    self.assertIn('🐔 Κότα</span>', self.page('/stoixismash/'))
     self.assertIn('Bob: Κότα!', self.page('/bets/%d/' % bet_db.key.id()))
     # It isn't one of the two that may wait, but the two have to let it pass.
     self.offer(self.alice, self.bob)
@@ -23566,8 +23567,8 @@ class AppTest(unittest.TestCase):
     [bet_db] = self.saved_bets()
     bet_db.answered -= timedelta(7, 60)
     bet_db.put()
-    self.assertNotIn('Κότες της εβδομάδας', self.page('/bets/'))
-    self.assertEqual(self.client.get('/bets/%d/' % bet_db.key.id()).location, '/bets/')
+    self.assertNotIn('🐔 Κότα</span>', self.page('/stoixismash/'))
+    self.assertEqual(self.client.get('/bets/%d/' % bet_db.key.id()).location, '/stoixismash/')
     # Looking at pages deletes nothing; the next offer cleans up.
     self.assertEqual(len(self.saved_bets()), 1)
     self.offer(self.alice, self.bob)
@@ -23579,9 +23580,9 @@ class AppTest(unittest.TestCase):
     bet_db.offered -= timedelta(7, 60)
     bet_db.put()
     self.login(self.bob)
-    self.assertNotIn('/bets/%d/' % bet_db.key.id(), self.page('/bets/'))
-    self.assertEqual(self.answer(self.bob, bet_db, 'yes').location, '/bets/')
-    self.assertIn('Αυτό το στοίχημα δεν υπάρχει πια', self.page('/bets/'))
+    self.assertNotIn('/bets/%d/' % bet_db.key.id(), self.page('/stoixismash/'))
+    self.assertEqual(self.answer(self.bob, bet_db, 'yes').location, '/stoixismash/')
+    self.assertIn('Αυτό το στοίχημα δεν υπάρχει πια', self.page('/stoixismash/'))
     self.assertEqual(self.saved_bets()[0].status, 'open')
     self.offer(self.bob, self.alice)
     [bet_db] = self.saved_bets()
@@ -23623,10 +23624,12 @@ class AppTest(unittest.TestCase):
     self.offer(self.alice, self.bob)
     self.offer(self.bob, self.alice)  # one for the two of them
     self.offer(self.alice, self.carol)
-    self.assertEqual(self.offer(self.alice, dave).location, '/bets/')  # two wait already
+    self.assertEqual(
+      self.offer(self.alice, dave).location, '/stoixismash/?dinner=1'
+    )  # two wait already
     self.assertEqual(len(self.saved_bets()), 2)
     self.login(self.alice)
-    self.assertNotIn('href="/bets/dave/"', self.page('/bets/'))
+    self.assertNotIn('href="/bets/dave/"', self.page('/stoixismash/'))
     self.offer(self.alice, self.alice)
     self.offer(erin, self.bob)
     self.offer(dave, erin)
@@ -23638,7 +23641,7 @@ class AppTest(unittest.TestCase):
     self.bob.permissions, self.bob.clubs = [], []
     self.bob.put()
     self.login(self.alice)
-    self.assertEqual(self.client.get('/bets/%d/' % bet_db.key.id()).location, '/bets/')
+    self.assertEqual(self.client.get('/bets/%d/' % bet_db.key.id()).location, '/stoixismash/')
     bet_db.status, bet_db.goals = 'on', [10, 10]
     bet_db.put()
     self.assertIn('Πληρώνει όποιος κερδίσει', self.bet_page(self.alice, bet_db))
@@ -23653,7 +23656,7 @@ class AppTest(unittest.TestCase):
     self.assertNotIn(url, self.bet_page(self.bob, bet_db))
     for user_db in (self.bob, self.carol):
       self.assertEqual(self.answer(user_db, bet_db, 'delete').status_code, 403)
-    self.assertEqual(self.answer(self.alice, bet_db, 'delete').location, '/bets/')
+    self.assertEqual(self.answer(self.alice, bet_db, 'delete').location, '/stoixismash/')
     self.assertEqual(self.saved_bets(), [])
     # Once the two agree, only an admin can. Nobody is told.
     self.offer(self.alice, self.bob)
@@ -23669,7 +23672,7 @@ class AppTest(unittest.TestCase):
 
   def test_bets_are_for_tennis_people(self):
     def about_bets(path):
-      return re.search('/bets/|στοιχήματα', self.page(path), re.I)
+      return re.search(r'/bets/|\?dinner=|στοιχήματα', self.page(path), re.I)
 
     self.offer(self.alice, self.bob)
     [bet_db] = self.saved_bets()
@@ -23679,7 +23682,7 @@ class AppTest(unittest.TestCase):
     for path in pages + ['/big3/']:
       self.assertIsNone(about_bets(path), path)
     # A link somebody sent them opens the ranking, which says why.
-    for path in ('/bets/', '/bets/bob/', '/bets/%d/' % bet_db.key.id()):
+    for path in ('/bets/bob/', '/bets/%d/' % bet_db.key.id()):
       self.assertEqual(self.client.get(path).location, '/clubs/tennis/', path)
       self.assertEqual(self.page('/clubs/tennis/').count('Στοιχήματα μπαίνουν μόνο'), 1)
     # They can't offer one, nor get one.
@@ -23688,11 +23691,11 @@ class AppTest(unittest.TestCase):
     self.assertEqual(len(self.saved_bets()), 1)
     # Once a tennis player, always one.
     self.login(self.member_of('serena', 'agents', sets_won=2))
-    for path in ('/bob/', '/whats-new/', '/profile/', '/rafa/', '/big3/', '/bets/'):
+    for path in ('/bob/', '/whats-new/', '/profile/', '/rafa/', '/big3/', '/stoixismash/'):
       self.assertIsNotNone(about_bets(path), path)
     # A new user sees them like a visitor, and has none.
     self.login(self.member_of('morpheus'))
-    self.assertIn('Bob', self.page('/bets/'))
+    self.assertIn('Bob', self.page('/stoixismash/'))
     self.offer(self.member_of('morpheus2'), self.bob)
     self.assertEqual(len(self.saved_bets()), 1)
     # An admin gets to them whatever their clubs, to delete one.
@@ -23702,8 +23705,8 @@ class AppTest(unittest.TestCase):
     # Visitors see tennis as it is.
     with self.client.session_transaction() as session:
       session.clear()
-    self.assertIn('Bob', self.page('/bets/'))
-    self.assertIsNotNone(about_bets('/'))
+    self.assertIn('Bob', self.page('/stoixismash/'))
+    self.assertIn('href="/stoixismash/"', self.page('/'))
     self.assertEqual(self.client.get('/bets/bob/').status_code, 302)  # to sign in
 
   def test_bet_picker_and_homepage_nudge(self):
@@ -23767,14 +23770,56 @@ class AppTest(unittest.TestCase):
     self.login(self.bob)
     for lang in i18n.LANGUAGES[1:]:
       self.client.get('/lang/%s/' % lang)
-      for path in ('/', '/bets/', '/bets/carol/', url, url + 'change/'):
+      for path in ('/', '/stoixismash/', '/bets/carol/', url, url + 'change/'):
         page = self.page(path).replace('Ελληνικά', '')  # the name of the language itself
         self.assertNotRegex(page, '[α-ωά-ώ]', '%s %s' % (lang, path))
 
   def test_the_links_of_the_challenges_open_the_bets(self):
     for url in ('/challenges/', '/challenges/bob/'):
       response = self.client.get(url)
-      self.assertEqual((response.status_code, response.location), (301, '/bets/'), url)
+      self.assertEqual((response.status_code, response.location), (301, '/stoixismash/'), url)
+
+  def test_every_bet_is_on_one_page(self):
+    import bets
+
+    dave = self.slip_players()
+    self.slip_on(self.carol, dave, self.alice, self.bob)
+    [slip_db], bet_db = self.saved_slips(), self.saved_bets()[0]
+    slip, dinner = 'id="slip-%d"' % slip_db.key.id(), 'id="bet-%d"' % bet_db.key.id()
+    neo = self.member_of('neo', 'agents')
+    page_of = lambda user_db, url='/stoixismash/': (self.login(user_db), self.page(url))[1]
+
+    # Whoever plays tennis sees both, and what they can bet for. The old address leads here.
+    self.assertEqual(self.client.get('/bets/').location, '/stoixismash/')
+    page = page_of(self.alice)
+    self.assertIn(slip, page)
+    self.assertIn(dinner, page)
+    self.assertIn('Με ποιον παίζεις;', page)  # she plays the match that is on
+    self.assertIn('data-till="/stoixismash/?dinner=1"', page)
+    [shown] = [shown for shown in bets.everything() if shown.db]
+    first, second = bets.percents(shown)
+    self.assertEqual(first + second, 100)
+    for percent in (first, second):
+      self.assertIn('<strong>%d%%</strong>' % percent, page)
+      self.assertIn('%d%%</b>' % percent, self.bet_page(self.alice, bet_db))
+    # A new match between two others comes first for whoever may bet on it.
+    page = page_of(self.admin)
+    self.assertIn('data-till="/stoixismash/?euros=', page)
+    self.assertIn('live-dot', page)
+    self.assertIn('data-till="/stoixismash/?chips=1"', page_of(self.admin, '/stoixismash/?chips=1'))
+    self.assertIn('Με ποιον παίζεις;', page_of(self.admin, '/stoixismash/?dinner=1'))
+    # No dinners for a member of another club, and no euros for a visitor.
+    page = page_of(neo, '/stoixismash/?dinner=1')
+    self.assertIn(slip, page)
+    self.assertNotIn(dinner, page)
+    self.assertNotIn('Δείπνο', page)
+    with self.client.session_transaction() as session:
+      session.clear()
+    page = self.page('/stoixismash/?dinner=1')
+    self.assertNotIn(slip, page)
+    self.assertIn(dinner, page)
+    self.assertNotIn('€', page)
+    self.assertNotIn('smash-ways', page)
 
   # Stoixismash (slips.py) -------------------------------------------------------
   def slip_players(self):
@@ -24122,7 +24167,7 @@ class AppTest(unittest.TestCase):
     self.live_tap(self.live_db, 'fix', by=self.alice, **fix)
     self.assertTrue(self.shown_slip(slip_db).is_shut)
     self.login(erin)
-    self.assertIn('Το ταμείο έκλεισε', self.page('/stoixismash/'))
+    self.assertIn('Το ταμείο έκλεισε', self.page('/stoixismash/?euros=10'))
     self.client.post('/stoixismash/', data=form)
     self.tap(dave, slip_db, 'yes')
     self.assertIn('Το ταμείο έκλεισε', self.flashes()[-1])
@@ -24133,7 +24178,7 @@ class AppTest(unittest.TestCase):
     self.end_live(2, 0)
     self.assertIsNone(self.slip_stage(slip_db))
     self.login(erin)
-    page = self.page('/stoixismash/')
+    page = self.page('/stoixismash/?euros=10')
     self.assertIn('Το ταμείο ανοίγει μόλις αρχίσει ένας live αγώνας.', page)
     self.assertIn('href="/live/new/"', page)
     self.client.post('/stoixismash/', data=form)
@@ -24352,7 +24397,7 @@ class AppTest(unittest.TestCase):
 
   def test_the_court_without_any_match(self):
     self.login(self.carol)
-    self.assertIn('Το ταμείο ανοίγει μόλις αρχίσει', self.page('/stoixismash/'))
+    self.assertIn('Το ταμείο ανοίγει μόλις αρχίσει', self.page('/stoixismash/?euros=10'))
 
   def test_poures_tv_sends_them_to_the_till(self):
     dave = self.slip_players()
@@ -24719,11 +24764,19 @@ class AppTest(unittest.TestCase):
     slip_db = self.slip_on(self.carol, dave, self.alice, self.bob)
     neo = self.member_of('neo')  # in the lobby
     bet = bet_path(self.saved_bets()[0])
-    pages = ('/', '/bets/', '/alice/bob/', bet, '/whats-new/', '/sitemap.xml', '/clubs/tennis/')
+    pages = (
+      '/',
+      '/stoixismash/',
+      '/alice/bob/',
+      bet,
+      '/whats-new/',
+      '/sitemap.xml',
+      '/clubs/tennis/',
+    )
     pages += ('/live/1/', '/live/1/live/', '/tv/', '/tv/spots/?live=1')
 
     def money(path):
-      return re.search('class="slip |class="slip-strip|smash-door|20 € στο φαβορί', self.page(path))
+      return re.search('id="slip-|#slip-|απέναντι σε έναν φίλο', self.page(path))
 
     for user_db in (None, neo):
       with self.client.session_transaction() as session:
@@ -24743,7 +24796,7 @@ class AppTest(unittest.TestCase):
         self.assertEqual(status, 404 if user_db else 302, path)
     self.ask(self.carol, neo, self.alice, self.bob)  # nor can they be asked
     self.login(self.alice)
-    for path in ('/bets/', bet, '/whats-new/'):
+    for path in ('/stoixismash/', bet, '/whats-new/'):
       self.assertIsNotNone(money(path), path)
     self.login(self.carol)
     self.assertIn('noindex', self.page('/stoixismash/'))
@@ -24760,10 +24813,10 @@ class AppTest(unittest.TestCase):
     self.login(self.alice)
     dave.active = False
     dave.put()
-    self.assertNotIn('class="slip ', self.page('/stoixismash/'))
+    self.assertNotIn('id="slip-', self.page('/stoixismash/'))
     dave.active = True
     dave.put()
-    self.assertIn('class="slip ', self.page('/stoixismash/'))
+    self.assertIn('id="slip-', self.page('/stoixismash/'))
     user_api.delete_user_dbs([dave.key])
     self.assertEqual(self.saved_slips(), [])
 
@@ -24810,13 +24863,14 @@ class AppTest(unittest.TestCase):
     bet_db = self.put_on(self.alice, self.bob)
     for user_db in (self.carol, dave, gina, self.bob, self.admin):
       self.login(user_db)
-      self.page('/bets/')  # what the last tap said
+      self.page('/stoixismash/')  # what the last tap said
       for lang in i18n.LANGUAGES[1:]:
         self.client.get('/lang/%s/' % lang)
         for path in (
           '/',
-          '/bets/',
           '/stoixismash/',
+          '/stoixismash/?dinner=1',
+          '/stoixismash/?chips=1',
           '/stoixismash/bob/alice/',
           '/alice/bob/',
           bet_path(bet_db),

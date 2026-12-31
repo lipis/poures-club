@@ -1,4 +1,4 @@
-/* A card with the players to pick from, on /bets/ and on the homepage, and the small
+/* A card with the players to pick from, on the homepage, and the small
    chips and lines in it. */
 .pick-card {
   background: var(--ui-card);

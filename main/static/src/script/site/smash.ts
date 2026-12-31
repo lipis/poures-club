@@ -1,7 +1,8 @@
 // The court of Stoixismash (stoixismash.html): a tap on one of its halves says who wins, and
 // what the other side puts in follows from the euros and the chances. The sums are the ones of
 // stakes.py, and the server does them again. The chances follow the score of the live match,
-// so the page asks for itself every few seconds, and changes only what has changed.
+// so the page asks for itself every few seconds, and changes only what has changed: the
+// court, and the bets of everybody.
 import {all} from '../common/dom';
 import {morph} from '../common/morph';
 import {every, pageSignal} from '../common/page';
@@ -185,23 +186,27 @@ const follow = (form: HTMLFormElement, fresh: Element): void => {
 const formIn = (box: Element): HTMLFormElement | null =>
   box.querySelector<HTMLFormElement>('form[data-smash]');
 
-const look = async (till: Element): Promise<void> => {
+const look = async (till: HTMLElement): Promise<void> => {
   if (document.hidden) return;
   let page: Document;
   try {
-    const response = await fetch(location.href, {signal: pageSignal()});
+    // The page says what it is for, so it stays on that when a match starts or ends.
+    const response = await fetch(till.dataset.till || location.href, {
+      signal: pageSignal(),
+    });
     if (!response.ok) return;
     page = new DOMParser().parseFromString(await response.text(), 'text/html');
   } catch {
     return; // no signal: the next one
   }
   const fresh = page.querySelector('[data-till]');
-  const coupons = document.querySelector('.smash-side');
-  const newCoupons = page.querySelector('.smash-side');
-  if (!fresh || !coupons || !newCoupons) return;
-  // A button that they are on stays where it is.
-  if (coupons.textContent !== newCoupons.textContent) {
-    morph(coupons, newCoupons);
+  if (!fresh) return;
+  const news = Array.from(page.querySelectorAll('[data-coupons]'));
+  for (const [n, coupons] of all('[data-coupons]').entries()) {
+    // A button that they are on stays where it is.
+    if (news[n] && coupons.textContent !== news[n].textContent) {
+      morph(coupons, news[n]);
+    }
   }
   const [form, newForm] = [formIn(till), formIn(fresh)];
   const isSame =
@@ -214,6 +219,8 @@ const look = async (till: Element): Promise<void> => {
     });
   if (isSame) {
     follow(form, fresh);
+  } else if (!form && !newForm) {
+    morph(till, fresh);
   } else if (till.textContent !== fresh.textContent) {
     till.replaceChildren(...fresh.childNodes);
     all<HTMLFormElement>('form[data-smash]', till).forEach(play);
@@ -222,6 +229,6 @@ const look = async (till: Element): Promise<void> => {
 
 export const initSmash = (): void => {
   all<HTMLFormElement>('form[data-smash]').forEach(play);
-  const till = document.querySelector('[data-till]');
+  const till = document.querySelector<HTMLElement>('[data-till]');
   if (till) every(() => void look(till), EVERY);
 };

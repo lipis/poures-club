@@ -53,8 +53,8 @@ PAGES = {
     'Τένις, σκάκι και ό,τι άλλο παίζουμε μαζί.',
   ),
   'whats-new': ('Τι νέο', 'Νέα', 'Ό,τι καινούριο έχει το site, σε μία σελίδα.'),
-  'bets-page': (
-    'Στοιχήματα',
+  'stoixismash': (
+    'Stoixismash',
     'Τένις',
     'Put your money where your mouth is. We talk on the court.',
   ),
@@ -71,13 +71,13 @@ PAGES = {
 PAGE_CLUBS = {
   'rules': club_keys.TENNIS,
   'progress-page': club_keys.TENNIS,
-  'bets-page': club_keys.TENNIS,
+  'stoixismash': club_keys.TENNIS,
   'slam-list': club_keys.TENNIS,
   'slam-view': club_keys.TENNIS,
   'race-page': club_keys.TENNIS,
 }
 # Goes up when these pictures change, so chat apps fetch the new ones.
-PAGES_VERSION = 10
+PAGES_VERSION = 11
 
 
 @app.template_global()
