@@ -6,7 +6,14 @@
 # for slot in slots
   # set why = whys[slot.key] or whys[slot.kind] or ''
   # set attrs = 'data-kind="%s" data-at="%d" data-seconds="%.2f"'|format(slot.kind, epoch(slot.at), slot.seconds)
-  # if slot.kind in ('square', 'split')
+  # if slot.kind == press.PHOTO
+    # set show = {'photo': photos[slot.key]}
+    <div class="tv-spot tv-snapshot" {{attrs|safe}} data-why="{{show.photo.line}}" draggable="false">
+      <div class="ts-in">
+        # include 'tv/spot/snapshot.html'
+      </div>
+    </div>
+  # elif slot.kind in ('square', 'split')
     <i class="tv-spot" {{attrs|safe}} data-why="{{why}}"></i>
   # elif slot.kind in press.BORROWED
     # set one = stars[slot.key]

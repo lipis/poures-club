@@ -1223,6 +1223,23 @@ const initList = async (list: HTMLElement): Promise<void> => {
   every(() => void (document.hidden || guide.ask()), ROOM_EVERY);
 };
 
+/** The last evening of a year has a clock in the corner that counts down to the next one, by the
+ * time of whoever watches. Its last two minutes have clocks of their own (clubs-midnight.ts). */
+const waitForYear = (root: HTMLElement): void => {
+  const clock = root.querySelector<HTMLElement>('[data-tv-eve]');
+  if (!clock) return;
+  const midnight = new Date(Number(clock.dataset.tvEve), 0, 1).getTime();
+  const left = Math.ceil((midnight - Date.now()) / 1000);
+  clock.hidden = left <= ROUND_BEFORE || left > 24 * 3600;
+  const [hours, minutes, seconds] = [3600, 60, 1].map(
+    (unit, n) => Math.floor(left / unit) % (n ? 60 : 24),
+  );
+  write(
+    clock.querySelector('time'),
+    `${hours}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`,
+  );
+};
+
 const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
   const signal = pageSignal();
   const isPage = root.dataset.tvPage !== undefined;
@@ -1566,6 +1583,7 @@ const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
     }
     for (const clock of all('.tv-ticker [data-clock]', root))
       write(clock, clockText(new Date()));
+    waitForYear(root);
   };
 
   const draw = (): void => {
