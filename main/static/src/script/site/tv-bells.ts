@@ -1,7 +1,7 @@
 // The bells of Poures TV (control/tv_bells.py): one next to the name of a channel, one on every
-// show with an hour of its own, and one under a live match. One tap and this phone or computer
-// rings for it, with an account or without one. One more and it doesn't. The first time the
-// browser asks.
+// show with an hour of its own, one under a live match, and one for whoever is a fan
+// (macro/fans.html). One tap and this phone or computer rings for it, with an account or without
+// one. One more and it doesn't. The first time the browser asks.
 //
 // What a bell turns on is in data-tv-bell, and what it puts out in data-tv-off, when that is more:
 // the one of a channel is lit for as long as anything on it rings. What they say is on the page
@@ -15,6 +15,9 @@ import {seatOf} from './tv-watching';
 
 const LIVE = 'live'; // every match that is played, as in tv_guide.py
 const MATCH = 'match:'; // and one of them
+const FAN = 'fan:'; // what a section of the fan club has, as in tv_follows.py
+// The club tells its own people all of these already.
+const OF_CLUB = [LIVE, 'fan:tennis'];
 const SWING = 1200; // ms, as long as push-bell-swing in header.css
 
 // These stay from one page to the next.
@@ -33,7 +36,9 @@ const namesIn = (text = ''): string[] => text.split(' ').filter(Boolean);
 
 /** What a tap turns on. */
 const wanted = ({dataset}: HTMLElement): string[] =>
-  namesIn(dataset.tvBell).filter((name) => !(isOfClub && name === LIVE));
+  namesIn(dataset.tvBell).filter(
+    (name) => !(isOfClub && OF_CLUB.includes(name)),
+  );
 
 /** What it is lit for, and a tap puts out. */
 const held = ({dataset}: HTMLElement): string[] =>
@@ -46,9 +51,11 @@ const isLit = (bell: Element): boolean =>
 
 /** "It rings every day at 20:00, if there is anything new." */
 const sentence = (bell: HTMLElement): string => {
-  const {rings = '', live = '', match = ''} = words();
+  const {rings = '', live = '', match = '', fanTennis, fanGarmin} = words();
   const whens = wanted(bell).map((name) => {
     if (name === LIVE) return live;
+    if (name.startsWith(FAN))
+      return (name === 'fan:tennis' ? fanTennis : fanGarmin) || '';
     return name.startsWith(MATCH) ? match : hours.get(name) || '';
   });
   const list = new Intl.ListFormat(document.documentElement.lang);

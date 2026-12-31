@@ -9,6 +9,10 @@ The short list. If you want to change something here, talk about it first.
 - **Tennis first.** The other clubs never push it off the front page. A member
   who doesn't play tennis lands on their own clubs instead, and whoever is new in the
   lobby, with tennis on top.
+- **Every club has a door, and the fan club has gates.** Nobody gets into a club without a yes
+  from whoever has it. To be a fan takes one tap and nobody's yes, and it changes nothing for the
+  clubs: a fan never counts as a member. What they get for it is more of what everybody can see
+  already, and nothing that is only for the crew.
 - **As few options as possible.** The site works out what it can (the date, who,
   the usual values) and asks only the rest. No settings pages; a number that
   rarely changes is a constant in the code.
@@ -336,9 +340,10 @@ The short list. If you want to change something here, talk about it first.
 - The photos of a match are for everybody, and so is what the two said after it. Whoever
   added one can take it down, and so can an admin. A deleted member's photos and words go
   with them.
-- Anybody can watch a live match. Only the members see who else is watching; to the rest
-  they are fans with a number, and about a fan the site keeps nothing but that number and
-  what they watched, until they sign in. Of an umpire who isn't on the site it keeps only
+- Anybody can watch a live match, and be in the fan club. Only the members see who else is
+  watching and who the fans are; to the rest they are a number. About a fan the site keeps
+  nothing but that number, what they are a fan of, their idol, what they watched and when they
+  last came, until they sign in. Of an umpire who isn't on the site it keeps only
   the name, and not the number that the chair was sent to.
 - The same goes for the channels of Poures TV and for the World Championship of chess: the
   members see who is watching, the rest only how many, and whoever is signed in reads there

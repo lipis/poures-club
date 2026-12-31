@@ -5,21 +5,24 @@ header"). It is always there, and one tap turns Poures TV on. What its screen ha
   (bit/tune_in.html).
 - A poker night, for whoever may know of it: its board, or the clock until it begins
   (bit/tune_in_night.html, poker_board.py).
+- The last result or the last record, for a fan of those (bit/tune_in_fan.html, fans.py): theirs
+  is never empty.
 - Nothing, most of the time: a small old set. On a wide screen it says what is on now next to
   it, or how long it is until the night that they are invited to (bit/tune_in_idle.html).
 
-The tap leads to the channel that has it. Whoever could be there themselves is asked first (the
-same day: "you can decide if you're on the court or you're just watching"): those are the
-players of the ranking, who may keep the score of any match, and with a night that comes
-whoever is invited to it. Nobody is asked what the site knows already: the two who play, whoever
-counts and whoever is at the table go straight to what they have there.
+The tap leads to the channel that has it, or to the page of what is over. Whoever could be there
+themselves is asked first (the same day: "you can decide if you're on the court or you're just
+watching"): those are the players of the ranking, who may keep the score of any match, and with a
+night that comes whoever is invited to it. Nobody is asked what the site knows already: the two
+who play, whoever counts and whoever is at the table go straight to what they have there.
 
-One set shows one thing. Theirs comes first, then a match, and then a night.
+One set shows one thing. Theirs comes first, then a match, then a night, and then what is over.
 
 A page that stays open asks for it again (/tv/header/, site/tune-in.ts), so it turns to a match
 by itself."""
 
 from collections import namedtuple
+from datetime import date
 from datetime import datetime
 from datetime import timedelta
 from datetime import UTC
@@ -28,6 +31,8 @@ import zlib
 
 import flask
 
+import clubs
+import i18n
 from i18n import gettext as _
 import live_store
 import poker_board
@@ -36,6 +41,7 @@ import poker_tv as night_show
 import slam_store
 import tv_guide
 
+from . import fan
 from . import live
 from . import poker_tv
 from . import tv_build_up
@@ -49,9 +55,11 @@ from .tv import on_air
 from main import app
 
 # Where a tap leads (macro/tune_in.html): to the score, to what whoever is invited has, to the
-# table, or to where one only watches.
-COURT, LETTER, TABLE, COUCH = 'court', 'letter', 'table', 'couch'
+# table, to where one only watches, or to what is over.
+COURT, LETTER, TABLE, COUCH, LAST = 'court', 'letter', 'table', 'couch', 'last'
 DEALT = timedelta(minutes=15)  # that it says that the game has just begun
+# What the last result and the last record are on.
+PAGES = ('match_view', *('club_%s' % key for key in clubs.GARMIN))
 
 Way = namedtuple('Way', 'key url')
 
@@ -100,10 +108,12 @@ def first_of(match, night):
 
 def here():
   """What the page that is open has on it, so that its header doesn't say it again: a match, the
-  night on the channel, or a night with a page of its own. The page that asks for its header
-  says it itself."""
+  night on the channel, a night with a page of its own, or the address of one that a fan has
+  the last news from. The page that asks for its header says it itself."""
   if flask.request.endpoint == 'tv_header':
     return flask.request.args.get('here', '')
+  if flask.request.endpoint in PAGES:
+    return flask.request.path
   night = re.match(r'/poker/([\w-]+)/', flask.request.path)
   return 'poker-' + night[1] if night else live.seen_here()
 
@@ -274,16 +284,42 @@ def length_text(seconds):
 
 
 ###############################################################################
+# For a fan
+###############################################################################
+def fan_on(user_db):
+  """The last thing that happened, for a fan of it. As with a night, no page breaks because of
+  that."""
+  try:
+    last = fan.latest(user_db)
+  except Exception:
+    app.logger.exception('tv.header fan failed')
+    return None
+  if not last or here() in (last['url'].partition('#')[0], last.get('live')):
+    return None
+  return {
+    'template': 'bit/tune_in_fan.html',
+    'ref': last['ref'],
+    'last': last,
+    'day': i18n.format_date(date.fromisoformat(last['day']), 'tiny'),
+    'ways': [Way(LAST, last['url'])],
+  }
+
+
+###############################################################################
 # Nothing
 ###############################################################################
 def idle():
-  """The set by itself. hours: what the first channel is called at every hour, and the browser
-  picks by the clock of whoever looks. title: the one of now in Greece, until it does. Whoever
-  is only in the family has no menu, so no TV either."""
+  """The set by itself, but for a fan. hours: what the first channel is called at every hour, and
+  the browser picks by the clock of whoever looks. title: the one of now in Greece, until it does.
+  Whoever is only in the family has no menu, so no TV either."""
   on = {'template': None, 'ref': '', 'ways': []}
   user_db = live.me_db()
   if not user_db and family_guest():
     return on
+  night = safely(next_night, user_db)
+  last = None if night else fan_on(user_db)
+  if last:
+    return last
   channel, is_on, now = tv_guide.CHANNELS[0], tv_programme.needed().__contains__, datetime.utcnow()
   eve = safely(eve_on, user_db)
   if is_now(eve):
@@ -293,7 +329,7 @@ def idle():
   on.update(
     template='bit/tune_in_idle.html',
     look=slam_store.look_of(current_slam()) or '',
-    next=safely(next_night, user_db),
+    next=night,
     hours=tv_guide.hours(channel, is_on, _, eve),
     title=_(title),
   )
