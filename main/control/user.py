@@ -28,6 +28,7 @@ import model
 import my_year
 import outings
 import pacts
+import poker_address
 import poker_house
 import poker_online
 import poker_persona
@@ -497,6 +498,7 @@ def user_merge():
 
     deprecated_keys = [k for k in user_db_keys if k != merged_user_db.key]
     poker_house.forget([k.id() for k in deprecated_keys], kept=merged_user_db.key.id())
+    poker_address.forget([k.id() for k in deprecated_keys], kept=merged_user_db.key.id())
     poker_persona.forget([k.id() for k in deprecated_keys], kept=merged_user_db.key.id())
     merge_user_dbs(merged_user_db, deprecated_keys)
     academy_store.forget()

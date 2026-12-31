@@ -1,10 +1,11 @@
 """A member's own poker place: its house rules, what it covers of the deck, the chips and
 the mat, whether it has a fireplace, a balcony and kids, and which part of the city it is
-in, all with taps, and its photo (/poker/house/), and the swap of one card of its hand
-(/poker/house/swap/). They are read on the page of a night there (poker/night_house.html)
-and in the table of the places on the Poker page (poker/houses.html), and there is the
-street with all of them too. How it all goes is in poker_house.py. What is said of a place
-is also drawn, as a house of its own (poker_home.py).
+in, all with taps, its photo and where it really is (/poker/house/), and the swap of one
+card of its hand (/poker/house/swap/). They are read on the page of a night there
+(poker/night_house.html) and in the table of the places on the Poker page
+(poker/houses.html), and there is the street with all of them too. How it all goes is in
+poker_house.py. What is said of a place is also drawn, as a house of its own (poker_home.py).
+Where it is stays out of all that: poker_address.py.
 
 Nobody has to save anything: every tap goes by itself as soon as it is made
 (/poker/house/auto/), and the button at the end only says that they are done.
@@ -23,6 +24,7 @@ from i18n import gettext as _
 import house_rules
 import model
 import photo
+import poker_address
 import poker_hands
 import poker_home
 import poker_house
@@ -235,6 +237,7 @@ def poker_house_rules(user_id=None):
   house = poker_house.of(user_db)
   visit = visit._replace(dealt=bool(house.cards), last=poker_house.form_of(user_db))
   token = _signer().dumps(visit)
+  address = poker_address.written(user_db) if mine else None
   return flask.render_template(
     'poker/house.html',
     html_class='poker-form-page',
@@ -246,6 +249,11 @@ def poker_house_rules(user_id=None):
     auto_url=flask.url_for('poker_house_auto', user_id=user_id),
     here=flask.url_for('poker_house_rules', user_id=user_id, next=back, visit=token),
     on_to=poker_store.own_place(rest[0].key) if rest and not visit.was else '',
+    # Where it really is. Of anybody else's they only learn whether it is there.
+    address=address,
+    address_map=poker_address.on_map(address[0]) if mine else '',
+    has_address=poker_address.is_there(user_db),
+    address_url=flask.url_for('poker_house_address', user_id=user_id),
     # Whose turf it would be in each part of the city.
     turfs=[(area, poker_house.gang_in(user_db, area)) for area in poker_turf.AREAS],
     topics=house_rules.TOPICS,
@@ -287,6 +295,28 @@ def poker_house_back(user_id):
   if changed == user_id:
     poker_house.put_back(user_db, was)
   return flask.redirect(util.get_next_url(flask.request.args.get('next') or table_url()))
+
+
+@app.route('/poker/house/address/', methods=['POST'])
+@app.route('/poker/house/<int:user_id>/address/', methods=['POST'])
+@auth.login_required
+def poker_house_address(user_id=None):
+  """Where it really is, for whoever comes (poker_address.py). It is a form of its own, so
+  that the address never goes along with the taps of the other one, nor with their Undo. The
+  script sends it as soon as it is written (`auto`), and gets its link to the map."""
+  me = host_db()
+  user_db = whose(me, user_id)
+  if not NightActionForm().validate_on_submit():
+    flask.abort(400)
+  data = flask.request.form
+  if 'delete' in data:
+    poker_address.delete(user_db)
+  elif not poker_address.save(user_db, data.get('street'), data.get('bell'), me):
+    flask.abort(409)
+  if 'auto' in data:
+    url = poker_address.on_map(poker_address.written(user_db)[0])
+    return url, {'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store'}
+  return flask.redirect(util.get_next_url(data.get('next') or form_url(user_db)))
 
 
 ###############################################################################
