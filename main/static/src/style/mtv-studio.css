@@ -902,10 +902,12 @@
       }
     }
   }
+  /* The longest of them is one word, and five are in a row. */
   @media (--phone) {
-    gap: 6px;
+    gap: 5px;
     button {
-      font-size: 12px;
+      font-size: clamp(9px, 2.9vw, 12px);
+      letter-spacing: -0.01em;
     }
   }
 }
