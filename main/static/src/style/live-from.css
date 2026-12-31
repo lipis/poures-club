@@ -148,6 +148,22 @@
     font-size: min(18cqh, 26cqw);
   }
 }
+/* The drawing of the town ends somewhere, and a phone on its side is wider than that. */
+@container spot (min-aspect-ratio: 21/10) {
+  .lf-in::after {
+    --night: color-mix(in srgb, var(--oc-violet-9) 56%, var(--oc-black));
+    position: absolute;
+    inset: 50cqh 0 var(--street);
+    background: linear-gradient(
+      90deg,
+      var(--night) calc(50% - var(--unit) * 575),
+      transparent calc(50% - var(--unit) * 440) calc(50% + var(--unit) * 440),
+      var(--night) calc(50% + var(--unit) * 575)
+    );
+    mask-image: linear-gradient(transparent, black 36%);
+    content: '';
+  }
+}
 /* On a phone that stands up the words are over the house and under it. */
 @container spot (max-aspect-ratio: 1/1) {
   .lf-in {
