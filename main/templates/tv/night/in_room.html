@@ -10,6 +10,7 @@
     # include 'bit/script.html'
   </head>
   <body hx-history="false">
+    # include 'bit/new_script.html'
     # if show
       <div class="tv nt" id="tv" data-tv-night="{{settings|tojson|forceescape}}" data-url="{{url_for('room_tv_now', key=key)}}" data-spots="{{url_for('room_tv_spots', key=key)}}" data-tag="{{tag}}">
         <section class="tv-screen" aria-label="Poures TV">

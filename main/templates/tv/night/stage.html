@@ -1,11 +1,12 @@
 ## The picture of the channel on the night of a poker game, with everything that comes over it:
 ## for whoever watches from home (tv/night/home.html) and for a screen in the room of the
 ## night (tv/night/in_room.html).
+# import 'macro/psop.html' as psop
 <div class="tv-tube nt-tube">
   <div class="nt-stage" data-nt-stage data-shot="" data-act="{{show.act}}">
     {% include 'tv/night/panels.html' %}
     <div class="nt-panel is-spots"><div class="tv-tube" data-tv-tube></div></div>
-    <div class="nt-panel is-clock"><p data-nt-clock-says></p><time class="clock24" data-nt-clock="main"></time></div>
+    <div class="nt-panel is-clock"><div class="nt-soon" aria-hidden="true">{{psop.logo('psop-soon')}}</div><p data-nt-clock-says></p><time class="clock24" data-nt-clock="main"></time></div>
     <canvas class="nt-sparks" data-nt-sparks aria-hidden="true"></canvas>
     <p class="nt-count" data-nt-count aria-hidden="true"></p>
     <div class="nt-says" data-nt-says>

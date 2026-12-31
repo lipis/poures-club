@@ -170,6 +170,7 @@ def night_on_channel(user_db):
   until = {
     night_show.SQUARE: show.times.midnight,
     night_show.SPOTS: show.times.starts,
+    night_show.COUNT: show.times.starts,
   }.get(show.act)
   is_dealt = bool(show.opened) and show.now - show.opened < DEALT / show.pace
   is_board = is_on and not is_dealt and bool(show.actions)
@@ -243,7 +244,7 @@ def next_night(user_db):
     'url': invitation_url(user_db, night_db),
     'asks': night_db.made if asks_bag(user_db, night_db) else '',
     'is_on': is_on,
-    'at': int(night_db.starts_at.replace(tzinfo=UTC).timestamp()),
+    'at': int(night_db.begins_at.replace(tzinfo=UTC).timestamp()),
     'since': timer['since'] if timer and timer['running'] else None,
     'text': time_text(night_db, timer, now),
   }
@@ -254,7 +255,7 @@ def time_text(night_db, timer, now):
   site/night-left.ts goes on from there."""
   if night_db.status == 'live':
     return length_text(timer['seconds']) if timer else _('Τώρα')
-  left = max(0, int((night_db.starts_at - now).total_seconds()))
+  left = max(0, int((night_db.begins_at - now).total_seconds()))
   return length_text(left) if left >= 3600 else '%02d:%02d' % divmod(left, 60)
 
 

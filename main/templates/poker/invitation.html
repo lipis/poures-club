@@ -14,6 +14,7 @@
 # endblock
 
 # block content
+  # include 'bit/new_script.html'
   # if preview
     <p class="poker-demo-note invite-preview"><span class="bi bi-eye"></span> {{_('Έτσι τη βλέπουν όσοι κάλεσες. Εδώ απαντάς για δοκιμή, δεν μετράει.')}}
       <a class="btn btn-default btn-sm" href="{{url_for('poker_night', ref=night_db.ref)}}"><span class="bi bi-arrow-left"></span> {{_('Πίσω στη βραδιά')}}</a>
