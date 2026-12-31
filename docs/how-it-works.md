@@ -811,6 +811,12 @@ glass.
 - **There is a drink with one of us in its name.** It has a poster inside, and whoever runs the
   club writes on it what it's called and, once somebody tells us, what's in it. Whoever has
   their name in it has that on the shelf in the place of a beer.
+- **Every evening takes you up.** There are five levels, on the stairs of the page, and each one
+  is what they say to you when you walk in: from "First time here?" to the local. That one is a
+  graduation: ten evenings, and at least one of them with everybody who comes these days. The
+  page says how many you still need and who you haven't had a beer with, and nobody types any of
+  it. On top of the stairs is the god of the Bulldogs, and the only way there is a drink with
+  your name.
 - **Every evening leaves a beer mat**: when it was, why, who was there, and one line about what
   was said or decided, from anybody who was. Whoever forgot to tap has a week to say that they
   were there too, and an old one that nobody wrote down goes up at any time.

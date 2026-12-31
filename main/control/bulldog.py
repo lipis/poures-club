@@ -90,6 +90,12 @@ class Room:
   def drink(self):
     return bulldogs.drink(self.members)
 
+  @functools.cached_property
+  def standings(self):
+    """How far each of us has come. The god is whoever has their name in our drink."""
+    older_dbs = bulldogs.older(self.evenings, self.now)
+    return bulldogs.standings(self.members, older_dbs, self.drink.of if self.drink else None)
+
   def people(self):
     """{key: whoever was ever at one}, also those that have left the club since."""
     people = {user_db.key: user_db for user_db in self.members}
@@ -145,6 +151,8 @@ def row(evening_db, room, people):
     'title': title,
     'note': bulldogs.said(evening_db, room.hush)[2],
     'going': [people[key] for key in evening_db.going_keys if key in people],
+    # Whoever graduated there.
+    'locals': [one.user for one in room.standings if one.since == day],
     'is_in': me.key in evening_db.going_keys,
     # The others don't know yet: a tap more and it never happened.
     'fresh': evening_db.user_key == me.key and now < evening_db.created + bulldogs.QUIET,
@@ -240,6 +248,9 @@ def page(room):
     waits=bool(coming and room.drink and room.drink.of in coming[0]['going']),
     week=week(room, {one['day']: one for one in coming}),
     shelf=shelf_of(room),
+    takes=bulldogs.LEVELS,
+    standings=room.standings,
+    mine=next((one for one in room.standings if one.user.key == room.me.key), None),
     older=older,
     shown=SHOWN,
     most_faces=FACES,
