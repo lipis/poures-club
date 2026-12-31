@@ -451,7 +451,7 @@ def club_poker():
     'demo': poker_store.demo() if can_demo else None,
     'can_demo': can_demo,
     # The year that is ending, as in the night's name.
-    'new_year': poker_store.to_local(new_year).year - 1 if new_year else None,
+    'new_year': poker_store.new_year_name(new_year) if new_year else '',
     'form': flask_wtf.FlaskForm(),
   }
   ratings, per_night = poker_store.elo(played)

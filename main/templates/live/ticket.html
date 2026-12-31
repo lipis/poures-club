@@ -1,9 +1,10 @@
-## The ticket of a tennis fan (model.Fan): a number, in the order they came.
+## The ticket of a tennis fan (fans.py): a number, in the order they came. Their card is on the
+## page of the fan club.
 <div class="live-ticket" id="live-ticket">
   <div class="lt-stub" aria-hidden="true"><span>POURES CLUB</span><b>{{'%03d' % ticket_db.number}}</b><span>TENNIS FAN</span></div>
   <div class="lt-body">
     <small>{{_('Το εισιτήριό σου')}}</small>
-    <strong>Tennis fan No. {{ticket_db.number}}</strong>
+    <strong><a href="{{url_for('fan_club')}}#card">Tennis fan No. {{ticket_db.number}}</a></strong>
     # if ticket_db.matches|length > 1
       <p>{{_('Έχεις δει {n} αγώνες ζωντανά.', n=ticket_db.matches|length)}}</p>
     # else

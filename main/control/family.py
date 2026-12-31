@@ -631,6 +631,13 @@ def page(form=None, link=None):
   bell = family_phones.bell(me, people, now)
   asks = bool(bell or (ideas and ideas.bell))
   mission = family_missions.mission(me, cast, now, bell=not asks)
+  # Who has a card to make for the new year, and whether it is in its envelope.
+  missions = [
+    (one, family_room.for_year(one.db.card) == eve.year)
+    for one in kids
+    if eve and family.is_theirs(me, one, people, today)
+  ]
+  no_card = [one for one, is_ready in missions if not is_ready]
   has_new = bool(ideas and ideas.last) and (today - ideas.day).days < FRESH
   return private(
     'family.html',
@@ -664,12 +671,11 @@ def page(form=None, link=None):
     eve=eve,
     bill=bill(me, people) if eve else None,
     kids=kids,
-    # Who has a card to make for the new year, and whether it is in its envelope.
-    missions=[
-      (one, family_room.for_year(one.db.card) == eve.year)
-      for one in kids
-      if eve and family.is_theirs(me, one, people, today)
-    ],
+    missions=missions,
+    no_card=no_card,
+    to_do=family_midnight.left(eve, now, me in kids, me in no_card, len(no_card))
+    if eve and not me.guest
+    else None,
     bell=bell,
     mission=mission,
     mornings=family_phones.mornings(cast, photo_dbs, now) if me.is_keeper else None,

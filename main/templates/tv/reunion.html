@@ -1,3 +1,4 @@
+# import 'macro/psop.html' as psop
 ## What the night of the Poker club is announced with on Poures TV (control/tv_reunion.py), like
 ## the final table of the World Series: black, gold and the green of the felt. The looks are in
 ## tv-reunion.css.
@@ -10,13 +11,19 @@
     # if night.opens
       <span class="pn-live"><i class="bi bi-broadcast"></i> LIVE ON POURES TV FROM {{night.opens}}</span>
     # else
-      <span class="pn-live"><i class="bi bi-suit-spade-fill"></i> POURES SERIES OF POKER</span>
+      <span class="pn-live"><i class="bi bi-suit-spade-fill"></i> PSOP {{night.year}} MAIN EVENT</span>
     # endif
   </div>
 # endmacro
 
+## The logo of the series, big or as the first line of an ad. id: another one for every ad, as
+## two of them can be on the page together.
+# macro series(id, look='')
+  <div class="pn-psop {{look}}">{{psop.logo('psop-' ~ id)}}</div>
+# endmacro
+
 ## What the winner gets around the wrist: links of gold, and a plate with the four suits.
-# macro bracelet()
+# macro bracelet(year)
   <svg class="pn-bracelet" viewBox="0 0 420 260" aria-hidden="true">
     <defs>
       <linearGradient id="pn-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3bf"/><stop offset=".3" stop-color="#ffd43b"/><stop offset=".62" stop-color="#f08c00"/><stop offset="1" stop-color="#ffe066"/></linearGradient>
@@ -38,8 +45,8 @@
       <path d="M152 172q-14 14-14 23 0 9 8 9 3 0 5-3-1 7-5 11h12q-4-4-5-11 2 3 5 3 8 0 8-9 0-9-14-23z"/>
       <path d="M267 212q-16-13-16-25 0-9 8-9 6 0 8 7 2-7 8-7 8 0 8 9 0 12-16 25z" fill="#ff6b6b"/>
     </g>
-    <text x="209" y="192" font-size="19" text-anchor="middle" fill="#ffe066">CHAMP</text>
-    <text x="209" y="219" font-size="26" text-anchor="middle" fill="#ffe066">2027</text>
+    <text x="209" y="192" font-size="21" text-anchor="middle" fill="#ffe066">PSOP</text>
+    <text x="209" y="219" font-size="26" text-anchor="middle" fill="#ffe066">{{year}}</text>
   </svg>
 # endmacro
 

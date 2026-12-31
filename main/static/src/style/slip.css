@@ -1461,6 +1461,10 @@ a.slip-paper:is(:hover, :focus-visible) {
   .slip-head > & {
     margin-left: auto;
   }
+  /* The way to delete one is in the same corner. */
+  .slip:has(> .slip-delete) & {
+    margin-right: 22px;
+  }
 }
 
 /* What a new bet is for: the sign over the words on a phone, and next to them where there is

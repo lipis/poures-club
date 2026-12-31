@@ -1,0 +1,18 @@
+## A place of the Poker club that is open (control/tv_houses.py), with every light in the street on.
+# import 'tv/houses.html' as houses
+# import 'tv/night/art.html' as art
+# call houses.street(show, true, show.christmas)
+  <svg class="yv-arrow" viewBox="0 0 360 240" fill="none" stroke-linecap="round" stroke-linejoin="round">{% for _n in 'ab' %}<path d="M270 -32H356Q382 -32 382 -6V130Q382 156 356 156H330M330 156L348 138M330 156L348 174"/>{% endfor %}</svg>
+  <p class="yv-sign"><svg><rect width="100%" height="100%"/><rect width="100%" height="100%"/></svg><b>{{show.house.name}}</b></p>
+# endcall
+<div class="yv-cab" aria-hidden="true">{{art.taxi('TAXI')}}</div>
+<div class="ts-say" style="{{houses.colours(show)|trim}}">
+  <p class="ts-top">NEW YORK’S FINEST</p>
+  <p class="ts-head"><b class="yv-open">OPEN</b> <span>ALL NIGHT</span></p>
+  <p class="yv-turf"><b>{{show.house.gang or show.house.area.name}}</b>{% if show.house.gang %} <small>{{show.house.area.name}}</small>{% endif %}</p>
+  <figure class="yv-said">
+    <p class="yv-stars" aria-hidden="true">{% for _n in range(5) %}<i class="bi bi-star-fill"></i>{% endfor %}</p>
+    <blockquote class="ts-line">“{{show.words}}”</blockquote>
+    <figcaption>{{show.who}}</figcaption>
+  </figure>
+</div>

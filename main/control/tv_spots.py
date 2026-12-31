@@ -7,8 +7,8 @@ pub that knows nothing about its basement. Everything one of them says is true. 
 has is in tv_shop.py, the blackboard outside the pub in tv_board.py, what No. 1 wears, drives
 and gives away in tv_number_one.py, the big bets and the ads of Stoixismash in tv_bets.py, a
 night of poker that is ahead in tv_reunion.py and tv_new_york.py, and the few that are real ads,
-for the work of somebody from the club, in tv_friends.py. Two of them are no ads at all, but the
-real news (tv_real.py).
+for the work of somebody from the club, in tv_friends.py. One is no ad at all: a Grand Slam that
+is really on (tv_real.py).
 
 They are targeted. Each kind has a function here that takes a Viewer and answers with what
 the ad needs, or None when it has nothing to say to them, and each says on the screen why
@@ -132,7 +132,6 @@ class Viewer:
     # Who their tennis is about: themselves, or the player whose team they are in.
     self.player_db = self.member_db if self.is_player else self._from_the_box()
     self.court = list(live_db.player_keys) if live_db else []
-    self.had = []  # what this screen has had already of the ones that are many (tv_real.py)
 
   def _from_the_box(self):
     jobs = teams.of_worker(self.user_db) if self.user_db else []
@@ -790,6 +789,8 @@ def umpire(viewer):
     return None
   if viewer.key in live_db.player_keys:
     return None
+  if live_db.demo and not live_store.runs_club(viewer.user_db):
+    return None  # it plays itself, and nobody else touches its score
   # The door of the chair says who can sit in it; without an account there is none.
   door = 'live_chair' if viewer.user_db and not live_db.demo else 'live_watch'
   return dict(
@@ -807,9 +808,7 @@ def smash(viewer):
   before anything else, and with nobody on court, when the till opens. The two who play see it
   too, though it's not for them. Never an amount."""
   me_db, live_db = viewer.user_db, viewer.live_db
-  if not _can_bet(viewer):
-    return None
-  if not slips.can_see(me_db):
+  if not slips.can_see(me_db, bool(live_db and live_db.demo)):
     return _for_chips(live_db)
   url, players, plays = flask.url_for('stoixismash'), [], False
   if live_db and live_db.status == 'on':
@@ -835,12 +834,6 @@ def smash(viewer):
   return dict(near=near, url=url, why=why, news=news, players=players, plays=plays)
 
 
-def _can_bet(viewer):
-  """On a demo only whoever runs Tennis can, whoever else has its address."""
-  live_db = viewer.live_db
-  return not live_db or not live_db.demo or live_store.runs_club(viewer.user_db)
-
-
 def _for_chips(live_db):
   """The same for a visitor and everybody else who has only the free chips (chips.py)."""
   players = []
@@ -861,7 +854,7 @@ def coupons(viewer):
   """All that is on the match on court, for everybody who plays tennis, the two included. An
   offer without a yes is between its two, here too."""
   me_db, live_db = viewer.user_db, viewer.live_db
-  if not live_db or live_db.status != 'on' or not slips.can_see(me_db) or not _can_bet(viewer):
+  if not live_db or live_db.status != 'on' or not slips.can_see(me_db, live_db.demo):
     return None
   found = [
     one

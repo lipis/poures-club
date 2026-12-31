@@ -1,0 +1,157 @@
+## The room of the lobby, drawn: a big window over the city in the snow, a sofa, the fire, the
+## tree, and in the middle, where a phone sees it too, the champagne and the sushi. A tap on
+## the bottle opens it (site/lounge.ts), and at midnight there are fireworks in the window.
+## Every colour is in lounge.css.
+# from 'macro/potato.html' import potato
+# from 'macro/sushi.html' import piece
+
+# macro bulb(x, y, turn)
+  <g transform="translate({{x}} {{y}})"><rect x="-13" y="-6" width="26" height="30" rx="13" class="room-halo is-{{turn}}"/><path d="M-4 3C-7 9-4 15 0 19 4 15 7 9 4 3z" class="room-bulb is-{{turn}}"/><rect x="-3" y="-2" width="6" height="6" rx="1.500" fill="var(--oc-gray-8)"/></g>
+# endmacro
+
+## A candle on the sill or on the fireplace.
+# macro candle(x, y, tall)
+  <g transform="translate({{x}} {{y}})"><rect x="-46" y="{{0 - tall - 56}}" width="92" height="92" fill="url(#room-light)" class="room-warm"/><rect x="-6" y="{{0 - tall}}" width="12" height="{{tall}}" rx="2" fill="var(--oc-yellow-0)"/><path d="M0 {{0 - tall - 18}}Q6 {{0 - tall - 8}} 4 {{0 - tall - 4}} 0 {{0 - tall + 1}} -4 {{0 - tall - 4}} -6 {{0 - tall - 8}} 0 {{0 - tall - 18}}z" class="room-flame"/></g>
+# endmacro
+
+# macro flute(x, n)
+  <g transform="translate({{x}} 432)" class="room-flute">
+    <path d="M-11 0Q-13 34 0 42 13 34 11 0z" fill="var(--oc-white)" opacity=".2"/>
+    <g clip-path="url(#room-flute)"><g class="room-wine" style="--n:{{n}}"><rect x="-14" y="6" width="28" height="42" fill="var(--oc-yellow-4)"/><rect x="-14" y="4" width="28" height="5" fill="var(--oc-yellow-0)"/><g class="room-fizz" fill="var(--oc-yellow-0)"><rect x="-5" y="30" width="3" height="3" rx="1.500"/><rect x="2" y="24" width="3" height="3" rx="1.500"/><rect x="-1" y="36" width="2.500" height="2.500" rx="1.200"/></g></g></g>
+    <path d="M-11 0Q-13 34 0 42 13 34 11 0zM0 42V62M-10 64H10" fill="none" stroke="var(--oc-gray-1)" stroke-width="2.200" stroke-linecap="round" opacity=".9"/>
+  </g>
+# endmacro
+
+## A firework: what flies out of the middle of it.
+# macro burst(x, y, size, colour, n)
+  <g transform="translate({{x}} {{y}})"><g class="room-burst" style="--n:{{n}}" fill="none" stroke="var(--oc-{{colour}})" stroke-width="3.500" stroke-linecap="round">
+    # for turn in range(0, 360, 30)
+      <path d="M{{size * 0.35}} 0H{{size}}" transform="rotate({{turn}})"/>
+    # endfor
+  </g></g>
+# endmacro
+
+<div class="lounge-room">
+  <svg class="room" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMax slice" role="img" aria-label="{{_('Καναπές, τζάκι, σαμπάνια και σούσι')}}">
+    <defs>
+      <linearGradient id="room-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="room-sky-a"/><stop offset="1" class="room-sky-b"/></linearGradient>
+      <radialGradient id="room-light"><stop offset="0" stop-color="var(--oc-yellow-4)" stop-opacity=".5"/><stop offset="1" stop-color="var(--oc-yellow-4)" stop-opacity="0"/></radialGradient>
+      <radialGradient id="room-fire"><stop offset="0" stop-color="var(--oc-orange-5)" stop-opacity=".62"/><stop offset="1" stop-color="var(--oc-orange-6)" stop-opacity="0"/></radialGradient>
+      <clipPath id="room-glass"><rect x="392" y="62" width="416" height="236" rx="10"/></clipPath>
+      <clipPath id="room-flute"><path d="M-10 0Q-12 33 0 41 12 33 10 0z"/></clipPath>
+    </defs>
+
+    ## The wall, its panels and the floor.
+    <rect width="1200" height="600" class="room-wall"/>
+    <g class="room-panels" fill="none" stroke-width="3">
+      <rect x="352" y="344" width="156" height="120" rx="4"/><rect x="522" y="344" width="156" height="120" rx="4"/><rect x="692" y="344" width="156" height="120" rx="4"/><rect x="864" y="60" width="120" height="250" rx="4"/><rect x="1000" y="60" width="170" height="250" rx="4"/><rect x="20" y="60" width="50" height="250" rx="4"/>
+    </g>
+    <rect y="326" width="1200" height="7" class="room-rail"/>
+    <rect y="480" width="1200" height="120" class="room-floor"/>
+    <g class="room-boards" stroke-width="2"><path d="M0 512H1200M0 552H1200M120 480V512M420 480V512M760 480V512M1040 480V512M260 512V552M620 512V552M930 512V552M80 552V600M480 552V600M840 552V600M1130 552V600"/></g>
+
+    ## The window: the city, the snow, and what happens at midnight.
+    <rect x="378" y="48" width="444" height="264" rx="16" class="room-wood"/>
+    <g clip-path="url(#room-glass)">
+      <rect x="392" y="62" width="416" height="236" fill="url(#room-sky)"/>
+      <g fill="var(--oc-white)" opacity=".8"><rect x="428" y="84" width="3" height="3" rx="1.500"/><rect x="480" y="112" width="2" height="2" rx="1"/><rect x="560" y="78" width="3" height="3" rx="1.500"/><rect x="655" y="104" width="2" height="2" rx="1"/><rect x="700" y="80" width="3" height="3" rx="1.500"/><rect x="782" y="118" width="2" height="2" rx="1"/><rect x="610" y="128" width="2" height="2" rx="1"/></g>
+      <rect x="722" y="86" width="44" height="44" rx="22" fill="var(--oc-yellow-1)"/>
+      <path d="M392 298V214h26v-22h30v34h22v-54h12v-20h6v20h12v70h20v-34h38v26h22v-60h14l8-34 8 34h14v78h24v-40h36v22h24v-70h34v52h22v-28h30v52h14v90z" class="room-city-far"/>
+      <path d="M392 298V248h34v-26h32v40h26v-22h40v30h22v-52h36v44h30v-24h44v38h24v-54h38v44h26v-20h34v28h30v60z" class="room-city"/>
+      <g fill="var(--oc-yellow-4)" class="room-windows"><path d="M432 232h5v6h-5zM446 232h5v6h-5zM432 246h5v6h-5zM490 252h5v6h-5zM508 252h5v6h-5zM508 266h5v6h-5zM552 228h5v6h-5zM566 228h5v6h-5zM552 242h5v6h-5zM566 256h5v6h-5zM622 248h5v6h-5zM638 248h5v6h-5zM638 262h5v6h-5zM684 218h5v6h-5zM700 218h5v6h-5zM684 232h5v6h-5zM700 246h5v6h-5zM750 252h5v6h-5zM766 252h5v6h-5zM790 266h5v6h-5z"/><path d="M400 226h4v5h-4zM474 186h4v5h-4zM474 200h4v5h-4zM596 196h4v5h-4zM610 210h4v5h-4zM596 226h4v5h-4zM672 178h4v5h-4zM740 204h4v5h-4z" opacity=".6"/></g>
+      <g class="room-new-year">
+        {{burst(470, 120, 44, 'yellow-4', 0)}}{{burst(730, 128, 50, 'pink-4', 1)}}{{burst(604, 96, 38, 'cyan-3', 2)}}{{burst(540, 160, 32, 'lime-4', 3)}}{{burst(672, 158, 34, 'orange-4', 4)}}
+        <text x="600" y="190" text-anchor="middle" class="room-year">{{year}}</text>
+      </g>
+      <g class="room-snow" fill="var(--oc-white)">
+        # for x, y, r in [(410, 10, 5), (452, 90, 4), (498, 40, 6), (540, 150, 4), (582, 70, 5), (628, 190, 5), (668, 30, 4), (712, 120, 6), (756, 60, 4), (796, 170, 5), (434, 200, 5), (604, 226, 4), (520, 220, 5), (738, 214, 4)]
+          <rect x="{{x}}" y="{{y + 62}}" width="{{r}}" height="{{r}}" rx="{{r / 2}}"/><rect x="{{x}}" y="{{y - 174}}" width="{{r}}" height="{{r}}" rx="{{r / 2}}"/>
+        # endfor
+      </g>
+    </g>
+    <path d="M600 62V298M392 176H808" class="room-bars" stroke-width="8"/>
+    <rect x="364" y="298" width="472" height="18" rx="6" class="room-wood"/>
+    <path d="M392 298Q400 284 424 290 450 280 474 291 500 286 512 298zM690 298Q706 286 728 291 756 281 780 290 804 285 808 298z" fill="var(--oc-gray-0)"/>
+    ## The curtains.
+    <path d="M330 34H424Q420 130 388 214 384 270 396 326H322Q334 180 330 34z" class="room-curtain"/><path d="M870 34H776Q780 130 812 214 816 270 804 326H878Q866 180 870 34z" class="room-curtain"/>
+    <path d="M352 36Q356 180 346 326M380 36Q382 140 366 220 362 280 368 326M848 36Q844 180 854 326M820 36Q818 140 834 220 838 280 832 326" class="room-folds" fill="none" stroke-width="3"/>
+    <rect x="380" y="208" width="34" height="12" rx="5" fill="var(--oc-yellow-5)" transform="rotate(-16 384 214)"/><rect x="786" y="208" width="34" height="12" rx="5" fill="var(--oc-yellow-5)" transform="rotate(16 816 214)"/>
+    <rect x="306" y="24" width="588" height="12" rx="6" fill="var(--oc-yellow-6)"/><rect x="296" y="19" width="22" height="22" rx="11" fill="var(--oc-yellow-5)"/><rect x="882" y="19" width="22" height="22" rx="11" fill="var(--oc-yellow-5)"/>
+    <path d="M306 34Q380 82 454 40 528 84 602 40 676 84 750 40 824 82 894 34" fill="none" class="room-wire" stroke-width="3"/>
+    {{bulb(343, 50, 'a')}}{{bulb(380, 60, 'b')}}{{bulb(420, 53, 'a')}}{{bulb(491, 55, 'b')}}{{bulb(530, 61, 'a')}}{{bulb(568, 53, 'b')}}{{bulb(637, 55, 'a')}}{{bulb(676, 61, 'b')}}{{bulb(716, 53, 'a')}}{{bulb(786, 55, 'b')}}{{bulb(824, 60, 'a')}}{{bulb(860, 49, 'b')}}
+    {{candle(424, 298, 24)}}{{candle(446, 298, 14)}}{{candle(776, 298, 20)}}
+
+    ## The fireplace, for whoever has a wider screen.
+    <rect x="0" y="240" width="430" height="360" fill="url(#room-fire)" class="room-warm"/>
+    <g>
+      <rect x="92" y="262" width="216" height="230" rx="6" class="room-stone"/>
+      <path d="M92 300h216M92 338h36M272 338h36M92 376h36M272 376h36M92 414h36M272 414h36M92 452h36M272 452h36M146 262v38M200 262v38M254 262v38" class="room-joints" stroke-width="3"/>
+      <path d="M128 492V366Q128 322 200 322 272 322 272 366V492z" class="room-hearth"/>
+      <g class="room-flames"><path d="M200 366Q236 408 230 446 226 480 200 482 174 480 170 446 170 424 184 408 186 424 194 426 206 404 200 366z" fill="var(--oc-orange-6)"/><path d="M168 412Q190 440 186 462 182 482 168 482 150 480 150 460 150 444 160 434 164 428 168 412z" fill="var(--oc-orange-5)"/><path d="M232 418Q252 442 248 464 244 482 232 482 216 480 216 462 216 446 226 438 230 430 232 418z" fill="var(--oc-orange-5)"/><path d="M200 412Q220 438 216 460 212 480 200 480 186 478 186 460 186 446 194 440 200 430 200 412z" fill="var(--oc-yellow-4)"/></g>
+      <g stroke="var(--oc-gray-9)" stroke-width="2.500"><rect x="146" y="470" width="108" height="16" rx="8" class="room-log"/><rect x="158" y="458" width="84" height="14" rx="7" class="room-log" transform="rotate(-6 200 465)"/></g>
+      <rect x="74" y="246" width="252" height="20" rx="5" class="room-wood"/>
+      ## What hangs on it.
+      <g stroke="var(--oc-gray-8)" stroke-width="2.500" stroke-linejoin="round"><path d="M112 268h24v26q0 8 10 12 10 5 6 14-6 9-20 4-20-6-20-22z" fill="var(--oc-red-7)"/><rect x="108" y="264" width="32" height="12" rx="5" fill="var(--oc-gray-0)"/><path d="M264 268h24v34q0 16-20 22-14 5-20-4-4-9 6-14 10-4 10-12z" fill="var(--oc-green-8)"/><rect x="260" y="264" width="32" height="12" rx="5" fill="var(--oc-gray-0)"/></g>
+      {{candle(112, 246, 30)}}{{candle(134, 246, 20)}}{{candle(286, 246, 26)}}
+      <rect x="164" y="152" width="72" height="84" rx="6" fill="var(--oc-yellow-6)"/><rect x="171" y="159" width="58" height="70" rx="4" fill="var(--oc-yellow-0)"/><svg x="172" y="162" width="56" height="64" viewBox="0 -6 64 70">{{potato('', 'room-frame')}}</svg><image href="/p/img/christmas/santa-hat.svg" x="170" y="151" width="42" height="36" transform="rotate(-14 191 169)"/>
+    </g>
+
+    ## The tree and its presents on the other side.
+    <rect x="850" y="40" width="350" height="420" fill="url(#room-light)" class="room-warm"/>
+    <svg x="910" y="150" width="256" height="352" viewBox="0 -6 160 220">
+      <g stroke="var(--oc-gray-8)" stroke-width="3" stroke-linejoin="round">
+        <rect x="70" y="170" width="20" height="22" fill="var(--oc-orange-9)"/><path d="M54 188h52l-5 20a4 4 0 0 1-4 3H63a4 4 0 0 1-4-3z" fill="var(--oc-red-6)"/>
+        <path d="M80 96C62 130 37 151 10 172q17.500 11 35 0q17.500 11 35 0q17.500 11 35 0q17.500 11 35 0C123 151 98 130 80 96z" fill="var(--oc-green-9)"/><path d="M80 58C66 89 47 107 26 126q13.500 11 27 0q13.500 11 27 0q13.500 11 27 0q13.500 11 27 0C113 107 94 89 80 58z" fill="var(--oc-green-8)"/><path d="M80 24C70 49 56 64 42 80q9.500 11 19 0q9.500 11 19 0q9.500 11 19 0q9.500 11 19 0C104 64 90 49 80 24z" fill="var(--oc-green-7)"/>
+        <path d="M80 4L85.600 15.200L98 17L89 25.700L91.200 38L80 32.100L68.800 38L71 25.700L62 17L74.400 15.200z" fill="var(--oc-yellow-5)"/>
+      </g>
+      <path d="M17 169C38 155 55 143 65 130M33 123C48 111 61 100 68 89M49 77C57 68 66 59 72 49M58 197h44" fill="none" stroke="var(--oc-gray-0)" stroke-width="4" stroke-linecap="round" opacity=".9"/>
+      # for x, y, colour in [(72, 66, 'red-5'), (92, 74, 'yellow-4'), (58, 112, 'pink-4'), (84, 106, 'cyan-3'), (106, 118, 'red-5'), (38, 160, 'yellow-4'), (66, 152, 'red-5'), (96, 160, 'pink-4'), (122, 156, 'cyan-3')]
+        <g class="room-lit is-{{loop.cycle('a', 'b')}}"><rect x="{{x - 10}}" y="{{y - 10}}" width="20" height="20" rx="10" fill="var(--oc-{{colour}})" opacity=".32"/></g><rect x="{{x - 5}}" y="{{y - 5}}" width="10" height="10" rx="5" fill="var(--oc-{{colour}})" stroke="var(--oc-gray-8)" stroke-width="1.600"/>
+      # endfor
+    </svg>
+    <g stroke="var(--oc-gray-8)" stroke-width="3" stroke-linejoin="round"><rect x="930" y="470" width="62" height="46" rx="5" fill="var(--oc-indigo-5)"/><path d="M930 488h62M961 470v46M961 470q-18-20-22-6 4 8 22 6 18-20 22-6-4 8-22 6" fill="none" stroke="var(--oc-yellow-4)" stroke-width="5"/><rect x="1104" y="482" width="50" height="38" rx="5" fill="var(--oc-red-6)"/><path d="M1129 482v38M1104 498h50" fill="none" stroke="var(--oc-gray-0)" stroke-width="5"/></g>
+
+    ## The rug and the sofa, with somebody on it already.
+    <rect x="250" y="508" width="700" height="74" rx="37" class="room-rug"/><rect x="266" y="516" width="668" height="58" rx="29" fill="none" class="room-rug-line" stroke-width="4" stroke-dasharray="14 10"/>
+    <g stroke="var(--oc-gray-9)" stroke-width="3.500" stroke-linejoin="round">
+      <path d="M366 498v18M834 498v18" stroke-width="12" stroke-linecap="round" class="room-legs"/>
+      <rect x="348" y="342" width="504" height="124" rx="34" class="room-sofa"/>
+      <path d="M516 350V440M684 350V440" fill="none" class="room-seams"/>
+      <rect x="352" y="424" width="496" height="76" rx="22" class="room-sofa-seat"/>
+      <path d="M600 428V496" fill="none" class="room-seams"/>
+      <rect x="318" y="386" width="66" height="116" rx="28" class="room-sofa-arm"/><rect x="816" y="386" width="66" height="116" rx="28" class="room-sofa-arm"/>
+      <rect x="392" y="364" width="70" height="66" rx="16" fill="var(--oc-yellow-5)" transform="rotate(-12 427 397)"/><rect x="742" y="364" width="70" height="66" rx="16" fill="var(--oc-red-7)" transform="rotate(12 777 397)"/>
+      <path d="M752 384l44 9M750 398l44 9" fill="none" stroke="var(--oc-gray-0)" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <g class="room-potato"><svg x="668" y="312" width="96" height="110" viewBox="0 -10 64 74">{{potato('year', 'room-guest')}}</svg></g>
+
+    ## The table: the champagne in the ice, the glasses, the board with the sushi.
+    <rect x="330" y="380" width="540" height="220" fill="url(#room-light)" opacity=".5"/>
+    <g stroke="var(--oc-gray-9)" stroke-width="3.500" stroke-linejoin="round"><path d="M420 516L404 580M780 516L796 580" stroke-width="13" class="room-legs" stroke-linecap="round"/><rect x="372" y="496" width="456" height="24" rx="10" class="room-table"/></g>
+    <path d="M388 502H812" fill="none" stroke="var(--oc-orange-2)" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+
+    <g class="room-champagne" data-lounge-pop role="button" tabindex="0" aria-label="{{_('Άνοιξε σαμπάνια')}}">
+      <rect x="386" y="330" width="116" height="170" fill="transparent"/>
+      <g class="room-bottle" stroke="var(--oc-gray-9)" stroke-width="3" stroke-linejoin="round">
+        <path d="M428 392Q430 372 434 360V346h20v14q4 12 6 32V470h-32z" fill="var(--oc-green-9)" transform="rotate(9 444 420)"/>
+        <g transform="rotate(9 444 420)"><path d="M433 366V344h22v22q-11 7-22 0z" fill="var(--oc-yellow-5)"/><rect x="427.500" y="402" width="33" height="30" fill="var(--oc-yellow-0)"/><path d="M434 412h20M437 421h14" fill="none" stroke="var(--oc-yellow-8)" stroke-width="2.500"/><g class="room-cork"><rect x="437" y="330" width="14" height="16" rx="4" fill="var(--oc-orange-2)"/><rect x="434.500" y="326" width="19" height="8" rx="4" fill="var(--oc-orange-3)"/></g>
+          <g class="room-spray" fill="none" stroke="var(--oc-yellow-0)" stroke-width="4" stroke-linecap="round"><path d="M444 336V300M438 336Q430 314 418 304M450 336Q458 314 470 304M434 340Q420 330 404 330M454 340Q468 330 484 330"/></g></g>
+      </g>
+      <g stroke="var(--oc-gray-9)" stroke-width="3" stroke-linejoin="round">
+        <path d="M404 436l16-10 14 8-4 12zM462 434l14-9 14 8-8 14z" fill="var(--oc-cyan-0)"/><path d="M430 440l14-10 16 8-6 12z" fill="var(--oc-gray-0)"/>
+        <path d="M394 440H494L484 492Q482 500 474 500H414Q406 500 404 492z" fill="var(--oc-gray-3)"/><path d="M392 434h104v11H392z" fill="var(--oc-gray-1)"/><path d="M394 456q-14 2-12 14 2 10 16 10M494 456q14 2 12 14-2 10-16 10" fill="none" stroke-width="4"/>
+      </g>
+      <path d="M412 454l6 36M424 454l3 36" fill="none" stroke="var(--oc-white)" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+    </g>
+    {{flute(532, 0)}}{{flute(562, 1)}}{{flute(592, 2)}}
+
+    <g stroke="var(--oc-gray-9)" stroke-width="3" stroke-linejoin="round"><rect x="618" y="482" width="196" height="12" rx="4" class="room-board"/><path d="M638 494v6M794 494v6" stroke-width="8"/></g>
+    {{piece('salmon', 'x="620" y="450" width="48" height="35"')}}{{piece('tuna', 'x="663" y="452" width="44" height="32"')}}{{piece('prawn', 'x="703" y="450" width="48" height="35"')}}{{piece('avocado', 'x="746" y="452" width="44" height="32"')}}
+    {{piece('avocado', 'x="642" y="422" width="44" height="32"')}}{{piece('salmon', 'x="682" y="420" width="48" height="35"')}}{{piece('tuna', 'x="725" y="422" width="44" height="32"')}}
+    <path d="M782 478L826 426M790 480L836 432" fill="none" stroke="var(--oc-red-8)" stroke-width="5" stroke-linecap="round"/>
+
+    ## Its name, in neon on the wall.
+    <g class="room-neon"><text x="198" y="116" text-anchor="middle">Lobby</text></g>
+    <text x="600" y="252" text-anchor="middle" class="room-cheers" aria-hidden="true">{{_('Στην υγειά μας!')}}</text>
+  </svg>
+</div>

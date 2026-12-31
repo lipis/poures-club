@@ -70,6 +70,9 @@
     {{switches.again(act, again, token, place, in_place=true)}}
   # endif
 </div>
+# if live_db.demo
+  <p class="live-note">{{_('Εικονικός αγώνας: παίζεται μόνος του και δεν μετράει πουθενά.')}}</p>
+# endif
 <div data-live-ticket data-keep id="live-stub">
   # if ticket_db
     # include 'live/ticket.html'

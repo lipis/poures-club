@@ -17,8 +17,8 @@ class LiveMatch(model.Base):
   right the Match follows (live_store.follow()). It can also be the other way round:
   a Match that somebody has written down goes on live (live_store.convert()).
 
-  A demo is a virtual match (for whoever runs Tennis): it plays itself (live_demo.py), has a
-  secret link for an address and never counts for anything."""
+  A demo is a virtual match, which whoever runs Tennis can start: it plays itself (live_demo.py),
+  has no number, and never counts for anything."""
 
   # Its id too: 1, 2, 3..., so that the address stays short and its QR code easy to
   # scan from the other side of the net. A demo has none.
@@ -104,15 +104,3 @@ class LiveCrowd(model.Base):
   people = ndb.JsonProperty(default=[])  # 'u<user id>' or 'f<fan number>', once each
   views = ndb.IntegerProperty(default=0)  # every time somebody opened it
   peak = ndb.IntegerProperty(default=0)  # the most at once
-
-
-class Fan(model.Base):
-  """A tennis fan: somebody outside the Tennis club who joined a live match to
-  watch it. They get a number, in the order they came, and a ticket with it. No
-  name and nothing else about them, unless they sign in to keep it
-  (live_store.fan_for())."""
-
-  number = ndb.IntegerProperty(required=True)  # and its id
-  user_key = ndb.KeyProperty(kind=model.User)  # once they sign in
-  matches = ndb.JsonProperty(default=[])  # the ids of the live matches they watched
-  seen = ndb.DateTimeProperty()  # the last time they came

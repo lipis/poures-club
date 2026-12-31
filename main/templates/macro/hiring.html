@@ -1,12 +1,24 @@
 ## The contract of whoever runs a branch (hiring.py): one sheet of paper with everything on it.
 # import 'macro/branch.html' as branch with context
 
-## one: the branch. say: the language of whoever reads it, which for an admin is English. boss: the
-## CEO, who has signed it. name, day: of whoever has signed it too. new: the rules that weren't there
-## when they did. caller: what goes between the rules and the signatures, and then under them, for
-## whoever has something to do with it.
-# macro paper(one, say, boss, name='', day=none, new=())
-  <article class="hire-paper {{'is-signed' if day}}">
+## A line to sign on (hiring.Line). say: the language of whoever reads it.
+# macro line(one, say)
+  # set day = '' if not one.day else one.day.strftime('%-d %B') if say is sameas in_english else one.day|date_text('day')
+  <div class="hire-line {{'is-open' if not one.name}}">
+    <span class="hire-hand">{{one.name or '×'}}</span>
+    <small>{{[say(one.under), day]|select|join(' · ')}}</small>
+    # if not one.name
+      <i aria-hidden="true">{{say('Εδώ')}}</i>
+    # endif
+  </div>
+# endmacro
+
+## one: the branch. say: the language of whoever reads it, which for an admin is English. end: the
+## hiring.Paper of it, with its signatures. new: the rules that weren't there when they signed.
+## caller: what goes between the rules and the signatures, and then under them, for whoever has
+## something to do with it.
+# macro paper(one, say, end, new=())
+  <article class="hire-paper {{'is-signed' if end.look == 'signed'}}">
     <header class="hire-head">
       <img src="{{logo_url()}}" alt="">
       <b>{{config.BRAND_NAME}}</b>
@@ -19,30 +31,31 @@
         <p>{{say('Τμήμα')}}: {{say(one.name)}}</p>
       </div>
     </div>
-    <p class="hire-between">{{say('Από τη μία το Poures Club, από την άλλη εσύ. Κρατάει όσο το διασκεδάζεις.')}}</p>
+    <p class="hire-between">
+      {{say('Από τη μία το Poures Club, από την άλλη εσύ. Κρατάει όσο το διασκεδάζεις.')}}
+      # if current_user.user_db.in_crew
+        <a href="{{url_for('statutes')}}">{{say('Πιο πάνω είναι μόνο το καταστατικό.')}}</a>
+      # endif
+    </p>
     {{branch.rules(one, say, new=new, mark=one.icon if one.icon.startswith('/') else '')}}
     {{caller('words') if caller}}
     <p class="hire-small">{{say(one.small)}}</p>
     <div class="hire-signatures">
       <div>
         <small>{{say('Η εταιρεία')}}</small>
-        <span class="hire-hand">{{(boss.nickname or boss.name) if boss else config.BRAND_NAME}}</span>
-        <small>CEO</small>
-        <img class="hire-seal" src="/p/img/seal.svg" alt="">
+        {{line(end.club, say)}}
       </div>
-      <div class="{{'is-open' if not day}}">
+      <div>
         <small>{{say('Εσύ')}}</small>
-        # if day
-          <span class="hire-hand">{{name}}</span>
-          <small>{{day|date_text('day')}}</small>
-        # else
-          <span class="hire-hand">×</span>
-          <small>{{say(one.title)}}</small>
-          <i aria-hidden="true">{{say('Εδώ')}}</i>
-        # endif
+        # for who in end.theirs
+          {{line(who, say)}}
+        # endfor
       </div>
-      # if day
+      # if end.look == 'signed'
+        <img class="hire-seal" src="/p/img/sealed.svg" alt="{{say('Η σφραγίδα του club')}}">
         <span class="contract-stamp" aria-hidden="true">{{say('Υπογράφηκε')}}</span>
+      # else
+        <span class="hire-seal-place" title="{{say('Εδώ μπαίνει η σφραγίδα')}}">{{say('Τ.Σ.')}}</span>
       # endif
     </div>
     {{caller('taps') if caller}}

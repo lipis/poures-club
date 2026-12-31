@@ -112,7 +112,8 @@ class User(model.Base):
   clubs = ndb.StringProperty(repeated=True, verbose_name='Clubs')
   # The badge on the page of a founder, turned off by nobody but themselves (founders.py).
   founder_badge_off = ndb.BooleanProperty(default=False, indexed=False)
-  # The number on their tennis fan's ticket (model.Fan), None without one.
+  # Their number in the fan club, None without one. What they are a fan of is in model.Fan, and
+  # for some it is nothing any more (fans.py).
   fan = ndb.IntegerProperty(indexed=False)
   # One of a kind: the member who came up with the name "Poures". Admin only,
   # and only one member at a time holds it (control/user.py).
@@ -136,8 +137,9 @@ class User(model.Base):
   rules_read = ndb.JsonProperty(default={}, indexed=False)
   # How far they are with the training for it (training.py), by key: {given: when, for whoever
   # got it since there is one, opened: when they first saw their contract, did: [steps], no: when
-  # they said no to it, done: the day that they signed, wants: what they wrote on it}. And the
-  # day that they put its line off.
+  # they said no to it, done: the day that they signed, wants: what they wrote on it, by: [the
+  # admin who signed for the club, the day], where the CEO has it}. And the day that they put its
+  # line off.
   training = ndb.JsonProperty(default={}, indexed=False)
   training_hidden = ndb.DateProperty(indexed=False)
   # The summits (summit_crew.py): 'in' or 'out' by whoever runs them, and '' for the rest, who
@@ -576,6 +578,7 @@ class User(model.Base):
     return {self.username, self.known_as}
 
   @classmethod
+  @once
   def known(cls, name):
     """The member that the code calls by this name (own_pages.NAMES), or None."""
     if not name:  # for the rest code_name says nothing

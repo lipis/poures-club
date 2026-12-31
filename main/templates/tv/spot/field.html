@@ -6,7 +6,8 @@
 <div class="bu-felt" aria-hidden="true"></div>
 <div class="bu-field">
   <p class="pn-series"><i class="bi bi-suit-spade-fill" aria-hidden="true"></i> TONIGHT, SO FAR</p>
-  <p class="ts-head pn-gold">{{said.asked}} DEALT IN</p>
+  ## In Las Vegas the last nine of the year came back in November. These sit down in January.
+  <p class="ts-head pn-gold">{{'THE JANUARY ' ~ show.spelled if show.spelled else said.asked ~ ' DEALT IN'}}</p>
   ## As many in every row as there is room for, on a wide screen and on one that stands up.
   # set rows = (said.asked + 9) // 10
   # set tall = (said.asked + 6) // 7

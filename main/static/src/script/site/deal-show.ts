@@ -1,5 +1,5 @@
-// The big start of a special night (poker/deal_show.html), on the screen of whoever presses the
-// button. The announcer of the World Series of Poker is in the middle, in his own video, and
+// The big start of a special night (poker/deal_show.html), on the screen of whoever pressed the
+// button, ten minutes later (poker.ts). The announcer of the World Series of Poker is in the middle, in his own video, and
 // everything around it is ours: the sign that writes what he says as he says it, whoever plays
 // tonight, one by one, and the confetti. The night begins on his last words. It does without
 // him too: with no video it counts down from ten. Whoever has the page of the night open gets
@@ -14,6 +14,7 @@ const TICK = 50;
 const PATIENCE = 8; // seconds for the player to say something, and then it goes on without it
 const WAIT = 2.5; // that it doesn't play, and it may want a tap
 const COUNT = 10;
+const ALONE = 20; // that it waits for that tap, when nobody has just pressed anything
 const BOW = 4.5; // seconds of the end, with the whole screen for it
 const FRESH = 3 * 60_000; // the page of the night has only just begun
 const PARTY = 6500;
@@ -25,6 +26,8 @@ interface Night {
   curtain: (gone: number | null) => void;
   /** And these are his last words. */
   begin: () => void;
+  /** Somebody stopped all of it before them. */
+  hold: () => void;
 }
 
 const remember = (what: string): void => {
@@ -35,10 +38,12 @@ const remember = (what: string): void => {
   }
 };
 
-/** Until all of it is over. night: null to only see how it goes. */
+/** Until all of it is over. night: null to only see how it goes. late: how many seconds ago it
+ * should have begun, everywhere else it did. */
 export const showDeal = (
   box: HTMLDialogElement,
   night: Night | null,
+  late = 0,
 ): Promise<void> => {
   const find = <T extends HTMLElement>(name: string): T =>
     box.querySelector(`[data-deal-${name}]`) as T;
@@ -145,6 +150,7 @@ export const showDeal = (
       if (hasBegun) {
         if (still > WAIT) bow();
       } else if (tape?.isBroken || (!tape?.isReady && gone > PATIENCE)) count();
+      else if (night && still > ALONE) count();
       else hint.hidden = !tape?.isStuck && still < WAIT;
     } else if (scene === 'count') {
       const left = COUNT - Math.floor(gone);
@@ -175,13 +181,14 @@ export const showDeal = (
     box.classList.remove('is-table', 'is-roar', 'has-begun');
     for (const one of all('li', table)) one.classList.remove('is-on');
     go('lights');
-    tape = new Tape(deal.video, deal.title, deal.from, true);
+    const from = deal.from + Math.floor(late);
+    tape = new Tape(deal.video, deal.title, from, true);
     find('screen').replaceChildren(tape.player);
   };
 
   box.classList.toggle('is-try', !night);
   box.showModal();
-  // In the same tap: the browser lets him be heard because of it.
+  // The browser lets him be heard because of a tap on this page, whenever that was.
   start();
   const timer = every(tick, TICK);
   return new Promise((resolve) => {
@@ -195,7 +202,15 @@ export const showDeal = (
       delete box.dataset.scene;
       resolve();
     };
-    box.addEventListener('close', end, {signal});
+    box.addEventListener(
+      'close',
+      () => {
+        if (!hasBegun) night?.hold();
+        hasCurtain = false; // that is all they have to hear
+        end();
+      },
+      {signal},
+    );
     pageSignal().addEventListener('abort', end, {signal});
     // Once it has begun there is nothing to stop any more.
     box.addEventListener(

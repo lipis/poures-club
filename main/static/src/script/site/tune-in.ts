@@ -111,8 +111,9 @@ const markPlaying = (slot: HTMLElement): void => {
 /** How long until it asks again. */
 const waitOf = (slot: HTMLElement): number => {
   const night = slot.querySelector('.tune-in-next time');
-  // A match that everybody forgot about is as good as none.
-  if (slot.querySelector('.tune-in-box:not(.is-hold)')) return SCORE_MS;
+  // A match that everybody forgot about is as good as none, and so is one that is over.
+  if (slot.querySelector('.tune-in-box:not(.is-hold, .is-past)'))
+    return SCORE_MS;
   if (!night) return LOOK_MS;
   return night.textContent === '00:00' ? AT_ZERO_MS : NIGHT_MS;
 };

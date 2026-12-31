@@ -127,6 +127,40 @@
     inset: 48.8% 0 0 62.4%;
   }
 }
+/* The countdown to the first hand: the clock alone, under the name of the night. */
+.nt-soon {
+  display: none;
+}
+.nt-stage[data-shot='soon'] {
+  .is-clock {
+    display: grid;
+    inset: 0;
+    gap: 4.5cqh;
+    p {
+      font-size: min(7cqh, 4.6cqw);
+    }
+    .clock24 {
+      font-size: min(34cqh, 19cqw);
+    }
+  }
+  .nt-soon {
+    display: block;
+    width: min(64cqh, 60cqw);
+    color: var(--oc-yellow-4);
+  }
+  /* The last ten seconds have nothing else on the screen. */
+  &:has(.nt-count.is-on) .is-clock {
+    visibility: hidden;
+  }
+  .nt-count {
+    top: 50%;
+    left: 50%;
+    font-size: min(96cqh, 90cqw);
+    &.is-ten {
+      font-size: min(96cqh, 70cqw);
+    }
+  }
+}
 /* A small screen that lies down has no room for a list next to a table that was there a
    moment ago. */
 @container night (max-width: 560px) and (min-aspect-ratio: 1/1) {
@@ -286,6 +320,11 @@
     .nt-stage:is([data-shot='table'], [data-shot='table-board']) & {
       display: none;
     }
+  }
+  /* An ad has words down there too, so on an upright screen the clock is no wider than they
+     leave it. */
+  .nt-stage[data-shot='spots'] & {
+    font-size: clamp(17px, min(6.4cqh, 4.6cqw), 72px);
   }
   /* Nine at the table reach into this corner. Next to the board only the television in the
      room tells the time then. */
@@ -894,6 +933,11 @@
     font-size: 1.9em;
     font-weight: 800;
     line-height: 1.12;
+  }
+  .nt-psop {
+    width: 13em;
+    margin: 0 auto 0.6em;
+    color: var(--oc-yellow-4);
   }
   @media (prefers-reduced-motion: no-preference) {
     top: 46%;

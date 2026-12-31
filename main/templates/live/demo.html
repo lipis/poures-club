@@ -3,7 +3,7 @@
 # macro start(found)
   <form class="demo-new" method="POST" action="{{url_for('live_start_demo')}}">
     {{found.form.csrf_token(id=False) if found.form.csrf_token}}
-    <p>{{_('Δύο από την παρέα παίζουν μόνοι τους έναν τελικό. Ποντάρεις κανονικά, αλλά δεν μετράει πουθενά και κανείς δεν χρωστάει τίποτα.')}}</p>
+    <p>{{_('Δύο από την παρέα παίζουν μόνοι τους έναν τελικό. Τον βλέπουν όλοι, χτυπάνε τα κινητά και ποντάρουν κανονικά. Δεν μετράει πουθενά και κανείς δεν χρωστάει τίποτα.')}}</p>
     <div class="demo-courts" role="radiogroup" aria-label="{{_('Γήπεδο')}}">
       <label class="demo-court"><input type="radio" name="look" value="any" checked><span><span class="bi bi-shuffle" aria-hidden="true"></span> {{_('Στην τύχη')}}</span></label>
       # for court in found.courts
