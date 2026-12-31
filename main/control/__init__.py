@@ -151,6 +151,7 @@ from .tv_bar import *
 from .tv_houses import *
 from .tv_new_york import *
 from .tv_old_city import *
+from .tv_photos import *
 from .mtv_acts import *
 from .tv_segments import *
 from .tv_slams import *

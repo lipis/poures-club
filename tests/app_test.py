@@ -8356,7 +8356,7 @@ class AppTest(unittest.TestCase):
       )
     }
     # These have only the door. The runs on one come from Garmin (control/garmin_pull.py).
-    self.assertEqual(set(pages), with_a_form | {'road', 'annex'})
+    self.assertEqual(set(pages), with_a_form | {'road', 'annex', 'tv-photos'})
 
   # What a band has on Poures TV (gigs.py, control/backstage.py) ------------------
   def with_a_band(self):
@@ -31829,6 +31829,11 @@ class AppTest(unittest.TestCase):
         ads = self.ads_for(user_db)
         for kind in self.reunion_ads():
           found.setdefault(kind, []).append(ads[kind])
+    # The photos of that evening, with something under them and without.
+    found['snapshot'] = []
+    for sign, line in (('COMING SOON', ''), ('TONIGHT', 'Ready')):
+      self.photos_on_tv((sign, line))
+      found['snapshot'].append(self.ads_for(poker)['snapshot'])
     # With nothing on the table yet, with one bottle, and with more than the shelf holds.
     bring = lambda bags: [self.brought(bags), self.ads_for(self.carol)['bottles']][1]  # noqa: E731
     with self.tv_at(14):
@@ -47063,6 +47068,171 @@ class AppTest(unittest.TestCase):
         # In English there is nothing to translate.
         self.client.set_cookie('lang', 'en')
         self.assertIn('EXTRA! EXTRA!', self.tv('/tv/programme/').text)
+
+  # Photos of an evening, and where the TV is at midnight (control/tv_photos.py) ---------
+  def photos_on_tv(self, *photos):
+    """These are on Poures TV and no other: (sign, line) each. Their addresses, in that order."""
+    page = importlib.import_module('control.tv_photos')
+    data = {'photos': [self.a_photo(n, *photo) for n, photo in enumerate(photos)]}
+    with self.app.test_request_context('/'):
+      page.put_photos(json.loads(json.dumps(data)))
+      return [one['url'] for one in page.on_air()]
+
+  def a_photo(self, n, sign, line):
+    import base64
+
+    picture = base64.b64encode(self.jpeg((300, 200 + n))).decode()
+    return {'picture': picture, 'sign': sign, 'line': {'el': line, 'en': line}}
+
+  def test_photos_of_an_evening_come_in_one_file(self):
+    import base64
+    from unittest import mock
+
+    import page_file
+    from page_file_test import a_key
+
+    page = importlib.import_module('control.tv_photos')
+    self.tv_night()
+    private, public = a_key()
+    clock = iter(range(int(datetime.now(UTC).timestamp()), 2**40))
+    self.login(self.admin)
+
+    def tap(file):
+      """It waits at the door, and then it is on."""
+      signed = json.dumps(file).encode()
+      headers = page_file.headers(private, page.KEY, signed, 'Two photos', next(clock))
+      left = self.app.test_client().post('/page-file/tv-photos/', data=signed, headers=headers)
+      self.assertEqual(left.status_code, 204)
+      return self.client.post('/page-file/tv-photos/on/', follow_redirects=True).text
+
+    def on():
+      with self.app.test_request_context('/'):
+        return [(one['sign'], one['line'], one['url']) for one in page.on_air()]
+
+    first, second = self.a_photo(0, 'COMING SOON', ''), self.a_photo(1, 'TONIGHT', 'Έτοιμοι')
+    long = self.a_photo(2, 'TONIGHT', 'a' * 200)
+    not_one = first | {'picture': base64.b64encode(b'<svg/>').decode()}
+    with mock.patch.object(page_file, 'PUBLIC_KEY', public):
+      for wrong in (
+        {'photos': 'all'},
+        {'photos': [first, {}]},
+        {'photos': [not_one]},
+        {'photos': [long]},
+        {'photos': [first] * 41},
+        {'name': 'Somebody'},
+      ):
+        self.assertIn('This is not a file with photos for the TV.', tap(wrong))
+        self.assertEqual(on(), [])
+      self.assertIn('The photos are on Poures TV.', tap({'photos': [first]}))
+      ((_sign, _line, url),) = on()
+      self.assertIn('The photos are on Poures TV.', tap({'photos': [second, first]}))
+      self.assertEqual([one[:2] for one in on()], [('TONIGHT', 'Έτοιμοι'), ('COMING SOON', '')])
+      # The TV of the room has nobody signed in, so it only knows where they are.
+      tv = self.app.test_client()
+      photo = tv.get(on()[0][2])
+      self.assertEqual((photo.status_code, photo.mimetype), (200, 'image/jpeg'))
+      self.assertEqual(photo.data, base64.b64decode(second['picture']))
+      self.assertIn('private', photo.headers['Cache-Control'])
+      for gone in (url, '/tv/photo/nope.jpg'):
+        self.assertEqual(tv.get(gone).status_code, 404)
+      # One tap brings back the ones before, and an empty file takes all of them off.
+      self.client.post('/page-file/tv-photos/undo/')
+      self.assertEqual([one[:2] for one in on()], [('COMING SOON', '')])
+      self.assertIn('The photos are on Poures TV.', tap({'photos': []}))
+      self.assertEqual(on(), [])
+
+  def test_photos_of_an_evening_are_for_whoever_may_watch_it(self):
+    from unittest import mock
+
+    import tv_desk
+
+    kenji, _contract = self.in_team(self.alice)
+    dave = self.member_of('dave', 'poker')
+    erin = self.member_of('erin', 'chess', founder=True)
+    self.photos_on_tv(('TONIGHT', 'Ready'))
+    # There is no night that they are of.
+    self.assertNotIn('snapshot', self.ads_for(dave))
+    self.tv_night()
+    for user_db in (self.alice, self.bob, dave, erin, self.admin):
+      self.assertIn('snapshot', self.ads_for(user_db), user_db.username)
+    for user_db in (None, self.carol, self.member_of('neo'), kenji):
+      self.assertNotIn('snapshot', self.ads_for(user_db), user_db and user_db.username)
+      page = self.tv('/tv/spots/', user_db).text
+      self.assertNotIn('/tv/photo/', page)
+    # On the page of the night there is none.
+    self.login(self.alice)
+    self.assertNotIn('/tv/photo/', self.client.get('/poker/2026/').text)
+    # Whoever runs the channel has a switch for them, like for every other ad.
+    with mock.patch.object(tv_desk, 'is_on', lambda _kind, name: name != 'snapshot'):
+      self.assertNotIn('snapshot', self.ads_for(dave))
+      with self.tv_at(22, 5):
+        self.login(dave)
+        self.assertNotIn('/tv/photo/', self.page('/tv/night/spots/'))
+
+  def test_a_photo_takes_the_place_of_an_ad_in_the_programme_of_the_night(self):
+    night_db = self.tv_night('Nikos')
+    dave = self.member_of('dave', 'poker')
+    room = '/room/%s/tv/spots/' % self.room_key(night_db)
+    slots = lambda page: re.findall(r'data-at="(\d+)" data-seconds="([\d.]+)"', page)  # noqa: E731
+    kinds = lambda page: re.findall(r'data-kind="(\w+)"', page)  # noqa: E731
+    self.login(dave)
+    with self.tv_at(22, 5), self.room_at(2026, 12, 31, 22, 5):
+      before = self.page('/tv/night/spots/')
+      self.assertNotIn('photo', kinds(before))
+      for many in (1, 7):
+        urls = self.photos_on_tv(*[('TONIGHT', 'Ready')] * many)
+        page = self.page('/tv/night/spots/')
+        # Everybody still has the same thing at the same second.
+        self.assertEqual(slots(page), slots(before))
+        self.assertEqual(slots(self.app.test_client().get(room).text), slots(before))
+        self.assertIn('/tv/photo/', self.app.test_client().get(room).text)
+        for was, now in zip(kinds(before), kinds(page), strict=True):
+          self.assertTrue(now in (was, 'photo'), (was, now))
+        here = [url for url in urls if url in page]
+        self.assertGreater(len(here), min(many, 4) - 1)
+        self.assertEqual(kinds(page).count('photo'), page.count('class="tv-spot tv-snapshot"'))
+      # Most of what is on is still the show.
+      self.assertLess(kinds(page).count('photo'), len(kinds(page)) / 2)
+
+  def test_at_midnight_the_tv_goes_live_to_the_place_of_the_night(self):
+    import html
+
+    kenji, _contract = self.in_team(self.alice)
+    dave = self.member_of('dave', 'poker')
+    eve = date(2026, 12, 31)
+    house = lambda user_db: self.programme(user_db)[0]['change']  # noqa: E731
+    with self.on_day(eve):
+      self.assertNotIn('class="lf"', house(self.alice))  # there is no night
+      self.tv_night('Nikos')
+      for user_db in (self.alice, self.carol, dave):
+        page = html.unescape(house(user_db))
+        self.assertEqual(page.count('class="lf"'), 1)
+        self.assertIn('FROM Alicoσπιτο', page)
+        self.assertEqual(re.findall('€|Bob|Carol|Nikos', page), [])
+      for user_db in (None, self.member_of('neo'), kenji):
+        self.assertNotRegex(house(user_db), 'class="lf"|Alic')
+    # The show of the night goes there too, with the same house, and a rehearsal doesn't.
+    self.login(dave)
+    with self.tv_at(21, 58):
+      page = html.unescape(self.page('/tv/'))
+      self.assertEqual(page.count('id="nt-home"'), 1)
+      self.assertLess(page.index('id="nt-pole"'), page.index('id="nt-home"'))
+      self.assertLess(page.index('id="nt-home"'), page.index('id="nt-dark"'))
+      self.assertIn('FROM Alicoσπιτο', page)
+    with self.tv_at(22, 5):
+      self.assertNotIn('id="nt-home"', self.page('/tv/'))
+
+  def test_the_last_evening_of_a_year_counts_down_in_the_corner(self):
+    for day, year in (
+      (date(2026, 12, 30), None),
+      (date(2026, 12, 31), '2027'),
+      (date(2027, 1, 1), None),
+      (date(2027, 12, 31), '2028'),
+    ):
+      with self.on_day(day):
+        page = self.tv('/tv/').text
+      found = re.search(r'data-tv-eve="(\d+)"', page)
+      self.assertEqual(found and found[1], year, day)
 
   # What there is to drink (control/tv_bar.py) ------------------------------------------
   def brought(self, bags):

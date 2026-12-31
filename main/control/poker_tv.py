@@ -411,7 +411,7 @@ def scene(show, user_db=None, seen=(), values=None):
     line=by_odds(table), heat=poker_tv.heat(show.actions), told=told(show, table),
     champion=next((row for row in table if row['who'] == champion), None), owner=poker_club.OWNER,
     pub=poker_club.PUB, hour=hour_of(show), demo=show.demo, in_room=not user_db, is_theirs=theirs,
-    clubs=clubs_of(show), pours=pour(show, table), burnt=burnt(show), **home,
+    clubs=clubs_of(show), place=place_of(show), pours=pour(show, table), burnt=burnt(show), **home,
   )  # fmt: skip
 
 
@@ -422,6 +422,15 @@ def clubs_of(show):
 
   is_ahead = show.act in (poker_tv.SQUARE, poker_tv.CHANGE) and not show.demo
   return tv_new_year.round_of(year_of(show), in_crew=True) if is_ahead else None
+
+
+def place_of(show):
+  """Where the fireworks of midnight are: over the place that the night is at, when it is
+  somebody's. The demo has no time for them."""
+  from . import tv_new_year  # it imports the ones that import this module
+
+  is_ahead = show.act in (poker_tv.SQUARE, poker_tv.CHANGE) and not show.demo
+  return tv_new_year.place_of(show.night_db) if is_ahead else None
 
 
 def year_of(show):
@@ -643,9 +652,12 @@ def stars_of(slots, user_db):
 
 def spots(show, links):
   """links: where the ads lead, None for a screen that nobody goes anywhere from."""
+  from . import tv_photos  # it imports the ones that import this module
+
   user_db = live.me_db() if links is not None else None
   # Where the cards are nobody needs a club: from the button on they laugh in the breaks.
   is_theirs = show.act in FROM_BUTTON and (links is None or is_at_table(show, user_db))
+  photos = {} if show.demo else {one['version']: one for one in tv_photos.on_air()}
   if show.demo:
     slots = poker_tv_demo.programme(show.times)
   else:
@@ -654,6 +666,7 @@ def spots(show, links):
       show.ref, show.times.midnight - poker_tv.EVE, show.times.midnight, show.times.starts,
       show.now + WINDOW, tonight, order=poker_press.TABLE if is_theirs else None,
     )  # fmt: skip
+    slots = poker_press.with_photos(slots, list(photos), every=1 if is_theirs else 2)
   slots = [
     slot for slot in slots
     if show.now - timedelta(seconds=slot.seconds) < slot.at < show.now + WINDOW
@@ -671,7 +684,7 @@ def spots(show, links):
     flask.render_template(
       'tv/night/spots.html', slots=slots, epoch=epoch, press=poker_press, cast=poker_cast.BY_KEY,
       whys=whys() | {name: one.why for name, one in stars.items()}, urls=links, stars=stars,
-      pub=poker_club.PUB,
+      pub=poker_club.PUB, photos=photos,
     )
   )  # fmt: skip
 

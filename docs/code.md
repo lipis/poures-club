@@ -77,6 +77,11 @@ hours, in numbers, are in `control/tv_build_up.py`, and their place in the day i
 and the places of the club, open and abandoned, are in `control/tv_houses.py`.
 The paper of old Manhattan, for the last evening of 2026, is in `old_city.py`, with its subtitles,
 and `control/tv_old_city.py` puts it on; `PAPER` in `tv_guide.py` is where it goes.
+Photos of an evening, each in the place of an ad, are in `control/tv_photos.py`, and the file with
+them comes in by the door of `control/page_files.py`. On the last evening of a year a clock in the
+corner of the whole screen counts down (`waitForYear` in `site/tv-programme.ts`), and at midnight
+the TV goes live to the place of a big night (`macro/live_from.html`), with the big fireworks of
+`site/poker-tv-sparks.ts` over it.
 What the big nights are called is in `poker_store.SPECIALS`, and their logo, PSOP, in
 `macro/psop.html`.
 `control/tv_programme.py` puts all of it on a page, `tv_desk.py` is what somebody has changed
