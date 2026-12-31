@@ -33,7 +33,11 @@ amounts are for signed-in members, whatever their club is (Lipis: "all the membe
 bet"), and never for whoever is still in the lobby.
 
 In its first days the money was on a whole bet, and then on the next match of the two,
-whenever that was. What was agreed then ends as it began: _on_bet(), _on_match()."""
+whenever that was. What was agreed then ends as it began: _on_bet(), _on_match().
+
+The slips on a demo (live_store.py) are a model.DemoSlip, and follow the same rules among
+themselves: everything(demo=True). The real ones never hear of them. Whoever runs Tennis answers
+those for real, and everybody else says yes by themselves (club_notify.slip_news())."""
 
 import collections
 from datetime import datetime
@@ -85,6 +89,10 @@ class One(
     return self.stage == 'won' and stakes.is_underdog(self.percents[self.winner])
 
   @property
+  def is_demo(self):
+    return isinstance(self.db, model.DemoSlip)
+
+  @property
   def starter(self):
     return self.people[0]
 
@@ -94,6 +102,7 @@ class One(
 
 
 LIVE = ('asked', 'on')
+DECIDED = ('won', 'even', 'void')
 
 
 ###############################################################################
@@ -149,6 +158,8 @@ def _waits(slip_db, live_db):
 def on_live(go, live_db, players):
   """(stage, ends, match, score, winner) of one on a live match, which is a normal one too as
   soon as it's over."""
+  if live_db and live_db.demo:
+    return _on_demo(live_db, players)
   if live_db and live_db.is_open:
     return 'on', None, None, None, None
   match_db = live_db.match_key.get() if live_db and live_db.match_key else None
@@ -163,10 +174,25 @@ def _by_match(match_db, players):
   score = [match_db.player1_sets, match_db.player2_sets]
   if match_db.player1_key != players[0].key:
     score.reverse()
-  ends = slam_store.local_date(match_db.created) + timedelta(DONE_DAYS)
+  return _by_sets(score, slam_store.local_date(match_db.created), match_db)
+
+
+def _by_sets(score, day, match_db=None):
+  ends = day + timedelta(DONE_DAYS)
   if score[0] == score[1]:
     return 'even', ends, match_db, score, None
   return 'won', ends, match_db, score, 0 if score[0] > score[1] else 1
+
+
+def _on_demo(live_db, players):
+  """The same of one on a demo. It never becomes a match, so what it says itself counts."""
+  score = live_score.replay(live_db.actions, datetime.utcnow())
+  if live_db.is_open and score.winner is None:
+    return 'on', None, None, None, None
+  sets, today = score.sets_won, slam_store.today()
+  if not any(sets):
+    return 'void', today + timedelta(DONE_DAYS), None, None, None
+  return _by_sets(sets if players[0].key == live_db.player1_key else sets[::-1], today)
 
 
 def _on_match(go, players, today):
@@ -254,25 +280,29 @@ def _all(slip_dbs):
   return [one(slip_db, user_dbs, all_bets, live_dbs) for slip_db in slip_dbs]
 
 
-def _saved():
+def _saved(demo=False):
   """All that may still be on a page."""
-  return model.Slip.query(model.Slip.over == False).fetch()  # noqa: E712
+  kind = model.DemoSlip if demo else model.Slip
+  return kind.query(kind.over == False).fetch()  # noqa: E712
 
 
 def _there(shown):
   return bool(shown and shown.stage != 'gone')
 
 
-def everything():
-  """Every slip there is, the last one that somebody said yes to first."""
-  slip_dbs = sorted(_saved(), key=lambda slip_db: slip_db.goes[-1].at, reverse=True)
+def everything(demo=False):
+  """Every slip there is, the last one that somebody said yes to first. demo: the ones on a demo
+  instead."""
+  slip_dbs = sorted(_saved(demo), key=lambda slip_db: slip_db.goes[-1].at, reverse=True)
   return [shown for shown in _all(slip_dbs) if _there(shown)]
 
 
 def by_id(slip_id):
-  # Anybody can type a number in an address, and only these are ids.
-  slip_db = model.Slip.get_by_id(slip_id) if 0 < slip_id < 2**63 else None
-  [shown] = _all([slip_db]) if slip_db else [None]
+  # Anybody can type a number in an address, and only these are ids. No two are the same, also
+  # when one of them is on a demo: start().
+  keys = [ndb.Key(kind, slip_id) for kind in (model.Slip, model.DemoSlip) if 0 < slip_id < 2**63]
+  slip_dbs = [slip_db for slip_db in ndb.get_multi(keys) if slip_db]
+  [shown] = _all(slip_dbs) or [None]
   return shown if _there(shown) else None
 
 
@@ -331,14 +361,15 @@ def until():
 
 def sides(live_db, players=None):
   """The two of a live match with their chances as it stands, or None while the till is shut:
-  it's too late in it, it's over, or as good as, or nobody counts any more. players: the two, in the order that
-  they are wanted."""
-  if not live_db or live_db.status != 'on' or live_db.demo:
+  it's too late in it, it's over, or as good as, or nobody counts any more. players: the two, in
+  the order that they are wanted."""
+  if not live_db or live_db.status != 'on':
     return None
   players = players or ndb.get_multi(live_db.player_keys)
   if not all(can_be_picked(player_db) for player_db in players):
     return None
-  score = live_score.replay(live_db.actions)
+  # Only a demo knows what comes next.
+  score = live_score.replay(live_db.actions, datetime.utcnow() if live_db.demo else None)
   if score.winner is not None:
     return None
   if not stakes.is_in_time(until(), len(score.sets), sum(score.games)):
@@ -351,18 +382,22 @@ def sides(live_db, players=None):
   return [Side(first, second, percent), Side(second, first, 100 - percent)]
 
 
-def live_matches():
-  """The ones that are on now."""
+def live_matches(user_db=None):
+  """The ones that are on now. user_db: with the demo at the end, if it is for them to see."""
   import live_store  # which needs club_notify, which needs this
 
-  return live_store.on()
+  demo_db = live_store.demo_for(user_db)
+  return live_store.on() + ([demo_db] if demo_db and demo_db.status == 'on' else [])
 
 
-def live_of(players):
-  """The match that these two have on now, or None."""
+def live_of(players, user_db=None):
+  """The match that these two have on now, or None. user_db: as above, and a real one wins."""
   import live_store
 
-  return live_store.of_players([player_db.key for player_db in players])
+  keys = [player_db.key for player_db in players]
+  demo_db = live_store.demo_for(user_db)
+  is_theirs = demo_db and set(demo_db.player_keys) == set(keys)
+  return live_store.of_players(keys) or (demo_db if is_theirs else None)
 
 
 ###############################################################################
@@ -435,7 +470,7 @@ def friends(all_slips, me_db, players):
 def start(me_db, friend_db, side, euros, live_db):
   """Puts so many euros on one side of a match, and asks a friend to be on the other."""
   # What is off the pages goes here: a page that is only looked at saves nothing.
-  gone = [shown.db for shown in _all(_saved()) if shown and shown.stage == 'gone']
+  gone = [shown.db for shown in _all(_saved(live_db.demo)) if shown and shown.stage == 'gone']
   for slip_db in gone:
     slip_db.over = True
   ndb.put_multi([slip_db for slip_db in gone if slip_db.taker_key])
@@ -449,7 +484,9 @@ def start(me_db, friend_db, side, euros, live_db):
     starter_euros=mine,
     taker_euros=theirs,
   )
-  slip_db = model.Slip(
+  kind = model.DemoSlip if live_db.demo else model.Slip
+  slip_db = kind(
+    id=model.Slip.allocate_ids(size=1)[0],
     starter_key=me_db.key,
     asked_key=friend_db.key,
     player1_key=side.player.key,
@@ -510,7 +547,7 @@ def settled_by(ended, match_db=None):
   return [
     shown
     for shown in everything()
-    if shown.stage in ('won', 'even', 'void')
+    if shown.stage in DECIDED
     and (
       bets.ref_of(shown.bet.db) in refs
       if shown.bet

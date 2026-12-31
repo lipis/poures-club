@@ -2,9 +2,13 @@
 it, and the taps. The page has the court where somebody makes a new bet, and under it all that
 there are, whatever they are for: a dinner between the two who play (bets.py, with its pages in
 bet.py) or euros of two others on a live match (slips.py). The free chips (chips.py) are on the
-same court. The contract and the control room of its owner are in smash_office.py."""
+same court. The contract and the control room of its owner are in smash_office.py.
+
+Whoever runs Tennis has the bets on a demo here too (live_store.py), marked as what they are. They
+never count together with the real ones: _worlds()."""
 
 import collections
+from datetime import datetime
 import urllib.parse
 
 import flask
@@ -48,7 +52,7 @@ def slip_url(shown, **kwargs):
 
 def score_text(live_db, players):
   """'6–4 3–2 40–30', the numbers of the first of these two first."""
-  text = live_store.score_of(live_db).text() or '0–0'
+  text = live_store.score_of(live_db, datetime.utcnow()).text() or '0–0'
   if players[0].key == live_db.player1_key:
     return text
   return ' '.join('–'.join(one.split('–')[::-1]) for one in text.split())
@@ -77,7 +81,7 @@ def piles(amount):
 def chip_sides(live_db):
   """The two sides of a live match for whoever has only the chips, or None."""
   user_db = auth.current_user_db()
-  if slips.can_see(user_db) or user_db and user_db.key in live_db.player_keys:
+  if slips.can_see(user_db) or user_db and user_db.key in live_db.player_keys or live_db.demo:
     return None
   return slips.sides(live_db)
 
@@ -103,8 +107,9 @@ def on_homepage(live_db=None):
   me_db = auth.current_user_db()
   if not slips.can_see(me_db):
     return None
-  all_slips = slips.everything()
-  return _table(me_db, all_slips, slips.for_home(all_slips, me_db), live_db)
+  all_slips = {demo: slips.everything(demo) for demo in _worlds(me_db)}
+  shown = [one for some in all_slips.values() for one in slips.for_home(some, me_db)]
+  return _table(me_db, all_slips.get(_is_demo(live_db), []), shown, live_db)
 
 
 def on_match(first_db, second_db):
@@ -119,6 +124,15 @@ def on_match(first_db, second_db):
     if one.stage in slips.LIVE and {p.key for p in one.players} == {p.key for p in players}
   ]
   return _table(me_db, all_slips, shown, slips.live_of(players))
+
+
+def on_demo(live_db):
+  """The same for the page of a demo, and how they went: it has no other page for that."""
+  me_db = auth.current_user_db()
+  if not slips.can_see(me_db) or not live_store.runs_club(me_db):
+    return None
+  all_slips = slips.everything(demo=True)
+  return _table(me_db, all_slips, slips.seen_by(all_slips, me_db), live_db)
 
 
 def bet_between(first_db, second_db):
@@ -158,6 +172,7 @@ app.jinja_env.globals.update(
   slip_whatsapp=whatsapp,
   slips_on_homepage=on_homepage,
   slips_on_match=on_match,
+  slips_on_demo=on_demo,
   chip_sides=chip_sides,
   bet_between=bet_between,
   is_dinner=is_dinner,
@@ -208,25 +223,21 @@ def stoixismash(username1=None, username2=None):
   is_member, ways = slips.can_see(me_db), _ways(me_db)
   if username1:
     named = _players(username1, username2) or flask.abort(404)
-  all_slips = slips.everything() if is_member else []
   # Of the dinners, a member whose clubs are not tennis sees the ones that they are invited to.
   all_bets = bets.everything() if bets.can_see(me_db) else bets.dinners_of(me_db)
-  my_chips = chips.of(chips.who_is(me_db, guest()))
-  matches = _matches_now()
+  all_slips = {demo: slips.everything(demo) if is_member else [] for demo in _worlds(me_db)}
+  who = chips.who_is(me_db, guest())
+  my_chips = {demo: chips.of(who, demo) for demo in all_slips}
+  matches = _matches_now(me_db)
 
   def court(way):
     """(the two on it, their live match, why they can't bet on it or None): the first one that
     they can bet on, or else the first."""
-    found = [
-      (
-        players,
-        live_db,
-        chips.problem(my_chips, me_db, players, live_db)
-        if way == CHIPS
-        else slips.problem(all_slips, me_db, players, live_db),
-      )
-      for players, live_db in ([(named, slips.live_of(named))] if named else matches)
-    ]
+    found = []
+    for players, live_db in [(named, slips.live_of(named, me_db))] if named else matches:
+      problem_of, mine = (chips.problem, my_chips) if way == CHIPS else (slips.problem, all_slips)
+      why = problem_of(mine[_is_demo(live_db)], me_db, players, live_db)
+      found.append((players, live_db, why))
     return min(found, key=lambda one: one[2] is not None, default=(None, None, slips.OFF))
 
   can_put = EUROS in ways and court(EUROS)[2] is None
@@ -237,7 +248,8 @@ def stoixismash(username1=None, username2=None):
   players, live_db, problem = (None, None, None) if way == DINNER else court(way)
   sides = slips.sides(live_db, players) if players and not problem else None
   euros = args.get('euros', type=int) or (chips.LEAST if in_chips else stakes.START)
-  have = chips.count(me_db, my_chips)
+  is_demo = _is_demo(live_db)
+  have = chips.count(me_db, my_chips[is_demo])
   if sides:
     euros = min(max(euros, 1), have if in_chips else stakes.most(sides[0].percent))
 
@@ -247,7 +259,8 @@ def stoixismash(username1=None, username2=None):
       return _court(*players, **({CHIPS: 1} if way == CHIPS else {}))
     return flask.url_for('stoixismash', **{way: stakes.START if way == EUROS else 1})
 
-  waiting, on, over, album = _lists(me_db, [*slips.seen_by(all_slips, me_db), *all_bets])
+  seen = [one for some in all_slips.values() for one in slips.seen_by(some, me_db)]
+  waiting, big, on, over, album = _lists(me_db, [*seen, *all_bets])
   return flask.render_template(
     'stoixismash.html',
     html_class='stoixismash',
@@ -267,10 +280,11 @@ def stoixismash(username1=None, username2=None):
     ),
     in_chips=in_chips,
     have=have,
-    my_chips=chips.on_page(my_chips),
+    my_chips=chips.on_page([one for some in my_chips.values() for one in some]),
     on_roster=chips.is_on_roster(me_db),
     table=chips.table() if chips.is_on_roster(me_db) else [],
     waiting=waiting,
+    big=big,
     on=on,
     over=over,
     album=album,
@@ -280,9 +294,11 @@ def stoixismash(username1=None, username2=None):
     sides=sides,
     euros=euros,
     against=stakes.against(euros, sides[0].percent) if sides else None,
-    friends=slips.friends(all_slips, me_db, players) if sides and not in_chips else [],
+    friends=_friends(all_slips[is_demo], me_db, players, live_db) if sides and not in_chips else [],
     asked=args.get('with'),
-    matches=[two for two, _live_db in matches],
+    # A demo asks these for real, and the rest say yes by themselves (club_notify.slip_news()).
+    answers=live_store.runs_club,
+    matches=matches,
     opponents=bets.opponents(me_db) if way == DINNER else [],
     busy=bets.busy(all_bets, me_db) if way == DINNER else {},
     full=way == DINNER and bets.offers_of(all_bets, me_db.key) >= bets.MAX_OFFERS,
@@ -291,36 +307,58 @@ def stoixismash(username1=None, username2=None):
   )
 
 
+def _is_demo(live_db):
+  return bool(live_db and live_db.demo)
+
+
+def _worlds(me_db):
+  """Whether a bet is on a demo, for each of the two kinds that they have here."""
+  return (False, True) if live_store.runs_club(me_db) else (False,)
+
+
+def _friends(all_slips, me_db, players, live_db):
+  """Whom they can ask, and why not yet. On a demo the ones who say yes by themselves come
+  first."""
+  found = slips.friends(all_slips, me_db, players)
+  if live_db.demo:
+    found.sort(key=lambda one: (one[1] is not None, live_store.runs_club(one[0])))
+  return found
+
+
 # The stages of the two kinds in the order of the page. The ones that aren't here are over.
 ON_PAGE = ('on', 'asked', 'no', 'agreed', 'open', 'chicken')
 
 
 def _lists(me_db, every):
-  """The bets for euros and for a dinner together: what waits for whoever is looking, what is on
-  the table, with their own first and the chickens last, then the slips that are over, and the
-  album of the dinners, the last one first."""
-  waiting, on, over, album = [], [], [], []
+  """The bets for euros and for a dinner together: what waits for whoever is looking, the dinners
+  on the table, which are the big ones (Lipis, 2026-12-31), the euros on it, the slips that are
+  over, and the album of the dinners, the last one first. On the table their own come first and
+  the chickens last. The first bet of all is always there, before any other, also when it's
+  over."""
+  waiting, big, on, over, album = [], [], [], [], []
   for one in every:
     if bets.to_do(one, me_db) if is_dinner(one) else slips.waits_for(one, me_db):
       waiting.append(one)
-    elif one.stage in ON_PAGE:
-      on.append(one)
-    else:
+    elif one.stage in ON_PAGE and not (is_dinner(one) and bets.is_first(one)):
+      (big if is_dinner(one) else on).append(one)
+    elif one.stage == 'over' or not is_dinner(one):
       (album if is_dinner(one) else over).append(one)
 
   def place(one):
     mine = me_db and (bets if is_dinner(one) else slips).is_in(one, me_db)
-    return one.stage == 'chicken', not mine, is_dinner(one), ON_PAGE.index(one.stage)
+    return one.stage == 'chicken', not mine, ON_PAGE.index(one.stage)
 
+  big.sort(key=place)
   on.sort(key=place)
+  big[:0] = [one for one in every if is_dinner(one) and bets.is_first(one) and one not in waiting]
   album.sort(key=lambda shown: shown.now['day'], reverse=True)
-  return waiting, on, over, album
+  return waiting, big, on, over, album
 
 
-def _matches_now():
+def _matches_now(me_db):
   """[(the two of a match, the favorite first, and the match)] of all that are on."""
   found = []
-  for live_db in slips.live_matches():
+  for live_db in slips.live_matches(me_db):
     players = ndb.get_multi(live_db.player_keys)
     if all(players):
       sides = slips.sides(live_db, players)
@@ -369,8 +407,8 @@ def stoixismash_new():
   if not players or form.get('pick') not in [player_db.username for player_db in players]:
     return _look_again()
   players.sort(key=lambda player_db: player_db.username != form.get('pick'))
-  all_slips, euros = slips.everything(), form.get('euros', type=int) or 0
-  live_db = slips.live_of(players)
+  live_db, euros = slips.live_of(players, me_db), form.get('euros', type=int) or 0
+  all_slips = slips.everything(_is_demo(live_db))
   problem = slips.problem(all_slips, me_db, players, live_db)
   if problem == slips.HAS:  # a second tap: the slip is there
     return flask.redirect(flask.url_for('stoixismash'))
@@ -404,8 +442,8 @@ def stoixismash_chips():
   if not players or form.get('pick') not in [player_db.username for player_db in players]:
     return _look_again(back)
   players.sort(key=lambda player_db: player_db.username != form.get('pick'))
-  live_db, code = slips.live_of(players), guest()
-  mine = chips.of(chips.who_is(me_db, code))
+  live_db, code = slips.live_of(players, me_db), guest()
+  mine = chips.of(chips.who_is(me_db, code), _is_demo(live_db))
   problem = chips.problem(mine, me_db, players, live_db)
   if problem == slips.HAS:  # a second tap: it's there
     return flask.redirect(back)

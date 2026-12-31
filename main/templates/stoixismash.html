@@ -4,15 +4,15 @@
 # import 'macro/branch.html' as branch with context
 # from 'live/board.html' import on_air
 # from 'macro/chips.html' import pile
-# from 'macro/slip.html' import chip, chip_coupon, chip_rules, coupon, dinner_coupon, guest_face, house_face, name, role, sign, slip_rules, small_face with context
+# from 'macro/slip.html' import chip, chip_coupon, chip_rules, coupon, dinner_coupon, guest_face, house_face, name, role, sign, slip_rules, small_face, virtual with context
 
 # block head
   <meta name="robots" content="noindex, nofollow">
 # endblock
 
 ## The coupons of both kinds, one after the other.
-# macro coupons(some)
-  <div class="slip-table">
+# macro coupons(some, is_big=false)
+  <div class="slip-table {{'is-big' if is_big}}">
     # for one in some
       {{dinner_coupon(one, me_db) if is_dinner(one) else coupon(one, me_db)}}
     # endfor
@@ -23,10 +23,10 @@
 # macro pick_match()
   # if matches|length > 1
     <nav class="smash-matches" aria-label="{{_('Ποιος αγώνας;')}}">
-      # for two in matches
+      # for two, one_db in matches
         <a href="{{slip_court(*two, chips=1) if in_chips else slip_court(*two)}}" {{'aria-current="page"'|safe if live_db and two[0].key in live_db.player_keys and two[1].key in live_db.player_keys}}>
           {{small_face(two[0])}}{{small_face(two[1])}}
-          <span>{{two[0].nickname}} – {{two[1].nickname}}</span>
+          <span>{{two[0].nickname}} – {{two[1].nickname}} {{virtual() if one_db.demo}}</span>
         </a>
       # endfor
     </nav>
@@ -75,6 +75,8 @@
     <span>{{user_db.nickname or user_db.name}}</span>
     # if first
       <small>{{_('έχετε ήδη ένα') if slips.is_in(first, me_db) else _('έχει ήδη ένα')}}</small>
+    # elif live_db.demo
+      <small>{{_('απαντάει στ’ αλήθεια') if answers(user_db) else _('αυτόματο ναι')}}</small>
     # endif
   </label>
 # endmacro
@@ -196,7 +198,7 @@
         </fieldset>
         <button type="submit" class="btn btn-primary btn-lg btn-block">{{_('Στείλε το κουπόνι')}}</button>
       # endif
-      <p class="smash-until">{{slip_until()}}</p>
+      <p class="smash-until">{{slip_until()}}{% if live_db.demo %} {{_('Εικονικός αγώνας: κανείς δεν χρωστάει τίποτα.')}}{% endif %}</p>
     </form>
   # else
     <div class="smash-shut">
@@ -371,10 +373,15 @@
 
     ## Every bet that there is, whatever it is for.
     <div class="smash-all" data-coupons>
-      # if on
+      # if big or on
         <section class="smash-coupons">
           <h2>{{_('Όλα τα στοιχήματα')}}</h2>
-          {{coupons(on)}}
+          # if big
+            {{coupons(big, is_big=true)}}
+          # endif
+          # if on
+            {{coupons(on)}}
+          # endif
         </section>
       # endif
       # if over or album

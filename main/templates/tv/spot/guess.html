@@ -1,0 +1,22 @@
+## Who won? (control/tv_segments.py) Each of the two has half of the screen, until the one who won
+## takes some more of it and the other one loses the colours.
+<div class="rd-duel {{'is-draw' if show.won is none else 'is-second' if show.won else 'is-first'}}">
+  # for db in show.dbs
+    <figure class="ts-box {{'is-best' if show.won == loop.index0}}">
+      <img src="{{db.avatar_url_size(640)}}" alt="">
+      <figcaption>{{db.nickname or db.name}}</figcaption>
+      # if show.marks[loop.index0]
+        <p class="rd-mark">{{show.marks[loop.index0]}}</p>
+      # endif
+      <p class="rd-value rd-after" style="--letters: {{show.scores[loop.index0]|string|length}}"><b>{{show.scores[loop.index0]}}</b></p>
+    </figure>
+  # endfor
+</div>
+<div class="rd-ask ts-box">
+  <p class="ts-top">{{show.top}}</p>
+  <p class="ts-head rd-turn"><span class="rd-before">{{show.head}}</span><span class="rd-after">{{_('Κανένας!') if show.won is none else show.dbs[show.won].nickname or show.dbs[show.won].name}}</span></p>
+  # if show.more
+    <p class="rd-more rd-after">{{show.more}}</p>
+  # endif
+</div>
+# include 'tv/tells.html'

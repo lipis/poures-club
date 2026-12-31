@@ -20,8 +20,10 @@ from .bet import Bet
 from .bet import BetDinner
 from .bet import BetImage
 from .slip import Slip
+from .slip import DemoSlip
 from .slip import SlipGo
 from .chip_bet import ChipBet
+from .chip_bet import DemoChipBet
 from .branch_note import BranchNote
 from .branch_desk import BranchDesk
 from .academy_call import AcademyCall

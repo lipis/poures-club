@@ -43,27 +43,48 @@ Read that first: `branches.py`, `training.py`, `support.py`, `thoughts.py`, `rat
 `chess_title.py`, `camps.py`, `teams.py`, `academy.py`, `animals.py`, `bulldogs.py`,
 `instagram.py` and `push.py`.
 
+The small TV in the header is `control/tv_header.py`: what is on it, for whom, and where a tap
+leads. `poker_board.py` is what it says of a night of poker, and `site/tune-in.ts` asks again
+while a page stays open.
+
 Poures TV is many small files. `tv_guide.py` has the channels and what is on at every hour,
 `control/tv_shows.py` the shows, `control/tv_kids.py` the ones for the kids, `replays.py` and
 `control/tv_replay.py` the matches that are played again, and `control/tv_spots.py` the ads.
+`control/tv_new_year.py` is the change of the year in every club, and which second belongs to
+whom is in `site/clubs-midnight.ts`.
 `crazy.py` is what it takes to be one of the crazy ones, and they (`control/tv_crazy.py`) and
 the public figures (`control/tv_figures.py`) are a show and an ad each. So are the works of
 art of `paintings.py` (`control/tv_gallery.py`), and at the end of every second break the
-browser puts one more of them on by itself (`site/tv-programme.ts`). What the shop has is in
+browser puts one more of them on by itself (`site/tv-programme.ts`). The other breaks end with a
+random segment: `segments.py` has the jokes, the riddles and the sums, `control/tv_segments.py`
+draws them from all that we have played, and `control/tv_slams.py` the ones about the next Slams.
+Which one is on is up to a hat in the browser (`site/tv-hat.ts`), and what moves in them by itself
+is in `site/tv-segments.ts`. What the shop has is in
 `control/tv_shop.py`, the blackboard of the pub in `control/tv_board.py` and the real ads in
 `control/tv_friends.py`. What has really happened out there is in `real_life.py`, and
 `control/tv_real.py` puts it between the ads, in the news at eight and along the bottom.
 Whose turn it is of the ads (`site/tv-turns.ts`) and when the TV changes channel by itself
 (`site/tv-zapping.ts`) is up to the browser, because only the browser knows what has really been
 on. What No. 1 wears, drives and gives away is in `control/tv_number_one.py`, and `pourcedes.py`
-is the car. The ads for a night of the poker club that is ahead are in `control/tv_reunion.py`,
-and what the characters say in them in `poker_promo.py`.
+is the car. The ads for a night of the poker club that is ahead are in `control/tv_reunion.py`
+and `control/tv_new_york.py`, and what the characters say in them in `poker_promo.py`. Its last
+hours, in numbers, are in `control/tv_build_up.py`, and their place in the day is `BUILD_UP` in
+`tv_guide.py`.
 `control/tv_programme.py` puts all of it on a page, `tv_desk.py` is what somebody has changed
 by hand, and `control/tv_owner.py` the control room that they do it from. `site/tv-window.ts`
-takes the picture out of the browser. `tv_follows.py` is who follows what, and
-`control/tv_bells.py` is what their phones say. `audience.py` counts who is watching now, and
-`tv_ratings.py` keeps how many they were on each day. The music is in `gigs.py`, `tracks.py` and
-`flyers.py`, `band_story.py` draws it for Instagram, and `mp3.py` reads an MP3 without a library.
+takes the picture out of the browser. A TV stays on for hours, so `site/tv-dress.ts` puts the
+styles of a new version on it while it plays. Its script is the old one until somebody loads
+the page again. `tv_follows.py` is who follows what, and `control/tv_bells.py` is what their
+phones say. `audience.py` counts who is watching now, and `tv_ratings.py` keeps how many they
+were on each day. The music is in `gigs.py`, `tracks.py` and `flyers.py`, `band_story.py` draws
+it for Instagram, and `mp3.py` reads an MP3 without a library.
+
+Poures MTV is one show with one scene (`control/tv_mtv.py`), and `mtv.py` is what there is to say
+about a song. The rest is up to the browser: whose turn it is (`site/mtv-order.ts`), the player and
+all that goes around it (`site/mtv.ts`), and the five notes (`site/mtv-sound.ts`). The drawings are
+in `macro/mtv.html`. A new material for the sign is a name in `SKINS`, its colours in `mtv.css` and
+a way to play the notes. A TV that is on may have an older script, so a page says that it has the
+player when it asks for the programme (`?music`), and hears nothing of the channel otherwise.
 
 Who comes to its concerts is in `control/band_tour.py`, and the T-shirt of whoever was there in
 `tour_shirt.py`.
@@ -176,6 +197,9 @@ anything that needs a manual step in the Google Cloud console.
   one is a line in `headlines.py`, with its translations like any other text.
 - **A page that covers the header**, as the slides of the tour do, includes
   `bit/tune_in_slot.html` itself: a live match shows on every page.
+- **The header has to fit on a phone**, and a live match takes half of it. Anything small and
+  new up there goes into `.topbar-signs` (`bit/header.html`), and what matters more before the
+  rest: the last ones go when there is no room, and nothing ever pushes the page sideways.
 - **Taps can arrive twice.** Every poker button carries `poker.mark()`, and one at the
   dinner of a bet says how many there should be, not one more; keep it.
 - **So can the taps of a live match, and from two phones.** Each says which score it saw
@@ -207,6 +231,13 @@ anything that needs a manual step in the Google Cloud console.
   before all of them are there. An ad has to look
   right in every shape that the TV has: wide, small, almost square on a phone, and very wide on
   a phone on its side.
+- **A random segment is a function with `@segment`**, in `control/tv_segments.py`, with a
+  template in `tv/spot/` and its look in `tv-segments.css`. It gets the dice and gives what its
+  template asks for, with `draw`, which is what the browser knows it by, so that nobody sees the
+  same one twice. The shows of them have the dice of the day, and everybody has to get the same:
+  nothing in there may use `random` by itself, or a link that isn't the same for all. It is
+  drawn from what the programme has looked up already, and a test says when one asks for more.
+  A joke is a line in `segments.py`, in all five languages.
 - **The real news are written by hand**, in `real_life.py`: what happened, one line of ours, and
   the page where somebody has read it, in all five languages. Each has a last day, and then it
   is off the air by itself. The mark on them (`tv/spot/real.html`, `tv-real.css`) and its blue are

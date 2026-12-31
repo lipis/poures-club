@@ -37,8 +37,13 @@ export class Zapping {
   }
 
   /** Nobody has touched anything on the channel that they picked. */
+  isLeft(at = Date.now()): boolean {
+    return at - this.touched >= LEFT_ON;
+  }
+
+  /** Then it turns by itself again. */
   wake(at = Date.now()): void {
-    if (at - this.touched >= LEFT_ON) this.isOn = true;
+    if (this.isLeft(at)) this.isOn = true;
   }
 
   /** When a show was on last. The ones that they haven't had are the oldest. */

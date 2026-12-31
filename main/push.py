@@ -450,6 +450,11 @@ def _slip_page(shown):
   return '%s#%s' % (flask.url_for('stoixismash'), tag), tag
 
 
+def _slip_title(shown, title):
+  """One on a demo says so before anything else."""
+  return 'VIRTUAL: %s' % title if shown.is_demo else title
+
+
 def _slip_match(shown):
   """The match that the money is on, as 'Alice – Bob', or 'Alice 2–1 Bob' once it's over."""
   first_db, second_db = shown.players
@@ -477,6 +482,7 @@ def slip_asked(shown):
     title = _('{name} σε προκαλεί στο Stoixismash', name=shown.starter.nickname)
     body = slip_offer(shown)
     url, tag = _slip_page(shown)
+  title = _slip_title(shown, title)
   return send(shown.friend, title, body, url, tag=tag, by=shown.starter.key)
 
 
@@ -492,6 +498,7 @@ def slip_answered(shown):
       title = _('{name}: Μέσα!', name=name)
       body = _('{match}. Παίζεται για {n} €.', match=_slip_match(shown), n=shown.pot)
     url, tag = _slip_page(shown)
+  title = _slip_title(shown, title)
   return send(shown.starter, title, body, url, tag=tag, by=shown.friend.key)
 
 
@@ -512,7 +519,7 @@ def slip_settled(shown, user_db):
     else:
       title = _('{name} τα παίρνει όλα, {n} €', name=other_db.nickname, n=shown.pot)
     url, tag = _slip_page(shown)
-  return send(user_db, title, body, url, tag=tag)
+  return send(user_db, _slip_title(shown, title), body, url, tag=tag)
 
 
 def smash_signed(user_db, owner_db):
@@ -897,7 +904,8 @@ def live_closed(live_key):
 def live_match(live_key):
   """A match is being played right now, or its last set starts (live_store.tell_if_on()):
   everybody who hears how it ends (club_match) can go and watch it, and so can whoever follows it
-  on Poures TV (tv_follows.py). Those who are in it know, and so does whoever is watching."""
+  on Poures TV (tv_follows.py). Those who are in it know, and so does whoever is watching. A demo
+  is on only for whoever started it, and they hear it wherever they are."""
   import live_score
   import live_store
   import tv_follows
@@ -905,16 +913,19 @@ def live_match(live_key):
   live_db, score, player_dbs = _live_now(live_key)
   if not live_db or live_db.status != 'on':
     return
-  here = live_store.here(live_db)
-  fans = fans_of(live_db.player_keys, but=(live_db.user_key, live_db.umpire_key))
-  fans = [user_db for user_db in fans if 'u%d' % user_db.key.id() not in here]
+  if live_db.demo:
+    fans = _starter_of(live_db)
+  else:
+    here = live_store.here(live_db)
+    fans = fans_of(live_db.player_keys, but=(live_db.user_key, live_db.umpire_key))
+    fans = [user_db for user_db in fans if 'u%d' % user_db.key.id() not in here]
   sets = [numbers for numbers, _one, _side in live_score.shown_sets(score)] + [score.games]
   is_last = score.winner is None and score.sets_won == [score.to_win - 1] * 2
   if is_last and not any(score.games):
     sets.pop()
 
   def says():
-    title = 'LIVE: %s – %s' % tuple(player_db.nickname for player_db in player_dbs)
+    title = _live_title(live_db, player_dbs)
     body = '%s · %s' % (
       ', '.join('%d–%d' % tuple(games) for games in sets),
       i18n.gettext('Παίζουν το τελευταίο σετ' if is_last else 'Μπες στην κερκίδα'),
@@ -924,10 +935,24 @@ def live_match(live_key):
   for user_db in fans:
     with in_lang(user_db):
       title, body, url = says()
-    send(user_db, title, body, url, tag='live-%s' % live_db.ref, ttl=1800)
+    # Every demo has the same address, and rings over the one before it.
+    send(user_db, title, body, url, tag='live-%s' % live_db.ref, ttl=1800, again=live_db.demo)
+  if live_db.demo:
+    return
   members = {user_db.key for user_db in fans}
   names = tv_guide.LIVE, tv_follows.MATCH % live_db.ref
   tv_follows.tell_of_match(live_db, says, *names, members=members)
+
+
+def _live_title(live_db, player_dbs):
+  """'LIVE: Alice – Bob'."""
+  names = ' – '.join(player_db.nickname for player_db in player_dbs)
+  return '%s: %s' % (live_db.sign, names)
+
+
+def _starter_of(live_db):
+  user_db = live_db.user_key.get()
+  return [user_db] if user_db and user_db.active else []
 
 
 def _live_now(live_key):
@@ -959,7 +984,7 @@ def live_set(live_key, number):
     return
 
   def says():
-    title = 'LIVE: %s – %s' % tuple(player_db.nickname for player_db in player_dbs)
+    title = _live_title(live_db, player_dbs)
     sets = ', '.join('%d–%d' % tuple(games) for games, _one, _side in live_score.shown_sets(score))
     winner_db = player_dbs[score.sets[-1]['winner']]
     body = '%s · %s' % (sets, i18n.gettext('Το σετ το πήρε: {name}', name=winner_db.nickname))
@@ -969,7 +994,9 @@ def live_set(live_key, number):
 
 
 def live_over(live_key):
-  """How it ended, to the same, and nobody follows it any more."""
+  """How it ended, to the same, and nobody follows it any more. A demo is never saved, so whoever
+  started it hears it from here, and so does whoever has money on it."""
+  import club_notify
   import live_score
   import tv_follows
 
@@ -984,6 +1011,7 @@ def live_over(live_key):
   def says():
     a, b = player_dbs[first], player_dbs[1 - first]
     title = '%s %d–%d %s' % (a.nickname, mine[first], mine[1 - first], b.nickname)
+    title = '%s: %s' % (live_db.sign, title) if live_db.demo else title
     sets = ', '.join(
       '%d–%d' % (games[first], games[1 - first])
       for games, _one, _side in live_score.shown_sets(score)
@@ -995,6 +1023,13 @@ def live_over(live_key):
     heard = tv_follows.tell_of_match(live_db, says, name)
     tv_follows.heard_the_end(live_db, heard)
   tv_follows.forget(name)
+  # Its last point and whoever ends it by hand both bring us here.
+  if live_db.demo and memcache.add('live:over:%s' % live_db.key.id(), 1, time=24 * 3600):
+    for user_db in _starter_of(live_db):
+      with in_lang(user_db):
+        title, body, url = says()
+      send(user_db, title, body, url, tag='live-%s' % live_db.ref, ttl=1800, again=True)
+    club_notify.tell_settled_demo()
 
 
 ###############################################################################

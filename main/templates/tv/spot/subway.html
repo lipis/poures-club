@@ -1,0 +1,29 @@
+## The next stop (control/tv_new_york.py). An express has a diamond around its letter there.
+# import 'tv/new_york.html' as ny
+# import 'tv/reunion.html' as reunion
+# from 'macro/potato.html' import dressed
+<div class="ny-tiles" aria-hidden="true"><span class="ny-mosaic">AVENUE P</span></div>
+<svg class="ny-train" viewBox="0 0 1200 300" stroke="#212529" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+  <path d="M-1600 278H2600V1400H-1600z" fill="#343a40" stroke="none"/><path d="M-1600 278H2600V292H-1600z" fill="#fcc419" stroke="none"/>
+  <g class="ny-cars">
+    # for car in (0, 1)
+      <g transform="translate({{car * 1210}} 0)">
+        <path d="M6 268V38Q6 14 34 14H1166Q1194 14 1194 38V268z" fill="#ced4da"/><path d="M8 58H1192M8 206H1192M8 222H1192M8 238H1192" stroke="#adb5bd" stroke-width="4"/><path d="M8 186H1192V200H8z" fill="#e03131" stroke="none"/>
+        # for x in (70, 470, 870)
+          <g><rect x="{{x}}" y="72" width="122" height="96" rx="12" fill="#ffec99"/>
+            <svg x="{{x + 6}}" y="68" width="112" height="112" viewBox="0 0 64 64" overflow="visible" stroke="none"><g class="ny-cheer is-{{loop.index}}">{{dressed(['tennis', 'poker', 'marathon'][loop.index0] if car == 0 else ['bulldogs', 'warcraft3', 'agents'][loop.index0], 'ny-ride-' ~ car ~ loop.index)}}</g></svg><rect x="{{x}}" y="72" width="122" height="96" rx="12" fill="none"/></g>
+          <svg class="ny-leaf" x="{{x + 152}}" y="68" width="148" height="200" stroke-width="5"><path d="M0 0H148V200H0z" fill="#868e96"/>
+            <g class="ny-door is-left"><path d="M3 4H73V198H3z" fill="#dee2e6"/><rect x="16" y="18" width="44" height="76" rx="8" fill="#ffec99"/></g><g class="ny-door is-right"><path d="M75 4H145V198H75z" fill="#dee2e6"/><rect x="88" y="18" width="44" height="76" rx="8" fill="#ffec99"/></g>
+            <path d="M0 0H148V200H0z" fill="none"/></svg>
+        # endfor
+        <rect x="300" y="19" width="600" height="42" rx="8" fill="#212529"/><text x="600" y="50" font-size="29" text-anchor="middle" fill="#ffa94d" stroke="none">♠ POKER EXPRESS · {{show.night.hour}} · {{show.pub|upper}}</text>
+      </g>
+    # endfor
+  </g>
+</svg>
+<div class="ts-say">
+  <p class="ny-next"><b><i>P</i></b> NEXT STOP</p>
+  <p class="ts-head">{{show.pub|upper}}</p>
+  <p class="ts-line">TONIGHT ALL TRAINS GO THERE. NONE COMES BACK.</p>
+</div>
+{{reunion.strip(show.night, 'MIND THE POT')}}

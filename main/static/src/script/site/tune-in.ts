@@ -1,15 +1,22 @@
-// The match that is on, away from its own page. The header of every page has its little
-// scoreboard (bit/tune_in.html), and the homepage and the list of the matches a big one
-// (live/board.html). All of them ask for themselves again while the page is open. If a
-// match starts while somebody reads, it comes into their header.
+// The TV in the header of every page (bit/tune_in_slot.html), and the big boards of the match
+// that is on, on the homepage and on the list of the matches (live/board.html). All of them ask
+// for themselves again while the page is open, so a match or a poker night that starts while
+// somebody reads comes into their header.
 import htmx from 'htmx.org';
 import {all} from '../common/dom';
 import {morph, parse} from '../common/morph';
 import {every, pageSignal} from '../common/page';
+import {tickClocks} from './clock24';
+import {tickNight} from './night-left';
+import {type Hours, zoneAt} from './tv-guide';
 
 const TICK = 5000;
-const SCORE_MS = 10_000; // while a match is on
-const LOOK_MS = 180_000; // while none is, as far as this page knows
+const SCORE_MS = 10_000; // while something is on
+// While they wait for the special night: its host may start it sooner or later, move it or take
+// somebody off the list.
+const NIGHT_MS = 60_000;
+const AT_ZERO_MS = 15_000;
+const LOOK_MS = 180_000; // while there is nothing, as far as this page knows
 const LOOKS = 10; // and then a page that nobody comes back to stops asking
 const BOARD_MS = 8000;
 const SEEN_KEY = 'tuned-in';
@@ -29,30 +36,40 @@ const again = async (url: string): Promise<string | null> => {
   }
 };
 
-/** The first time that this match shows here, it comes in like the graphics on TV. */
+const setOf = (slot: HTMLElement): HTMLElement | null =>
+  slot.querySelector<HTMLElement>('[data-tag]');
+
+/** The first time that this match or this night shows here, the set turns on. */
 const welcome = (box: HTMLElement): void => {
-  const {ref = ''} = box.dataset;
+  const {ref} = box.dataset;
+  if (!ref) return;
   try {
     if (sessionStorage.getItem(SEEN_KEY) === ref) return;
     sessionStorage.setItem(SEEN_KEY, ref);
   } catch {
-    return; // private mode: it would come in on every page
+    return; // private mode: it would turn on on every page
   }
   box.classList.add('is-new');
   // Not again when the page comes back out of the browser's memory.
-  box.addEventListener('animationend', ({target}) => {
-    if (target === box) box.classList.remove('is-new');
+  box.addEventListener('animationend', ({animationName}) => {
+    if (animationName === 'tune-in-come') box.classList.remove('is-new');
   });
 };
 
 const numbers = (box: Element): Element[] =>
-  Array.from(box.querySelectorAll('.tune-in-set, .tune-in-points'));
+  Array.from(
+    box.querySelectorAll('.tune-in-set, .tune-in-points, .tune-in-number'),
+  );
 
 /** What the server says there is now. The numbers that change drop into their place. */
 const update = (slot: HTMLElement, html: string): void => {
-  const box = slot.querySelector<HTMLElement>('a');
+  const box = setOf(slot);
   const fresh = parse(html.trim());
-  if (!fresh || !box || box.dataset.ref !== fresh.dataset.ref) {
+  const isSame =
+    fresh &&
+    box?.nodeName === fresh.nodeName &&
+    box.dataset.ref === fresh.dataset.ref;
+  if (!isSame) {
     slot.replaceChildren(...(fresh ? [fresh] : []));
     if (fresh) welcome(fresh);
     htmx.process(slot);
@@ -70,9 +87,19 @@ const update = (slot: HTMLElement, html: string): void => {
   });
 };
 
+/** Next to the set, what the first channel has on by the clock of whoever looks. */
+const sayHour = (slot: HTMLElement): void => {
+  const words = slot.querySelector<HTMLElement>('[data-hours]');
+  const title = words?.querySelector('b');
+  if (!words || !title) return;
+  const zones: Hours[] = JSON.parse(words.dataset.hours || '[]');
+  const text = zoneAt(zones, new Date())?.title;
+  if (text && title.textContent !== text) title.textContent = text;
+};
+
 /** Whoever is on court right now has a small mark in the ranking (ranking.html). */
 const markPlaying = (slot: HTMLElement): void => {
-  const playing = slot.querySelector('a')?.dataset.playing?.split(' ') || [];
+  const playing = setOf(slot)?.dataset.playing?.split(' ') || [];
   for (const row of all('[data-player]')) {
     row.classList.toggle(
       'is-playing',
@@ -81,29 +108,60 @@ const markPlaying = (slot: HTMLElement): void => {
   }
 };
 
+/** How long until it asks again. */
+const waitOf = (slot: HTMLElement): number => {
+  const night = slot.querySelector('.tune-in-next time');
+  // A match that everybody forgot about is as good as none.
+  if (slot.querySelector('.tune-in-box:not(.is-hold)')) return SCORE_MS;
+  if (!night) return LOOK_MS;
+  return night.textContent === '00:00' ? AT_ZERO_MS : NIGHT_MS;
+};
+
+/** On the court, or only watching: the question goes with a tap anywhere else, or with Escape. */
+const closeWays = (slot: HTMLElement): void => {
+  const close = (event: Event, isKey = false): void => {
+    const box = slot.querySelector<HTMLDetailsElement>('details[open]');
+    if (!box || (!isKey && box.contains(event.target as Node))) return;
+    box.open = false;
+    if (isKey) box.querySelector('summary')?.focus();
+  };
+  const signal = pageSignal();
+  document.addEventListener('click', close, {signal});
+  document.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key === 'Escape') close(event, true);
+    },
+    {signal},
+  );
+};
+
 const initHeader = (slot: HTMLElement): void => {
   let askedAt = Date.now();
   let looks = 0;
-  const box = (): HTMLElement | null => slot.querySelector('a');
   const ask = async (): Promise<void> => {
     askedAt = Date.now();
     const url = new URL(slot.dataset.again || '', location.href);
-    url.searchParams.set('tag', box()?.dataset.tag || '');
+    url.searchParams.set('tag', setOf(slot)?.dataset.tag || '');
     const html = await again(url.href);
     if (html === null) return;
     update(slot, html);
+    sayHour(slot);
+    tickNight();
+    tickClocks();
     markPlaying(slot);
   };
-  const first = box();
+  const first = setOf(slot);
   if (first) welcome(first);
+  sayHour(slot);
+  closeWays(slot);
   every(() => {
-    // One that everybody forgot about is as good as none.
-    const isOn = Boolean(slot.querySelector('a:not(.is-hold)'));
-    if (document.hidden) return;
-    if (Date.now() - askedAt < (isOn ? SCORE_MS : LOOK_MS)) return;
-    if (!isOn && ++looks > LOOKS) return;
+    const wait = waitOf(slot);
+    if (document.hidden || Date.now() - askedAt < wait) return;
+    if (wait === LOOK_MS && ++looks > LOOKS) return;
     void ask();
   }, TICK);
+  every(() => sayHour(slot), 60_000);
   document.addEventListener(
     'visibilitychange',
     () => {

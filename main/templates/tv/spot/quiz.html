@@ -1,0 +1,11 @@
+## A question for a lot of potatoes, the way everybody knows it from another channel.
+<img class="rd-host" src="/p/img/potato-wink.svg" alt="">
+<p class="rd-prize">{{_('Για {n} πατάτες', n=show.prize|num)}}</p>
+<div class="rd-question ts-box"><p>{{show.text}}</p></div>
+<ol class="rd-answers">
+  # for letter, answer in show.answers
+    <li class="ts-box {{'is-right' if show.right == loop.index0}}"><p><b>{{letter}}:</b> {{answer}}</p></li>
+  # endfor
+</ol>
+<p class="rd-more rd-after">{{show.more}}</p>
+# include 'tv/tells.html'
