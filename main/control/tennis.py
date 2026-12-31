@@ -5,8 +5,9 @@
    whoever they meet the most, and who sits in their box. Whatever else they do in the club
    is one part of it, at the end.
 2. Whoever looks sees what they can do there. A player sees how it goes between the two.
-   Whoever could work for them sees an empty seat as one to ask for. The notebook of the
-   coach is for the player and whoever sits in the box (sees_notebook).
+   Whoever could work for them sees an empty seat as one to ask for, with the diploma of the
+   Academy (diplomas.py). The notebook of the coach is for the player and whoever sits in the
+   box (sees_notebook).
 3. /profile/tennis/ changes that and nothing else: the player's own, or for an admin
    anybody's (?of=<username>). Every tap is saved at once, and the top of the page is the
    top of their profile, so it changes while they look. Under it is their box, the same
@@ -46,6 +47,7 @@ from .team import applicants
 from .team import box_of
 from .team import on_court
 from .team import own_url
+from .team import paper_first
 from .team import seats_of
 from .team import staff
 from .team import tapped_or_400
@@ -124,6 +126,7 @@ def page_of(user_db, viewer_db):
     # Six empty seats say nothing to whoever can't do anything about them.
     'has_box': bool(tennis or is_editor or can_ask or work),
     'can_ask': can_ask,
+    'first': None if work else paper_first(user_db),
     'work': work,
     'applicants': applicants(user_db),
     'tap': TeamTapForm(),

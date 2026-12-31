@@ -3,12 +3,14 @@
 # import 'macro/utils.html' as utils
 # import 'macro/team.html' as box
 # import 'macro/box_pass.html' as passes
+# import 'macro/diploma.html' as papers
 
 ## Where whoever is in somebody's box from outside lands, and the way in for whoever would like
 ## to be in one (control/box.py). scene: 'home', 'join' or 'member'.
 
 # block content
   # set is_home = scene == 'home'
+  # set lacks_it = scene != 'join' and lacks_diploma(user_db)
   <div class="row history-page teams-home">
     <div class="col-xs-12 box-desk is-{{scene}}">
       <header class="history-hero box-desk-top">
@@ -20,25 +22,43 @@
           <h1>{{_('Γεια σου, {name}', name=user_db.nickname)}}</h1>
           # if person.players
             <p><b>{{_('Στην ομάδα: {name}', name=person.players|map(attribute='nickname')|join(', '))}}</b><br>{{_('Τις νίκες τις κερδίζει ο παίχτης. Τις ήττες τις χάνει η ομάδα.')}}</p>
+          # elif user_db.is_walk_on and lacks_it
+            <p>{{_('Μέχρι να πάρεις το δίπλωμα της Academy, σε βλέπουν μόνο τα μέλη.')}}</p>
           # elif user_db.is_walk_on
             <p>{{_('Είσαι στη λίστα. Μέχρι να σε προσλάβει κάποιος, σε βλέπουν μόνο τα μέλη.')}}</p>
+          # elif lacks_it
+            <p>{{_('Σε βλέπουν όλοι στη λίστα. Για να σε προσλάβει κάποιος, χρειάζεσαι το δίπλωμα της Academy.')}}</p>
           # else
             <p>{{_('Σε βλέπουν όλοι στη λίστα. Όποιος σε θέλει, στέλνει συμβόλαιο.')}}</p>
           # endif
+        # elif lacks_it and person.on
+          <h1>{{_('Εσένα σε έχουμε ήδη')}}</h1>
+          <p>{{_('Στην ομάδα: {name}', name=person.players|map(attribute='nickname')|join(', '))}}<br>{{_('Για να σε πάρει κι άλλος, χρειάζεσαι το δίπλωμα της Academy.')}}</p>
+        # elif lacks_it
+          <h1>{{_('Θέλεις κι εσύ σε ένα box;')}}</h1>
+          <p>{{_('Με το δίπλωμα της Academy σε προσλαμβάνει όποιος φτιάχνει ομάδα. Πρώτα μέλος, μετά προπονητής.')}}</p>
         # elif scene == 'member'
           <h1>{{_('Εσένα σε έχουμε ήδη')}}</h1>
-          <p>{{_('Τα μέλη δεν χρειάζονται συμβόλαιο για τη λίστα. Όποιος φτιάχνει ομάδα, βλέπει πρώτα εσένα.')}}</p>
+          # if diploma_needed()
+            <p>{{_('Έχεις και το δίπλωμα. Όποιος φτιάχνει ομάδα, βλέπει πρώτα εσένα.')}}</p>
+          # else
+            <p>{{_('Τα μέλη δεν χρειάζονται συμβόλαιο για τη λίστα. Όποιος φτιάχνει ομάδα, βλέπει πρώτα εσένα.')}}</p>
+          # endif
         # else
           <h1>{{_('Ψάχνεις παίχτη;')}}</h1>
-          <p>{{_('Πες τι κάνεις και μπες στη λίστα. Από εκεί προσλαμβάνουν οι παίχτες μας.')}}</p>
+          <p>{{way_in}}</p>
         # endif
       </header>
 
       <aside class="box-desk-side">
-        {{passes.pass(user_db or signer, (user_db or signer).name if user_db or signer else _('Το όνομά σου'), flag, all_sports[sport], role, is_ours=scene == 'member', looks=is_home and person.looks)}}
+        {{passes.pass(user_db or signer, (user_db or signer).name if user_db or signer else _('Το όνομά σου'), flag, all_sports[sport], role, is_ours=scene == 'member', looks=is_home and person.looks, taped=lacks_it and (is_home or person.on))}}
       </aside>
 
       <div class="box-desk-main">
+        ## The contract of whoever wants them has the paper of the Academy in it.
+        # if (is_me or scene == 'member') and not offers
+          {{papers.card()}}
+        # endif
         ## Another player wants them, or thinks about it.
         # for job in offers
           {{box.offer(job)}}
@@ -93,7 +113,7 @@
 
           # if person.on or farewells
             <section class="athletes">
-              <h2>{{_('Αθλητές')}}</h2>
+              <h2>{{_('Μαθητές') if person.teaches else _('Αθλητές')}}</h2>
               # for job in person.on + farewells
                 {{box.athlete_of(job, tap, supported, farewells)}}
               # endfor
@@ -122,11 +142,15 @@
               # else
                 {{utils.brand_mark('google')}}
               # endif
-              {{_('Μπες στη λίστα')}}
+              {{_('Υπόγραψε για το δίπλωμα') if diploma_needed() else _('Μπες στη λίστα')}}
             </button>
             <p class="contract-small">
-              # if user_db
+              # if user_db and diploma_needed()
+                {{_('Μετά υπογράφει και η Academy. Μέχρι τότε σε βλέπουν μόνο τα μέλη, και φεύγεις με ένα πάτημα.')}}
+              # elif user_db
                 {{_('Μέχρι να σε προσλάβει κάποιος, σε βλέπουν μόνο τα μέλη, και φεύγεις με ένα πάτημα.')}}
+              # elif diploma_needed()
+                {{_('Μπαίνεις με το Google σου, και μετά υπογράφει και η Academy. Μέχρι τότε σε βλέπουν μόνο τα μέλη. Μετά, το όνομα, η φωτογραφία και η σημαία σου είναι για όλους.')}}
               # else
                 {{_('Μπαίνεις με το Google σου. Μέχρι να σε προσλάβει κάποιος, σε βλέπουν μόνο τα μέλη. Μετά, το όνομα, η φωτογραφία και η σημαία σου είναι για όλους.')}}
               # endif
@@ -136,7 +160,11 @@
         # else
           <section class="story-card box-invite">
             <h2>{{_('Ξέρεις κανέναν καλό;')}}</h2>
-            <p>{{_('Στείλε τη σελίδα. Όποιος την ανοίξει, λέει τι κάνει και μπαίνει στη λίστα.')}}</p>
+            # if diploma_needed()
+              <p>{{_('Στείλε τη σελίδα. Όποιος την ανοίξει, λέει τι κάνει και υπογράφει για το δίπλωμα.')}}</p>
+            # else
+              <p>{{_('Στείλε τη σελίδα. Όποιος την ανοίξει, λέει τι κάνει και μπαίνει στη λίστα.')}}</p>
+            # endif
             <button type="button" class="btn btn-primary" data-contract-send="{{link}}" data-text="{{_('Ψάχνουμε κόσμο για το box. Μπες στη λίστα:')}}"><span class="bi bi-share" aria-hidden="true"></span> <span>{{_('Στείλε τη σελίδα')}}</span></button>
           </section>
         # endif
@@ -149,6 +177,8 @@
                 <p>{{_('Καμία άδεια θέση αυτή τη στιγμή. Κάποιος θα χάσει τρία στη σειρά, δεν αργεί.')}}</p>
               # elif can_ask
                 <p>{{_('Παίχτες με άδεια θέση για σένα. Ζήτα τη, και ο παίχτης λέει ναι ή όχι.')}}</p>
+              # elif empty and lacks_it
+                <p>{{_('Άδειες θέσεις: {n}. Με το δίπλωμα ζητάς όποια θέλεις.', n=empty)}}</p>
               # elif empty
                 <p>{{_('Άδειες θέσεις: {n}. Κάποια είναι για σένα.', n=empty)}}</p>
               # endif
@@ -201,7 +231,7 @@
           </a>
         </nav>
         # if is_me and user_db.is_walk_on
-          {% call box.tap_form(url_for('box_leave'), tap, 'btn btn-link box-leave') %}{{_('Βγες από τη λίστα')}}{% endcall %}
+          {% call box.tap_form(url_for('box_leave'), tap, 'btn btn-link box-leave') %}{{_('Δεν θέλω πια') if lacks_it else _('Βγες από τη λίστα')}}{% endcall %}
         # endif
       </div>
     </div>

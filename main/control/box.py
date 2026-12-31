@@ -17,12 +17,16 @@ looking to hire", "some times maybe a coach would like to work with someone").
 5. Then come the ads: the players with an empty seat for what they do, whoever needs somebody
    the most first and with the reason (scout.py). One tap asks for the seat, and the player
    says yes or no. Nobody writes an ad, because an empty seat is one.
-6. Somebody who isn't in the list puts themselves there from the same address: what they do,
-   their flag and one button. Whoever has no account goes to Google with it, and only then
-   gets one (auth.join_staff). Whoever is in the lobby leaves it with that. The ads are
-   under it, one for every kind of seat, so that they see what it is about.
-7. Until somebody hires them they can go back: off the list, and into the lobby.
-8. A member finds the ads there too, as they can have a second job, and a button that sends the
+6. Somebody who isn't in the list asks to be there from the same address: what they do, their
+   flag and one button, which is their signature for the Academy (diplomas.py). Whoever has no
+   account goes to Google with it, and only then gets one (auth.join_staff). Whoever is in the
+   lobby leaves it with that. The ads are under it, one for every kind of seat, so that they see
+   what it is about.
+7. How far their diploma is comes before everything else. Without it the ads are there to read,
+   and nobody can ask for a seat.
+8. Until they have it, or without an Academy until somebody hires them, they can go back: off
+   the list, and into the lobby.
+9. A member finds the ads there too, as they can have a second job, and a button that sends the
    page to somebody they know. An admin opens the one of anybody from outside from Admin >
    Members, to write it for them."""
 
@@ -35,6 +39,7 @@ import wtforms
 
 import auth
 import clubs
+import diplomas
 import flags
 import i18n
 from i18n import gettext as _
@@ -67,6 +72,10 @@ from .team import waiting_for
 # In flask.session: [their flag, the seats that they had asked for], for whoever has only just
 # taken themselves off the list.
 OFF = 'box-off'
+
+# What it is about, with an Academy that has to sign and without one.
+SIGNS_IN = 'Πες τι κάνεις και υπόγραψε για το δίπλωμα της Academy. Με αυτό σε προσλαμβάνουν οι παίχτες μας.'
+COMES_IN = 'Πες τι κάνεις και μπες στη λίστα. Από εκεί προσλαμβάνουν οι παίχτες μας.'
 
 MOST_WORDS = 500  # in their best moments, in letters
 ADS = 6  # as many as there are seats in a box
@@ -132,7 +141,7 @@ def pay_of(user_db):
 def ads_for(worker_db, jobs):
   """([Ad] for somebody who can sit in a box, with the seat for what they do, the rest of the
   players that they can ask for). jobs: everybody's."""
-  does = teams.person_of(worker_db, of_them(worker_db, jobs)).role.key
+  does = teams.person_of(worker_db, of_them(worker_db, jobs), diplomas.of(worker_db)).role.key
   taken, ideas = seats_taken(jobs), to_take(jobs)
   ads = []
   for idea in ideas:
@@ -174,18 +183,15 @@ def box_home():
   user_db = auth.current_user_db()
   jobs = teams.everyone()
   if not can_join():
-    me = can_ask()
-    ads, others = ads_for(me, jobs) if me else (ads_for_all(jobs)[0], [])
-    person = teams.person_of(user_db, of_them(user_db, jobs))
+    person = teams.person_of(user_db, of_them(user_db, jobs), diplomas.of(user_db))
     return page(
       'member',
       user_db,
-      ads=ads,
-      others=others,
-      can_ask=bool(me),
+      person=person,
       flag=teams.flag_of(user_db),
       sport=person.sport,
       role=person.role,
+      **ads_of(can_ask(), jobs),
     )
   ads, empty = ads_for_all(jobs)
   here = flask.request.headers.get('X-Appengine-Country')
@@ -202,6 +208,15 @@ def box_home():
 
 
 box_home.takes_outsiders = True  # see auth.outsiders_only_watch()
+
+
+def ads_of(me, jobs):
+  """What the page has about them. me: whoever can ask for a seat, None for whoever only reads."""
+  if me:
+    ads, others = ads_for(me, jobs)
+    return {'ads': ads, 'others': others, 'can_ask': True}
+  ads, empty = ads_for_all(jobs)
+  return {'ads': ads, 'empty': empty}
 
 
 def whoever_signs():
@@ -227,7 +242,7 @@ def desk(outsider_db):
   """The page of somebody in the list, and what they save on it."""
   mine, jobs = is_me(outsider_db), teams.everyone()
   theirs = of_them(outsider_db, jobs)
-  person = teams.person_of(outsider_db, theirs)
+  person = teams.person_of(outsider_db, theirs, diplomas.of(outsider_db))
   career = outsider_db.career or model.Career()
   form = OutsiderForm(obj=outsider_db, since=career.since, moments=career.moments)
   form.whose = outsider_db.key
@@ -238,7 +253,6 @@ def desk(outsider_db):
       return flask.redirect(flask.url_for('user_list', view='teams'))
     flask.flash(_('Αποθηκεύτηκε.'), category='success')
     return flask.redirect(teams.BOX)
-  ads, others = ads_for(outsider_db, jobs) if mine else ([], [])
   return page(
     'home',
     outsider_db,
@@ -256,10 +270,8 @@ def desk(outsider_db):
     person=person,
     offers=waiting_for(outsider_db) if mine else [],
     applications=teams.applications(outsider_db, datetime.utcnow()) if mine else [],
-    ads=ads,
-    others=others,
-    can_ask=mine,
     **how_it_goes(theirs),
+    **(ads_of(can_ask(), jobs) if mine else {}),
   )
 
 
@@ -279,23 +291,31 @@ def save(outsider_db, form, sport, role):
     ),
   )
   outsider_db.put()
+  if diplomas.lacks(outsider_db):  # a diploma says what it was signed for
+    diplomas.set_work(outsider_db, sport, role)
 
 
 def page(scene, user_db, **more):
   """scene: 'home' for whoever is in the list, 'join' for whoever could be, and 'member' for the
   members. user_db: whose pass it is, None for a visitor."""
+  line = _(way_in())
   return flask.render_template(
     'teams/box.html',
     html_class='box-page',
     title=_('Στο box'),
     share_title=_('Ψάχνεις παίχτη;'),
-    description=_('Πες τι κάνεις και μπες στη λίστα. Από εκεί προσλαμβάνουν οι παίχτες μας.'),
+    description=line,
+    way_in=line,
     og_image=flask.url_for('og_box'),
     scene=scene,
     user_db=user_db,
     link=util.site_root() + teams.BOX,
     **{'is_me': False, 'can_ask': False, **more, **choices()},
   )
+
+
+def way_in():
+  return SIGNS_IN if diplomas.needed() else COMES_IN
 
 
 ###############################################################################
@@ -313,8 +333,7 @@ def box_join():
   if not flask.request.form.get('sport'):  # the undo of leaving it
     if user_db and flag:
       join(None, user_db.career.sport, user_db.career.role, flag, user_db)
-      for ref in asked:
-        teams.take_off(ref, off=False)
+      teams.walk_back(asked, datetime.utcnow())
     return flask.redirect(teams.BOX)
   sport, role = typed_work()
   flag = flags.clean(flask.request.form.get('flag')) or HOME
@@ -322,7 +341,8 @@ def box_join():
     flask.session[auth.JOINS] = [sport, role, flag, i18n.get_lang()]
     return to_google(teams.BOX)
   join(None if user_db else signer, sport, role, flag, user_db)
-  util.flash_undo(_('Είσαι στη λίστα.'), _('Αναίρεση'), flask.url_for('box_leave'))
+  text = _('Υπέγραψες. Τώρα υπογράφει η Academy.') if diplomas.needed() else _('Είσαι στη λίστα.')
+  util.flash_undo(text, _('Αναίρεση'), flask.url_for('box_leave'))
   return flask.redirect(teams.BOX)
 
 
@@ -336,15 +356,16 @@ def join(signer, sport, role, flag, user_db):
 @app.route('/box/leave/', methods=['POST'])
 @auth.account_required
 def box_leave():
-  """Off the list, for whoever put themselves there and hasn't been hired."""
+  """Off the list, for whoever isn't in it for everybody yet (User.is_walk_on)."""
   tapped_or_400()
   outsider_db = auth.current_outsider_db()
+  text = _('Το συμβόλαιο σκίστηκε.') if diplomas.needed() else _('Βγήκες από τη λίστα.')
   if outsider_db and outsider_db.is_walk_on:
     flag = outsider_db.country
-    asked = teams.walk_off(outsider_db)
+    asked = teams.walk_off(outsider_db, datetime.utcnow())
     auth.go_to_lobby(outsider_db)
     flask.session[OFF] = [flag, asked]
-    util.flash_undo(_('Βγήκες από τη λίστα.'), _('Αναίρεση'), flask.url_for('box_join'))
+    util.flash_undo(text, _('Αναίρεση'), flask.url_for('box_join'))
   return flask.redirect(teams.BOX)
 
 
@@ -353,6 +374,6 @@ def box_leave():
 ###############################################################################
 @app.route('/og/box.jpg')
 def og_box():
-  line = 'Πες τι κάνεις και μπες στη λίστα. Από εκεί προσλαμβάνουν οι παίχτες μας.'
   who = 'Το όνομά σου', teams.ROLES[0].name
-  return jpg(drawn(og_cards.pass_card, 'Ψάχνεις παίχτη;', 'Στο box', line, *who, brand()), 3600)
+  card = drawn(og_cards.pass_card, 'Ψάχνεις παίχτη;', 'Στο box', way_in(), *who, brand())
+  return jpg(card, 3600)

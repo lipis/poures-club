@@ -10,6 +10,7 @@ from google.appengine.ext import ndb
 
 import academy_calls
 import config
+import diplomas
 import family
 import i18n
 import model
@@ -562,10 +563,10 @@ def sign_contract(ref, signer, flag, lang):
 
 
 def join_staff(signer, sport, role, flag, lang, user_db=None):
-  """They put themselves in the list that everybody hires from, and are in. Whoever has an
-  account in the lobby leaves it with that. signer: what Google says about them, None for
-  whoever is signed in there already (user_db). Nothing happens to a member, and whoever is
-  in the list only comes in."""
+  """They put themselves in the list that everybody hires from, which is their signature for the
+  Academy (diplomas.py), and are in. Whoever has an account in the lobby leaves it with that.
+  signer: what Google says about them, None for whoever is signed in there already (user_db).
+  Nothing happens to a member, and whoever is in the list and has signed only comes in."""
   if signer:
     user_db, is_outside = account_of(signer)
     if not is_outside:
@@ -577,8 +578,10 @@ def join_staff(signer, sport, role, flag, lang, user_db=None):
   if signer:
     keep(user_db, signer)
   user_db.put()
+  if diplomas.needed() and diplomas.state(diplomas.of(user_db)) == diplomas.OPEN:
+    teams.sign_paper(user_db, datetime.utcnow())
   if is_new:
-    task.new_outsider_notification(user_db)
+    task.new_outsider_notification(user_db, alone=True)
   come_in_as_outsider(user_db)
 
 

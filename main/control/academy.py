@@ -14,8 +14,12 @@ for them (academy_now.py), and for the owner there is something about themselves
 days and who should play next. The sheet of a player is the tennis profile that they have
 already.
 
-The two are for them and for the admins, and everybody else hears that they don't exist. What is
-in this file only reads."""
+Next to the bench is /academy/staff/, the coaches and everybody else who sits in a box
+(control/diplomas.py). Of the staff the page for everybody has whoever is in the list of the
+teams.
+
+All of them are for their owners and for the admins, and everybody else hears that they don't
+exist. What is in this file only reads."""
 
 import collections
 from datetime import date
@@ -89,6 +93,7 @@ def may_or_404(check):
 
 Desk = collections.namedtuple('Desk', 'endpoint icon name whose')
 BENCH = Desk('academy_bench', 'person-walking', 'Τρέξιμο και ποδήλατο', 'Οι αθλητές μου')
+STAFF = Desk('academy_staff', 'mortarboard', 'Επιτελείο', 'Το επιτελείο')
 COURTS = Desk('academy_courts', 'grid-3x2-gap', 'Τένις', 'Οι παίχτες μου')
 
 
@@ -111,8 +116,10 @@ def own_desk():
 
 
 def desks(me):
-  """The two sides of the switch on top, for whoever runs both."""
-  return [BENCH, COURTS] if academy.runs_garmin(me) and academy.runs_tennis(me) else []
+  """The sides of the switch on top. Whoever has the tennis alone has only that."""
+  if not academy.runs_garmin(me):
+    return []
+  return [BENCH, STAFF, COURTS] if academy.runs_tennis(me) else [BENCH, STAFF]
 
 
 ###############################################################################

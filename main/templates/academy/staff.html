@@ -1,0 +1,121 @@
+## What the owner of the Academy hires from (control/diplomas.py): who waits for their signature,
+## somebody new, and everybody of the staff, with a diploma or without. A card opens the paper.
+# extends 'base.html'
+# import 'macro/academy_desk.html' as desk with context
+# import 'macro/diploma.html' as papers with context
+# import 'macro/team.html' as box
+
+## Whose box they are in, or about to be in.
+# macro where(one)
+  {{papers.players_of(one.players or wanted.get(one.worker.key, []))}}
+# endmacro
+
+# macro card(one, said='')
+  {{papers.row(one, diploma_url(one.worker), one.players or wanted.get(one.worker.key, []), said)}}
+# endmacro
+
+# macro group(id, title, count)
+  <section class="academy-group" id="{{id}}">
+    <h2>{{title}} <small>{{count}}</small></h2>
+    <ul class="academy-athletes">
+      {{caller()}}
+    </ul>
+  </section>
+# endmacro
+
+# block content
+  # set line = 'Κανείς δεν μπαίνει σε box χωρίς την υπογραφή σου.' if is_boss else 'Κανείς δεν μπαίνει σε box χωρίς την υπογραφή της Academy.'
+  <div class="row history-page academy-desk">
+    <div class="col-xs-12">
+      {{desk.board('staff', line, counts, desks)}}
+
+      # if waits
+        <section class="story-card academy-now" id="now">
+          <h2>{{plural(waits|length, 'Περιμένει μια υπογραφή', 'Περιμένουν μια υπογραφή')}} <span class="now-count">{{waits|length}}</span></h2>
+          <ul>
+            # for one in waits
+              <li>
+                {{papers.face(one, marked=False)}}
+                <span class="now-text"><b>{{one.name}}</b> {{box.work(one)}} {{where(one)}}</span>
+                <span class="now-open"><a class="btn {{'btn-primary' if is_boss else 'btn-default'}}" href="{{diploma_url(one.worker)}}"><span class="bi bi-{{'pen' if is_boss else 'file-earmark-text'}}" aria-hidden="true"></span> {{_('Άνοιξε το χαρτί')}}</a></span>
+              </li>
+            # endfor
+          </ul>
+        </section>
+      # endif
+
+      <details class="story-card diploma-hire" id="hire" {{'open' if typed}}>
+        <summary>
+          <span class="bi bi-person-plus-fill" aria-hidden="true"></span>
+          <span><b>{{_('Προσλάβε κάποιον')}}</b> <small>{{_('Προπονητή, γυμναστή, ατζέντη ή όποιον άλλο χρειάζεται ένα box.')}}</small></span>
+          <span class="bi bi-chevron-down" aria-hidden="true"></span>
+        </summary>
+        <form method="POST" action="{{url_for('team_add', at=at)}}">
+          {{tap.csrf_token}}
+          <div class="box-panel-columns">
+            <div>
+              <h3>{{_('Τι κάνει')}}</h3>
+              {{box.work_picks(all_sports, roles, typed.sport or 'tennis', typed.role or 'main')}}
+            </div>
+            <div>
+              <h3>{{_('Στοιχεία')}}</h3>
+              {{box.who_fields(flags, longest, typed.name or '', typed.country or home, typed.email or '')}}
+              # if typed
+                <p class="team-wrong" role="alert">{{_(typed.error)}}</p>
+              # endif
+              <button type="submit" class="btn btn-primary btn-block"><span class="bi bi-pen" aria-hidden="true"></span> {{_('Φτιάξε το συμβόλαιο')}}</button>
+              <p class="academy-small">{{_('Φεύγει με την υπογραφή σου. Μόλις μπει και η δεύτερη, είναι δίπλωμα.') if is_boss else _('Μόλις το υπογράψουν και οι δύο, είναι δίπλωμα.')}}</p>
+            </div>
+          </div>
+          # if members
+            <h3>{{_('Ή κάποιον από εμάς')}}</h3>
+            <div class="crew-faces">
+              # for member_db in members
+                <button type="submit" class="crew-face" name="person" value="u{{member_db.key.id()}}"><img src="{{member_db.avatar_url_size(128)}}" alt="" loading="lazy"> <span>{{member_db.nickname}}</span></button>
+              # endfor
+            </div>
+          # endif
+        </form>
+      </details>
+
+      # if done
+        {% call group('done', _('Με δίπλωμα'), done|length) %}
+          # for one in done
+            {{card(one)}}
+          # endfor
+        {% endcall %}
+      # endif
+      # if missing
+        {% call group('missing', _('Χωρίς δίπλωμα'), missing|length) %}
+          # for one in missing
+            {{card(one, _('Υπέγραψε η Academy. Λείπει η άλλη υπογραφή.') if one.paper and one.paper.given else _('Δεν έχει υπογράψει ακόμα'))}}
+          # endfor
+        {% endcall %}
+      # endif
+      # if sent
+        {% call group('sent', _('Το συμβόλαιο έφυγε'), sent|length) %}
+          # for one in sent
+            # set url = job_edit_url(one.offer)
+            <li>
+              <{{'a' if url else 'div'}} class="story-card diploma-row"{% if url %} href="{{url}}"{% endif %}>
+                <span class="staff-face"><span class="bi bi-{{one.role.icon}}" aria-hidden="true"></span>{{box.flag(one.who)}}</span>
+                <span class="academy-who"><b>{{one.name}}</b> {{box.work(one)}} <q class="team-talks">{{_(one.offer.talks)}}</q></span>
+                {% if url %}<span class="bi bi-chevron-right" aria-hidden="true"></span>{% endif %}
+              </{{'a' if url else 'div'}}>
+            </li>
+          # endfor
+        {% endcall %}
+      # endif
+      # if refused
+        {% call group('refused', _('Όχι αυτή τη φορά'), refused|length) %}
+          # for one in refused
+            {{card(one)}}
+          # endfor
+        {% endcall %}
+      # endif
+      # if not (done or missing or waits or sent)
+        <p class="academy-small">{{_('Κανείς ακόμα. Κάποιος θα χάσει τρία στη σειρά, δεν αργεί.')}}</p>
+      # endif
+    </div>
+  </div>
+# endblock

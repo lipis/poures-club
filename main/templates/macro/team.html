@@ -15,6 +15,28 @@
 # endmacro
 
 
+## The mark of whoever sits in a box without the diploma of the Academy (diplomas.py), on the top
+## corner of their photo. Nothing at all for everybody else.
+# macro unlicensed(user_db)
+  # if lacks_diploma(user_db)
+    <span class="no-diploma" title="{{_('Χωρίς δίπλωμα')}}"><span class="sr-only">{{_('Χωρίς δίπλωμα')}}</span></span>
+  # endif
+# endmacro
+
+## The same in words, across a big photo.
+# macro unlicensed_tape(user_db)
+  # if lacks_diploma(user_db)
+    <span class="no-diploma-tape"><span>{{_('Χωρίς δίπλωμα')}}</span></span>
+  # endif
+# endmacro
+
+
+## A small photo of whoever sits in a box, with that mark.
+# macro photo(user_db, size)
+  <span class="team-photo"><img src="{{user_db.avatar_url_size(size)}}" alt="" loading="lazy">{{unlicensed(user_db)}}</span>
+# endmacro
+
+
 ## The Poures Finals, next to whoever has a place there (camps.py).
 # macro finals(user_db)
   # set slam_db = finals_of(user_db)
@@ -29,7 +51,7 @@
 # macro faces(jobs, here=())
   <span class="h2h-box">
     # for job in jobs
-      <a class="{{'is-here' if job.worker.key.id() in here}}" href="{{url_for('player_profile', username=job.worker.username)}}" title="{{job.worker.nickname}} · {{_(job.role.name)}}"><img src="{{job.worker.avatar_url_size(64)}}" alt="{{job.worker.nickname}}">{{flag(job.worker)}}</a>
+      <a class="{{'is-here' if job.worker.key.id() in here}}" href="{{url_for('player_profile', username=job.worker.username)}}" title="{{job.worker.nickname}} · {{_(job.role.name)}}"><img src="{{job.worker.avatar_url_size(64)}}" alt="{{job.worker.nickname}}">{{flag(job.worker)}}{{unlicensed(job.worker)}}</a>
     # else
       –
     # endfor
@@ -90,7 +112,11 @@
 # macro person(job, of_member=False, in_club=False)
   # set who = job.user if of_member else job.worker
   <a class="team-person" href="{{url_for('player_profile', username=who.username)}}">
-    <img src="{{who.avatar_url_size(96)}}" alt="" loading="lazy">
+    # if of_member
+      <img src="{{who.avatar_url_size(96)}}" alt="" loading="lazy">
+    # else
+      {{photo(who, 96)}}
+    # endif
     <span class="team-person-text">
       {{name(who)}}
       {{work(job, job.user.nickname if in_club)}}
@@ -101,12 +127,14 @@
 # endmacro
 
 
-## The same for whoever hasn't signed yet.
+## The same for whoever hasn't signed yet, or waits for the diploma.
 # macro waiting(job)
   # set url = job_edit_url(job)
   # set who = worker_on(job)
   <{{'a' if url else 'div'}} class="team-person is-waiting"{% if url %} href="{{url}}"{% endif %}>
-    # if who
+    # if who and job.is_agreed
+      {{photo(who, 96)}}
+    # elif who
       <img src="{{who.avatar_url_size(96)}}" alt="" loading="lazy">
     # else
       <span class="team-tile" aria-hidden="true"><span class="bi bi-{{job.role.icon}}"></span></span>
@@ -142,6 +170,7 @@
       # endif
       # if job
         {{flag(job.worker or job.db)}}
+        {{unlicensed(who) if who and (job.is_on or job.is_agreed)}}
       # elif url or ask
         <span class="box-seat-add bi bi-plus-lg" aria-hidden="true"></span>
       # endif
@@ -165,7 +194,7 @@
 ## answer comes back to (control/team.py, team_answer).
 # macro applicant(job, tap, at=None, next=None)
   <article class="team-ask">
-    <a href="{{url_for('player_profile', username=job.worker.username)}}" tabindex="-1" aria-hidden="true"><img src="{{job.worker.avatar_url_size(128)}}" alt=""></a>
+    <a href="{{url_for('player_profile', username=job.worker.username)}}" tabindex="-1" aria-hidden="true"><img src="{{job.worker.avatar_url_size(128)}}" alt="">{{unlicensed(job.worker)}}</a>
     <div class="team-ask-text">
       <a href="{{url_for('player_profile', username=job.worker.username)}}">{{name(job.worker)}}</a>
       <span>{{_('Ζητάει θέση στο box.')}}</span>
@@ -305,6 +334,10 @@
         <span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Στο box') if of else _('Στο box σου')}}
       # elif stand == 'asked'
         <span class="bi bi-hourglass-split" aria-hidden="true"></span> {{_('Το σκέφτεται')}}
+      # elif stand == 'agreed'
+        <span class="bi bi-hourglass-split" aria-hidden="true"></span> {{_('Περιμένει το δίπλωμα')}}
+      # elif stand == 'not_yet'
+        <span class="bi bi-mortarboard" aria-hidden="true"></span> {{_('Πρώτα το δίπλωμα')}}
       # else
         <span class="bi bi-chat-dots" aria-hidden="true"></span> {{_('Συζητάει με: {name}', name=person.offer.user.nickname)}}
       # endif
@@ -313,8 +346,9 @@
 # endmacro
 
 
-## Somebody of the staff. The coaches have a place, by the Elo of their players.
-# macro staff_card(person, stand, tap, of=None)
+## Somebody of the staff. The coaches have a place, by the Elo of their players, and a big photo
+## (is_big). Whoever is on the way to a diploma is under a title that says so.
+# macro staff_card(person, stand, tap, of=None, is_big=False)
   # set who = person.worker
   # set url = url_for('player_profile', username=who.username) if who else job_edit_url(person.offer)
   # set tag = 'a' if url else 'span'
@@ -329,6 +363,9 @@
         <span class="staff-place">{{person.place}}</span>
       # endif
       {{flag(person.who)}}
+      # if who and not person.is_coming
+        {{unlicensed_tape(who) if is_big else unlicensed(who)}}
+      # endif
     </{{tag}}>
     <div class="staff-text">
       <{{tag}} class="staff-name"{% if url %} href="{{url}}"{% endif %}>{{full_name(person.name)}}</{{tag}}>
@@ -338,6 +375,8 @@
       # endif
       # if person.offer
         <q class="team-talks">{{_(person.offer.talks)}}</q>
+      # elif person.is_coming
+        <q class="team-talks">{{_('Υπέγραψε. Τώρα υπογράφει η Academy.')}}</q>
       # elif person.players
         <span class="staff-players">
           # for player_db in person.players
@@ -351,16 +390,16 @@
         <span class="staff-players"><span>{{_('Χωρίς ομάδα')}}</span></span>
       # endif
     </div>
-    {{hire(person, stand, tap, of)}}
+    {{hire(person, stand, tap, of) if not (person.is_coming and stand == 'not_yet')}}
   </article>
 # endmacro
 
 
 ## The sports and the roles of each, one tap for either (teams.css shows the roles of the
-## sport that is on).
-# macro pick(name, value, label, checked, icon=None, image=None)
+## sport that is on). form: the id of theirs, when they aren't in it.
+# macro pick(name, value, label, checked, icon=None, image=None, form='')
   <label class="team-pick">
-    <input type="radio" name="{{name}}" value="{{value}}" {{'checked' if checked}}>
+    <input type="radio" name="{{name}}" value="{{value}}" {{'checked' if checked}}{% if form %} form="{{form}}"{% endif %}>
     <span>
       # if image
         <img class="club-svg" src="/p/img/clubs/{{image}}.svg" alt="">
@@ -372,18 +411,18 @@
   </label>
 # endmacro
 
-# macro work_picks(sports, roles, sport, role)
+# macro work_picks(sports, roles, sport, role, form='')
   <div class="team-work">
     <div class="team-picks is-sports" role="radiogroup" aria-label="{{_('Άθλημα')}}">
       # for key, label in sports.items()
-        {{pick('sport', key, _(label), key == sport, image=key)}}
+        {{pick('sport', key, _(label), key == sport, image=key, form=form)}}
       # endfor
     </div>
     # for key in sports
       # set has_it = key == sport and role in roles[key]|map(attribute='key')
       <div class="team-picks team-roles is-{{key}}" role="radiogroup" aria-label="{{_('Ρόλος')}}">
         # for one in roles[key]
-          {{pick('role-' ~ key, one.key, _(one.name), one.key == role if has_it else loop.first, icon=one.icon)}}
+          {{pick('role-' ~ key, one.key, _(one.name), one.key == role if has_it else loop.first, icon=one.icon, form=form)}}
         # endfor
       </div>
     # endfor
@@ -396,7 +435,7 @@
 # macro statement(job, is_farewell=False, alone=False)
   <aside class="team-statement {{'is-farewell' if is_farewell}}">
     # if not alone
-      <img src="{{job.worker.avatar_url_size(128)}}" alt="" loading="lazy">
+      {{photo(job.worker, 128)}}
     # endif
     <div>
       <span class="team-statement-kicker"><span class="bi bi-megaphone-fill" aria-hidden="true"></span> {{_('Ανακοίνωση της διοίκησης')}}</span>

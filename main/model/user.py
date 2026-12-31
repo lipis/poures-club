@@ -31,7 +31,7 @@ class Career(ndb.Model):
   role = ndb.StringProperty()  # teams.ROLES
   since = ndb.IntegerProperty()  # the year they started
   moments = ndb.TextProperty()  # their athletes and their best days, a line each
-  # They put themselves in the list, and nobody has hired them yet (User.is_walk_on).
+  # They have asked to be in the list, and aren't in it for everybody yet (User.is_walk_on).
   walk_on = ndb.BooleanProperty(default=False)
 
 

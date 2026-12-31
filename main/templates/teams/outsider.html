@@ -1,4 +1,7 @@
+## The page of somebody from outside (control/team.py, outsider_page): what they do, their diploma,
+## and their students.
 # extends 'base.html'
+# import 'macro/diploma.html' as papers
 # import 'macro/team.html' as box
 
 ## One of the numbers under the name.
@@ -8,6 +11,7 @@
 
 # block content
   # set players = person.players|length
+  # set wall = papers.wall(user_db)|trim
   # set over = person.over|reject('in', farewells)|list
   # set moments = (career.moments or '').splitlines()
   <div class="row history-page teams-home">
@@ -16,7 +20,7 @@
         # if user_db.country
           <span class="staff-hero-flag fi fi-{{user_db.country}}" aria-hidden="true"></span>
         # endif
-        <img class="staff-hero-photo" src="{{user_db.avatar_url_size(512)}}" alt="">
+        <div class="staff-hero-photo"><img src="{{user_db.avatar_url_size(512)}}" alt="">{{box.unlicensed_tape(user_db) if not person.is_coming}}</div>
         <div class="staff-hero-text">
           <span class="history-kicker">{{_(person.role.name)}}&nbsp;· {{_(person.sport_name)}}</span>
           <h1 class="staff-name">{{box.full_name(title)}}</h1>
@@ -38,6 +42,9 @@
           # elif current_user.admin
             <a class="btn staff-hero-edit" href="{{url_for('box_desk', user_id=user_db.key.id())}}"><span class="bi bi-pencil" aria-hidden="true"></span> Edit</a>
           # endif
+          # if lacks_diploma(user_db) and sees_paper(user_db)
+            <a class="btn staff-hero-edit" href="{{diploma_url(user_db)}}"><span class="bi bi-mortarboard" aria-hidden="true"></span> {{_('Το χαρτί της Academy')}}</a>
+          # endif
           {{box.hire(person, stand, tap)}}
         </div>
         # if record or players or career.since or since
@@ -49,7 +56,11 @@
               {{number(('+' if record.elo > 0.5 else '') ~ record.elo|num, 'Elo', 'is-win' if record.elo > 0.5 else 'is-loss' if record.elo < -0.5)}}
               {{number('%d·%d·%d'|format(record.won, record.drawn, record.lost), _('Ν·Ι·Η'))}}
             # endif
-            {{number(players or '–', _('Αθλητές') if players != 1 else _('Αθλητής'))}}
+            # if person.teaches
+              {{number(players or '–', _('Μαθητές') if players != 1 else _('Μαθητής'))}}
+            # else
+              {{number(players or '–', _('Αθλητές') if players != 1 else _('Αθλητής'))}}
+            # endif
             # if career.since or since
               {{number(career.since or since.year, _('Στη δουλειά από'))}}
             # endif
@@ -58,20 +69,25 @@
       </header>
 
       # if user_db.is_walk_on
-        <p class="staff-note"><span class="bi bi-eye-slash" aria-hidden="true"></span> {{_('Μέχρι την πρώτη υπογραφή, τη σελίδα τη βλέπουν μόνο τα μέλη.')}}</p>
+        <p class="staff-note"><span class="bi bi-eye-slash" aria-hidden="true"></span> {{_('Μέχρι να υπογράψει και η Academy, τη σελίδα τη βλέπουν μόνο τα μέλη.') if diploma_needed() else _('Μέχρι την πρώτη υπογραφή, τη σελίδα τη βλέπουν μόνο τα μέλη.')}}</p>
       # endif
 
       <div class="staff-columns">
         <section class="athletes">
-          <h2>{{_('Αθλητές')}}</h2>
+          <h2>{{_('Μαθητές') if person.teaches else _('Αθλητές')}}</h2>
           # for job in person.on + farewells
             {{box.athlete_of(job, tap, supported, farewells)}}
           # else
-            <p class="athletes-none">{{_('Χωρίς ομάδα αυτή τη στιγμή. Ακούει προτάσεις.')}}</p>
+            # if person.agreed
+              <p class="athletes-none">{{_('Περιμένει το δίπλωμα για να μπει στο box: {names}.', names=person.agreed|map(attribute='user.nickname')|join(', '))}}</p>
+            # else
+              <p class="athletes-none">{{_('Χωρίς ομάδα αυτή τη στιγμή. Ακούει προτάσεις.')}}</p>
+            # endif
           # endfor
         </section>
-        # if moments or over
+        # if moments or over or wall
           <aside>
+            {{wall}}
             # if moments
               <h2>{{_('Μεγάλες στιγμές')}}</h2>
               <ul class="story-card staff-moments">

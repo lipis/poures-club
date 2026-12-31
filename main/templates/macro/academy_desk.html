@@ -2,13 +2,18 @@
 ## their plan on it in chalk (academy/bench.html, academy/athlete.html, academy/courts.html).
 # import 'macro/academy_crew.html' as crew
 
-## The drawing of a coach: an oval and who goes where, or a court and where the ball goes.
+## The drawing of a coach: an oval and who goes where, a court and where the ball goes, or what
+## everybody in a box needs on their head.
 # macro chalk(key)
   <svg class="academy-chalk" viewBox="0 0 320 190" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     # if key == 'tennis'
       <path d="M22 22Q150 16 298 24 303 96 297 168 160 175 24 167 17 95 22 22z"/><path d="M24 48Q160 43 299 49M23 142Q160 148 298 142M92 47Q89 95 92 144M230 46Q233 96 229 145M92 96Q160 93 230 97"/>
       <path d="M161 12Q157 95 162 180" stroke-width="4.5"/>
       <g class="academy-chalk-color"><path d="M62 118l16 16M78 118l-16 16M256 60l16 16M272 60l-16 16"/><path d="M84 116Q150 40 238 56" stroke-dasharray="9 10"/><path d="M226 46l14 11-15 9"/></g>
+    # elif key == 'staff'
+      <path d="M160 22Q218 45 282 70 222 97 161 121 98 95 38 71 100 45 160 22z"/><path d="M92 95Q90 118 93 142 128 166 161 165 197 165 228 141 230 118 228 94M94 116Q128 141 161 140 196 140 227 115"/>
+      <path d="M161 71Q210 74 257 82 260 106 257 128" stroke-width="3"/>
+      <g class="academy-chalk-color"><path d="M257 128Q247 146 250 168M257 128Q259 148 260 170M257 128Q268 146 270 166"/><path d="M30 118l10 13 22-26" stroke-width="4.5"/></g>
     # else
       <path d="M94 26Q160 21 228 27 300 34 300 96 299 160 226 166 160 171 92 165 22 158 21 95 22 33 94 26z"/><path d="M98 48Q160 44 224 49 277 54 277 96 276 139 222 144 160 148 96 143 45 138 44 95 45 54 98 48z"/><path d="M104 70Q160 66 220 71 254 75 254 96 253 118 218 122 160 126 102 121 68 117 67 95 68 76 104 70z"/>
       <path d="M160 121V170M172 121V170" stroke-width="2.5"/>

@@ -31,7 +31,7 @@
         <li><a class="{{'active' if picked and picked.ref == job.ref}}" href="{{job_edit_url(job)}}">{{box.name(job.worker)}} <small>{{_(job.role.name)}} · {{job.periods[-1].until|date_text('short')}}</small></a></li>
       # endfor
       # for job in refusals
-        <li>{{box.name(job.worker or job.db, name_on(job))}} <small>{{_(job.role.name)}} · {{_('Είπε όχι.')}}</small></li>
+        <li>{{box.name(job.worker or job.db, name_on(job))}} <small>{{_(job.role.name)}} · {{_('Η Academy είπε όχι.') if job.db.agreed else _('Είπε όχι.')}}</small></li>
       # endfor
     </ul>
   # endif

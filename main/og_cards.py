@@ -559,6 +559,43 @@ def pass_card(title, kicker, line, name, role, brand):
   return og_image.jpeg(img)
 
 
+def diploma_card(kicker, certifies, says, name, work, number, who, boss, academy, brand):
+  """The diploma of somebody who can sit in a box (macro/diploma.html). who: them, as one of the
+  people in contract_card(). boss: the name of whoever signed it for the Academy."""
+  img = _open('diploma.webp')
+  draw = ImageDraw.Draw(img)
+  photo, short, flag = who
+  left, right = 96, WIDTH - 96
+  side = 236
+  _faces(img, [(left, 176, photo, short)], side)
+  _put(img, _flag(flag, 84), left + side - 60, 176 + side - 40, shade=80, drop=4)
+  mark = Image.open(os.path.join(og_image.ASSETS, 'academy', 'mark.png')).convert('RGBA')
+  img.alpha_composite(mark.resize((64, 64), Image.LANCZOS), (left, 78))
+  text, font = og_image._fit(draw, academy, 'bold', 34, 420, 24)
+  draw.text((left + 80, 110), text, GRAY_9, font, 'lm')
+  draw.text((right, 110), brand, GRAY_6, og_image._font('medium', 28), 'rm')
+  x, room = left + side + 56, right - left - side - 56
+  text, font = og_image._fit(draw, og_image._caps(kicker), 'bold', 74, room, 44)
+  draw.text((x - 3, 212), text, TEAL_9, font, 'lm')
+  text, font = og_image._fit(draw, certifies, 'medium', 28, room, 20)
+  draw.text((x, 272), text, GRAY_8, font, 'lm')
+  text, font = og_image._fit(draw, name, 'hand', 76, room, 40)
+  draw.text((x, 334), text, INK, font, 'lm')
+  seal, beside = _open('diploma-seal.png', 152), room - 176
+  text, font = og_image._fit(draw, work, 'bold', 32, beside, 22)
+  draw.text((x, 418), text, GRAY_9, font, 'lm')
+  font = og_image._font('medium', 26)
+  for n, row in enumerate(og_image._wrap(draw, says, font, beside)[:3]):
+    draw.text((x, 468 + 34 * n), row, GRAY_8, font, 'lm')
+  draw.line([left, 528, left + side, 528], GRAY_6, 2)
+  text, font = og_image._fit(draw, boss, 'hand', 52, side - 8, 28)
+  draw.text((left + 4, 518), text, INK, font, 'ls')
+  _put(img, seal, right - seal.width, 384, shade=80, drop=8)
+  text, font = og_image._fit(draw, number, 'bold', 40, 88, 20)
+  draw.text((right - seal.width // 2, 384 + 72), text, GRAY_9, font, 'mm')
+  return og_image.jpeg(img)
+
+
 ###############################################################################
 # The contract of whoever runs a part of the club (hiring.py), with the picture of its page
 ###############################################################################

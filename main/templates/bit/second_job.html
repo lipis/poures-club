@@ -1,10 +1,19 @@
-## Whoever a member works for, on their page. second: the jobs.
+## Whoever a member works for, on their page. second: the jobs. idle: the teams.Person of whoever
+## has the diploma of the Academy (diplomas.py) and no job, as they are in the list too.
+# import 'macro/diploma.html' as papers
 # import 'macro/team.html' as box
-# if second
+# if second or idle
   <section class="history-page second-job">
     <h2>{{_('Δεύτερη δουλειά')}}</h2>
+    {{papers.missing(user_db)}}
+    {{papers.wall(user_db)}}
     # for job in second
       {{box.athlete(job, tap)}}
+    # else
+      <div class="story-card second-job-idle">
+        {{box.work(idle)}}
+        <p>{{_('Χωρίς ομάδα αυτή τη στιγμή. Ακούει προτάσεις.')}}</p>
+      </div>
     # endfor
   </section>
 # endif

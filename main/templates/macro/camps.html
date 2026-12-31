@@ -40,7 +40,7 @@
     # set coach = worker_on(call.job)
     # set tag = 'a' if coach else 'div'
     <{{tag}} class="camp-call"{% if coach %} href="{{url_for('player_profile', username=coach.username)}}"{% endif %}>
-      <span class="camp-phone"><span class="bi bi-telephone-fill" aria-hidden="true"></span> {{box.flag(call.job.worker or call.job.db)}}</span>
+      <span class="camp-phone"><span class="bi bi-telephone-fill" aria-hidden="true"></span> {{box.flag(call.job.worker or call.job.db)}}{{box.unlicensed(coach) if coach and call.job.is_on}}</span>
       <span class="camp-bubble">
         <q>{{_(call.says)}}</q>
         <small class="dotted"><b>{{name_on(call.job)}}</b>{% if call.missed %} <span title="{{_('Μία για κάθε μέρα χωρίς αγώνα')}}">{{call.missed}} {{plural(call.missed, 'αναπάντητη', 'αναπάντητες')}}</span>{% endif %}</small>

@@ -74,6 +74,20 @@
           # endif
         {% endcall %}
       # endif
+      ## Whoever has no diploma signs for that as well, and is in the box once the Academy has too.
+      # if others
+        {% call hire_form('crew-picks') %}
+          <details {{'open' if not crew and not fits}}>
+            <summary>{{_('Μέλη χωρίς δίπλωμα')}} <span class="bi bi-chevron-down" aria-hidden="true"></span></summary>
+            <p class="team-hint">{{_('Υπογράφουν πρώτα με την Academy. Μόλις υπογράψει κι εκείνη, είναι στο box.')}}</p>
+            <div class="crew-faces">
+              # for person in others
+                {{face(person)}}
+              # endfor
+            </div>
+          </details>
+        {% endcall %}
+      # endif
       <div class="box-panel-columns">
         # if fits
           {% call hire_form() %}
@@ -101,6 +115,9 @@
             <p class="team-wrong" role="alert">{{_(again.error)}}</p>
           # endif
           <button type="submit" class="btn btn-primary btn-block"><span class="bi bi-pen" aria-hidden="true"></span> {{_('Φτιάξε το συμβόλαιο')}}</button>
+          # if diploma_needed()
+            <p class="team-hint">{{_('Υπογράφει και με την Academy. Μόλις υπογράψει κι εκείνη, είναι στο box.')}}</p>
+          # endif
         {% endcall %}
       </div>
     # else
@@ -108,7 +125,7 @@
       <div class="box-panel-columns">
         <div>
           <a class="team-person" href="{{url_for('player_profile', username=picked.worker.username)}}">
-            <img src="{{picked.worker.avatar_url_size(256)}}" alt="">
+            {{box.photo(picked.worker, 256)}}
             <span class="team-person-text">
               {{box.name(picked.worker)}}
               {{box.work(picked)}}

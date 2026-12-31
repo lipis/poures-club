@@ -1,0 +1,132 @@
+## The paper of somebody with the Academy, and what whoever looks has to do with it
+## (control/diplomas.py, scene_of).
+# extends 'base.html'
+# import 'macro/team.html' as box
+# import 'macro/diploma.html' as papers with context
+
+# block head
+  # if not is_done
+    <meta name="robots" content="noindex">
+  # endif
+# endblock
+
+# macro step(what, look='btn btn-link')
+  <form class="contract-no" method="POST" action="{{url_for('diploma_step', username=user_db.username, step=what)}}">
+    {{tap.csrf_token}}
+    <button type="submit" class="{{look}}">{{caller()}}</button>
+  </form>
+# endmacro
+
+# block content
+  # set names = wanted|map(attribute='nickname')|join(', ')
+  # set is_mine = scene in ('sign', 'waits', 'no', 'mine')
+  # set asks = 'them' if scene == 'sign' else 'boss' if scene in ('give', 'first', 'refused')
+  # if scene in ('mine', 'theirs')
+    ## Where from, how high and how fast each of them goes.
+    <div class="diploma-hats" aria-hidden="true">
+      # for left, high, turn, wait in ((6, 58, -380, 260), (15, 76, 300, 60), (25, 64, -260, 420), (34, 84, 420, 150), (44, 70, -340, 0), (53, 88, 280, 330), (62, 66, -420, 120), (72, 80, 360, 480), (81, 60, -280, 210), (90, 72, 320, 40))
+        <img src="/p/img/academy/hat.svg" alt="" style="--left: {{left}}%; --high: {{high}}vh; --turn: {{turn}}deg; --wait: {{wait}}ms">
+      # endfor
+    </div>
+  # endif
+  <div class="diploma-desk {{'is-done' if is_done}}">
+    # if is_done
+      {{papers.diploma(person, user_db, boss, paper, place)}}
+    # else
+      {% call(where) papers.contract(person, user_db, boss, their_day, boss_day, asks, is_mine, not picks) %}
+        # if where == 'work'
+          # if picks and scene == 'sign'
+            <fieldset class="diploma-picks">
+              <legend>{{_('Τι κάνεις;')}}</legend>
+              {{box.work_picks(all_sports, roles, person.sport, person.role.key, 'sign')}}
+            </fieldset>
+          # endif
+        # elif asks
+          <form class="contract-sign" id="sign" method="POST" action="{{url_for('diploma_step', username=user_db.username, step='sign')}}">
+            {{tap.csrf_token}}
+            <button type="submit" class="btn btn-primary btn-block contract-yes"><span class="bi bi-pen" aria-hidden="true"></span> {{_('Συμφωνώ και υπογράφω') if asks == 'them' else _('Υπογράφω')}}</button>
+          </form>
+          # if scene == 'give' and not person.on
+            {% call step('no') %}{{_('Όχι αυτή τη φορά')}}{% endcall %}
+          # endif
+        # endif
+      {% endcall %}
+    # endif
+
+    <aside class="contract-next">
+      # if scene == 'sign'
+        <h2>{{_('Η υπογραφή σου')}}</h2>
+        # if is_boss
+          <p>{{_('Για σένα φτάνει μία. Υπογράφεις και για τις δύο μεριές.')}}</p>
+        # elif person.on
+          <p>{{_('Στο box σου μένεις ό,τι κι αν γίνει. Μέχρι να υπογράψετε και οι δύο, στη φωτογραφία σου φαίνεται ότι δεν έχεις δίπλωμα.')}}</p>
+        # else
+          <p>{{_('Μετά υπογράφει η Academy, και είσαι στη λίστα από όπου προσλαμβάνουν όλοι.')}}</p>
+        # endif
+      # elif scene == 'waits'
+        <h2>{{_('Υπέγραψες')}}</h2>
+        <p>{{_('Τώρα είναι η σειρά της Academy. Μόλις υπογράψει κι εκείνη, το μαθαίνεις.')}}</p>
+        # if names
+          <p>{{_('Σε περιμένουν στο box: {names}.', names=names)}}</p>
+        # endif
+        # set push_key = push_bell_key()
+        # if push_key
+          <div class="contract-follow">
+            # set off_text = _('Στο κινητό σου')
+            # include 'bit/push_box.html'
+          </div>
+        # endif
+      # elif scene == 'no'
+        <h2>{{_('Όχι αυτή τη φορά')}}</h2>
+        <p>{{_('Από τις {date} μπορείς να ξαναδοκιμάσεις.', date=again|date_text('day'))}}</p>
+        # if person.on
+          <p>{{_('Το box σου μένει όπως είναι.')}}</p>
+        # endif
+      # elif scene == 'mine'
+        <h2>{{_('Έχεις το δίπλωμα!')}}</h2>
+        <p>{{_('Σε βλέπουν όλοι στη λίστα. Όποιος σε θέλει, στέλνει συμβόλαιο.')}}</p>
+        <button type="button" class="btn btn-primary btn-block" data-contract-send="{{link}}" data-text="{{_('Με δίπλωμα της Poures Academy:')}}" data-copied="{{_('Αντιγράφηκε')}}"><span class="bi bi-share" aria-hidden="true"></span> <span>{{_('Στείλε το δίπλωμα')}}</span></button>
+        <a class="btn btn-default btn-block" href="{{url_for('box_home')}}#wanted"><span class="bi bi-hand-index-thumb" aria-hidden="true"></span> {{_('Ζήτα θέση σε box')}}</a>
+      # elif scene in ('give', 'first', 'refused')
+        # if scene == 'give'
+          <h2>{{_('Περιμένει την υπογραφή σου')}}</h2>
+        # elif scene == 'first'
+          <h2>{{_('Δεν έχει υπογράψει ακόμα')}}</h2>
+          <p>{{_('Υπόγραψε εσύ πρώτα. Το μαθαίνει αμέσως.')}}</p>
+        # else
+          <h2>{{_('Είπες όχι')}}</h2>
+          <p>{{_('Άλλαξες γνώμη; Υπόγραψε.')}}</p>
+        # endif
+        # if names
+          <p>{{_('Περιμένει θέση στο box: {names}.', names=names)}}</p>
+        # elif person.on
+          <p>{{_('Είναι ήδη στο box: {names}.', names=person.players|map(attribute='nickname')|join(', '))}}</p>
+        # endif
+      # elif scene == 'given'
+        <h2>{{_('Υπέγραψες')}}</h2>
+        <p>{{_('Τώρα περιμένεις εσύ: {name}.', name=user_db.nickname)}}</p>
+      # elif scene == 'watch'
+        <h2>{{_('Δεν είναι δίπλωμα ακόμα')}}</h2>
+        <p>{{_('Για την Academy υπογράφει μόνο: {name}.', name=boss.nickname)}}</p>
+      # elif scene == 'theirs'
+        <h2>{{_('Υπογράφηκε!')}}</h2>
+        <p>{{_('Το δίπλωμα Νο {n} έχει όνομα: {name}.', n=paper.number, name=user_db.nickname)}}</p>
+      # else
+        <h2>{{user_db.nickname}}</h2>
+        <p>{{_('Δίπλωμα της Academy, Νο {n}.', n=paper.number)}}</p>
+      # endif
+
+      # if is_boss and not is_mine
+        # if following
+          <a class="btn {{'btn-primary' if scene == 'theirs' else 'btn-default'}} btn-block" href="{{diploma_url(following)}}"><span class="bi bi-pen" aria-hidden="true"></span> <span class="diploma-following">{{_('Επόμενη υπογραφή: {name}', name=following.nickname)}}</span></a>
+        # endif
+        <a class="btn btn-default btn-block" href="{{url_for('academy_staff')}}"><span class="bi bi-mortarboard" aria-hidden="true"></span> {{_('Το επιτελείο')}}</a>
+      # else
+        <a class="btn btn-default btn-block" href="{{url_for('box_home') if is_mine and user_db.outsider else url_for('player_profile', username=user_db.username)}}"><span class="bi bi-person" aria-hidden="true"></span> {{_('Η σελίδα μου') if is_mine else user_db.nickname}}</a>
+      # endif
+      # if scene == 'theirs'
+        {% call step('no') %}{{_('Πάρε πίσω το δίπλωμα')}}{% endcall %}
+      # endif
+    </aside>
+  </div>
+# endblock

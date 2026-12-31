@@ -37,15 +37,21 @@ def new_user_notification(user_db, connected=False):
   newcomers.came(user_db)
 
 
-def new_outsider_notification(user_db):
+def new_outsider_notification(user_db, alone=False):
+  """alone: nobody from the crew has added them."""
+  import diplomas
   import push
 
-  alone = user_db.is_walk_on  # nobody from the crew has added them
+  title = '%s is on the staff list' if alone else '%s signed a contract'
+  body = 'Somebody new on the staff. Open their page to see what they do.'
+  if diplomas.lacks(user_db):
+    title = '%s would like to be in a box' if alone else title
+    body = 'Only the members see them until the Academy has signed their diploma.'
+  elif alone:
+    body = 'They added themselves. Only the members see them until somebody hires them.'
   push.queue_admins(
-    ('%s is on the staff list' if alone else '%s signed a contract') % user_db.name,
-    'They added themselves. Only the members see them until somebody hires them.'
-    if alone
-    else 'Somebody new on the staff. Open their page to see what they do.',
+    title % user_db.name,
+    body,
     flask.url_for('player_profile', username=user_db.username),
     tag='signup-%s' % user_db.key.id(),
   )

@@ -6,6 +6,8 @@ riders: the first card there, and the taps in it.
 2. Whoever has a new record waits for a good word, one for all the records of the same day. It
    goes to WhatsApp, and the tap that opens it is what says that it was said
    (site/academy-now.ts).
+3. Whoever has signed for a diploma waits for the other signature (diplomas.py). All of them are
+   one row, that opens the paper of whoever has waited the longest, and from there comes the next.
 
 What was done stays in the card until the day is over, for whatever comes next: a welcome, or the
 word again. When something new waits, whoever has the Academy hears it on their phone, and it is
@@ -23,6 +25,7 @@ import academy_store
 import branch_desk
 import clubs
 import coach
+import diplomas
 import i18n
 import invites
 import model
@@ -85,8 +88,15 @@ def waits(user_db):
     return []
   today = slam_store.today()
   records = bravos(user_db, squad(today, logs=False).entries, today)
-  return newcomers.things(user_db) + [
-    branch_desk.Thing(one.key, 'bravo', one.member) for one in records if not one.said
+  # Whoever signs again after a no is news again.
+  papers = [
+    branch_desk.Thing('diploma-%d-%s' % (one.key.id(), paper.signed), 'diploma', one)
+    for one, paper in diplomas.waiting()
+  ]
+  return [
+    *papers,
+    *newcomers.things(user_db),
+    *(branch_desk.Thing(one.key, 'bravo', one.member) for one in records if not one.said),
   ]
 
 
@@ -94,12 +104,16 @@ def told_of(things):
   """(title, body) of the notification with all of them."""
   new = [name_of(one.member) for one in things if one.kind == 'new']
   best = [name_of(one.member) for one in things if one.kind == 'bravo']
+  signs = [name_of(one.member) for one in things if one.kind == 'diploma']
   if len(things) == 1:
+    if signs:
+      return _('{name} θέλει δίπλωμα', name=signs[0]), _('Λείπει μόνο η υπογραφή σου.')
     if new:
       return _('{name} ήρθε στους Πουρέδες', name=new[0]), _('Τρέξιμο, ποδήλατο ή αργότερα;')
     return _('Νέο ρεκόρ: {name}', name=best[0]), _('Περιμένει ένα μπράβο.')
   lines = [_('Ήρθαν: {names}.', names=', '.join(new))] if new else []
   lines += [_('Νέα ρεκόρ: {names}.', names=', '.join(dict.fromkeys(best)))] if best else []
+  lines += [_('Για υπογραφή: {names}.', names=', '.join(signs))] if signs else []
   return _('Σε περιμένουν {n}', n=len(things)), ' '.join(lines)
 
 
@@ -157,12 +171,14 @@ def card_of(me, entries, today):
   for the switch of the notifications, while they have it on nowhere."""
   desk, good_words = newcomers.desk(me), bravos(me, entries, today)
   is_owner = academy_store.branch().owner.key == me.key
-  waits = len(desk.waits) + sum(not one.said for one in good_words)
+  papers = [user_db for user_db, _paper in diplomas.waiting()]
+  waits = len(papers) + len(desk.waits) + sum(not one.said for one in good_words)
   if is_owner:
     branch_desk.counted(newcomers.BRANCH, waits)
   return {
     'is_owner': is_owner,
     'waits': waits,
+    'papers': papers,
     'people': [shown(me, row, today) for row in desk.waits],
     'done': [shown(me, row, today) for row in desk.today],
     'lobby': [shown(me, row, today) for row in desk.later],
