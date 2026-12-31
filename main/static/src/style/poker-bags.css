@@ -56,6 +56,9 @@
     outline: 3px solid var(--oc-blue-4);
     outline-offset: 2px;
   }
+  > .bag-own-label {
+    grid-column: 1 / -1;
+  }
 }
 .bag-row {
   display: none;
@@ -65,8 +68,78 @@
   .bag-shelf:has(#bag-rum:checked) > &.bag-row-rum,
   .bag-shelf:has(#bag-whiskey:checked) > &.bag-row-whiskey,
   .bag-shelf:has(#bag-vodka:checked) > &.bag-row-vodka,
-  .bag-shelf:has(#bag-wine:checked) > &.bag-row-wine {
+  .bag-shelf:has(#bag-wine:checked) > &.bag-row-wine,
+  .bag-shelf:has(#bag-own:checked) > &.bag-row-own {
     display: grid;
+  }
+}
+/* Something of their own: a glass of each kind, four in a row. */
+.bag-row-own {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  > p {
+    grid-column: 1 / -1;
+    margin: 4px 0 2px;
+    color: var(--ui-muted);
+    font-family: var(--font-family-base);
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+  }
+}
+.bag-own {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 10px 2px 8px;
+  border: 1.5px solid color-mix(in srgb, var(--oc-gray-9) 14%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--oc-white) 72%, transparent);
+  color: var(--oc-gray-9);
+  font-family: var(--font-family-base);
+  font-size: clamp(10.5px, 3.3vw, 14px);
+  line-height: 1.2;
+  b {
+    font-weight: 700;
+  }
+  .drink {
+    width: 30px;
+  }
+  .bag-faces {
+    b {
+      font-size: 11px;
+    }
+    .poker-avatar {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+    }
+  }
+  /* On its corner, beside the glass. */
+  .bag-mark {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    font-size: 12px;
+  }
+  &:is(button):hover {
+    border-color: var(--oc-gray-6);
+  }
+  &:is(button):active {
+    transform: scale(0.97);
+  }
+  &.is-mine {
+    border-color: var(--oc-green-8);
+    background: var(--oc-green-0);
+    .bag-mark {
+      background: var(--oc-green-8);
+      color: var(--oc-white);
+    }
   }
 }
 .bag-bottle {

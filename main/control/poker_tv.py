@@ -27,6 +27,7 @@ import bags
 import clubs
 from i18n import gettext as _
 import model
+import pie
 import poker_cast
 import poker_club
 import poker_cookies
@@ -338,8 +339,10 @@ def pour(show, table):
     said, packed = show.night_db.glasses or {}, show.night_db.bags or {}
   else:
     return False
+  coin = None if show.demo else pie.lucky(show.night_db.slices)
   for row in table:
     row['glass'] = bags.glass(packed.get(row['who']), said.get(row['who']))
+    row['coin'] = row['who'] == coin
   return True
 
 
@@ -461,7 +464,11 @@ def burnt(show):
 
 
 def poured(show):
-  return '' if show.demo else str((show.night_db.bags, show.night_db.glasses, burnt(show)))
+  return (
+    ''
+    if show.demo
+    else str((show.night_db.bags, show.night_db.glasses, show.night_db.slices, burnt(show)))
+  )
 
 
 def tag_of(show, seen, values, cookie):

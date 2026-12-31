@@ -798,8 +798,10 @@ member can host.
   link to order it online, for whoever lives there and for the host, until somebody brings it.
 - **When everybody brings their own drinks**, the page says where to buy them and until when
   that is open on the day. There are rums, whiskeys, vodkas and wines, three bottles of each
-  with the prices of the shop, and two taps say which one somebody brings. The others see it.
-  Nothing is ordered or paid on the site, and whoever says nothing brings whatever they like.
+  with the prices of the shop, and two taps say which one somebody brings. Whoever brings their
+  own, from anywhere, only says what it is: there is gin, tequila, tsipouro and beer for them
+  too. The others see it. Nothing is ordered or paid on the site, and whoever says nothing
+  brings whatever they like.
 - **On that night's table everybody has a glass in front of them** with what they drink: what
   comes out of their bottle, or what they say with one tap, and water is a drink too. Whoever has
   said nothing has an empty one and is asked, before the cards and in the middle of them. A
@@ -816,9 +818,10 @@ member can host.
 - **The host starts it whenever everybody is there.** The big button comes out an hour before
   the time that was said, and from the tap on it's ten minutes, whatever the hour: the phone of
   everybody who is coming rings, and there is a countdown on all of them and on every tablet and
-  TV of the table, so that they all find their seat. Whatever else a TV had on makes room for it, and until the last game is over everything there
-  is about this night, with something to laugh about in the breaks. The host can also say that
-  it isn't time yet, and then the countdown never was.
+  TV of the table, so that they all find their seat. Whatever else a TV had on makes room for
+  it, and until the last game is over everything there is about this night, with something to
+  laugh about in the breaks. The host can also say that it isn't time yet, and then the
+  countdown never was.
 - **Then comes a real announcer**, the one of the World Series of Poker, in his own video on
   YouTube. He is heard from the device that the button was pressed on, and every screen in the
   room writes the words as he says them. With the last one the cards are dealt: the phone of
