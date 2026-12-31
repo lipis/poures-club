@@ -1,0 +1,20 @@
+## The board one move before the end of a real game (site/tv.ts makes the move when the time is
+## over).
+<div class="ts-board" data-steps="{{show.end.steps|tojson|forceescape}}" data-wait="{{show.tells}}" aria-hidden="true">
+  # for piece, row, column in show.end.pieces
+    <img src="/p/img/chess/{{piece}}.svg" alt="" style="--row: {{row}}; --column: {{column}}">
+  # endfor
+</div>
+<div class="ts-say">
+  <p class="ts-top">{{show.day|date_text}}</p>
+  <p class="ts-head rd-turn"><span class="rd-before">{{_('Ματ σε μία')}}</span><span class="rd-after rd-move">{{show.move}}</span></p>
+  <div class="rd-turn">
+    <p class="ts-line rd-before">{{_('Παίζουν τα λευκά. Το βλέπεις;') if show.won == 0 else _('Παίζουν τα μαύρα. Το βλέπεις;')}}</p>
+    <ul class="ts-score rd-after">
+      # for db in show.dbs
+        <li class="{{'is-best' if show.won == loop.index0}}"><img src="{{db.avatar_url_size(96)}}" alt=""> <span>{{db.nickname or db.name}}</span> <b>{{'1' if show.won == loop.index0 else '0'}}</b></li>
+      # endfor
+    </ul>
+  </div>
+</div>
+# include 'tv/tells.html'

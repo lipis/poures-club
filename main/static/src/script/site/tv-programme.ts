@@ -3,7 +3,8 @@
 // on the set plays it by itself, by the clock of whoever watches: a show, its ads (tv.ts),
 // the name of the channel and the next show, round and round, until the hour brings something
 // else. So whoever turns it on at the same time sees the same thing, as on every TV. Every second
-// break ends with a work of art (tv-gallery.ts), and it is on nobody's programme.
+// break ends with a work of art (tv-gallery.ts) and the others with something else that comes by
+// chance (tv-segments.ts), and none of that is on anybody's programme.
 //
 // One can skip the ads, ask for more of them or turn to another channel. The channel that they
 // were on is kept in their own browser, and their TV opens there the next time. When nobody
@@ -19,6 +20,7 @@ import {runKidsCountdown} from './kids-countdown';
 import {clockText, isStill, learn, Spots, sing, Tube} from './tv';
 import {bellFor, paintBells, setChannel, setHour} from './tv-bells';
 import {wear} from './tv-dress';
+import {Hat} from './tv-hat';
 import {MARK, REAL} from './tv-real';
 import {prepare, Replay} from './tv-replay';
 import {hush, playIn} from './tv-sound';
@@ -56,6 +58,9 @@ type Zone = {
   days: number[] | null;
   date: string | null;
   bell: string | null;
+  // One that is there for a night of its own, whatever that is where whoever watches is.
+  from?: string;
+  until?: string;
 };
 type Channel = {
   key: string;
@@ -74,8 +79,9 @@ type Show = {
   scenes: HTMLElement[];
   seconds: number;
 };
-/** A show with the break after it, and how long all of it takes. */
-type Slot = {show: Show; seconds: number; hasArt?: boolean};
+/** A show with the break after it, and how long all of it takes. lots: what the last thing of the
+ * break is one of. */
+type Slot = {show: Show; seconds: number; lots?: HTMLElement[]};
 /** What is on: which of the shows of the zone, and how far into its slot. */
 type Now = {
   zone: Zone;
@@ -101,9 +107,16 @@ const after = (slots: Slot[], index: number): Show =>
 
 const isArt = (spot: HTMLElement): boolean => spot.matches('.tv-painting');
 
-/** Its picture, and so which one it is. Ours has none. */
-const pictureOf = (spot: HTMLElement): string =>
-  spot.querySelector('img')?.getAttribute('src') ?? '';
+/** Whether it is one of many, and comes by chance: a work of art, or a random segment. */
+const isLot = (spot: HTMLElement): boolean =>
+  isArt(spot) || 'draw' in spot.dataset;
+
+/** Which one of them it is: a work of art by its picture, and ours has none. */
+const nameOf = (spot: HTMLElement): string =>
+  spot.dataset.draw ?? spot.querySelector('img')?.getAttribute('src') ?? '';
+
+const kindOf = (spot: HTMLElement): string =>
+  [...spot.classList].find((one) => /^tv-(?!spot$)/.test(one)) ?? '';
 
 /** Which of its scenes is a match that is played again. */
 const filmOf = ({scenes}: Show): number =>
@@ -130,7 +143,9 @@ class Programme {
   readonly channels: Channel[];
   readonly tickers: Record<string, [string, string][]>;
   readonly repeats: string[]; // ads that are scenes of a show as well
-  readonly art: HTMLElement[]; // for the end of a break
+  // For the end of a break: works of art, and random segments.
+  readonly art: HTMLElement[];
+  readonly segments: HTMLElement[];
   readonly since = Date.now();
   private readonly shows = new Map<string, Show>();
   private readonly midnights: Midnight[];
@@ -158,9 +173,12 @@ class Programme {
       })) || onPage;
     this.tickers = tickers || {};
     this.repeats = repeats || [];
-    const art =
-      page.content.querySelector<HTMLTemplateElement>('[data-tv-art]');
-    this.art = art ? all('.tv-spot', art.content) : [];
+    const lotsOf = (name: string): HTMLElement[] => {
+      const found = page.content.querySelector<HTMLTemplateElement>(name);
+      return found ? all('.tv-spot', found.content) : [];
+    };
+    this.art = lotsOf('[data-tv-art]');
+    this.segments = lotsOf('[data-tv-segments]');
     this.midnights = this.withOurs(midnights || []);
     this.special = special && {...special, at: Date.parse(`${special.start}Z`)};
   }
@@ -197,17 +215,32 @@ class Programme {
   }
 
   /** The zones of a day, in their order. Of two that begin together the one that is only for
-   * some days wins on them, and on a date of its own nothing else is on. */
+   * some days wins on them, and on a date of its own nothing else is on. One with a moment that
+   * it begins and one that it ends takes the place of all that begin in between. */
   zones(channel: Channel, day: Date): Zone[] {
     const date = `${day.getMonth() + 1}-${day.getDate()}`;
     const found = new Map<number, Zone>();
     for (const zone of channel.zones)
       if (zone.date === date) found.set(zone.start, zone);
     for (const zone of found.size ? [] : channel.zones) {
-      if (zone.date) continue;
+      if (zone.date || zone.from) continue;
       const isOurs = zone.days?.includes(day.getDay());
       if (isOurs || (!zone.days && !found.has(zone.start)))
         found.set(zone.start, zone);
+    }
+    const first = new Date(day).setHours(0, 0, 0, 0);
+    const last = new Date(day).setHours(24, 0, 0, 0);
+    for (const zone of channel.zones) {
+      const [from, until] = [zone.from, zone.until].map((at) =>
+        Date.parse(at ?? ''),
+      );
+      if (!(from < last && until > first)) continue;
+      const start = from > first ? new Date(from).getHours() : 0;
+      const end = until < last ? new Date(until).getHours() : 24;
+      for (const other of found.keys())
+        if (other === start || (other > start && other < end))
+          found.delete(other);
+      found.set(start, {...zone, start});
     }
     return [...found.values()].sort((one, other) => one.start - other.start);
   }
@@ -277,13 +310,9 @@ class Programme {
     }
     const shows = zone.shows.flatMap((name) => this.show(name) ?? []);
     const slots = shows.map((show, index) => {
-      const hasArt =
-        zone.ads > 0 &&
-        this.art.length > 0 &&
-        index % 2 === 0 &&
-        !show.scenes.some(isArt);
-      const seconds = show.seconds + this.breakAfter({hasArt}, zone) + IDENT;
-      return {show, seconds, hasArt};
+      const lots = this.lotsAfter(show, index, zone);
+      const seconds = show.seconds + this.breakAfter({lots}, zone) + IDENT;
+      return {show, seconds, lots};
     });
     const began = new Date(at).setHours(zone.start, 0, 0, 0);
     const round = sum(slots.map(({seconds}) => seconds));
@@ -306,9 +335,25 @@ class Programme {
     );
   }
 
-  /** How many seconds the ads take, with what comes after them. */
-  breakAfter({hasArt}: Pick<Slot, 'hasArt'>, {ads}: Zone): number {
-    return ads * AD + (hasArt ? secondsOf(this.art[0]) : 0);
+  /** What there is at the end of a break, in turns. After a show full of the same there is
+   * nothing. */
+  private lotsAfter(
+    {scenes}: Show,
+    index: number,
+    {ads}: Zone,
+  ): HTMLElement[] | undefined {
+    const isArtsTurn = index % 2 === 0;
+    const lots = isArtsTurn ? this.art : this.segments;
+    const hasThem = scenes.some(
+      (one) => isLot(one) && isArt(one) === isArtsTurn,
+    );
+    return ads && lots.length && !hasThem ? lots : undefined;
+  }
+
+  /** How many seconds the ads take, with what comes after them. All the works of art take as
+   * long as each other, and so do all the segments. */
+  breakAfter({lots}: Pick<Slot, 'lots'>, {ads}: Zone): number {
+    return ads * AD + (lots ? secondsOf(lots[0]) : 0);
   }
 
   /** What the guide says of a channel that nobody is watching here. */
@@ -334,7 +379,11 @@ class Programme {
 type Mode = 'show' | 'ads' | 'ident' | 'midnight' | 'match';
 
 let sofa = 0; // since when they are sitting there, from one page to the next
-const seen = new Set<string>(); // the works of art that they have had, the last one at the end
+// Which works of art and which segments they have had.
+const hat = new Hat<HTMLElement>((one) => ({
+  name: nameOf(one),
+  kind: kindOf(one),
+}));
 let turned = 0; // when the page came again by itself, because somebody plays
 const zapping = new Zapping(); // it knows what they have had, from one page to the next
 
@@ -352,7 +401,7 @@ class Player {
   // The scene to go back to after the ads they asked for, and how much of it they had seen.
   private back: {scene: number; late: number} | null = null;
   private ads = 0; // still to come in this break
-  private art: HTMLElement | null = null; // and then this
+  private last: HTMLElement | null = null; // and then this
   private began = 0; // the show, or the break
   private ends = 0;
   private until = 0; // this picture
@@ -551,7 +600,7 @@ class Player {
     learn(this.tube.spot, -1);
     if (this.now.slots.length) {
       this.ads = 0;
-      this.art = null;
+      this.last = null;
     }
     this.step();
   }
@@ -619,9 +668,9 @@ class Player {
     if (mode === 'show' && this.scene < this.show.scenes.length)
       this.playScene();
     else if (mode === 'show' && this.now.zone.ads)
-      this.startAds(this.now.zone.ads, this.now.slots[this.now.index].hasArt);
+      this.startAds(this.now.zone.ads, this.now.slots[this.now.index].lots);
     else if (mode === 'ads' && this.ads > 0) this.playAd();
-    else if (mode === 'ads' && this.art) this.hang(this.art);
+    else if (mode === 'ads' && this.last) this.hang(this.last);
     else if (mode === 'ads' && back) {
       this.back = null;
       this.startShow(back.scene, back.late);
@@ -661,10 +710,7 @@ class Player {
     this.stop = null;
     this.replay = null;
     this.tube.play(spot);
-    if (spot && isArt(spot)) {
-      seen.delete(pictureOf(spot));
-      seen.add(pictureOf(spot));
-    }
+    if (spot && isLot(spot)) hat.see(spot);
     const kids = spot?.querySelector<HTMLElement>('.kids-count');
     if (kids) this.stop = runKidsCountdown(kids);
     const again = spot?.querySelector<HTMLElement>('[data-replay]');
@@ -676,12 +722,12 @@ class Player {
     this.say();
   }
 
-  /** What it says of a break. A work of art in it is no ad and neither are the real news, and
-   * they say so themselves. */
+  /** What it says of a break. What comes by chance in it is no ad and neither are the real news,
+   * and they say so themselves. */
   private get words(): string {
     const list = this.root.querySelector<HTMLElement>('[data-tv-list]');
     const {spot} = this.tube;
-    const isNoAd = spot && (isArt(spot) || spot.dataset.kind === REAL);
+    const isNoAd = spot && (isLot(spot) || spot.dataset.kind === REAL);
     return (isNoAd && spot.dataset.title) || list?.dataset.ads || '';
   }
 
@@ -749,19 +795,21 @@ class Player {
     this.put(spot);
   }
 
-  /** The next scene. A work of art that they have had is another one now, for as long. */
+  /** The next scene. A work of art or a segment that they have had is another one of its kind
+   * now, for as long. */
   private bring(): HTMLElement {
     const {scenes} = this.show;
     const scene = scenes[this.scene];
-    const isOld = isArt(scene) && seen.has(pictureOf(scene));
-    const found = isOld
-      ? this.pickArt(
-          (one) =>
-            secondsOf(one) <= secondsOf(scene) &&
-            !scenes.some((other) => pictureOf(other) === pictureOf(one)),
-        )
-      : null;
-    const next = document.importNode(found ?? scene, true);
+    const {art, segments} = this.programme;
+    const others = [...art, ...segments].filter(
+      (one) =>
+        kindOf(one) === kindOf(scene) &&
+        secondsOf(one) <= secondsOf(scene) &&
+        !scenes.some((other) => nameOf(other) === nameOf(one)),
+    );
+    const isOld = isLot(scene) && hat.has(scene);
+    const next =
+      (isOld && this.pickLot(others)) || document.importNode(scene, true);
     next.dataset.seconds = scene.dataset.seconds;
     return next;
   }
@@ -782,12 +830,12 @@ class Player {
     this.next = this.scene < this.show.scenes.length ? this.bring() : null;
   }
 
-  private startAds(count: number, hasArt = false): void {
+  private startAds(count: number, lots: HTMLElement[] = []): void {
     this.setMode('ads');
     this.ads = count;
-    this.art = hasArt ? this.pickArt() : null;
+    this.last = this.pickLot(lots);
     this.began = Date.now();
-    const rest = this.art ? secondsOf(this.art) : 0;
+    const rest = this.last ? secondsOf(this.last) : 0;
     this.ends = this.began + (count * AD + rest) * 1000;
     this.playAd();
   }
@@ -798,26 +846,17 @@ class Player {
     return zapping.isOn && slots.length ? zapping.pick(names, from) : from;
   }
 
-  /** The next work of art: ours first, and then any that they haven't had. Once they have had
-   * them all, the ones from longest ago come again. It is on in half a minute, and its picture
-   * comes in the meantime. */
-  private pickArt(
-    isFit: (one: HTMLElement) => boolean = () => true,
-  ): HTMLElement | null {
-    const art = this.programme.art.filter(isFit);
-    const isNew = (one: HTMLElement): boolean => !seen.has(pictureOf(one));
-    if (!art.some(isNew))
-      for (const one of [...seen].slice(0, Math.ceil(seen.size / 2)))
-        seen.delete(one);
-    const left = art.filter(isNew);
-    const ours = left.find((one) => !pictureOf(one));
-    const one = ours ?? left[Math.floor(Math.random() * left.length)];
+  /** The next one that comes by chance: our own work of art first, and then any that they haven't
+   * had. It is on in half a minute, and its pictures come in the meantime. */
+  private pickLot(lots: HTMLElement[]): HTMLElement | null {
+    const ours = lots.find((one) => !nameOf(one) && !hat.has(one));
+    const one = ours ?? hat.draw(lots);
     return one ? document.importNode(one, true) : null;
   }
 
   /** It comes out of nowhere, for no reason at all. */
   private hang(spot: HTMLElement): void {
-    this.art = null;
+    this.last = null;
     const image = spot.querySelector('img');
     if (image && !image.naturalWidth) {
       this.step(); // there is no signal, or not much of it
@@ -835,7 +874,7 @@ class Player {
     if (!spot) {
       // They are on their way, or there is no signal: the name of the channel stays.
       this.ads = 0;
-      this.art = null;
+      this.last = null;
       this.step();
       return;
     }

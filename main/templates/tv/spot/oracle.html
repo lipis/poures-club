@@ -1,0 +1,26 @@
+## The potato that knows who will win. The faces go by in the glass, and one of them stays.
+# import 'macro/potato.html' as potatoes
+<div class="rd-seer" aria-hidden="true">
+  <svg class="rd-seer-potato" viewBox="0 -16 64 76">
+    {{potatoes.body('seer')}}
+    <g stroke="#343a40" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M9 21C6 8 15-4 30-6s28 7 27 25q-24-11-48 2z" fill="#7048e8"/>
+      <path d="M9 21Q12 5 31-5M22 16Q26 2 34-5M42 14.500Q42 2 37-5" fill="none" stroke="#b197fc"/>
+      <path d="M7.500 23Q32 9 58 21L57 14Q32 3 9 16z" fill="#9775fa"/>
+      <path d="M29 4l5-5 5 5-5 7z" fill="#ffd43b"/>
+      <path d="M34-3Q30-14 38-15 36-9 37-3z" fill="#ff8787"/>
+    </g>
+  </svg>
+  <figure class="rd-crystal">
+    # for db in show.faces
+      <img class="rd-passes" src="{{db.avatar_url_size(320)}}" alt="" style="--n: {{loop.index0}}; --all: {{show.faces|length}}">
+    # endfor
+    <img class="rd-after" src="{{show.db.avatar_url_size(320)}}" alt="">
+  </figure>
+</div>
+<div class="ts-say">
+  <p class="ts-top">{{show.name}}</p>
+  <p class="ts-head rd-turn"><span class="rd-before">{{_('Βλέπω ένα κύπελλο…')}}</span><span class="rd-after">{{show.db.nickname or show.db.name}}</span></p>
+  <p class="ts-line rd-turn"><span class="rd-before">{{_('Και κάποιον να το κρατάει.')}}</span><span class="rd-after">{{show.text}}</span></p>
+</div>
+# include 'tv/tells.html'

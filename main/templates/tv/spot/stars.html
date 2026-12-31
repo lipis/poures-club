@@ -1,0 +1,17 @@
+## What the stars say to one of the twelve potatoes. Its picture is made of stars too.
+<svg class="rd-sky" viewBox="0 0 100 100" aria-hidden="true">
+  # for line in show.sky
+    <polyline points="{% for x, y in line %}{{x}},{{y}} {% endfor %}"/>
+  # endfor
+  # for line in show.sky
+    # for x, y in line
+      <path d="M{{x}} {{y - 3}}l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" style="--n: {{loop.index0 % 5}}"/>
+    # endfor
+  # endfor
+</svg>
+<div class="ts-say">
+  <p class="ts-top">{{show.since|date_text('day')}} – {{show.until|date_text('day')}}</p>
+  <p class="ts-head">{{show.name}}</p>
+  <p class="ts-line">{{show.text}}</p>
+  <p class="ts-note">{{_('Τυχερό σκορ: {score}', score=show.score)}}</p>
+</div>

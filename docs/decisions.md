@@ -125,6 +125,13 @@ The short list. If you want to change something here, talk about it first.
 - **What is real says so, always with the same mark.** REAL LIFE, in the corner and across the
   whole picture, and nothing else on the channel has it. Somebody has read it at its source, which
   is on the screen too. One line of it is ours, and about anybody it says only what they did.
+- **What comes by chance on Poures TV is about all of us.** The segments between the shows have
+  the matches of long ago in them, and the TV hangs where everybody sees it. So the score comes
+  after the question, and where only one of the two has a name it is whoever won. The horoscope,
+  the excuses and the pill are obvious jokes. The pill is a potato, it promises nothing, and it
+  is never on the kids' channel.
+- **Before a draw Poures TV knows as much as the page of the Slam**, and no more: when it is and
+  who has said yes. The potato that says who will win says somebody else every time.
 - **The crazy ones are laughed with.** It takes something that nobody in their right mind does,
   with a number that is on the site already. Of a match that nobody expected only the one who
   won has a name.
@@ -255,6 +262,11 @@ The short list. If you want to change something here, talk about it first.
   is one, at what time and in whose house, by the name that we all call it. Only the characters
   are in the ads, by lot, so nobody can read out of them who is coming and who isn't. There is no
   amount and no address, and a visitor still hears nothing.
+- **The last hours before it are numbers, and a number has no name.** How many come, how many
+  said no, how many still owe an answer, and how many have never put up a photo of their own. A
+  number that would be about one person is asked of the whole club instead. To count who has
+  opened an invitation and said nothing the site has to know it, but it tells nobody, the host
+  neither. It has known for a short while only, so on the screen it says "at least".
 - What somebody puts on a bet, wins or owes is for signed-in tennis people, and what they
   put on a live match is for every signed-in member. The bill of
   a dinner, with who puts what, is for whoever is at the table. The waiter sees only its

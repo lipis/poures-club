@@ -1,0 +1,25 @@
+## Everybody who has an invitation, as cards on the felt (control/tv_build_up.py): open for
+## whoever comes, face down for whoever is still thinking, thrown away for the rest.
+# import 'tv/reunion.html' as reunion
+# set said = show.count
+# set suits = ['spade', 'heart', 'club', 'diamond']
+<div class="bu-felt" aria-hidden="true"></div>
+<div class="bu-field">
+  <p class="pn-series"><i class="bi bi-suit-spade-fill" aria-hidden="true"></i> TONIGHT, SO FAR</p>
+  <p class="ts-head pn-gold">{{said.asked}} DEALT IN</p>
+  ## As many in every row as there is room for, on a wide screen and on one that stands up.
+  # set rows = (said.asked + 9) // 10
+  # set tall = (said.asked + 6) // 7
+  <ul class="bu-cards" style="--rows: {{rows}}; --cols: {{(said.asked + rows - 1) // rows}}; --tall: {{tall}}; --side: {{(said.asked + tall - 1) // tall}}" aria-hidden="true">
+    # for n in range(said.asked)
+      # set what = 'is-called' if n < said.called else 'is-tank' if n < said.called + said.tank else 'is-folded'
+      <li class="{{what}}" style="--n: {{n}}"><i class="bu-back"></i><i class="bu-front {{'is-red' if n % 2}}"><span class="bi bi-suit-{{suits[n % 4]}}-fill"></span></i></li>
+    # endfor
+  </ul>
+  <ul class="bu-said">
+    <li class="is-called"><b>{{said.called}}</b> <span>CALLED</span></li>
+    <li class="is-tank"><b>{{said.tank}}</b> <span>IN THE TANK</span></li>
+    <li class="is-folded"><b>{{said.folded}}</b> <span>FOLDED</span></li>
+  </ul>
+</div>
+{{reunion.strip(show.night)}}

@@ -1,0 +1,10 @@
+## The board of the airport. The letters turn until they are the right ones (site/tv-segments.ts).
+<div class="rd-board ts-box">
+  <p class="rd-board-top"><i class="bi bi-airplane-fill" aria-hidden="true"></i> <span>{{_('Αναχωρήσεις')}}</span> <time data-clock></time></p>
+  <ul>
+    # for row in show.rows
+      <li class="{{'is-on' if row.is_on}}"><span data-flap>{{row.when}}</span> <b><span data-flap>{{row.name}}</span> <small data-flap>{{row.year}}</small></b> <em data-flap>{{row.status}}</em></li>
+    # endfor
+  </ul>
+  <p class="rd-board-call">{{show.text}}</p>
+</div>

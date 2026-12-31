@@ -1319,6 +1319,9 @@
 /* Chess -------------------------------------------------------------------------- */
 .tv-chess {
   background: linear-gradient(120deg, var(--oc-gray-8), var(--oc-gray-9));
+  .ts-in {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .ts-top {
     color: var(--oc-lime-4);
   }
@@ -1340,8 +1343,7 @@
 .ts-board {
   position: relative;
   justify-self: center;
-  height: 88cqh;
-  max-width: 100%;
+  width: min(100%, 88cqh);
   aspect-ratio: 1;
   border-radius: 0.4em;
   background: conic-gradient(var(--oc-green-7) 25%, var(--oc-gray-1) 0 50%, var(--oc-green-7) 0 75%, var(--oc-gray-1) 0)
@@ -1364,6 +1366,7 @@
     background: color-mix(in srgb, var(--oc-yellow-4) 65%, transparent);
   }
   @container spot (max-aspect-ratio: 3/2) {
+    width: auto;
     height: min(100%, 88cqw);
   }
   @container spot (max-aspect-ratio: 3/2) and (min-aspect-ratio: 5/6) {

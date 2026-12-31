@@ -1,8 +1,9 @@
 """The real news on Poures TV (real_life.py): a Grand Slam that is on now, or who has just won one.
 
 The channel is ours, so this is an aside in it, and nothing that matters. It comes on as one of the
-ads (tv_spots.py), so whoever runs the channel can turn it off, and a screen has it once an hour at
-most (site/tv.ts). Along the bottom it is the last line. No show has it, not even the news at eight.
+ads (tv_spots.py), so whoever runs the channel can turn it off, and a browser has it once an hour at
+most (site/tv-real.ts). Along the bottom it is the last line. No show has it, not even the news at
+eight.
 
 Wherever it is, the mark is on it: REAL LIFE, the same for everybody, in the same blue, with its
 tick, and across the whole picture as on a photo that is somebody else's. Nothing else on the
