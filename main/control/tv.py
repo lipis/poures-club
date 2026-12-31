@@ -329,8 +329,10 @@ def tv_more():
 
 @app.route('/tv/programme/')
 def tv_programme_page():
-  """Every show and what each channel has at every hour, for whoever turns it on."""
-  return live.no_store(tv_programme.programme())
+  """Every show and what each channel has at every hour, for whoever turns it on. music: the page
+  can play Poures MTV. A TV stays on for hours with the script that it came with, and one from
+  before that channel would turn to it by itself and have nothing to play."""
+  return live.no_store(tv_programme.programme(plays_music='music' in flask.request.args))
 
 
 @app.route('/tv/room/')

@@ -1146,7 +1146,9 @@ export class Guide {
 export const ask = async (list: HTMLElement): Promise<Programme> => {
   let html = '';
   try {
-    const response = await fetch(list.dataset.programme || '', {
+    // This script has the player for the music (mtv.ts). An older one, on a page that has been
+    // open for long, doesn't say so and never hears of that channel.
+    const response = await fetch(`${list.dataset.programme}?music`, {
       credentials: 'same-origin',
       signal: pageSignal(),
     });

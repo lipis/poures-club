@@ -69,7 +69,9 @@ Poures MTV is one show with one scene (`control/tv_mtv.py`), and `mtv.py` is wha
 about a song. The rest is up to the browser: whose turn it is (`site/mtv-order.ts`), the player and
 all that goes around it (`site/mtv.ts`), and the five notes (`site/mtv-sound.ts`). The drawings are
 in `macro/mtv.html`. A new material for the sign is a name in `SKINS`, its colours in `mtv.css` and
-a way to play the notes.
+a way to play the notes. A TV stays on for hours with the script that it came with, so a page says
+that it has the player when it asks for the programme (`?music`), and hears nothing of the channel
+otherwise.
 
 Who comes to its concerts is in `control/band_tour.py`, and the T-shirt of whoever was there in
 `tour_shirt.py`.

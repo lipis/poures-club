@@ -8579,7 +8579,7 @@ class AppTest(unittest.TestCase):
     # The same for whoever watches: the music, and the name of the band.
     self.assertEqual(on_air(singer), (on, air))
     page = self.tv('/tv/mtv/').text
-    ready = self.tv('/tv/programme/').text
+    ready = self.tv('/tv/programme/?music').text
     line = self.programme(None)[1]['tickers']['mtv']
     self.assertIn(['The Band', '2 τραγούδια'], [list(one) for one in line])
     said = json.dumps([air, line], ensure_ascii=False)
@@ -8589,6 +8589,13 @@ class AppTest(unittest.TestCase):
     # Its link has a picture and words of its own.
     self.assertIn('/p/img/tv/mtv.jpg', page)
     self.assertNotIn('/p/img/tv/mtv.jpg', self.tv('/tv/2/').text)
+    # A TV that has been on since before there was such a channel has no player for it. It hears
+    # nothing of it, and so it never turns to it by itself.
+    (told, rest), (known, others) = self.programme(None), self.programme(None, knows='')
+    self.assertEqual(told.keys() - known.keys(), {'mtv'})
+    keys = [one['key'] for one in others['channels']]
+    self.assertEqual([one['key'] for one in rest['channels'] if one['key'] != 'mtv'], keys)
+    self.assertEqual(rest['tag'], others['tag'])
     # Not one ad, not even waiting in the page. YouTube hears of nobody before the channel is on.
     self.assertNotIn('data-tv-first', page)
     self.assertIn('data-tv-first', self.tv('/tv/2/').text)
@@ -30449,13 +30456,14 @@ class AppTest(unittest.TestCase):
     programme = importlib.import_module('control.tv_programme')
     return mock.patch.object(programme, 'memcache', mock.Mock(**{'get.return_value': None}))
 
-  def programme(self, user_db=None):
+  def programme(self, user_db=None, knows='music'):
     """What a TV gets when somebody turns it on, or a visitor: ({the name of a show: all of its
-    scenes}, {all the rest: 'channels', 'tickers', 'tag'...}). No show of it breaks."""
+    scenes}, {all the rest: 'channels', 'tickers', 'tag'...}). No show of it breaks. knows: what
+    the script of its page can do."""
     import json
 
     with self.nobody_has_asked(), self.assertNoLogs(level='ERROR'):
-      text = self.tv('/tv/programme/', user_db).text
+      text = self.tv('/tv/programme/?' + knows, user_db).text
     shows = re.findall(r'<template data-tv-show="([\w-]+)".*?>(.*?)</template>', text, re.S)
     return dict(shows), json.loads(re.search(r'data-tv-channels>(.*?)</script>', text, re.S)[1])
 

@@ -246,24 +246,26 @@ def ticker(viewer, ready):
 
 
 @asking_once()
-def programme():
+def programme(plays_music=True):
   """All of it as HTML, for site/tv-programme.ts: the shows with their scenes, and the
   channels with what they have at every hour. It is written again when the pulse changes, on
-  another day and after a few minutes."""
+  another day and after a few minutes. plays_music: a page without the player for it hears nothing
+  of the channel that has only that."""
   sees_bets, in_crew = seat()
   today, tag = slam_store.today(), pulse().tag
-  key = 'tv:programme:%s:%s:%s:%s:%s:%s' % (
+  key = 'tv:programme:%s:%s:%s:%s:%s:%s:%s' % (
     config.CURRENT_VERSION_ID,
     tag,
     today.isoformat(),
     i18n.get_lang(),
     sees_bets,
     in_crew,
+    plays_music,
   )
   text = kept(key)
   if not text:
     with WRITING:
-      text = kept(key) or keep(key, written(viewer_of(sees_bets, in_crew), tag))
+      text = kept(key) or keep(key, written(viewer_of(sees_bets, in_crew), tag, plays_music))
   return markupsafe.Markup(text)
 
 
@@ -281,16 +283,18 @@ def keep(key, text):
   return text
 
 
-def written(viewer, tag):
+def written(viewer, tag, plays_music=True):
   ready, special = shows(viewer), tv_desk.special()
+  channels = tv_guide.channels_for(viewer.in_crew)
+  if not plays_music:
+    ready = [one for one in ready if one.show.name not in tv_mtv.KINDS]
+    channels = [one for one in channels if one.key != tv_guide.MTV]
   on = {one.show.name for one in ready}
   return flask.render_template(
     'tv/shows.html',
     ready=ready,
     tag=tag,
-    channels=tv_guide.for_page(
-      tv_guide.channels_for(viewer.in_crew), on.__contains__, _, channel_url
-    ),
+    channels=tv_guide.for_page(channels, on.__contains__, _, channel_url),
     tickers=ticker(viewer, ready),
     midnights=tv_kids.midnights(viewer.today),
     # No ad of these between the shows: they have it already.
