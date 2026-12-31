@@ -19,12 +19,23 @@
     {{bells.of_channel(tv.channel, tv.bells)}}
     # set touring = on_tour()
     # set control = branch_door('tv')
-    # if can_open or touring or can_demo_night() or control or backstage_door()
+    # set studio = branch_door('mtv')
+    # if can_open or touring or can_demo_night() or control or studio or backstage_door()
       <nav>
-        # if control
-          {{branch.door('tv', 'btn btn-default btn-lg')}}
-        # elif backstage_door()
-          <a class="btn btn-default btn-lg" href="{{url_for('backstage')}}"><span class="bi bi-sliders" aria-hidden="true"></span> Backstage</a>
+        ## Whoever has the keys of two rooms finds on each channel the door of its own
+        ## (site/tv-programme.ts).
+        # set other = control or backstage_door()
+        # if other
+          <span class="tv-door" {% if studio %}data-tv-door="all"{{' hidden' if tv.channel.key == 'mtv'}}{% endif %}>
+            # if control
+              {{branch.door('tv', 'btn btn-default btn-lg')}}
+            # else
+              <a class="btn btn-default btn-lg" href="{{url_for('backstage')}}"><span class="bi bi-sliders" aria-hidden="true"></span> Backstage</a>
+            # endif
+          </span>
+        # endif
+        # if studio
+          <span class="tv-door" {% if other %}data-tv-door="mtv"{{' hidden' if tv.channel.key != 'mtv'}}{% endif %}>{{branch.door('mtv', 'btn btn-default btn-lg')}}</span>
         # endif
         # if can_demo_night()
           <form method="POST" action="{{url_for('tv_night_demo')}}">

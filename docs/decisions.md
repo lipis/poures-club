@@ -166,7 +166,13 @@ The short list. If you want to change something here, talk about it first.
   have said yes to that one song, nobody can say it in their place, and they can take it back. The
   channel plays 30 seconds of it, and only for whoever has tapped it. On Poures MTV a song is the
   video that the band itself has put on YouTube, in the player of YouTube, with the way to all of
-  it next to it. Nothing of ours lies over the picture, and we keep no copy.
+  it next to it. Nothing of ours lies over the picture, and we keep no copy. Or it is
+  an MP3, after one more yes of the band, to all of the song this time. A phone gets only the
+  seconds that it plays next, and only in a premiere is a song on from its start to its end.
+- **"You own a band, sing your music here if you're up to share it for free."** Nobody pays and
+  nobody gets paid. A band says itself how it is on Poures MTV, how it is announced and what the
+  world should know about it, and under what it says of itself is its own name. When it takes its
+  yes back it is off the air the same moment.
 - **The T-shirt of the tour is not for sale.** The only way to have a night on it is to have
   been there. Nobody checks: we know each other.
 - **Small and quiet decoration.** Seasons and holidays are a touch, not a

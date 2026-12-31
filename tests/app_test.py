@@ -3473,6 +3473,7 @@ class AppTest(unittest.TestCase):
     rooms.add('/summits/new/')  # and whoever runs the summits finds this one
     rooms.add('/support/desk/')  # and whoever answers there this one
     rooms.add('/family/days/')  # and the form of a big day is under the years it goes in
+    rooms.add('/tv/mtv/studio/')  # and whoever runs the channel with the music finds this one
     self.assertEqual(forgotten, {'/signin/', '/tv/window/'} | rooms)
 
   # Every run of one member -----------------------------------------------------
@@ -8559,18 +8560,20 @@ class AppTest(unittest.TestCase):
       self.open_the_band(False)
       self.assertEqual(self.ads_for()['gig'].url, '')
 
-  def test_the_channel_with_nothing_but_music(self):
+  def on_mtv(self, user_db=None):
+    """What is on the channel with the music, and everything that it plays."""
     import html
+
+    shows, _rest = self.programme(user_db)
+    on = [name for name in ('mtv', 'tuning') if name in shows]
+    found = re.search(r"data-mtv='([^']*)'", shows.get('mtv', ''))
+    return on, json.loads(html.unescape(found.group(1))) if found else None
+
+  def test_the_channel_with_nothing_but_music(self):
     import my_runs
     import tv_desk
 
-    def on_air(user_db=None):
-      """What is on, and everything that it plays."""
-      shows, _rest = self.programme(user_db)
-      on = [name for name in ('mtv', 'tuning') if name in shows]
-      found = re.search(r"data-mtv='([^']*)'", shows.get('mtv', ''))
-      return on, json.loads(html.unescape(found.group(1))) if found else None
-
+    on_air = self.on_mtv
     # Before anybody has a song, and there is no such thing as nothing.
     self.assertEqual(on_air(), (['tuning'], None))
     _maker, singer = self.with_a_band()
@@ -8618,6 +8621,437 @@ class AppTest(unittest.TestCase):
     self.director()
     self.client.post('/tv/control/turn/show/mtv/', data={'on': '1'})
     self.assertEqual(on_air(), (on, air))
+
+  # The studio of that channel (control/mtv_studio.py) -----------------------------
+  def in_studio(self, path='', **data):
+    """What whoever is signed in does in there, and the answer."""
+    return self.client.post('/tv/mtv/studio/' + path, data=data)
+
+  def on_the_page_of(self, ref):
+    return self.client.get('/tv/mtv/studio/%s/' % ref).text
+
+  def bring_in(self, ref, *songs, **where):
+    """MP3s that whoever is signed in drops on the page of a band, and the last answer."""
+    import io
+
+    for data in songs:
+      response = self.in_studio(ref + '/mp3/', mp3=(io.BytesIO(data), '01 - Soap.mp3'), **where)
+      self.assertEqual(response.status_code, 200)
+    return response.json
+
+  def a_new_band(self, name, *songs, yes=True):
+    """One that whoever is signed in puts in the studio with these MP3s: its ref."""
+    ref = self.in_studio(name=name).location.split('/')[-2]
+    for data in songs:
+      self.assertEqual(self.bring_in(ref, data), {'done': True})
+    if yes:
+      self.assertEqual(self.in_studio(ref + '/', yes='1').json, {'done': True})
+    return ref
+
+  def row(self, ref):
+    return self.model.MtvBand.get_by_id(ref, use_cache=False)
+
+  def premiere_in(self, ref, n=0, **time):
+    """The nth song of a band has its premiere so much later."""
+    at = datetime.now(UTC) + timedelta(**time)
+    song = self.row(ref).songs[n]['id']
+    return self.in_studio('premiere/', band=ref, song=song, at=at.isoformat())
+
+  def songs_on_mtv(self, user_db=None):
+    _on, air = self.on_mtv(user_db)
+    return [one['title'] for one in air['songs']] if air else []
+
+  def test_whoever_runs_the_channel_with_the_music(self):
+    _maker, singer = self.with_a_band()
+    studio, page = '/tv/mtv/studio/', '/tv/mtv/studio/first/'
+    self.login(self.admin)
+    ref = self.a_new_band('Wet Socks', an_mp3(60, 'Soap'), yes=False)
+    song = '%s%s/song/%s/' % (studio, ref, self.row(ref).songs[0]['id'])
+    for user_db in (None, self.alice, singer):
+      self.signed_in(user_db)
+      self.assertNotIn(studio, self.client.get('/tv/mtv/').text)
+      for path in (studio, page, '%s%s/' % (studio, ref)):
+        self.assertEqual(self.client.get(path).status_code, 404, path)
+      for path in (studio, page, song, song + 'down/', studio + 'premiere/'):
+        self.assertEqual(self.client.post(path, data={'on': '0'}).status_code, 404, path)
+    # It is one channel, and no other room comes with it.
+    self.login(self.admin)
+    self.give('mtv', self.alice)
+    self.login(self.alice)
+    self.assertIn(studio, self.client.get('/tv/mtv/').text)
+    for path in ('/tv/control/', '/tv/backstage/'):
+      self.assertIn(self.client.get(path).status_code, (403, 404), path)
+      self.assertNotIn('href="%s"' % path, self.client.get(studio).text)
+    for path in (studio, page):
+      text = self.client.get(path).text
+      for name in ('hoebe', 'οίβη', self.at('band')):
+        self.assertNotIn(name, text)
+    self.assertIn('Wet Socks', self.client.get(studio).text)
+    # The songs of the first one stay where they are, and here they have a switch each.
+    self.assertEqual(self.songs_on_mtv(), ['La <la>', 'The encore'])
+    self.login(self.alice)
+    for path in ('mp3/', 'video/', 'down/', 'song/xyz_EFG-456/down/', 'record/any/'):
+      self.assertEqual(self.in_studio('first/' + path).status_code, 404, path)
+    self.assertEqual(self.in_studio('first/', name='Others').status_code, 400)
+    self.assertEqual(self.in_studio('first/song/nope/', on='0').status_code, 404)
+    self.assertEqual(self.in_studio('first/song/xyz_EFG-456/', on='0').json, {'done': True})
+    self.assertEqual(self.songs_on_mtv(), ['La <la>'])
+    self.login(self.alice)
+    self.in_studio('first/song/xyz_EFG-456/', on='1')
+    self.in_studio('first/', is_on='0')
+    self.assertEqual(self.on_mtv(), (['tuning'], None))
+
+  def test_a_band_of_the_studio_and_its_yes(self):
+    import mp3
+
+    self.login(self.admin)
+    songs = (
+      an_mp3(60, 'Water', 1, 'Laundry', '2019', '2/2'),
+      an_mp3(70, 'Soap', 2, 'Laundry', '2019-04-12', '1/2'),
+      an_mp3(80, 'Alone <b>', 3, year='2022'),
+    )
+    ref = self.a_new_band('Wet <Socks>', *songs, yes=False)
+    page = self.on_the_page_of(ref)
+    self.assertIn('Wet &lt;Socks&gt;', page)
+    shelf = [page.index('>%s</textarea>' % title) for title in ('Laundry', 'Soap', 'Water')]
+    self.assertEqual(shelf, sorted(shelf))
+    self.assertEqual([one['year'] for one in self.row(ref).records], [2022, 2019])
+    self.assertEqual(self.bring_in(ref, songs[0]), {'error': 'Αυτό το τραγούδι είναι ήδη εδώ.'})
+    self.assertEqual(self.bring_in(ref, b'a text' * 100), {'error': 'Αυτό δεν είναι MP3.'})
+    self.assertEqual(len(self.row(ref).songs), 3)
+
+    # Nobody else hears any of it before the yes, and no screen knows that there is such a band.
+    self.assertEqual(self.on_mtv(), (['tuning'], None))
+    self.login(self.admin)
+    [sound] = set(re.findall(r'"(/tv/mtv/sound/%s/\w+/)0-71\.mp3"' % ref, self.on_the_page_of(ref)))
+    for user_db in (None, self.alice):
+      for part in ('0-20.mp3', 'loud.txt'):
+        self.assertFalse(self.hears(user_db, sound + part), part)
+    self.assertTrue(self.hears(self.admin, sound + '0-20.mp3'))
+    self.in_studio(ref + '/', yes='1')
+    self.assertEqual(self.row(ref).yes['by'], self.admin.key.id())
+    _on, air = self.on_mtv()
+    self.assertEqual([one['name'] for one in air['bands']], ['Wet <Socks>'])
+    self.assertEqual(
+      [(one['title'], one['record'], one['year'], one['s']) for one in air['songs']],
+      [('Alone <b>', '', 2022, 80), ('Soap', 'Laundry', 2019, 70), ('Water', 'Laundry', 2019, 60)],
+    )
+    self.assertEqual({one['video'] for one in air['songs']}, {''})
+    self.assertEqual(air['songs'][1]['sound'], sound)
+
+    # A set gets the seconds that it plays, in as many pieces as it asks for.
+    self.client.get('/signout/')
+    response = self.client.get(sound + '5-25.mp3')
+    self.assertEqual(response.mimetype, 'audio/mpeg')
+    self.assertIn('noindex', response.headers['X-Robots-Tag'])
+    self.assertAlmostEqual(mp3.read(response.data).seconds, 20, delta=0.1)
+    some = self.client.get(sound + '5-25.mp3', headers={'Range': 'bytes=100-199'})
+    self.assertEqual((some.status_code, some.data), (206, response.data[100:200]))
+    self.assertAlmostEqual(
+      mp3.read(self.client.get(sound + '60-999.mp3').data).seconds, 10, delta=0.2
+    )
+    for part in ('70-90.mp3', '30-30.mp3', '30-20.mp3'):
+      self.assertFalse(self.hears(None, sound + part), part)
+
+    # One of them off the air, and then the band takes all of it back.
+    self.login(self.admin)
+    soap = next(one['id'] for one in self.row(ref).songs if one['title'] == 'Soap')
+    self.in_studio('%s/song/%s/' % (ref, soap), on='0')
+    self.assertEqual(self.songs_on_mtv(), ['Alone <b>', 'Water'])
+    self.assertFalse(self.hears(None, sound + '5-25.mp3'))
+    self.login(self.admin)
+    self.in_studio('%s/song/%s/' % (ref, soap), on='1')
+    self.assertTrue(self.hears(None, sound + '5-25.mp3'))
+    self.login(self.admin)
+    self.in_studio(ref + '/', yes='0')
+    self.assertEqual(self.on_mtv(), (['tuning'], None))
+    self.assertFalse(self.hears(None, sound + '5-25.mp3'))
+    self.assertTrue(self.hears(self.admin, sound + '5-25.mp3'))
+
+  def test_every_set_hears_of_what_changes_in_the_studio(self):
+    self.login(self.admin)
+    ref = self.a_new_band('Wet Socks', an_mp3(60, 'Soap'))
+    was = self.room()['tag']
+    self.assertEqual(self.room()['tag'], was)
+    self.login(self.admin)
+    self.in_studio(ref + '/', line='Turn it up.')
+    self.assertNotEqual(self.room()['tag'], was)
+
+  def test_how_a_band_is_on_the_channel(self):
+    self.login(self.admin)
+    ref = self.a_new_band('Wet Socks', an_mp3(60, 'Soap'))
+    band = lambda: self.on_mtv()[1]['bands'][0]
+    self.assertEqual(
+      band(),
+      {'name': 'Wet Socks', 'stories': [], 'look': '', 'line': '', 'url': '', 'often': False},
+    )
+    self.login(self.admin)
+    for what, text in (
+      ('name', ' Dry  Socks '),
+      ('line', 'Louder, <please>.'),
+      ('facts', 'They met in a laundry.\n\nTwice.'),
+      ('url', 'wetsocks.example.com'),
+      ('look', 'sofa'),
+      ('often', '1'),
+    ):
+      self.assertEqual(self.in_studio(ref + '/', **{what: text}).json, {'done': True}, what)
+    self.assertEqual(
+      band(),
+      {
+        'name': 'Dry Socks',
+        'stories': [['They met in a laundry.', 'Dry Socks'], ['Twice.', 'Dry Socks']],
+        'look': 'sofa',
+        'line': 'Louder, <please>.',
+        'url': 'https://wetsocks.example.com',
+        'often': True,
+      },
+    )
+    self.login(self.admin)
+    self.assertIn('Louder, &lt;please&gt;.</textarea>', self.on_the_page_of(ref))
+    # What is wrong with what they have typed they read, and what nobody can type is a mistake.
+    for what, text in (('name', ' '), ('url', 'javascript:alert(1)')):
+      self.assertIn('error', self.in_studio(ref + '/', **{what: text}).json, what)
+    for values in ({'look': 'kitchen'}, {'often': 'yes'}, {}, {'songs': '[]'}):
+      self.assertEqual(self.in_studio(ref + '/', **values).status_code, 400, values)
+    self.assertEqual(self.in_studio('nobody/', line='Hi').status_code, 404)
+    self.assertEqual(band()['name'], 'Dry Socks')
+
+  def test_a_song_that_the_band_has_on_youtube(self):
+    self.login(self.admin)
+    ref = self.a_new_band('Wet Socks', yes=False)
+    add = lambda **values: self.in_studio(ref + '/video/', **values).json
+    song = {'link': 'https://youtu.be/abc-EFG_123?t=9', 'title': 'Soap', 'clock': '3:45'}
+    for wrong in (
+      {'link': 'https://vimeo.com/76979871'},
+      {'link': ''},
+      {'title': ''},
+      {'clock': 'long'},
+      {'year': 'then'},
+      {'record': 'gone'},
+    ):
+      self.assertIn('error', add(**song | wrong), wrong)
+    self.assertEqual(self.on_mtv(), (['tuning'], None))
+    # It is where the band has put it itself, so it needs no other yes.
+    self.login(self.admin)
+    called = {'title': 'Wet Socks - Soap (Official Video)', 'year': '2021'}
+    self.assertEqual(add(**song | called), {'done': True})
+    self.assertIn('error', add(**song))
+    [one] = self.on_mtv()[1]['songs']
+    self.assertEqual(
+      [one[what] for what in ('key', 'video', 'title', 's', 'year')],
+      [ref + '-abc-EFG_123', 'abc-EFG_123', 'Soap', 225, 2021],
+    )
+    self.assertNotIn('sound', one)
+    # Its MP3 goes to the same song, and with the yes it is what plays.
+    self.login(self.admin)
+    self.bring_in(ref, an_mp3(60, 'soap'))
+    self.assertNotIn('sound', self.on_mtv()[1]['songs'][0])
+    self.login(self.admin)
+    self.in_studio(ref + '/', yes='1')
+    [one] = self.on_mtv()[1]['songs']
+    self.assertEqual((one['video'], one['s']), ('abc-EFG_123', 60))
+    self.assertTrue(self.hears(None, one['sound'] + '0-9.mp3'))
+
+  def test_what_leaves_the_studio_can_come_back(self):
+    import gigs
+
+    self.login(self.admin)
+    ref = self.a_new_band(
+      'Wet Socks',
+      an_mp3(60, 'Soap', 1, 'Laundry', '2019', '1'),
+      an_mp3(60, 'Water', 2, 'Laundry', '2019', '2'),
+      an_mp3(60, 'Alone', 3),
+    )
+    ids = {one['title']: one['id'] for one in (*self.row(ref).songs, *self.row(ref).records)}
+
+    def tap(path, *left):
+      """A tap of the admin, and then the songs that are on the channel."""
+      self.login(self.admin)
+      page = self.client.post('/tv/mtv/studio/' + path, follow_redirects=True).text
+      self.assertEqual(sorted(self.songs_on_mtv()), sorted(left), path)
+      return page
+
+    song, laundry = '%s/song/%%s/' % ref, '%s/record/%s/' % (ref, ids['Laundry'])
+    self.assertIn('Έφυγε: Soap', tap(song % ids['Soap'] + 'down/', 'Water', 'Alone'))
+    self.assertIn('Έφυγε: Laundry', tap(laundry + 'down/', 'Alone'))
+    # The record brings what was on it when it left, and not what had left before.
+    tap(laundry + 'undo/', 'Water', 'Alone')
+    tap(song % ids['Soap'] + 'undo/', 'Soap', 'Water', 'Alone')
+    # A song that came out alone takes its record with it.
+    alone = self.row(ref).songs[-1]
+    self.assertEqual(alone['title'], 'Alone')
+    page = tap(song % alone['id'] + 'down/', 'Soap', 'Water')
+    self.assertNotIn('>Alone</textarea>', page)
+    tap('%s/record/%s/undo/' % (ref, alone['record']), 'Soap', 'Water', 'Alone')
+    # The whole band.
+    self.assertIn('Έφυγε από το Poures MTV: Wet Socks', tap(ref + '/down/'))
+    self.login(self.admin)
+    self.assertEqual(self.client.get('/tv/mtv/studio/%s/' % ref).status_code, 404)
+    self.assertEqual(self.in_studio(ref + '/', line='Hi').status_code, 404)
+    tap(ref + '/undo/', 'Soap', 'Water', 'Alone')
+
+    # Later than that there is nothing left of them, first of a song and then of the band.
+    tap(song % ids['Soap'] + 'down/', 'Water', 'Alone')
+    row = self.row(ref)
+    since = datetime.utcnow() - gigs.BACK - timedelta(minutes=1)
+    row.songs = [one | {'gone': since.isoformat()} if one.get('gone') else one for one in row.songs]
+    row.put()
+    self.login(self.admin)
+    self.bring_in(ref, an_mp3(60, 'Iron', 4))
+    kept = lambda: [self.model.Track.query().count(), self.model.RunFilmPart.query().count()]
+    self.assertEqual((len(self.row(ref).songs), kept()), (3, [3, 3]))
+    self.in_studio(ref + '/down/')
+    row = self.row(ref)
+    row.gone = since
+    row.put()
+    self.a_new_band('Dry Socks', yes=False)
+    self.assertIsNone(self.row(ref))
+    self.assertEqual(kept(), [0, 0])
+
+  def test_the_cover_of_a_record_in_the_studio(self):
+    google = GooglePhotos(self)
+    self.login(self.admin)
+    ref = self.a_new_band('Wet Socks', an_mp3(60, 'Soap'), yes=False)
+    [where] = set(re.findall(r'name="where" value="([^"]+)"', self.on_the_page_of(ref)))
+    self.login(self.alice)
+    self.assertEqual(google.ask(where).status_code, 404)
+    self.login(self.admin)
+    self.assertEqual(google.ask('mtv-cover/%s.none' % ref).status_code, 404)
+    google.pick(where, {'a': self.jpeg()})
+    [url] = set(re.findall(r'"(/tv/mtv/cover/%s/[\w-]+\.jpg)"' % ref, self.on_the_page_of(ref)))
+    self.assertTrue(self.hears(self.admin, url))
+    for user_db in (None, self.alice):
+      self.assertFalse(self.hears(user_db, url))  # as long as nothing of it is on
+    self.login(self.admin)
+    self.in_studio(ref + '/', yes='1')
+    self.assertEqual(self.on_mtv()[1]['songs'][0]['cover'], url)
+    self.assertTrue(self.hears(None, url))
+    self.assertFalse(self.hears(None, url[:-6] + 'zz.jpg'))
+    self.assertEqual(self.ads_for()['mtv'].show['covers'], [url])
+
+  def test_a_premiere_is_for_everybody_at_once(self):
+    from unittest import mock
+    import mtv_desk
+
+    self.login(self.admin)
+    old = str(day_in_greece().year - 2)
+    ref = self.a_new_band('Wet Socks', an_mp3(60, 'Soap', 1), an_mp3(60, 'Water', 2, year=old))
+    [star] = re.findall(r'data-ms-star="(\w+)"', self.on_the_page_of(ref))
+    soap, water = self.row(ref).songs
+    self.assertEqual(star, soap['id'])  # the other one had its own years ago
+    _on, air = self.on_mtv()
+    self.assertNotIn('premiere', air)
+    self.assertNotIn('premiere', self.ads_for())
+    [sound] = [one['sound'] for one in air['songs'] if one['title'] == 'Soap']
+    self.assertTrue(self.hears(None, sound + '0-9.mp3'))
+
+    self.login(self.admin)
+    for how in ({'n': 1, 'hours': 1}, {'hours': 25}, {'hours': -1}, {'seconds': 5}):
+      self.assertTrue(self.premiere_in(ref, **how).location.endswith('/%s/' % ref), how)
+    self.assertNotIn('premiere', self.on_mtv()[1])
+    # One that is off has waited for just this.
+    self.login(self.admin)
+    self.in_studio('%s/song/%s/' % (ref, soap['id']), on='0')
+    self.premiere_in(ref, hours=1)
+    _on, air = self.on_mtv()
+    self.assertEqual(air['premiere']['key'], '%s-%s' % (ref, soap['id']))
+    left = air['premiere']['at'] / 1000 - datetime.now(UTC).timestamp()
+    self.assertAlmostEqual(left, 60 * 60, delta=60)
+    # Every channel says so, and until then nobody else can hear it.
+    ad = self.ads_for()['premiere']
+    self.assertEqual(ad.news, 'Παγκόσμια πρεμιέρα στο Poures MTV: Soap, Wet Socks')
+    self.assertRegex(self.ad(ad), r'data-soon data-until="[\d-]+T[\d:]+Z"')
+    for user_db, hears in ((None, False), (self.alice, False), (self.admin, True)):
+      self.assertEqual(self.hears(user_db, sound + '0-9.mp3'), hears)
+    # A moment before it begins every set gets it ready. Then it is on, and then it is over.
+    acts = importlib.import_module('control.mtv_acts')
+    at = datetime.fromisoformat(mtv_desk.premiere()['at'])
+    for seconds, hears, is_there in ((-40, False, True), (-30, True, True), (61, True, False)):
+      now = at + timedelta(seconds=seconds)
+      clocks = [mock.patch.object(page, 'datetime', wraps=datetime) for page in (acts, mtv_desk)]
+      for clock in clocks:
+        clock.start().utcnow.return_value = now
+      try:
+        self.assertEqual(self.hears(None, sound + '0-9.mp3'), hears, seconds)
+        self.assertEqual('premiere' in self.on_mtv()[1], is_there, seconds)
+      finally:
+        for clock in clocks:
+          clock.stop()
+
+    # They call it off, or the band takes its yes back. Now means as soon as everybody is there.
+    self.login(self.admin)
+    self.in_studio('premiere/off/')
+    self.assertNotIn('premiere', self.on_mtv()[1])
+    self.login(self.admin)
+    self.in_studio('premiere/', band=ref, song=soap['id'], at='')
+    at = datetime.fromisoformat(mtv_desk.premiere()['at'])
+    self.assertAlmostEqual((at - datetime.utcnow()).total_seconds(), 40, delta=10)
+    self.in_studio(ref + '/', yes='0')
+    self.assertNotIn('premiere', self.ads_for())
+
+  def test_the_bands_of_the_channel_on_the_other_ones(self):
+    from unittest import mock
+    import mtv_bands
+
+    self.with_a_band()
+    self.login(self.admin)
+    ref = self.a_new_band('Wet Socks', an_mp3(60, 'Soap'))
+    self.in_studio(ref + '/', line='Turn it up.', look='sofa', often='1')
+    spots = importlib.import_module('control.mtv_spots')
+
+    def told(turn):
+      with mock.patch.object(spots, 'time') as clock:
+        clock.time.return_value = turn * spots.TURN + 7
+        one = self.ads_for()['mtv'].show
+      return one['band'], one['line'], one['look']
+
+    # By turns, and the one that plays twice as often has two of them.
+    socks = ('Wet Socks', 'Turn it up.', 'sofa')
+    looks = [look for look in mtv_bands.LOOKS if look]
+    self.assertEqual(
+      [told(turn) for turn in range(6)],
+      [('The Band', '', looks[0]), socks, socks, ('The Band', '', looks[1]), socks, socks],
+    )
+    self.assertEqual(self.ads_for()['mtv'].url, '/tv/mtv/')
+    # Gone together with the music.
+    self.director()
+    self.client.post('/tv/control/turn/show/mtv/')
+    self.assertNotIn('mtv', self.ads_for())
+
+  def test_the_yes_of_the_first_band_in_the_studio(self):
+    """Its MP3s have a yes each, and nobody else can say it. In here it is one for all of them."""
+    maker, singer = self.with_a_band()
+    self.put_songs(an_mp3(60, 'The encore', number=1), an_mp3(70, 'Not out yet', number=2))
+    page = '/tv/mtv/studio/first/'
+    self.login(self.admin)
+    self.give('mtv', singer)
+    for user_db, sees, says in ((maker, True, False), (singer, True, True)):
+      self.login(user_db)
+      text = self.client.get(page).text
+      self.assertEqual('Not out yet' in text, sees, user_db.username)
+      self.assertEqual('class="ms-yes"' in text, says, user_db.username)
+    # Without the desk there are only the songs that are on.
+    self.login(self.admin)
+    for path in ('/tv/mtv/studio/', page):
+      text = self.client.get(path).text
+      for more in ('Not out yet', 'ackstage', 'class="ms-yes"', '/tv/mtv/sound/', '>3 τραγ'):
+        self.assertNotIn(more, text)
+    self.assertEqual(self.in_studio('first/', yes='1').status_code, 403)
+    self.assertNotIn('sound', self.on_mtv()[1]['songs'][1])
+
+    self.login(singer)
+    self.assertEqual(self.in_studio('first/', yes='1').json, {'done': True})
+    self.assertEqual([(one['on'], one['mtv']) for one in self.tracks()], [(True, True)] * 2)
+    _on, air = self.on_mtv()
+    self.assertEqual(
+      [(one['title'], one['s'], 'sound' in one) for one in air['songs']],
+      [('La <la>', 65, False), ('The encore', 60, True), ('Not out yet', 70, True)],
+    )
+    self.assertTrue(self.hears(None, air['songs'][1]['sound'] + '0-9.mp3'))
+    self.login(singer)
+    self.in_studio('first/', yes='0')
+    self.assertEqual(self.songs_on_mtv(), ['La <la>', 'The encore'])
+    self.assertFalse(self.hears(None, air['songs'][1]['sound'] + '0-9.mp3'))
 
   def test_the_t_shirt_of_the_tour(self):
     from unittest import mock
@@ -9055,7 +9489,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.put_songs(an_mp3(50), file_name='02 - New one.mp3'), {'done': True})
     page = self.client.get('/tv/backstage/').text
     self.assertEqual(page.count('Περιμένει το ναι<'), 2)
-    self.assertNotIn('data-track-on', page)
+    self.assertNotIn('data-track-yes', page)
     new, one = self.tracks()
     self.assertEqual((new['title'], one['title']), ('New one', 'La <la>'))  # as the band writes it
     self.assertEqual((one['from'], one['on']), (15, False))
@@ -9078,7 +9512,7 @@ class AppTest(unittest.TestCase):
     self.assertTrue(heard.url.endswith('/tv/backstage/#tracks'))
 
     self.login(singer)
-    self.assertEqual(self.client.get('/tv/backstage/').text.count('data-track-on'), 2)
+    self.assertEqual(self.client.get('/tv/backstage/').text.count('data-track-yes="on"'), 2)
     for values in ({'title': '  La  '}, {'title': ' '}, {'from': '99'}, {'from': '7'}, {'on': '1'}):
       self.assertEqual(self.client.post(change, data=values).json, {'done': True})
     one = self.tracks()[1]
@@ -9110,6 +9544,45 @@ class AppTest(unittest.TestCase):
     self.assertFalse(self.hears(None, part % 7))
     self.run_tasks()
     self.assertEqual(len(self.heard), 1)
+
+  def test_a_song_begins_where_its_band_says(self):
+    self.with_a_band()
+    songs = (
+      an_mp3(60, 'One', 1, part='19'),
+      an_mp3(60, 'Two', 2, part='0'),
+      an_mp3(60, 'Three', 3),
+    )
+    self.put_songs(*songs, an_mp3(60, 'Four', 4, part='59'))
+    starts = {one['title']: one['from'] for one in self.tracks()}
+    self.assertEqual(starts, {'One': 19, 'Two': 0, 'Three': 15, 'Four': 30})
+
+  def test_one_yes_for_all_of_the_songs(self):
+    maker, singer = self.with_a_band()
+    self.login(maker)
+    self.put_songs(an_mp3(60, 'One'), an_mp3(50, 'Two', number=1))
+    self.assertNotIn('/tv/backstage/tracks/', self.client.get('/tv/backstage/').text)
+    self.assertEqual(self.client.post('/tv/backstage/tracks/').status_code, 403)
+    says = lambda: [(one['on'], one.get('mtv', False)) for one in self.tracks()]
+
+    self.login(singer)
+    one = self.tracks()[0]
+    self.client.post('/tv/backstage/track/%s/' % one['id'], data={'mtv': '1'})
+    self.assertEqual(says(), [(False, True), (False, False)])
+    page = self.backstage('tracks/', yes=1)
+    self.assertEqual(says(), [(True, True)] * 2)
+    self.assertRegex(page, r'class="ms-yes" role="switch" aria-checked="true"')
+    # With one more it isn't all of them any more, and that one has no yes of its own yet.
+    self.put_songs(an_mp3(40, 'Three', number=2))
+    self.assertEqual(says(), [(False, False), (True, True), (True, True)])
+    self.assertRegex(
+      self.client.get('/tv/backstage/').text, r'class="ms-yes" role="switch" aria-checked="false"'
+    )
+    self.backstage('tracks/', yes=1)
+    self.assertEqual(says(), [(True, True)] * 3)
+    # And one tap takes all of it back.
+    self.backstage('tracks/', yes=0)
+    self.assertEqual(says(), [(False, False)] * 3)
+    self.assertNotIn('track', self.ads_for())
 
   def test_a_song_leaves_and_comes_back(self):
     self.with_a_band()
@@ -9256,8 +9729,10 @@ class AppTest(unittest.TestCase):
     # Only what is on the channel is for everybody.
     for name, url in pictures.items():
       self.assertTrue(self.hears(singer, url), name)
-      for user_db in (None, self.alice, self.admin):
+      for user_db in (None, self.alice):
         self.assertFalse(self.hears(user_db, url), name)
+      # The studio of the channel with the music has the records, and nothing more.
+      self.assertEqual(self.hears(self.admin, url), name.startswith('cover'), name)
     self.login(singer)
     self.backstage('flyer/', head='Us', picture='people')
     self.put_songs(an_mp3(30, 'The encore'))
@@ -17408,7 +17883,10 @@ class AppTest(unittest.TestCase):
       for key, page in pages.items():
         if owned:
           self.give(key, owners[key])
-        self.assertEqual(self.doors(page), [room(key)], (key, owned))
+        # The TV has one more, for the channel with somebody of its own. Which of the two shows is
+        # up to the channel that is on (site/tv-programme.ts).
+        rooms = [room(key), *([room('mtv')] if key == 'tv' else [])]
+        self.assertEqual(self.doors(page), rooms, (key, owned))
         self.assertEqual(self.client.get(room(key)).status_code, 200, key)
       page = self.page('/clubs/')
       for key in names:
@@ -30543,6 +31021,7 @@ class AppTest(unittest.TestCase):
   def test_poures_tv_has_every_ad_in_every_language(self):
     from unittest import mock
     import i18n
+    import mtv_bands
 
     tv_spots = importlib.import_module('control.tv_spots')
     poker, runner, founder = self.news_of_every_club()
@@ -30580,6 +31059,18 @@ class AppTest(unittest.TestCase):
       self.backstage('flyer/%s/' % id)
     self.backstage('flyer/', head='We need a drummer', song=self.tracks()[0]['id'])
     found['flyer'].append(self.ads_for()['flyer'])
+    # A band of the channel with the music, in every set that it can pick, and with a premiere.
+    self.login(self.admin)
+    band = self.a_new_band('Wet Socks', an_mp3(60, 'Soap', number=3))
+    self.premiere_in(band, hours=1)
+    found['mtv'], found['premiere'] = [], []
+    for look in mtv_bands.LOOKS:
+      self.login(self.admin)
+      for ref in (mtv_bands.FIRST, band):
+        self.in_studio(ref + '/', look=look)
+      ads = self.ads_for()
+      for kind in ('mtv', 'premiere'):
+        found[kind].append(ads[kind])
     # The dinner that Alice owes, as the paparazzi have it: with a guest who says yes and one
     # who doesn't, before it and when it's on, and with a no.
     form = '/bets/dinner/%d/' % self.model.Bet.query().get().key.id()
@@ -31098,8 +31589,8 @@ class AppTest(unittest.TestCase):
       self.make_finals(4)
       look()
     # Without a song the channel with the music waits for one.
-    music = importlib.import_module('control.tv_mtv')
-    with self.on_day(date(2026, 7, 10)), mock.patch.object(music, 'bands', return_value=[]):
+    acts = importlib.import_module('control.mtv_acts')
+    with self.on_day(date(2026, 7, 10)), mock.patch.object(acts, 'acts', return_value=[]):
       look()
     with self.on_day(date(2026, 12, 31)):
       look()
@@ -47964,6 +48455,7 @@ class AppTest(unittest.TestCase):
         'dj',
         'radio',
         'stream',
+        'mtv-cover',
       },
     )
     self.poker_players()
@@ -47989,6 +48481,7 @@ class AppTest(unittest.TestCase):
       'dj',
       'radio',
       'stream/%d' % self.bob.key.id(),
+      'mtv-cover/first.0',
       'match/%d' % match_id,
     ]
     for where in names:
@@ -48004,6 +48497,7 @@ class AppTest(unittest.TestCase):
     odd += ['house/0%d' % self.bob.key.id(), 'house/%d' % self.carol.key.id()]  # not in the club
     odd += ['road/x', 'road/day-', 'road/says-steps', 'dj/x', 'radio/x']
     odd += ['stream', 'stream/x', 'stream/0', 'stream/%d' % self.bob.key.id()]
+    odd += ['mtv-cover', 'mtv-cover/', 'mtv-cover/x', 'mtv-cover/x.y', 'mtv-cover/first.0']
     for where in names[:-1] + odd:
       self.assertEqual(google.ask(where).status_code, 404, where)
       self.assertEqual(google.add(where).status_code, 404, where)

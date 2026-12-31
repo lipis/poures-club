@@ -6,12 +6,14 @@ a few seconds with the sign of the channel, never the same twice in a row, and a
 a stage, a sofa or a few things that nobody asked to know. How it is played is in site/mtv.ts, and
 the words and the drawings are in control/tv_mtv.py and templates/macro/mtv.html.
 
-1. The songs are of a band, from its file (band.py): its records, with the video of every song.
-   There may be more than one band.
-2. They play in the player of YouTube, where the band has put them itself, one tap away from the
-   whole song. Nothing of ours lies over its picture, and nobody keeps a copy.
-3. Whatever it says about a song is true: it is in the file, with whoever has written it, or it is
-   something that one can count. The jokes are the potatoes' own.
+1. The songs are of bands. The first one came with a file of its own (band.py): its records, with
+   the video of every song. The others come in through the studio of the channel (mtv_bands.py).
+2. A video plays in the player of YouTube, where the band has put it itself, one tap away from the
+   whole song. Nothing of ours lies over its picture, and nobody keeps a copy. An MP3 that a band
+   gives for free plays with a video that the channel draws.
+3. Whatever it says about a song is true: it is in the file, with whoever has written it, it is
+   what the band says of itself, or it is something that one can count. The jokes are the
+   potatoes' own.
 
 Plain module: no App Engine imports. Tests in tests/mtv_test.py."""
 
@@ -20,8 +22,9 @@ import re
 
 FEW = 5  # songs. With less of them nobody asks which one is the longest.
 
-# band, record: rows of the file. number: which one of its record it is. story: what the file has
-# about this song or this record, in every language. is_longest, is_shortest: of all of them.
+# song, record: rows of the file. number: which one of its record it is, 0 when not all of that is
+# here. stories: what the file has about this song or this record, in every language. is_longest,
+# is_shortest: of all that the band has made.
 Song = collections.namedtuple('Song', 'song record number stories is_longest is_shortest')
 
 
@@ -36,20 +39,21 @@ def names(story, title):
   return re.search(r'(?<!\w)%s(?!\w)' % re.escape(title), told) is not None
 
 
-def songs(file):
-  """Every song of a band as a Song, in the order of its records."""
+def songs(file, is_whole=True):
+  """Every song of a band as a Song, in the order of its records. is_whole: whether the file has
+  all that they have made. Otherwise nobody knows which one is the longest."""
   everything = [
     (record, number, song)
     for record in file['records']
     for number, song in enumerate(record['songs'], 1)
   ]
   long = sorted(song['s'] for _record, _number, song in everything)
-  ends = (long[-1], long[0]) if len(long) >= FEW else (None, None)
+  ends = (long[-1], long[0]) if len(long) >= FEW and is_whole else (None, None)
   return [
     Song(
       song,
       record,
-      number,
+      number if is_whole else 0,
       # What is about the song itself comes before what is about its whole record.
       [one for one in file['stories'] if names(one, song['title'])]
       + [

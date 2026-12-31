@@ -1,6 +1,7 @@
 """What the server needs to know about an MP3 (tracks.py): how long it is, at which byte each of
-its seconds begins, and what it is called. Without a library, and without the sound of it: an MP3
-is a row of small frames, 26 ms each, and the head of every one says how long it is.
+its seconds begins, what it is called and which record it is from. Without a library, and without
+the sound of it: an MP3 is a row of small frames, 26 ms each, and the head of every one says how
+long it is.
 
 So a part of a song is only a part of its file, from the byte that a second begins at."""
 
@@ -21,9 +22,27 @@ SHORTEST = 5  # seconds
 
 # at: its first byte. end: the one after its last. seconds: how long it plays.
 Frame = collections.namedtuple('Frame', 'at end seconds')
-# marks: the byte that each second begins at, and at the end the one after the last. title: what
-# the file calls it, or ''.
-Song = collections.namedtuple('Song', 'seconds marks title')
+# marks: the byte that each second begins at, and at the end the one after the last. The rest is
+# what the file says about itself: what it is called, on which record, in which year that came out
+# and which one of it this is. '' and 0 for what it doesn't say. part: the second of it that its band
+# wants to be heard first (PART), or None.
+Song = collections.namedtuple(
+  'Song', 'seconds marks title record year place part', defaults=('', '', 0, 0, None)
+)
+# Where the ID3 tag has them. The names with three letters are of its version 2.2.
+FIELDS = {
+  b'TIT2': 'title',
+  b'TT2': 'title',
+  b'TALB': 'record',
+  b'TAL': 'record',
+  b'TDRC': 'year',
+  b'TYER': 'year',
+  b'TYE': 'year',
+  b'TRCK': 'place',
+  b'TRK': 'place',
+}
+OWN = b'TXXX'  # a field with a name of its own
+PART = 'PART'  # and that one's
 
 
 def frame_at(data, at):
@@ -72,28 +91,40 @@ def is_table(data, frame):
   return any(word in data[frame.at : frame.at + 64] for word in (b'Xing', b'Info', b'VBRI'))
 
 
-def text_of(raw):
-  """The text in a field of the ID3 tag, whose first byte says how it is written."""
+def texts_of(raw):
+  """The texts in a field of the ID3 tag, whose first byte says how they are written."""
   codings = {0: 'latin-1', 1: 'utf-16', 2: 'utf-16-be', 3: 'utf-8'}
   if not raw or raw[0] not in codings:
-    return ''
-  text = raw[1:].decode(codings[raw[0]], 'ignore').split('\0')[0]
-  return ' '.join(text.split())
+    return ['']
+  texts = raw[1:].decode(codings[raw[0]], 'ignore').split('\0')
+  return [' '.join(text.replace('\ufeff', '').split()) for text in texts]
 
 
-def title(data):
-  """What the ID3 tag calls it, or ''."""
+def written(data):
+  """What the ID3 tag says about it, by the names of FIELDS."""
   if data[:3] != b'ID3':
-    return ''
-  version, end, at = data[3], min(tag_end(data), len(data)), 10
-  name, length, head = (b'TT2', 3, 6) if version == 2 else (b'TIT2', 4, 10)
+    return {}
+  version, end, at, found = data[3], min(tag_end(data), len(data)), 10, {}
+  # So many bytes for its name, as many for its length, and in the later versions two more.
+  length, head = (3, 6) if version == 2 else (4, 10)
   while at + head < end and data[at : at + 1].isalnum():
-    raw = data[at + len(name) : at + len(name) + length]
+    raw = data[at + length : at + 2 * length]
     size = number(raw) if version == 4 else int.from_bytes(raw, 'big')
-    if data[at : at + len(name)] == name:
-      return text_of(data[at + head : at + head + size])
+    name, content = data[at : at + length], data[at + head : at + head + size]
+    if name in FIELDS:
+      found.setdefault(FIELDS[name], texts_of(content)[0])
+    elif name == OWN:
+      about, *said = texts_of(content)
+      if about.upper() == PART and said and said[0].isdecimal():
+        found['part'] = int(said[0])
     at += head + size
-  return ''
+  return found
+
+
+def first_number(text):
+  """The one that comes first, as in 2019-04-12 or 3/12, or 0."""
+  found = re.match(r'\d{1,4}', text)
+  return int(found[0]) if found else 0
 
 
 def read(data):
@@ -108,7 +139,16 @@ def read(data):
     seconds += frame.seconds
   if seconds < SHORTEST:
     raise ValueError('Not an MP3')
-  return Song(seconds, [*marks, found[-1].end], title(data))
+  about = written(data)
+  return Song(
+    seconds,
+    [*marks, found[-1].end],
+    about.get('title', ''),
+    about.get('record', ''),
+    first_number(about.get('year', '')),
+    first_number(about.get('place', '')),
+    about.get('part'),
+  )
 
 
 def name_of(file_name):

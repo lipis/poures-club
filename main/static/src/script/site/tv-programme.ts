@@ -444,6 +444,12 @@ class Player {
     const at = now.slots.findIndex(({show}) => show.name === old?.name);
     const isHere = at >= 0 && now.zone.title === zone.title;
     if (isHere) this.now = {...now, index: at};
+    const music =
+      now.slots[at]?.show.scenes[0].querySelector<HTMLElement>('[data-mtv]');
+    if (this.music && isHere && music) {
+      this.music.take(music);
+      return;
+    }
     // Whoever is in the middle of a match sees how it ends, with one more view or without it.
     const isSame = isHere && (this.replay || this.show.html === old.html);
     if (!isSame && ['show', 'ident'].includes(this.mode)) this.tune();
@@ -1316,6 +1322,8 @@ const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
       strip.scrollTo({left, behavior: isStill() ? 'auto' : 'smooth'});
     }
     for (const one of all('[data-tv-name]')) write(one, name);
+    for (const door of all('[data-tv-door]'))
+      door.hidden = (door.dataset.tvDoor === MTV) !== (key === MTV);
     tell(key);
     light();
     paint();

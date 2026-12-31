@@ -18,6 +18,7 @@ import gigs
 from i18n import gettext as _
 import model
 import mp3
+import mtv_desk
 import track_notify
 import tracks
 import util
@@ -111,25 +112,35 @@ def change_songs(fn):
     ndb.Key(model.Track, one['id']).delete()
 
 
+def upload():
+  """(the bytes, the mp3.Song, how loud it is) of the MP3 that somebody has sent, or gigs.Wrong, in
+  their own language. A song without a title has the one of its file."""
+  sent_file = flask.request.files.get('mp3')
+  data = sent_file.read(tracks.MOST_BYTES + 1) if sent_file else b''
+  if len(data) > tracks.MOST_BYTES:
+    raise gigs.Wrong(_('Είναι πολύ μεγάλο. Μέχρι {n} MB.', n=tracks.MOST_BYTES // 1000000))
+  try:
+    song = mp3.read(data)
+  except ValueError:
+    raise gigs.Wrong(_('Αυτό δεν είναι MP3.')) from None
+  song = song._replace(title=song.title or mp3.name_of(sent_file.filename))
+  return data, song, tracks.clean_loud(flask.request.form.get('loud'), song.seconds)
+
+
 @app.route('/tv/backstage/track/', methods=['POST'])
 @director_only
 def backstage_track():
   """An MP3 for the room, with how loud it is."""
-  upload = flask.request.files.get('mp3')
-  data = upload.read(tracks.MOST_BYTES + 1) if upload else b''
-  if len(data) > tracks.MOST_BYTES:
-    return said(_('Είναι πολύ μεγάλο. Μέχρι {n} MB.', n=tracks.MOST_BYTES // 1000000))
   try:
-    song = mp3.read(data)
-  except ValueError:
-    return said(_('Αυτό δεν είναι MP3.'))
+    data, song, loud = upload()
+  except gigs.Wrong as wrong:
+    return said(str(wrong))
   titles = [one['title'] for one in gigs.songs(band_file())]
-  loud = tracks.clean_loud(flask.request.form.get('loud'), song.seconds)
   id = tracks.id_of(data)
-  start = tracks.loudest(loud, song.seconds)
+  start = tracks.loudest(loud, song.seconds) if song.part is None else song.part
   track = {
     'id': id,
-    'title': tracks.called(song.title or mp3.name_of(upload.filename), titles) or 'MP3',
+    'title': tracks.called(song.title, titles) or 'MP3',
     's': round(song.seconds, 2),
     'bytes': len(data),
     'on': False,
@@ -159,7 +170,9 @@ def track_or_404(id):
 @app.route('/tv/backstage/track/<id>/', methods=['POST'])
 @director_only
 def backstage_track_change(id):
-  """Its title, the second that its part begins at, or the yes: whichever they have touched."""
+  """Its title, the second that its part begins at, or one of the two yeses, for a part of it
+  between the ads and for all of it on the channel with the music (mtv_acts.py): whichever they
+  have touched."""
   track, values = track_or_404(id), flask.request.form
   new = {}
   if gigs.one_line(values.get('title'), tracks.TITLE):
@@ -168,12 +181,31 @@ def backstage_track_change(id):
   if second is not None:
     track_db = model.Track.get_by_id(id)
     new.update(tracks.part_from(second, track['s'], track_db.marks, track_db.loud))
+  if ('on' in values or 'mtv' in values) and not is_director():
+    flask.abort(403)
   if 'on' in values:
-    if not is_director():
-      flask.abort(403)
     new.update(on=values['on'] == '1', at=stamp())
+  if 'mtv' in values:
+    new.update(mtv=values['mtv'] == '1')
   change_songs(lambda songs: tracks.changed(songs, id, **new))
+  if track.get('mtv') or new.get('mtv'):
+    mtv_desk.touch()
   return said()
+
+
+@app.route('/tv/backstage/tracks/', methods=['POST'])
+@director_only
+def backstage_tracks_all():
+  if not is_director():
+    flask.abort(403)
+  share_all(flask.request.form.get('yes') == '1')
+  return at_the_songs()
+
+
+def share_all(yes):
+  """One yes for all of their music, or all of it back at once."""
+  change_songs(lambda songs: tracks.all_shared(songs, yes, stamp()))
+  mtv_desk.touch()
 
 
 @app.route('/tv/backstage/track/<id>/down/', methods=['POST'])
@@ -181,6 +213,8 @@ def backstage_track_change(id):
 def backstage_track_down(id):
   track = track_or_404(id)
   change_songs(lambda songs: gigs.taken_down(songs, id, datetime.utcnow()))
+  if track.get('mtv'):
+    mtv_desk.touch()
   text = _('Έφυγε: {title}', title=track['title'])
   util.flash_undo(text, _('Αναίρεση'), flask.url_for('backstage_track_back', id=id))
   return at_the_songs()

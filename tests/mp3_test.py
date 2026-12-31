@@ -16,12 +16,14 @@ USUAL = bytes((0xFF, 0xFB, 0x90, 0)) + b'\x55' * 413
 LONGER = bytes((0xFF, 0xFB, 0x92, 0)) + b'\x55' * 414
 
 
-def an_mp3(seconds, title='', number=0):
-  """A song of so many seconds. number: another one makes it another file."""
+def an_mp3(seconds, title='', number=0, record='', year='', place='', part=''):
+  """A song of so many seconds. number: another one makes it another file. The rest is what is
+  written in front of it."""
   frame = SMALL[:-1] + bytes((number,))
-  return (a_tag(field(b'TIT2', b'\x03' + title.encode())) if title else b'') + frame * int(
-    seconds / 0.024 + 1
-  )
+  said = {b'TIT2': title, b'TALB': record, b'TYER': year, b'TRCK': place}
+  said[b'TXXX'] = 'PART\0' + part if part else ''
+  fields = b''.join(field(name, b'\x03' + text.encode()) for name, text in said.items() if text)
+  return (a_tag(fields) if fields else b'') + frame * int(seconds / 0.024 + 1)
 
 
 def seven_bits(number):
@@ -105,6 +107,39 @@ class Mp3Test(unittest.TestCase):
     ):
       with self.subTest(title=title, tag=tag[:40]):
         self.assertEqual(mp3.read(tag + an_mp3(6)).title, title)
+
+  def test_which_record_it_is_from(self):
+    for data, about in (
+      (an_mp3(6, 'So far', record='Near', year='2019', place='3/12'), ('Near', 2019, 3)),
+      (an_mp3(6, 'So far', record='Near'), ('Near', 0, 0)),
+      (an_mp3(6, year='unknown', place='A1'), ('', 0, 0)),
+      # The newest kind says the whole day, and the oldest has short names.
+      (a_tag(field(b'TDRC', b'\x032019-04-12', seven_bits(11)), 4) + an_mp3(6), ('', 2019, 0)),
+      (
+        a_tag(b'TAL\0\0\5\0NearTYE\0\0\5\x002019TRK\0\0\2\x003', version=2) + an_mp3(6),
+        ('Near', 2019, 3),
+      ),
+      (an_mp3(6), ('', 0, 0)),
+    ):
+      with self.subTest(about=about, data=data[:40]):
+        song = mp3.read(data)
+        self.assertEqual((song.record, song.year, song.place), about)
+
+  def test_the_part_that_its_band_wants_first(self):
+    utf_16 = b'\1' + 'Part'.encode('utf-16') + b'\0\0' + '330'.encode('utf-16')
+    for fields, part in (
+      (field(b'TXXX', b'\3PART\x00159'), 159),
+      (field(b'TXXX', b'\0PART\x000'), 0),
+      (field(b'TXXX', utf_16), 330),
+      # Whatever else somebody has written in a field like that is about something else.
+      (field(b'TXXX', b'\3MOOD\x0020') + field(b'TXXX', b'\3PART\x0019'), 19),
+      (field(b'TXXX', b'\3PART\0soon'), None),
+      (field(b'TXXX', b'\3PART'), None),
+      (field(b'TXXX', b''), None),
+      (field(b'TIT2', b'\3PART\x0020'), None),
+    ):
+      with self.subTest(fields=fields):
+        self.assertEqual(mp3.read(a_tag(fields) + an_mp3(6)).part, part)
 
   def test_a_file_without_a_title(self):
     for name, title in (

@@ -376,23 +376,32 @@ a computer says next to it what the channel has at this hour.
     video is the one that the band has put on YouTube, and one tap opens all of it there.
     Everybody hears the same, until they go to the next song by themselves. The sound comes with a
     tap. It waits while nobody is there, and in the small window it goes on while they work.
-19. **The screen says how many are watching it right now**, to everybody: next to the clock,
+19. **Whoever has a band can be on it**, for free, once the band has said yes. It gives its MP3s,
+    or the videos that it has on YouTube. An MP3 has no picture, so the channel draws one: the
+    record, the band, words that jump with the music. Whoever runs the channel has a studio, where
+    a whole record finds its place by itself, because an MP3 says what it is called, which record
+    it is from and in which year. The band picks a set, the stage or the sofa for example, and
+    writes what the presenter says before it. The ads for it on the other channels are in the same
+    set. A new song can have a **world premiere**: all of it, from the first second to the last,
+    for everybody at the same moment. Every channel counts down to that, and until then nobody
+    hears it.
+20. **The screen says how many are watching it right now**, to everybody: next to the clock,
     on the page, on a phone and on the whole screen. It is always the real number, so whoever
     is alone with it reads that it is a private screening. Somebody who has the channel and
     the page of the match open is one. The members see who as well, of the ones who have
     signed in, but not on the kids' channel. To everybody else they are a number.
-20. **It has ratings.** The site keeps how many watched on each day, for how long, at what
+21. **It has ratings.** The site keeps how many watched on each day, for how long, at what
     hour, and which channel, show and ad. A viewer is somebody who stayed for five seconds,
     once a day. It is how many and never who: a day is a handful of numbers. The admins have
     them on a page, with how many are watching each channel now.
-21. **It runs by itself, and it has a director,** who decides what goes in and what stays out.
+22. **It runs by itself, and it has a director,** who decides what goes in and what stays out.
     In the control room every show and every ad has a small screen, a switch and how many
     watched it in the last seven days, and all the ratings are there too. A tap on the screen
     opens it big, and from there a show goes on the air at once, for everybody together.
     The director also picks what the first channel is dressed for, and which old match it plays.
     One tap leaves all of it to itself again. What a show says is news, so nobody writes it, and
-    a match on court comes before the director too.
-22. **The year changes in every club.** On New Year's Eve, two minutes before midnight, whatever
+    a match on court comes before the director too. Only Poures MTV has somebody of its own.
+23. **The year changes in every club.** On New Year's Eve, two minutes before midnight, whatever
     is on stops, and the TV goes round the clubs with a few seconds in each, and in each of them
     the time runs out in its own way: match point, a flag that is about to fall, the last
     kilometre, a glass that fills up. Then all of them are on the screen together, with one more

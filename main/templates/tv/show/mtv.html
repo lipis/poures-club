@@ -21,10 +21,22 @@
         # endfor
         <div class="mtv-stamp">{{mtv.logo()}}</div>
       </div>
+      ## It counts down, and then everybody hears the song at the same moment.
+      <div class="mtv-card is-curtain">
+        {{mtv.curtain()}}
+        <div class="mtv-bill">
+          <p class="mtv-world">{{_('Παγκόσμια πρεμιέρα')}}</p>
+          <p class="mtv-star" data-mtv-next></p>
+          <p class="mtv-who" data-mtv-by></p>
+          <p class="mtv-count" data-mtv-count></p>
+        </div>
+        {{mtv.crowd()}}
+      </div>
       <div class="mtv-card is-tuning">{{mtv.tuning()}}<p class="mtv-wait">{{_('Χάθηκε το σήμα. Η μπάντα κουρδίζει.')}}</p></div>
     </div>
     <div class="mtv-set">
-      <div class="mtv-video" data-mtv-video></div>
+      ## The player of YouTube comes in here, or the clip of the channel.
+      <div class="mtv-video" data-mtv-video>{{mtv.clip()}}</div>
       <div class="mtv-side">
         <div class="mtv-art is-stage">{{mtv.stage()}}</div>
         <div class="mtv-art is-popup">{{mtv.deck()}}</div>
@@ -40,9 +52,9 @@
       <div class="mtv-foot">
         {{mtv.crowd()}}
         <div class="mtv-credits">
-          <p class="mtv-band" data-mtv-band></p>
+          <p class="mtv-band"><b class="mtv-new">{{_('Πρεμιέρα')}}</b> <span data-mtv-band></span></p>
           <p class="mtv-title" data-mtv-title></p>
-          <p class="mtv-from"><span data-mtv-record></span> <a class="mtv-whole" href="https://www.youtube.com" target="_blank" rel="noopener" data-mtv-whole><span class="bi bi-youtube" aria-hidden="true"></span> <span>{{_('Όλο το τραγούδι')}}</span></a></p>
+          <p class="mtv-from"><span data-mtv-record></span> <a class="mtv-whole" href="https://www.youtube.com" target="_blank" rel="noopener" data-mtv-whole><span class="bi bi-youtube" aria-hidden="true"></span> <span>{{_('Όλο το τραγούδι')}}</span></a><a class="mtv-whole" href="#" target="_blank" rel="noopener" data-mtv-find hidden><span class="bi bi-box-arrow-up-right" aria-hidden="true"></span> <span>{{_('Βρες την μπάντα')}}</span></a></p>
         </div>
         <p class="mtv-then" aria-hidden="true"><span>{{_('Μετά')}}</span> <b data-mtv-then></b></p>
         ## A page that opens on it by itself has no sound before somebody asks for it.

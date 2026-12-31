@@ -1,0 +1,374 @@
+/* The bands of Poures MTV on the other channels (control/mtv_spots.py, templates/tv/spot/mtv.html and
+   premiere.html): a record as big as it gets, and next to it the set that the band has on the
+   channel. The drawings are those of the channel (mtv.css), and its sleeve that of the studio
+   (mtv-studio.css). */
+
+.tv-mtv {
+  .ts-in {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: 38cqw minmax(0, 1fr);
+    gap: 0 5cqw;
+    padding: 6cqh 5cqw;
+  }
+  .ts-say {
+    z-index: 1;
+    justify-content: center;
+    gap: 0.6em;
+    height: 100%;
+    color: var(--k);
+  }
+  .ts-head {
+    font-size: 3.7em;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    line-height: 0.98;
+    &.is-long {
+      font-size: 2.9em;
+      line-height: 1.06;
+    }
+  }
+  .ms-type {
+    text-align: left;
+  }
+}
+.mb-wall {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--a);
+  color: var(--b);
+}
+/* As behind the sleeve in a clip. */
+.mb-rays {
+  position: absolute;
+  top: 50%;
+  left: 24cqw;
+  width: 240cqw;
+  height: 240cqw;
+  margin: -120cqw 0 0 -120cqw;
+  background: repeating-conic-gradient(var(--b) 0 9deg, transparent 9deg 18deg);
+  animation: mb-turn 60s linear infinite;
+}
+@keyframes mb-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.mb-record {
+  position: relative;
+  z-index: 1;
+  width: min(38cqw, 76cqh);
+  justify-self: center;
+  rotate: -5deg;
+  animation: mb-in 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+  .ms-sleeve {
+    box-shadow: 0 1.5cqh 4cqh color-mix(in srgb, var(--oc-black) 35%, transparent);
+  }
+  .sg-disc {
+    animation-play-state: running;
+    transition: none;
+    animation-duration: 1.8s;
+    translate: 26% 0;
+  }
+}
+@keyframes mb-in {
+  from {
+    transform: translateX(-60cqw) rotate(-40deg);
+  }
+}
+.mb-on {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  span {
+    padding: 0.15em 0.6em;
+    border-radius: 0.3em;
+    background: var(--oc-yellow-4);
+    color: var(--oc-gray-9);
+  }
+}
+.mb-logo {
+  display: block;
+  width: 5.4em;
+}
+.mb-on span {
+  white-space: nowrap;
+}
+.mb-art > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+/* Under what it says, with whatever room the words leave: the two on the sofa, or the turntable. */
+.ts-say .mb-art {
+  flex: 1 1 0;
+  align-self: flex-end;
+  width: 33cqw;
+  min-height: 24cqh;
+  max-height: 40cqh;
+}
+/* Somebody in there says it. */
+.mb-said {
+  position: relative;
+  max-width: 100%;
+  padding: 0.55em 0.8em;
+  border: 0.14em solid var(--oc-gray-9);
+  border-radius: 0.7em;
+  background: var(--oc-white);
+  color: var(--oc-gray-9);
+  font-weight: 700;
+  line-height: 1.24;
+  text-wrap: balance;
+  &::after {
+    position: absolute;
+    right: 30%;
+    bottom: -0.62em;
+    width: 1em;
+    height: 1em;
+    border: solid var(--oc-gray-9);
+    border-width: 0 0.14em 0.14em 0;
+    background: var(--oc-white);
+    clip-path: polygon(100% 0, 100% 100%, 0 100%);
+    content: '';
+    transform: rotate(45deg);
+  }
+}
+
+/* Whoever is in front of it. */
+:is(.tv-mtv, .tv-premiere) .mtv-crowd {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: 17cqh;
+  overflow: visible;
+  fill: var(--oc-black);
+  stroke: var(--oc-black);
+  .is-phone {
+    fill: var(--oc-yellow-4);
+    stroke-width: 0;
+  }
+}
+
+/* On the stage: the band stands at the side, under its lights. */
+.mb-wall[data-look='stage'] {
+  background: linear-gradient(var(--oc-gray-9), var(--b));
+  & ~ .mb-art {
+    position: relative;
+    align-self: end;
+    height: 100cqh;
+    margin: 0 -4cqw -18cqh -1cqw;
+  }
+}
+.tv-mtv:has([data-look='stage']) {
+  .ts-in {
+    grid-template-columns: 31cqw minmax(0, 1fr) 22cqw;
+    gap: 0 4.5cqw;
+    padding-bottom: 18cqh;
+  }
+  .mb-record {
+    width: min(31cqw, 64cqh);
+  }
+  .ts-say {
+    color: var(--oc-white);
+  }
+  .ts-head {
+    font-size: 2.9em;
+  }
+}
+
+/* Nothing but their name, from wall to wall. */
+.mb-wall[data-look='big'] {
+  display: grid;
+  align-content: center;
+  color: color-mix(in srgb, var(--b) 45%, var(--a));
+}
+.mb-row {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-size: 21cqh;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  animation: mb-row 40s linear infinite;
+  &:nth-child(even) {
+    animation-direction: reverse;
+  }
+}
+@keyframes mb-row {
+  to {
+    transform: translateX(-40%);
+  }
+}
+
+/* A premiere -------------------------------------------------------------------- */
+.tv-premiere {
+  background: var(--oc-red-8);
+  .ts-in {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 5cqh 8cqw 20cqh;
+    text-align: center;
+  }
+  .ts-say {
+    align-items: center;
+    gap: 0.5em;
+    text-shadow: 0 0.06em 0 color-mix(in srgb, var(--oc-red-9) 80%, var(--oc-black));
+  }
+  .ts-head {
+    font-size: 3.9em;
+    font-weight: 900;
+  }
+  .ts-line {
+    font-size: 1.7em;
+    font-weight: 700;
+  }
+  .ts-note {
+    opacity: 1;
+    font-weight: 600;
+  }
+  .mb-on span {
+    text-shadow: none;
+  }
+  .mtv-drapes {
+    position: absolute;
+    inset: 0;
+  }
+}
+.mb-clock {
+  font-size: 2.6em;
+  line-height: 1;
+}
+/* Two lamps that look for whoever comes out. */
+.mb-lights i {
+  position: absolute;
+  bottom: -20cqh;
+  left: 6cqw;
+  width: 22cqw;
+  height: 150cqh;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--oc-yellow-2) 40%, transparent));
+  clip-path: polygon(0 0, 100% 0, 54% 100%, 46% 100%);
+  transform-origin: 50% 100%;
+  animation: mb-look 5s ease-in-out infinite alternate;
+  & + i {
+    right: 6cqw;
+    left: auto;
+    animation-direction: alternate-reverse;
+  }
+}
+@keyframes mb-look {
+  from {
+    transform: rotate(-22deg);
+  }
+  to {
+    transform: rotate(26deg);
+  }
+}
+
+/* The small TV next to a match: the record, and one thing said. */
+@container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+  .tv-mtv .ts-head.ts-head {
+    font-size: 2em;
+    &.is-long {
+      font-size: 1.6em;
+    }
+  }
+  .tv-mtv:has([data-look='stage']) .ts-line,
+  .ts-say .mb-art {
+    display: none;
+  }
+  .mb-said {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    &::after {
+      display: none;
+    }
+  }
+  .ts-say:not(:has(.ts-head)) .mb-said {
+    font-size: 1.6em;
+  }
+  .tv-premiere {
+    .ts-head {
+      font-size: 2.2em;
+    }
+    .ts-line {
+      font-size: 1.2em;
+    }
+  }
+  .mb-clock {
+    font-size: 1.9em;
+  }
+  .mb-logo {
+    width: 3.4em;
+  }
+}
+/* A phone: the record is above the words, and on the stage the band itself. */
+@container spot (max-aspect-ratio: 3/2) {
+  .tv-mtv .ts-in.ts-in {
+    grid-template-rows: minmax(26cqh, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3cqh 0;
+    padding: 6cqh 6cqw;
+  }
+  .tv-mtv .ts-say {
+    height: auto;
+  }
+  .tv-mtv .mb-record.mb-record {
+    width: auto;
+    height: min(100%, 44cqh);
+    aspect-ratio: 1;
+    translate: -8% 0;
+  }
+  .tv-mtv .ts-head.ts-head {
+    font-size: 2.5em;
+    &.is-long {
+      font-size: 2em;
+    }
+  }
+  .mb-rays {
+    top: 32cqh;
+    left: 50cqw;
+  }
+  .mb-on {
+    justify-content: center;
+  }
+  .ts-say .mb-art {
+    flex: none;
+    align-self: center;
+    height: 17cqh;
+    min-height: 0;
+  }
+  .tv-mtv:has([data-look='stage']) {
+    .ts-in.ts-in {
+      padding-bottom: 19cqh;
+    }
+    .mb-record.mb-record {
+      display: none;
+    }
+    .mb-wall ~ .mb-art {
+      z-index: 1;
+      order: -1;
+      height: calc(100% + 6cqh);
+      margin: -6cqh 0 0;
+    }
+  }
+  .tv-premiere .ts-in {
+    grid-template-rows: minmax(0, 1fr);
+    padding: 5cqh 6cqw 20cqh;
+  }
+  .tv-premiere .ts-head {
+    font-size: 2.7em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.mb-rays, .mb-record, .mb-row, .mb-lights i) {
+    animation: none;
+  }
+}

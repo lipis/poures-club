@@ -69,6 +69,13 @@ class TurnsTest(unittest.TestCase):
     # What had to wait has the news of today when its turn comes.
     self.assertEqual(evening['old'], 0)
 
+  def test_what_begins_at_an_hour_comes_again_until_then(self):
+    [evening] = self.play([[ADS], SALE, [], 60, ['pub'], 40])
+    seen = evening['seen']
+    turns = [n for n, one in enumerate(seen) if one == 'pub']
+    self.assertEqual(turns, list(range(0, 40, 5)))  # the first one of all, and then every fifth
+    self.assertEqual({*seen}, {*ADS})  # the others have their turns all the same
+
   def test_there_is_always_something_on(self):
     alone, told, nothing = self.play(
       [[SALE], SALE, [], 9],

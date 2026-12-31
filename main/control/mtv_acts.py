@@ -1,0 +1,241 @@
+"""What each band has on Poures MTV right now (mtv_bands.py), and the files of its songs.
+
+acts() is what the channel plays (tv_mtv.py). A band that whoever runs the channel has put in its
+studio (mtv_studio.py) is there with whatever is on, and with its MP3s only after its yes. The
+first one has its songs in a file of its own (band.py). An MP3 of that one comes from its desk
+(tracks.py), and is here only after the yes that whoever made it has said for this channel. That
+is one more than the yes for a part of it between the ads: here all of the song plays, a part at a
+time, and in a premiere from the start to the end.
+
+A set gets only the seconds that it plays next, and how loud the song is comes on its own, for the
+picture that moves with it (site/mtv-clip.ts). Nobody else can hear or see what isn't on the
+channel, and a song that has its premiere tonight isn't on before that: every address asks."""
+
+import collections
+from datetime import datetime
+from datetime import timedelta
+
+import flask
+
+import branches
+import model
+import mtv_bands
+import mtv_desk
+from once import asking_once
+from once import once
+import slam_store
+import tracks
+
+from . import pieces
+from .band import saved as band_file
+from .gigs import KEY
+from .gigs import picture_url
+from .history import viewer
+from .music import door as has_room
+from .tracks import MIME
+
+from main import app
+
+COVER = 'mtv-cover-%s-%s'  # of a record, as a model.RunPicture
+READY = timedelta(seconds=35)  # before a premiere. Its curtain is up for less (site/mtv-order.ts)
+
+# ref: which band it is, in its addresses. file: what of it is on the channel, as band.py has it. A
+# song of it may have a sound, the address of its MP3 without the seconds, and its record a
+# picture. row: how it is on the channel, a model.MtvBand. is_whole: whether all that the band has
+# ever made is on, so that one can count.
+Act = collections.namedtuple('Act', 'ref file row is_whole')
+
+
+def runs_it():
+  """Whether whoever is looking runs the channel (mtv_studio.Mtv)."""
+  me = viewer()
+  return bool(me and branches.runs(me, 'mtv'))
+
+
+@once
+def rows():
+  """Every band of the studio, the one that came first on top."""
+  found = [row for row in model.MtvBand.query() if not row.gone]
+  return sorted(found, key=lambda row: row.created)
+
+
+def row_of(ref):
+  """How a band is on the channel, or None when there is no such band."""
+  row = model.MtvBand.get_by_id(ref) if ref else None
+  if ref == mtv_bands.FIRST:
+    return (row or model.MtvBand(id=ref)) if band_file() else None
+  return row
+
+
+def sound_url(ref, id):
+  """Of an MP3, up to the seconds."""
+  return flask.url_for('mtv_loud', ref=ref, id=id).removesuffix('loud.txt') if id else ''
+
+
+def cover_url(ref, record):
+  if not record['cover']:
+    return ''
+  return flask.url_for('mtv_cover', ref=ref, id=record['id'], version=record['cover'])
+
+
+###############################################################################
+# On the channel
+###############################################################################
+def own_tracks():
+  """The MP3s of the first band that may play here."""
+  room_db = model.Backstage.get_by_id(KEY)
+  return [one for one in tracks.there(room_db.tracks) if one.get('mtv')] if room_db else []
+
+
+def first_songs(file, mp3s):
+  """[(record, its songs)] of the first band, each with the MP3 that has its title. One that is on
+  no record comes at the end, alone."""
+  left = {tracks.plain(one['title']): one for one in reversed(mp3s)}
+  found = []
+  for n, record in enumerate(file['records']):
+    songs = []
+    for song in record['songs']:
+      mp3 = left.pop(tracks.plain(song['title']), None)
+      more = {'mp3': mp3['id'], 's': int(mp3['s'])} if mp3 else {'mp3': ''}
+      songs.append({**song, 'id': song['video'], **more})
+    found.append(({**record, 'picture': picture_url('cover%d' % n, file)}, songs))
+  for mp3 in left.values():
+    about = {'id': mp3['id'], 'mp3': mp3['id'], 's': int(mp3['s']), 'video': '', 'note': None}
+    record = {'title': mp3['title'], 'year': 0, 'picture': ''}
+    found.append((record, [{**about, 'title': mp3['title']}]))
+  return found
+
+
+def first():
+  """The band with a file of its own, as an Act, or None."""
+  file, row = band_file(), row_of(mtv_bands.FIRST)
+  if not file or not row.is_on:
+    return None
+  found = [
+    (record, [song for song in songs if song['id'] not in row.off])
+    for record, songs in first_songs(file, own_tracks())
+  ]
+  records = [{**record, 'songs': songs} for record, songs in found if songs]
+  return Act(mtv_bands.FIRST, with_sounds({**file, 'records': records}), row, not row.off)
+
+
+def act_of(row):
+  """A band of the studio as an Act."""
+  file = mtv_bands.file_of(row.name, row.records, row.songs, row.off, bool(row.yes))
+  file['records'] = [
+    {**record, 'picture': cover_url(row.key.id(), record)} for record in file['records']
+  ]
+  return Act(row.key.id(), with_sounds(file, row.key.id()), row, False)
+
+
+def with_sounds(file, ref=mtv_bands.FIRST):
+  records = [
+    {**record, 'songs': [{**one, 'sound': sound_url(ref, one['mp3'])} for one in record['songs']]}
+    for record in file['records']
+  ]
+  return {**file, 'records': records}
+
+
+@once
+def acts():
+  """The bands that have something on the channel now, the first one first."""
+  others = [act_of(row) for row in rows() if row.key.id() != mtv_bands.FIRST and row.is_on]
+  return [one for one in [first(), *others] if one and one.file['records']]
+
+
+def songs_of(act):
+  return [song for record in act.file['records'] for song in record['songs']] if act else []
+
+
+def songs_on(ref):
+  """What is on the channel of one band."""
+  return songs_of(next((one for one in acts() if one.ref == ref), None))
+
+
+def for_premiere(ref, row):
+  """The songs of a band that may have a premiere: the new ones that the band shares, also when
+  somebody has turned them off. An old one has had its own."""
+  if not row.is_on:
+    return []
+  if ref == mtv_bands.FIRST:
+    found = first_songs(band_file(), own_tracks())
+  else:
+    found = [
+      (record, [one for one in songs if mtv_bands.plays(one, (), bool(row.yes))])
+      for record, songs in mtv_bands.in_order(row.records, row.songs)
+    ]
+  today = slam_store.today()
+  return [
+    song for record, songs in found for song in songs if mtv_bands.is_new(record['year'], today)
+  ]
+
+
+###############################################################################
+# The files
+###############################################################################
+def is_secret(ref, song):
+  """Whether its premiere is still ahead. The curtain is up for a moment before it begins, and in
+  that moment every set gets its song ready."""
+  found = mtv_desk.premiere()
+  if not found or (found['band'], found['song']) != (ref, song['id']):
+    return False
+  return datetime.utcnow() < datetime.fromisoformat(found['at']) - READY
+
+
+def sound_or_404(ref, id):
+  """(what its pieces are called, the model.Track) of an MP3 for whoever may hear it: everybody
+  what is on the channel, and whoever looks after the band all that it has."""
+  is_first = ref == mtv_bands.FIRST
+  if not any(song['mp3'] == id and not is_secret(ref, song) for song in songs_on(ref)):
+    row = None if is_first else row_of(ref)
+    is_theirs = (
+      has_room()
+      if is_first
+      else (runs_it() and row is not None and mtv_bands.has_mp3(row.songs, id))
+    )
+    if not is_theirs:
+      flask.abort(404)
+  version = tracks.version(id) if is_first else mtv_bands.version(ref, id)
+  track_db = model.Track.get_by_id(id if is_first else version)
+  return (version, track_db) if track_db else flask.abort(404)
+
+
+@app.route('/tv/mtv/sound/<ref>/<id>/<int:first>-<int:last>.mp3')
+@asking_once()
+def mtv_sound(ref, id, first, last):
+  """A song, from one second of it up to another."""
+  version, track_db = sound_or_404(ref, id)
+  marks = track_db.marks
+  if not first < min(last, len(marks) - 1):
+    flask.abort(404)
+  response = pieces.answer(version, marks[first], marks[min(last, len(marks) - 1)], MIME)
+  # Whoever takes their song back takes it back from the phones too, by the next day.
+  response.headers['Cache-Control'] = 'private, max-age=86400'
+  return response
+
+
+@app.route('/tv/mtv/sound/<ref>/<id>/loud.txt')
+@asking_once()
+def mtv_loud(ref, id):
+  """How loud it is from its start to its end (tracks.LEVELS), or nothing when nobody knows."""
+  _version, track_db = sound_or_404(ref, id)
+  response = flask.Response(track_db.loud, mimetype='text/plain')
+  response.headers['Cache-Control'] = 'private, max-age=86400'
+  response.headers['X-Robots-Tag'] = 'noindex, nofollow'
+  return response
+
+
+@app.route('/tv/mtv/cover/<ref>/<id>-<version>.jpg')
+@asking_once()
+def mtv_cover(ref, id, version):
+  """The cover of a record that has something on the channel."""
+  is_on = any(
+    record.get('id') == id for act in acts() if act.ref == ref for record in act.file['records']
+  )
+  picture_db = model.RunPicture.get_by_id(COVER % (ref, id)) if is_on or runs_it() else None
+  if not picture_db or picture_db.version != version:
+    flask.abort(404)
+  response = flask.Response(picture_db.data, mimetype='image/jpeg')
+  response.headers['Cache-Control'] = 'private, max-age=86400'
+  response.headers['X-Robots-Tag'] = 'noindex, nofollow'
+  return response

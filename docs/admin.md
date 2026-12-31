@@ -71,7 +71,7 @@ Everything is under **Admin** in the account menu.
 | --- | --- |
 | Admin | what the crew did lately, how many are watching Poures TV, and what waits for you |
 | Members | add, edit, merge or delete a member; admins, founders, and who is in which club |
-| Branches | who runs what: every club, Poures TV, Stoixismash, the Academy. The contract of each, how far its owner is with the training, and one tap to give it, move it or take it back |
+| Branches | who runs what: every club, Poures TV, Poures MTV, Stoixismash, the Academy. The contract of each, how far its owner is with the training, and one tap to give it, move it or take it back |
 | Notify | a message to the phones of whoever you pick, if they have notifications on |
 | Support | whoever wrote to the support, in the order that they get an answer: what they said, who they are and what else they have asked |
 | Players | who is on the tennis ranking |
@@ -121,6 +121,9 @@ Everything is under **Admin** in the account menu.
   on their own phone. What you don't know, ask another admin. Is there somebody who likes to
   talk? Give them the Support in Admin > Branches, and from then on it rings for them. What is
   about Poker still comes to you, unless they are in it.
+- **Somebody has a band.** The studio is one tap away from Poures MTV, for you and for whoever runs
+  that channel. Write what the band is called and drop its MP3s. Nobody hears them before you write
+  down that the band has said yes, so ask it first.
 - **Two players agreed on a bet.** It waits on your homepage until you or the Tennis
   captain sets it.
 - **A match is wrong.** Open it and press Edit. The ranking follows by itself.

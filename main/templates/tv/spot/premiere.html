@@ -1,0 +1,14 @@
+## A song that everybody hears together for the first time (control/mtv_spots.py), and how long it is
+## until then.
+# import 'macro/clock24.html' as clocks
+# import 'macro/mtv.html' as mtv
+{{mtv.curtain()}}
+<div class="mb-lights" aria-hidden="true"><i></i><i></i></div>
+<div class="ts-say">
+  <p class="ts-top mb-on"><i class="mb-logo">{{mtv.logo()}}</i> <span>{{_('Παγκόσμια πρεμιέρα')}}</span></p>
+  <p class="ts-head">{{show.title}}</p>
+  <p class="ts-line">{{show.band}}</p>
+  <p class="mb-clock">{{clocks.clock(until=show.until)}}</p>
+  <p class="ts-note">{{_('Στο κανάλι {n}, για όλους την ίδια στιγμή.', n=show.number)}}</p>
+</div>
+{{mtv.crowd()}}

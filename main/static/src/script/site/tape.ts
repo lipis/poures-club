@@ -15,7 +15,11 @@ const CUED = 5; // it has its picture, and waits
 interface Info {
   currentTime?: number;
   playerState?: number;
+  duration?: number;
+  videoData?: {title?: string};
 }
+/** What a video is called and how long it is, in seconds. */
+export type Told = {title: string; seconds: number};
 type Order = [func: string, ...args: (number | string)[]];
 
 export class Tape {
@@ -31,13 +35,15 @@ export class Tape {
   private heardAt = 0;
   private loudAt = -SOON;
 
-  /** isWaiting: it plays only when it is told to, and it never writes what is said in it. */
+  /** isWaiting: it plays only when it is told to, and it never writes what is said in it. about:
+   * hears what the player knows of the video, as soon as it knows it. */
   constructor(
     video: string,
     title: string,
     from: number,
     isLoud: boolean,
     isWaiting = false,
+    private readonly about?: (told: Told) => void,
   ) {
     const url = new URL(`/embed/${video}`, HOST);
     const wishes = {
@@ -177,6 +183,11 @@ export class Tape {
     if (event === 'onStateChange') this.turn(Number(info));
     if (typeof info !== 'object' || !info) return;
     if (info.playerState !== undefined) this.turn(info.playerState);
+    if (info.videoData?.title || info.duration)
+      this.about?.({
+        title: info.videoData?.title ?? '',
+        seconds: info.duration ?? 0,
+      });
     if (info.currentTime === undefined) return;
     this.last = info.currentTime;
     this.heardAt = performance.now();

@@ -86,6 +86,14 @@ in `macro/mtv.html`. A new material for the sign is a name in `SKINS`, its colou
 a way to play the notes. A TV that is on may have an older script, so a page says that it has the
 player when it asks for the programme (`?music`), and hears nothing of the channel otherwise.
 
+What a band, a record and a song of it are, and when one may be on, is in `mtv_bands.py`.
+`control/mtv_acts.py` is what each band has on the channel right now, and every MP3 goes through
+it. An MP3 has no picture, so `site/mtv-clip.ts` draws one to its loudness. Bands come in at the
+studio (`control/mtv_studio.py` and `site/mtv-studio.ts`), whose small screen is the channel itself
+without a player (`site/mtv-monitor.ts`). `mtv_desk.py` has the premiere, and `control/mtv_spots.py`
+the ads for both on the other channels. A new set for a band to pick is a name in `LOOKS`, a drawing
+in `macro/mtv.html` and its styles in `mtv.css` and `mtv-spots.css`.
+
 Who comes to its concerts is in `control/band_tour.py`, and the T-shirt of whoever was there in
 `tour_shirt.py`.
 

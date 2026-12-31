@@ -1,0 +1,23 @@
+from google.appengine.ext import ndb
+
+import model
+
+
+class MtvBand(model.Base):
+  """A band on Poures MTV (mtv_bands.py says what a record and a song have). The one with a file of
+  its own (band.py) has the id 'first', and in here only how it is on the channel."""
+
+  name = ndb.StringProperty(default='')
+  records = ndb.JsonProperty(default=[])
+  songs = ndb.JsonProperty(default=[])
+  off = ndb.JsonProperty(default=[])  # the ids of the songs that somebody has turned off
+  # {'by': the id of whoever wrote it down, 'at'}: the band shares its MP3s. None before that.
+  yes = ndb.JsonProperty(default=None)
+  is_on = ndb.BooleanProperty(default=True)  # the whole band
+  # How it is on the channel, and what the channel says of it.
+  look = ndb.StringProperty(default='')
+  often = ndb.BooleanProperty(default=False)
+  line = ndb.StringProperty(default='')
+  facts = ndb.JsonProperty(default=[])
+  url = ndb.StringProperty(default='')
+  gone = ndb.DateTimeProperty()  # taken down, and it can still be put back

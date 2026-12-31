@@ -9,6 +9,9 @@
   <header class="tv-head">
     <h1><img src="/p/img/tv/logo.svg" alt="" width="54" height="54"> <span>{{_('Κοντρόλ')}}{% if director %} <small class="tc-director">{{_('{name}, διευθυντής του Poures TV', name=director.nickname or director.name)}}</small>{% endif %}</span></h1>
     <nav>
+      # if branch_door('mtv')
+        <a class="btn btn-default btn-lg" href="{{branch_door('mtv').url}}"><span class="bi bi-vinyl" aria-hidden="true"></span> Poures MTV</a>
+      # endif
       # if backstage_door()
         <a class="btn btn-default btn-lg" href="{{url_for('backstage')}}"><span class="bi bi-music-note-beamed" aria-hidden="true"></span> Backstage</a>
       # endif

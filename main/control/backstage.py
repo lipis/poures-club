@@ -163,6 +163,7 @@ def room(typed=None, wrong='', flyer_typed=None, flyer_wrong=''):
     spots=playing,
     songs=track_rows(room_db),
     says_yes=is_director(),
+    all_shared=tracks.is_shared(room_db.tracks),
     wall=wall,
     past=gigs.past(room_db.gigs, slam_store.today()),
     known=gigs.known(file, room_db.gigs),

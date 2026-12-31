@@ -6,9 +6,9 @@ for whoever just lost Elo, the place above yours as a flat for sale, the last ga
 pub that knows nothing about its basement. Everything one of them says is true. What the shop
 has is in tv_shop.py, the blackboard outside the pub in tv_board.py, what No. 1 wears, drives
 and gives away in tv_number_one.py, the big bets and the ads of Stoixismash in tv_bets.py, a
-night of poker that is ahead in tv_reunion.py and tv_new_york.py, and the few that are real ads,
-for the work of somebody from the club, in tv_friends.py. Two of them are no ads at all, but the
-real news (tv_real.py).
+night of poker that is ahead in tv_reunion.py and tv_new_york.py, the bands of Poures MTV in
+mtv_spots.py, and the few that are real ads, for the work of somebody from the club, in
+tv_friends.py. Two of them are no ads at all, but the real news (tv_real.py).
 
 They are targeted. Each kind has a function here that takes a Viewer and answers with what
 the ad needs, or None when it has nothing to say to them, and each says on the screen why
@@ -89,6 +89,7 @@ MOST = 16  # ads in one go; then the page asks for more
 # Whose news it is, in the order that they take turns. LIVE is everybody's: it's happening.
 LIVE, ME, MINE, COURT, SALE, REST = 'live', 'me', 'mine', 'court', 'sale', 'rest'
 NIGHT = 'night'  # what everybody talks about today (tv_reunion.py)
+SOON = 'soon'  # what begins at an hour, for everybody together (mtv_spots.py). Its show has until
 LOUD = 3  # of those for every other one
 
 # sign: what the boards behind the court write, in English as everything on them.
@@ -962,7 +963,7 @@ def spots(viewer, dice=random):
   the rest, and again from the start. So the first ones are the ones that matter to them, and no
   two of the same club come one after the other when it can be helped. What is for sale comes on
   less often than that (site/tv-turns.ts), and a night that is ahead more often than anything."""
-  piles = {near: [] for near in (LIVE, ME, MINE, COURT, SALE, REST, NIGHT)}
+  piles = {near: [] for near in (SOON, LIVE, ME, MINE, COURT, SALE, REST, NIGHT)}
   for kind in KINDS:
     ready = spot_of(kind, viewer)
     if ready:

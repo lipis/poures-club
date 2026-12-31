@@ -107,14 +107,21 @@ def door():
 
 @app.template_global()
 def tv_tag(user_db):
-  """What somebody is called on Poures TV and the page that it opens, None for whoever has nothing
-  to do with it. Its director is one like the captains, from the day that they sign, and the music
-  has its own rules about who may know (music.py)."""
-  tv = branches.BRANCHES['tv']
+  """(what they have, what they are called, the page that it opens) of somebody on Poures TV, None
+  for whoever has nothing to do with it. Its director is one like the captains, from the day that
+  they sign, and so is whoever has the channel with the music. The music between the ads has its
+  own rules about who may know (music.py), and whoever has both goes by those."""
+  tv, mtv = branches.BRANCHES['tv'], branches.BRANCHES['mtv']
   if tv.has(user_db) and not tv.is_locked(user_db):
-    return Tv.title, 'tv_control' if door() else 'tv_home'
-  if directs(user_db) and shows_director():
-    return Music.title, 'backstage' if has_backstage() else 'tv_home'
+    return Tv.name, Tv.title, flask.url_for('tv_control' if door() else 'tv_home')
+  if directs(user_db) and not shows_director():
+    return None
+  if mtv.has(user_db) and not mtv.is_locked(user_db):
+    channel = tv_programme.channel_url(tv_guide.BY_KEY[tv_guide.MTV])
+    has_key = branches.runs(viewer(), 'mtv')
+    return mtv.name, mtv.title, flask.url_for('mtv_studio') if has_key else channel
+  if directs(user_db):
+    return Tv.name, Music.title, flask.url_for('backstage' if has_backstage() else 'tv_home')
   return None
 
 

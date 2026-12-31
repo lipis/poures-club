@@ -77,6 +77,8 @@ export class Spots {
   private readonly turns = new Turns<HTMLElement>(({dataset}) => ({
     kind: dataset.kind || '',
     isSale: 'sale' in dataset,
+    isSoon: 'soon' in dataset,
+    isOver: Date.parse(dataset.until || '') < Date.now(),
   }));
   private readonly url: string;
   private isAsking = false;

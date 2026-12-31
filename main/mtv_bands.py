@@ -1,0 +1,219 @@
+"""The bands of Poures MTV, as whoever runs the channel has them in its studio (Lipis, 2026-12-31:
+"adding bands should be a feature", "the actual names and albums", "if you're up to share it for
+free").
+
+1. A band has a name, records and songs. A song has an MP3 that the band gives, or the video that it
+   has on YouTube, or both. One with an MP3 needs no video: the channel draws one
+   (site/mtv-clip.ts).
+2. No MP3 is on the air before the band has said yes: the music is its own, and it shares it for
+   free. That is one yes for all of its MP3s, with whoever wrote it down and when. Once it is
+   taken back nobody hears any of them. A video needs none, it is where the band has put it itself.
+3. An MP3 says what it is called, on which record and in which year (mp3.py), so whoever brings a
+   whole record in finds everything in its place. What it says wrong they write by hand.
+4. How a band is on the channel is up to the band: in which set, how often, what the presenter says
+   before it, what the world should know about it and where to find it.
+5. One band was here before all this, with a file of its own (band.py). In the studio it has
+   whatever the others have, and its songs stay where they are.
+
+A record is {'id', 'title', 'year': or 0, 'cover': the version of its picture or '', 'gone'}. A
+song is {'id', 'record': the id of its record, 'title', 's': seconds, 'place': its number on the
+record or 0, 'video': its id on YouTube or '', 'mp3': {'id', 'bytes'} or None, 'gone'}. They are two
+lists of model.MtvBand. 'gone' is for as long as it can be put back (gigs.BACK).
+
+Plain module: no App Engine imports. Tests in tests/mtv_bands_test.py."""
+
+import re
+import uuid
+
+import gigs
+import tracks
+
+FIRST = 'first'  # the ref of the band with a file of its own
+NAME = 50  # letters
+LINE = 90
+FACT = 160
+FACTS = 8  # lines
+MOST = 60  # songs of a band
+MOST_BANDS = 30
+YEARS = range(1950, 2100)
+SECONDS = range(20, 20 * 60)  # that a video may last
+# The sets of the channel (site/mtv.ts), and '' for all of them, one after the other.
+LOOKS = ('', 'stage', 'sofa', 'popup', 'big')
+AT_THE_END = 1000  # the place of a song without a number
+# As in (Official Video), [Lyric video] or (Audio), behind the title of a song.
+ABOUT_A_VIDEO = r'\s*[(\[][^)\]]*\b(official|lyrics?|video|audio|clip|hd|4k)\b[^)\]]*[)\]]'
+
+
+def new_id():
+  return uuid.uuid4().hex[:8]
+
+
+def version(ref, id):
+  """What the pieces of an MP3 are called, and its model.Track."""
+  return 'mtv-%s-%s' % (ref, id)
+
+
+###############################################################################
+# What a band has
+###############################################################################
+def of_record(songs, id):
+  """The songs of one record, in the order that they have on it."""
+  found = [one for one in tracks.there(songs) if one['record'] == id]
+  return sorted(found, key=lambda one: one['place'] or AT_THE_END)
+
+
+def in_order(records, songs):
+  """[(record, its songs)], the newest record first. One without any song is still there, for as
+  long as nobody takes it down."""
+  found = sorted(tracks.there(records), key=lambda one: -one['year'])
+  return [(one, of_record(songs, one['id'])) for one in found]
+
+
+def is_alone(records, songs, song):
+  """Whether it came out as a record of its own, with nothing else on it."""
+  record = tracks.by_id(records, song['record'])
+  its = of_record(songs, song['record'])
+  return (
+    bool(record) and len(its) == 1 and tracks.plain(record['title']) == tracks.plain(song['title'])
+  )
+
+
+def named(rows, title):
+  """The one of them with this title, however somebody has typed it, or None."""
+  wanted = tracks.plain(title)
+  return next((one for one in tracks.there(rows) if tracks.plain(one['title']) == wanted), None)
+
+
+def titles(songs):
+  return [one['title'] for one in tracks.there(songs)]
+
+
+def with_song(records, songs, new, at='', record='', year=0):
+  """(the records, the songs) with one more, or gigs.Wrong. new: a song without its record. at: the
+  record that they have put it on. Otherwise it goes on the one that it says itself (record, with
+  its year), and with neither it came out alone.
+
+  One that is there with only a video gets its MP3 like this, and the other way round."""
+  there = [one for one in tracks.there(songs) if one['record'] == at] if at else songs
+  same, has = named(there, new['title']), 'mp3' if new['mp3'] else 'video'
+  if tracks.by_id(songs, new['id']):
+    raise gigs.Wrong('Αυτό το τραγούδι είναι ήδη εδώ.')
+  if same and not same[has]:
+    more = {has: new[has], **({'s': new['s']} if new['mp3'] else {})}
+    return records, tracks.changed(songs, same['id'], **more)
+  if len(tracks.there(songs)) >= MOST:
+    raise gigs.Wrong('Δεν χωράει άλλο τραγούδι. Βγάλε πρώτα ένα.')
+  if not at:
+    title = gigs.one_line(record or new['title'], tracks.TITLE)
+    known = named(records, title)
+    if not known:
+      known = {'id': new_id(), 'title': title, 'year': year if year in YEARS else 0, 'cover': ''}
+      records = [known, *records]
+    at = known['id']
+  rest = [one for one in songs if one['id'] != new['id']]
+  return records, [*rest, new | {'record': at}]
+
+
+def has_mp3(songs, id):
+  """The song that this MP3 is of, or None."""
+  return next(
+    (one for one in tracks.there(songs) if one['mp3'] and one['mp3']['id'] == id),
+    None,
+  )
+
+
+def plays(song, off, yes):
+  """Whether a song may be on the air. off: the ones that somebody has turned off. yes: whether the
+  band has said it."""
+  return song['id'] not in off and bool(song['video'] or (song['mp3'] and yes))
+
+
+def is_new(year, today):
+  """Whether a song that came out then can still have its premiere. 0: nobody knows."""
+  return not year or year >= today.year - 1
+
+
+def file_of(name, records, songs, off, yes):
+  """All that the channel plays of a band, in the shape that the first one's own file has. The MP3
+  of a song is in it only when it may be heard."""
+  found = []
+  for record, its in in_order(records, songs):
+    on = [
+      {
+        'id': one['id'],
+        'title': one['title'],
+        's': one['s'],
+        'video': one['video'],
+        'mp3': one['mp3']['id'] if one['mp3'] and yes else '',
+        'note': None,
+      }
+      for one in its
+      if plays(one, off, yes)
+    ]
+    if on:
+      found.append({**record, 'songs': on})
+  return {'band': name, 'records': found, 'stories': []}
+
+
+def swept(rows, now):
+  """(the ones to keep, the ones that nobody can put back any more), of songs or of records."""
+  return tracks.swept(rows, now)
+
+
+###############################################################################
+# What they write
+###############################################################################
+def clean(what, text):
+  """One of the things that they set, as it is kept, or gigs.Wrong."""
+  text = text or ''
+  if what == 'name':
+    if not gigs.one_line(text, NAME):
+      raise gigs.Wrong('Πώς τη λένε την μπάντα;')
+    return gigs.one_line(text, NAME)
+  if what == 'line':
+    return gigs.one_line(text, LINE)
+  if what == 'url':
+    return gigs.link(text)
+  if what == 'facts':
+    lines = (gigs.one_line(line, FACT) for line in text.splitlines())
+    return [line for line in lines if line][:FACTS]
+  if what == 'look' and text in LOOKS:
+    return text
+  if what in ('often', 'is_on') and text in ('0', '1'):
+    return text == '1'
+  raise ValueError(what)
+
+
+def title_of(text):
+  if not gigs.one_line(text, tracks.TITLE):
+    raise gigs.Wrong('Θέλει έναν τίτλο.')
+  return gigs.one_line(text, tracks.TITLE)
+
+
+def of_video(text, band):
+  """What a song is called, out of the title of its video: without the name of the band in front,
+  and without what only says that this is a video."""
+  text = gigs.one_line(text, 200)
+  short = re.sub(ABOUT_A_VIDEO, '', text, flags=re.IGNORECASE)
+  first, *rest = re.split(r'\s+[-–—|:]\s+', short, maxsplit=1)
+  if rest and tracks.plain(first) == tracks.plain(band):
+    short = rest[0]
+  return short.strip(' "“”«»') or text
+
+
+def year_of(text):
+  """A year, 0 for whoever doesn't know it, or gigs.Wrong."""
+  text = (text or '').strip()
+  if text and not (text.isdecimal() and int(text) in YEARS):
+    raise gigs.Wrong('Η χρονιά θέλει τέσσερα ψηφία.')
+  return int(text or 0)
+
+
+def seconds_of(text):
+  """3:45 as seconds, or gigs.Wrong."""
+  minutes, colon, seconds = (text or '').strip().partition(':')
+  if colon and minutes.isdecimal() and seconds.isdecimal() and int(seconds) < 60:
+    found = int(minutes) * 60 + int(seconds)
+    if found in SECONDS:
+      return found
+  raise gigs.Wrong('Πες μας πόσο κρατάει, όπως 3:45.')

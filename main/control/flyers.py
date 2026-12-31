@@ -13,6 +13,7 @@ import flask
 from google.appengine.ext import ndb
 
 import band
+import branches
 import flyers
 import gigs
 import i18n
@@ -32,6 +33,7 @@ from .gigs import on_tv
 from .gigs import part_sound
 from .gigs import picture_url
 from .google_photos import Place
+from .history import viewer
 from .music import change
 from .music import director_only
 from .music import door
@@ -172,8 +174,10 @@ def is_on_tv(name):
   if not file:
     return False
   names = {one.picture for one in flyers.up(room_db.flyers, file)}
-  for one in tracks.on_air(room_db.tracks):
-    record = tracks.record_of(one['title'], file)
+  # And the covers of what plays on the channel with the music (mtv_acts.py).
+  for one in tracks.there(room_db.tracks):
+    has_yes = one['on'] or one.get('mtv')
+    record = tracks.record_of(one['title'], file) if has_yes else None
     names |= {'cover%d' % record[0]} if record else set()
   return name in names
 
@@ -181,7 +185,11 @@ def is_on_tv(name):
 @app.route('/tv/band/<name>-<version>.jpg')
 def tv_band_picture(name, version):
   can_be = band.OPEN.fullmatch(name) or flyers.OWN.fullmatch(name)
-  if not can_be or not (door() or is_on_tv(name)):
+  # Whoever runs the channel with the music has the records in its studio (mtv_studio.py), and
+  # nothing more than their covers.
+  is_theirs = name.startswith('cover') and branches.runs(viewer(), 'mtv')
+  sees_it = is_on_tv(name) or door() or is_theirs
+  if not can_be or not sees_it:
     flask.abort(404)
   picture_db = model.RunPicture.get_by_id(PICTURE % name)
   if not picture_db or picture_db.version[:12] != version:
