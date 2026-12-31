@@ -2975,7 +2975,7 @@ class AppTest(unittest.TestCase):
   def test_legend_games(self):
     import legends
 
-    self.assertEqual(legends.titles(legends.MAGNUS), 21)
+    self.assertEqual(legends.titles(legends.MAGNUS), 22)
     page = self.client.get('/magnus/').get_data(as_text=True)
     self.assertEqual(page.count('"legend-medal"'), legends.medals(legends.MAGNUS))
     self.assertNotIn('legend-medal', self.client.get('/kasparov/').get_data(as_text=True))
