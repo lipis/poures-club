@@ -8935,7 +8935,7 @@ class AppTest(unittest.TestCase):
 
     self.login(self.admin)
     old = str(day_in_greece().year - 2)
-    ref = self.a_new_band('Wet Socks', an_mp3(60, 'Soap', 1), an_mp3(60, 'Water', 2, year=old))
+    ref = self.a_new_band('Wet Socks', an_mp3(150, 'Soap', 1), an_mp3(60, 'Water', 2, year=old))
     [star] = re.findall(r'data-ms-star="(\w+)"', self.on_the_page_of(ref))
     soap, water = self.row(ref).songs
     self.assertEqual(star, soap['id'])  # the other one had its own years ago
@@ -8943,7 +8943,10 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('premiere', air)
     self.assertNotIn('premiere', self.ads_for())
     [sound] = [one['sound'] for one in air['songs'] if one['title'] == 'Soap']
-    self.assertTrue(self.hears(None, sound + '0-9.mp3'))
+    # A part of it is all that a set ever needs, and so nobody else gets more at once.
+    for user_db, hears in ((None, False), (self.alice, False), (self.admin, True)):
+      self.assertTrue(self.hears(user_db, sound + '20-120.mp3'))
+      self.assertEqual(self.hears(user_db, sound + '0-150.mp3'), hears)
 
     self.login(self.admin)
     for how in ({'n': 1, 'hours': 1}, {'hours': 25}, {'hours': -1}, {'seconds': 5}):
@@ -8966,13 +8969,19 @@ class AppTest(unittest.TestCase):
     # A moment before it begins every set gets it ready. Then it is on, and then it is over.
     acts = importlib.import_module('control.mtv_acts')
     at = datetime.fromisoformat(mtv_desk.premiere()['at'])
-    for seconds, hears, is_there in ((-40, False, True), (-30, True, True), (61, True, False)):
+    for seconds, hears, hears_all, is_there in (
+      (-40, False, False, True),
+      (-30, True, True, True),
+      (160, True, True, False),
+      (240, True, False, False),
+    ):
       now = at + timedelta(seconds=seconds)
       clocks = [mock.patch.object(page, 'datetime', wraps=datetime) for page in (acts, mtv_desk)]
       for clock in clocks:
         clock.start().utcnow.return_value = now
       try:
         self.assertEqual(self.hears(None, sound + '0-9.mp3'), hears, seconds)
+        self.assertEqual(self.hears(None, sound + '0-150.mp3'), hears_all, seconds)
         self.assertEqual('premiere' in self.on_mtv()[1], is_there, seconds)
       finally:
         for clock in clocks:

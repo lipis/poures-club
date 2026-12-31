@@ -8,8 +8,9 @@ is one more than the yes for a part of it between the ads: here all of the song 
 time, and in a premiere from the start to the end.
 
 A set gets only the seconds that it plays next, and how loud the song is comes on its own, for the
-picture that moves with it (site/mtv-clip.ts). Nobody else can hear or see what isn't on the
-channel, and a song that has its premiere tonight isn't on before that: every address asks."""
+picture that moves with it (site/mtv-clip.ts). Nobody gets more than that at once, except in a
+premiere. Nobody else can hear or see what isn't on the channel, and a song that has its premiere
+tonight isn't on before that: every address asks."""
 
 import collections
 from datetime import datetime
@@ -38,6 +39,8 @@ from main import app
 
 COVER = 'mtv-cover-%s-%s'  # of a record, as a model.RunPicture
 READY = timedelta(seconds=35)  # before a premiere. Its curtain is up for less (site/mtv-order.ts)
+LATE = timedelta(minutes=1)  # after it, for whoever gets to its end a little later than the rest
+PART = 100  # seconds. No set needs more of a song at once (site/mtv-order.ts, SHORT and MORE)
 
 # ref: which band it is, in its addresses. file: what of it is on the channel, as band.py has it. A
 # song of it may have a sound, the address of its MP3 without the seconds, and its record a
@@ -182,19 +185,30 @@ def is_secret(ref, song):
   return datetime.utcnow() < datetime.fromisoformat(found['at']) - READY
 
 
+def looks_after(ref, id):
+  """Whether whoever is looking has this MP3 in a room of their own."""
+  if ref == mtv_bands.FIRST:
+    return has_room()
+  row = row_of(ref) if runs_it() else None
+  return row is not None and bool(mtv_bands.has_mp3(row.songs, id))
+
+
+def hears_all(ref, id):
+  """Whether whoever is looking may have all of a song at once: everybody while it has its
+  premiere, and whoever looks after the band at any time."""
+  found = mtv_desk.premiere(datetime.utcnow() - LATE)
+  is_on = found and found['band'] == ref
+  its = [song['id'] for song in songs_on(ref) if song['mp3'] == id] if is_on else []
+  return bool(its) and found['song'] in its or looks_after(ref, id)
+
+
 def sound_or_404(ref, id):
   """(what its pieces are called, the model.Track) of an MP3 for whoever may hear it: everybody
   what is on the channel, and whoever looks after the band all that it has."""
+  is_on = any(song['mp3'] == id and not is_secret(ref, song) for song in songs_on(ref))
+  if not is_on and not looks_after(ref, id):
+    flask.abort(404)
   is_first = ref == mtv_bands.FIRST
-  if not any(song['mp3'] == id and not is_secret(ref, song) for song in songs_on(ref)):
-    row = None if is_first else row_of(ref)
-    is_theirs = (
-      has_room()
-      if is_first
-      else (runs_it() and row is not None and mtv_bands.has_mp3(row.songs, id))
-    )
-    if not is_theirs:
-      flask.abort(404)
   version = tracks.version(id) if is_first else mtv_bands.version(ref, id)
   track_db = model.Track.get_by_id(id if is_first else version)
   return (version, track_db) if track_db else flask.abort(404)
@@ -206,9 +220,10 @@ def mtv_sound(ref, id, first, last):
   """A song, from one second of it up to another."""
   version, track_db = sound_or_404(ref, id)
   marks = track_db.marks
-  if not first < min(last, len(marks) - 1):
+  last = min(last, len(marks) - 1)
+  if not first < last or (last - first > PART and not hears_all(ref, id)):
     flask.abort(404)
-  response = pieces.answer(version, marks[first], marks[min(last, len(marks) - 1)], MIME)
+  response = pieces.answer(version, marks[first], marks[last], MIME)
   # Whoever takes their song back takes it back from the phones too, by the next day.
   response.headers['Cache-Control'] = 'private, max-age=86400'
   return response
