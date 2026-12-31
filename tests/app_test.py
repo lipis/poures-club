@@ -7581,7 +7581,7 @@ class AppTest(unittest.TestCase):
       pages[2] = pages[2].split('data-tv-control')[1]
       return pages
 
-    with self.tv_at(20, 59):
+    with self.tv_at(12, day=30):  # before its ads as well, that everybody sees (tv_reunion.py)
       before = seen()
     with self.tv_at(21, 30):
       self.assertTrue(self.watches(self.admin))
@@ -29946,7 +29946,7 @@ class AppTest(unittest.TestCase):
           found.setdefault(kind, []).append(ads[kind])
     # A night of poker that is ahead, for whoever watches it at home and for somebody who doesn't.
     self.reunion_night()
-    with self.reunion_at(14):
+    with self.tv_at(14):
       for user_db in (poker, self.carol):
         ads = self.ads_for(user_db)
         for kind in self.reunion_ads():
@@ -42829,16 +42829,18 @@ class AppTest(unittest.TestCase):
     """`with self.tv_at(22, 30):` it is that time on Poures TV, in UTC."""
     from unittest import mock
 
-    page = importlib.import_module('control.poker_tv')
-    clock = mock.patch.object(page, 'datetime', wraps=datetime)
+    pages = [importlib.import_module('control.' + name) for name in ('poker_tv', 'tv_reunion')]
+    clocks = [mock.patch.object(page, 'datetime', wraps=datetime) for page in pages]
     now = datetime(2026, 12, 31, hour, minute, second) + timedelta(days=day - 31)
 
     class At:
       def __enter__(self):
-        clock.start().utcnow.return_value = now
+        for clock in clocks:
+          clock.start().utcnow.return_value = now
 
       def __exit__(self, *_error):
-        clock.stop()
+        for clock in clocks:
+          clock.stop()
 
     return At()
 
@@ -42866,8 +42868,9 @@ class AppTest(unittest.TestCase):
     page, now = client.get('/tv/').text, client.get('/tv/now/').text
     self.assertEqual('data-tv-night=' in page, now == 'night')
     if now != 'night':
-      # The usual programme, without a word about another one.
+      # The usual programme, without a word about another one but in the ads (tv_reunion.py).
       self.assertEqual(re.findall(r'data-on="([^"]*)"', page), [now])
+      page = re.sub(r'(?s)<a class="tv-spot .*?</a>', '', page)
       self.assertEqual(re.findall(r'"nt-[\w-]+|tune-in-clock', page), [])
       self.assertEqual(client.get('/tv/night/').text, '')
       self.assertEqual(client.get('/tv/night/spots/').text, '')
@@ -42882,23 +42885,6 @@ class AppTest(unittest.TestCase):
       self.member_of(name, 'poker')
     return self.tv_night(*guests)
 
-  def reunion_at(self, hour, minute=0, day=31):
-    """`with self.reunion_at(14):` it is that time, in UTC, for the ads of the night."""
-    from unittest import mock
-
-    now = datetime(2026, 12, day, hour, minute)
-    page = importlib.import_module('control.tv_reunion')
-    clock = mock.patch.object(page, 'datetime', wraps=datetime)
-
-    class At:
-      def __enter__(self):
-        clock.start().utcnow.return_value = now
-
-      def __exit__(self, *_error):
-        clock.stop()
-
-    return At()
-
   def test_a_night_of_poker_is_announced_to_the_crew_with_nobody_in_it(self):
     import html
 
@@ -42909,10 +42895,10 @@ class AppTest(unittest.TestCase):
     dave = self.member_of('dave', 'poker')
     kinds = set(self.reunion_ads())
     of = lambda user_db: kinds & set(self.ads_for(user_db))  # noqa: E731
-    with self.reunion_at(14):
+    with self.tv_at(14):
       self.assertEqual(of(dave), set())  # there is none yet
     night_db = self.reunion_night('Nikos')
-    with self.reunion_at(14):
+    with self.tv_at(14):
       # All of us, in the club or not, and nobody else.
       for user_db in (dave, self.carol, self.alice, self.bob, self.admin):
         self.assertEqual(of(user_db), kinds, user_db.username)
@@ -42953,7 +42939,7 @@ class AppTest(unittest.TestCase):
       (datetime(2026, 12, 31, 20, 59), True),
       (datetime(2026, 12, 31, 21), False),
     ):
-      with self.reunion_at(now.hour, now.minute, now.day):
+      with self.tv_at(now.hour, now.minute, day=now.day):
         self.assertEqual(of(self.carol), kinds if is_on else set(), now)
         self.assertEqual('reunion' in self.programme(self.carol)[0], is_on)
     # The host says where, and it is at theirs until then. Of a place that is nobody's there is no
@@ -42962,7 +42948,7 @@ class AppTest(unittest.TestCase):
       night_db = self.fresh(night_db)
       night_db.place = place
       night_db.put()
-      with self.reunion_at(14):
+      with self.tv_at(14):
         self.assertEqual(of(self.carol), kinds - (set() if 'σπιτο' in place else {'coming'}))
         page = self.ad(self.ads_for(self.carol)['felt'])
         self.assertIn('<span class="pn-what">%s</span>' % said, page)
@@ -42973,7 +42959,7 @@ class AppTest(unittest.TestCase):
       was = {name: getattr(night_db, name) for name in values}
       night_db.populate(**values)
       night_db.put()
-      with self.reunion_at(14):
+      with self.tv_at(14):
         self.assertEqual(of(self.carol), set(), values)
       night_db.populate(**was)
       night_db.put()
@@ -42981,7 +42967,7 @@ class AppTest(unittest.TestCase):
   def test_every_second_ad_is_about_the_night(self):
     tv_spots = importlib.import_module('control.tv_spots')
     self.reunion_night()
-    with self.reunion_at(14), self.app.test_request_context('/'):
+    with self.tv_at(14), self.app.test_request_context('/'):
       found = [one.kind for one in tv_spots.spots(self.tv_viewer(self.carol))]
     kinds = self.reunion_ads()
     self.assertEqual([kind in kinds for kind in found], [True, False] * (tv_spots.MOST // 2))
