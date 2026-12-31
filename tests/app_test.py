@@ -30584,6 +30584,19 @@ class AppTest(unittest.TestCase):
     finally:
       hooks.Clear()
 
+  def test_a_tv_that_is_on_hears_of_new_styles(self):
+    """It plays for a whole evening. What is new on it comes at once, and the page that is open has
+    no styles for that until it puts the new ones on (site/tv-dress.ts)."""
+    from unittest import mock
+
+    import assets
+
+    now = r'<link rel="stylesheet" href="([^"]+)">'
+    for path in ('/tv/', '/tv/window/'):
+      self.assertEqual(self.room()['styles'], re.search(now, self.tv(path).text)[1])
+    with mock.patch.object(assets, 'asset', lambda name: '/p/dist/assets/new-' + name):
+      self.assertEqual(self.room()['styles'], '/p/dist/assets/new-style.css')
+
   def test_nothing_is_looked_up_twice_for_the_tv(self):
     """Some sixty shows and ads look up whatever they need, each by itself, and whoever turns
     it on first waits for all of them."""

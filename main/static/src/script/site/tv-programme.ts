@@ -9,7 +9,7 @@
 // One can skip the ads, ask for more of them or turn to another channel. The channel that they
 // were on is kept in their own browser, and their TV opens there the next time. When nobody
 // touches anything it turns by itself (tv-zapping.ts). Every few seconds the set asks who else is
-// watching and whether a match has begun (/tv/room/).
+// watching, whether a match has begun and whether the site has new styles (/tv/room/).
 import {keepAwake} from '../common/awake';
 import {all} from '../common/dom';
 import {becomePage, refresh, visit} from '../common/nav';
@@ -18,6 +18,7 @@ import {isCinema} from './cinema';
 import {runKidsCountdown} from './kids-countdown';
 import {clockText, isStill, learn, Spots, sing, Tube} from './tv';
 import {bellFor, paintBells, setChannel, setHour} from './tv-bells';
+import {wear} from './tv-dress';
 import {Hat} from './tv-hat';
 import {prepare, Replay} from './tv-replay';
 import {hush, playIn} from './tv-sound';
@@ -941,6 +942,7 @@ const write = (element: Element | null, text: string): void => {
 
 type Room = {
   tag: string; // of the programme as it is now
+  styles: string; // of the site as it is now
   look: string; // of the first channel, and the name on its court
   event: string;
   points: [string, string][]; // what the next match can end: who plays it, and its page
@@ -1083,6 +1085,7 @@ export class Guide {
       });
       if (!response.ok) return null;
       const room: Room = await response.json();
+      wear(room.styles);
       this.fillRoom(room, channel);
       return room;
     } catch {
