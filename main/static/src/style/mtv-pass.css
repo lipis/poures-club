@@ -1,0 +1,400 @@
+/* The pass of a band for Poures MTV (templates/macro/mtv_pass.html, control/mtv_pass.py), and what
+   stands next to it: for the band what this is, for whoever runs the channel how to send it.
+
+   All that is on the pass is measured by how wide it is, because the share picture of the link is
+   the same one (og_cards.py). */
+.bp {
+  position: relative;
+  container-type: inline-size;
+  transform-origin: 50% -60%;
+}
+.bp-card {
+  position: relative;
+  aspect-ratio: 100 / 61;
+  overflow: hidden;
+  border-radius: 4cqw;
+  background:
+    linear-gradient(115deg, color-mix(in srgb, var(--oc-white) 22%, transparent) 14%, transparent 14.4% 20%, color-mix(in srgb, var(--oc-white) 12%, transparent) 20.4% 25%, transparent 25.4%),
+    repeating-conic-gradient(from 6deg at 22% 34%, var(--oc-violet-7) 0 12deg, var(--oc-violet-8) 0 24deg);
+  box-shadow:
+    inset 0 0 0 0.6cqw color-mix(in srgb, var(--oc-white) 45%, transparent),
+    0 2.4cqw 6cqw color-mix(in srgb, var(--oc-black) 34%, transparent);
+  color: var(--oc-white);
+  p {
+    margin: 0;
+  }
+  .mtv-logo {
+    --fry: var(--oc-yellow-4);
+    --lit: var(--oc-yellow-1);
+    --dim: var(--oc-orange-5);
+    --mark: var(--oc-yellow-7);
+    --line: var(--oc-gray-9);
+    --sauce: var(--oc-red-7);
+    --shine: var(--oc-red-3);
+    --salt: visible;
+    --glow: none;
+    position: absolute;
+    top: 6.2cqw;
+    left: 6cqw;
+    width: 25cqw;
+    height: auto;
+  }
+}
+/* What it hangs from. */
+.bp-strap {
+  position: absolute;
+  bottom: calc(100% - 4.6cqw);
+  left: 50%;
+  z-index: 1;
+  width: 8cqw;
+  height: 60cqw;
+  background:
+    linear-gradient(90deg, transparent 12%, color-mix(in srgb, var(--oc-white) 55%, transparent) 12% 17%, transparent 17% 83%, color-mix(in srgb, var(--oc-white) 55%, transparent) 83% 88%, transparent 88%),
+    linear-gradient(90deg, var(--oc-red-8), var(--oc-red-6) 30% 70%, var(--oc-red-8));
+  transform: translateX(-50%);
+  /* The clip that holds it. */
+  &::after {
+    position: absolute;
+    bottom: -0.6cqw;
+    left: -1.6cqw;
+    width: 11.2cqw;
+    height: 4cqw;
+    border-radius: 1cqw;
+    background: linear-gradient(var(--oc-gray-3), var(--oc-gray-6));
+    content: '';
+  }
+}
+.bp-slot {
+  position: absolute;
+  top: 3cqw;
+  left: 50%;
+  width: 16cqw;
+  height: 3cqw;
+  border-radius: 1.5cqw;
+  background: var(--oc-gray-9);
+  transform: translateX(-50%);
+}
+.bp-what {
+  position: absolute;
+  top: 8.6cqw;
+  right: 6cqw;
+  color: var(--oc-yellow-4);
+  font-family: var(--font-family-display);
+  font-size: 17.5cqw;
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  line-height: 0.9;
+  text-shadow: 0.7cqw 0.7cqw 0 var(--oc-violet-9);
+  text-transform: uppercase;
+}
+/* The name, with a marker. */
+.bp-name {
+  position: absolute;
+  top: 28cqw;
+  right: 6cqw;
+  left: 6cqw;
+  display: grid;
+  place-items: center;
+  height: 19cqw;
+  border-radius: 1.6cqw;
+  background: var(--oc-white);
+  color: var(--oc-blue-9);
+  font-family: var(--font-family-hand);
+  font-size: var(--size);
+  line-height: 0.98;
+  text-align: center;
+  white-space: nowrap;
+  span {
+    transform: rotate(-1.4deg);
+  }
+}
+.bp-foot {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 10.4cqw;
+  padding: 0 6cqw;
+  background: var(--oc-yellow-4);
+  color: var(--oc-gray-9);
+  b {
+    font-family: var(--font-family-display);
+    font-size: 6cqw;
+    font-weight: 900;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    text-transform: uppercase;
+  }
+  svg {
+    width: 34cqw;
+    height: 5.8cqw;
+    fill: currentcolor;
+  }
+}
+
+/* What stands next to it -------------------------------------------------------- */
+:is(.bp-hall, .bp-desk) {
+  display: grid;
+  grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
+  align-items: center;
+  gap: 20px 40px;
+  overflow: hidden;
+  padding: 26px 34px;
+  border-radius: 18px;
+}
+.bp-words {
+  h2 {
+    margin: 0 0 8px;
+    text-wrap: balance;
+  }
+  p {
+    max-width: 60ch;
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+}
+/* A light in a dark corridor, for whoever comes in from the back. */
+.bp-hall {
+  position: relative;
+  isolation: isolate;
+  padding-top: 40px;
+  background: radial-gradient(90% 140% at 24% 0, color-mix(in srgb, var(--oc-violet-9) 75%, var(--oc-gray-9)), var(--oc-gray-9) 72%);
+  color: var(--oc-white);
+  .bp {
+    animation: bp-swing 4.6s ease-in-out infinite alternate;
+  }
+  h2 {
+    color: var(--oc-white);
+    font-size: clamp(27px, 3.4vw, 40px);
+    line-height: 1.1;
+  }
+  .bp-words > p {
+    color: var(--oc-gray-3);
+  }
+  p > a {
+    color: var(--oc-yellow-4);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .ms-lamp {
+    margin-bottom: 10px;
+  }
+}
+@keyframes bp-swing {
+  from {
+    transform: rotate(-2.6deg);
+  }
+  to {
+    transform: rotate(1.8deg);
+  }
+}
+/* They have just said yes, and the lights of the stage go on (site/mtv-studio.ts). */
+.bp-hall.is-new {
+  &::before,
+  &::after {
+    position: absolute;
+    inset: -150px -30% -140%; /* they hang higher than the wall, and shine further than the floor */
+    z-index: -1;
+    background:
+      conic-gradient(from 168deg at 27% 0, transparent, color-mix(in srgb, var(--one) 60%, transparent) 9deg 13deg, transparent 22deg),
+      conic-gradient(from 168deg at 57% 0, transparent, color-mix(in srgb, var(--two) 60%, transparent) 9deg 13deg, transparent 22deg);
+    transform-origin: 44% 0;
+    animation: bp-lights 5.4s ease-in-out both;
+    content: '';
+  }
+  &::before {
+    --one: var(--oc-pink-4);
+    --two: var(--oc-lime-4);
+  }
+  &::after {
+    --one: var(--oc-cyan-4);
+    --two: var(--oc-yellow-4);
+    animation-name: bp-lights-back;
+  }
+  .bp {
+    animation:
+      bp-cheer 2.4s ease-in-out,
+      bp-swing 4.6s 2.4s ease-in-out infinite alternate;
+  }
+  .ms-lamp {
+    animation: bp-lamp 1.4s steps(1);
+  }
+  .bp-words > :is(h2, p) {
+    text-shadow: 0 0 8px var(--oc-gray-9);
+  }
+}
+@keyframes bp-lights {
+  0%,
+  100% {
+    opacity: 0;
+    transform: rotate(26deg);
+  }
+  12%,
+  78% {
+    opacity: 1;
+  }
+  50% {
+    transform: rotate(-24deg);
+  }
+}
+@keyframes bp-lights-back {
+  0%,
+  100% {
+    opacity: 0;
+    transform: rotate(-30deg);
+  }
+  12%,
+  78% {
+    opacity: 1;
+  }
+  50% {
+    transform: rotate(18deg);
+  }
+}
+@keyframes bp-cheer {
+  0% {
+    transform: rotate(-2.6deg);
+  }
+  20% {
+    transform: rotate(7deg);
+  }
+  45% {
+    transform: rotate(-7deg);
+  }
+  70% {
+    transform: rotate(4deg);
+  }
+  100% {
+    transform: rotate(-2.6deg);
+  }
+}
+/* As a tube that takes a moment. */
+@keyframes bp-lamp {
+  0%,
+  22%,
+  44% {
+    opacity: 0.15;
+  }
+  12%,
+  32%,
+  56% {
+    opacity: 1;
+  }
+}
+.bp-go {
+  margin-top: 16px;
+  border: 0;
+  border-radius: 13px;
+  background: var(--oc-yellow-4);
+  color: var(--oc-gray-9);
+  font-weight: 800;
+  &:is(:hover, :focus) {
+    background: var(--oc-yellow-3);
+    color: var(--oc-gray-9);
+  }
+}
+.bp-steps {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  li {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 12px;
+    line-height: 1.3;
+  }
+  i {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--oc-white) 14%, transparent);
+    font-family: var(--font-family-display);
+    font-size: 18px;
+    font-style: normal;
+    font-weight: 900;
+  }
+  b {
+    display: block;
+    font-size: 17.5px;
+  }
+  small {
+    display: block;
+    color: var(--oc-gray-4);
+    font-size: 15px;
+    text-wrap: pretty;
+  }
+  .is-done i {
+    background: var(--oc-lime-5);
+    color: var(--oc-gray-9);
+  }
+}
+
+.bp-desk {
+  grid-template-columns: minmax(0, 250px) minmax(0, 1fr);
+  padding: 22px 26px;
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow, 0 1px 3px color-mix(in srgb, var(--oc-black) 12%, transparent));
+  .bp {
+    transform: rotate(-2.4deg);
+  }
+  .bp-words > p {
+    color: var(--ui-muted);
+  }
+}
+.bp-ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 14px;
+  .btn-lg {
+    border-radius: 13px;
+    font-weight: 700;
+    white-space: normal;
+  }
+  .btn-link {
+    padding: 11px 6px;
+    color: var(--ui-muted);
+    font-weight: 600;
+  }
+}
+@media (--phone) {
+  :is(.bp-hall, .bp-desk) {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 24px 18px;
+    .bp {
+      width: min(100%, 330px);
+      margin: 0 auto;
+    }
+  }
+  .bp-hall {
+    padding-top: 36px;
+  }
+  .bp-desk .bp {
+    width: min(78%, 260px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bp-hall,
+  .bp-hall.is-new {
+    .bp,
+    .ms-lamp,
+    &::before,
+    &::after {
+      animation: none;
+    }
+    &::before,
+    &::after {
+      content: none;
+    }
+  }
+}

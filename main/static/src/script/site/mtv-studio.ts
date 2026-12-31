@@ -292,8 +292,14 @@ const initBand = (page: HTMLElement): void => {
         const error = await save(url, values, token, failed);
         complain(error ?? failed, on);
         if (error !== '') on.setAttribute('aria-checked', String(!isOn));
-        else if (msSwitch === 'yes') void refresh();
-        else await showSongs();
+        else if (msSwitch !== 'yes') await showSongs();
+        else {
+          // A band that goes on the air with its own yes: the lights go on (mtv-pass.css).
+          const isTheirs = isOn && document.querySelector('.bp-hall') !== null;
+          await refresh(isTheirs);
+          if (isTheirs)
+            document.querySelector('.bp-hall.is-on')?.classList.add('is-new');
+        }
       });
     }
     for (const play of all('[data-tv-song]', inside))

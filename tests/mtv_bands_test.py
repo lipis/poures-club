@@ -12,6 +12,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 
 import gigs
 import mtv_bands
+import tracks
 
 
 def an_mp3(id, title, place=0, seconds=200):
@@ -93,6 +94,23 @@ class MtvBandsTest(unittest.TestCase):
       self.add(an_mp3('n%d' % n, 'Song %d' % n), record='Everything')
     with self.assertRaises(gigs.Wrong):
       self.add(an_mp3('more', 'One more'), record='Everything')
+
+  def test_what_can_still_come_back_takes_up_room_too(self):
+    """Or else a band could put in one song after the other and take them all down again."""
+    for n in range(2 * mtv_bands.MOST):
+      self.add(an_mp3('n%d' % n, 'Song %d' % n), record='Everything')
+      self.songs = tracks.changed(self.songs, 'n%d' % n, gone='2026-12-31T20:00:00')
+    with self.assertRaises(gigs.Wrong):
+      self.add(an_mp3('more', 'One more'), record='Everything')
+
+  def test_a_pass_opens_one_band(self):
+    ways = {mtv_bands.with_pass(b'secret', ref, n) for ref in ('socks', 'shoes') for n in range(3)}
+    self.assertEqual(len(ways), 6)
+    self.assertNotIn(mtv_bands.with_pass(b'another', 'socks', 0), ways)
+    self.assertIn(mtv_bands.with_pass(b'secret', 'socks', 0), ways)  # the same one every time
+    for way in (*ways, 'socks-', 'socks'):
+      self.assertIn(mtv_bands.ref_of(way), ('socks', 'shoes'))
+      self.assertEqual(mtv_bands.is_with_pass(way), way != 'socks')
 
   def test_no_mp3_plays_before_the_yes(self):
     self.add(an_mp3('a', 'Soap'), record='Laundry', year=2015)

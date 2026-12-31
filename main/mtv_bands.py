@@ -14,6 +14,8 @@ free").
    before it, what the world should know about it and where to find it.
 5. One band was here before all this, with a file of its own (band.py). In the studio it has
    whatever the others have, and its songs stay where they are.
+6. A band can do all that is its own by itself, and with no account: whoever runs the channel sends
+   it a pass, a link that opens the page of that band and nothing else (control/mtv_pass.py).
 
 A record is {'id', 'title', 'year': or 0, 'cover': the version of its picture or '', 'gone'}. A
 song is {'id', 'record': the id of its record, 'title', 's': seconds, 'place': its number on the
@@ -22,6 +24,8 @@ lists of model.MtvBand. 'gone' is for as long as it can be put back (gigs.BACK).
 
 Plain module: no App Engine imports. Tests in tests/mtv_bands_test.py."""
 
+import hashlib
+import hmac
 import re
 import uuid
 
@@ -40,6 +44,7 @@ SECONDS = range(20, 20 * 60)  # that a video may last
 # The sets of the channel (site/mtv.ts), and '' for all of them, one after the other.
 LOOKS = ('', 'stage', 'sofa', 'popup', 'big')
 AT_THE_END = 1000  # the place of a song without a number
+BAND = 'band'  # whose yes it is, when the band has said it by itself
 # As in (Official Video), [Lyric video] or (Audio), behind the title of a song.
 ABOUT_A_VIDEO = r'\s*[(\[][^)\]]*\b(official|lyrics?|video|audio|clip|hd|4k)\b[^)\]]*[)\]]'
 
@@ -51,6 +56,26 @@ def new_id():
 def version(ref, id):
   """What the pieces of an MP3 are called, and its model.Track."""
   return 'mtv-%s-%s' % (ref, id)
+
+
+###############################################################################
+# The pass
+###############################################################################
+def with_pass(secret, ref, n):
+  """A band in the addresses that it gets: its ref, and behind it the pass that opens them. n: how
+  many it had before this one, and none of those opens anything any more. It is worked out from
+  the secret key of the site, so nobody can guess it and it is nowhere to be read."""
+  text = 'mtv-pass:%s:%d' % (ref, n)
+  return '%s-%s' % (ref, hmac.new(secret, text.encode(), hashlib.sha256).hexdigest()[:20])
+
+
+def ref_of(way):
+  """Which band an address is about, with a pass behind it or without."""
+  return way.partition('-')[0]
+
+
+def is_with_pass(way):
+  return '-' in way
 
 
 ###############################################################################
@@ -101,7 +126,8 @@ def with_song(records, songs, new, at='', record='', year=0):
   if same and not same[has]:
     more = {has: new[has], **({'s': new['s']} if new['mp3'] else {})}
     return records, tracks.changed(songs, same['id'], **more)
-  if len(tracks.there(songs)) >= MOST:
+  # The ones that can still come back take up room too, but not for long (gigs.BACK).
+  if len(tracks.there(songs)) >= MOST or len(songs) >= 2 * MOST:
     raise gigs.Wrong('Δεν χωράει άλλο τραγούδι. Βγάλε πρώτα ένα.')
   if not at:
     title = gigs.one_line(record or new['title'], tracks.TITLE)
@@ -126,6 +152,12 @@ def plays(song, off, yes):
   """Whether a song may be on the air. off: the ones that somebody has turned off. yes: whether the
   band has said it."""
   return song['id'] not in off and bool(song['video'] or (song['mp3'] and yes))
+
+
+def on_air(row):
+  """How many songs of a band of the studio (a model.MtvBand) the channel plays."""
+  songs = tracks.there(row.songs) if row.is_on else []
+  return sum(plays(one, row.off, bool(row.yes)) for one in songs)
 
 
 def is_new(year, today):

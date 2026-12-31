@@ -55,7 +55,10 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
   the teams. The envelope and the lights say how they are taken in their own SVG.
   `academy.png` is one of `logo(words=false)` in `templates/macro/academy.html`, 640px wide,
   `seal.png` is `static/img/seal.svg` at 220px, and `chips.jpg` is taken by
-  `bin/poker_chips_scene.py`.
+  `bin/poker_chips_scene.py`. `pass.webp` is `card()` of `templates/macro/mtv_pass.html` with no
+  name on it, 860px wide and turned by 3 degrees to the left around the middle of the name, which is
+  where `PASS` in `og_cards.py` says, over rays of `--oc-cyan-4` and `--oc-cyan-5` (WebP, quality
+  90). Take it again when the pass changes.
 - `road/*.png`: the potato and its things on the stories of `road_story.py`. Each SVG is next
   to its PNG but for `fans`, `top` and `rider`, which are on the page too and so in
   `static/img/road/`. `bicycle` is the one of Bootstrap Icons (MIT) in white at 160px, the

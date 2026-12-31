@@ -179,7 +179,8 @@ The short list. If you want to change something here, talk about it first.
 - **"You own a band, sing your music here if you're up to share it for free."** Nobody pays and
   nobody gets paid. A band says itself how it is on Poures MTV, how it is announced and what the
   world should know about it, and under what it says of itself is its own name. When it takes its
-  yes back it is off the air the same moment.
+  yes back it is off the air the same moment. It needs no account for any of that: a band doesn't
+  sign up, it gets a pass.
 - **The T-shirt of the tour is not for sale.** The only way to have a night on it is to have
   been there. Nobody checks: we know each other.
 - **Small and quiet decoration.** Seasons and holidays are a touch, not a
@@ -302,6 +303,9 @@ The short list. If you want to change something here, talk about it first.
   its total, with a link that nobody can guess.
 - Whoever comes to a dinner without being on the site has a link that opens that dinner
   and nothing else. Their phone is for the two who invited them, and goes when it's over.
+- The pass of a band is a link too, and whoever has it is the band: we don't ask who they are. It
+  opens the page of that band in the studio of Poures MTV and nothing else, and a new pass closes
+  the one before it.
 - The page of the Academy has nobody by name but whoever runs it and their coach. Whoever
   runs it knows how the others run and ride only from what the site shows to everybody.
 - The owner of the Academy fills in the everyday details of its athletes: what we call them,

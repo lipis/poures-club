@@ -11,7 +11,8 @@ class MtvBand(model.Base):
   records = ndb.JsonProperty(default=[])
   songs = ndb.JsonProperty(default=[])
   off = ndb.JsonProperty(default=[])  # the ids of the songs that somebody has turned off
-  # {'by': the id of whoever wrote it down, 'at'}: the band shares its MP3s. None before that.
+  # {'by': the id of whoever wrote it down, or mtv_bands.BAND when the band has said it by itself,
+  # 'at'}: the band shares its MP3s. None before that.
   yes = ndb.JsonProperty(default=None)
   is_on = ndb.BooleanProperty(default=True)  # the whole band
   # How it is on the channel, and what the channel says of it.
@@ -21,3 +22,9 @@ class MtvBand(model.Base):
   facts = ndb.JsonProperty(default=[])
   url = ndb.StringProperty(default='')
   gone = ndb.DateTimeProperty()  # taken down, and it can still be put back
+  # Its pass (control/mtv_pass.py): how many it had before the one that opens now, the last thing
+  # that it has done with one, and how many of its songs were on the air when whoever runs the
+  # channel heard of it (mtv_notify.py).
+  passes = ndb.IntegerProperty(default=0)
+  came = ndb.DateTimeProperty()
+  heard = ndb.IntegerProperty(default=0)

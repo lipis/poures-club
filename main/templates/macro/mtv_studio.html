@@ -25,17 +25,19 @@
   </span>
 # endmacro
 
-## The one that is ahead, until it is over.
-# macro premiere(one)
+## The one that is ahead, until it is over. is_ours: for whoever can call it off.
+# macro premiere(one, is_ours=true)
   # if one
     <section class="ms-premiere" id="premiere" data-ms-premiere data-at="{{one.at}}">
       <span class="bi bi-stars" aria-hidden="true"></span>
       <p><small>{{_('Παγκόσμια πρεμιέρα')}}</small> <b>{{one.title}}</b> <span>{{one.band}}</span></p>
       <p class="ms-when"><b data-ms-count data-on="{{_('Τώρα')}}">&nbsp;</b> <small data-ms-hour></small></p>
-      <form method="POST" action="{{url_for('mtv_studio_premiere_off')}}">
-        {{form.csrf_token}}
-        <button class="btn btn-default btn-loading">{{_('Ακύρωσέ την')}}</button>
-      </form>
+      # if is_ours
+        <form method="POST" action="{{url_for('mtv_studio_premiere_off')}}">
+          {{form.csrf_token}}
+          <button class="btn btn-default btn-loading">{{_('Ακύρωσέ την')}}</button>
+        </form>
+      # endif
     </section>
   # endif
 # endmacro

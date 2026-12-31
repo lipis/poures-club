@@ -389,9 +389,11 @@ a computer says next to it what the channel has at this hour.
     a whole record finds its place by itself, because an MP3 says what it is called, which record
     it is from and in which year. The band picks a set, the stage or the sofa for example, and
     writes what the presenter says before it. The ads for it on the other channels are in the same
-    set. A new song can have a **world premiere**: all of it, from the first second to the last,
-    for everybody at the same moment. Every channel counts down to that, and until then nobody
-    hears it.
+    set. A band can do all of this by itself, with no account: it gets a **pass** on WhatsApp, as at
+    a concert, with its name on it by hand. The pass opens the page of that band, and there it drops
+    its MP3s and says its yes. A new song can have a **world premiere**: all of it, from the first
+    second to the last, for everybody at the same moment. Every channel counts down to that, and
+    until then nobody hears it.
 20. **The screen says how many are watching it right now**, to everybody: next to the clock,
     on the page, on a phone and on the whole screen. It is always the real number, so whoever
     is alone with it reads that it is a private screening. Somebody who has the channel and

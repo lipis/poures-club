@@ -10,15 +10,20 @@ time, and in a premiere from the start to the end.
 A set gets only the seconds that it plays next, and how loud the song is comes on its own, for the
 picture that moves with it (site/mtv-clip.ts). Nobody gets more than that at once, except in a
 premiere. Nobody else can hear or see what isn't on the channel, and a song that has its premiere
-tonight isn't on before that: every address asks."""
+tonight isn't on before that: every address asks.
+
+Whoever looks after a band has all that is its own at any time: whoever runs the channel, and the
+band itself with its pass (mtv_pass.py), which stands behind its ref in every address."""
 
 import collections
 from datetime import datetime
 from datetime import timedelta
+import hmac
 
 import flask
 
 import branches
+import config
 import model
 import mtv_bands
 import mtv_desk
@@ -42,7 +47,7 @@ READY = timedelta(seconds=35)  # before a premiere. Its curtain is up for less (
 LATE = timedelta(minutes=1)  # after it, for whoever gets to its end a little later than the rest
 PART = 100  # seconds. No set needs more of a song at once (site/mtv-order.ts, SHORT and MORE)
 
-# ref: which band it is, in its addresses. file: what of it is on the channel, as band.py has it. A
+# ref: which band it is. file: what of it is on the channel, as band.py has it. A
 # song of it may have a sound, the address of its MP3 without the seconds, and its record a
 # picture. row: how it is on the channel, a model.MtvBand. is_whole: whether all that the band has
 # ever made is on, so that one can count.
@@ -70,15 +75,28 @@ def row_of(ref):
   return row
 
 
-def sound_url(ref, id):
-  """Of an MP3, up to the seconds."""
-  return flask.url_for('mtv_loud', ref=ref, id=id).removesuffix('loud.txt') if id else ''
+def way_of(row):
+  """A band of the studio in the addresses that the band itself gets: with its pass."""
+  return mtv_bands.with_pass(config.SECRET_KEY, row.key.id(), row.passes)
 
 
-def cover_url(ref, record):
+def has_pass(way):
+  """Whether an address has the pass of its band behind it, and that isn't an old one. The first
+  band has none: it has a room of its own."""
+  ref = mtv_bands.ref_of(way)
+  row = row_of(ref) if mtv_bands.is_with_pass(way) and ref != mtv_bands.FIRST else None
+  return bool(row and not row.gone) and hmac.compare_digest(way.encode(), way_of(row).encode())
+
+
+def sound_url(way, id):
+  """Of an MP3, up to the seconds. way: its band, with the pass for whoever has only that."""
+  return flask.url_for('mtv_loud', ref=way, id=id).removesuffix('loud.txt') if id else ''
+
+
+def cover_url(way, record):
   if not record['cover']:
     return ''
-  return flask.url_for('mtv_cover', ref=ref, id=record['id'], version=record['cover'])
+  return flask.url_for('mtv_cover', ref=way, id=record['id'], version=record['cover'])
 
 
 ###############################################################################
@@ -131,9 +149,9 @@ def act_of(row):
   return Act(row.key.id(), with_sounds(file, row.key.id()), row, False)
 
 
-def with_sounds(file, ref=mtv_bands.FIRST):
+def with_sounds(file, way=mtv_bands.FIRST):
   records = [
-    {**record, 'songs': [{**one, 'sound': sound_url(ref, one['mp3'])} for one in record['songs']]}
+    {**record, 'songs': [{**one, 'sound': sound_url(way, one['mp3'])} for one in record['songs']]}
     for record in file['records']
   ]
   return {**file, 'records': records}
@@ -174,7 +192,7 @@ def for_premiere(ref, row):
 
 
 ###############################################################################
-# The files
+# The files. way: the ref of the band in the address, with its pass or without
 ###############################################################################
 def is_secret(ref, song):
   """Whether its premiere is still ahead. The curtain is up for a moment before it begins, and in
@@ -185,28 +203,30 @@ def is_secret(ref, song):
   return datetime.utcnow() < datetime.fromisoformat(found['at']) - READY
 
 
-def looks_after(ref, id):
+def looks_after(way, id):
   """Whether whoever is looking has this MP3 in a room of their own."""
+  ref = mtv_bands.ref_of(way)
   if ref == mtv_bands.FIRST:
     return has_room()
-  row = row_of(ref) if runs_it() else None
+  row = row_of(ref) if runs_it() or has_pass(way) else None
   return row is not None and bool(mtv_bands.has_mp3(row.songs, id))
 
 
-def hears_all(ref, id):
+def hears_all(way, id):
   """Whether whoever is looking may have all of a song at once: everybody while it has its
   premiere, and whoever looks after the band at any time."""
-  found = mtv_desk.premiere(datetime.utcnow() - LATE)
+  ref, found = mtv_bands.ref_of(way), mtv_desk.premiere(datetime.utcnow() - LATE)
   is_on = found and found['band'] == ref
   its = [song['id'] for song in songs_on(ref) if song['mp3'] == id] if is_on else []
-  return bool(its) and found['song'] in its or looks_after(ref, id)
+  return bool(its) and found['song'] in its or looks_after(way, id)
 
 
-def sound_or_404(ref, id):
+def sound_or_404(way, id):
   """(what its pieces are called, the model.Track) of an MP3 for whoever may hear it: everybody
   what is on the channel, and whoever looks after the band all that it has."""
+  ref = mtv_bands.ref_of(way)
   is_on = any(song['mp3'] == id and not is_secret(ref, song) for song in songs_on(ref))
-  if not is_on and not looks_after(ref, id):
+  if not is_on and not looks_after(way, id):
     flask.abort(404)
   is_first = ref == mtv_bands.FIRST
   version = tracks.version(id) if is_first else mtv_bands.version(ref, id)
@@ -244,10 +264,12 @@ def mtv_loud(ref, id):
 @asking_once()
 def mtv_cover(ref, id, version):
   """The cover of a record that has something on the channel."""
+  way, ref = ref, mtv_bands.ref_of(ref)
   is_on = any(
     record.get('id') == id for act in acts() if act.ref == ref for record in act.file['records']
   )
-  picture_db = model.RunPicture.get_by_id(COVER % (ref, id)) if is_on or runs_it() else None
+  may_see = is_on or runs_it() or has_pass(way)
+  picture_db = model.RunPicture.get_by_id(COVER % (ref, id)) if may_see else None
   if not picture_db or picture_db.version != version:
     flask.abort(404)
   response = flask.Response(picture_db.data, mimetype='image/jpeg')

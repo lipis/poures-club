@@ -122,8 +122,11 @@ Everything is under **Admin** in the account menu.
   talk? Give them the Support in Admin > Branches, and from then on it rings for them. What is
   about Poker still comes to you, unless they are in it.
 - **Somebody has a band.** The studio is one tap away from Poures MTV, for you and for whoever runs
-  that channel. Write what the band is called and drop its MP3s. Nobody hears them before you write
-  down that the band has said yes, so ask it first.
+  that channel. Write what the band is called and send it its pass, from its page there: with that
+  it brings its MP3s and says its yes by itself, and whoever runs the channel hears of it on their
+  phone. You can drop the MP3s yourself too. Nobody hears them before you write down that the band
+  has said yes, so ask it first. When a pass got into the wrong hands, make a new one: the old one
+  opens nothing any more.
 - **Two players agreed on a bet.** It waits on your homepage until you or the Tennis
   captain sets it.
 - **A match is wrong.** Open it and press Edit. The ranking follows by itself.

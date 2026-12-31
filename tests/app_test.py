@@ -8816,6 +8816,159 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.in_studio('nobody/', line='Hi').status_code, 404)
     self.assertEqual(band()['name'], 'Dry Socks')
 
+  # A band with its pass (control/mtv_pass.py) --------------------------------------
+  def pass_of(self, ref):
+    """The page of a band as its pass opens it: what whoever runs the channel sends on WhatsApp."""
+    self.login(self.admin)
+    [text] = re.findall(r'href="https://wa\.me/\?text=([^"]+)"', self.on_the_page_of(ref))
+    return urlsplit(unquote(text).split()[-1]).path
+
+  def test_a_band_brings_its_music_with_its_pass(self):
+    studio = '/tv/mtv/studio/'
+    self.login(self.admin)
+    ref, other = (self.a_new_band(name, yes=False) for name in ('Wet Socks', 'Dry Socks'))
+    its = self.pass_of(ref)
+    self.assertRegex(its, r'^%s%s-[0-9a-f]{20}/$' % (studio, ref))
+    way = its.split('/')[-2]
+    self.client.get('/signout/')
+
+    # It needs no account. A chat shows the pass itself.
+    page = self.client.get(its).text
+    self.assertIn('content="noindex, nofollow"', page)
+    self.assertIn('Σας θέλουμε στον αέρα', page)
+    self.assertRegex(page, r'property="og:image" content="[^"]+/%s/pass\.jpg' % way)
+    self.assertEqual(self.client.get(its + 'pass.jpg').mimetype, 'image/jpeg')
+    # Whoever is here only for a player's team can have a band as well.
+    self.assertTrue(self.hears(self.member_of('away', outsider=True), its))
+    self.client.get('/signout/')
+    # It opens that page and nothing else, and nothing opens without it.
+    secret = way.partition('-')[2]
+    wrong = [
+      '%s-%s' % one for one in ((other, secret), ('first', secret), (ref, ''), (ref, 'a' * 20))
+    ]
+    for path in ('', ref + '/', ref + '/pass.jpg', *('%s/' % one for one in wrong)):
+      self.assertEqual(self.client.get(studio + path).status_code, 404, path)
+    for path in (
+      *('', 'premiere/', 'premiere/off/', ref + '/', ref + '/mp3/'),
+      *(way + more for more in ('/down/', '/undo/', '/pass/1/')),
+      *(one + '/mp3/' for one in wrong),
+    ):
+      self.assertEqual(self.in_studio(path, name='Socks', line='Hi').status_code, 404, path)
+
+    # Until the yes nobody else hears what they have brought.
+    self.assertEqual(self.bring_in(way, an_mp3(60, 'Soap', 1, 'Laundry')), {'done': True})
+    page = self.client.get(its).text
+    self.assertIn('Μένει μόνο το ναι σας', page)
+    [sound] = set(re.findall(r'"(/tv/mtv/sound/%s/\w+/)0-61\.mp3"' % way, page))
+    for one, hears in ((way, True), (ref, False), *((one, False) for one in wrong)):
+      self.assertEqual(self.hears(None, sound.replace(way, one) + '0-61.mp3'), hears, one)
+    self.assertEqual(self.on_mtv(), (['tuning'], None))
+    # What is about the channel is for whoever runs that.
+    song = '%s/song/%s/' % (way, self.row(ref).songs[0]['id'])
+    for path, what in ((way + '/', 'is_on'), (way + '/', 'often'), (song, 'on')):
+      self.assertEqual(self.in_studio(path, **{what: '0'}).status_code, 400, what)
+    self.assertEqual(re.findall(r'data-ms-switch="(\w+)"', page), ['yes'])
+    for more in ('ms-star', 'premiere-ask', 'name="where"', 'ms-bye', 'wa.me', '/pass/'):
+      self.assertNotIn(more, page, more)
+
+    # Their own yes, and their own words.
+    for values in ({'yes': '1'}, {'look': 'sofa'}, {'line': 'Turn it up.'}, {'name': 'Wet Sock'}):
+      self.assertEqual(self.in_studio(way + '/', **values).json, {'done': True}, values)
+    self.assertEqual(self.in_studio(song, title='Soup').json, {'done': True})
+    self.assertIn('Είστε στον αέρα!', self.client.get(its).text)
+    self.assertEqual(self.row(ref).yes['by'], 'band')
+    _on, air = self.on_mtv()
+    self.assertEqual([one['title'] for one in air['songs']], ['Soup'])
+    self.assertEqual((air['bands'][0]['name'], air['bands'][0]['look']), ('Wet Sock', 'sofa'))
+    self.assertNotIn(secret, json.dumps(air) + self.tv('/tv/mtv/').text)
+    self.login(self.admin)
+    self.assertIn('Το είπε η ίδια, με το πάσο της, στις', self.on_the_page_of(ref))
+    # They take a song down, and they can put it back.
+    self.client.get('/signout/')
+    page = self.client.post(studio + song + 'down/', follow_redirects=True).text
+    self.assertIn('Έφυγε: Soup', page)
+    self.assertIn(studio + song + 'undo/', page)
+    self.assertEqual(self.on_mtv(), (['tuning'], None))
+    self.in_studio(song + 'undo/')
+    self.assertEqual(self.songs_on_mtv(), ['Soup'])
+    # Of a premiere they hear only when it is theirs.
+    self.login(self.admin)
+    self.bring_in(other, an_mp3(60, 'Iron'))
+    self.in_studio(other + '/', yes='1')
+    for band, is_there in ((other, False), (ref, True)):
+      self.login(self.admin)
+      self.premiere_in(band, hours=1)
+      self.client.get('/signout/')
+      page = self.client.get(its).text
+      self.assertEqual('data-ms-premiere' in page, is_there, band)
+      self.assertNotIn('premiere/off/', page)
+
+  def test_another_pass_for_a_band(self):
+    self.login(self.admin)
+    ref = self.a_new_band('Wet Socks', yes=False)
+    old = self.pass_of(ref)
+    page = self.client.post('/tv/mtv/studio/%s/pass/1/' % ref, follow_redirects=True).text
+    self.assertIn('Το παλιό πάσο δεν ανοίγει πια.', page)
+    self.assertIn('/%s/pass/0/' % ref, page)
+    new = self.pass_of(ref)
+    opens = lambda: [self.hears(None, one) for one in (old, new)]
+    self.assertEqual(opens(), [False, True])
+    # A second tap is the same one, and they can take it back.
+    for n, left in ((1, [False, True]), (0, [True, False]), (1, [False, True])):
+      self.login(self.admin)
+      self.assertEqual(self.in_studio('%s/pass/%d/' % (ref, n)).status_code, 302)
+      self.assertEqual(opens(), left, n)
+    self.login(self.admin)
+    for path, status in ((ref + '/pass/7/', 400), ('first/pass/1/', 404), ('nobody/pass/1/', 404)):
+      self.assertEqual(self.in_studio(path).status_code, status, path)
+    # A band that is gone takes its pass with it, and brings it when it comes back.
+    for path, left in (('/down/', [False, False]), ('/undo/', [False, True])):
+      self.login(self.admin)
+      self.in_studio(ref + path)
+      self.assertEqual(opens(), left, path)
+
+  def test_whoever_runs_the_channel_hears_from_a_band(self):
+    sent = self.mock_webpush()
+    self.subscribe(self.admin, self.alice, self.bob)
+    self.login(self.admin)
+    ref = self.a_new_band('Wet Socks', an_mp3(60, 'Soap'), yes=False)
+    way = self.pass_of(ref).split('/')[-2]
+
+    def told(username, *steps):
+      """What they do with their pass, and then what somebody hears of it."""
+      self.client.get('/signout/')
+      for step in steps:
+        self.in_studio(way + '/', **step) if isinstance(step, dict) else self.bring_in(way, step)
+      self.run_tasks()
+      found = [(one['title'], one['body']) for one in self.pushes(sent, username)]
+      self.assertEqual(len(sent), len(found))
+      sent.clear()
+      return found
+
+    self.run_tasks()
+    sent.clear()
+    title = 'Poures MTV: Wet Socks'
+    # Not before there is something to listen to, and then once for all that they do in one go.
+    self.assertEqual(told('admin', an_mp3(60, 'Water'), {'line': 'Turn it up.'}), [])
+    both = (title, 'Είπαν το ναι, και τα 2 τραγούδια τους παίζουν ήδη.')
+    self.assertEqual(told('admin', {'yes': '1'}, {'look': 'sofa'}), [both])
+    self.assertEqual(told('admin', {'line': 'Louder.'}), [])
+    # Whoever has the channel hears it instead of the admins.
+    self.login(self.admin)
+    self.give('mtv', self.alice)
+    self.run_tasks()
+    sent.clear()
+    one = (title, 'Έφεραν ένα τραγούδι, και παίζει ήδη.')
+    self.assertEqual(told('alice', an_mp3(60, 'Iron')), [one])
+    # And nobody has to hear what they have done themselves.
+    self.login(self.alice)
+    self.bring_in(ref, an_mp3(60, 'Steam'))
+    self.assertEqual(told('alice', {'line': 'Louder still.'}), [])
+    self.assertEqual(told('alice', {'yes': '0'}, {'yes': '1'}), [])
+    self.assertEqual(told('alice', {'yes': '0'}), [])
+    four = (title, 'Είπαν το ναι, και τα 4 τραγούδια τους παίζουν ήδη.')
+    self.assertEqual(told('alice', {'yes': '1'}), [four])
+
   def test_a_song_that_the_band_has_on_youtube(self):
     self.login(self.admin)
     ref = self.a_new_band('Wet Socks', yes=False)

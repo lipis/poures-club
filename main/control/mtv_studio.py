@@ -12,6 +12,9 @@ music for free. Behind a card is all that the band has here:
 - how it is on the channel, next to a screen that shows it with whatever they have just picked,
 - and the premiere of one of its songs, for everybody at the same moment (mtv_desk.py).
 
+A band can do all of that but the switches and the premiere by itself, with its pass
+(mtv_pass.py). It sees the same page as its own, and nothing else of the studio.
+
 The first band has its songs in a file of its own, so in here it has only the rest. Its MP3s come
 in where they did before (tracks.py), and each has a yes of its own there.
 
@@ -35,19 +38,24 @@ from i18n import gettext as _
 import model
 import mtv_bands
 import mtv_desk
-from once import asking_once
+import mtv_notify
 import photo
 import tracks
 import tv_guide
 import util
 
 from . import mtv_acts
+from . import mtv_pass
 from . import pieces
 from . import tv_mtv
 from .band import saved as band_file
 from .gigs import KEY
 from .google_photos import Place
 from .history import viewer
+from .mtv_pass import band_too
+from .mtv_pass import is_band
+from .mtv_pass import runner_only
+from .mtv_pass import way
 from .music import door as has_room
 from .music import is_director
 from .secret_page import TapForm
@@ -60,6 +68,9 @@ from main import app
 
 COVER = 600  # pixels
 SONG = 200  # seconds of the one that nobody has written yet
+# What of a band it can set by itself (mtv_bands.clean()), and what is about the channel.
+ITS_OWN = ('name', 'line', 'url', 'facts', 'look')
+OURS = ('often', 'is_on')
 
 # A card on the first page. count: how many of its songs are on the air. songs: and how many it
 # has. waits: how many MP3s nobody hears before the band says yes. covers: of its records.
@@ -80,6 +91,7 @@ class Mtv(branches.Branch, key='mtv'):
   can = (
     'Βάζεις μπάντες στο Poures MTV, με τους δίσκους και τα τραγούδια τους.',
     'Ανεβάζεις τα MP3 τους μόλις πουν το ναι, και βγάζεις από τον αέρα όποιο τραγούδι θέλεις.',
+    'Ή τους στέλνεις το πάσο τους στο WhatsApp, και φέρνουν τα τραγούδια και το ναι τους μόνοι τους.',
     'Λες πώς βγαίνει κάθε μπάντα: σε ποιο σκηνικό, πόσο συχνά και με τι λόγια.',
     'Κάνεις παγκόσμια πρεμιέρα. Το τραγούδι παίζει ολόκληρο, για όλους την ίδια στιγμή.',
   )
@@ -121,26 +133,6 @@ class Mtv(branches.Branch, key='mtv'):
     return endpoint in (self.room, 'mtv_studio_band')
 
 
-def runner_only(view):
-  """Anybody else hears that there is no such page."""
-
-  @asking_once()
-  def look(*args, **kwargs):
-    return view(*args, **kwargs)
-
-  def wrapper(*args, **kwargs):
-    if not mtv_acts.runs_it():
-      flask.abort(404)
-    if flask.request.method != 'POST':
-      return look(*args, **kwargs)
-    if not TapForm().validate_on_submit():
-      flask.abort(400)
-    return view(*args, **kwargs)
-
-  wrapper.__name__, wrapper.__doc__ = view.__name__, view.__doc__
-  return wrapper
-
-
 def row_or_404(ref):
   row = mtv_acts.row_of(ref)
   return row if row and not row.gone else flask.abort(404)
@@ -154,13 +146,21 @@ def _change(ref, fn, is_gone):
   if not row or bool(row.gone) != is_gone:
     flask.abort(404)
   fn(row)
+  if is_band():
+    row.came = datetime.utcnow()
+  else:
+    row.heard = mtv_bands.on_air(row)  # they know what they have just done themselves
   row.put()
+  return row
 
 
 def change(ref, fn, is_gone=False):
-  """Whatever fn() does to a band, also when two do it at once. Every set hears of it."""
-  _change(ref, fn, is_gone)
+  """Whatever fn() does to a band, also when two do it at once. Every set hears of it, and so
+  does whoever runs the channel when it was the band itself."""
+  row = _change(ref, fn, is_gone)
   mtv_desk.touch()
+  if is_band():
+    mtv_notify.queue(row)
 
 
 def drop(ref, song):
@@ -212,7 +212,8 @@ def premiere_card():
   if not found:
     return None
   act, song, at = found
-  return {'band': act.file['band'], 'title': song['title'], 'at': at.isoformat() + 'Z'}
+  at = at.isoformat() + 'Z'
+  return {'ref': act.ref, 'band': act.file['band'], 'title': song['title'], 'at': at}
 
 
 @app.route('/tv/mtv/studio/', methods=['GET', 'POST'])
@@ -273,7 +274,7 @@ def cover_id(ref, id):
 
 def shelf_of(row):
   """[(record, its Lines)] of a band of the studio, the newest record first."""
-  ref = row.key.id()
+  ref = way(row.key.id())
   return [
     (
       {**record, 'picture': mtv_acts.cover_url(ref, record)},
@@ -332,19 +333,30 @@ def monitor_of(ref, name, row):
     act = mtv_acts.first() or mtv_acts.Act(ref, {'band': name, 'records': []}, row, False)
   else:
     everything = mtv_bands.file_of(name, row.records, row.songs, (), True)
-    act = mtv_acts.Act(ref, everything, row, False)
-    act = act._replace(file=mtv_acts.with_sounds(act.file, ref))
+    act = mtv_acts.Act(ref, mtv_acts.with_sounds(everything, way(ref)), row, False)
     for record in act.file['records']:
-      record['picture'] = mtv_acts.cover_url(ref, record)
+      record['picture'] = mtv_acts.cover_url(way(ref), record)
   if not act.file['records']:
-    song = {'id': 'new', 'title': _('Το πρώτο τους τραγούδι'), 's': SONG, 'video': '', 'note': None}
+    song = {
+      'id': 'new',
+      'title': _('Το πρώτο σας τραγούδι') if mtv_pass.is_band() else _('Το πρώτο τους τραγούδι'),
+      's': SONG,
+      'video': '',
+      'note': None,
+    }
     record = {'title': song['title'], 'year': 0, 'picture': '', 'songs': [{**song, 'sound': '-'}]}
     act = act._replace(file={'band': name, 'records': [record], 'stories': []})
   return tv_mtv.air_of([act])
 
 
+def its_premiere(ref):
+  """The one that is ahead, for the page of a band. The band itself hears only of its own."""
+  found = premiere_card()
+  return found if found and (found['ref'] == ref or not is_band()) else None
+
+
 @app.route('/tv/mtv/studio/<ref>/', methods=['GET', 'POST'])
-@runner_only
+@band_too
 def mtv_studio_band(ref):
   if flask.request.method == 'POST':
     return set_band(ref)
@@ -354,10 +366,13 @@ def mtv_studio_band(ref):
     'tv/studio_band.html',
     html_class='tv-page',
     title=name,
-    ref=ref,
+    ref=way(ref),
     name=name,
     row=row,
     is_first=bool(file),
+    is_band=is_band(),
+    channel=channel_url(tv_guide.BY_KEY[tv_guide.MTV]),
+    **mtv_pass.about(row),
     has_room=bool(file) and has_room(),
     yes=yes_of(ref, row),
     part=tracks.PART,
@@ -369,7 +384,7 @@ def mtv_studio_band(ref):
     titles=tracks.TITLE,
     clock=band.clock,
     most=tracks.MOST_BYTES,
-    premiere=premiere_card(),
+    premiere=its_premiere(ref),
     form=TapForm(),
   )
 
@@ -379,7 +394,7 @@ def set_band(ref):
   row_or_404(ref)
   values, new = flask.request.form, {}
   try:
-    for what in ('name', 'line', 'url', 'facts', 'look', 'often', 'is_on'):
+    for what in ITS_OWN if is_band() else ITS_OWN + OURS:
       if what in values:
         new[what] = mtv_bands.clean(what, values[what])
   except gigs.Wrong as wrong:
@@ -393,8 +408,9 @@ def set_band(ref):
         flask.abort(403)
       share_all(values['yes'] == '1')
       return said()
-    by = {'by': viewer().key.id(), 'at': datetime.utcnow().isoformat()}
-    new['yes'] = by if values['yes'] == '1' else None
+    by = mtv_bands.BAND if is_band() else viewer().key.id()
+    said_it = {'by': by, 'at': datetime.utcnow().isoformat()}
+    new['yes'] = said_it if values['yes'] == '1' else None
   # That one has its name in its file.
   if not new or (ref == mtv_bands.FIRST and 'name' in new):
     flask.abort(400)
@@ -422,13 +438,28 @@ def mtv_studio_band_back(ref):
   return flask.redirect(flask.url_for('mtv_studio_band', ref=ref))
 
 
+@app.route('/tv/mtv/studio/<ref>/pass/<int:n>/', methods=['POST'])
+@runner_only
+def mtv_studio_pass(ref, n):
+  """Which of its passes opens now (mtv_pass.py): the next one, or the last one again. A second tap
+  on the same button is the same one."""
+  was = ours_or_404(ref).passes
+  if abs(n - was) > 1:
+    flask.abort(400)
+  change(ref, lambda row: row.populate(passes=n))
+  if n > was:
+    text = _('Το παλιό πάσο δεν ανοίγει πια. Στείλε τους το καινούριο.')
+    util.flash_undo(text, _('Αναίρεση'), flask.url_for('mtv_studio_pass', ref=ref, n=was))
+  return flask.redirect(flask.url_for('mtv_studio_band', ref=ref))
+
+
 def ours_or_404(ref):
   """A band whose songs are kept here."""
   return flask.abort(404) if ref == mtv_bands.FIRST else row_or_404(ref)
 
 
 @app.route('/tv/mtv/studio/<ref>/mp3/', methods=['POST'])
-@runner_only
+@band_too
 def mtv_studio_mp3(ref):
   """An MP3 for one of its records, or for the record that it says itself."""
   ours_or_404(ref)
@@ -470,7 +501,7 @@ def mtv_studio_mp3(ref):
 
 
 @app.route('/tv/mtv/studio/<ref>/video/', methods=['POST'])
-@runner_only
+@band_too
 def mtv_studio_video(ref):
   """A song that the band has on YouTube. How long it is and what it is called says the player on
   the page, or whoever types it."""
@@ -512,7 +543,7 @@ def video_of(text):
 
 
 @app.route('/tv/mtv/studio/<ref>/record/<id>/', methods=['POST'])
-@runner_only
+@band_too
 def mtv_studio_record(ref, id):
   """Its title or its year, whichever they have touched."""
   if not tracks.by_id(ours_or_404(ref).records, id):
@@ -530,10 +561,12 @@ def mtv_studio_record(ref, id):
 
 
 @app.route('/tv/mtv/studio/<ref>/song/<id>/', methods=['POST'])
-@runner_only
+@band_too
 def mtv_studio_song(ref, id):
-  """Its title, or its switch."""
+  """Its title, or its switch, which is for whoever runs the channel."""
   row, values = row_or_404(ref), flask.request.form
+  if 'on' in values and is_band():
+    flask.abort(400)
   if ref == mtv_bands.FIRST:
     known = [line.id for _record, its in first_shelf(band_file(), row) for line in its]
     if id not in known or 'title' in values:
@@ -557,7 +590,7 @@ def mtv_studio_song(ref, id):
 
 
 @app.route('/tv/mtv/studio/<ref>/<any(song, record):kind>/<id>/down/', methods=['POST'])
-@runner_only
+@band_too
 def mtv_studio_down(ref, kind, id):
   """A song, or a record with all that is on it."""
   row = ours_or_404(ref)
@@ -579,13 +612,13 @@ def mtv_studio_down(ref, kind, id):
 
     change_songs(ref, take)
   text = _('Έφυγε: {title}', title=one['title'])
-  back = flask.url_for('mtv_studio_back', ref=ref, kind=kind, id=id)
+  back = flask.url_for('mtv_studio_back', ref=way(ref), kind=kind, id=id)
   util.flash_undo(text, _('Αναίρεση'), back)
-  return flask.redirect(flask.url_for('mtv_studio_band', ref=ref))
+  return flask.redirect(flask.url_for('mtv_studio_band', ref=way(ref)))
 
 
 @app.route('/tv/mtv/studio/<ref>/<any(song, record):kind>/<id>/undo/', methods=['POST'])
-@runner_only
+@band_too
 def mtv_studio_back(ref, kind, id):
   """It comes back, and a record brings the songs that left together with it."""
   row = ours_or_404(ref)
@@ -603,7 +636,7 @@ def mtv_studio_back(ref, kind, id):
       return songs
 
     change_songs(ref, put_back)
-  return flask.redirect(flask.url_for('mtv_studio_band', ref=ref))
+  return flask.redirect(flask.url_for('mtv_studio_band', ref=way(ref)))
 
 
 class CoverOfRecord(Place, name='mtv-cover'):

@@ -1118,3 +1118,44 @@ def day_lewis_card(name, shout, brand):
   font = og_image._font('bold', 112)
   draw.text((WIDTH - PAD, 166), shout, font=font, fill=og_image.SHOUT, anchor='rm')
   return og_image.jpeg(img)
+
+
+###############################################################################
+# The pass of a band (control/mtv_pass.py): og/pages/pass.webp is the one of
+# macro/mtv_pass.html as a browser draws it, over the rays of the channel, with nobody's name
+###############################################################################
+PASS = 600, 380, 860  # the middle of the name on it, and how wide the pass is
+PASS_LEANS = 4.4  # degrees: the pass, and the name on it a little more
+PASS_ROOM = 0.8, 0.16  # for the name, in parts of the width
+PASS_BIG = 0.115  # and it never gets bigger than this
+
+
+def by_hand(name):
+  """(the lines, how big they are) of a name on a pass, in parts of its width: on one line or on
+  two, whichever is bigger."""
+  wide, tall = PASS_ROOM
+  words = name.split()
+
+  def size(rows):
+    long = max(og_image.wide(og_image.said('hand', row) or '-', 'hand') for row in rows)
+    return min(PASS_BIG, wide / long, tall / len(rows))
+
+  halves = [[' '.join(words[:n]), ' '.join(words[n:])] for n in range(1, len(words))]
+  rows = max([[' '.join(words)], *halves], key=size)
+  return rows, size(rows)
+
+
+def pass_card(name):
+  middle, low, across = PASS
+  rows, size = by_hand(name)
+  words = Image.new('RGBA', (WIDTH * 2, HEIGHT * 2), (*GRAY_9, 0))
+  draw = ImageDraw.Draw(words)
+  size *= across
+  for n, row in enumerate(rows):
+    y = low + (n - (len(rows) - 1) / 2) * size * 0.98
+    font = og_image._font('hand', round(size * 2))
+    draw.text((middle * 2, y * 2), og_image.said('hand', row), BLUE_9, font, 'mm')
+  img = _open('pass.webp')
+  words = words.rotate(PASS_LEANS, Image.BICUBIC, center=(middle * 2, low * 2))
+  img.alpha_composite(words.resize(SIZE, Image.LANCZOS))
+  return og_image.jpeg(img)

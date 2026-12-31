@@ -103,6 +103,12 @@ without a player (`site/mtv-monitor.ts`). `mtv_desk.py` has the premiere, and `c
 the ads for both on the other channels. A new set for a band to pick is a name in `LOOKS`, a drawing
 in `macro/mtv.html` and its styles in `mtv.css` and `mtv-spots.css`.
 
+A band with its pass has the same page of the studio (`control/mtv_pass.py`). The pass stands behind
+the ref of the band in every address on it, and `way(ref)` puts it there. A view that the band may
+use as well has `@band_too` instead of `@runner_only`, and asks `is_band()` for what is only for
+whoever runs the channel. How the pass looks is in `macro/mtv_pass.html`, and once more in
+`pass_card()` of `og_cards.py`, for the chat.
+
 Who comes to its concerts is in `control/band_tour.py`, and the T-shirt of whoever was there in
 `tour_shirt.py`.
 
