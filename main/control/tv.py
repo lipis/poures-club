@@ -51,6 +51,7 @@ from main import app
 
 ROOM = audience.CHANNEL  # who watches a channel, by its key
 NIGHT = 'New York'  # what a poker night is called in the list of the channels
+BIG = 'big_tv'  # the TV alone, as a huge screen has it
 # What goes by at the bottom of the kids' channel, where the others have their news.
 PARADE = (
   'balloon-fill',
@@ -215,7 +216,8 @@ def screen_of(channel, live_db=None, again_db=None, in_window=False):
 
 
 def window_url(channel):
-  return flask.url_for('tv_window', c=channel.key)
+  """On a huge screen (BIG) the other channels are there too."""
+  return flask.url_for(flask.request.endpoint, c=channel.key)
 
 
 def match_in_window():
@@ -225,11 +227,14 @@ def match_in_window():
 
 
 @app.route('/tv/window/')
+@app.route('/big/tv/', endpoint=BIG)
 @asking_once()
 def tv_window():
   """The TV alone, for a small window that stays on top of everything (site/tv-window.ts). c: the
   channel that it is on. live: the match that they were watching, when it wasn't the one of the
-  channel. again: an old one that they came to see. A poker night never goes out of its page."""
+  channel. again: an old one that they came to see. A poker night never goes out of its page.
+
+  And for a huge screen (big_screen.py), where there is nothing to press at all."""
   user_db, args = live.me_db(), flask.request.args
   mine = tv_guide.channels_for(bool(user_db and user_db.in_crew))
   channel = next((one for one in mine if one.key == args.get('c')), tv_guide.CHANNELS[0])
@@ -240,6 +245,7 @@ def tv_window():
   return flask.render_template(
     'tv/window.html',
     title=title_of(channel, again_db),
+    is_big=flask.request.endpoint == BIG,
     **screen_of(channel, live_db, again_db, in_window=True),
   )
 

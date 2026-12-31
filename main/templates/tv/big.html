@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+## Poures TV on a huge screen (control/big_screen.py): a frame with whatever is on, under a glass
+## that lets no touch through, and one button for the whole screen. This page never loads again,
+## because then the screen wouldn't be full any more and nobody is there to press it. What is in the
+## frame does (load()), behind the one that is on, and only takes its place once it is there. Without
+## a signal nothing changes.
+##
+## A TV has a browser from the year that it was made, so the script is written the way it was in
+## 2015, as in poker/room.html: no let, no arrows, no gap, no min(). tests/app_test.py checks that.
+## One that is too old for the channel has a clock.
+##
+## A line can't begin with a # here (that is a statement), so everything goes by its class.
+<html lang="{{get_lang()}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#000000">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <title>Poures TV</title>
+  <meta property="og:title" content="Poures TV">
+  <meta property="og:description" content="{{_('Για τη μεγάλη οθόνη: μόνο η εικόνα, και τίποτα άλλο.')}}">
+  <meta property="og:image" content="{{url_for('og_tv', _external=True)}}">
+  <link rel="icon" href="{{logo_url()}}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{{logo_url('icon', 180)}}">
+  <style>
+    # for cut, letters in [('greek', 'U+0370-03FF'), ('cyrillic', 'U+0400-045F'), ('latin', 'U+0000-00FF, U+2000-206F')]
+      @font-face { font-family: "Manrope Variable"; font-weight: 200 800; font-display: swap; src: url("{{asset('manrope-%s-wght-normal' % cut)}}") format("woff2"); unicode-range: {{letters}}; }
+    # endfor
+
+    html, body { height: 100%; margin: 0; overflow: hidden; background: #000; }
+    /* A rem is a hundredth of the screen: fit(). */
+    body {
+      color: #fff; font-family: "Manrope Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 3rem; font-weight: 700; line-height: 1.2;
+      -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+    }
+    p { margin: 0; }
+    .layer { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; border: 0; }
+    .off { display: none !important; }
+    .is-still { cursor: none; }
+
+    /* Under everything, for as long as there is nothing better. */
+    .clock { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .clock img { display: block; width: 13rem; height: 13rem; border-radius: 2.6rem; }
+    .clock time { margin-top: 2rem; font-size: 34rem; font-weight: 800; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+
+    /* A few pixels here and there, so that what never moves doesn't stay on the glass for good. */
+    .picture { top: -3px; right: -3px; bottom: -3px; left: -3px; width: auto; height: auto; }
+    .picture iframe { background: #000; transition: opacity .6s; }
+    .picture .is-coming { opacity: 0; }
+
+    .card { position: absolute; right: 0; bottom: 10rem; left: 0; display: flex; justify-content: center; }
+    .remote {
+      display: flex; align-items: center; padding: 1.6rem 3.4rem 1.6rem 1.6rem; border-radius: 3.6rem; background: #212529;
+      box-shadow: 0 1rem 5rem rgba(0, 0, 0, .5);
+    }
+    .remote > svg { display: block; flex: none; width: 19rem; height: 19rem; margin-right: 3.4rem; border-radius: 2.2rem; }
+    .remote p { max-width: 38rem; font-size: 2.6rem; font-weight: 600; }
+    .go {
+      -webkit-appearance: none; display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; min-height: 10.4rem;
+      margin: 0 0 2rem; padding: 1rem 3rem; border: 0; border-radius: 2.4rem; background: #a9e34b; color: #212529; font: inherit;
+      font-size: 4.2rem; font-weight: 800; cursor: pointer;
+    }
+    .go:focus { outline: .7rem solid #fff; }
+    .go svg { width: 1em; height: 1em; margin-right: .5em; fill: currentColor; }
+
+    .says {
+      position: absolute; top: 5rem; left: 5rem; padding: 1.4rem 3rem; border-radius: 2.4rem; background: #a9e34b; color: #212529;
+      font-size: 5rem; font-weight: 800;
+    }
+
+    /* It comes on as a TV did: a point, a line, and then the picture. */
+    @keyframes tube { 0% { transform: scale(.002, .006); } 45% { transform: scale(1, .006); } 100% { transform: none; } }
+    @keyframes flash { 0%, 45% { opacity: 1; } 100% { opacity: 0; } }
+    .flash { background: #fff; opacity: 0; pointer-events: none; }
+    @media (prefers-reduced-motion: no-preference) {
+      .is-on { animation: tube .7s cubic-bezier(.2, .8, .3, 1); }
+      .is-on .flash { animation: flash .9s ease-out; }
+    }
+    .film { position: absolute; bottom: 0; left: 0; width: 2px; height: 2px; opacity: .01; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <div class="tube layer">
+    <main class="clock layer"><img src="/p/img/tv/logo.svg" alt="Poures TV"><time></time></main>
+    <div class="picture layer"></div>
+    <div class="flash layer"></div>
+  </div>
+  <div class="glass layer"></div>
+  <p class="says off"></p>
+  <section class="card">
+    <div class="remote">
+      {{qr}}
+      <div>
+        <button type="button" class="go" autofocus><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M5.828 10.172a.5.5 0 0 0-.707 0l-4.096 4.096V11.500a.5.5 0 0 0-1 0v3.975a.5.5 0 0 0 .5.5H4.500a.5.5 0 0 0 0-1H1.732l4.096-4.096a.5.5 0 0 0 0-.707m4.344-4.344a.5.5 0 0 0 .707 0l4.096-4.096V4.500a.5.5 0 1 0 1 0V.525a.5.5 0 0 0-.5-.5H11.500a.5.5 0 0 0 0 1h2.768l-4.096 4.096a.5.5 0 0 0 0 .707"/></svg> {{_('Πλήρης οθόνη')}}</button>
+        <p>{{_('Το τηλεκοντρόλ είναι το κινητό σου. Σκάναρέ το.')}}</p>
+      </div>
+    </div>
+  </section>
+
+  <script type="application/json" class="data">{{{
+    'now': now, 'ask': url_for('big_now'), 'film': '/p/img/awake.mp4', 'words': {'isIn': _('Συνδέθηκε!')},
+  }|tojson}}</script>
+  <script>
+    (function () {
+      'use strict';
+      var root = document.documentElement;
+      function one(name) { return document.querySelector('.' + name); }
+      var data = JSON.parse(one('data').textContent), news = data.now;
+      var tube = one('tube'), box = one('picture'), card = one('card'), go = one('go'), says = one('says'), time = document.querySelector('time');
+
+      var SECOND = 1000, MINUTE = 60 * SECOND, HOUR = 60 * MINUTE;
+      var FIRST = 3 * MINUTE; // that the button waits for somebody
+      var AGAIN = 12 * SECOND; // and when they come back to it
+      var STILL = 3 * SECOND; // of a mouse, and it goes
+      var LATE = 40 * SECOND; // for a page that is on its way, and it isn't coming
+      var LONG = 3 * HOUR; // that one page of the channel stays on, and the next one starts clean
+      var EVERY = 10 * SECOND, SOON = 3 * SECOND; // asked for what is on: always, and with a phone around
+      var MOVE = 3 * MINUTE;
+
+      function show(what, isOn) {
+        var is = !/ off$/.test(what.className);
+        if (is !== isOn) what.className = isOn ? what.className.replace(/ off$/, '') : what.className + ' off';
+      }
+      function two(n) { return (n < 10 ? '0' : '') + n; }
+
+      ///////////////////////////////////////////////////////////////////////////
+      // The picture
+      ///////////////////////////////////////////////////////////////////////////
+      // The channel needs a browser of these years. The clock of a night doesn't.
+      var canTv = !!(window.CSS && CSS.supports && CSS.supports('selector(:has(a))') && CSS.supports('color', 'color-mix(in srgb, red, blue)'));
+      var on = null, coming = null, failed = 0;
+
+      function pageOf(frame) {
+        try { return frame.contentDocument; } catch (error) { return null; } // the browser's own, without a signal
+      }
+      // One of ours, and not a page that says that something is wrong.
+      function isHere(frame) {
+        var page = pageOf(frame);
+        return !!page && page.readyState === 'complete' && !!page.querySelector('.tv, .live, .clock, .nt-page body');
+      }
+      // Between two shows, or while there are ads. A match has none of it, and a night takes what
+      // is new by itself.
+      function isBetween() {
+        var page = on.kind === 'tv' && pageOf(on.frame), set = page && page.querySelector('[data-tv]');
+        return !!set && (set.getAttribute('data-mode') === 'ident' || set.getAttribute('data-mode') === 'ads');
+      }
+
+      function load() {
+        var frame = document.createElement('iframe');
+        frame.className = 'layer is-coming';
+        frame.title = 'Poures TV';
+        frame.setAttribute('allow', "autoplay; screen-wake-lock; fullscreen 'none'");
+        frame.setAttribute('tabindex', '-1');
+        frame.src = news.url;
+        coming = { frame: frame, url: news.url, kind: news.kind, version: news.version, at: Date.now() };
+        // A tablet in the room of a night starts with its clock. This is a TV.
+        try { sessionStorage.setItem('room-tv', '1'); } catch (error) { /* then it is the clock */ }
+        box.appendChild(frame);
+      }
+      function put() {
+        var old = on;
+        on = coming;
+        coming = null;
+        on.at = Date.now();
+        on.frame.className = 'layer';
+        // The first tap on it, which nobody can give it under the glass. How a tablet stays on it
+        // doesn't have to say here: this page takes care of that.
+        var room = on.kind === 'room' && pageOf(on.frame);
+        if (room) {
+          room.querySelector('.note').style.visibility = 'hidden';
+          room.querySelector('.touch').click();
+        }
+        if (old) setTimeout(function () { box.removeChild(old.frame); }, SECOND);
+      }
+      function look() {
+        if (coming && isHere(coming.frame)) put();
+        else if (coming && Date.now() - coming.at > LATE) {
+          box.removeChild(coming.frame);
+          coming = null;
+          failed = Date.now();
+        }
+        if (coming || Date.now() - failed < LATE || (news.kind !== 'room' && !canTv)) return;
+        var isOld = on && (on.version !== news.version || Date.now() - on.at > LONG);
+        if (!on || on.url !== news.url || (isOld && isBetween())) load();
+      }
+
+      ///////////////////////////////////////////////////////////////////////////
+      // What it has to show
+      ///////////////////////////////////////////////////////////////////////////
+      var asked = Date.now(), near = 0, told = 0;
+      function hear(next) {
+        if (next.url !== news.url) near = Date.now();
+        if (next.isIn && !news.isIn) { told = Date.now(); says.textContent = data.words.isIn; }
+        news = next;
+        look();
+      }
+      function ask() {
+        var call = new XMLHttpRequest();
+        asked = Date.now();
+        call.open('GET', data.ask + '?' + asked);
+        call.timeout = 15 * SECOND;
+        call.onload = function () {
+          if (call.status !== 200) return;
+          try { hear(JSON.parse(call.responseText)); } catch (error) { /* a page of somebody else, as in a hotel */ }
+        };
+        call.send();
+      }
+
+      ///////////////////////////////////////////////////////////////////////////
+      // The button
+      ///////////////////////////////////////////////////////////////////////////
+      var opened = Date.now(), until = opened + FIRST, moved = opened, spot = '';
+      function isFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+      function fill() {
+        var how = root.requestFullscreen || root.webkitRequestFullscreen;
+        if (!how || isFull()) return;
+        var asking = how.call(root);
+        if (asking && asking['catch']) asking['catch'](function () { /* it fills the page anyway */ });
+      }
+      // With the screen full a press brings the code, for whoever wants to change something.
+      function press() {
+        var wasFull = isFull(), isUp = Date.now() < until;
+        until = isUp ? 0 : Date.now() + AGAIN;
+        if (!wasFull) {
+          until = 0;
+          fill();
+          tube.className = 'tube layer';
+          void tube.offsetWidth;
+          tube.className = 'tube layer is-on';
+        }
+        keepAwake();
+        draw();
+      }
+      function move(event) {
+        // Whatever moves under a mouse is no touch.
+        var at = event.screenX + ' ' + event.screenY;
+        if (event.type === 'mousemove' && (at === spot || !spot)) { spot = at; return; }
+        spot = at;
+        moved = Date.now();
+        if (!isFull() && Date.now() - opened > SECOND) until = Math.max(until, Date.now() + AGAIN);
+        draw();
+      }
+      function leave() {
+        if (!isFull()) until = Date.now() + FIRST;
+        draw();
+      }
+      document.addEventListener('click', press);
+      document.addEventListener('mousemove', move);
+      document.addEventListener('fullscreenchange', leave);
+      document.addEventListener('webkitfullscreenchange', leave);
+      // The remote of a TV has arrows and an OK, and the OK is a press of the button.
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter' && document.activeElement !== go) press();
+      });
+
+      function draw() {
+        var now = Date.now(), day = new Date(), text = two(day.getHours()) + ':' + two(day.getMinutes());
+        if (time.textContent !== text) time.textContent = text;
+        var isUp = now < until;
+        show(card, isUp);
+        show(go, !isFull());
+        show(says, now - told < 6 * SECOND);
+        root.className = !isUp && now - moved > STILL ? 'is-still' : '';
+        if (isUp) near = now;
+        var step = Math.floor((now - opened) / MOVE) % 4;
+        box.style.transform = 'translate(' + (step === 1 || step === 2 ? 3 : 0) + 'px, ' + (step > 1 ? 3 : 0) + 'px)';
+      }
+
+      ///////////////////////////////////////////////////////////////////////////
+      // A screen that stays on. Where a browser has no such thing a film does it, six black and
+      // silent seconds again and again.
+      ///////////////////////////////////////////////////////////////////////////
+      var lock = null, film = null;
+      function keepAwake() {
+        if (!navigator.wakeLock || !navigator.wakeLock.request) { playFilm(); return; }
+        if (lock || document.hidden) return;
+        navigator.wakeLock.request('screen').then(function (got) {
+          lock = got;
+          got.addEventListener('release', function () { lock = null; });
+        }, playFilm);
+      }
+      function playFilm() {
+        if (!film) {
+          film = document.createElement('video');
+          film.className = 'film';
+          film.muted = true;
+          film.setAttribute('muted', '');
+          film.setAttribute('playsinline', '');
+          film.src = data.film;
+          film.ontimeupdate = function () { if (film.currentTime > 4) film.currentTime = 0; };
+          document.body.appendChild(film);
+        }
+        if (!film.paused) return;
+        var asking = film.play();
+        if (asking && asking['catch']) asking['catch'](function () { /* it plays from the first press on */ });
+      }
+
+      function fit() {
+        root.style.fontSize = Math.min(window.innerWidth / 100, window.innerHeight / 60) + 'px';
+      }
+      window.addEventListener('resize', fit);
+      window.addEventListener('orientationchange', function () { setTimeout(fit, 400); });
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) { ask(); keepAwake(); }
+      });
+
+      fit();
+      draw();
+      keepAwake();
+      look();
+      go.focus();
+      setInterval(function () { draw(); look(); }, SECOND / 2);
+      setInterval(function () {
+        if (document.hidden) return;
+        if (Date.now() - asked >= (Date.now() - near < 5 * MINUTE ? SOON : EVERY)) ask();
+      }, SECOND);
+      setInterval(keepAwake, 30 * SECOND);
+    })();
+  </script>
+</body>
+</html>

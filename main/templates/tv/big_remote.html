@@ -1,0 +1,25 @@
+# extends 'base.html'
+## The remote of a huge screen (control/big_screen.py), for the phone that scanned its code. Each
+## channel is a button, and the screen turns a few seconds later. night_name: only for whoever may
+## put the night on it.
+
+# block content
+  <form class="big-remote" method="POST" action="{{url_for('big_remote', code=code)}}">
+    {{form.csrf_token}}
+    <h1><img src="/p/img/tv/logo.svg" alt="" width="54" height="54"> {{_('Τηλεκοντρόλ')}}</h1>
+    <p>{{_('Πάτα κάτι, και κοίτα τη μεγάλη οθόνη.')}}</p>
+    # if night_name
+      <button class="is-night" name="on" value="room" aria-pressed="{{(on == 'room')|tojson}}">
+        <b class="tv-key"><span class="bi bi-suit-spade-fill" aria-hidden="true"></span></b>
+        <span>{{night_name}}{% if airs %} <small>{{_('Το Poures TV αρχίζει στις {time}', time=airs.strftime('%H:%M'))}}</small>{% endif %}</span>
+      </button>
+    # endif
+    <button name="on" value="zapping" aria-pressed="{{(on == 'zapping')|tojson}}">
+      <b class="tv-key"><span class="bi bi-shuffle" aria-hidden="true"></span></b>
+      <span>{{_('Ζάπινγκ')}} <small>{{_('Αλλάζει κανάλι μόνη της')}}</small></span>
+    </button>
+    # for number, one in channels
+      <button name="on" value="{{one.key}}" aria-pressed="{{(on == one.key)|tojson}}"><b class="tv-key">{{number}}</b> <span>{{_(one.name)}}</span></button>
+    # endfor
+  </form>
+# endblock

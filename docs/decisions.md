@@ -116,6 +116,10 @@ The short list. If you want to change something here, talk about it first.
 - **It is on while they do something else.** On a computer one tap takes it out of the
   browser, on top of whatever they work on. In there is the picture and nothing else, and what
   one can press shows only with the mouse.
+- **On a huge screen there is one button, and it fills the screen.** Nobody can touch one, so
+  whatever else there is to choose is on the phone of whoever scans its code. A short address
+  can be typed by anybody: what isn't for everybody never shows there by itself, and neither
+  does that there is something.
 - **A bell of the TV is one tap, and it only rings with news.** There is nothing to set up and
   nothing to choose, and nobody has one on without having tapped it. A show with nothing new
   stays silent, however often it is on.
