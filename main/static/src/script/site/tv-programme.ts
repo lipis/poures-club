@@ -38,6 +38,7 @@ const TENNIS = 'tennis';
 const KIDS = 'kids';
 const MTV = 'mtv';
 const NIGHT = 'night'; // on the first channel, instead of a match (control/poker_tv.py)
+const NOW = 'night now'; // and this set is in the room where it begins
 const MIDNIGHT = 'midnight'; // the show that waits for one
 const CHANGE = 'change'; // and the one of all the other channels, when it is midnight here
 const LAST = 'tv-channel'; // in localStorage
@@ -1373,8 +1374,10 @@ const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
       wanted = room.tag;
       void renew();
     }
-    // Whoever came to see an old match sees all of it first.
-    if (room.on === on || isShowing || player.isAsked) return;
+    // Whoever came to see an old match sees all of it first. Only not where the cards are: from
+    // the big button on, everything there is about that.
+    const isNow = room.on === NOW;
+    if (room.on === on || ((isShowing || player.isAsked) && !isNow)) return;
     // Whatever is wrong, the page doesn't come again and again.
     if (Date.now() - turned < ROOM_EVERY) return;
     on = room.on;
@@ -1383,8 +1386,9 @@ const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
     // a TV that turns by itself on any other. Not for whoever wanted music: only the night of the
     // year does, when nobody has touched it for long.
     const {key} = player.channel;
-    const isLeft =
-      key === MTV ? on === NIGHT && zapping.isLeft() : zapping.isOn;
+    let isLeft = zapping.isOn;
+    if (isNow) isLeft = key !== KIDS;
+    else if (key === MTV) isLeft = on === NIGHT && zapping.isLeft();
     if (key === TENNIS || (isLeft && on)) comeHome();
   };
 

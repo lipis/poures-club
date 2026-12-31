@@ -29,7 +29,7 @@
       {% call panel('door', 'CAM 1 · THE BACK DOOR') %}{{room.door(show)}}{% endcall %}
       {% call panel('table', 'CAM 2 · THE CELLAR') %}{{room.table(show)}}{% endcall %}
     # endif
-    # if show.act == 'room'
+    # if show.act in ('count', 'room')
       {% call panel('board') %}{{room.board(show)}}{% endcall %}
       {% call panel('file') %}{% for row in show.table %}{{room.file(row)}}{% endfor %}{% endcall %}
     # endif

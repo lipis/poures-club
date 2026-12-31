@@ -195,6 +195,12 @@ def said(user_db):
   return house and {key: house[key] for key in SAID if key in house}
 
 
+def form_of(user_db):
+  """Which form had the last word on a member's place, None before the first one. A form
+  that was opened before that shows what isn't true any more."""
+  return _saved().get(str(user_db.key.id()), {}).get('form')
+
+
 def swap_of(user_db, night_id):
   """What the win of a night became: (the card that went, the one that came), or None."""
   house = _saved().get(str(user_db.key.id())) or {}
@@ -274,18 +280,22 @@ def _deal(house, houses, now, rng):
   return bool(cards)
 
 
-def save(user_db, rules=None, has=None, now=None, rng=random, **more):
+def new_form():
+  return uuid.uuid4().hex[:12]
+
+
+def save(user_db, rules=None, has=None, now=None, rng=random, form=None, **more):
   """What holds in a member's place, what it has for the game, as house_rules.covered() says
   it, and with their names the rest of SAID: `fire`, `balcony`, `kids` and the key of its
-  `area`. What isn't there, or is None, stays as it was. Returns whether it was dealt its
-  first hand with that."""
+  `area`. What isn't there, or is None, stays as it was. `form` is the one that says it, for
+  form_of(). Returns whether it was dealt its first hand with that."""
   user_id = str(user_db.key.id())
 
   def step(houses):
     house = houses.setdefault(user_id, {})
     if rules is not None:
       house['rules'] = house_rules.clean(rules)
-    said = {**(has or {}), **more}
+    said = {**(has or {}), **more, 'form': form or new_form()}
     house.update((key, value) for key, value in said.items() if value is not None)
     return _deal(house, houses, now or datetime.utcnow(), rng)
 
@@ -294,7 +304,7 @@ def save(user_db, rules=None, has=None, now=None, rng=random, **more):
   return dealt
 
 
-def put_back(user_db, was):
+def put_back(user_db, was, form=None):
   """The Undo of a save(): `was` is what said() was before it. A place that wasn't set up
   goes away and gives its cards back, unless it won with them in the meantime or got a
   photo."""
@@ -307,7 +317,7 @@ def put_back(user_db, was):
       return True
     for key in SAID:
       house.pop(key, None)
-    houses[user_id] = {**house, **(was or {})}
+    houses[user_id] = {**house, **(was or {}), 'form': form or new_form()}
     return True
 
   _change(step)

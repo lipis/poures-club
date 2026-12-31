@@ -642,6 +642,31 @@
     text-wrap: balance;
   }
 }
+/* The ten minutes after the button, on every phone. At zero the announcer has it. The stamp
+   of an invitation is where its card would have been. */
+.invite-stage:has(.is-counting) .invite-stamp {
+  display: none;
+}
+.poker-start.is-counting {
+  gap: 10px;
+  .clock24 {
+    font-size: clamp(54px, 21vw, 112px);
+  }
+  .is-now {
+    font-family: var(--font-family-display);
+    font-size: clamp(24px, 8vw, 40px);
+    font-weight: 800;
+  }
+  form {
+    margin-top: 10px;
+  }
+  &:not(.is-zero) .is-now,
+  &.is-zero :is(.clock24, .poker-pot-label, .is-here, .is-elsewhere),
+  &:not(.is-mine) .is-here,
+  &.is-mine .is-elsewhere {
+    display: none;
+  }
+}
 .poker-checks {
   display: grid;
   gap: 6px;

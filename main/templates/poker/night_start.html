@@ -1,6 +1,7 @@
-## A special night that waits for its host: in the last half hour what to check,
-## and at the start time the big button (poker_notify.ready()). Nothing starts by
-## itself and nothing opens earlier (Lipis, 2026-12-27).
+## A special night that waits for its host: from an hour before the start on the big
+## button, and what to check a while before it (poker_notify.ready()). Nothing opens earlier
+## (Lipis, 2026-12-27). Once it is pressed there is only the countdown (night_count.html).
+# if not show_at
 <div class="poker-table poker-start">
   <span class="poker-felt-kind bi bi-{{night_db.kind|poker_icon}}" aria-hidden="true"></span>
   <span class="poker-pot-label">{{_('Ξεκινάει στις')}}</span>
@@ -29,18 +30,19 @@
     </ul>
   # endif
   # if ready == 'start'
-    <form method="POST" action="{{act_url}}" data-poker-form data-poker-count>
+    <form method="POST" action="{{act_url}}" data-poker-form>
       {{action_form.csrf_token}}
-      <input type="hidden" name="do" value="begin">
+      <input type="hidden" name="do" value="count">
       <button type="submit" class="btn btn-lg poker-start-button" {{'disabled' if start_check.coming|length < 2}}><span class="bi bi-suit-spade-fill"></span> Shuffle up and deal! <span class="bi bi-suit-heart-fill"></span></button>
     </form>
-    <p>{{_('Στο demo ξεκινάει όποτε θες και μόνο για σένα. Στην κανονική το κουμπί βγαίνει στις {time}.', time=start_check.time) if night_db.rehearsal else _('Ο Bruce Buffer ακούγεται δυνατά από εδώ. Στο τέλος ανοίγει το τραπέζι και χτυπάνε όλα τα κινητά.')}}</p>
+    <p>{{_('Στο demo ξεκινάει όποτε θες, σε 20 δευτερόλεπτα και μόνο για σένα. Στην κανονική το κουμπί βγαίνει στις {time}, και μετράει 10 λεπτά.', time=start_check.opens) if night_db.rehearsal else _('Πάτα το όποτε είστε έτοιμοι: 10 λεπτά αντίστροφη σε όλες τις οθόνες, μετά ο Bruce Buffer δυνατά από εδώ, και στο deal χτυπάνε όλα τα κινητά.')}}</p>
   # else
-    <p>{{_('Δεν ξεκινάει μόνη της. Στις {time} βγαίνει εδώ το μεγάλο κουμπί.', time=start_check.time)}}</p>
+    <p>{{_('Δεν ξεκινάει μόνη της. Στις {time} βγαίνει εδώ το μεγάλο κουμπί.', time=start_check.opens)}}</p>
   # endif
   ## Whoever runs it can see before the night what the button does (Lipis, 2026-12-30).
   <button type="button" class="btn btn-default poker-start-try" data-deal-try><span class="bi bi-play-fill" aria-hidden="true"></span> {{_('Δες πώς θα ξεκινήσει')}}</button>
 </div>
+# endif
 
 ## For the show (poker/deal_show.html), as it is at that moment: who plays, and what else
 ## happens in the room while it is on.
@@ -59,6 +61,7 @@
 <template data-deal-part="tells">
   <h2>{{_('Με το μεγάλο κουμπί')}}</h2>
   <ul>
+    <li><span class="bi bi-hourglass-split" aria-hidden="true"></span> <div>{{_('Πρώτα 10 λεπτά αντίστροφη σε όλες τις οθόνες, για να κάτσετε. Στο μηδέν βγαίνει αυτό που είδες, όπου κι αν είσαι εσύ.')}}</div></li>
     <li><span class="bi bi-volume-up-fill" aria-hidden="true"></span> <div>{{_('Ο Bruce Buffer ακούγεται μόνο από τη συσκευή που θα το πατήσεις. Σύνδεσέ τη με το πιο δυνατό ηχείο του σπιτιού.')}}</div></li>
     <li><span class="bi bi-tablet-landscape" aria-hidden="true"></span> <div>{{_('Όλα τα τάμπλετ γράφουν ό,τι λέει, με τεράστια γράμματα.')}}</div></li>
     <li><span class="bi bi-phone-vibrate" aria-hidden="true"></span>
