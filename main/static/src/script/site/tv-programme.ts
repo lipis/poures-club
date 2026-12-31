@@ -8,7 +8,7 @@
 // One can skip the ads, ask for more of them or turn to another channel. The channel that they
 // were on is kept in their own browser, and their TV opens there the next time. When nobody
 // touches anything it turns by itself (tv-zapping.ts). Every few seconds the set asks who else is
-// watching and whether a match has begun (/tv/room/).
+// watching, whether a match has begun and whether the site has new styles (/tv/room/).
 //
 // One channel has no programme, only music (mtv.ts). There one show is on for ever, no ad comes
 // and the set stays, whatever is played on the first channel. Only a set that has been left on for
@@ -22,6 +22,7 @@ import {runKidsCountdown} from './kids-countdown';
 import {lineOf, Mtv, want} from './mtv';
 import {clockText, isStill, learn, Spots, sing, Tube} from './tv';
 import {bellFor, paintBells, setChannel, setHour} from './tv-bells';
+import {wear} from './tv-dress';
 import {prepare, Replay} from './tv-replay';
 import {hush, playIn} from './tv-sound';
 import {see} from './tv-tally';
@@ -972,6 +973,7 @@ const write = (element: Element | null, text: string): void => {
 
 type Room = {
   tag: string; // of the programme as it is now
+  styles: string; // of the site as it is now
   look: string; // of the first channel, and the name on its court
   event: string;
   points: [string, string][]; // what the next match can end: who plays it, and its page
@@ -1114,6 +1116,7 @@ export class Guide {
       });
       if (!response.ok) return null;
       const room: Room = await response.json();
+      wear(room.styles);
       this.fillRoom(room, channel);
       return room;
     } catch {

@@ -28,6 +28,7 @@ import flask
 from google.appengine.ext import ndb
 import markupsafe
 
+import assets
 import audience
 import auth
 from i18n import gettext as _
@@ -338,10 +339,10 @@ def tv_programme_page():
 @app.route('/tv/room/')
 @asking_once()
 def tv_room():
-  """How many watch each channel, which match is on, and what the red light in the corner is on
-  for. c: the channel on this screen, which counts whoever asks. was: the one that they have
-  just left. Only a member gets the names (audience.py), and nobody gets the ones of the kids'
-  channel, where there are no bets either."""
+  """How many watch each channel, which match is on, what the red light in the corner is on for,
+  and which styles the site has now. c: the channel on this screen, which counts whoever asks.
+  was: the one that they have just left. Only a member gets the names (audience.py), and nobody
+  gets the ones of the kids' channel, where there are no bets either."""
   user_db, night = live.me_db(), poker_tv.on_now()
   live_db = None if night else on_air()
   args = flask.request.args
@@ -369,6 +370,8 @@ def tv_room():
   return live.no_store(
     flask.jsonify(
       tag=pulse.tag,
+      # A set that is on puts them on by itself (site/tv-dress.ts).
+      styles=assets.asset('style.css'),
       look=look,
       event=event,
       points=[] if is_kids else pulse.points,
