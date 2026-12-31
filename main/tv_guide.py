@@ -89,7 +89,7 @@ CHANNELS = (
       Zone(6, 'Πρωινό με πατάτα', ('morning', 'news', 'archive'), 2),
       Zone(9, 'Άγρια ζωή', ('wild', 'crazy', 'cats', 'archive'), 2),
       Zone(11, 'Πριν από το φαγητό', ('courts', 'figures', 'wild', 'paparazzi')),
-      Zone(13, 'Στο τραπέζι', ('dinner', 'gallery', 'crazy', 'news', 'rivals')),
+      Zone(13, 'Στο τραπέζι', ('dinner', 'gallery', 'big-bets', 'crazy', 'news', 'rivals')),
       Zone(
         15,
         'Απόγευμα με παπαράτσι',
@@ -107,11 +107,11 @@ CHANNELS = (
         'Η ώρα του σπορ',
         ('finals', 'crazy', 'ski', 'highlights', 'courts', 'event', 'rivals', 'archive'),
       ),
-      Zone(19, 'Match point', ('decider', 'courts', 'rivals', 'event'), bell='decider'),
+      Zone(19, 'Match point', ('decider', 'big-bets', 'courts', 'rivals', 'event'), bell='decider'),
       Zone(
         20,
         'Το δελτίο των οκτώ',
-        ('news', 'decider', 'press', 'dinner', 'champion'),
+        ('news', 'decider', 'big-bets', 'press', 'dinner', 'champion'),
         bell='news',
       ),
       Zone(
@@ -119,6 +119,7 @@ CHANNELS = (
         'Prime time',
         (
           'finals',
+          'big-bets',
           'crazy',
           'highlights',
           'figures',

@@ -5,7 +5,8 @@ Nobody pays for one. An ad is the crew's own news dressed up as something from T
 for whoever just lost Elo, the place above yours as a flat for sale, the last game of chess, a
 pub that knows nothing about its basement. Everything one of them says is true. What the shop
 has is in tv_shop.py, the blackboard outside the pub in tv_board.py, what No. 1 wears, drives
-and gives away in tv_number_one.py, and the few that are real ads, for the work of somebody
+and gives away in tv_number_one.py, the big bets and the ads of Stoixismash in tv_bets.py, and
+the few that are real ads, for the work of somebody
 from the club, in tv_friends.py.
 
 They are targeted. Each kind has a function here that takes a Viewer and answers with what
@@ -444,47 +445,11 @@ def archive(viewer):
   )
 
 
-@spot('bet', clubs.TENNIS, 'FREE DINNER', 'Κουζίνα')
-def bet(viewer):
-  """The bet that everybody waits for: who eats for free."""
-  shown = bet_to_show(viewer)
-  if not shown:
-    return None
-  mine = any(viewer.is_me(player_db) for player_db in shown.players)
-  owed = shown.stage == 'over'
-  if owed and mine:
-    return None  # they get the one of debt()
-  if owed and (bets.comment(shown) is False or bets.is_on_tv(shown) and bets.news_of(shown.table)):
-    return None  # the paparazzi have it, or nobody does (dinner_news.py)
-  if owed:
-    why = _('Το βλέπεις γιατί τα χρέη τιμής λέγονται στην τηλεόραση.')
-    line = _('Χρωστάει δείπνο: {name}', name=bets.owes(shown).nickname)
-  else:
-    why = (
-      _('Το βλέπεις γιατί τον λογαριασμό μπορεί να τον πληρώσεις εσύ.')
-      if mine
-      else _('Το βλέπεις γιατί κάποιος θα φάει τζάμπα, και δεν είσαι εσύ.')
-    )
-    names = ' – '.join(player_db.nickname for player_db in shown.players)
-    line = _('Ποιος κερνάει; {names}', names=names)
-  return dict(
-    near=ME if mine else viewer.near(*shown.players),
-    url=bet_url(shown),
-    why=why,
-    news=line,
-    owed=owed,
-    host=bets.owes(shown),
-    days=bets.owed_days(shown) if owed else 0,
-    rows=list(zip(shown.players, shown.now['sets'], shown.goals)),
-    **food_show(shown),
-  )
-
-
 @spot('debt', clubs.TENNIS, 'ONLY TODAY', 'Τηλεαγορά')
 def debt(viewer):
   """For the two of a bet that is over, until the dinner has been eaten: a call to order
   for one of them, and a table for the other."""
-  shown = bet_to_show(viewer, mine=True)
+  shown = my_debt(viewer)
   if shown:
     owes, days = viewer.is_me(bets.owes(shown)), bets.owed_days(shown)
     if not owes:
@@ -511,18 +476,12 @@ def debt(viewer):
   return dict(show, near=ME, url=url, why=why, news=line, **food)
 
 
-def bet_to_show(viewer, mine=False):
-  """The bet of the ads: with `mine` the one that is over and still owed to the viewer or
-  by them, and without it the one on top of the tennis homepage."""
-  if not viewer.sees_bets:
+def my_debt(viewer):
+  """The bet that is over and still owed to the viewer or by them. With the bill in they have
+  had it, and only its picture is missing. The bets of everybody are in tv_bets.py."""
+  if not (viewer.sees_bets and viewer.is_player):
     return None
-  # With the bill in they have had it, and only its picture is missing.
-  every = [shown for shown in bets.everything() if bets.phase(shown) != bets.PAID]
-  if not mine:
-    return bets.on_top([shown for shown in every if not shown.dinner])
-  if not viewer.is_player:
-    return None
-  owed = [shown for shown in every if bets.owes(shown)]
+  owed = [one for one in bets.everything() if bets.owes(one) and bets.phase(one) != bets.PAID]
   return next((shown for shown in owed if any(map(viewer.is_me, shown.players))), None)
 
 

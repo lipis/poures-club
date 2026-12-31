@@ -4,7 +4,7 @@
   <meta name="robots" content="noindex, nofollow">
 # endblock
 
-# from 'macro/bet.html' import csrf, days_text, face, left_text, nag, odds, pieces, polaroid, rules, summit with context
+# from 'macro/bet.html' import csrf, days_text, face, first_mark, left_text, nag, odds, pieces, polaroid, rules, summit with context
 # from 'macro/slip.html' import name, on_match, sign with context
 # import 'macro/google_photos.html' as google with context
 # import 'macro/qr_card.html' as qr with context
@@ -22,6 +22,7 @@
       <a class="bet-brand" href="{{url_for('stoixismash')}}">{{sign()}} {{name()}}</a>
 
       <h1>The Bet</h1>
+      {{first_mark(shown)}}
       {{summit(shown)}}
       <div class="bet-score">
         # for player in players

@@ -11,8 +11,8 @@
 # endblock
 
 ## The coupons of both kinds, one after the other.
-# macro coupons(some)
-  <div class="slip-table">
+# macro coupons(some, is_big=false)
+  <div class="slip-table {{'is-big' if is_big}}">
     # for one in some
       {{dinner_coupon(one, me_db) if is_dinner(one) else coupon(one, me_db)}}
     # endfor
@@ -371,10 +371,15 @@
 
     ## Every bet that there is, whatever it is for.
     <div class="smash-all" data-coupons>
-      # if on
+      # if big or on
         <section class="smash-coupons">
           <h2>{{_('Όλα τα στοιχήματα')}}</h2>
-          {{coupons(on)}}
+          # if big
+            {{coupons(big, is_big=true)}}
+          # endif
+          # if on
+            {{coupons(on)}}
+          # endif
         </section>
       # endif
       # if over or album

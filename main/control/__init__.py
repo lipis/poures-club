@@ -111,6 +111,7 @@ from .tv_bells import *
 from .tv_owner import *
 from .tv_ratings import *
 from .dinner_news import *
+from .tv_bets import *
 from .gigs import *
 from .music import *
 from .tracks import *

@@ -1048,12 +1048,6 @@
 }
 
 /* The dinner of a bet, and whoever hasn't paid for it --------------------------- */
-.tv-bet {
-  background: radial-gradient(circle at 26% 50%, var(--oc-orange-6), var(--oc-red-7) 70%);
-  .ts-head {
-    color: var(--oc-yellow-3);
-  }
-}
 .ts-food {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1084,56 +1078,6 @@
 @keyframes ts-hop {
   50% {
     transform: translateY(-2.4cqh) rotate(5deg);
-  }
-}
-.ts-race {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.4em;
-  width: 100%;
-  li {
-    display: flex;
-    align-items: center;
-    gap: 0.5em;
-    padding: 0.35em 0.7em 0.35em 0.4em;
-    border-radius: 0.4em;
-    background:
-      linear-gradient(var(--oc-yellow-4), var(--oc-yellow-4)) 0 100% / var(--part) 0.24em no-repeat,
-      color-mix(in srgb, var(--oc-black) 26%, transparent);
-    font-size: 1.45em;
-    font-weight: 700;
-    line-height: 1.2;
-  }
-  img {
-    width: 1.8em;
-    height: 1.8em;
-    border-radius: 24%;
-    object-fit: cover;
-  }
-  span {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-align: left;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  b {
-    font-family: var(--font-family-display);
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-  }
-  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
-    gap: 0.2em;
-    li {
-      padding-block: 0.15em 0.3em;
-      font-size: 1.05em;
-    }
-  }
-  @container spot (max-aspect-ratio: 3/2) {
-    li {
-      font-size: 1.15em;
-    }
   }
 }
 .tv-debt {
