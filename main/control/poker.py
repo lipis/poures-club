@@ -1418,7 +1418,7 @@ def og_night(ref):
     flask.abort(404)
   card = drawn(
     og_cards.night_card,
-    poker_store.SPECIALS[night_db.special].format(year=night_db.year),
+    poker_store.name_text(night_db),
     'Μόνο με πρόσκληση',
     'Μην το πεις σε κανέναν.',
     wears_lights(),

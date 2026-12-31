@@ -1,0 +1,35 @@
+## The bar before a night with their own drinks (control/tv_bar.py): every bottle that somebody has
+## said, on a shelf with a light in it, and how many of each. Never who brings it.
+# import 'macro/poker_bags.html' as cards
+# import 'tv/reunion.html' as reunion
+<div class="ba-bar" aria-hidden="true">
+  <p class="pn-neon">Open Bar</p>
+  <ul class="ba-shelf" style="--many: {{[show.shelf|length + (1 if show.more else 0), 3]|max}}">
+    # for bottle, count in show.shelf
+      <li style="--n: {{loop.index0}}"><b>×{{count}}</b>{{cards.bottle(bottle)}}<small>{{bottle.name}}</small></li>
+    # else
+      <li><b>×1</b>
+        <svg class="bag-drawing" viewBox="0 0 64 64"><g stroke="var(--oc-gray-8)" stroke-width="2.5" stroke-linejoin="round"><path d="M15 18l10-9 10 6-3 12-13 2zM34 16l12-6 7 10-8 8-10-3z" fill="var(--oc-cyan-1)"/><path d="M10 25H54L48 60H16z" fill="var(--oc-gray-4)"/><path d="M10 25H54L52.600 33H11.400z" fill="var(--oc-gray-2)"/><path d="M12 30Q4 40 14 46M52 30Q60 40 50 46" fill="none"/><path d="M20 39l2 15" stroke="var(--oc-white)" stroke-linecap="round"/></g></svg>
+        <small>Ice</small></li>
+    # endfor
+    # if show.more
+      <li class="is-more" style="--n: {{show.shelf|length}}"><b>+{{show.more}}</b></li>
+    # endif
+  </ul>
+</div>
+<div class="ts-say">
+  <p class="pn-series"><i class="bi bi-cup-straw" aria-hidden="true"></i> BRING YOUR OWN{{' ×%d' % show.times if show.times}}</p>
+  <p class="ts-head pn-gold">{{'ON THE TABLE TONIGHT' if show.total else 'ON THE TABLE SO FAR: ICE'}}</p>
+  # if show.total > 1
+    <p class="ts-line">{{show.total}} BOTTLES ALREADY. WE DON’T SAY WHOSE.</p>
+  # elif show.total
+    <p class="ts-line">ONE BOTTLE SO FAR. IT LOOKS LONELY.</p>
+  # else
+    <p class="ts-line">NOBODY SAYS WHAT THEY BRING. THE ICE IS NERVOUS.</p>
+  # endif
+  <p class="ts-top">{{'ONE FOR THE WIN. ONE FOR THE BAD BEAT.' if show.times == 2 else 'WATER IS ON THE HOUSE.'}}</p>
+  # if show.tablets
+    <p class="ts-note">{{'%d TABLETS TOO. THEY’RE DRIVING.' % show.tablets if show.tablets > 1 else 'AND A TABLET. IT’S DRIVING.'}}</p>
+  # endif
+</div>
+{{reunion.strip(show.night)}}

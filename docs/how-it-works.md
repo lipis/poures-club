@@ -434,8 +434,9 @@ a computer says next to it what the channel has at this hour.
    dinner of a bet with paparazzi (Stoixismash too), and only as much of it as they want. Before
    a big night of the poker club all of the crew hears at what time it is and in whose house, and
    only the characters are in the ads, so nobody can tell who is coming. In its last hours they
-   hear how many are, how many said no and how many haven't said a word, and never who. And the
-   shop says about how much a thing costs, where somebody sells it.
+   hear how many are, how many said no and how many haven't said a word, and never who. The
+   bottles that are coming to the table stand on a shelf, so many of each, and nobody hears who
+   brings them. And the shop says about how much a thing costs, where somebody sells it.
 5. **There is music too.** A band puts its concerts on it, its songs, flyers with what it has
    to say, and sometimes a line on its blackboard, the same for everybody. The strips at the
    foot of a flyer have its Instagram, so you know whom to follow. A song is silent until you
@@ -472,7 +473,18 @@ a computer says next to it what the channel has at this hour.
     One has what everybody else sees of them, their prints on the clay, with the days that they
     have been on top. The last one is the wardrobe, with a pair for every win, and still nothing
     to wear.
-11. **A few have nothing to say.** A company that sells excuses, the stars of the potato, what
+11. **There is one good chair at the bar, and it is reserved** for whoever runs the channel. They
+    sit in it with a glass of rum, filmed like the things of No. 1 and drawn like a comic: the
+    browser makes the drawing out of the photo of their profile. What they are called is where
+    they stand on the ranking. That is the chaser, with how far it is to the top, and the
+    chairman for as long as nobody is above them.
+12. **The places of the poker club are open all night, or nobody has ever opened them.** The ones
+    that are set up have their name in neon on the roof, an arrow to the door, and what a taxi
+    driver or the neighbour upstairs thought of it. The others are lost and abandoned, with
+    boards on the windows and one letter of the sign that still tries. Whoever has one like that
+    sees their own, and a tap opens the form that turns the lights on. They stand in the New York
+    of the club, and nothing says where they really are.
+13. **A few have nothing to say.** A company that sells excuses, the stars of the potato, what
     was left behind in the changing rooms, a picture that goes off by itself, and Fukitol, the
     pill for whoever lost again. It is half a tennis ball and half a potato, and it says on the
     screen that it isn't a medicine. They say something else every time.
@@ -681,10 +693,16 @@ and who won, the stakes, the money, the places, the talk. The rest of the crew f
 door in the cellar, with a potato in a leather jacket in front of it that says they're closed
 tonight, and so does a founder who isn't in the club. They can ask to get in there, and hear
 that the owner decides, but not who that is. Nothing comes out but the Elo and how a tournament
-ended for each of them, once it is over, and whatever the owner of the place lets the paper
-say. **And nothing of it leaves the crew:** whoever isn't signed in, or is still in the lobby,
+ended for each of them, once it is over, whatever the owner of the place lets the paper say, and
+what the houses are called, in the ads of Poures TV.
+**And nothing of it leaves the crew:** whoever isn't signed in, or is still in the lobby,
 finds no page of it, no picture, no ad and no word, unless the club calls them. Then they have
 an invitation, and nothing else.
+
+**The big nights have a name of their own: PSOP**, the Poures Series of Poker. Its letters are
+gold and the O is the potato of the club with the visor of a dealer. The biggest one is the Main
+Event, and the year is in its name, so the next one has another name. What the four letters
+stand for depends on whom you ask.
 
 **Every big night makes the front page** of The Daily Peel, the paper on the bar: a
 tournament, or a night with a name of its own. Nobody writes it. The headline, the photo and
@@ -759,7 +777,8 @@ member can host.
   same: it is built in one of seven ways, in the colours of its owner's deck, and
   everything they tap has its spot in it. The shoes are at the door, whoever smokes is on
   the balcony, and the cat sleeps by the fire, or sits on the roof where there is none. The
-  kids have the room with the star, and its light goes off where it has to be quiet.
+  guinea pig is a black one that never stops eating. The kids have the room with the star, and
+  its light goes off where it has to be quiet.
 - The house is in the New York of the club, before anybody played online: in Manhattan when
   the real one is in the centre of a city, in Brooklyn when it is in a neighbourhood, in New
   Jersey when it is in the suburbs. There it has **a gang of its own**, like the Bowery
@@ -805,7 +824,7 @@ member can host.
   deck of whoever lives there: smoking, shoes, drinks, the quiet hours and until when it goes
   on. Where one of them has no answer, the next one of the form gets its card. **The rest are
   around the table**, on a smaller deck with only the drawings, and a tap says what each of
-  them means. The dog and the cat are around it too.
+  them means. The dog, the cat and the guinea pig are around it too.
 - All the places share one deck, so no two have the same card, and a table ranks them by
   their hand. The first hand is a poor one and nobody picks it: a card changes only when they
   beat Gus Hansen.

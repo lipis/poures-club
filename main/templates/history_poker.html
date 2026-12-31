@@ -118,7 +118,7 @@
           # if nights.new_year
             <form method="POST" action="{{url_for('poker_new_year')}}" class="poker-new-year">
               {{nights.form.csrf_token}}
-              <button type="submit" class="btn btn-danger btn-lg btn-block"><span class="bi bi-stars" aria-hidden="true"></span> {{_('Άνοιξε την Πρωτοχρονιάτικη Πόκα {year}', year=nights.new_year)}}</button>
+              <button type="submit" class="btn btn-danger btn-lg btn-block"><span class="bi bi-stars" aria-hidden="true"></span> {{_('Άνοιξε το {name}', name=nights.new_year)}}</button>
             </form>
           # endif
           <a class="btn btn-primary poker-new" href="{{url_for('poker_new')}}"><span class="bi bi-plus-lg"></span> {{_('Νέα βραδιά')}}</a>
