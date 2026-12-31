@@ -369,7 +369,7 @@ thing on the front page for whoever visits.
    anyway, and never money or an address, because a TV can hang on a wall. There are three
    exceptions. One is what is on the match on court (Stoixismash): every member who
    is signed in sees who has put how much on whom, the two who play too. Another is the
-   dinner of a bet with paparazzi (Bets), and only as much of it as they want. And the shop
+   dinner of a bet with paparazzi (Stoixismash too), and only as much of it as they want. And the shop
    says about how much a thing costs, where somebody sells it.
 5. **There is music too.** A band puts its concerts on it, its songs, flyers with what it has
    to say, and sometimes a line on its blackboard, the same for everybody. The strips at the
@@ -408,7 +408,28 @@ thing on the front page for whoever visits.
     have been on top. The last one is the wardrobe, with a pair for every win, and still nothing
     to wear.
 
-## Bets
+## Stoixismash
+
+Every bet is here, on one page: `/stoixismash/`. You bet on your own sets for a dinner, or
+on somebody else's live match for euros or free chips.
+
+| You bet | On | With | Who may |
+| --- | --- | --- | --- |
+| a dinner | yourself, against the other one | a player | players |
+| euros | a live match of two others | a member who says yes | members |
+| free chips | a live match of two others | the house | everybody |
+
+On top is the one thing to do now. While a match is on that you may put euros on, it is that
+match. Otherwise a player finds the players to bet a dinner with. The other ways to pay are
+one tap away. Below is one list with every bet, whatever it is for: first what waits for you,
+then what is on, then what is over, and the pictures of the dinners at the end. Whoever isn't
+in tennis doesn't see the dinners, and whoever isn't a member sees no euros.
+
+**The odds of a dinner.** While it isn't decided, a dinner shows the chances of the two to
+get to their number first. They come from the Elo and the sets that each still needs, so they
+move with every match of theirs.
+
+### A dinner
 
 Any player can bet with any other, always for the same thing: a dinner for two
 in town, for close to 100 € and never more. Whoever wins pays, and whoever loses
@@ -458,7 +479,7 @@ leaves the tip.
     before until the day after.
 12. **The picture.** One of the dinner, as a Polaroid, is the last thing of a bet.
     One of the two adds it, or whoever sets the bets. Until then a dark one says
-    who owes the dinner and for how many days. `/bets/` has them all on a wall.
+    who owes the dinner and for how many days. `/stoixismash/` has them all on a wall.
 
 **On top of the tennis page** there is always one bet that isn't finished: the
 dinner that is owed the longest, or else the last bet that was set. It stays until
@@ -471,7 +492,7 @@ next one.
 A player can have two offers waiting. The restaurants, with their phones, the
 dishes, the drinks and the prices, are in `main/bet_places.py`.
 
-### Stoixismash
+### A live match
 
 Who wins a match that is live. Anybody can play with free chips, without an account too, and
 members can also put money on it with each other. Never the two who play that match.
@@ -500,7 +521,7 @@ The way in is under every live match and on Poures TV. The rules are on top of
    no bets. The owner can make that the middle of the first set, or leave it open for as long
    as neither of the two is almost sure to win, at more than 95%. It's the same for the chips.
    What nobody has said yes to by then goes no further.
-2. **Say who wins.** On `/stoixismash/` the match is a court from above: tap the half of
+2. **Say who wins.** The match is a court from above: tap the half of
    whoever wins, say how many euros, and pick a friend for the other half. It starts at
    10 €.
 3. **The site works out the rest,** from the chances of the two by their Elo and by the
@@ -515,7 +536,7 @@ The way in is under every live match and on Poures TV. The rules are on top of
 6. **One bet, not many:** somebody has one coupon on a match, and two people have one
    with each other at a time.
 7. **It has an owner,** one member that an admin picks in Admin > Branches. Their name is at
-   the end of the page, and they can delete a coupon that was a mistake, like an admin,
+   the end of the page, and they can delete a coupon of a live match that was a mistake, like an admin,
    unless they are on it. The control room is theirs, and nothing else in the admin.
 
 The page ends like the one of a betting company, and says there that it isn't one. The two

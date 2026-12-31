@@ -4,8 +4,8 @@
   <meta name="robots" content="noindex, nofollow">
 # endblock
 
-# from 'macro/bet.html' import csrf, days_text, face, left_text, nag, pieces, polaroid, rules, summit with context
-# from 'macro/slip.html' import name, on_match with context
+# from 'macro/bet.html' import csrf, days_text, face, left_text, nag, odds, pieces, polaroid, rules, summit with context
+# from 'macro/slip.html' import name, on_match, sign with context
 # import 'macro/google_photos.html' as google with context
 # import 'macro/qr_card.html' as qr with context
 
@@ -19,6 +19,7 @@
     <section class="bet-night {{'is-waiting' if waits or bets.owes(shown)}}">
       # include 'bit/bet_sky.html'
       {{qr.button()}}
+      <a class="bet-brand" href="{{url_for('stoixismash')}}">{{sign()}} {{name()}}</a>
 
       <h1>The Bet</h1>
       {{summit(shown)}}
@@ -34,6 +35,9 @@
           <p class="bet-days">{{days_text(shown)}}</p>
         # endif
       </div>
+      # if waits or stage == 'on'
+        {{odds(shown)}}
+      # endif
       <p class="bet-say">
         # if to_do == 'answer'
           {{_('{name} σου προτείνει ένα στοίχημα. Τι λες;', name=(second if shown.turn == first else first).nickname)}}
@@ -78,10 +82,7 @@
     # set table = slips_on_match(*shown.players) if shown.stage == 'on'
     # if table and (table.sides or table.asks or table.shown)
       <section class="pick-card bet-money">
-        <div class="pick-card-head">
-          <h2>{{name()}}</h2>
-          <a href="{{url_for('stoixismash')}}">{{_('Όλα τα κουπόνια')}} <span class="bi bi-chevron-right"></span></a>
-        </div>
+        <h2>{{_('Παίζουν τώρα')}}</h2>
         {{on_match(table)}}
       </section>
     # endif
@@ -140,9 +141,7 @@
         {{_('Τελευταίος αγώνας: {date}, {a}-{b}.', date=now.last[0]|date_text, a=now.last[1], b=now.last[2])}}
         <a href="{{url_for('h2h', username1=first.username, username2=second.username)}}">{{_('Όλοι οι αγώνες τους')}}</a>.
       # endif
-      # if show_bets()
-        <a href="{{url_for('bets_page')}}">{{_('Όλα τα στοιχήματα')}}</a>
-      # endif
+      <a href="{{url_for('stoixismash')}}">{{_('Όλα τα στοιχήματα')}}</a>
     </p>
     # if can_delete
       ## Whoever takes an offer of theirs back, or an admin with a mistake of others. Nobody

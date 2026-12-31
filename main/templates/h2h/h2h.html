@@ -2,7 +2,6 @@
 # import 'macro/forms.html' as forms
 # import 'macro/utils.html' as utils
 # import 'macro/team.html' as box
-# from 'macro/bet.html' import row with context
 # from 'macro/slip.html' import name, on_match with context
 # from 'macro/rally.html' import rally_mark with context
 
@@ -61,21 +60,14 @@
     </div>
   </section>
 
-  ## The bet that the two have on.
+  ## The bet that the two have on, and the money of the others on their live match, for whoever
+  ## can see that (control/slip.py).
   # set bet = bet_between(player1_db, player2_db)
-  # if bet
-    <section class="h2h-section bet">
-      <h2 class="h2h-title">{{_('Το στοίχημά τους')}}</h2>
-      {{row(bet)}}
-    </section>
-  # endif
-
-  ## The money of the others on their live match (slips.py), for whoever can see that.
   # set table = slips_on_match(player1_db, player2_db)
-  # if table and (table.sides or table.asks or table.shown)
+  # if bet or table and (table.sides or table.asks or table.shown)
     <section class="h2h-section">
       <h2 class="h2h-title">{{name()}}</h2>
-      {{on_match(table)}}
+      {{on_match(table, dinners=[bet] if bet else (), me=current_user.user_db)}}
     </section>
   # endif
 

@@ -1,6 +1,6 @@
-"""The bets (bets.py): /bets/ with all of them, a page for each, the form of an offer, the
-dinner with its guests, its order and its bill, and its picture. /the-bet/ is the first
-one, which is in code (bet.py)."""
+"""The bets for a dinner (bets.py): a page for each, the form of an offer, the dinner with its
+guests, its order and its bill, and its picture. /the-bet/ is the first one, which is in code
+(bet.py). The page with all of them is Stoixismash (slip.py)."""
 
 import collections
 from datetime import datetime
@@ -143,7 +143,7 @@ def ticket_with(user_db, me_db, all_bets):
       return None
     url = flask.url_for('bet_offer', username=user_db.username)
     if problem:
-      url = flask.url_for('bets_page')
+      url = flask.url_for('stoixismash', dinner=1)
     even = bets.even(me_db, user_db)
     return Ticket(problem or 'can', [me_db, user_db], even, url, None)
   state, people, left = shown.stage, shown.players, shown.now['left']
@@ -164,7 +164,7 @@ def _tennis_only():
 
 def _gone():
   flask.flash(_('Αυτό το στοίχημα δεν υπάρχει πια.'), category='warning')
-  return flask.redirect(flask.url_for('bets_page'))
+  return flask.redirect(flask.url_for('stoixismash'))
 
 
 def _waits_for(bet_id, *needs):
@@ -185,38 +185,12 @@ def _check_form():
 
 
 ###############################################################################
-# All of them, and one
+# The page of one
 ###############################################################################
 @app.route('/bets/')
 def bets_page():
-  if not show_bets():
-    return _tennis_only()
-  me_db = auth.current_user_db()
-  everything = bets.everything()
-  waiting = [shown for shown in everything if bets.to_do(shown, me_db)]
-  of = lambda *stages: [
-    shown for shown in everything if shown.stage in stages and shown not in waiting
-  ]
-  plays = bets.can_take_part(me_db)
-  over = sorted(of('over'), key=lambda shown: shown.now['day'], reverse=True)
-  return flask.render_template(
-    'bets.html',
-    html_class='bets-page',
-    title=_('Στοιχήματα'),
-    description=_('Τα στοιχήματα των Πουρέδων: ποιος με ποιον, για ένα δείπνο.'),
-    live=[(_('Περιμένουν εσένα'), waiting), (_('Παίζονται'), of('on'))],
-    offers=[
-      (_('Προτάσεις στο τραπέζι'), of('open', 'agreed')),
-      (_('Κότες της εβδομάδας'), of('chicken')),
-    ],
-    over=over,
-    all_bets=everything,
-    me_db=me_db,
-    opponents=bets.opponents(me_db) if plays else [],
-    busy=bets.busy(everything, me_db) if plays else {},
-    full=plays and bets.offers_of(everything, me_db.key) >= bets.MAX_OFFERS,
-    most=bets.MAX_OFFERS,
-  )
+  """They had their own page once, and there are links to it."""
+  return flask.redirect(flask.url_for('stoixismash'))
 
 
 def _page(shown):
@@ -439,7 +413,7 @@ def bet_offer(username):
   if problem == 'max':
     text = _('Έχεις ήδη {n} προτάσεις που περιμένουν απάντηση.', n=bets.MAX_OFFERS)
     flask.flash(text, category='warning')
-    return flask.redirect(flask.url_for('bets_page'))
+    return flask.redirect(flask.url_for('stoixismash', dinner=1))
   if problem:
     return _tennis_only()
   if flask.request.method == 'GET':
@@ -564,7 +538,7 @@ def bet_delete(bet_id):
     flask.abort(403)
   ndb.delete_multi([shown.db.key, *bets.dinner_keys(bets.ref_of(shown.db))])
   flask.flash(_('Το στοίχημα σβήστηκε.'), category='success')
-  return flask.redirect(flask.url_for('bets_page'))
+  return flask.redirect(flask.url_for('stoixismash'))
 
 
 ###############################################################################
@@ -954,7 +928,7 @@ def bet_dinner_delete(ref):
 @app.route('/challenges/')
 @app.route('/challenges/<path:rest>')
 def challenges_moved(rest=''):
-  return flask.redirect(flask.url_for('bets_page'), 301)
+  return flask.redirect(flask.url_for('stoixismash'), 301)
 
 
 ###############################################################################

@@ -364,8 +364,14 @@ def even(first_db, second_db):
 
 
 def chance(shown):
-  """How likely the first of the two is to win a bet that is on, from where it is now."""
+  """How likely the first of the two is to win a bet that isn't over, from where it is now."""
   return bet.chance(shown.now['left'], one_set(*shown.players))
+
+
+def percents(shown):
+  """The same for both of them, in whole numbers. Nobody has it in their pocket before the end."""
+  first = min(max(round(100 * chance(shown)), 1), 99)
+  return [first, 100 - first]
 
 
 ###############################################################################

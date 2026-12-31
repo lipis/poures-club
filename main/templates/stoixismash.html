@@ -1,27 +1,22 @@
 # extends 'base.html'
 
-# from 'macro/bet.html' import csrf with context
+# from 'macro/bet.html' import csrf, polaroid, rules with context
 # import 'macro/branch.html' as branch with context
 # from 'live/board.html' import on_air
 # from 'macro/chips.html' import pile
-# from 'macro/slip.html' import chip, chip_coupon, chip_rules, coupon, guest_face, house_face, name, role, sign, slip_rules, small_face with context
+# from 'macro/slip.html' import chip, chip_coupon, chip_rules, coupon, dinner_coupon, guest_face, house_face, name, role, sign, slip_rules, small_face with context
 
 # block head
   <meta name="robots" content="noindex, nofollow">
 # endblock
 
-## Their own first, the rest under the court on a phone.
-# macro coupons(some, title)
-  # if some
-    <section class="smash-coupons">
-      <h2>{{title}}</h2>
-      <div class="slip-table">
-        # for one in some
-          {{coupon(one, me_db)}}
-        # endfor
-      </div>
-    </section>
-  # endif
+## The coupons of both kinds, one after the other.
+# macro coupons(some)
+  <div class="slip-table">
+    # for one in some
+      {{dinner_coupon(one, me_db) if is_dinner(one) else coupon(one, me_db)}}
+    # endfor
+  </div>
 # endmacro
 
 ## The matches that are on, when there is more than one.
@@ -108,6 +103,9 @@
           <span><i class="bi bi-cash" aria-hidden="true"></i> {{_('Μετρητά')}}</span>
           <span><i class="bi bi-cup-straw" aria-hidden="true"></i> {{_('Κέρασμα')}}</span>
         # endif
+        # if show_bets()
+          <span><i class="bi bi-fork-knife" aria-hidden="true"></i> {{_('Δείπνο')}}</span>
+        # endif
         <span>{{chip()}} {{_('Μάρκες, δωρεάν')}}</span>
         <span><i class="bi bi-hourglass-split" aria-hidden="true"></i> {{_('«Αύριο, ρε»')}}</span>
       </p>
@@ -122,15 +120,161 @@
   </section>
 # endmacro
 
-## Euros or free chips, for whoever has both.
-# macro ways()
-  # if is_member and not is_out
-    # set here = (players[0].username, players[1].username) if players else none
+## What a new bet is for, for whoever has more than one of them.
+# macro ways_of()
+  # if ways|length > 1
     <nav class="smash-ways" aria-label="{{_('Με τι παίζεις;')}}">
-      <a href="{{slip_court(*players) if here else url_for('stoixismash')}}" {{'aria-current="page"'|safe if not in_chips}}><span class="bi bi-cash-stack" aria-hidden="true"></span> {{_('Με ευρώ')}}</a>
-      <a href="{{slip_court(*players, chips=1) if here else url_for('stoixismash', chips=1)}}" {{'aria-current="page"'|safe if in_chips}}>{{chip()}} {{_('Με μάρκες, δωρεάν')}}</a>
+      # for one, url in ways
+        <a href="{{url}}" {{'aria-current="page"'|safe if one == way}}>
+          # if one == 'dinner'
+            <span class="bi bi-fork-knife" aria-hidden="true"></span>
+            <span><b>{{_('Δείπνο')}}</b> <small>{{_('παίζεις εσύ')}}</small></span>
+          # elif one == 'euros'
+            <span class="bi bi-cash-stack" aria-hidden="true"></span>
+            <span><b>{{_('Ευρώ')}}{% if can_put %} <i class="live-dot" aria-hidden="true"></i>{% endif %}</b> <small>{{_('παίζουν άλλοι')}}</small></span>
+          # else
+            <i class="smash-chip chip-25" aria-hidden="true"></i>
+            <span><b>{{_('Μάρκες')}}</b> <small>{{_('δωρεάν')}}</small></span>
+          # endif
+        </a>
+      # endfor
     </nav>
   # endif
+# endmacro
+
+## The court for euros and for chips: the live match, and what they put on it.
+# macro live_court()
+  # if in_chips
+    {{wallet()}}
+  # endif
+  {{pick_match()}}
+  # if sides
+    <form class="smash-form" method="POST" action="{{url_for('stoixismash_chips') if in_chips else url_for('stoixismash')}}" hx-boost="false" data-smash="{{'chips' if in_chips else 'euros'}}">
+      {{csrf()}}
+      <input type="hidden" name="player1" value="{{players[0].username}}">
+      <input type="hidden" name="player2" value="{{players[1].username}}">
+      <input type="hidden" name="percent" value="{{sides[0].percent}}">
+      <fieldset class="smash-court">
+        <legend>{{_('Ποιος κερδίζει;')}}</legend>
+        ## The score that the chances are for.
+        <a class="smash-live" href="{{live_url(live_db)}}">{{on_air(live_db)}} <span data-score>{{slip_score(live_db, players)}}</span></a>
+        {{half(sides[0], 0)}}
+        {{half(sides[1], 1)}}
+      </fieldset>
+      <div class="smash-bet">
+        <label for="smash-euros">{{_('Πόσα βάζεις;')}}</label>
+        <div class="smash-euros">
+          <button type="button" class="btn btn-default" data-by="-1" aria-label="{{_('Λιγότερα')}}"><span class="bi bi-dash-lg"></span></button>
+          <span><input id="smash-euros" name="euros" type="number" inputmode="numeric" min="1" max="{{have if in_chips else stakes.most(sides[0].percent)}}" required value="{{euros}}"> {{chip(euros) if in_chips else '€'}}</span>
+          <button type="button" class="btn btn-default" data-by="1" aria-label="{{_('Περισσότερα')}}"><span class="bi bi-plus-lg"></span></button>
+        </div>
+        <p aria-live="polite">{{_('Ο νικητής παίρνει')}} <strong><span data-pot>{{euros + against}}</span> {{chip(euros + against) if in_chips else '€'}}</strong></p>
+      </div>
+      # if in_chips
+        <div class="smash-go">
+          <button type="button" class="btn btn-default btn-lg" data-random><span class="bi bi-shuffle" aria-hidden="true"></span> {{_('Στην τύχη')}}</button>
+          <button type="submit" class="btn btn-primary btn-lg">{{_('Ρίξε τις μάρκες')}}</button>
+        </div>
+      # else
+        <fieldset class="smash-friends">
+          <legend>{{_('Με ποιον;')}}</legend>
+          <div>
+            # for user_db, first in friends[:8]
+              {{friend(user_db, first)}}
+            # endfor
+          </div>
+          # if friends|length > 8
+            <details {{'open' if asked and asked not in friends[:8]|map(attribute=0)|map(attribute='username')}}>
+              <summary>{{_('Κι άλλοι')}}</summary>
+              <div>
+                # for user_db, first in friends[8:]
+                  {{friend(user_db, first)}}
+                # endfor
+              </div>
+            </details>
+          # endif
+        </fieldset>
+        <button type="submit" class="btn btn-primary btn-lg btn-block">{{_('Στείλε το κουπόνι')}}</button>
+      # endif
+      <p class="smash-until">{{slip_until()}}</p>
+    </form>
+  # else
+    <div class="smash-shut">
+      # if problem == slips.OFF
+        <p>{{_('Το ταμείο ανοίγει μόλις αρχίσει ένας live αγώνας.')}}</p>
+        # if can_open
+          <a class="btn btn-primary" href="{{url_for('live_new')}}"><span class="bi bi-broadcast" aria-hidden="true"></span> {{_('Ξεκίνα έναν αγώνα')}}</a>
+        # endif
+      # else
+        <a class="smash-live" href="{{live_url(live_db)}}">{{on_air(live_db)}} <span>{{players[0].nickname}} {{slip_score(live_db, players)}} {{players[1].nickname}}</span></a>
+        <p>
+          # if problem == slips.PLAYS
+            {{_('Σε αυτόν παίζεις εσύ. Ποντάρουν μόνο οι άλλοι.')}}
+          # elif problem == slips.HAS
+            {{_('Οι μάρκες σου είναι ήδη μέσα. Τώρα μιλάει το γήπεδο.') if in_chips else _('Έχεις ήδη κουπόνι σε αυτόν τον αγώνα.')}}
+          # elif problem == slips.UNKNOWN
+            {{_('Για αυτόν τον αγώνα δεν βγαίνουν ακόμα πιθανότητες.')}}
+          # else
+            {{_('Το ταμείο έκλεισε γι’ αυτόν τον αγώνα.')}}
+          # endif
+        </p>
+      # endif
+    </div>
+  # endif
+# endmacro
+
+## Somebody to bet a dinner with. A tap opens the form of the offer, or the bet that they have.
+# macro opponent(player_db, count)
+  # set bet = busy.get(player_db.key)
+  <a class="smash-friend {{'is-busy' if bet}}" href="{{bet_url(bet) if bet else url_for('bet_offer', username=player_db.username)}}">
+    {{small_face(player_db)}}
+    <span>{{player_db.nickname or player_db.name}}</span>
+    # if bet
+      <small>{{_('έχετε ήδη ένα')}}</small>
+    # else
+      <small class="{{'is-never' if not count}}">{{count}} {{plural(count, 'αγώνας', 'αγώνες')}}</small>
+    # endif
+  </a>
+# endmacro
+
+## The same court for a dinner, with whoever is looking on it and a place across the net.
+# macro dinner_court()
+  <section class="smash-form">
+    <div class="smash-court">
+      <h2>{{_('Με ποιον παίζεις;')}}</h2>
+      <span class="smash-live" aria-hidden="true">{{bet_places.FOODS.values()|map(attribute='emoji')|join(' ')}}</span>
+      <span class="smash-half is-me">
+        <img class="smash-face" src="{{me_db.avatar_url_size(192)}}" alt="">
+        <b>{{_('Εσύ')}}</b>
+      </span>
+      <span class="smash-half" aria-hidden="true">
+        <i class="smash-face">?</i>
+      </span>
+    </div>
+    <p class="smash-say">{{_('Τόσα σετ ο καθένας. Όποιος τα πάρει πρώτος, κερδίζει και κερνάει το δείπνο.')}}</p>
+    # if full
+      <p class="smash-until">{{_('Έχεις ήδη {n} προτάσεις που περιμένουν απάντηση.', n=bets.MAX_OFFERS)}}</p>
+    # else
+      <div class="smash-friends">
+        <p class="smash-until">{{_('Πρώτα όσοι παίζεις λιγότερο')}}</p>
+        <div>
+          # for player_db, count, _last in opponents[:8]
+            {{opponent(player_db, count)}}
+          # endfor
+        </div>
+        # if opponents|length > 8
+          <details>
+            <summary>{{_('Κι άλλοι')}}</summary>
+            <div>
+              # for player_db, count, _last in opponents[8:]
+                {{opponent(player_db, count)}}
+              # endfor
+            </div>
+          </details>
+        # endif
+      </div>
+    # endif
+  </section>
 # endmacro
 
 ## How many chips they have.
@@ -162,7 +306,7 @@
 
 # macro table_of()
   # if table
-    <section class="smash-coupons">
+    <section class="smash-coupons smash-ranks">
       <h2>{{_('Ποιος έχει τις πιο πολλές μάρκες')}}</h2>
       <ol class="smash-table">
         # for row in table
@@ -179,103 +323,34 @@
 # endmacro
 
 # block content
-  # set mine, others = [], []
-  # for one in shown
-    # set _ok = (mine if slips.is_in(one, me_db) else others).append(one)
-  # endfor
   <div class="smash">
     <header class="smash-top">
       {{sign()}}
       <h1>{{name()}}</h1>
-      <p>{{_('Ένας με έναν όσο ο αγώνας είναι live, κι ο νικητής τα παίρνει όλα.') if not in_chips else _('Πες ποιος κερδίζει όσο ο αγώνας είναι live. Με δωρεάν μάρκες, για όλους.')}}</p>
+      # if is_member
+        ## His own words (Lipis, 2026-12-27), the same in every language.
+        <p lang="en">Put your money where your mouth is. We talk on the court.</p>
+      # else
+        <p>{{_('Πες ποιος κερδίζει όσο ο αγώνας είναι live. Με δωρεάν μάρκες, για όλους.')}}</p>
+      # endif
       {{branch.door('stoixismash')}}
     </header>
 
-    <div class="smash-new" data-till>
-      {{ways()}}
-      # if in_chips
-        {{wallet()}}
-      # endif
-      {{pick_match()}}
-      # if sides
-        <form class="smash-form" method="POST" action="{{url_for('stoixismash_chips') if in_chips else url_for('stoixismash')}}" hx-boost="false" data-smash="{{'chips' if in_chips else 'euros'}}">
-          {{csrf()}}
-          <input type="hidden" name="player1" value="{{players[0].username}}">
-          <input type="hidden" name="player2" value="{{players[1].username}}">
-          <input type="hidden" name="percent" value="{{sides[0].percent}}">
-          <fieldset class="smash-court">
-            <legend>{{_('Ποιος κερδίζει;')}}</legend>
-            ## The score that the chances are for.
-            <a class="smash-live" href="{{live_url(live_db)}}">{{on_air(live_db)}} <span data-score>{{slip_score(live_db, players)}}</span></a>
-            {{half(sides[0], 0)}}
-            {{half(sides[1], 1)}}
-          </fieldset>
-          <div class="smash-bet">
-            <label for="smash-euros">{{_('Πόσα βάζεις;')}}</label>
-            <div class="smash-euros">
-              <button type="button" class="btn btn-default" data-by="-1" aria-label="{{_('Λιγότερα')}}"><span class="bi bi-dash-lg"></span></button>
-              <span><input id="smash-euros" name="euros" type="number" inputmode="numeric" min="1" max="{{have if in_chips else stakes.most(sides[0].percent)}}" required value="{{euros}}"> {{chip(euros) if in_chips else '€'}}</span>
-              <button type="button" class="btn btn-default" data-by="1" aria-label="{{_('Περισσότερα')}}"><span class="bi bi-plus-lg"></span></button>
-            </div>
-            <p aria-live="polite">{{_('Ο νικητής παίρνει')}} <strong><span data-pot>{{euros + against}}</span> {{chip(euros + against) if in_chips else '€'}}</strong></p>
-          </div>
-          # if in_chips
-            <div class="smash-go">
-              <button type="button" class="btn btn-default btn-lg" data-random><span class="bi bi-shuffle" aria-hidden="true"></span> {{_('Στην τύχη')}}</button>
-              <button type="submit" class="btn btn-primary btn-lg">{{_('Ρίξε τις μάρκες')}}</button>
-            </div>
-          # else
-          <fieldset class="smash-friends">
-            <legend>{{_('Με ποιον;')}}</legend>
-            <div>
-              # for user_db, first in friends[:8]
-                {{friend(user_db, first)}}
-              # endfor
-            </div>
-            # if friends|length > 8
-              <details {{'open' if asked and asked not in friends[:8]|map(attribute=0)|map(attribute='username')}}>
-                <summary>{{_('Κι άλλοι')}}</summary>
-                <div>
-                  # for user_db, first in friends[8:]
-                    {{friend(user_db, first)}}
-                  # endfor
-                </div>
-              </details>
-            # endif
-          </fieldset>
-          <button type="submit" class="btn btn-primary btn-lg btn-block">{{_('Στείλε το κουπόνι')}}</button>
-          # endif
-          <p class="smash-until">{{slip_until()}}</p>
-        </form>
-      # else
-        <div class="smash-shut">
-          # if problem == slips.OFF
-            <p>{{_('Το ταμείο ανοίγει μόλις αρχίσει ένας live αγώνας.')}}</p>
-            # if can_open
-              <a class="btn btn-primary" href="{{url_for('live_new')}}"><span class="bi bi-broadcast" aria-hidden="true"></span> {{_('Ξεκίνα έναν αγώνα')}}</a>
-            # endif
-          # else
-            <a class="smash-live" href="{{live_url(live_db)}}">{{on_air(live_db)}} <span>{{players[0].nickname}} {{slip_score(live_db, players)}} {{players[1].nickname}}</span></a>
-            <p>
-              # if problem == slips.PLAYS
-                {{_('Σε αυτόν παίζεις εσύ. Ποντάρουν μόνο οι άλλοι.')}}
-              # elif problem == slips.HAS
-                {{_('Οι μάρκες σου είναι ήδη μέσα. Τώρα μιλάει το γήπεδο.') if in_chips else _('Έχεις ήδη κουπόνι σε αυτόν τον αγώνα.')}}
-              # elif problem == slips.UNKNOWN
-                {{_('Για αυτόν τον αγώνα δεν βγαίνουν ακόμα πιθανότητες.')}}
-              # else
-                {{_('Το ταμείο έκλεισε γι’ αυτόν τον αγώνα.')}}
-              # endif
-            </p>
-          # endif
-        </div>
-      # endif
+    <div class="smash-new" data-till="{{again}}">
+      {{ways_of()}}
+      {{dinner_court() if way == 'dinner' else live_court()}}
     </div>
 
-    <div class="smash-side">
-      {{ticket()}}
+    ## What is only for whoever is looking, next to the court.
+    <div class="smash-side" data-coupons>
+      # if waiting
+        <section class="smash-coupons is-waiting">
+          <h2>{{_('Περιμένουν εσένα')}}</h2>
+          {{coupons(waiting)}}
+        </section>
+      # endif
       # if my_chips and in_chips
-        <section class="smash-coupons">
+        <section class="smash-coupons is-mine">
           <h2>{{_('Οι τελευταίες σου μάρκες')}}</h2>
           <div class="slip-table">
             # for one in my_chips
@@ -284,17 +359,41 @@
           </div>
         </section>
       # endif
+      {{ticket()}}
       # if in_chips
         {{table_of()}}
       # endif
-      {{coupons(mine, _('Τα κουπόνια σου'))}}
-      {{coupons(others, _('Της παρέας'))}}
     </div>
-
     <section class="smash-rules" id="rules">
       <h2>{{_('Οι κανόνες')}}</h2>
-      {{chip_rules() if in_chips else slip_rules()}}
+      {{rules() if way == 'dinner' else chip_rules() if in_chips else slip_rules()}}
     </section>
+
+    ## Every bet that there is, whatever it is for.
+    <div class="smash-all" data-coupons>
+      # if on
+        <section class="smash-coupons">
+          <h2>{{_('Όλα τα στοιχήματα')}}</h2>
+          {{coupons(on)}}
+        </section>
+      # endif
+      # if over or album
+        <section class="smash-coupons is-over">
+          <h2>{{_('Κρίθηκαν')}}</h2>
+          # if over
+            {{coupons(over)}}
+          # endif
+          ## The album of the dinners, with those still owed in the dark.
+          # if album
+            <div class="bet-album">
+              # for shown in album
+                <a href="{{bet_url(shown)}}">{{polaroid(shown)}}</a>
+              # endfor
+            </div>
+          # endif
+        </section>
+      # endif
+    </div>
     {{house()}}
   </div>
 # endblock

@@ -1,6 +1,8 @@
-"""Stoixismash (slips.py): its page /stoixismash/, with the court where somebody puts money or free
-chips (chips.py) on a live match and all the slips, what the other pages show of it, and the
-taps. The contract and the control room of its owner are in smash_office.py."""
+"""Stoixismash, the one place for every bet: its page /stoixismash/, what the other pages show of
+it, and the taps. The page has the court where somebody makes a new bet, and under it all that
+there are, whatever they are for: a dinner between the two who play (bets.py, with its pages in
+bet.py) or euros of two others on a live match (slips.py). The free chips (chips.py) are on the
+same court. The contract and the control room of its owner are in smash_office.py."""
 
 import collections
 import urllib.parse
@@ -31,6 +33,7 @@ MOST_COINS = 20  # of a pile
 MOST_CHIPS = 8  # of a pile, also there
 GUEST_COOKIE = 'smash'  # whose chips a visitor has
 GUEST_DAYS = 400
+DINNER, EUROS, CHIPS = 'dinner', 'euros', 'chips'  # what a bet is for, and how the address says it
 
 
 def show_slips():
@@ -119,13 +122,18 @@ def on_match(first_db, second_db):
 
 
 def bet_between(first_db, second_db):
-  """The bet that these two have on, or None."""
+  """The bet for a dinner that these two have on, or None."""
   if not bets.can_see(auth.current_user_db()):
     return None
   for bet in bets.everything():
     if bet.stage == 'on' and bets.is_in(bet, first_db) and bets.is_in(bet, second_db):
       return bet
   return None
+
+
+def is_dinner(one):
+  """Whether a bet of the page is for a dinner (bets.One), and not for euros (slips.One)."""
+  return isinstance(one, bets.One)
 
 
 def whatsapp(shown):
@@ -152,6 +160,7 @@ app.jinja_env.globals.update(
   slips_on_match=on_match,
   chip_sides=chip_sides,
   bet_between=bet_between,
+  is_dinner=is_dinner,
 )
 
 
@@ -173,49 +182,98 @@ def _players(*usernames):
   return player_dbs
 
 
+def _ways(me_db):
+  """What they can bet for: a dinner on the matches that they play themselves, euros on the ones
+  of two others, and the free chips, which everybody has."""
+  found = [CHIPS]
+  if slips.can_see(me_db) and not slips.is_out(me_db):
+    found.insert(0, EUROS)
+  if bets.can_see(me_db) and bets.can_take_part(me_db):
+    found.insert(0, DINNER)
+  return found
+
+
 @app.route('/stoixismash/')
 @app.route('/stoixismash/<username1>/<username2>/')
 def stoixismash(username1=None, username2=None):
-  """The court has the match of the address, with the first of the two picked already, or the
-  one that is on now, the favorite first. In the address there may also be the euros and whom
-  to ask, or that it's for chips. The page asks for itself again every few seconds
-  (site/smash.ts). Whoever isn't a member has only the chips, and sees no euros."""
-  me_db, players = auth.current_user_db(), None
-  is_member = slips.can_see(me_db)
+  """Every bet that there is, and the court for a new one. What that is for may be in the address.
+  Without it the euros come first while there is a match to put them on, then the dinner, and
+  whoever has none of the two gets the chips.
+
+  For euros and chips the court has the match of the address, with the first of the two picked
+  already, or the one that is on now, the favorite first. In the address there may also be the
+  euros and whom to ask. The page asks for itself again every few seconds (site/smash.ts).
+  Whoever isn't a member has only the chips, and sees no euros."""
+  me_db, args, named = auth.current_user_db(), flask.request.args, None
+  is_member, ways = slips.can_see(me_db), _ways(me_db)
   if username1:
-    players = _players(username1, username2) or flask.abort(404)
-  all_slips, matches = slips.everything() if is_member else [], _matches_now()
+    named = _players(username1, username2) or flask.abort(404)
+  all_slips = slips.everything() if is_member else []
+  # Of the dinners, a member whose clubs are not tennis sees the ones that they are invited to.
+  all_bets = bets.everything() if bets.can_see(me_db) else bets.dinners_of(me_db)
   my_chips = chips.of(chips.who_is(me_db, guest()))
-  in_chips = not is_member or slips.is_out(me_db) or 'chips' in flask.request.args
+  matches = _matches_now()
 
-  def why_not(two, live_db):
-    if in_chips:
-      return chips.problem(my_chips, me_db, two, live_db)
-    return slips.problem(all_slips, me_db, two, live_db)
+  def court(way):
+    """(the two on it, their live match, why they can't bet on it or None): the first one that
+    they can bet on, or else the first."""
+    found = [
+      (
+        players,
+        live_db,
+        chips.problem(my_chips, me_db, players, live_db)
+        if way == CHIPS
+        else slips.problem(all_slips, me_db, players, live_db),
+      )
+      for players, live_db in ([(named, slips.live_of(named))] if named else matches)
+    ]
+    return min(found, key=lambda one: one[2] is not None, default=(None, None, slips.OFF))
 
-  if not players and matches:
-    ready = [two for two in matches if not why_not(*two)]
-    players = (ready or matches)[0][0]
-  live_db = slips.live_of(players) if players else None
-  problem = why_not(players, live_db) if players else slips.OFF
-  sides = None if problem else slips.sides(live_db, players)
-  euros = flask.request.args.get('euros', type=int) or (chips.LEAST if in_chips else stakes.START)
+  can_put = EUROS in ways and court(EUROS)[2] is None
+  way = next((way for way in (CHIPS, DINNER, EUROS) if way in args and way in ways), None)
+  if not way:
+    way = EUROS if EUROS in ways and (named or can_put) else CHIPS if named else ways[0]
+  in_chips = way == CHIPS
+  players, live_db, problem = (None, None, None) if way == DINNER else court(way)
+  sides = slips.sides(live_db, players) if players and not problem else None
+  euros = args.get('euros', type=int) or (chips.LEAST if in_chips else stakes.START)
   have = chips.count(me_db, my_chips)
   if sides:
     euros = min(max(euros, 1), have if in_chips else stakes.most(sides[0].percent))
+
+  def url_of(way):
+    """The same page for another one of the ways, and for the same match."""
+    if players and way != DINNER:
+      return _court(*players, **({CHIPS: 1} if way == CHIPS else {}))
+    return flask.url_for('stoixismash', **{way: stakes.START if way == EUROS else 1})
+
+  waiting, on, over, album = _lists(me_db, [*slips.seen_by(all_slips, me_db), *all_bets])
   return flask.render_template(
     'stoixismash.html',
     html_class='stoixismash',
     title='Stoixismash',
+    description=_(
+      'Τα στοιχήματα των Πουρέδων: για ένα δείπνο, ή με δωρεάν μάρκες όσο ο αγώνας είναι live.'
+    ),
     me_db=me_db,
     is_member=is_member,
     is_out=is_member and slips.is_out(me_db),
+    way=way,
+    ways=[(one, url_of(one)) for one in ways],
+    can_put=can_put,
+    # What smash.ts asks for: nothing that they are in the middle of turns into something else.
+    again=flask.url_for(
+      'stoixismash', **flask.request.view_args, **{way: euros if way == EUROS else 1}
+    ),
     in_chips=in_chips,
     have=have,
     my_chips=chips.on_page(my_chips),
     on_roster=chips.is_on_roster(me_db),
     table=chips.table() if chips.is_on_roster(me_db) else [],
-    shown=slips.seen_by(all_slips, me_db) if is_member else [],
+    waiting=waiting,
+    on=on,
+    over=over,
+    album=album,
     players=players,
     live_db=live_db,
     problem=problem,
@@ -223,11 +281,40 @@ def stoixismash(username1=None, username2=None):
     euros=euros,
     against=stakes.against(euros, sides[0].percent) if sides else None,
     friends=slips.friends(all_slips, me_db, players) if sides and not in_chips else [],
-    asked=flask.request.args.get('with'),
+    asked=args.get('with'),
     matches=[two for two, _live_db in matches],
+    opponents=bets.opponents(me_db) if way == DINNER else [],
+    busy=bets.busy(all_bets, me_db) if way == DINNER else {},
+    full=way == DINNER and bets.offers_of(all_bets, me_db.key) >= bets.MAX_OFFERS,
     can_open=live_store.is_member(me_db),
     owner=slips.owner() if chips.is_on_roster(me_db) else None,
   )
+
+
+# The stages of the two kinds in the order of the page. The ones that aren't here are over.
+ON_PAGE = ('on', 'asked', 'no', 'agreed', 'open', 'chicken')
+
+
+def _lists(me_db, every):
+  """The bets for euros and for a dinner together: what waits for whoever is looking, what is on
+  the table, with their own first and the chickens last, then the slips that are over, and the
+  album of the dinners, the last one first."""
+  waiting, on, over, album = [], [], [], []
+  for one in every:
+    if bets.to_do(one, me_db) if is_dinner(one) else slips.waits_for(one, me_db):
+      waiting.append(one)
+    elif one.stage in ON_PAGE:
+      on.append(one)
+    else:
+      (album if is_dinner(one) else over).append(one)
+
+  def place(one):
+    mine = me_db and (bets if is_dinner(one) else slips).is_in(one, me_db)
+    return one.stage == 'chicken', not mine, is_dinner(one), ON_PAGE.index(one.stage)
+
+  on.sort(key=place)
+  album.sort(key=lambda shown: shown.now['day'], reverse=True)
+  return waiting, on, over, album
 
 
 def _matches_now():
