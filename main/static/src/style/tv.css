@@ -936,6 +936,75 @@
   }
 }
 
+/* It changes by itself, and is dark for as long as it does. Where there is no set to turn, and for
+   the kids, it isn't there. */
+[data-tv-zapping] {
+  display: none;
+  touch-action: manipulation;
+  .tv:not([data-channel='kids']) & {
+    display: grid;
+  }
+}
+.tv-zapping {
+  grid-template: 'key name' auto 'key what' auto / 44px minmax(0, 1fr);
+  gap: 0 12px;
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px 13px 8px 9px;
+  border: 0;
+  border-radius: 13px;
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow);
+  color: var(--ui-text);
+  font-size: 14px;
+  line-height: 1.32;
+  text-align: left;
+  .tv-key {
+    grid-area: key;
+    align-self: center;
+    height: 38px;
+    background: var(--oc-gray-3);
+    font-size: 19px;
+  }
+  b {
+    grid-area: name;
+    align-self: end;
+    font-family: var(--font-family-display);
+    font-size: 16.5px;
+    font-weight: 800;
+  }
+  small {
+    grid-area: what;
+    color: color-mix(in srgb, currentcolor 62%, transparent);
+    font-size: 13px;
+  }
+  &[aria-pressed='true'] {
+    background: var(--oc-gray-9);
+    color: var(--oc-white);
+    .tv-key {
+      background: var(--chan);
+    }
+  }
+  &[aria-pressed='true'] small:last-child,
+  &[aria-pressed='false'] small:not(:last-child) {
+    display: none;
+  }
+  @media (--tablet-down) {
+    grid-template: 'key name what' auto / 34px auto minmax(0, 1fr);
+    align-items: baseline;
+    gap: 0 9px;
+    margin-top: 2px;
+    padding-block: 7px;
+    .tv-key {
+      height: 28px;
+      font-size: 15px;
+    }
+    b {
+      font-size: 15px;
+    }
+  }
+}
+
 /* What a channel has all day. */
 .tv-day {
   h2 {
@@ -1396,11 +1465,15 @@
       height: 2.1em;
       background: color-mix(in srgb, var(--oc-white) 18%, transparent);
       color: var(--oc-white);
-      &:is(:hover, [aria-current]) {
+      &:is(:hover, [aria-current], [aria-pressed='true']) {
         background: var(--chan);
         color: var(--oc-gray-9);
         text-decoration: none;
       }
+    }
+    button {
+      padding: 0;
+      border: 0;
     }
   }
   .tv-bug {

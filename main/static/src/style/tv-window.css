@@ -130,7 +130,7 @@
     left: 8px;
     z-index: 2001;
     font-size: 13px;
-    .tv-key:not(:hover, [aria-current]) {
+    .tv-key:not(:hover, [aria-current], [aria-pressed='true']) {
       background: color-mix(in srgb, var(--oc-gray-9) 86%, transparent);
     }
   }

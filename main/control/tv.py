@@ -130,6 +130,8 @@ def tv_set(channel=None, spots=(), is_page=False, again_db=None, in_window=False
     'headlines': tv_spots.headlines(spots),
     'parade': PARADE,
     'is_page': is_page,
+    # It changes by itself, but whoever comes to the address of another channel has picked it.
+    'is_zapping': channel == tv_guide.CHANNELS[0],
     # After it, whatever is on by then is news.
     'on': '' if again_db else state_of(live_db),
     'is_on': bool(night or (live_db and live_db.is_open)),
