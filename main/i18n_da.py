@@ -1898,7 +1898,7 @@ DA = {
   'Και κάποιον να το κρατάει.': 'Og nogen, der holder den.',
   'Φιλιά, η πατάτα': 'Kys, kartoflen',
   'Προς: όποιον έχει το τηλεκοντρόλ': 'Til: den, der har fjernbetjeningen',
-  'Ε, και;': 'Og hvad så?',
+  'Ε, και;': 'Nå, og?',
   'Πάρ’ το χαλαρά.': 'Tag det roligt.',
   'Δεν είναι φάρμακο. Είναι πατάτα.': 'Det er ikke medicin. Det er en kartoffel.',
   'Τι μπαίνει πρώτο στον πουρέ;': 'Hvad skal først i kartoffelmosen?',
