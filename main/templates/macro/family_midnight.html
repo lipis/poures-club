@@ -13,10 +13,43 @@
 # endmacro
 
 
+## The one thing that is left for whoever is looking (family_midnight.left). It is a way to it
+## too, and goes when it is done: of the last ones site/family-midnight.ts knows that.
+# macro mine(eve, to_do, no_card)
+  # if to_do in ('card', 'help')
+    # set only = no_card[0] if no_card|length == 1
+    <a class="eve-mine" href="{{url_for('family_draw', username=only.username, card=1) if only else '#eve-secret'}}"{% if not only %} hx-boost="false"{% endif %}>
+      <span aria-hidden="true">✏️</span>
+      <span>
+        <small>{{_('Τι μένει να κάνεις εσύ')}}</small>
+        # if to_do == 'card'
+          <b>{{_('Ζωγράφισε την κρυφή σου κάρτα για το {year}', year=eve.year)}}</b>
+        # else
+          <b>{{_('Λείπει ακόμα η κάρτα: {names}. Δώσε το κινητό σου, και μην κοιτάς!', names=no_card|map(attribute='nickname')|join(', '))}}</b>
+        # endif
+      </span>
+      <span class="bi bi-arrow-right" aria-hidden="true"></span>
+    </a>
+  # else
+    <button type="button" class="eve-mine" data-eve-last="{{panta_rhei.stamp(eve.at)}}" {{'data-eve-kids' if to_do == 'count' else 'data-summit-play'}}>
+      <span aria-hidden="true">{{'🥔' if to_do == 'count' else '🎬'}}</span>
+      <span>
+        <small>{{_('Τι μένει να κάνεις εσύ')}}</small>
+        <b>{{_('Λίγο πριν τις 12, άνοιξε την αντίστροφη μέτρηση') if to_do == 'count' else _('Λίγο πριν τις 12, παίξε την ταινία')}}</b>
+      </span>
+      <span class="bi bi-play-fill" aria-hidden="true"></span>
+    </button>
+  # endif
+# endmacro
+
+
 ## Its title is what it is called with, in the letters of the house.
-# macro eve(eve, shots, cast, kids, missions, me)
+# macro eve(eve, shots, cast, kids, missions, me, to_do, no_card)
   <section class="family-eve" id="eve">
     {{caller()}}
+    # if to_do
+      {{mine(eve, to_do, no_card)}}
+    # endif
     <div class="eve-both{{' is-one' if not kids}}">
       <div class="eve-grown">
         <h3>{{_('Για τους μεγάλους')}}</h3>
@@ -71,15 +104,15 @@
 ## or their own. Of one that is ready there is only the envelope.
 # macro secret(eve, missions, me)
   # set is_own = missions|length == 1 and missions[0][0].id == me.id
-  <div class="eve-secret">
+  <div class="eve-secret" id="eve-secret">
     <h3><span aria-hidden="true">🤫</span> {{_('Μυστική αποστολή')}}</h3>
     <p>
       # if is_own
-        {{_('Ζωγράφισε μια κάρτα για το {year}. Δεν τη βλέπει κανείς ως τα μεσάνυχτα.', year=eve.year)}}
+        {{_('Ζωγράφισε με το δάχτυλο μια κάρτα για το {year}. Δεν τη βλέπει κανείς ως τα μεσάνυχτα.', year=eve.year)}}
       # else
-        {{_('Δώσε στα παιδιά το κινητό σου, να ζωγραφίσουν μια κάρτα για το {year}. Δεν τη βλέπει κανείς ως τα μεσάνυχτα, ούτε εσύ.', year=eve.year)}}
+        {{_('Δεν γράφεις εσύ κάτι: τα παιδιά ζωγραφίζουν με το δάχτυλο μια κάρτα για το {year}, στο κινητό τους ή στο δικό σου. Δεν τη βλέπει κανείς ως τα μεσάνυχτα, ούτε εσύ.', year=eve.year)}}
       # endif
-      {{_('Τότε ζωγραφίζεται μόνη της στο τέλος της ταινίας, μπροστά σε όλους!')}}
+      {{_('Τότε ζωγραφίζεται μόνη της στο τέλος της ταινίας, και τη βλέπει όλη η οικογένεια!')}}
     </p>
     <div class="eve-envelopes">
       # for person, is_ready in missions
@@ -89,9 +122,9 @@
           <b>{{person.nickname}}</b>
           <span class="envelope-says">
             # if is_ready
-              <span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Ανοίγει τα μεσάνυχτα')}}
+              <span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Έτοιμη, ανοίγει τα μεσάνυχτα')}}
             # else
-              <span class="bi bi-pencil-fill" aria-hidden="true"></span> {{_('Φτιάξε την κάρτα')}}
+              <span class="bi bi-pencil-fill" aria-hidden="true"></span> {{_('Πάτα για να ζωγραφίσεις')}}
             # endif
           </span>
         </a>

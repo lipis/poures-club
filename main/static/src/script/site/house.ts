@@ -9,7 +9,7 @@ import {later, pageSignal} from '../common/page';
 
 const ON_BALCONY = 'smoke-out';
 // They hang around the table themselves.
-const PETS = ['pets-dog', 'pets-cat'];
+const PETS = ['pets-dog', 'pets-cat', 'pets-guinea'];
 const PATIENCE = 15000; // for one answer
 const AGAIN = 2000; // before what didn't get through is sent again
 const SAID = 5000; // that it is saved, with the way to take it back

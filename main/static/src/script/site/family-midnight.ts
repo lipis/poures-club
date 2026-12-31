@@ -34,6 +34,9 @@ const ROOM = 1.2;
 // The photos of the ten seconds are on their way by then.
 const WARM_MS = 60_000;
 const REHEARSAL_MS = 75_000;
+// Whoever starts it earlier may only be trying it.
+const SHORTLY_MS = 2 * 60 * 60 * 1000;
+const STARTED = 'eve-started'; // in localStorage: the midnight that it was for
 // The clock of the server can be behind: it is asked for the cards again and again.
 const ASKS = 10;
 const ASK_MS = 1500;
@@ -235,8 +238,34 @@ export const nightOf = (box: HTMLElement): Night | undefined => {
   };
 };
 
+/** On the last evening each of them has a line that says to start the film, or the countdown.
+ * Once they have, shortly before midnight, it has nothing left to say on this device. */
+const initLastThing = (): void => {
+  const line = document.querySelector<HTMLElement>('[data-eve-last]');
+  const at = line?.dataset.eveLast;
+  if (!line || !at) return;
+  try {
+    line.hidden = localStorage.getItem(STARTED) === at;
+  } catch {
+    // Not allowed here: then it stays.
+  }
+  for (const button of all('[data-summit-play], [data-eve-kids]')) {
+    button.addEventListener('click', () => {
+      const {summitPlay, eveKids} = button.dataset;
+      if (summitPlay || eveKids || Number(at) - Date.now() > SHORTLY_MS) return;
+      line.hidden = true;
+      try {
+        localStorage.setItem(STARTED, at);
+      } catch {
+        // As above.
+      }
+    });
+  }
+};
+
 /** The countdown of the small ones, as large as the screen. */
 export const initFamilyMidnight = (): void => {
+  initLastThing();
   const box = document.querySelector<HTMLDialogElement>('.eve-kids');
   const real = box?.querySelector<HTMLElement>('.kids-count');
   if (!box || !real) return;

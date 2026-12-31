@@ -195,6 +195,34 @@
     transform: rotate(16deg);
   }
 }
+/* It eats all the time, and once in a while it jumps for joy, as they do. */
+.home-chew {
+  animation: home-chew 0.36s steps(2, jump-none) infinite alternate;
+}
+@keyframes home-chew {
+  to {
+    translate: 0 0.7px;
+  }
+}
+.home-popcorn {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: home-popcorn 7s ease-out infinite;
+}
+@keyframes home-popcorn {
+  0%,
+  88%,
+  92%,
+  96% {
+    transform: none;
+  }
+  90% {
+    transform: translateY(-5px) rotate(-7deg);
+  }
+  94% {
+    transform: translateY(-3px) rotate(6deg);
+  }
+}
 .home-sails > g {
   animation: home-turn 16s linear infinite;
 }

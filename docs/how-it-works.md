@@ -745,7 +745,8 @@ member can host.
   same: it is built in one of seven ways, in the colours of its owner's deck, and
   everything they tap has its spot in it. The shoes are at the door, whoever smokes is on
   the balcony, and the cat sleeps by the fire, or sits on the roof where there is none. The
-  kids have the room with the star, and its light goes off where it has to be quiet.
+  guinea pig is a black one that never stops eating. The kids have the room with the star, and
+  its light goes off where it has to be quiet.
 - The house is in the New York of the club, before anybody played online: in Manhattan when
   the real one is in the centre of a city, in Brooklyn when it is in a neighbourhood, in New
   Jersey when it is in the suburbs. There it has **a gang of its own**, like the Bowery
@@ -791,7 +792,7 @@ member can host.
   deck of whoever lives there: smoking, shoes, drinks, the quiet hours and until when it goes
   on. Where one of them has no answer, the next one of the form gets its card. **The rest are
   around the table**, on a smaller deck with only the drawings, and a tap says what each of
-  them means. The dog and the cat are around it too.
+  them means. The dog, the cat and the guinea pig are around it too.
 - All the places share one deck, so no two have the same card, and a table ranks them by
   their hand. The first hand is a poor one and nobody picks it: a card changes only when they
   beat Gus Hansen.
