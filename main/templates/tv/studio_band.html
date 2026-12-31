@@ -66,7 +66,7 @@
         <h2>{{_('Τα τραγούδια')}}</h2>
         # if is_first
           # if has_room
-            <p class="ms-note">{{_('Τα MP3 της μπάντας μπαίνουν στο Backstage. Όποιο έχει το ναι παίζει εδώ ολόκληρο.')}} <a href="{{url_for('backstage', _anchor='tracks')}}">Backstage <span class="bi bi-chevron-right" aria-hidden="true"></span></a></p>
+            <p class="ms-note">{{_('Τα MP3 της μπάντας μπαίνουν στο Backstage. Όποιο έχει το ναι παίζει εδώ.')}} <a href="{{url_for('backstage', _anchor='tracks')}}">Backstage <span class="bi bi-chevron-right" aria-hidden="true"></span></a></p>
           # endif
           # if yes is not none
             {{studio.seal_all(yes, part, url)}}

@@ -2573,7 +2573,7 @@ ES = {
   # The page of a band: its songs
   'Πίσω στο στούντιο': 'Volver al estudio',
   'Πώς τη λένε την μπάντα;': '¿Cómo se llama el grupo?',
-  'Τα MP3 της μπάντας μπαίνουν στο Backstage. Όποιο έχει το ναι παίζει εδώ ολόκληρο.': 'Los MP3 del grupo se suben en Backstage. El que ya tiene el sí suena aquí, entero.',
+  'Τα MP3 της μπάντας μπαίνουν στο Backstage. Όποιο έχει το ναι παίζει εδώ.': 'Los MP3 del grupo se suben en Backstage. El que ya tiene el sí suena aquí.',
   'Η μπάντα μοιράζεται τη μουσική της δωρεάν': 'El grupo comparte su música gratis',
   'Είναι δική της, και το λέει η ίδια. Πριν από το ναι δεν ακούγεται κανένα MP3. Όποτε αλλάξει γνώμη, το σβήνεις.': 'Es suya, y lo dice el propio grupo. Antes del sí no suena ningún MP3. Si cambian de opinión, lo apagas.',
   'Ναι!': '¡Sí!',

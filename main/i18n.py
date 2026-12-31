@@ -2939,7 +2939,7 @@ EN = {
   # The page of a band: its songs
   'Πίσω στο στούντιο': 'Back to the studio',
   'Πώς τη λένε την μπάντα;': "What's the band called?",
-  'Τα MP3 της μπάντας μπαίνουν στο Backstage. Όποιο έχει το ναι παίζει εδώ ολόκληρο.': "The band's MP3s go in at Backstage. Whichever has its yes plays here, all of it.",
+  'Τα MP3 της μπάντας μπαίνουν στο Backstage. Όποιο έχει το ναι παίζει εδώ.': "The band's MP3s go in at Backstage. Whichever has its yes plays here.",
   'Η μπάντα μοιράζεται τη μουσική της δωρεάν': 'The band shares its music for free',
   'Είναι δική της, και το λέει η ίδια. Πριν από το ναι δεν ακούγεται κανένα MP3. Όποτε αλλάξει γνώμη, το σβήνεις.': "It's the band's own, and the band says so itself. No MP3 plays before the yes. If they change their mind, switch it off.",
   'Ναι!': 'Yes!',

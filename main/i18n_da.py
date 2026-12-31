@@ -2573,7 +2573,7 @@ DA = {
   # The page of a band: its songs
   'Πίσω στο στούντιο': 'Tilbage til studiet',
   'Πώς τη λένε την μπάντα;': 'Hvad hedder bandet?',
-  'Τα MP3 της μπάντας μπαίνουν στο Backstage. Όποιο έχει το ναι παίζει εδώ ολόκληρο.': 'Bandets MP3’er lægges ind i Backstage. Den, der har fået sit ja, spiller her, hele sangen.',
+  'Τα MP3 της μπάντας μπαίνουν στο Backstage. Όποιο έχει το ναι παίζει εδώ.': 'Bandets MP3’er lægges ind i Backstage. Den, der har fået sit ja, spiller her.',
   'Η μπάντα μοιράζεται τη μουσική της δωρεάν': 'Bandet deler sin musik gratis',
   'Είναι δική της, και το λέει η ίδια. Πριν από το ναι δεν ακούγεται κανένα MP3. Όποτε αλλάξει γνώμη, το σβήνεις.': 'Den er bandets egen, og det siger bandet selv. Ingen MP3 spiller, før der er sagt ja. Skifter de mening, slukker du.',
   'Ναι!': 'Ja!',

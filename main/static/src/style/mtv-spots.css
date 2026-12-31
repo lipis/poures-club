@@ -85,14 +85,17 @@
     border-radius: 0.3em;
     background: var(--oc-yellow-4);
     color: var(--oc-gray-9);
+    white-space: nowrap;
   }
+}
+/* On a yellow wall yellow is not there. */
+.mb-wall[data-paint='1']:not([data-look='stage']) ~ .ts-say .mb-on span {
+  background: var(--oc-gray-9);
+  color: var(--oc-yellow-4);
 }
 .mb-logo {
   display: block;
   width: 5.4em;
-}
-.mb-on span {
-  white-space: nowrap;
 }
 .mb-art > svg {
   display: block;
