@@ -30346,7 +30346,9 @@ class AppTest(unittest.TestCase):
       name for channel in tv_guide.CHANNELS for zone in channel.zones for name in zone.shows
     }
     self.assertEqual(in_guide, set(shows))
-    found, typed = set(), ('Το σερβίς ήρθε. Εγώ ακόμα έρχομαι.', '7 Θάλασσες')
+    # What somebody has written, and the name of a place, which is the same in every language.
+    found = set()
+    typed = ('Το σερβίς ήρθε. Εγώ ακόμα έρχομαι.', '7 Θάλασσες', 'Alicoσπιτο')
 
     def in_greek(text):
       for one in typed:
@@ -30400,6 +30402,10 @@ class AppTest(unittest.TestCase):
       self.make_finals(4)
       look()
     with self.on_day(date(2026, 7, 10)):
+      look()
+    # And one is there only on the day of a night of the Poker club.
+    self.reunion_night()
+    with self.tv_at(14):
       look()
     self.assertEqual(found, set(shows))
 
