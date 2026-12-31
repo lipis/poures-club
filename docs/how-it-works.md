@@ -758,9 +758,10 @@ member can host.
   support, right under them.
 - Every member's own place has rules too: smoking, shoes, pets and so on, as many as they
   like. What there is to eat isn't one of them, as that is something else every time. Whoever
-  lives there taps them in once and they show on every night there. The captain, the founders
-  who are in the club and the admins can do it for anybody, one place after the other, and
-  change what is there, with an Undo.
+  lives there taps them in once and they show on every night there. There is nothing to save:
+  every tap is kept as it is made, and the sign under the house says so, with an Undo. The
+  captain, the founders who are in the club and the admins can do it for anybody, one place
+  after the other, and change what is there, with an Undo for all of it.
 - A place can have one small photo too, from Google Photos. Whoever is invited there
   finds it next to its name on the page of the night, until it's over.
 - And a place says whether it has a balcony, and **a fireplace**, because everybody likes

@@ -40340,7 +40340,7 @@ class AppTest(unittest.TestCase):
       return [rule.key for rule in poker_house.of(user_db).rules]
 
     def missing(page):
-      return re.findall(r'<li><a href="(/poker/house/\d+/)">', page)
+      return re.findall(r'<li id="house-\d+"><a href="(/poker/house/\d+/)">', page)
 
     def poker_page():
       return self.client.get('/clubs/poker/').get_data(as_text=True)
@@ -40358,11 +40358,11 @@ class AppTest(unittest.TestCase):
     self.assertEqual(missing(poker_page()), [url(self.alice), url(self.bob)])
     # One after the other, their own too.
     page = self.client.get('/poker/house/').get_data(as_text=True)
-    self.assertIn('Αποθήκευση και πάμε Alicoσπιτο', page)
+    self.assertIn('name="on" value="1">Πάμε Alicoσπιτο', page)
     response = self.client.post('/poker/house/', data={**data, 'on': '1'})
     self.assertTrue(response.location.endswith(url(self.alice)), response.location)
     page = self.client.get(url(self.alice)).get_data(as_text=True)
-    for words in ('Τα πρώτα σου φύλλα: ', 'Alicoσπιτο</h1>', 'Αποθήκευση και πάμε Boboσπιτο'):
+    for words in ('Τα πρώτα σου φύλλα: ', 'Alicoσπιτο</h1>', 'value="1">Πάμε Boboσπιτο'):
       self.assertIn(words, page)
     response = self.client.post(url(self.alice), data={**data, 'on': '1'})
     self.assertTrue(response.location.endswith(url(self.bob)), response.location)
@@ -40373,7 +40373,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('Καλορίζικο το Alicoσπιτο!', page)
     self.assertIn('action="%sback/?next=%s"' % (url(self.alice), url(self.alice)), page)
     # The last one goes to the table, open there and with its Undo next to it.
-    self.assertNotIn('Αποθήκευση και πάμε', page)
+    self.assertNotIn('name="on"', page)
     response = self.client.post(url(self.bob), data={**data, 'on': '1'})
     self.assertTrue(response.location.endswith('/clubs/poker/#houses'))
     page = poker_page()
@@ -40394,6 +40394,10 @@ class AppTest(unittest.TestCase):
       self.model.PokerHouses.get_by_id('poker').houses.keys(),
       {str(db.key.id()) for db in (neo, self.alice)},
     )
+    self.assertEqual(missing(poker_page()), [url(self.bob)])
+    # One where nothing was tapped still waits.
+    visit = self.visit_on(self.page(url(self.bob)))
+    self.client.post(url(self.bob), data={'visit': visit, 'area': 'jersey', 'saved': '1'})
     self.assertEqual(missing(poker_page()), [url(self.bob)])
     # One that had its rules already has only changed.
     self.client.post(url(self.alice), data={**data, 'fire': 'fire'})
@@ -40424,7 +40428,7 @@ class AppTest(unittest.TestCase):
     page = self.client.get(url + '?next=' + night).get_data(as_text=True)
     self.assertIn('Εδώ κάνεις κουμάντο σαν ιδρυτής.', page)
     self.assertIn('name="rule" value="pets-dog" checked', page)
-    self.assertNotIn('Αποθήκευση και πάμε', page)
+    self.assertNotIn('name="on"', page)
     self.assertEqual(poker_house.said(self.alice), was)  # looking changes nothing
     # Whoever has the night open sees the change, and it tells nobody.
     self.run_tasks()
@@ -40446,6 +40450,26 @@ class AppTest(unittest.TestCase):
     self.assertEqual(poker_house.said(self.alice), was)
     self.assertEqual((was['deck'], was['chips'], was['kids']), ('kem', False, True))
     self.assertEqual(poker_house.of(self.alice).cards, house.cards)
+    # And all of it, when each tap was saved by itself.
+    visit = self.visit_on(self.page(url))
+    for rule in ('smoke-in', 'shoes-on'):
+      data = {'visit': visit, 'rule': rule, 'area': 'brooklyn'}
+      self.assertEqual(self.client.post(url + 'auto/', data=data).status_code, 200)
+    self.assertNotIn('Αναίρεση', self.page('/clubs/poker/'))
+    self.client.post(url, data={**data, 'saved': '1'})
+    self.assertIn('action="%sback/"' % url, self.page('/clubs/poker/'))
+    self.client.post(url + 'back/')
+    self.assertEqual(poker_house.said(self.alice), was)
+    # Whoever tapped nothing has nothing to take back, and neither what others tapped.
+    data = {'visit': self.visit_on(self.page(url)), 'saved': '1', 'area': 'brooklyn'}
+    for rules in (None, ['smoke-in']):
+      if rules:
+        poker_house.save(self.alice, rules)
+      self.client.post(url, data=data)
+      page = self.page('/clubs/poker/')
+      self.assertIn('<details open>', page)
+      self.assertNotIn('Αναίρεση', page)
+    self.assertEqual(self.rules_of(self.alice), ['smoke-in'])
     poker_house.save(self.alice, ['pets-cat'])
     self.client.post(undo)
     self.assertEqual([rule.key for rule in poker_house.of(self.alice).rules], ['pets-cat'])
@@ -40463,24 +40487,167 @@ class AppTest(unittest.TestCase):
     demo = '/poker/%s/' % self.new_night(self.admin, demo='y', place='Alicoσπιτο').ref
     self.assertNotIn(url, self.act(demo))
 
-  def test_poker_house_keeps_the_taps_on_the_way_to_google_photos(self):
+  def visit_on(self, page):
+    """What the form of a place carries with it (Visit in control/poker_house.py)."""
+    return re.search(r'name="visit" value="(.*?)"', page)[1]
+
+  def rules_of(self, user_db):
+    import poker_house
+
+    return [rule.key for rule in poker_house.of(user_db).rules]
+
+  def test_poker_house_saves_every_tap_by_itself(self):
+    import poker_house
+
+    self.poker_players()
+    mine, auto = '/poker/house/', '/poker/house/auto/'
+    taps = {'rule': 'shoes-off', 'area': 'jersey'}
+    # The doors of the form, and looking at it still changes nothing.
+    self.assertIn('/signin/', self.client.post(auto, data=taps).location)
+    self.login(self.carol)  # not in the Poker club
+    self.assertEqual(self.client.post(auto, data=taps).status_code, 403)
+    self.login(self.alice)
+    theirs = '/poker/house/%d/auto/' % self.bob.key.id()
+    self.assertEqual(self.client.post(theirs, data=taps).status_code, 403)
+    self.assertEqual(self.client.get(auto).status_code, 405)
+    page = self.page(mine)
+    self.assertIn('data-house="%s" data-new' % auto, page)
+    self.assertNotIn('Αποθήκευση', page)
+    self.assertIsNone(self.model.PokerHouses.get_by_id('poker'))
+
+    night_db = self.new_night(place='')
+    self.run_tasks()
+    self.heard.clear()
+    step, visit = night_db.key.get(use_cache=False).step, self.visit_on(page)
+
+    def tap(*rules, **more):
+      data = {'visit': visit, 'rule': list(rules), 'area': 'jersey', **more}
+      response = self.client.post(auto, data=data)
+      self.assertEqual(response.status_code, 200)
+      return response.text
+
+    # The first one deals its hand, and that is the answer.
+    self.assertEqual(tap('shoes-off').count('house-card-mark'), 5)
+    house = poker_house.of(self.alice)
+    self.assertEqual(self.rules_of(self.alice), ['shoes-off'])
+    # All of the form goes with each of them, so the last one says it all.
+    tap('shoes-off', 'pets-cat', fire='fire')
+    self.assertTrue(poker_house.of(self.alice).fire)
+    tap('pets-cat')
+    self.assertEqual(self.rules_of(self.alice), ['pets-cat'])
+    self.assertFalse(poker_house.of(self.alice).fire)
+    self.assertEqual(poker_house.of(self.alice).cards, house.cards)
+    self.assertNotIn('data-new', self.page(mine))
+    # Whoever has the night open sees them, and nobody hears of it.
+    self.assertGreater(night_db.key.get(use_cache=False).step, step)
+    self.run_tasks()
+    self.assertEqual(self.heard, [])
+
+    # The housewarming and the first cards are for when they are done, and only once.
+    for there in (True, False):
+      self.assertNotIn('Καλορίζικο!', self.page('/clubs/poker/'))
+      response = self.client.post(mine, data={'visit': visit, 'saved': '1'})
+      self.assertTrue(response.location.endswith('/clubs/poker/#houses'))
+      page = self.page('/clubs/poker/')
+      self.assertIn('<details open>', page)
+      for words in ('Καλορίζικο!', 'Τα πρώτα σου φύλλα: ' + house.hand):
+        self.assertEqual(words in page, there, words)
+      visit = self.visit_on(self.page(mine))
+
+  def test_poker_house_takes_back_its_first_tap(self):
+    import poker_house
+
+    self.poker_players()
+    self.login(self.alice)
+    mine, auto = '/poker/house/', '/poker/house/auto/'
+    visit = self.visit_on(self.page(mine))
+
+    def tap(**data):
+      return self.client.post(auto, data={'visit': visit, 'area': 'jersey', **data}).text
+
+    # Nobody had set it up, so nobody has again, and its cards are back in the deck. With the
+    # button it stays like that.
+    tap(rule='shoes-off')
+    self.assertNotIn('house-card-mark', tap(undo='1'))
+    self.client.post(mine, data={'visit': visit, 'area': 'jersey', 'saved': '1'})
+    self.assertEqual(self.model.PokerHouses.get_by_id('poker').houses, {})
+    # The next tap is its first one.
+    self.assertEqual(tap(rule='pets-dog').count('house-card-mark'), 5)
+    self.assertEqual(self.rules_of(self.alice), ['pets-dog'])
+    # One that was set up when they came goes nowhere.
+    visit = self.visit_on(self.page(mine))
+    self.assertEqual(tap(undo='1').count('house-card-mark'), 5)
+    self.assertEqual(poker_house.said(self.alice)['rules'], [])
+
+  def test_poker_house_is_never_put_back_by_an_old_form(self):
+    self.poker_players()
+    neo = self.member_of('neo', 'poker', owns=['poker'])
+    mine, auto = '/poker/house/', '/poker/house/auto/'
+
+    def opened():
+      return self.visit_on(self.page(mine))
+
+    def tap(visit, *rules, url=auto):
+      data = {'visit': visit, 'rule': list(rules), 'area': 'jersey'}
+      return self.client.post(url, data=data).status_code
+
+    # Open on a phone and on a laptop: whoever taps first goes on, and the other one has to
+    # load again, because all of the form goes with every tap.
+    self.login(self.alice)
+    phone, laptop = opened(), opened()
+    self.assertEqual(tap(phone, 'shoes-off'), 200)
+    self.assertEqual(tap(laptop, 'pets-dog'), 409)
+    self.assertEqual(tap(phone, 'shoes-off', 'pets-cat'), 200)
+    self.assertEqual(self.rules_of(self.alice), ['shoes-off', 'pets-cat'])
+    # The button of an old one has nothing to save.
+    old = {'visit': laptop, 'rule': 'pets-dog', 'area': 'jersey', 'saved': '1'}
+    self.assertTrue(self.client.post(mine, data=old).location.endswith('/clubs/poker/#houses'))
+    self.assertEqual(self.rules_of(self.alice), ['shoes-off', 'pets-cat'])
+    laptop = opened()
+    self.assertEqual(tap(laptop, 'pets-dog'), 200)
+    self.assertEqual(tap(phone, 'shoes-off'), 409)
+    # The question on the page of a night changes it as well.
+    self.client.post(mine, data={'chips': 'none'})
+    self.assertEqual(tap(laptop, 'shoes-off'), 409)
+    self.assertEqual(self.supplies_of(self.alice), [True, False, True])
+    # And so does whoever runs the club, whose Undo is one more change.
+    url, laptop = '/poker/house/%d/' % self.alice.key.id(), opened()
+    self.login(neo)
+    self.client.post(url, data={'rule': 'smoke-no', 'area': 'jersey'})
+    self.client.post(url + 'back/')
+    self.login(self.alice)
+    self.assertEqual(tap(laptop, 'shoes-off'), 409)
+    self.assertEqual(self.rules_of(self.alice), ['pets-dog'])
+    # The one of another place, or of nobody, is as good as none: the tap still counts.
+    laptop = opened()
+    self.login(neo)
+    bobs = '/poker/house/%d/auto/' % self.bob.key.id()
+    for visit, rule in ((laptop, 'smoke-no'), ('nope', 'smoke-in'), ('', 'smoke-ask')):
+      self.assertEqual(tap(visit, rule, url=bobs), 200)
+      self.assertEqual(self.rules_of(self.bob), [rule])
+
+  def test_poker_house_is_the_same_visit_after_google_photos(self):
+    from unittest import mock
+
+    house_pages = importlib.import_module('control.poker_house')
     self.poker_players()
     GooglePhotos(self)
     self.login(self.alice)
-    # Tapped and not saved: they are in the address (site/house.ts), and nowhere else.
-    tapped = 'deck=kem&mat=none&kids=kids&area=manhattan&rule=pets-dog&rule=late-wait&rule=nope'
-    page = self.page('/poker/house/?' + tapped)
-    self.assertEqual(
-      re.findall(r'name="(.*?)" value="(.*?)" checked', page),
-      [
-        *(('deck', 'kem'), ('mat', 'none'), ('kids', 'kids'), ('area', 'manhattan')),
-        *(('rule', 'pets-dog'), ('rule', 'late-wait')),
-      ],
-    )
-    self.assertIn(
-      'name="next" value="/poker/house/?%s#google-photos"' % tapped.replace('&', '&amp;'), page
-    )
-    self.assertIsNone(self.model.PokerHouses.get_by_id('poker'))
+    mine, taps = '/poker/house/', {'rule': 'pets-dog', 'area': 'manhattan'}
+    page = self.page(mine)
+    self.client.post(mine + 'auto/', data={**taps, 'visit': self.visit_on(page)})
+    # Once a photo is in, the page loads again where its form says. Everything that was
+    # tapped is saved already, and what they came for goes on: with the button it is still
+    # its housewarming, but not on another day.
+    back = re.search(r'name="next" value="(/poker/house/\?visit=.*?)#google-photos"', page)[1]
+    for stays, party in ((-1, False), (house_pages.STAYS, True)):
+      with mock.patch.object(house_pages, 'STAYS', stays):
+        page = self.page(back)
+      self.assertIn('name="rule" value="pets-dog" checked', page)
+      data = {**taps, 'visit': self.visit_on(page)}
+      self.assertEqual(self.client.post(mine + 'auto/', data=data).status_code, 200)
+      self.client.post(mine, data={**data, 'saved': '1'})
+      self.assertEqual('Καλορίζικο!' in self.page('/clubs/poker/'), party)
 
   def test_poker_house_has_one_photo(self):
     import io
@@ -40665,9 +40832,6 @@ class AppTest(unittest.TestCase):
     self.client.post(mine, data={'chips': 'none'})
     self.assertEqual(self.supplies_of(self.alice), [True, False, True])
     self.assertTrue(lit(mine))
-    # Tapped and not saved yet, on the way to Google Photos and back.
-    self.assertFalse(lit(mine + '?area=brooklyn&rule=smoke-out&deck=kem'))
-    self.assertTrue(lit(mine + '?area=brooklyn&fire=fire'))
 
     # Whoever runs the club puts it out, and takes that back.
     self.login(neo)
