@@ -49304,7 +49304,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(users(), before + 1)
     self.sign_out()
     self.assertEqual(self.client.post(address + 'yes/').location, address)
-    self.assertIn('Αυτό το συμβόλαιο δεν ισχύει πια', self.page(address))
+    self.assertIn('Έχει ήδη υπογραφή', self.page(address))
     self.assertEqual(self.back_from_google('ingrid@example.com', address), address)
     self.assertEqual(users(), before + 1)
     # Somebody else was faster while Google was asking.
@@ -51368,6 +51368,12 @@ class AppTest(unittest.TestCase):
     self.sign_out()
     self.assertNotIn('Kenji', self.page('/bob/') + self.page('/teams/') + self.page('/academy/'))
     self.assertEqual(self.client.get('/kenji.drop/').status_code, 404)
+    # The link in the chat opens on another phone too, and asks there whose signature it is.
+    self.assertIn('Έχει ήδη υπογραφή', self.page(address))
+    self.assertNotIn('Kenji', self.page(address))
+    self.assertEqual(self.back_from_google('kenji@example.com', address), address)
+    self.assertIn('Τώρα υπογράφει η Academy, και είσαι στο box: Bob.', self.page(address))
+    self.sign_out()
     heard = [('alice', 'Kenji Drop θέλει δίπλωμα'), ('bob', '🇯🇵 Kenji Drop υπέγραψε')]
     self.assertEqual(self.later(minutes=11), heard)
     self.assertEqual(

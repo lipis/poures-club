@@ -175,6 +175,12 @@
   .contract-sign {
     margin-top: 22px;
   }
+  /* Whoever has signed already. */
+  @media (prefers-reduced-motion: no-preference) {
+    .hire-signatures > :not(.is-open) > .hire-hand {
+      animation: hand-writes 0.7s 0.3s ease-in-out backwards;
+    }
+  }
 }
 .diploma-face {
   position: relative;
@@ -287,8 +293,20 @@
   @media (--phone) {
     padding: 6px;
   }
+  /* It comes, the pen goes over the name and the two signatures, and then the seal comes down. */
   @media (prefers-reduced-motion: no-preference) {
-    animation: diploma-in 0.5s cubic-bezier(0.2, 1.2, 0.4, 1) backwards;
+    animation:
+      diploma-in 0.5s cubic-bezier(0.2, 1.2, 0.4, 1) backwards,
+      diploma-thud 0.22s 1.75s ease-out;
+    .diploma-name {
+      animation: hand-writes 0.7s 0.35s ease-in-out backwards;
+    }
+    .hire-hand {
+      animation: hand-writes 0.45s 0.9s ease-in-out backwards;
+    }
+    .diploma-hands > :last-child .hire-hand {
+      animation-delay: 1.25s;
+    }
   }
   p {
     margin: 0;
@@ -301,6 +319,23 @@
   from {
     opacity: 0;
     transform: translateY(14px) rotate(-1.4deg);
+  }
+}
+@keyframes diploma-thud {
+  40% {
+    transform: translateY(3px) rotate(0.25deg);
+  }
+}
+/* What somebody writes by hand, from the first letter to the last. */
+@keyframes hand-writes {
+  from,
+  to {
+    background: linear-gradient(90deg, var(--oc-blue-9) 50%, transparent 55%) 0 / 220%;
+    background-clip: text;
+    color: transparent;
+  }
+  from {
+    background-position: 100%;
   }
 }
 .diploma-frame {
@@ -384,7 +419,7 @@
       font-size: 31px;
     }
     @media (prefers-reduced-motion: no-preference) {
-      animation: diploma-seal 0.35s 0.45s cubic-bezier(0.3, 1.5, 0.6, 1) backwards;
+      animation: diploma-seal 0.35s 1.55s cubic-bezier(0.3, 1.5, 0.6, 1) backwards;
     }
   }
   @media (--phone) {
@@ -423,7 +458,7 @@
     left: var(--left);
     width: clamp(40px, 5vw, 64px);
     margin-left: -20px;
-    animation: diploma-hat 2.4s calc(350ms + var(--wait)) both;
+    animation: diploma-hat 2.4s calc(1.75s + var(--wait)) both;
   }
   @media (prefers-reduced-motion: reduce) {
     display: none;

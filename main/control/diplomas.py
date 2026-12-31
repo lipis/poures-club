@@ -113,6 +113,12 @@ def knows_work(worker_db, jobs, paper):
   return bool(jobs or paper or (worker_db.career and worker_db.career.role))
 
 
+def had_the_plate(person, paper):
+  """Whether they sat in a box before they had the diploma, with the mark on their photo."""
+  day = max(paper.signed, paper.given)
+  return any(one.since < day for job in person.on for one in job.periods)
+
+
 def who_wants(worker_db):
   """The players who have said yes to them, and wait for the diploma."""
   found = [contract_db.user_key.get() for contract_db in teams.agreed_by(worker_db)]
@@ -129,6 +135,7 @@ def diploma(username):
       flask.abort(404)
     return flask.redirect(flask.url_for('signin', next=flask.request.url))  # it may be for them
   jobs = teams.of_worker(worker_db)
+  person = teams.person_of(worker_db, jobs, paper)
   is_boss = diplomas.signs(auth.current_user_db())
   state = diplomas.state(paper) if is_boss else diplomas.known(paper, now)
   is_done = state == diplomas.DONE
@@ -142,9 +149,10 @@ def diploma(username):
     og_image=diploma_picture(worker_db, paper) if is_done else picture_url(),
     scene=scene,
     user_db=worker_db,
-    person=teams.person_of(worker_db, jobs, paper),
+    person=person,
     paper=paper,
     is_done=is_done,
+    had_the_plate=is_done and had_the_plate(person, paper),
     # The days of the two signatures.
     their_day=paper.signed if paper and state != diplomas.OPEN else None,
     boss_day=paper.given if paper and state in (diplomas.OPEN, diplomas.DONE) else None,

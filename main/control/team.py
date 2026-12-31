@@ -1062,15 +1062,14 @@ def scene_of(contract_db, now):
   wanted_db = teams.wanted_db(contract_db) if account_db else None
   is_theirs = bool(wanted_db) and wanted_db.key == account_db.key
   real = teams.state(contract_db)
-  if real == teams.ON:
+  if real == teams.ON or teams.is_agreed(contract_db):
     if is_theirs:
       # For the list it is their half of the paper.
-      return 'signed' if contract_db.user_key or not diplomas.lacks(account_db) else 'agreed'
-    return 'hired' if teams.decides(me, contract_db) else 'over'
-  if teams.is_agreed(contract_db):
-    if is_theirs:
-      return 'agreed'
-    return 'hired' if teams.decides(me, contract_db) else 'over'
+      is_in = real == teams.ON and (contract_db.user_key or not diplomas.lacks(account_db))
+      return 'signed' if is_in else 'agreed'
+    if teams.decides(me, contract_db):
+      return 'hired'
+    return 'over' if account_db else 'taken'
   if real == teams.LEFT:
     return 'over'
   if real == teams.NO and flask.session.get(SAID_NO) == contract_db.key.id():
@@ -1160,8 +1159,9 @@ def wants_you(job):
 
 def paper(scene, job=None, **more):
   """scene: 'mine' (whoever sends it), 'ask', 'signed', 'agreed' for as long as it waits for
-  the Academy, 'no', or why there is nothing to sign: 'hired', 'refused', 'over', or 'member'
-  for one that is only for the list."""
+  the Academy, 'no', or why there is nothing to sign: 'hired', 'refused', 'over', 'taken' for
+  somebody with no account, who may well be the one that signed it, or 'member' for one that is
+  only for the list."""
   picture = 'og_contract' if job else 'og_teams'
   return flask.render_template(
     'teams/contract.html',

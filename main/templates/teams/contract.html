@@ -282,6 +282,11 @@
           <p>{{_('Τα μέλη δεν χρειάζονται συμβόλαιο για τη λίστα. Όποιος φτιάχνει ομάδα, βλέπει πρώτα εσένα.')}}</p>
           <a class="btn btn-default" href="{{url_for('team_list')}}">{{_('Οι ομάδες')}}</a>
         # endif
+      # elif scene == 'taken'
+        ## It is the link in their chat, and they may open it from another phone.
+        <h1>{{_('Έχει ήδη υπογραφή')}}</h1>
+        <p>{{_('Αν είναι η δική σου, μπες να δεις πώς πάει.')}}</p>
+        <a class="btn btn-primary" href="{{url_for('signin', next=request.path)}}" hx-boost="false"><span class="bi bi-box-arrow-in-right" aria-hidden="true"></span> {{_('Είσοδος')}}</a>
       # elif scene == 'refused'
         <h1>{{_('Είπε όχι.')}}</h1>
         <p>{{_('Κι άλλοι θέλουν τη θέση.')}}</p>

@@ -798,11 +798,12 @@ a.is-waiting:hover .team-tile {
     background: var(--oc-gray-2);
     object-fit: cover;
   }
+  /* A long name has a second line. */
   > span {
-    overflow: hidden;
     max-width: 100%;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
   }
   &:hover,
   &:focus-visible {

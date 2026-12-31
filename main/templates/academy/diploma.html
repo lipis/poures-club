@@ -89,6 +89,9 @@
         # endif
       # elif scene == 'mine'
         <h2>{{_('Έχεις το δίπλωμα!')}}</h2>
+        # if had_the_plate
+          <p>{{_('Το L κατέβηκε από τη φωτογραφία σου.')}}</p>
+        # endif
         <p>{{_('Σε βλέπουν όλοι στη λίστα. Όποιος σε θέλει, στέλνει συμβόλαιο.')}}</p>
         <button type="button" class="btn btn-primary btn-block" data-contract-send="{{link}}" data-text="{{_('Με δίπλωμα της Poures Academy:')}}" data-copied="{{_('Αντιγράφηκε')}}"><span class="bi bi-share" aria-hidden="true"></span> <span>{{_('Στείλε το δίπλωμα')}}</span></button>
         <a class="btn btn-default btn-block" href="{{url_for('box_home')}}#wanted"><span class="bi bi-hand-index-thumb" aria-hidden="true"></span> {{_('Ζήτα θέση σε box')}}</a>
