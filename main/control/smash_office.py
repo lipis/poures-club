@@ -29,7 +29,7 @@ def smash_contract():
   """Whoever has an account signs it, and the owner after them. The members are on the roster
   without one."""
   me_db = auth.current_user_db()
-  if slips.can_see(me_db):
+  if slips.is_member(me_db):
     return flask.redirect(flask.url_for('stoixismash', chips=1))
   if flask.request.method == 'GET':
     return flask.render_template(
