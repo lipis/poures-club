@@ -1,0 +1,16 @@
+## A place of the Poker club that nobody has opened yet (control/tv_houses.py).
+# import 'tv/houses.html' as houses
+# from 'macro/poker_ruin.html' import ruin
+# call houses.street(show)
+  {{ruin(show.house)}}
+  <p class="yv-sign is-dead"><b>{% for letter in show.house.name %}<span class="{{'is-trying' if loop.index0 == show.letters[0] else 'is-hanging' if loop.index0 == show.letters[1]}}">{{letter}}</span>{% endfor %}</b></p>
+# endcall
+<div class="yv-fog" aria-hidden="true"><i></i><i></i></div>
+<div class="yv-storm" aria-hidden="true"></div>
+<div class="yv-tape" aria-hidden="true">{% for _side in 'ab' %}<p>{% for _n in range(8) %}<span>POKER LINE</span> <i class="bi bi-suit-spade-fill"></i> <span>DO NOT CROSS</span> <i class="bi bi-suit-heart-fill"></i> {% endfor %}</p>{% endfor %}</div>
+<div class="ts-say">
+  <p class="ts-top">SOMEWHERE IN {{show.house.area.name|upper}}</p>
+  <p class="ts-head">LOST AND <span>ABANDONED</span></p>
+  <p class="ts-line">{{show.words}}</p>
+  <p class="yv-owner">{{'IT’S YOURS. TAP IT, AND THE LIGHTS COME ON.' if show.mine else 'YOU HAVE THE KEYS. TAP IT, AND THE LIGHTS COME ON.' if show.opens else 'HAVE YOU SEEN THE OWNER? REWARD: ONE FREE HAND.'}}</p>
+</div>

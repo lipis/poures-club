@@ -455,7 +455,13 @@ thing on the front page for whoever visits.
     browser makes the drawing out of the photo of their profile. What they are called is where
     they stand on the ranking. That is the chaser, with how far it is to the top, and the
     chairman for as long as nobody is above them.
-12. **A few have nothing to say.** A company that sells excuses, the stars of the potato, what
+12. **The places of the poker club are open all night, or nobody has ever opened them.** The ones
+    that are set up have their name in neon on the roof, an arrow to the door, and what a taxi
+    driver or the neighbour upstairs thought of it. The others are lost and abandoned, with
+    boards on the windows and one letter of the sign that still tries. Whoever has one like that
+    sees their own, and a tap opens the form that turns the lights on. They stand in the New York
+    of the club, and nothing says where they really are.
+13. **A few have nothing to say.** A company that sells excuses, the stars of the potato, what
     was left behind in the changing rooms, a picture that goes off by itself, and Fukitol, the
     pill for whoever lost again. It is half a tennis ball and half a potato, and it says on the
     screen that it isn't a medicine. They say something else every time.
@@ -664,8 +670,9 @@ and who won, the stakes, the money, the places, the talk. The rest of the crew f
 door in the cellar, with a potato in a leather jacket in front of it that says they're closed
 tonight, and so does a founder who isn't in the club. They can ask to get in there, and hear
 that the owner decides, but not who that is. Nothing comes out but the Elo and how a tournament
-ended for each of them, once it is over, and whatever the owner of the place lets the paper
-say. **And nothing of it leaves the crew:** whoever isn't signed in, or is still in the lobby,
+ended for each of them, once it is over, whatever the owner of the place lets the paper say, and
+what the houses are called, in the ads of Poures TV.
+**And nothing of it leaves the crew:** whoever isn't signed in, or is still in the lobby,
 finds no page of it, no picture, no ad and no word, unless the club calls them. Then they have
 an invitation, and nothing else.
 

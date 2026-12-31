@@ -1,0 +1,46 @@
+## A poker place that nobody has set up yet (control/tv_houses.py), over the same house as it
+## would be (macro/poker_home.html): dark glass and boards, a shutter that somebody has written
+## on, and what has moved in since. The looks and what moves are in tv-houses.css.
+# from 'macro/poker_home.html' import glass
+
+## A board with a nail at each end. x, y: where it begins. turn: how it hangs.
+# macro board(x, y, width, turn)
+  <g transform="translate({{x}} {{y}}) rotate({{turn}})"><path d="M0 0H{{width}}V8H0z" fill="#a47551"/><path d="M5 3H{{width - 12}}M9 5.500H{{width - 5}}" fill="none" stroke="#5c3a1e" stroke-width=".900"/><path d="M4 4v.1M{{width - 4}} 4v.1" stroke-width="2.600"/></g>
+# endmacro
+
+# macro web(x, y, turn)
+  <g transform="translate({{x}} {{y}}) rotate({{turn}})" fill="none" stroke="#ced4da" stroke-width=".900"><path d="M0 0H26M0 0L22 14M0 0L14 22M0 0V26M9 0Q8 5 8 5 6 7 5 8 2 9 0 9M18 0Q15 7 15 9.500 11 13 9.500 15 6 17 0 18"/></g>
+# endmacro
+
+# macro ruin(house)
+  # set kind = home_look(house).kind
+  <svg class="yv-ruin" viewBox="0 0 360 240" aria-hidden="true" stroke="#212529" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    ## Upstairs. Behind the one in the middle somebody is awake.
+    <path d="{% for x in (66, 164, 262) %}{{glass(x, kind)|trim}}{% endfor %}" fill="#16191d"/>
+    <path d="M271 86l7 4 6-5-1 8 8 4-9 1-1 9-5-7-8 4 4-8-7-5 8-1z" fill="#000" stroke="#adb5bd" stroke-width="1"/>
+    <g class="home-eyes" stroke="none" fill="#ffe066"><rect x="172" y="94" width="6" height="4.500" rx="2"/><rect x="183" y="94" width="6" height="4.500" rx="2"/><rect x="174" y="94.500" width="2" height="3.500" rx="1" fill="#212529"/><rect x="185" y="94.500" width="2" height="3.500" rx="1" fill="#212529"/></g>
+    {{board(58, 84, 49, 17)}}{{board(57, 103, 50, -19)}}{{board(155, 106, 50, -5)}}{{board(256, 104, 46, 9)}}
+    {{web(67, 78, 0)}}{{web(315, 82, 90)}}
+
+    ## Where they would play, under its old sign.
+    <path d="M50 130H264V214H50z" fill="#868e96"/><path d="M50 141H264M50 152H264M50 163H264M50 174H264M50 185H264M50 196H264M50 206H264" fill="none" stroke="#495057" stroke-width="2.500"/><path d="M50 208H264V214H50z" fill="#495057"/><path d="M148 211h18" stroke="#ced4da" stroke-width="3"/>
+    <g class="yv-paint" stroke="none"><text x="64" y="194" transform="rotate(-6 64 194)" font-size="35" fill="#f783ac">ANTE UP</text><text x="62" y="148" transform="rotate(3 62 148)" font-size="13" fill="#66d9e8">no chips inside</text></g>
+    ## The paper on it.
+    <g transform="rotate(5 238 156)"><path d="M218 134H257V174H218z" fill="#fff3bf"/><path d="M237.500 135v.1" stroke="#fa5252" stroke-width="4"/><text x="237.500" y="148" text-anchor="middle" font-size="10" fill="#212529" stroke="none">LOST</text><path d="M228 157a4 4 0 1 1 6 3.500M233 159L248 159M244 159v4M248 159v4" fill="none" stroke-width="1.800"/><path d="M224 169h27" stroke-width="1.200"/></g>
+
+    ## The door.
+    <path d="M272 213V163a18 18 0 0 1 36 0v50z" fill="#343a40"/><path d="M281 178V165a9 9 0 0 1 18 0v13z" fill="#111"/>
+    {{board(264, 166, 53, 11)}}{{board(264, 198, 53, -13)}}
+    <g transform="rotate(-6 290 189)"><path d="M270 180H310V198H270z" fill="#fa5252"/><text x="290" y="192.500" text-anchor="middle" font-size="9" fill="#fff" stroke="none">KEEP OUT</text></g>
+
+    ## The lamp of the street isn't sure (macro/poker_home.lamp()).
+    # if house.area.key != 'jersey'
+      <path class="yv-lamp" d="M406 120L386 214H442L418 120z" fill="#ffe066" stroke="none"/>
+    # endif
+
+    ## What has moved in.
+    <g fill="#5c940d"><path d="M46 219q-8-14-4-22 5 8 6 14 1-13 8-19 1 12-3 19 6-8 12-8-3 9-11 16zM250 220q-5-10-2-17 4 6 5 11 2-9 8-13 0 9-4 14 5-5 9-5-3 7-9 10zM324 221q-6-12-2-19 4 6 5 12 3-10 9-13 0 9-4 14z"/></g>
+    <g class="yv-rat"><path d="M0 0q2-10 13-10 9 0 13 7l-3 4H2z" fill="#868e96"/><path d="M0 0q-9 2-14-4" fill="none" stroke="#f783ac" stroke-width="1.800"/><path d="M19-7v.1" stroke-width="2.400"/><rect x="10" y="-14" width="7" height="7" rx="3" fill="#f783ac" stroke-width="1.500"/></g>
+    <g class="yv-weed"><path d="M-13 0a13 13 0 0 1 26 0 13 13 0 0 1-26 0zM-11-5Q0 6 11-5M-9 8Q0-9 9 8M-3-12Q7 0-3 12M4-12Q-8 0 4 12M-12 2Q0-3 12 3" fill="none" stroke="#d9a05b" stroke-width="1.900"/></g>
+  </svg>
+# endmacro

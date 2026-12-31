@@ -97,6 +97,13 @@ class PokerCastTest(unittest.TestCase):
     for paper in poker_promo.PAPERS:
       self.assertNotRegex(' '.join(paper), r'[€$]|[α-ωΑ-Ω]')
 
+  def test_what_is_said_of_the_places(self):
+    said = [*(words for words, _who in poker_promo.REVIEWS), *poker_promo.RUINS]
+    self.assertEqual(len(set(said)), len(said))
+    for text in (*said, *(who for _words, who in poker_promo.REVIEWS)):
+      self.assertLessEqual(len(text), 56, text)
+      self.assertNotRegex(text, r'[€$]|[α-ωΑ-Ω]', text)
+
   def test_the_hours_of_a_night(self):
     midnight = datetime(2026, 12, 31, 22)
     starts = midnight + timedelta(hours=1)

@@ -53,6 +53,7 @@ from google.appengine.ext import ndb
 import clubs
 import i18n
 import model
+from once import once
 import poker
 import poker_stats
 import poker_tour
@@ -288,6 +289,7 @@ def said_no(user_db, night_db):
   return (night_db.invited or {}).get(str(user_db.key.id())) == 'no'
 
 
+@once
 def members():
   return [db for db in model.User.query(model.User.clubs == clubs.POKER) if db.active]
 

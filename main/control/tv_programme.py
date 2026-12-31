@@ -87,6 +87,8 @@ NO_NEWS = (
   'gratin',
   'liberty',
   'towers',
+  'yavka',
+  'ruin',
   tv_gallery.NAME,
   *tv_real.NAMES,
   *THINGS,

@@ -272,6 +272,11 @@ The short list. If you want to change something here, talk about it first.
   are in the ads, by lot, so nobody can read out of them who is coming and who isn't. The bottles
   that somebody brings are on them too, all together and with no name next to any. There is no
   amount and no address, and a visitor still hears nothing.
+- **A place has an ad on any day, and it says no more than its nickname.** All of the crew sees
+  what we call it, the house that we drew for it, and in which part of the New York of the club
+  it stands. Where it really is, its photo and whether there are kids stay in the club. The one
+  that isn't set up yet is abandoned on TV. It is a joke that only its owner can end, so a tap on
+  it takes them to the form.
 - **The last hours before it are numbers, and a number has no name.** How many come, how many
   said no, how many still owe an answer, and how many have never put up a photo of their own. A
   number that would be about one person is asked of the whole club instead. To count who has
