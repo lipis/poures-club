@@ -35,10 +35,10 @@
 ## Its felt with the five, and around it what else holds there: a smaller deck with only the
 ## drawings, whose words come with a tap, half of it on each side, and the pets. `every`: for
 ## the form, where all of it comes and goes with the taps (site/house.ts). What it is called
-## with goes under the cards.
-# macro table(house, every=False)
+## with goes under the cards. `fed`: what its guinea pig has had (homes.guinea_pig()).
+# macro table(house, every=False, fed=0)
   # set small = house.laid[1]|rejectattr('key', 'in', ('pets-dog', 'pets-cat', 'pets-guinea'))|list
-  # set on_the_rail = homes.guinea_pig_around(house, every) ~ homes.cat_around(house, every)
+  # set on_the_rail = homes.guinea_pig_around(house, every, fed) ~ homes.cat_around(house, every)
   <div class="house-table">
     <div class="house-felt {{'has-fire' if house.fire and not every}}" style="{{felt_css(house.user)}}">
       {{hand(house, all_five=every)}}
