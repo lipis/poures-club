@@ -50869,6 +50869,14 @@ class AppTest(unittest.TestCase):
       'google_photos_ask',
       'live_clap',  # with the rest of the stand, for an umpire who has forgotten to count
       'live_seen',  # a seat in the stand
+      # The page of a band on Poures MTV, for whoever has the pass of that one.
+      'mtv_studio_back',
+      'mtv_studio_band',
+      'mtv_studio_down',
+      'mtv_studio_mp3',
+      'mtv_studio_record',
+      'mtv_studio_song',
+      'mtv_studio_video',
       'photo_remove',
       'photo_upload',
       'push_subscription',
