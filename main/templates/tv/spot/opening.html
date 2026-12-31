@@ -1,0 +1,31 @@
+## Somebody cuts a ribbon on Avenue P (control/tv_new_york.py).
+# import 'tv/new_york.html' as ny
+# import 'tv/night/art.html' as art
+# import 'tv/reunion.html' as reunion
+# from 'macro/potato.html' import dressed
+<svg class="ny-art" viewBox="0 0 400 400" stroke="#212529" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+  # for turn in (1, 2, 3)
+    <path class="ny-beam is-{{turn}}" d="M196 380L60 -420H340L204 380z" fill="#fff3bf" stroke="none"/>
+  # endfor
+  <g stroke="none">{{ny.city(372, 6)}}</g>
+  {{ny.ground(372, '#343a40')}}<path d="M-1200 372H1600V390H-1200z" fill="#868e96" stroke="none"/>
+  <svg x="-28" y="-10" width="456" height="384" viewBox="0 100 540 592" preserveAspectRatio="xMidYMax meet" stroke="none">{{art.pub(show.pub)}}</svg>
+  ## The ribbon, in two halves that fall when it is cut.
+  <g class="ny-half is-left"><path d="M-40 286Q80 306 200 290V318Q80 334 -40 314z" fill="#f03e3e"/></g>
+  <g class="ny-half is-right"><path d="M440 286Q320 306 200 290V318Q320 334 440 314z" fill="#f03e3e"/></g>
+  <g class="ny-bow"><path d="M200 304Q150 258 140 300 140 340 200 304zM200 304Q250 258 260 300 260 340 200 304z" fill="#fa5252"/><path d="M200 304L172 356 192 350 198 366 204 310zM200 304L228 356 208 350 202 366 196 310z" fill="#e03131"/><rect x="186" y="290" width="28" height="28" rx="9" fill="#ff6b6b"/></g>
+  ## Whoever cuts it has never held scissors before.
+  <g class="ny-cutter">
+    <svg x="262" y="236" width="156" height="156" viewBox="0 0 64 64" overflow="visible" stroke="none">{{dressed('poker', 'ny-host')}}</svg>
+    <g class="ny-blade is-up"><path d="M268 300L198 268 256 306z" fill="#dee2e6"/><rect x="262" y="298" width="42" height="26" rx="12" fill="none" stroke-width="17"/><rect x="262" y="298" width="42" height="26" rx="12" fill="none" stroke="#fcc419" stroke-width="9"/></g>
+    <g class="ny-blade is-down"><path d="M268 312L198 344 256 304z" fill="#ced4da"/><rect x="262" y="286" width="42" height="26" rx="12" fill="none" stroke-width="17"/><rect x="262" y="286" width="42" height="26" rx="12" fill="none" stroke="#fcc419" stroke-width="9"/></g>
+  </g>
+  <svg x="-14" y="262" width="128" height="128" viewBox="0 0 64 64" overflow="visible" stroke="none"><g class="ny-cheer">{{dressed('bulldogs', 'ny-guest')}}</g></svg>
+</svg>
+<div class="ts-say">
+  <p class="ts-top">GRAND OPENING TONIGHT</p>
+  <p class="ts-head">{{show.pub|upper}}</p>
+  <p class="ts-line">BRAND NEW CLUB. SAME OLD FACES.</p>
+  <p class="ts-note">THE FIRST OFFICIAL POKER NIGHT IN MANY YEARS.</p>
+</div>
+{{reunion.strip(show.night, 'ON AVENUE P')}}

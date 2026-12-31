@@ -1,0 +1,33 @@
+## The tree that the whole city goes to see, with something else on it this year
+## (control/tv_new_york.py).
+# import 'tv/new_york.html' as ny
+# import 'tv/night/art.html' as art
+# import 'tv/reunion.html' as reunion
+# from 'macro/potato.html' import dressed
+<svg class="ny-art" viewBox="0 0 400 400" stroke="#212529" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+  <g stroke="none">{{ny.city(340, 8)}}</g>
+  ## The tower behind it.
+  <path d="M96 340V-60H130V-120H270V-60H304V340z" fill="#5f3dc4" stroke="none"/><g stroke="none">{{art.windows(108, -46, 10, 16, 4, 8, 13, 19, 24)}}</g>
+  {{ny.ground(340, '#364fc7')}}
+  <path d="M182 344V306H218V344z" fill="#d9480f" stroke-width="5"/>
+  # for y, wide, high in [(306, 132, 104), (238, 108, 92), (174, 84, 84), (112, 58, 76)]
+    <path d="M200 {{y - high}}L{{200 + wide}} {{y - 8}}Q{{200 + wide * 0.8}} {{y + 14}} {{200 + wide * 0.55}} {{y}}T{{200 + wide * 0.1}} {{y + 2}} {{200 - wide * 0.35}} {{y}} {{200 - wide * 0.75}} {{y}} {{200 - wide}} {{y - 8}}z" fill="{{'#2b8a3e' if loop.index is odd else '#2f9e44'}}"/>
+  # endfor
+  # for x, y, n in [(200, 74, 0), (176, 98, 1), (222, 100, 2), (196, 130, 3), (158, 158, 2), (236, 160, 0), (204, 176, 1), (140, 218, 0), (182, 222, 3), (226, 220, 2), (264, 222, 1), (118, 286, 1), (156, 270, 2), (198, 288, 0), (240, 274, 3), (284, 284, 2)]
+    <g class="ny-lamp is-{{loop.index % 4}}">{{ny.chip(x, y, ['#fa5252', '#4dabf7', '#fcc419', '#e64980'][n], 24)}}</g>
+  # endfor
+  <g class="ny-top" transform="translate(200 22)"><path d="M0-44Q-32-14-32 4-32 24-14 24-6 24-2 18-4 32-14 40H14Q4 32 2 18 6 24 14 24 32 24 32 4 32-14 0-44z" fill="#ffd43b"/></g>
+  ## The rink, and whoever thinks that they can.
+  <rect x="6" y="340" width="388" height="70" rx="32" fill="#d0ebff" stroke="#fcc419" stroke-width="7"/><path d="M40 372q50-14 100 0M200 390q60-14 110 0M260 360q40-8 70 0" fill="none" stroke="#74c0fc" stroke-width="4"/>
+  # for key, y, size in [('poker', 292, 76), ('tennis', 306, 82), ('chess', 298, 78)]
+    <g class="ny-skate is-{{loop.index}}"><g class="ny-lean"><svg x="0" y="{{y}}" width="{{size}}" height="{{size}}" viewBox="0 0 64 64" overflow="visible" stroke="none">{{dressed(key, 'ny-' ~ key)}}</svg><path d="M{{size * 0.28}} {{y + size * 0.96}}h{{size * 0.5}}q6 0 8-5" fill="none" stroke="#868e96" stroke-width="4"/></g></g>
+  # endfor
+</svg>
+<div class="ny-snow" aria-hidden="true"></div>
+<div class="ts-say">
+  <p class="ts-top">THE CHRISTMAS POKER NIGHT</p>
+  <p class="ts-head">IT’S BACK.</p>
+  <p class="ts-line">FOR THE FIRST TIME IN MANY YEARS. OFFICIALLY.</p>
+  <p class="ts-note">THE TREE HAS MORE CHIPS THAN YOU.</p>
+</div>
+{{reunion.strip(show.night, 'AT ' ~ show.pub|upper)}}
