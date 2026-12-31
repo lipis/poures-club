@@ -1,0 +1,32 @@
+## Five buildings that left their lights on (control/tv_new_york.py).
+# import 'tv/new_york.html' as ny
+# import 'tv/reunion.html' as reunion
+# set LETTERS = {'P': '11110 10001 10001 11110 10000 10000 10000', 'O': '01110 10001 10001 10001 10001 10001 01110', 'K': '10001 10010 10100 11000 10100 10010 10001', 'E': '11111 10000 10000 11110 10000 10000 11111', 'R': '11110 10001 10001 11110 10100 10010 10001'}
+<svg class="ny-towers" viewBox="0 0 640 300" stroke="#212529" stroke-width="4" stroke-linejoin="round" aria-hidden="true">
+  <g stroke="none"><rect x="500" y="-96" width="64" height="64" rx="29" fill="#fff3bf"/>{{ny.city(300, 11)}}</g>
+  # for letter, top in [('P', 60), ('O', 24), ('K', 0), ('E', 34), ('R', 50)]
+    # set x = 22 + loop.index0 * 122
+    # set tower = loop.index0
+    <path d="M{{x}} 1200V{{top}}H{{x + 108}}V1200z" fill="{{['#364fc7', '#5f3dc4', '#1864ab', '#862e9c', '#0b7285'][tower]}}"/>
+    # if letter == 'K'
+      <path d="M{{x + 26}} {{top}}V-26H{{x + 82}}V{{top}}M{{x + 54}} -26V-74" fill="#1864ab"/>
+    # elif letter == 'O'
+      <path d="M{{x + 14}} {{top}}L{{x + 54}} -22 {{x + 94}} {{top}}z" fill="#5f3dc4"/>
+    # elif letter == 'E'
+      <path d="M{{x + 22}} {{top}}V{{top - 34}}M{{x + 86}} {{top}}V{{top - 34}}" /><path d="M{{x + 14}} {{top - 34}}V{{top - 62}}L{{x + 54}} {{top - 84}} {{x + 94}} {{top - 62}}V{{top - 34}}z" fill="#d9480f"/>
+    # endif
+    <g stroke="none">
+    # for row in LETTERS[letter].split()
+      # set y = top + 16 + loop.index0 * 25
+      # for dot in row
+        <rect class="{{'ny-lit' if dot == '1'}}" style="--n: {{tower * 7 + loop.index0 + loop.index}}" x="{{x + 10 + loop.index0 * 18.4}}" y="{{y}}" width="14" height="19" rx="2" fill="{{'#ffe066' if dot == '1' else '#212529'}}" {% if dot != '1' %}opacity=".35"{% endif %}/>
+      # endfor
+    # endfor
+    </g>
+  # endfor
+</svg>
+<svg class="ny-blimp" viewBox="0 0 300 120" stroke="#212529" stroke-width="5" stroke-linejoin="round" aria-hidden="true"><g class="ny-bob"><path d="M38 58L4 18V98zM290 56Q270 6 160 6T18 56Q50 104 160 104T290 56z" fill="#ff922b"/><path d="M124 102H196L188 118H132z" fill="#495057"/><rect x="78" y="32" width="160" height="46" rx="8" fill="#212529"/><text x="158" y="68" font-size="38" text-anchor="middle" fill="#ffd43b" stroke="none">{{show.night.hour}}</text></g></svg>
+<div class="ts-say">
+  <p class="ts-head">THE CITY NEVER SLEEPS. TONIGHT IT HAS A REASON.</p>
+</div>
+{{reunion.strip(show.night, 'AT ' ~ show.pub|upper)}}

@@ -373,6 +373,12 @@ thing on the front page for whoever visits.
     The director also picks what the first channel is dressed for, and which old match it plays.
     One tap leaves all of it to itself again. What a show says is news, so nobody writes it, and
     a match on court comes before the director too.
+18. **The year changes in every club.** On New Year's Eve, two minutes before midnight, whatever
+    is on stops, and the TV goes round the clubs with a few seconds in each, and in each of them
+    the time runs out in its own way: match point, a flag that is about to fall, the last
+    kilometre, a glass that fills up. Then all of them are on the screen together, with one more
+    light for every second that is left, and for a minute each club says its wish. It is midnight
+    when it is midnight where you are. A visitor goes round all of them but the closed one.
 
 ### Its ads
 

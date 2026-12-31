@@ -1,0 +1,16 @@
+## The sign that every building site has, about something else (control/tv_new_york.py).
+# import 'tv/new_york.html' as ny
+# import 'tv/reunion.html' as reunion
+# from 'macro/potato.html' import body
+<div class="ny-sign ts-box">
+  <p class="ts-top"><i class="bi bi-cone-striped" aria-hidden="true"></i> NEW YORK POKER DEPARTMENT</p>
+  <p class="ts-line">THIS TOWN HAS GONE</p>
+  <p class="ny-count" aria-hidden="true"><b class="is-old">MANY</b><b class="is-new">0</b></p>
+  <p class="ts-head">YEARS WITHOUT AN OFFICIAL POKER NIGHT</p>
+  <span class="ny-stamp" aria-hidden="true">OFFICIAL</span>
+</div>
+<svg class="ny-worker" viewBox="0 0 200 200" stroke="#212529" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+  <g class="ny-cheer"><svg x="-14" y="14" width="228" height="228" viewBox="0 0 64 64" overflow="visible" stroke="none">{{body('ny-worker')}}</svg>
+  <path d="M26 98Q22 22 98 20T176 90z" fill="#fcc419"/><path d="M82 22V68M114 21V66" stroke="#e67700" stroke-width="7"/><path d="M8 104Q100 70 192 90 200 98 190 104 100 90 18 118 4 114 8 104z" fill="#ffd43b"/></g>
+</svg>
+{{reunion.strip(show.night, 'AT ' ~ show.pub|upper)}}
