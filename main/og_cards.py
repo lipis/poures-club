@@ -55,6 +55,7 @@ GREEN_5 = (81, 207, 102)  # oc-green-5
 TEAL_8 = (9, 146, 104)  # oc-teal-8
 BLUE_4 = (77, 171, 247)  # oc-blue-4
 GRAY_1 = (241, 243, 245)  # oc-gray-1
+GRAY_7 = (73, 80, 87)  # oc-gray-7
 CYAN_9 = (11, 114, 133)  # oc-cyan-9
 ORANGE_3 = (255, 192, 120)  # oc-orange-3
 ORANGE_6 = (253, 126, 20)  # oc-orange-6
@@ -213,6 +214,20 @@ def fans_card(title, line, brand):
   _words(
     img, title, '', line, Palette(None, None, WHITE, LIME_3), brand, size=96, width=560, top=150
   )
+  return og_image.jpeg(img)
+
+
+def guide_card(title, kicker, line, brand):
+  """What is on top of the guide (og/pages/guide.webp), on a canvas with dots."""
+  img = Image.new('RGBA', SIZE, WHITE)
+  draw = ImageDraw.Draw(img)
+  for y in range(15, HEIGHT, 30):
+    for x in range(15, WIDTH, 30):
+      draw.rectangle([x, y, x + 1, y + 1], GRAY_3)
+  art = _open('guide.webp')
+  img.alpha_composite(art, (WIDTH - art.width - 16, (HEIGHT - art.height) // 2 + 4))
+  palette = Palette(LIME_3, GRAY_9, GRAY_9, GRAY_7)
+  _words(img, title, kicker, line, palette, brand, size=88, width=520, top=164, most=3)
   return og_image.jpeg(img)
 
 

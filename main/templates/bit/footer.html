@@ -51,6 +51,7 @@
       # if current_user.id > 0 and current_user.user_db.in_crew
         <a href="{{url_for('organization')}}"><span class="bi bi-fw bi-building"></span> {{_('Ποιος είναι ποιος')}}</a>
       # endif
+      <a href="{{url_for('guide_page')}}"><span class="bi bi-fw bi-question-lg"></span> {{_('Οδηγός')}}</a>
       <a href="{{url_for('support_home')}}"><span class="bi bi-fw bi-headset"></span> Support</a>
     </p>
     # endif

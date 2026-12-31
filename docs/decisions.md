@@ -23,6 +23,9 @@ The short list. If you want to change something here, talk about it first.
   a court or a table.
 - **Photos come from Google Photos, or not at all.** Nobody uploads them. The
   one exception is a profile picture taken with the phone there and then.
+- **One guide, and it has pictures.** Whoever is lost gets one page for everything, with more
+  drawings than words. It says how things work today, not what is new: by now that would be all
+  of it. It has the basics, and the rest is on the pages themselves.
 - **One small question a day, and "later" is an answer.** What somebody could still add to
   a page of theirs, a photo or a word, is asked for one thing at a time. Nobody counts what
   is left, nothing waits for it, and whatever they give finds its own place.
@@ -431,6 +434,8 @@ The short list. If you want to change something here, talk about it first.
 - The big nights of the poker club have a logo too, PSOP in letters of gold, and its O is the
   same potato with a visor. It stands where the name has that word. A screen that is too old to
   draw it has the word.
+- The guide is drawn by hand, in Excalidraw, and everybody in it is a potato. Nobody in there is
+  one of us.
 - The logo is a potato. It belongs to all the clubs, so it carries nothing of
   any one of them. The one of the Academy has come up, and its branch has the name of the
   place on its leaves.

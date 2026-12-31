@@ -14,6 +14,8 @@ does, what it needs and how to run it.
 | `summits_map.mjs` | draws a map of Europe |
 | `poker_chips.py` | draws the club's poker chips, for the site and for whoever makes the real ones |
 | `poker_chips_scene.py` | takes the photos of them, in Blender |
+| `guide_drawings.mjs` | makes the pictures of the guide out of their Excalidraw files |
+| `guide_letters.py` | writes Δ and Ω in the hand of Excalidraw, which doesn't have them |
 | `ready.py` | makes the code and the templates ready for the server |
 
 GitHub runs the two chess ones every Monday, and `ready.py` in every deploy. The rest are

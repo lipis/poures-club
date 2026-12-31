@@ -32,6 +32,7 @@ import {initFar} from './far';
 import {initFlight} from './flight';
 import {initFoodie} from './foodie';
 import {initGooglePhotos} from './google-photos';
+import {initGuide} from './guide';
 import {initGusStory} from './gus';
 import {initHand} from './hand';
 import {initHouse} from './house';
@@ -218,6 +219,7 @@ export const initPage = (): void => {
   initDinosaurs();
   initSanta();
   initGooglePhotos();
+  initGuide();
   initGusStory();
   initH2hPick();
   initHomeFab();
