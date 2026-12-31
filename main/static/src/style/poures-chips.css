@@ -84,6 +84,9 @@
   }
 }
 .chips-hero-text {
+  /* Over the picture, where the tail of the p ends. */
+  position: relative;
+  z-index: 1;
   display: grid;
   gap: 4px 40px;
   padding: 24px 20px 6px;

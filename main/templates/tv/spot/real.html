@@ -1,5 +1,5 @@
-## Something that has really happened (control/tv_real.py), with where we read it. The mark is the
-## same on every one of them, and it is all over the picture as well.
+## A Grand Slam that is on, or who has just won one (control/tv_real.py), with where we read it. The
+## mark is the same on every one of them, and it is all over the picture as well.
 <div class="rl-water" aria-hidden="true">
   # for _row in range(7)
     <span>{{((show.mark ~ ' ') * 5)|trim}}</span>
@@ -9,11 +9,7 @@
 <p class="rl-big" style="--letters: {{show.wide}}"><b>{{show.big}}</b> <span>{{show.unit}}</span></p>
 <div class="ts-say">
   <p class="ts-top">
-    # if show.icon
-      <img src="/p/img/clubs/{{show.icon}}.svg" alt="">
-    # else
-      <span class="bi bi-globe-europe-africa-fill" aria-hidden="true"></span>
-    # endif
+    <img src="/p/img/clubs/{{show.icon}}.svg" alt="">
     <span>{{show.place}}, {{show.day|date_text|replace(' ', '\u00a0')}}</span>
   </p>
   <p class="ts-head">{{show.head}}</p>

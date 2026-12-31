@@ -73,19 +73,22 @@ PARADE = (
 
 
 def on_air():
-  """The match on the channel: the one with the most people in the stand, or the demo, for
-  whoever runs Tennis. When nobody plays the last one stays on for a little longer, with its
-  winner and the confetti, and then it is None."""
+  """The match on the channel: the one with the most people in the stand, or the demo. When nobody
+  plays the last one stays on for a little longer, with its winner and the confetti, and then it
+  is None."""
   return (
-    live_store.on_channel() or live.my_demo(encore=True) or live_store.just_ended(datetime.utcnow())
+    live_store.on_channel()
+    or live.demo_now(encore=True)
+    or live_store.just_ended(datetime.utcnow())
   )
 
 
 def state_of(live_db):
   """What a set that stays open compares, to know that something has happened: which match is
   on, and if it is over, or a poker night for whoever may see it."""
-  if poker_tv.on_now():
-    return poker_tv.HERE
+  night = poker_tv.on_now()
+  if night:
+    return poker_tv.NOW if poker_tv.is_theirs(night, live.me_db()) else poker_tv.HERE
   if not live_db:
     return ''
   return live_db.ref if live_db.is_open else '%s over' % live_db.ref
@@ -319,12 +322,9 @@ def tv_now():
 @app.route('/tv/spots/')
 @asking_once()
 def tv_more():
-  """A handful of ads for whoever is watching. live: the match on their screen. had: which of the
-  real news it has had (tv_real.py), the last one at the end."""
-  args = flask.request.args
-  viewer = tv_spots.viewer_now(live_store.by_ref(args.get('live') or ''))
-  viewer.had = [key for key in args.get('had', '').split(',') if key]
-  spots = tv_spots.spots(viewer)
+  """A handful of ads for whoever is watching. live: the match on their screen."""
+  live_db = live_store.by_ref(flask.request.args.get('live') or '')
+  spots = tv_spots.spots(tv_spots.viewer_now(live_db))
   return live.no_store(flask.render_template('tv/spots.html', spots=spots))
 
 

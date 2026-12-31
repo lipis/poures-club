@@ -45,10 +45,12 @@ The short list. If you want to change something here, talk about it first.
 - **At a dinner the club is the maître.** Everybody says what they drink, and that's it:
   who comes, the order, the bill and the tip are taken care of. The evening is for the
   match and for the next one.
-- **"After the result the winner takes it all."** Money on a match is always one against
-  one, "always between two other people that are not part of the match", and the other one
-  has to say yes. You say one amount, and the site works out the rest from the Elo. How
-  the two settle it doesn't matter, and none of it goes through the site.
+- **"After the result the winner takes it all."** Money on a match is only for the Tennis club.
+  It is always one against one, "always between two other people that are not part of the
+  match", and the other one has to say yes. You say one amount, and the site works out the rest
+  from the Elo. How the two settle it doesn't matter, and none of it goes through the site.
+- **Whoever wants to try it doesn't have to wait for a match.** A virtual one plays itself, for
+  everybody at once and in everything that a real one is in, and it says so wherever it is.
 - **One number at the end of a dinner:** the waiter's. Our prices only say how much of
   it each of them had. And one payment: who puts what is for the table, and the waiter gets
   the total from one of them.
@@ -126,12 +128,13 @@ The short list. If you want to change something here, talk about it first.
   match is on Poures TV.
 - **A joke on Poures TV can't be taken for news.** What hurts somebody, why they stopped and
   where they are is what they have said themselves, or a rumour that says so.
-- **What is real says so, always with the same mark.** Now and then something is on Poures TV
-  that has really happened out there, in what our clubs do or in the rest of the world. All of it
-  says REAL LIFE, in the corner and across the whole picture, and nothing else on the channel does.
-  Somebody has read each piece at its source, which is on the screen too. It is about results,
-  records and what is coming, and one line of it is ours. No politics, no money, and nothing about
-  anybody but what they did.
+- **Poures TV is about us, and what is real is only an aside.** "We're building our own thing."
+  Of all that happens out there it has the four Grand Slams, while one is on and for a week after
+  somebody wins it, and never anything else. It is one ad, once an hour at most, and the last line
+  along the bottom. No show has it, not even the news at eight.
+- **What is real says so, always with the same mark.** REAL LIFE, in the corner and across the
+  whole picture, and nothing else on the channel has it. Somebody has read it at its source, which
+  is on the screen too. One line of it is ours, and about anybody it says only what they did.
 - **What comes by chance on Poures TV is about all of us.** The segments between the shows have
   the matches of long ago in them, and the TV hangs where everybody sees it. So the score comes
   after the question, and where only one of the two has a name it is whoever won. The horoscope,
@@ -280,11 +283,13 @@ The short list. If you want to change something here, talk about it first.
   the character that each of them is out there, never to their name or to the night it was.
   The story of a night stays inside too, until the captain or an admin lets that one out,
   with the characters in it, no money and no day. All that comes out is for the crew:
-  nobody tells a visitor, or whoever is still in the lobby, that there is a club like that,
-  and that goes for its chips too. The one exception is whoever the club calls. Whoever
-  waits at its door isn't told who decides. A founder who isn't in it has a word on who
-  gets in, and can watch what the club puts on for them, with the characters and without a
-  name, an amount or a place.
+  nobody tells a visitor, or whoever is still in the lobby, that there is a club like that.
+  The one exception is whoever the club calls. Whoever waits at its door isn't told who
+  decides. A founder who isn't in it has a word on who gets in, and can watch what the club
+  puts on for them, with the characters and without a name, an amount or a place.
+- **The chips are no secret.** They are too good to hide, so their page is for everybody. It
+  says what they are and where to buy some, and not a word about who plays with them, when or
+  where.
 - **Before a big night the club puts up posters.** On Poures TV all of the crew hears that there
   is one, at what time and in whose house, by the name that we all call it. Only the characters
   are in the ads, by lot, so nobody can read out of them who is coming and who isn't. The bottles
@@ -300,10 +305,9 @@ The short list. If you want to change something here, talk about it first.
   number that would be about one person is asked of the whole club instead. To count who has
   opened an invitation and said nothing the site has to know it, but it tells nobody, the host
   neither. It has known for a short while only, so on the screen it says "at least".
-- What somebody puts on a bet, wins or owes is for signed-in tennis people, and what they
-  put on a live match is for every signed-in member. The bill of
-  a dinner, with who puts what, is for whoever is at the table. The waiter sees only its
-  total, with a link that nobody can guess.
+- What somebody puts on a bet or on a live match, wins or owes is for signed-in tennis people.
+  The bill of a dinner, with who puts what, is for whoever is at the table. The waiter sees only
+  its total, with a link that nobody can guess.
 - Whoever comes to a dinner without being on the site has a link that opens that dinner
   and nothing else. Their phone is for the two who invited them, and goes when it's over.
 - The page of the Academy has nobody by name but whoever runs it and its staff. Whoever

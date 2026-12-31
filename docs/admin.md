@@ -134,6 +134,9 @@ Everything is under **Admin** in the account menu.
 - **A live match shouldn't be there.** It was a test, or a mistake: Delete is right under its
   broadcast, for you and for whoever runs Tennis, also when it is over. The result, the Elo
   and the bets go with it. It can come back for 30 days, from Admin > Forgotten matches.
+- **You want to see all of it work, and nobody plays.** Admin > Virtual match: two of the
+  ranking play a final by themselves, for 5, 15 or 40 minutes, and everybody can bet on it.
+  Phones ring as they do for a real one, and nothing of it counts.
 - **Everybody forgot a live match.** It waits on the Admin home, with the time of the last
   tap and of everything after it. Ask the two on WhatsApp, then write down how it went, put
   the saved result right, or say **All good**. One that never started stays there for 30

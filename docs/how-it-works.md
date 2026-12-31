@@ -256,6 +256,12 @@ with the QR code. In the ranking whoever is on court has a ball on their face.
     or a post, and afterwards the final score with who won in front. It is the front page
     instead when the match was for a bet, or once somebody adds a photo or talks to the
     press. The link has a poster of the two, and the score only once it is final.
+14. **Virtual.** To try all of this together with nobody on court, whoever runs Tennis starts a
+    match that plays itself, from the page that opens a live one: two of the ranking, by chance,
+    in the final of a Slam, for 5, 15 or 40 minutes. Everybody has it where they have any other
+    match, on their phones too, and can bet on it, and everywhere it says VIRTUAL. It counts
+    nowhere, a real match comes before it, and there is one at a time. The next one takes it
+    away with every bet on it, and so do three hours after its end.
 
 ## Poures TV
 
@@ -342,13 +348,11 @@ a computer says next to it what the channel has at this hour.
     site yet are late, each for a reason of its own. The potato went early, to find a place at the
     front, and it writes postcards. It is all on the page of the Slam as well, and nobody knows
     who plays whom before the draw.
-13. **Some of it is real.** Between the jokes, now and then, comes something that has happened out
-    there: somebody has won the title again, a record is gone, a cup starts in so many days. It is
-    from what our clubs do, and whoever is in one hears of that first, or from the rest of the
-    world. All of it has the same mark, REAL LIFE, in the corner and across the whole picture, and
-    nothing else has it. Each says where we have read it, and a tap opens that page. None comes
-    twice on the same screen before all of them have been on. The news at eight have one of each
-    kind, and the latest ones run along the bottom.
+13. **When there is a Grand Slam out there, it says so.** For as long as one is on, and for some
+    days after somebody wins it, one of the ads is real: how many days are left, or who won. It has
+    a mark that nothing else has, REAL LIFE, in the corner and across the whole picture. It says
+    where we have read it, and a tap opens that page. It is only an aside, once an hour at most
+    and after our own news along the bottom, and it is in no show.
 14. **It is dressed for what is on:** the Finals, or a Slam in the colours of its season. A
     red light in its corner says "Match point" for as long as the next match can end a bet, a
     Slam or the Finals.
@@ -414,8 +418,8 @@ a computer says next to it what the channel has at this hour.
    score takes its time, so they never stop.
 4. **An ad gives nothing away.** It says what whoever watches can find on the site
    anyway, and never money or an address, because a TV can hang on a wall. There are four
-   exceptions. One is what is on the match on court (Stoixismash): every member who
-   is signed in sees who has put how much on whom, the two who play too. Another is the
+   exceptions. One is what is on the match on court (Stoixismash): whoever is in the
+   Tennis club sees who has put how much on whom, the two who play too. Another is the
    dinner of a bet with paparazzi (Stoixismash too), and only as much of it as they want. Before
    a big night of the poker club all of the crew hears at what time it is and in whose house, and
    only the characters are in the ads, so nobody can tell who is coming. In its last hours they
@@ -482,7 +486,7 @@ on somebody else's live match for euros or free chips.
 | You bet | On | With | Who may |
 | --- | --- | --- | --- |
 | a dinner | yourself, against the other one | a player | players |
-| euros | a live match of two others | a member who says yes | members |
+| euros | a live match of two others | a player who says yes | players |
 | free chips | a live match of two others | the house | everybody |
 
 On top is the one thing to do now. While a match is on that you may put euros on, it is that
@@ -490,8 +494,8 @@ match. Otherwise a player finds the players to bet a dinner with. The other ways
 one tap away. Below is one list with every bet, whatever it is for: first what waits for you,
 then what is on, then what is over, and the pictures of the dinners at the end. The dinners
 are the big bets, so they come before the euros, on bigger tickets. The first bet of all is
-No. 1 and stays at the top, also once it's over. Whoever isn't in tennis doesn't see the
-dinners, and whoever isn't a member sees no euros.
+No. 1 and stays at the top, also once it's over. Whoever isn't in tennis sees neither the
+dinners nor the euros.
 
 **The odds of a dinner.** While it isn't decided, a dinner shows the chances of the two to
 get to their number first. They come from the Elo and the sets that each still needs, so they
@@ -570,8 +574,8 @@ dishes, the drinks and the prices, are in `main/bet_places.py`.
 ### A live match
 
 Who wins a match that is live. Anybody can play with free chips, without an account too, and
-members can also put money on it with each other. Never the two who play that match.
-Whoever isn't a member sees no euros, and can't be asked.
+whoever is in the Tennis club can also put money on it with each other. Never the two who play
+that match. Everybody else sees no euros, and can't be asked.
 
 **Free chips**
 
@@ -590,7 +594,7 @@ Whoever isn't a member sees no euros, and can't be asked.
 The way in is under every live match and on Poures TV. The rules are on top of
 `main/chips.py`.
 
-**Euros, between members**
+**Euros, between players**
 
 1. **The till opens with the match** and closes with the end of its first set. No live match,
    no bets. The owner can make that the middle of the first set, or leave it open for as long
@@ -610,7 +614,11 @@ The way in is under every live match and on Poures TV. The rules are on top of
    the match is never saved.
 6. **One bet, not many:** somebody has one coupon on a match, and two people have one
    with each other at a time.
-7. **It has an owner,** one member that an admin picks in Admin > Branches. Their name is at
+7. **On a virtual match nobody owes anything,** so every member bets euros on it, whatever their
+   club is. A friend who hasn't answered after half a minute is in, so nobody waits, and
+   somebody can try it alone. Nothing of it counts together with the real ones, the chips
+   neither.
+8. **It has an owner,** one member that an admin picks in Admin > Branches. Their name is at
    the end of the page, and they can delete a coupon of a live match that was a mistake, like an admin,
    unless they are on it. The control room is theirs, and nothing else in the admin.
 
@@ -748,9 +756,10 @@ member can host.
   support, right under them.
 - Every member's own place has rules too: smoking, shoes, pets and so on, as many as they
   like. What there is to eat isn't one of them, as that is something else every time. Whoever
-  lives there taps them in once and they show on every night there. The captain, the founders
-  who are in the club and the admins can do it for anybody, one place after the other, and
-  change what is there, with an Undo.
+  lives there taps them in once and they show on every night there. There is nothing to save:
+  every tap is kept as it is made, and the sign under the house says so, with an Undo. The
+  captain, the founders who are in the club and the admins can do it for anybody, one place
+  after the other, and change what is there, with an Undo for all of it.
 - A place can have one small photo too, from Google Photos. Whoever is invited there
   finds it next to its name on the page of the night, until it's over.
 - And a place says whether it has a balcony, and **a fireplace**, because everybody likes
@@ -762,8 +771,9 @@ member can host.
   same: it is built in one of seven ways, in the colours of its owner's deck, and
   everything they tap has its spot in it. The shoes are at the door, whoever smokes is on
   the balcony, and the cat sleeps by the fire, or sits on the roof where there is none. The
-  guinea pig is a black one that never stops eating. The kids have the room with the star, and
-  its light goes off where it has to be quiet.
+  guinea pig is a black one that never stops eating: on a night there it gets a leaf of
+  lettuce with every re-buy, and it is fatter and fatter until the end. The kids have the room
+  with the star, and its light goes off where it has to be quiet.
 - The house is in the New York of the club, before anybody played online: in Manhattan when
   the real one is in the centre of a city, in Brooklyn when it is in a neighbourhood, in New
   Jersey when it is in the suburbs. There it has **a gang of its own**, like the Bowery
@@ -797,12 +807,18 @@ member can host.
   With one more tap it is Poures TV. It needs no account, it stays on by itself, and an old
   one from a drawer does fine. There is no name and no money on it, and a while after the
   night the address opens nothing.
-- **The night starts with a real announcer.** The host's button plays the one of the World
-  Series of Poker, in his own video on YouTube, and every screen in the room writes the words
-  as he says them. With the last one the cards are dealt: the phone of everybody who is coming
-  rings with good luck and their name, and the page of the night fills with confetti. Whoever
-  runs the night can see it all before, and that tells nobody. If the video doesn't play, the
-  night starts without it.
+- **The host starts it whenever everybody is there.** The big button comes out an hour before
+  the time that was said, and from the tap on it's ten minutes, whatever the hour: a countdown
+  on every phone, every tablet and every TV of the table, so that they all find their seat.
+  Whatever else a TV had on makes room for it, and until the last game is over everything there
+  is about this night, with something to laugh about in the breaks. The host can also say that
+  it isn't time yet, and then the countdown never was.
+- **Then comes a real announcer**, the one of the World Series of Poker, in his own video on
+  YouTube. He is heard from the device that the button was pressed on, and every screen in the
+  room writes the words as he says them. With the last one the cards are dealt: the phone of
+  everybody who is coming rings with good luck and their name, and the page of the night fills
+  with confetti. Whoever runs the night can see it all before, and that tells nobody. If the
+  video doesn't play, or that device is asleep by then, the night starts without it.
 - Whoever is coming hears it once on the day, while the shops are still open, with what they
   said that they bring.
 - The five rules that matter most sit on five cards, on a felt with the two colours of the
@@ -817,10 +833,10 @@ member can host.
 **The chips are our own**, the same on the site and, once somebody makes them, on the table:
 red 25, white and blue 100, green 500, black 1000. One side is the potato of the logo, the
 other one is purée. A night shows in piles what everybody starts with, and the free chips of
-Stoixismash lie in the same piles. They have a page for whoever is signed in, with a small link
-at the bottom of the site: each of them in 3D, to toss like a coin, all of them in their case and
-what each stack starts with. Whoever has a place without a deck, chips or a mat finds the shop
-for it there. How they are made is in [chips](chips/README.md).
+Stoixismash lie in the same piles. They have a page for everybody, with a small link at the
+bottom of the site: each of them in 3D, to toss like a coin, all of them in their case and what
+each stack starts with. Whoever has a place without a deck, chips or a mat finds the shop for it
+there. How they are made is in [chips](chips/README.md).
 
 The site only counts. The money is on the table, in real life.
 

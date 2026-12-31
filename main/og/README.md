@@ -53,9 +53,10 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
   each comes from. An SVG next to a PNG is its source: 660px wide for the teapot,
   500 for the TV, 400 for the egg and the padlock, 104 for the small eggs, 440 for the clipboard of
   the teams. The envelope and the lights say how they are taken in their own SVG.
-  `academy.png` is one of `logo(words=false)` in `templates/macro/academy.html`, 640px wide, and
-  `seal.png` is `static/img/seal.svg` at 220px. `diploma.webp` is the paper of a diploma of the
-  Academy with its frame, `static/img/academy/frame.svg`, at 1200x630, and `diploma-seal.png` is
+  `academy.png` is one of `logo(words=false)` in `templates/macro/academy.html`, 640px wide,
+  `seal.png` is `static/img/seal.svg` at 220px, and `chips.jpg` is taken by
+  `bin/poker_chips_scene.py`. `diploma.webp` is the paper of a diploma of the Academy with its
+  frame, `static/img/academy/frame.svg`, at 1200x630, and `diploma-seal.png` is
   `static/img/academy/seal.svg` at 260px.
 - `road/*.png`: the potato and its things on the stories of `road_story.py`. Each SVG is next
   to its PNG but for `fans`, `top` and `rider`, which are on the page too and so in

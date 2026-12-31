@@ -1,0 +1,26 @@
+## The countdown after the big button of a special night, on the page of everybody who has it
+## open (site/poker.ts): the clock, and at zero the announcer. Its host can stop it, and the
+## device that it was pressed on (data-mine) is the one that he is heard from
+## (poker/deal_show.html). It begins by itself too, if that one has gone to sleep
+## (poker_notify.start_by_itself()).
+<div class="poker-table poker-start is-counting {{'is-mine' if show_mine}}" data-show-at="{{show_at}}" {{'data-mine' if show_mine}}>
+  <span class="poker-felt-kind bi bi-{{night_db.kind|poker_icon}}" aria-hidden="true"></span>
+  <span class="poker-pot-label">{{_('Shuffle up and deal σε')}}</span>
+  <time class="clock24" role="timer" data-short></time>
+  <b class="is-now">Shuffle up and deal!</b>
+  # if start_check
+    <p class="is-here">{{_('Άσε αυτή τη σελίδα ανοιχτή: στο μηδέν ο Bruce Buffer ακούγεται δυνατά από εδώ.')}}</p>
+    <p class="is-elsewhere">{{_('Στο μηδέν ο Bruce Buffer ακούγεται από τη συσκευή που το πάτησε. Κι αν κοιμηθεί, ξεκινάει μόνο του.')}}</p>
+    <form method="POST" action="{{act_url}}" data-poker-form data-poker-begin hidden>
+      {{action_form.csrf_token}}
+      <input type="hidden" name="do" value="begin">
+    </form>
+    <form method="POST" action="{{act_url}}" data-poker-form data-poker-hold>
+      {{action_form.csrf_token}}
+      <input type="hidden" name="do" value="hold">
+      <button type="submit" class="btn btn-default"><span class="bi bi-hand-index-thumb" aria-hidden="true"></span> {{_('Στοπ, όχι ακόμα')}}</button>
+    </form>
+  # else
+    <p>{{_('Βρες τη θέση σου. Στο μηδέν μοιράζουν.')}}</p>
+  # endif
+</div>

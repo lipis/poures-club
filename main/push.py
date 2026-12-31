@@ -904,8 +904,9 @@ def live_closed(live_key):
 def live_match(live_key):
   """A match is being played right now, or its last set starts (live_store.tell_if_on()):
   everybody who hears how it ends (club_match) can go and watch it, and so can whoever follows it
-  on Poures TV (tv_follows.py). Those who are in it know, and so does whoever is watching. A demo
-  is on only for whoever started it, and they hear it wherever they are."""
+  on Poures TV (tv_follows.py). Those who are in it know, and so does whoever is watching. On a
+  demo the two on the court are the last ones to know, and whoever started it hears it wherever
+  they are."""
   import live_score
   import live_store
   import tv_follows
@@ -913,12 +914,14 @@ def live_match(live_key):
   live_db, score, player_dbs = _live_now(live_key)
   if not live_db or live_db.status != 'on':
     return
+  here = live_store.here(live_db)
   if live_db.demo:
-    fans = _starter_of(live_db)
+    fans = fans_of((), but=(live_db.user_key,))
   else:
-    here = live_store.here(live_db)
     fans = fans_of(live_db.player_keys, but=(live_db.user_key, live_db.umpire_key))
-    fans = [user_db for user_db in fans if 'u%d' % user_db.key.id() not in here]
+  fans = [user_db for user_db in fans if 'u%d' % user_db.key.id() not in here]
+  if live_db.demo:
+    fans += _starter_of(live_db)
   sets = [numbers for numbers, _one, _side in live_score.shown_sets(score)] + [score.games]
   is_last = score.winner is None and score.sets_won == [score.to_win - 1] * 2
   if is_last and not any(score.games):
@@ -935,10 +938,10 @@ def live_match(live_key):
   for user_db in fans:
     with in_lang(user_db):
       title, body, url = says()
-    # Every demo has the same address, and rings over the one before it.
-    send(user_db, title, body, url, tag='live-%s' % live_db.ref, ttl=1800, again=live_db.demo)
-  if live_db.demo:
-    return
+    # Every demo has the same address. The next one takes the place of what is still on a phone
+    # without a sound, but for whoever started it.
+    again = live_db.demo and user_db.key == live_db.user_key
+    send(user_db, title, body, url, tag='live-%s' % live_db.ref, ttl=1800, again=again)
   members = {user_db.key for user_db in fans}
   names = tv_guide.LIVE, tv_follows.MATCH % live_db.ref
   tv_follows.tell_of_match(live_db, says, *names, members=members)
@@ -994,8 +997,8 @@ def live_set(live_key, number):
 
 
 def live_over(live_key):
-  """How it ended, to the same, and nobody follows it any more. A demo is never saved, so whoever
-  started it hears it from here, and so does whoever has money on it."""
+  """How it ended, to the same, and nobody follows it any more. A demo is never saved, so the
+  members hear it from here (club_match()), and so does whoever has a bet on it."""
   import club_notify
   import live_score
   import tv_follows
@@ -1019,16 +1022,16 @@ def live_over(live_key):
     body = '%s · Game, set & match' % sets if is_won else sets
     return title, body, flask.url_for('live_watch', ref=live_db.ref)
 
-  if any(mine):
-    heard = tv_follows.tell_of_match(live_db, says, name)
-    tv_follows.heard_the_end(live_db, heard)
+  heard = tv_follows.tell_of_match(live_db, says, name) if any(mine) else []
+  tv_follows.heard_the_end(live_db, heard)
   tv_follows.forget(name)
   # Its last point and whoever ends it by hand both bring us here.
   if live_db.demo and memcache.add('live:over:%s' % live_db.key.id(), 1, time=24 * 3600):
-    for user_db in _starter_of(live_db):
+    for user_db in fans_of(()) if any(mine) else _starter_of(live_db):
       with in_lang(user_db):
         title, body, url = says()
-      send(user_db, title, body, url, tag='live-%s' % live_db.ref, ttl=1800, again=True)
+      again, tag = user_db.key == live_db.user_key, 'live-%s' % live_db.ref
+      send(user_db, title, body, url, tag=tag, ttl=1800, again=again, but=heard)
     club_notify.tell_settled_demo()
 
 

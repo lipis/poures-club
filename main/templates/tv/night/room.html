@@ -223,7 +223,7 @@
     <p class="nt-title">THE LINE</p>
     <ol>
       # for row in show.line
-        <li class="is-{{row.state}}"><b>{{row.persona.nick}}</b><i></i><span>{{row.odds if row.state == 'in' else '–' if row.state == 'due' else 'MASHED' if row.mashed else 'HOME'}}</span></li>
+        <li class="is-{{row.state}}"><b>{{row.persona.nick}}</b><i></i><span>{{row.odds if row.state == 'in' or show.act == 'count' else '–' if row.state == 'due' else 'MASHED' if row.mashed else 'HOME'}}</span></li>
       # endfor
     </ol>
     <p class="nt-heat" role="img" aria-label="{{show.heat}}/5">{% for n in range(5) %}<svg viewBox="0 0 40 40" class="{{'is-lit' if n < show.heat}}" aria-hidden="true"><path d="M20 3l5 12 13 1-10 8 3 13-11-7-11 7 3-13L2 16l13-1z"/></svg>{% endfor %}</p>
@@ -258,7 +258,7 @@
     # for row in show.table if row.state != 'due'
       <p>{{row.persona.nick}} <b>as {{'themselves' if loop.index is odd else 'usual'}}</b></p>
     # endfor
-    # if not show.in_room
+    # if not show.is_theirs
       <h3>LOOKOUTS</h3>
       # for name in show.watched
         <p>{{name}}</p>
