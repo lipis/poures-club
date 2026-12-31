@@ -27,18 +27,10 @@
     display: none;
   }
   > span {
-    display: inline-flex;
     flex-wrap: wrap;
     justify-content: center;
     align-items: baseline;
     gap: 0 8px;
-    max-width: 100%;
-    padding: 6px 14px 5px;
-    border-radius: 4px;
-    background: linear-gradient(var(--oc-gray-1) 0 0) 0 3px / 100% 1.5px no-repeat, var(--oc-gray-9);
-    color: var(--oc-white);
-    font-size: 14px;
-    line-height: 1.2;
     text-align: center;
   }
   b {
@@ -48,6 +40,17 @@
     color: var(--oc-gray-5);
     font-size: 12px;
   }
+}
+.home-turf > span,
+.home-saved {
+  display: inline-flex;
+  max-width: 100%;
+  padding: 6px 14px 5px;
+  border-radius: 4px;
+  background: linear-gradient(var(--oc-gray-1) 0 0) 0 3px / 100% 1.5px no-repeat, var(--oc-gray-9);
+  color: var(--oc-white);
+  font-size: 14px;
+  line-height: 1.2;
 }
 .home-felt {
   fill: color-mix(in srgb, var(--felt) 88%, var(--oc-gray-9));
@@ -355,6 +358,81 @@
   }
 }
 
+/* With every tap its sign turns over for a moment: that it is saved, and the way to take it
+   back. */
+.home-saved {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  left: 8px;
+  width: fit-content;
+  margin: 0 auto;
+  animation: home-turn-over 0.35s ease-out;
+  &[hidden] {
+    display: none;
+  }
+  /* One over the other, so that nothing moves when the first becomes the second. */
+  [role='status'] {
+    display: grid;
+    > span {
+      grid-area: 1 / 1;
+      white-space: nowrap;
+    }
+    > :last-child {
+      visibility: hidden;
+    }
+    .bi {
+      color: var(--oc-green-5);
+    }
+  }
+  &.is-saved [role='status'] {
+    > :first-child {
+      visibility: hidden;
+    }
+    > :last-child {
+      visibility: visible;
+    }
+  }
+  button {
+    position: relative;
+    margin: 0 0 0 12px;
+    padding: 0 0 0 12px;
+    border: 0;
+    border-left: 1px solid var(--oc-gray-7);
+    background: none;
+    color: var(--oc-yellow-4);
+    font-weight: 700;
+    white-space: nowrap;
+    /* A finger needs more than what it sees. */
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -14px -14px -14px 0;
+    }
+  }
+  @media (max-width: 359px) {
+    padding-inline: 10px;
+    font-size: 13px;
+    button {
+      margin-left: 8px;
+      padding-left: 8px;
+    }
+  }
+}
+@keyframes home-turn-over {
+  from {
+    transform: perspective(300px) rotateX(-90deg);
+  }
+}
+.house-edit .home-turf > span {
+  transition: transform 0.35s ease-out;
+}
+.home-view:has(.home-saved:not([hidden])) .home-turf > span {
+  visibility: hidden;
+  transform: perspective(300px) rotateX(90deg);
+  transition: none;
+}
+
 /* On the page of a night it is over the cards, or on their left where there is room. */
 .night-house .home {
   @media (--tablet-up) {
@@ -387,7 +465,11 @@
   margin: 18px auto 0;
 }
 @media (prefers-reduced-motion: reduce) {
-  .home * {
+  .home *,
+  .home-saved {
     animation: none;
+  }
+  .house-edit .home-turf > span {
+    transition: none;
   }
 }

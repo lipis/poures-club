@@ -4811,7 +4811,7 @@ EN = {
   'Κλειστή ακόμα': 'Still closed',
   'Τη βλέπουν μόνο όσοι είναι καλεσμένοι εδώ για πόκα, κι όποιος τρέχει το club.': 'Only those who are invited here for poker see it, and whoever runs the club.',
   'Στήσε εσύ όποια λείπει': 'Set up whichever is missing',
-  'Αποθήκευση και πάμε {place}': 'Save and on to {place}',
+  'Πάμε {place}': 'On to {place}',
   'Το {place} είναι έτοιμο.': '{place} is ready.',
   'Καλορίζικο το {place}!': 'Happy housewarming, {place}!',
   'Καλορίζικο!': 'Happy housewarming!',

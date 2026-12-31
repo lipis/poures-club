@@ -255,7 +255,9 @@ anything that needs a manual step in the Google Cloud console.
   browsers. A rule for `span` alone that comes after it loses.
 - **The rules of a member's own place** for a poker night are in `house_rules.py`. A new one
   needs its drawing in `img/house/`, and its spot in the house: `macro/poker_home.html`. The
-  ones that matter most come first, as the first five of a place are on its cards. The gang of a
+  ones that matter most come first, as the first five of a place are on its cards. The form
+  sends all of itself with every tap, so whatever else changes a place goes through
+  `poker_house.save()`: a form that was opened before that is old, and loads again. The gang of a
   place is saved by its name, so a changed one in `poker_turf.py` is lost to whoever had it.
   The links to order a deck, chips or a mat go to the page with the endpoint `poures_chips`,
   and without one they aren't there.

@@ -4417,7 +4417,7 @@ DA = {
   'Κλειστή ακόμα': 'Stadig lukket',
   'Τη βλέπουν μόνο όσοι είναι καλεσμένοι εδώ για πόκα, κι όποιος τρέχει το club.': 'Det ses kun af dem, der er inviteret herhen til poker, og den, der styrer klubben.',
   'Στήσε εσύ όποια λείπει': 'Sæt selv dem op, der mangler',
-  'Αποθήκευση και πάμε {place}': 'Gem og videre til {place}',
+  'Πάμε {place}': 'Videre til {place}',
   'Το {place} είναι έτοιμο.': '{place} er klar.',
   'Καλορίζικο το {place}!': 'Tillykke med huset, {place}!',
   'Καλορίζικο!': 'Tillykke med huset!',

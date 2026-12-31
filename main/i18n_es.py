@@ -4416,7 +4416,7 @@ ES = {
   'Κλειστή ακόμα': 'Aún cerrada',
   'Τη βλέπουν μόνο όσοι είναι καλεσμένοι εδώ για πόκα, κι όποιος τρέχει το club.': 'Solo la ve quien está invitado aquí a jugar al póker, y quien lleva el club.',
   'Στήσε εσύ όποια λείπει': 'Monta tú las que faltan',
-  'Αποθήκευση και πάμε {place}': 'Guardar y a {place}',
+  'Πάμε {place}': 'Vamos a {place}',
   'Το {place} είναι έτοιμο.': '{place}: todo listo.',
   'Καλορίζικο το {place}!': '¡Feliz estreno, {place}!',
   'Καλορίζικο!': '¡Feliz estreno!',
