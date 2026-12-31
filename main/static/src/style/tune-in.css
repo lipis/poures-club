@@ -702,26 +702,28 @@
     transform: translate(23px, 5px);
   }
 }
+/* Two lines: the channel and what it has. A long name takes both of them, as it is at the bottom
+   and pushes the other one out. */
 .tune-in-words {
   display: none;
+  flex-direction: column-reverse;
   min-width: 0;
-  font-size: 14px;
-  line-height: 1.2;
+  height: 30px;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 15px;
+  b {
+    font-weight: 800;
+    text-wrap: balance;
+  }
   small {
-    display: block;
     color: var(--oc-gray-6);
     font-size: 11px;
     font-weight: 700;
-  }
-  b {
-    display: block;
-    overflow: hidden;
-    font-weight: 800;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    line-height: inherit;
   }
   @container tune-in-idle (min-width: 190px) {
-    display: block;
+    display: flex;
   }
 }
 
