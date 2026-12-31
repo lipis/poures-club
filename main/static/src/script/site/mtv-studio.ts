@@ -4,7 +4,7 @@
 // band (mp3-drop.ts), and a video tells by itself what it is called and how long it is (tape.ts).
 import htmx from 'htmx.org';
 import {hearTime, siteNow} from '../common/clock';
-import {all} from '../common/dom';
+import {all, fit} from '../common/dom';
 import {fetchDocument, refresh} from '../common/nav';
 import {every, later, pageSignal} from '../common/page';
 import {initMp3s} from './mp3-drop';
@@ -226,8 +226,16 @@ const initBand = (page: HTMLElement): void => {
     return {stories: lines.filter(Boolean).map((one) => [one, said])};
   };
 
+  /** A long title has as many lines as it needs, in every browser. */
+  const grow = (inside: ParentNode = document): void => {
+    for (const text of all<HTMLTextAreaElement>('[rows]', inside)) fit(text);
+  };
+  window.addEventListener('resize', () => grow(), {signal: pageSignal()});
+  void document.fonts.ready.then(() => grow());
+
   /** Everything in here that is saved as soon as they touch it. */
   const wire = (inside: ParentNode): void => {
+    grow(inside);
     for (const field of all<HTMLInputElement | HTMLTextAreaElement>(
       '[data-ms-save]',
       inside,
@@ -256,9 +264,11 @@ const initBand = (page: HTMLElement): void => {
         else if (field.value === value) {
           field.value = field.defaultValue;
           show();
+          grow(field.parentElement ?? page);
         }
       };
       field.addEventListener('input', () => {
+        grow(field.parentElement ?? page);
         window.clearTimeout(waits);
         waits = window.setTimeout(show, TYPED);
       });
