@@ -9,15 +9,21 @@ signal by then. The pictures are in macro/clubs_midnight.html, and what is on at
 site/clubs-midnight.ts. A night that has a square of its own goes round the clubs first and is
 at the square for the last seconds (tv/night/panels.html, site/poker-tv.ts).
 
-Poker is in it for us, and a visitor goes round all the others (clubs.CLOSED)."""
+Poker is in it for us, and a visitor goes round all the others (clubs.CLOSED). And at midnight,
+when there is a big night of the Poker club, the TV goes over to the place that it is at: "live
+from", the house as its owner has set it up, and big fireworks over it (Lipis, the same day). In
+the night's own show too (macro/live_from.html). It says of the place what tv_houses.py may say."""
 
 import collections
 
 import clubs
 from i18n import gettext as _
+import poker_store
 
+from .tv_houses import seen
 from .tv_kids import midnights
 from .tv_kids import next_year
+from .tv_reunion import house_of
 from .tv_shows import CLUB_NAMES
 from .tv_shows import scene
 from .tv_shows import show
@@ -118,9 +124,20 @@ def round_of(year, in_crew):
   )
 
 
+def place_of(night_db):
+  """The place of a big night, as macro/live_from.html asks for it, or None without one."""
+  if not night_db or not night_db.official or night_db.tournament:
+    return None
+  house = house_of(night_db)
+  return seen(house) if house else None
+
+
 @show('change', 'Η χρονιά αλλάζει παντού', 'LIVE', 'stars')
 def change(viewer):
   """It has no hour of its own in the guide: it has a minute."""
   if midnights(viewer.today):
     year = next_year(viewer.today)
-    yield scene('change', BEFORE + AFTER, line='', **round_of(year, viewer.in_crew))
+    place = place_of(poker_store.special_night()) if viewer.in_crew else None
+    yield scene(
+      'change', BEFORE + AFTER, line='', place=place, **round_of(year, viewer.in_crew)
+    )  # fmt: skip

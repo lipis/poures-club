@@ -1,0 +1,193 @@
+/* Live from the place of a big night, in the first minute of the year (macro/live_from.html). The
+   house and its sign are the ones of tv-houses.css, where a --unit is one of the drawing. It is
+   smaller here, because the sky is what everybody looks at. */
+.lf {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container: spot / size;
+  background: var(--oc-black);
+  color: var(--oc-white);
+  font-family: var(--font-family-display);
+  font-weight: 800;
+  /* It comes out of whatever was on. */
+  .cm & {
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 1.6s ease-in-out,
+      visibility 1.6s;
+  }
+  .cm[data-now='here'] & {
+    opacity: 1;
+    visibility: visible;
+  }
+  :where(p) {
+    margin: 0;
+    padding: 0;
+  }
+}
+.lf-in {
+  --unit: min(calc(58cqh / 312), calc(92cqw / 408));
+  --street: 13cqh;
+  position: absolute;
+  inset: 0;
+  .yv-town::after {
+    display: none;
+  }
+  .yv-lot {
+    right: 50%;
+    translate: 50% 0;
+  }
+  .yv-wet {
+    background:
+      radial-gradient(24% 86% at 50% 0, color-mix(in srgb, var(--neon) 74%, transparent), transparent),
+      radial-gradient(16% 90% at 34% 0, color-mix(in srgb, var(--oc-yellow-4) 58%, transparent), transparent),
+      radial-gradient(16% 90% at 66% 0, color-mix(in srgb, var(--second) 66%, transparent), transparent),
+      linear-gradient(var(--oc-gray-8), var(--oc-black));
+  }
+  .yv-beams > i {
+    opacity: 0.55;
+    @media (prefers-reduced-motion: no-preference) {
+      animation: yv-sweep 5.2s ease-in-out infinite alternate;
+      &:nth-child(2) {
+        animation-duration: 6.6s;
+        animation-direction: alternate-reverse;
+      }
+      &:nth-child(3) {
+        animation-duration: 4.4s;
+      }
+    }
+  }
+}
+/* The new year stands in the sky, on both sides of the sign. */
+.lf-year {
+  position: absolute;
+  top: 5cqh;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  color: var(--oc-yellow-4);
+  font-size: min(27cqh, 26cqw);
+  line-height: 0.95;
+  letter-spacing: 0.02em;
+  text-align: center;
+  text-shadow: 0 0 0.16em color-mix(in srgb, var(--oc-orange-6) 80%, transparent);
+}
+.lf-live {
+  position: absolute;
+  top: 5cqh;
+  left: 3.5cqw;
+  z-index: 2;
+  display: flex;
+  align-items: stretch;
+  overflow: hidden;
+  border-radius: 0.22em;
+  background: var(--oc-white);
+  color: var(--oc-gray-9);
+  font-size: min(5cqh, 3.6cqw);
+  line-height: 1.7;
+  white-space: nowrap;
+  > * {
+    padding: 0 0.55em;
+  }
+  b {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    background: var(--oc-red-8);
+    color: var(--oc-white);
+  }
+  i {
+    width: 0.5em;
+    height: 0.5em;
+    border-radius: 50%;
+    background: var(--oc-white);
+    @media (prefers-reduced-motion: no-preference) {
+      animation: lf-blink 1.2s steps(2, jump-none) infinite;
+    }
+  }
+}
+@keyframes lf-blink {
+  to {
+    opacity: 0.15;
+  }
+}
+.lf-psop {
+  position: absolute;
+  bottom: 4cqh;
+  left: 3.5cqw;
+  z-index: 2;
+  width: min(34cqh, 24cqw);
+  .psop {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+}
+.lf-happy {
+  position: absolute;
+  right: 3.5cqw;
+  bottom: 4cqh;
+  z-index: 2;
+  max-width: 5.2em;
+  color: var(--oc-white);
+  font-size: min(8cqh, 6cqw);
+  line-height: 1;
+  text-align: right;
+  text-shadow: 0 0.06em 0 var(--oc-gray-9);
+}
+/* On a phone that stands up the words are over the house and under it. */
+@container spot (max-aspect-ratio: 1/1) {
+  .lf-in {
+    --street: 20cqh;
+  }
+  .lf-live {
+    font-size: 5.4cqw;
+  }
+  .lf-year {
+    top: calc(5cqh + 12cqw);
+    font-size: 34cqw;
+  }
+  .lf-psop {
+    width: 34cqw;
+  }
+  .lf-happy {
+    font-size: 8.4cqw;
+  }
+}
+
+/* The last evening of a year has one more clock, under the name of the channel (tv/set.html). Only
+   on the whole screen: a page of the site has its own countdown in the header, and there is never
+   more than one. So it makes room for whatever counts down on the TV itself too. */
+.tv-eve {
+  display: none;
+  .live-cinema & {
+    position: absolute;
+    top: calc(14px + 2.7em);
+    right: 14px;
+    display: flex;
+    align-items: center;
+    gap: 0.45em;
+    margin: 0;
+    padding: 0.3em 0.5em;
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--oc-gray-9) 82%, transparent);
+    color: var(--oc-white);
+    font-family: var(--font-family-display);
+    font-size: clamp(13px, 2.9vh, 42px);
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+    line-height: 1.1;
+    pointer-events: none;
+    &[hidden] {
+      display: none;
+    }
+    time {
+      color: var(--oc-yellow-4);
+    }
+  }
+  .tv-screen:has(:is(.tv-reunion, .tv-hours, .tv-countdown, .kids-count, .sh-midnight, .sh-count).is-on) & {
+    visibility: hidden;
+  }
+}

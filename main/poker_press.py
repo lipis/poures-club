@@ -350,6 +350,11 @@ DECKS = {AD: ADS, CLUB: CLUBS, STAR: STARS, TALLY: TALLIES, JOKE: JOKES}
 # These are pages of the usual programme (tv_spots.py), and somebody else fills them in.
 BORROWED = (STAR, TALLY, JOKE)
 
+# A photo of the evening (control/tv_photos.py), and what it may take the place of. Whoever is at
+# the table keeps the jokes.
+PHOTO = 'photo'
+GIVES_WAY = (AD, CLUB, STAR, TALLY, PAPER, VOICE)
+
 # The order of things. After a page about somebody comes what they have to say about it.
 EVE = (
   SQUARE, PAGE, POST, TALLY, CLUB, SQUARE, STAR, AD, PAPER, TALLY, SQUARE, PAGE, POST, AD, VOICE,
@@ -413,6 +418,20 @@ def programme(night, opens, midnight, starts, ends, tonight=(), order=None):
     dealt[kind] += 1
     at += timedelta(seconds=seconds)
     n += 1
+  return found
+
+
+def with_photos(slots, photos, every=2):
+  """The same programme with the photos of the evening in it, one after the other. Each is on for as
+  long as what it takes the place of, so nothing else moves. every: at most one in so many of those
+  that give way, and fewer when there are only a few photos."""
+  every, seen, found = max(every, 5 - len(photos)), 0, []
+  for slot in slots:
+    if photos and slot.kind in GIVES_WAY:
+      seen += 1
+      if seen % every == 0:
+        slot = slot._replace(kind=PHOTO, key=photos[(seen // every - 1) % len(photos)])
+    found.append(slot)
   return found
 
 
