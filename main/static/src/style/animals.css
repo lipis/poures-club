@@ -35,6 +35,13 @@
     border-radius: 18px;
   }
 }
+/* The bar to a page made for them (bit/own_pages.html) goes with what is above it. */
+.zoo-hero + .own-page {
+  margin-top: -12px;
+}
+.zoo-page .own-page:not(:has(+ .own-page)) {
+  margin-bottom: 26px;
+}
 /* What it says in front of every cage. */
 .history-page .zoo-plate {
   position: absolute;
@@ -431,6 +438,19 @@
 }
 
 /* All of them, small: at the end of the page of each, and those who are still in their eggs. */
+/* On whoever has a page of their own for something good, next to a name. */
+.zoo-medal {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin: -4px 0;
+  border-radius: 7px;
+  background: var(--oc-gray-9);
+  color: var(--oc-yellow-4);
+  font-size: 13px;
+  vertical-align: middle;
+}
 .zoo-herd,
 .zoo-nest {
   margin: 0 0 30px;

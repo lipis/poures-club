@@ -9,7 +9,7 @@
       <span class="zoo-cover">{{land.scene(one.animal.key, 'land-%d'|format(at))}}{{zoo.animal(one.animal.key, 'one-%d'|format(at))}}</span>
       <img class="zoo-photo" src="{{one.member.avatar_url_size(192)}}" alt="" loading="lazy">
       <span class="zoo-card-text">
-        <small>{{_(one.animal.name)}}</small>
+        <small>{{_(one.animal.name)}}{{zoo.medal() if one.member.key in medals}}</small>
         <b>{{founder_name(one.member, one.member.nickname or one.member.name)}}</b>
         <span>{{why}}</span>
       </span>

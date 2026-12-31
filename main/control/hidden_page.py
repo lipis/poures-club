@@ -5,11 +5,12 @@ only a few of us know of. All of them are on the Admin home too, one tap away (L
 Whoever is looking finds here only what they may open, and nothing says that there is
 more: a private page of a member is a secret for the other admins too.
 
-A new personal page comes in by itself (secret_pages.PAGES), but wants a name in ABOUT.
-One whose member isn't in the code has a form there, where the one who made it can say
-whose it is. Any other hidden page needs its line here. Each has a picture of its own, the one
-that its link has too (og_image): behind the same door as the page, unless it says nothing.
-Tests look for those without a link and for those without a picture."""
+A new personal page comes in by itself (secret_pages.PAGES), but wants a name in ABOUT, and
+those of the athletes (athlete_pages.py) have one for all of them. One whose member isn't in the
+code has a form there, where the one who made it can say whose it is. Any other hidden page needs
+its line here. Each has a picture of its own, the one that its link has too (og_image): behind
+the same door as the page, unless it says nothing. Tests look for those without a link and for
+those without a picture."""
 
 import collections
 
@@ -18,6 +19,7 @@ from google.appengine.ext import ndb
 
 import academy_store
 import annex
+import athlete_pages
 import auth
 import bet
 import bets
@@ -28,6 +30,7 @@ import legends
 import model
 import my_runs
 import my_year
+from once import asking_once
 import poker_store
 import secret_pages
 import slam_store
@@ -38,6 +41,7 @@ from . import page_files
 from .academy import BENCH
 from .academy import COURTS
 from .academy import picture_url
+from .athlete_page import share_image as athlete_share
 from .music import door as backstage_door
 from .band import band_share
 from .band import saved as band_file
@@ -94,6 +98,7 @@ ABOUT = {
   'radio': ('The radio', 'broadcast', ''),
   annex.KEY: ('The door', 'door-closed', ''),
 }
+ATHLETE = 'What they did', '', ''
 # Some have names in their file, which the code doesn't know: {key: what gives the file}.
 # There `band` is the name of the page, and `name` whoever it is about.
 NAMED = {'band': band_file}
@@ -108,9 +113,16 @@ FILES = {
 }
 
 
+def words_about(key):
+  """(name, icon, what leads there), as in ABOUT."""
+  return ATHLETE if secret_pages.is_given(key) else ABOUT.get(key, (key.capitalize(), '', ''))
+
+
 def share_image(key):
   if key in DRAWN:
     return flask.url_for(DRAWN[key])
+  if secret_pages.is_given(key):
+    return athlete_share(key)
   return FILES[key]() if key in FILES else ''
 
 
@@ -124,9 +136,11 @@ def personal(me):
     endpoint, user_db = endpoint_of(key), people.get(theirs)
     if (theirs and not user_db) or not may_open(endpoint, me):
       continue
-    name, icon, way = ABOUT.get(key, (key.capitalize(), '', ''))
+    if athlete_pages.is_surprise(key, me):
+      continue
+    name, icon, way = words_about(key)
     title, person = names_of(key)
-    has_switch = key in secret_pages.PAGES
+    has_switch = secret_pages.is_page(key)
     public = has_switch and is_open(key)
     ways = [way] if way else []
     if user_db:
@@ -179,8 +193,13 @@ def who_sees(key, public, user_db, maker_db, me):
     if not user_db:
       return 'Public, for whoever has the address'
     return 'Public, on the profile of %s, Poures TV and search engines' % user_db.nickname
-  others = [db.nickname for db in (user_db, maker_db) if db and db.key != me.key]
-  who = 'Only %s and whoever was sent a link' % ', '.join([*others, 'you'])
+  if secret_pages.is_given(key):
+    others = ['the Academy', 'the admins']
+    others = [user_db.nickname, *others] if user_db.key != me.key else [*others, 'you']
+  else:
+    others = [db.nickname for db in (user_db, maker_db) if db and db.key != me.key]
+    others.append('you')
+  who = 'Only %s and whoever was sent a link' % ', '.join(others)
   switch = 'you make'
   if user_db and user_db.key != me.key:
     both = secret_pages.has_switch(key, me)
@@ -378,6 +397,7 @@ def demos():
   return pages
 
 
+@asking_once()
 def hidden_pages():
   """[(what they are, a word about them, the pages)], for the Admin home too."""
   me = viewer()

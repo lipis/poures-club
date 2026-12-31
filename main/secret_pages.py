@@ -32,15 +32,23 @@ words, so another address takes back every link that was sent.
 A new page needs its line in PAGES, its routes under /@<key>/, a line in own_pages.py,
 its name in control/hidden_page.py, secret.bar() on top of its template (macro/secret.html)
 and a QR code of its own at the end of it (macro/qr_card.html). Never write its words in the
-repository."""
+repository.
+
+Some are in no code at all: whoever runs the athletes of the Academy picks somebody, and from
+then on that member has one (athlete_pages.py; Lipis, 2026-12-31). The key of such a page is
+ATHLETE and the id of its member, and it is there for as long as its file has a `user_key`.
+All of them are one template, and whoever picks sees them while they are private, like the one
+who made the others."""
 
 import hashlib
 import hmac
+import re
 import secrets
 
 from google.appengine.ext import ndb
 from unidecode import unidecode
 
+import academy
 import champ
 import duo
 import foodie
@@ -48,6 +56,8 @@ import model
 import my_runs
 import rafters
 import road
+
+from once import once
 
 # key: whoever it is about (User.known_as), or None: then member_of() knows
 PAGES = {
@@ -60,6 +70,9 @@ PAGES = {
   'dj': None,
   'radio': None,
 }
+# How the key starts of a page that somebody is picked for, before the id of its member.
+ATHLETE = 'athlete-'
+ANY_ATHLETE = ATHLETE + r'\d+'
 
 FIRST = """
   absent ancient angry awkward baked bashful bendy blurry bossy bouncy brave breezy
@@ -134,9 +147,41 @@ def sealed(secret, part, words):
   return '%s-%s' % (words, seal(secret, '%s:%s' % (part, words)))
 
 
+def is_given(key):
+  """Whether it is the key of a page that somebody is picked for."""
+  return bool(re.fullmatch(ANY_ATHLETE, key or ''))
+
+
+def is_page(key):
+  return key in PAGES or is_given(key)
+
+
+def key_of_athlete(user_key):
+  """The key of the page that somebody has, or would have, once they are picked."""
+  return '%s%d' % (ATHLETE, user_key.id())
+
+
+@once
+def saved():
+  """{key: its model.SecretPage} of every page that is there, with one question to the
+  datastore. One of the code may have none yet."""
+  found = {page_db.key.id(): page_db for page_db in model.SecretPage.query()}
+  return {key: page_db for key, page_db in found.items() if is_there(key, page_db)}
+
+
+def is_there(key, page_db):
+  """Whether the page is one: whoever is picked can also be left out again."""
+  return key in PAGES or bool(is_given(key) and page_db and page_db.user_key)
+
+
+def keys():
+  """Those of every page there is."""
+  return [*PAGES, *(key for key in saved() if key not in PAGES)]
+
+
 def member_of(key):
   """Whoever the page is about (User.known_as), or None: they may have no account."""
-  if PAGES[key]:
+  if PAGES.get(key):
     return PAGES[key]
   page_db = model.SecretPage.get_by_id(key)
   user_db = page_db.user_key.get() if page_db and page_db.user_key else None
@@ -150,7 +195,7 @@ def person_of(key):
 
 def members():
   """{key: whoever each page is about (User.known_as), or None}."""
-  return {key: member_of(key) for key in PAGES}
+  return {key: member_of(key) for key in keys()}
 
 
 def names_in(text):
@@ -178,11 +223,29 @@ def give(key, name):
 
 
 def move(user_key, old_keys):
-  """These accounts were all one person's: their page goes to the one that stays."""
-  for page_db in ndb.get_multi([ndb.Key(model.SecretPage, key) for key in PAGES]):
-    if page_db and page_db.user_key in old_keys:
+  """These accounts were all one person's: their page goes to the one that stays, with what they
+  wrote on those of others. That of an athlete has its member in its key, so there it is another
+  one with the same address."""
+  pages = saved()
+  for key, page_db in pages.items():
+    is_theirs, is_by_them = page_db.user_key in old_keys, page_db.by_key in old_keys
+    if is_theirs:
       page_db.user_key = user_key
+    if is_by_them:
+      page_db.by_key = user_key
+    if is_theirs and key not in PAGES:
+      new_key = key_of_athlete(user_key)
+      if new_key not in pages:
+        values = page_db.to_dict(exclude=['created', 'modified', 'version'])
+        model.SecretPage(id=new_key, **values).put()
+    elif is_theirs or is_by_them:
       page_db.put()
+  forget(old_keys)
+
+
+def forget(user_keys):
+  """What there was about these as athletes is gone, also if it was taken back before."""
+  ndb.delete_multi([ndb.Key(model.SecretPage, key_of_athlete(key)) for key in user_keys])
 
 
 def is_about(key, user_db):
@@ -194,12 +257,14 @@ def is_about(key, user_db):
 
 def always_sees(key, user_db):
   """Whether they see the page also while it is private."""
-  return is_about(key, user_db) or my_runs.is_owner(user_db)
+  made_it = academy.runs_garmin(user_db) if is_given(key) else my_runs.is_owner(user_db)
+  return is_about(key, user_db) or made_it
 
 
 def picks_member(key, user_db):
-  """Who says whose page it is, when the code doesn't: whoever made it."""
-  return not PAGES[key] and my_runs.is_owner(user_db)
+  """Who says whose page it is, when the code doesn't: whoever made it. An athlete is picked in
+  the Academy (control/athlete_page.py)."""
+  return key in PAGES and not PAGES[key] and my_runs.is_owner(user_db)
 
 
 def has_switch(key, user_db):

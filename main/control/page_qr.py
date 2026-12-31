@@ -14,14 +14,16 @@ the page, whoever made it too, has the plain code. While the page is private, th
 a link with a seal (secret_pages.py), so whoever scans it gets in. Another address takes
 back every card, like the links. The year of a member has one at its end (my_year.html).
 
-A new page of a member needs its scene there and card() at the end of its template; a new
-one about none of us its line in LOOKS. Tests say which one is missing."""
+The athletes of the Academy have one scene for all of their pages (athlete_pages.py). A new page
+of a member needs its scene there and card() at the end of its template; a new one about none of
+us its line in LOOKS. Tests say which one is missing."""
 
 import io
 
 import flask
 import segno
 
+import athlete_pages
 import auth
 import clubs
 import legends
@@ -31,6 +33,7 @@ import util
 from main import app
 from .history import viewer
 from .secret_page import bar
+from .secret_page import here
 from .secret_page import is_private_page
 from .secret_page import key_of
 from .secret_page import link_of
@@ -87,8 +90,8 @@ def page_club(member=None):
     return next(iter(member.public_club_keys), '') if member else ''
   if flask.request.endpoint == 'h2h':
     return clubs.TENNIS
-  if key := key_of(flask.request.endpoint):
-    return CLUB_OF_SECRET.get(key, '')
+  if key := key_of(here()):
+    return athlete_pages.club_of(key) or CLUB_OF_SECRET.get(key, '')
   return club_at()
 
 
@@ -142,9 +145,7 @@ def has_card():
   me, page = viewer(), bar()
   if not me or not me.active:
     return False
-  return flask.request.endpoint in own_pages.pages_of(me) or bool(
-    page and page['alone'] and page['switch']
-  )
+  return here() in own_pages.pages_of(me) or bool(page and page['alone'] and page['switch'])
 
 
 def card_code(link=''):
@@ -154,7 +155,7 @@ def card_code(link=''):
   if not link:
     if not has_card():
       return None
-    endpoint = flask.request.endpoint
+    endpoint = here()
     link = link_of(endpoint) if key_of(endpoint) else util.site_root() + flask.url_for(endpoint)
   size, squares = qr_code.squares_of(link, 'h', HOLE)
   words = '' if is_private_page() else link.partition('//')[2].rstrip('/')

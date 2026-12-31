@@ -25,6 +25,7 @@ import {initContactPick} from './contact-pick';
 import {initContacts} from './contacts';
 import {initCtu} from './ctu';
 import {initDayLewis} from './day-lewis';
+import {initDeed} from './deed';
 import {initDinner} from './dinner';
 import {initDj} from './dj';
 import {initDuo} from './duo';
@@ -247,6 +248,7 @@ export const initPage = (): void => {
   initPokerNames();
   initPolaroid();
   initPouresChips();
+  initDeed();
   initDinner();
   initDuo();
   initRafters();

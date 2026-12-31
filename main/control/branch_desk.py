@@ -3,7 +3,8 @@ them (branch_desk.py), and the job of every morning that tells them. A phone has
 sign, so bit/header.html shows this one when nobody is at the door of a club of theirs and there
 is no contract to sign.
 
-The same job forgets the calls to run or to ride whose time is over (academy_calls.py)."""
+The same job forgets the calls to run or to ride whose time is over (academy_calls.py), and says
+once more what an athlete did on this day (control/athlete_page.py)."""
 
 import collections
 from datetime import datetime
@@ -17,6 +18,7 @@ import i18n
 from i18n import gettext as _
 
 from main import app
+from .athlete_page import on_this_day
 from .history import viewer
 
 Waiting = collections.namedtuple('Waiting', 'branch count url text')
@@ -44,6 +46,7 @@ def header_waits():
 @auth.cron_required
 def admin_cron_branches():
   over = academy_calls.forget_old(datetime.utcnow())
-  line = 'cron.branches told=%d calls_over=%d' % (branch_desk.tell_all(), over)
+  told = branch_desk.tell_all(), over, on_this_day()
+  line = 'cron.branches told=%d calls_over=%d years_ago=%d' % told
   app.logger.info(line)
   return line

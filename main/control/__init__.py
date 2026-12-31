@@ -94,6 +94,7 @@ from .academy_now import *
 from .academy_calls import *
 from .athletes import *
 from .athlete_details import *
+from .athlete_page import *
 from .outings import *
 from .blackboard import *
 from .username import *

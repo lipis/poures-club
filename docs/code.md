@@ -100,7 +100,8 @@ The contract at the end of a training is in `hiring.py`, with the jobs that are 
 How the app gets on an iPhone is in `iphone.py`.
 
 What whoever runs the Academy has in their room is in `branch_desk.py`, `newcomers.py`,
-`academy_calls.py`, `outings.py` and `blackboard.py`.
+`academy_calls.py`, `outings.py` and `blackboard.py`. The page that an athlete gets there for
+something good that they did is in `athlete_pages.py`, and what it can be for in `deeds.py`.
 
 ## The data model
 
@@ -323,6 +324,7 @@ anything that needs a manual step in the Google Cloud console.
   write in the repository whose it is or where it is. What such a page says comes in a file,
   from the form at the bottom of the page or with `bin/page_file.py`. The script only leaves
   it at the door of the site, with a signature, and it goes on the page when whoever may add
-  it says so in the admin (`control/page_files.py`).
+  it says so in the admin (`control/page_files.py`). The pages of the athletes make themselves,
+  and need no file.
 - **What's new** is for things members will enjoy, not for admin work.
 - **Python packages**: `uv add`, then the `uv export` line in `pyproject.toml`.

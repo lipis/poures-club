@@ -301,6 +301,10 @@ The short list. If you want to change something here, talk about it first.
   about hears of every change and has the last word.
 - Whoever is new is known to the owner of the Academy by their name, their photo and the day
   they came, and by nothing else.
+- The page that an athlete gets for something good that they did says nothing that the site
+  doesn't show already, or did on the day of the page, but a word of whoever picked them. Until
+  the athlete shows it to everybody it is for them, for whoever runs the Academy, for the admins
+  and for whoever was sent a link, and nobody else hears that there is one.
 - Of somebody who is called to run or to ride before they are on the site, the name and the
   phone are for whoever wrote them, and not even for the admins. Both go when they say yes, and
   in a month at the latest.

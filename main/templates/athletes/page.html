@@ -1,0 +1,114 @@
+## The page that an athlete gets for something good that they did (athlete_pages.py): them with a
+## medal, what they did once more from the start, a word on the blackboard, and everything that
+## came before it. All of it is on the pages of the two clubs too (control/athlete_page.py).
+# extends 'base.html'
+# import 'macro/secret.html' as secret with context
+# import 'macro/qr_card.html' as qr with context
+# import 'macro/deed.html' as good with context
+# import 'macro/athlete_animal.html' as zoo
+# import 'macro/athlete_records.html' as board with context
+
+# block content
+  {{secret.bar(member.name.split()|first)}}
+  <div class="row history-page deed {{'is-wheels' if on_wheels}}">
+    <div class="col-xs-12">
+      {{good.strip(giver) if giver}}
+
+      <header class="deed-hero {{'is-quiet' if not deed}}">
+        {{good.stadium()}}
+        <div class="deed-hero-text">
+          <div class="history-kicker">{{_('Επιλογή της Academy')}}</div>
+          <h1 style="--longest: {{member.name.replace('-', '- ').split()|map('length')|max}}"><a href="{{url_for('player_profile', username=member.username)}}">{{member.name}}</a></h1>
+          # if deed
+            <p class="deed-number" style="--letters: {{number|length + (2.4 if unit else 0)}}">{{number}}{% if unit %} <small>{{unit}}</small>{% endif %}</p>
+            <p class="deed-what"><span class="bi bi-{{deed.icon}}" aria-hidden="true"></span> {{deed.name}}</p>
+          # endif
+          # if record or before
+            <ul class="deed-facts">
+              # if is_the_day
+                <li class="is-today">{{_('Σαν σήμερα, {year}', year=record.date.year)}}</li>
+              # elif record and record.date
+                <li>{{record.date|date_text}}</li>
+              # endif
+              # if record and record.activity
+                <li>{% if record.race %}<span class="bi bi-flag-fill" aria-hidden="true"></span> <span class="sr-only">{{_('Κούρσα')}}:</span> {% endif %}{{record.activity}}</li>
+              # endif
+              # if record and record.pace
+                <li>{{record.pace}}</li>
+              # endif
+              ## With at least one of us behind them.
+              # if record and record.place <= 3 and record.place < record.of
+                <li>{{_('#{place} από {n}', place=record.place, n=record.of)}}</li>
+              # endif
+              # if before
+                <li><span class="bi bi-graph-up-arrow" aria-hidden="true"></span> {{_('Όταν έγινε η σελίδα: {number}', number=before.shown)}}</li>
+              # endif
+            </ul>
+          # endif
+        </div>
+        {{good.medalist(member)}}
+      </header>
+
+      {{good.stage(stage, animal, number, on_wheels, before) if stage}}
+
+      {{good.blackboard(line, by, day, giver)}}
+
+      # if join
+        <section class="story-card deed-join">
+          <h2>{{_('Εδώ χωράνε κι άλλα')}}</h2>
+          <p>{{_('Σύνδεσε το ρολόι σου, και η σελίδα γεμίζει μόνη της με τα ρεκόρ σου.')}}</p>
+          <a class="btn btn-primary" href="{{join}}"><span class="bi bi-smartwatch" aria-hidden="true"></span> {{_('Πώς γίνεται;')}}</a>
+        </section>
+      # endif
+
+      # if way|length > 1
+        <section class="deed-path" aria-labelledby="path">
+          <h2 id="path">{{_('Ο δρόμος ως εδώ')}}</h2>
+          <ol>
+            # for row in way
+              <li class="{{'is-ride' if row.icon == 'bicycle'}} {{'is-it' if record and row.id == record.id}}"><small>{{row.date|date_text('short')}}</small> <b>{{row.shown}}</b> <span>{{row.name}}</span></li>
+            # endfor
+            <li class="is-next"><small>{{_('Μετά;')}}</small> <b>…</b></li>
+          </ol>
+        </section>
+      # endif
+
+      # if scale
+        ## Both as long as they were, one under the other.
+        <section class="story-card deed-scale">
+          <h2>{{_('Στην ίδια κλίμακα')}}</h2>
+          <div class="is-run"><i style="width: {{(100 * scale.run / scale.ride)|round(2)}}%"></i><b>{{scale.run|num(1)}} {{_('χλμ.')}}</b> <span>{{_('Με τα πόδια')}}</span></div>
+          <div class="is-ride"><i>{% for mark in scale.marks %}<u style="left: {{mark}}%"></u>{% endfor %}</i><b>{{scale.ride|num(1)}} {{_('χλμ.')}}</b> <span>{{_('Με το ποδήλατο')}}</span></div>
+          # if scale.fits
+            <p>{{_('Η βόλτα χωράει {n} μαραθώνιους.', n=scale.fits)}}</p>
+          # endif
+        </section>
+      # endif
+
+      # if totals
+        <section class="deed-totals" aria-labelledby="totals">
+          <h2 id="totals">{{_('Όλα μαζί')}}</h2>
+          <ul>
+            # for value, text, look in totals
+              <li class="{{look}}"><b>{{value}}</b> {{text}}</li>
+            # endfor
+          </ul>
+        </section>
+      # endif
+
+      # if records
+        {{board.records(records)}}
+      # endif
+
+      # if animal_url
+        <a class="story-card deed-animal" href="{{animal_url}}">
+          {{zoo.animal(animal.key, 'deed-herd')}}
+          <span><small>{{_('Στο κοπάδι')}}</small> <b>{{_(animal.name)}}</b> <span>{{animal_why or _(animal.line)}}</span></span>
+          <span class="bi bi-chevron-right" aria-hidden="true"></span>
+        </a>
+      # endif
+    </div>
+  </div>
+  ## Its QR code, for whoever it is about.
+  {{qr.card('deed', member.nickname, [(deed.icon, deed.shown)] if deed else [])}}
+# endblock

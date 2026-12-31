@@ -1,0 +1,204 @@
+## An athlete who did something good (deeds.py): the page that they get for it (athletes/page.html)
+## and where they are picked, on the bench of the Academy and on their sheet
+## (control/athlete_page.py). Import it with context.
+# import 'macro/academy_desk.html' as desk with context
+# from 'macro/clock24.html' import digits
+# import 'macro/athlete_animal.html' as zoo
+# import 'macro/athlete_scene.html' as land
+
+## The page
+## The start of a track at night. The lanes go up to where the crowd begins, and so do the lights.
+# macro stadium()
+  <svg class="deed-crowd" viewBox="0 0 1200 90" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    # for group in range(3)
+      <path class="is-{{group}}" d="{% for n in range(group, 240, 3) %}M{{(n * 337) % 1200}} {{6 + (n * 53) % 74}}h{{2 + n % 3}}v{{3 + n % 3}}h-{{2 + n % 3}}z{% endfor %}"/>
+    # endfor
+  </svg>
+  <svg class="deed-lanes" viewBox="0 0 1200 330" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+    <path d="{% for n in range(-9, 10) %}M820 0L{{820 + n * 236 - 6}} 330h12z{% endfor %}"/>
+  </svg>
+# endmacro
+
+## A photo with a medal around its neck.
+# macro medalist(user_db)
+  <div class="deed-medalist">
+    <svg class="deed-ribbon" viewBox="0 0 300 500" preserveAspectRatio="none" aria-hidden="true"><path class="is-run" d="M-12 0h68l124 500h-60z"/><path class="is-ride" d="M312 0h-68L120 500h60z"/></svg>
+    <img class="deed-photo" src="{{user_db.avatar_url_size(640)}}" alt="{{user_db.name}}">
+    <span class="deed-medal" aria-hidden="true"><img src="/p/img/logo.svg?{{config.CURRENT_VERSION_ID}}" alt=""></span>
+  </div>
+# endmacro
+
+## Two wheels, for an animal that never had any.
+# macro bike()
+  <svg class="deed-bike" viewBox="-36 -28 136 114" fill="none" stroke="#343a40" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    # for x in (-6, 68)
+      <g class="deed-wheel" style="transform-origin: {{x}}px 66px"><rect x="{{x - 17}}" y="49" width="34" height="34" rx="17" fill="#fff" fill-opacity=".35" stroke-width="5"/><path d="M{{x}} 51v30M{{x - 15}} 66h30" stroke-width="1.600"/></g>
+    # endfor
+    <path d="M-6 66L14 42h38L68 66M14 42l14 24h-34M28 66L52 42M52 42l-3-14h12M14 42l-3-7M3 35h15" stroke-width="7"/><path d="M-6 66L14 42h38L68 66M14 42l14 24h-34M28 66L52 42M52 42l-3-14h12" stroke="#15aabf" stroke-width="3.400"/>
+  </svg>
+# endmacro
+
+## It falls once somebody goes through it.
+# macro wall()
+  <span class="deed-wall" aria-hidden="true">
+    # for n in range(8)
+      <i style="--row: {{n // 2}}; --side: {{n % 2}}; --far: {{(n * 5) % 7 - 3}}; --turn: {{(n * 47) % 160 - 80}}deg"></i>
+    # endfor
+  </span>
+# endmacro
+
+## What they did once more, by the animal that they are. site/deed.ts plays it: without it they
+## are at the end already. before: whoever they were on the day of the page, a little behind.
+# macro stage(one, animal, shown, on_wheels, before)
+  <section class="deed-stage is-{{one.kind}}" data-deed data-to="{{one.to}}" data-decimals="{{one.decimals}}"{% if one.seconds %} data-seconds="{{one.seconds}}"{% endif %}>
+    <div class="deed-land">
+      {{land.scene(animal.key, 'deed-land')}}
+      <div class="deed-way">
+        # if one.kind == 'climb'
+          <svg class="deed-mountain" viewBox="0 0 130 100" preserveAspectRatio="none" aria-hidden="true">
+            <defs><linearGradient id="deed-rock" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--oc-green-7)"/><stop offset="{{[1000 / one.to, 1]|min|round(3)}}" stop-color="var(--oc-gray-6)"/><stop offset="{{[2300 / one.to, 1]|min|round(3)}}" stop-color="var(--oc-gray-5)"/><stop offset="{{[2700 / one.to, 1]|min|round(3)}}" stop-color="{{'var(--oc-white)' if one.to > 2700 else 'var(--oc-gray-5)'}}"/></linearGradient></defs>
+            <path d="M0 100L100 0 130 40V100z" fill="url(#deed-rock)"/>
+          </svg>
+        # endif
+        # for sign in one.signs
+          <span class="deed-sign is-behind {{'is-wall' if sign.is_wall}}" style="--at: {{sign.at}}" data-deed-at="{{sign.at}}">{{wall() if sign.is_wall}}<b>{{sign.text}}</b></span>
+        # endfor
+        # if one.kind != 'all'
+          <span class="deed-end" style="--at: 100" aria-hidden="true">{% for n in range(18) %}<i style="--n: {{n}}; --x: {{(n * 37) % 100 - 50}}; --y: {{40 + (n * 23) % 60}}; --turn: {{(n * 97) % 720}}deg"></i>{% endfor %}</span>
+        # endif
+        # if before
+          <span class="deed-runner is-ghost" style="--at: {{before.at}}" data-deed-ghost="{{before.at}}" aria-hidden="true"><b>{{before.shown}}</b>{{zoo.animal(animal.key, 'deed-ghost')}}{{bike() if on_wheels}}</span>
+        # endif
+        <span class="deed-runner" style="--at: 100" data-deed-runner>{{zoo.animal(animal.key, 'deed-runner')}}{{bike() if on_wheels}}</span>
+      </div>
+    </div>
+    <div class="deed-panel">
+      # if one.seconds
+        <time class="clock24" data-deed-clock aria-label="{{shown}}">{{digits(shown)}}</time>
+      # endif
+      <span class="deed-far"><b data-deed-far>{{one.to|num(one.decimals)}}</b> {{one.unit}}</span>
+      <button type="button" class="deed-play" data-deed-play><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> <span>{{_('Ξανά απ’ την αρχή')}}</span></button>
+    </div>
+  </section>
+# endmacro
+
+## What the coach has to say about it. Whoever may pick writes there.
+# macro blackboard(line, by, day, giver)
+  <section class="academy-board chalkboard deed-board" id="board">
+    {{desk.chalk('running')}}
+    <div class="academy-board-text">
+      <p class="chalk-line {{'is-long' if line|length > 90}}">{{line}}</p>
+      <p class="chalk-by">{{by}}, {{day|date_text}}</p>
+      # if giver
+        <div class="chalk-tools">
+          <details>
+            <summary class="btn chalk-btn"><span class="bi bi-pencil" aria-hidden="true"></span> {{_('Αλλαγή') if giver.said else _('Γράψε κάτι δικό σου')}}</summary>
+            <form class="chalk-form" method="POST" action="{{url_for('athlete_page_edit', user_id=giver.user_id)}}" hx-swap="innerHTML show:#board:top">
+              {{giver.form.csrf_token}}
+              <textarea name="said" rows="3" maxlength="{{giver.longest}}" placeholder="{{line}}" aria-label="{{_('Τι γράφει ο πίνακας')}}">{{giver.said}}</textarea>
+              <button class="btn chalk-yes"><span class="bi bi-pencil-fill" aria-hidden="true"></span> {{_('Γράψε το')}}</button>
+            </form>
+          </details>
+        </div>
+      # endif
+    </div>
+  </section>
+# endmacro
+
+## On top of the page, for whoever may pick: what it is for, the way to tell them, and the way back.
+# macro strip(giver)
+  <section class="deed-strip" aria-label="{{_('Για τον πάγκο')}}">
+    <p><span class="bi bi-award" aria-hidden="true"></span> {{_('Από: {name}', name=giver.by)}}</p>
+    # if giver.deeds|length > 1
+      <form method="POST" action="{{url_for('athlete_page_edit', user_id=giver.user_id)}}" hx-swap="innerHTML show:none">
+        {{giver.form.csrf_token}}
+        <span class="deed-for">{{_('Για ποιο;')}}</span>
+        # for one in giver.deeds
+          <button class="pick-chip {{'is-picked' if one.key == giver.deed}}" name="deed" value="{{one.key}}" aria-pressed="{{'true' if one.key == giver.deed else 'false'}}"><span class="bi bi-{{one.icon}}" aria-hidden="true"></span> {{one.name}} <b>{{one.shown}}</b></button>
+        # endfor
+      </form>
+    # endif
+    <div class="deed-strip-do">
+      {{desk.send(giver.send, _('Στείλε τη σελίδα'), 'btn-default')}}
+      <form method="POST" action="{{url_for('athlete_page_back', user_id=giver.user_id)}}">
+        {{giver.form.csrf_token}}
+        <button class="btn btn-link">{{_('Πάρε την πίσω')}}</button>
+      </form>
+    </div>
+  </section>
+# endmacro
+
+## Who gets one
+# macro what(row)
+  # if row.deed
+    <small><span class="bi bi-{{row.deed.icon}}" aria-hidden="true"></span> {{row.deed.name}} <b class="academy-number">{{row.deed.shown}}</b></small>
+  # endif
+# endmacro
+
+# macro give(row, form, look)
+  <form method="POST" action="{{url_for('athlete_page_give', user_id=row.member.key.id())}}">
+    {{form.csrf_token}}
+    <button class="btn {{look}}" aria-label="{{_('Φτιάξε σελίδα')}}: {{row.member.nickname or row.member.name}}"{% if row.deed %} name="deed" value="{{row.deed.key}}"{% endif %}><span class="bi bi-stars" aria-hidden="true"></span> {{_('Φτιάξε σελίδα')}}</button>
+  </form>
+# endmacro
+
+# macro row_of(row, form, look)
+  <li>
+    {{desk.face(row.member)}}
+    <span class="academy-news-text"><b>{{desk.name(row.member)}}</b> {{what(row)}}
+      # if row.is_new
+        <small class="deed-new">{{_('Νέο ρεκόρ')}}</small>
+      # endif
+    </span>
+    {{give(row, form, look)}}
+  </li>
+# endmacro
+
+## On the bench. pages: control/athlete_page.py, card_of().
+# macro card(pages)
+  # if pages.first or pages.others or pages.given
+    <section class="story-card academy-waiting deed-card" id="pages">
+      <h2>{{_('Ειδικές σελίδες')}}</h2>
+      <p>{{_('Για όποιον έκανε κάτι καλό. Η σελίδα φτιάχνεται μόνη της, και τη δείχνει στους άλλους μόνο όποιος την έχει.')}}</p>
+      # if pages.first
+        <ul>
+          # for row in pages.first
+            {{row_of(row, pages.form, 'btn-primary' if loop.first and not pages.given else 'btn-default')}}
+          # endfor
+        </ul>
+      # endif
+      # if pages.others
+        <details>
+          <summary>{{_('Κάποιος άλλος')}} <span class="bi bi-chevron-down" aria-hidden="true"></span></summary>
+          <ul>
+            # for row in pages.others
+              {{row_of(row, pages.form, 'btn-default')}}
+            # endfor
+          </ul>
+        </details>
+      # endif
+      # if pages.given
+        <h3>{{_('Έχουν ήδη')}}</h3>
+        <div class="deed-given">
+          # for row in pages.given
+            # set icon, state = ('globe2', _('Τη βλέπουν όλοι.')) if row.is_open else ('lock', _('Ιδιωτική ακόμα')) if row.is_known else ('hourglass-split', _('Το μαθαίνει σε λίγο'))
+            <a href="{{row.url}}" title="{{state}}">{{desk.face(row.member)}} <span><b>{{desk.name(row.member)}}</b> <small>{{row.deed.shown if row.deed}} <span class="bi bi-{{icon}}" aria-hidden="true"></span><span class="sr-only">{{state}}</span></small></span></a>
+          # endfor
+        </div>
+      # endif
+    </section>
+  # endif
+# endmacro
+
+## On the sheet of an athlete.
+# macro button(user_db)
+  # set page = deed_page(user_db)
+  # if page and page.url
+    <a class="deed-open" href="{{page.url}}"><span class="bi bi-stars" aria-hidden="true"></span> {{_('Η ειδική σελίδα')}}</a>
+  # elif page
+    <form method="POST" action="{{url_for('athlete_page_give', user_id=user_db.key.id())}}">
+      {{page.form.csrf_token}}
+      <button class="deed-open"><span class="bi bi-stars" aria-hidden="true"></span> {{_('Φτιάξε ειδική σελίδα')}}</button>
+    </form>
+  # endif
+# endmacro

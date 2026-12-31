@@ -1063,6 +1063,13 @@ at the bottom of every page.
 - **Its page has a blackboard.** The owner writes on it, right there on the page, or puts up one
   of our ideas, and it wipes itself in two weeks. It has room for one photo of the crew too, from
   Google Photos, and only the crew sees that one.
+- **Something good gets a page.** The owner picks an athlete with one tap, for a record that is
+  on the site anyway, and the page makes itself: them with a medal, what they did once more from
+  the start, and everything that came before it. A word on its blackboard is up to the owner, who
+  can also take the page back. The athlete hears of it after ten minutes, and nobody but them can
+  show it to everybody. Then they have a small medal in the herd.
+- **That page remembers.** Whoever does better after it races whoever they were on that day, and
+  on the same day of every year they hear of what they did once more.
 - **Somebody else can co-own it and have the tennis,** and until then the admins have it. Both
   have the badge of the Academy next to their other titles, whatever else they are in the
   clubs.

@@ -14,6 +14,7 @@ import flask
 
 import academy_store
 import animals
+import athlete_pages
 import auth
 import avatars
 import coach
@@ -26,6 +27,7 @@ import slam_store
 
 from i18n import gettext as _
 from i18n import plural
+from once import once
 
 from main import app
 from .academy import SPORT_ICONS
@@ -51,6 +53,7 @@ Athlete = collections.namedtuple('Athlete', 'member animal claim entry cracks')
 Herd = collections.namedtuple('Herd', 'athletes boards')
 
 
+@once
 def herd(today):
   """Everybody in the two clubs, the eggs at the end."""
   found = squad(today)
@@ -120,6 +123,7 @@ def records_of(one, boards):
         if row['member'].key == one.member.key:
           rows.append(
             {
+              'id': type_id,
               'icon': SPORT_ICONS[club],
               'name': _(board['name']),
               'shown': record_text(type_id, row['value']),
@@ -185,6 +189,7 @@ def page_of(user_db, viewer_db):
     'animal': one.animal,
     'line': line_of(one),
     'herd': [(other, other is one) for other in found.athletes],
+    'medals': athlete_pages.medals(),
     'is_me': is_me,
     'og_image': picture_url(one),
     'og_image_alt': '%s: %s' % (name_of(user_db), _(one.animal.name)),
@@ -251,6 +256,7 @@ def athletes():
     og_image=flask.url_for('og_herd', v=og_cards.ANIMALS),
     og_image_alt=_('Το κοπάδι'),
     herd=[(one, why(one.claim)) for one in found if one.claim],
+    medals=athlete_pages.medals(),
     eggs=[one for one in found if not one.claim],
   )
 
