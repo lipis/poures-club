@@ -287,9 +287,15 @@ The short list. If you want to change something here, talk about it first.
   amount and no address, and a visitor still hears nothing.
 - **A place has an ad on any day, and it says no more than its nickname.** All of the crew sees
   what we call it, the house that we drew for it, and in which part of the New York of the club
-  it stands. Where it really is, its photo and whether there are kids stay in the club. The one
-  that isn't set up yet is abandoned on TV. It is a joke that only its owner can end, so a tap on
-  it takes them to the form.
+  it stands. Its photo and whether there are kids stay in the club, and where it really is not
+  even the club knows. The one that isn't set up yet is abandoned on TV. It is a joke that only
+  its owner can end, so a tap on it takes them to the form.
+- **The address of a place is a sealed envelope, and only a yes opens it.** It is somebody's
+  home. So it is for the host of a night there and for whoever is asked and says yes, until they
+  change their mind or the night is over. Nobody gets it for being a captain, a founder or an
+  admin: whoever runs the club can write one for somebody, and then sees only that it is there.
+  A night at somebody's place opens nothing before they are in it themselves, a link that goes
+  around is never enough, and no notification, picture or screen says a word of it.
 - **The last hours before it are numbers, and a number has no name.** How many come, how many
   said no, how many still owe an answer, and how many have never put up a photo of their own. A
   number that would be about one person is asked of the whole club instead. To count who has

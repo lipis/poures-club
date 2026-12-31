@@ -53,6 +53,10 @@
         # elif place
           <li><span class="bi bi-geo-alt"></span> {{place}}</li>
         # endif
+        ## For whoever comes late. Before it starts it is over the house.
+        # if night_db.status == 'live' and address and address.url
+          <li><a href="{{address.url}}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-uncounted><span class="bi bi-signpost-2" aria-hidden="true"></span> Google Maps</a></li>
+        # endif
         ## No money here either for whoever doesn't see it below.
         # if night_db.tournament
           <li><span class="bi bi-coin"></span> {{('Buy-in %s € · ' % night_db.setup.buy_in) if sees_money}}{{night_db.setup.stack|num}} {{_('μάρκες', n=night_db.setup.stack)}}</li>

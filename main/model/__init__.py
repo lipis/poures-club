@@ -40,6 +40,7 @@ from .poker_night import PokerNight
 from .deleted_night import DeletedNight
 from .poker_houses import PokerHouseImage
 from .poker_houses import PokerHouses
+from .poker_address import PokerAddress
 from .poker_personas import PokerPersonas
 from .poker_portrait import PokerPortrait
 from .poker_show import PokerShow

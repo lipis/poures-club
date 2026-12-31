@@ -1,6 +1,7 @@
 ## What the lobby says to whoever is in it, and what they tap (site/lounge.ts). state: 'new'
 ## without a name yet, 'asked' with a link of their own, 'yes', 'no', 'plays' for whoever has
 ## a place on the night itself, 'over' when it is all over.
+# from 'macro/place_letter.html' import letter
 # from 'macro/sushi.html' import piece
 
 # macro tap(do, words, icon='', look='btn-default')
@@ -28,9 +29,12 @@
     <dl class="lounge-facts">
       <div><dt>{{_('Πότε')}}</dt><dd>{{when}} {% if is_tonight %}<small>{{_('Απόψε, αφού αλλάξει ο χρόνος')}}</small>{% endif %}</dd></div>
       # if place
-        <div><dt>{{_('Πού')}}</dt><dd>{{place}} {% if not back %}<small>{{_('Δεν ξέρεις πού είναι; Ρώτα όποιον σε κάλεσε.')}}</small>{% endif %}</dd></div>
+        <div><dt>{{_('Πού')}}</dt><dd>{{place}} {% if not back and not address %}<small>{{_('Δεν ξέρεις πού είναι; Ρώτα όποιον σε κάλεσε.')}}</small>{% endif %}</dd></div>
       # endif
     </dl>
+    # if address
+      {{letter(address, ref)}}
+    # endif
 
     # if state in ('new', 'asked')
       <form method="POST" action="{{url}}" class="lounge-answer" data-lounge-form>
