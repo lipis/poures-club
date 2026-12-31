@@ -43,6 +43,7 @@ from .poker_houses import PokerHouses
 from .poker_personas import PokerPersonas
 from .poker_portrait import PokerPortrait
 from .poker_show import PokerShow
+from .lounge import Lounge
 from .meeting import Meeting
 from .evening import Evening
 from .outing import Outing

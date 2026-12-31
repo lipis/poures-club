@@ -46193,6 +46193,174 @@ class AppTest(unittest.TestCase):
   def room_key(self, night_db):
     return importlib.import_module('control.room_screen').key_of(self.fresh(night_db))
 
+  def lounge_night(self):
+    """A special night with a guest list for its lobby, and what is on it: (the night, the
+    link for everybody, the list as it is)."""
+    import lounge
+    import poker_store
+
+    self.special_days()
+    self.poker_players()
+    night_db = self.new_year_night()
+    self.login(self.alice)
+    self.act('/poker/2026/', do='guest', user=self.bob.key.id())
+    self.send_news(night_db)
+    poker_store.answer(self.fresh(night_db), self.bob.key.id(), 'in', datetime.utcnow())
+    night_db = self.fresh(night_db)
+    night_db.place = 'Potato House'
+    night_db.put()
+    key = importlib.import_module('control.lounge').key_of(self.fresh(night_db))
+
+    def listed():
+      lounge_db = self.model.Lounge.get_by_id(2027, use_cache=False)
+      return lounge_db.guests if lounge_db else []
+
+    self.assertEqual(lounge.of(night_db).guests, [])
+    return night_db, '/lobby/%s/' % key, listed
+
+  def test_a_guest_of_the_lobby_is_no_part_of_the_night(self):
+    import i18n
+    import poker_club
+    import poker_news
+    import poker_store
+
+    night_db, link, listed = self.lounge_night()
+    self.assertTrue(poker_store.at_table(self.bob, self.fresh(night_db)))
+    before = self.fresh(night_db).to_dict()
+    word = re.compile(r'p[oó]ker|πόκερ|%s|%s' % (poker_club.PUB, poker_news.NAME), re.I)
+    place = poker_store.place_name(night_db)
+    self.assertTrue(place)
+    box = '/poker/2026/lobby/'
+
+    # The host writes two names. The second tap on the same one is no second guest.
+    self.login(self.alice)
+    self.assertIn('id="lobby"', self.page('/poker/2026/'))
+    for name in ('Nikos  P', 'Maria', 'maria', ' '):
+      response = self.client.post(box, data={'name': name}, headers={'X-Live': '1'})
+      self.assertEqual(response.status_code, 200)
+    self.assertEqual([one['name'] for one in listed()], ['Nikos P', 'Maria'])
+    html = response.get_data(as_text=True)
+    self.assertIn('data-lounge-copy="http://localhost%s"' % link, html)
+    nikos = listed()[0]
+    self.assertIn('%s%s%%2F' % (link.replace('/', '%2F'), nikos['id']), html)
+
+    # Whoever has the link needs no account. It says when, and not where or who.
+    guest = self.app.test_client()
+    page = guest.get(link)
+    self.assertEqual(page.headers['X-Robots-Tag'], 'noindex, nofollow')
+    self.assertEqual(page.headers['Cache-Control'], 'no-store')
+    html = page.get_data(as_text=True)
+    self.assertIn('name="name"', html)
+    for private in (place, 'Nikos', 'Maria', self.bob.nickname, self.alice.nickname, '€'):
+      self.assertNotIn('>%s' % private, html)
+    self.assertEqual(listed()[0]['said'], '')
+
+    # One tap, and the phone remembers who it is.
+    guest.post(link, data={'do': 'yes', 'name': 'Eleni'})
+    guest.post(link, data={'do': 'sushi', 'piece': 'avocado'})
+    html = guest.get(link).get_data(as_text=True)
+    for told in (place, 'Nikos P', 'Maria', 'Eleni', 'class="lounge-ticket"'):
+      self.assertIn(told, html)
+    self.assertNotIn(self.bob.nickname, html)
+    self.assertEqual(
+      (listed()[2]['name'], listed()[2]['said'], listed()[2]['sushi']), ('Eleni', 'yes', 'avocado')
+    )
+    # Not a word of what is played next door, in any language and on any of its pages.
+    for client in (self.app.test_client(), guest):
+      for lang in i18n.LANGUAGES:
+        client.get('/lang/%s/' % lang)
+        self.assertIsNone(word.search(client.get(link).get_data(as_text=True)), lang)
+    code = guest.get(link + 'qr.svg')
+    self.assertEqual(code.status_code, 200)
+    self.assertIsNone(word.search(code.get_data(as_text=True)))
+    guest.post(link, data={'do': 'sushi', 'piece': 'avocado'})
+    self.assertEqual(listed()[2]['sushi'], '')
+    guest.post(link, data={'do': 'no'})
+    self.assertEqual(listed()[2]['said'], 'no')
+    self.assertNotIn(place, guest.get(link).get_data(as_text=True))
+
+    # Somebody with the name of a guest who is written down is that guest.
+    self.app.test_client().post(link, data={'do': 'yes', 'name': 'nikos p'})
+    self.assertEqual([one['said'] for one in listed()], ['yes', '', 'no'])
+    # A link of their own knows them, on any phone.
+    maria = '%s%s/' % (link, listed()[1]['id'])
+    other = self.app.test_client()
+    self.assertIn('<b>Maria</b>', other.get(maria).get_data(as_text=True))
+    other.post(maria, data={'do': 'yes'})
+    self.assertEqual([one['said'] for one in listed()], ['yes', 'yes', 'no'])
+    self.assertIn('class="lounge-ticket"', other.get(link).get_data(as_text=True))
+    self.assertEqual(len(listed()), 3)
+
+    # A member who comes only for the sofa has their own name.
+    self.login(self.carol)
+    self.assertEqual(self.client.get(box).status_code, 404)
+    self.client.post(link, data={'do': 'yes'})
+    self.assertEqual(
+      (listed()[3]['user'], listed()[3]['name']), (self.carol.key.id(), self.carol.nickname)
+    )
+    # Whoever plays only has a look, and sees who else comes on the night.
+    self.login(self.bob)
+    self.client.post(link, data={'do': 'yes'})
+    self.assertEqual(len(listed()), 4)
+    html = self.client.get(box, headers={'X-Live': '1'}).get_data(as_text=True)
+    self.assertIn('Maria', html)
+    for tool in ('<form', '/lobby/%s' % link.split('/')[2], 'Eleni'):
+      self.assertNotIn(tool, html)
+    self.assertEqual(self.client.post(box, data={'name': 'Kostas'}).status_code, 400)
+    self.assertEqual(len(listed()), 4)
+
+    # Off the list, and back on it as they were.
+    self.login(self.alice)
+    html = self.client.post(box, data={'off': nikos['id']}, headers={'X-Live': '1'})
+    self.assertIn('name="back" value="%s"' % nikos['id'], html.get_data(as_text=True))
+    self.assertNotIn(
+      'Nikos P', self.client.get(box, headers={'X-Live': '1'}).get_data(as_text=True)
+    )
+    self.client.post(box, data={'back': nikos['id']})
+    self.assertEqual((listed()[0]['off'], listed()[0]['said']), (False, 'yes'))
+
+    # The champagne is for everybody. Nothing of all this was ever on the night.
+    for _n in range(2):
+      self.app.test_client().post(link, data={'do': 'toast'})
+    self.assertEqual(self.model.Lounge.get_by_id(2027, use_cache=False).toasts, 2)
+    self.assertEqual(self.fresh(night_db).to_dict(), before)
+
+  def test_the_lobby_opens_and_closes_with_its_night(self):
+    from datetime import timedelta
+
+    import poker_tv
+
+    night_db, link, listed = self.lounge_night()
+    visitor = self.app.test_client()
+    self.assertEqual(visitor.get(link).status_code, 200)
+    self.assertEqual(visitor.get('/lobby/22222222/').status_code, 404)
+    # Whoever signed in and is in no club yet comes in like everybody else, with their name.
+    zoe = self.newcomer('zoe')
+    self.login(zoe)
+    self.client.post(link, data={'do': 'yes'})
+    guests = listed()
+    self.assertEqual([(one['user'], one['said']) for one in guests], [(zoe.key.id(), 'yes')])
+    # In the demo only whoever runs it has a look.
+    night_db = self.fresh(night_db)
+    was, night_db.official = night_db.official, None
+    night_db.put()
+    self.assertTrue(night_db.rehearsal)
+    self.assertEqual(visitor.get(link).status_code, 404)
+    self.login(self.alice)
+    self.assertEqual(self.client.get(link).status_code, 200)
+    # When it is all over it says so for a while, and then there is nothing.
+    closed = datetime.utcnow()
+    night_db.populate(official=was, status='closed', closed=closed)
+    night_db.put()
+    html = visitor.get(link).get_data(as_text=True)
+    self.assertIn('is-over', html)
+    self.assertNotIn('name="name"', html)
+    self.assertEqual(visitor.post(link, data={'do': 'yes', 'name': 'Eleni'}).status_code, 400)
+    self.assertEqual(listed(), guests)
+    night_db.closed = closed - poker_tv.AFTER - timedelta(minutes=1)
+    night_db.put()
+    self.assertEqual(visitor.get(link).status_code, 404)
+
   def test_poker_any_tablet_is_a_screen_of_a_special_night(self):
     import poker_notify
 
@@ -50586,6 +50754,7 @@ class AppTest(unittest.TestCase):
       'google_photos_ask',
       'live_clap',  # with the rest of the stand, for an umpire who has forgotten to count
       'live_seen',  # a seat in the stand
+      'lounge_page',  # that they come for the evening, with the link of a guest
       'photo_remove',
       'photo_upload',
       'push_subscription',

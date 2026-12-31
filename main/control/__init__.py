@@ -123,6 +123,7 @@ from .backstage import *
 from .poker import *
 from .tv_header import *
 from .room_screen import *
+from .lounge import *
 from .poures_chips import *
 from .card_back import *
 from .poker_house import *

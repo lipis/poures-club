@@ -43,9 +43,10 @@ LONG = 8  # of them
 ###############################################################################
 # Which night
 ###############################################################################
-def key_of(night_db):
-  """What the address of its screens ends in. Nobody can work it out from anything else."""
-  secret = config.SECRET_KEY + b'room_screen'
+def key_of(night_db, what=b'room_screen'):
+  """What the address of its screens ends in. Nobody can work it out from anything else.
+  what: the lobby of the night has another one (control/lounge.py)."""
+  secret = config.SECRET_KEY + what
   told = '%s %s' % (night_db.key.id(), night_db.token)
   number = int.from_bytes(hmac.new(secret, told.encode(), hashlib.sha256).digest())
   letters = ''

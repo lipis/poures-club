@@ -842,6 +842,12 @@ member can host.
   video doesn't play, or that device is asleep by then, the night starts without it.
 - Whoever is coming hears it once on the day, while the shops are still open, with what they
   said that they bring.
+- **Whoever comes only for the company has a lobby**, with a sofa, a fire, champagne and sushi.
+  Whoever runs the night sends its link, shows it as a QR code, or writes the name of somebody
+  who has no phone with them. It needs no account: one tap says that they come, and another one
+  which sushi to keep for them. They are on a list of their own next to the players, so they
+  have no seat, no part in the money and none in the start, and their page has not a word of
+  what is played next door.
 - The five rules that matter most sit on five cards, on a felt with the two colours of the
   deck of whoever lives there: smoking, shoes, drinks, the quiet hours and until when it goes
   on. Where one of them has no answer, the next one of the form gets its card. **The rest are
