@@ -14,3 +14,5 @@ class PokerShow(model.Base):
   hats = ndb.JsonProperty(default={})
   # {round: {member id: 'da' or 'nyet'}} (poker_cookies.py).
   picks = ndb.JsonProperty(default={})
+  # The ids of whoever opened their invitation before they said anything (tv_build_up.py).
+  opened = ndb.JsonProperty(default=[])

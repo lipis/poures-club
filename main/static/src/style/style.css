@@ -100,9 +100,12 @@
 @import './tv-crazy.css';
 @import './tv-figures.css';
 @import './tv-gallery.css';
+@import './tv-segments.css';
 @import './tv-friends.css';
 @import './tv-real.css';
 @import './tv-reunion.css';
+@import './tv-new-york.css';
+@import './tv-build-up.css';
 @import './tv-number-one.css';
 @import './tv-shoes.css';
 @import './tv-board.css';
@@ -122,6 +125,7 @@
 @import './poker-tv-page.css';
 @import './poker-tv-final.css';
 @import './kids-countdown.css';
+@import './clubs-midnight.css';
 @import './tv-window.css';
 @import './tv-bells.css';
 @import './tune-in.css';

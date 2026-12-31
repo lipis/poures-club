@@ -1,0 +1,9 @@
+## One of us in the fog. site/tv.ts paints the face with a few big dots first, and then with more
+## and more of them.
+<figure class="rd-fog" data-fog aria-hidden="true"><img src="{{show.db.avatar_url_size(640)}}" alt=""><canvas></canvas></figure>
+<div class="ts-say">
+  <p class="ts-top">{{_('Από την παρέα')}}</p>
+  <p class="ts-head rd-turn"><span class="rd-before">{{_('Ποιος είναι;')}}</span><span class="rd-after">{{show.db.nickname or show.db.name}}</span></p>
+  <p class="ts-line rd-turn"><span class="rd-before">{{_('Πες το πριν καθαρίσει η εικόνα.')}}</span><span class="rd-after">{{show.text}}</span></p>
+</div>
+# include 'tv/tells.html'

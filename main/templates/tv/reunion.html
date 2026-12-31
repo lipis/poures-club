@@ -2,11 +2,11 @@
 ## the final table of the World Series: black, gold and the green of the felt. The looks are in
 ## tv-reunion.css.
 
-## What runs under most of them: when, and in whose house.
-# macro strip(night)
+## What runs under most of them: when, and in whose house. what: something else than that.
+# macro strip(night, what='')
   <div class="pn-strip" aria-hidden="true">
     <b>TONIGHT</b><strong>{{night.hour}}</strong>
-    <span class="pn-what">{{night.house.name if night.house else 'SHUFFLE UP AND DEAL'}}</span>
+    <span class="pn-what">{{what or (night.house.name if night.house else 'SHUFFLE UP AND DEAL')}}</span>
     # if night.opens
       <span class="pn-live"><i class="bi bi-broadcast"></i> LIVE ON POURES TV FROM {{night.opens}}</span>
     # else

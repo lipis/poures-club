@@ -135,7 +135,10 @@ def go_back(night_db):
     db.official = None
     db.told = nobody_knows(db)
 
-  return poker_store.change(night_db, switch)[1]
+  refused = poker_store.change(night_db, switch)[1]
+  if not refused:
+    poker_store.nobody_opened(night_db)
+  return refused
 
 
 def nobody_knows(night_db):

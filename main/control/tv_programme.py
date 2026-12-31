@@ -35,10 +35,13 @@ import slam_store
 import tv_desk
 import tv_guide
 
+from . import tv_build_up
 from . import tv_gallery
 from . import tv_kids
+from . import tv_new_york
 from . import tv_real
 from . import tv_reunion
+from . import tv_segments
 from . import tv_spots
 from .bet import bet_url
 from .secret_page import open_keys
@@ -55,7 +58,15 @@ KEPT = 300  # seconds
 NEEDED = 'tv:needed'  # in memcache, for a week
 MOMENT = 20  # seconds, for what can't wait
 # Ads that come and go by the hour, or because somebody said so.
-MOVING = ('dinner_news', 'board', 'halftime', 'champion', 'title_match', 'reunion')
+MOVING = (
+  'dinner_news',
+  'board',
+  'halftime',
+  'champion',
+  'title_match',
+  'reunion',
+  *tv_build_up.NAMES,
+)
 DINNER = 'dinner_news'
 # Ads that are no news: they are about whoever watches, or about nothing at all, or somebody else
 # is in them every time. The real news run along the bottom with a mark of their own.
@@ -72,9 +83,12 @@ NO_NEWS = (
   'knock',
   'contender',
   'gratin',
+  'liberty',
+  'towers',
   tv_gallery.NAME,
   *tv_real.NAMES,
   *THINGS,
+  *tv_segments.JOKES,
 )
 # Shows that say on the first of their posters who they are about today.
 WHO = ('crazy', 'figures')
@@ -88,7 +102,10 @@ AGAIN = (
   'figure',
   *tv_real.NAMES,
   *tv_reunion.NAMES,
+  *tv_new_york.NAMES,
+  *tv_build_up.NAMES,
   *THINGS,
+  *tv_segments.JOKES,
 )
 # Things of the shop that run along the bottom of the channel that has it.
 SHOPPING = (*THINGS, 'shoes', 'perfume', 'car', 'gift', 'closet', 'watch', 'bet', 'pub', 'wanted')
@@ -202,16 +219,25 @@ def piece(about, line):
 def ticker(viewer, ready):
   """What runs along the bottom of each channel: {its key: [(what it is about, the line)]}."""
   found = {channel.key: [] for channel in tv_guide.channels_for(viewer.in_crew)}
+  # What everybody talks about today: every channel but the kids' begins with it, and in the last
+  # hours it begins with the numbers.
+  loud, numbers = [], []
   for point in match_point.points(viewer.sees_bets):
     line = _('{names}: ο επόμενος αγώνας μπορεί να το κρίνει', names=names_of(point))
     found[tv_guide.TENNIS].append(('MATCH POINT', line))
+  if (viewer.today.month, viewer.today.day) == (12, 31):
+    line = _('Ο χρόνος αλλάζει σε όλα τα clubs μαζί, εδώ')
+    found[tv_guide.TENNIS].append(('23:58', line))
   for kind in tv_spots.KINDS:
-    if kind.name in NO_NEWS:
+    if kind.name in NO_NEWS or kind.name in tv_segments.SEGMENTS:
       continue
     one = tv_spots.spot_of(kind, viewer)
     if one and one.news:
       where = tv_guide.TENNIS if one.club in (None, clubs.TENNIS) else tv_guide.CLUBS
-      found[where].append(piece(_(CLUB_NAMES[one.club]) if one.club else '', one.news))
+      lines = loud if tv_spots.NIGHT in one.show else found[where]
+      if kind.name in tv_build_up.NAMES:
+        lines = numbers
+      lines.append(piece(_(CLUB_NAMES[one.club]) if one.club else '', one.news))
   for one in ready:
     if one.show.name in WHO:
       first = next(scene for scene in one.scenes if scene.kind == 'spot')
@@ -230,17 +256,21 @@ def ticker(viewer, ready):
   ]
   shopping = [tv_spots.spot_of(kind, viewer) for kind in tv_spots.KINDS if kind.name in SHOPPING]
   sales = [piece(one.sign, one.news) for one in shopping if one and one.news]
+  loud = numbers + loud
   # The two channels of the clubs have each other's news as well, their own first.
   mine, theirs = found[tv_guide.TENNIS], found[tv_guide.CLUBS]
   real = tv_real.along_the_bottom(viewer)
-  found[tv_guide.TENNIS] = mine + real + theirs
-  found[tv_guide.CLUBS] = theirs + real + films + sales + mine
+  found[tv_guide.TENNIS] = loud + mine + real + theirs
+  found[tv_guide.CLUBS] = loud + theirs + real + films + sales + mine
   if tv_guide.NEW_YORK in found:
-    found[tv_guide.NEW_YORK] = [
-      ('Elo', '%s %s' % (player.persona.short, format_number(player.elo)))
-      for player in the_gang()
-      if player.place
-    ][:8]
+    found[tv_guide.NEW_YORK] = (
+      loud
+      + [
+        ('Elo', '%s %s' % (player.persona.short, format_number(player.elo)))
+        for player in the_gang()
+        if player.place
+      ][:8]
+    )
   return found
 
 
@@ -287,17 +317,34 @@ def needed():
   return memcache.get(NEEDED) or ()
 
 
+def printed(template, name, **what):
+  """A part of the programme as HTML. One that breaks is only one that isn't on, and nobody's screen
+  goes dark."""
+  try:
+    return markupsafe.Markup(flask.render_template(template, **what))
+  except Exception:
+    logging.exception('tv.not_printed name=%s', name)
+    return ''
+
+
 def written(viewer, tag):
-  ready, special = shows(viewer), tv_desk.special()
+  pages = [(one, printed('tv/ready.html', one.show.name, item=one)) for one in shows(viewer)]
+  ready = [one for one, page in pages if page]
+  segments = tv_segments.for_breaks(viewer)
   on = {one.show.name for one in ready}
   zones = [zone for channel in tv_guide.CHANNELS for zone in channel.zones]
   memcache.set(NEEDED, [zone.needs for zone in zones if zone.needs in on], time=7 * 24 * 3600)
+  special = tv_desk.special()
   return flask.render_template(
     'tv/shows.html',
-    ready=ready,
+    shows=[page for _one, page in pages],
     tag=tag,
     channels=tv_guide.for_page(
-      tv_guide.channels_for(viewer.in_crew), on.__contains__, _, channel_url
+      tv_guide.channels_for(viewer.in_crew),
+      on.__contains__,
+      _,
+      channel_url,
+      tv_build_up.eve(viewer),
     ),
     tickers=ticker(viewer, ready),
     midnights=tv_kids.midnights(viewer.today),
@@ -307,6 +354,7 @@ def written(viewer, tag):
       - {*AGAIN}
     ),
     pictures=(tv_gallery.pictures(viewer) if tv_desk.is_on(tv_desk.SPOT, tv_gallery.NAME) else []),
+    segments=[printed('tv/spots.html', one.kind, spots=[one]) for one in segments],
     special=special and {name: special[name] for name in ('show', 'channel', 'start')},
   )
 

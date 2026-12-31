@@ -295,6 +295,37 @@ def invitation_state(user_db, night_db):
   return night_db.invited[str(user_db.key.id())]
 
 
+def opened(user_db, night_db):
+  """Somebody who still owes an answer has their invitation in front of them. Only how many of
+  them there are is ever said (control/tv_build_up.py). It is kept apart from the night itself,
+  so nothing changes for whoever has that open."""
+  key, who = ndb.Key(model.PokerShow, night_db.key.id()), str(user_db.key.id())
+  if who in who_opened(night_db):
+    return
+
+  @ndb.transactional()
+  def note():
+    show_db = key.get() or model.PokerShow(key=key)
+    if who not in show_db.opened:
+      show_db.opened = [*show_db.opened, who]
+      show_db.put()
+
+  note()
+
+
+def who_opened(night_db):
+  show_db = model.PokerShow.get_by_id(night_db.key.id())
+  return show_db.opened if show_db else []
+
+
+def nobody_opened(night_db):
+  """It begins again (poker_notify.go_back()), so the next invitation is a new one."""
+  show_db = model.PokerShow.get_by_id(night_db.key.id())
+  if show_db and show_db.opened:
+    show_db.opened = []
+    show_db.put()
+
+
 def said_no(user_db, night_db):
   """Whoever turned an invitation down. Only the host can ask them again, so for
   them there is nothing more to do or to follow there."""

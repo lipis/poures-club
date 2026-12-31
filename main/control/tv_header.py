@@ -39,6 +39,7 @@ import tv_guide
 
 from . import live
 from . import poker_tv
+from . import tv_build_up
 from . import tv_programme
 from .family import family_guest
 from .poker import night_timer
@@ -54,13 +55,24 @@ COURT, LETTER, TABLE, COUCH = 'court', 'letter', 'table', 'couch'
 DEALT = timedelta(minutes=15)  # that it says that the game has just begun
 
 Way = namedtuple('Way', 'key url')
+Watcher = namedtuple('Watcher', 'user_db in_crew')  # all that tv_build_up.py asks of a viewer
+
+
+def safely(find, user_db):
+  """What there is about a night for this member, or None: also when something is wrong with it, as
+  no page breaks because of that."""
+  try:
+    return find(user_db) if user_db else None
+  except Exception:
+    app.logger.exception('tv.header %s failed', find.__name__)
+    return None
 
 
 def on_it():
   """What the set shows to whoever is looking. template: of its screen, None for nothing at all.
   ref: another one when something else is on. tag: another one when anything has changed. ways:
   where the tap leads. playing: whoever is on court, for the marks in the ranking."""
-  match, night = match_on(), night_on()
+  match, night = match_on(), safely(night_on, live.me_db())
   on = first_of(match, night) or idle()
   on['playing'] = (live.live_now() or {}).get('playing', [])
   on['here'] = here()
@@ -125,15 +137,9 @@ def couch_of(live_db):
 ###############################################################################
 # A poker night
 ###############################################################################
-def night_on():
-  """The night that is on, or None: most people have none, and hear of none. Never breaks a
-  page."""
-  try:
-    user_db = live.me_db()
-    return (night_on_channel(user_db) or night_of_club(user_db)) if user_db else None
-  except Exception:
-    app.logger.exception('tv.header_night failed')
-    return None
+def night_on(user_db):
+  """The night that is on, or None: most people have none, and hear of none."""
+  return night_on_channel(user_db) or night_of_club(user_db)
 
 
 def night_on_channel(user_db):
@@ -212,18 +218,10 @@ def next_night(user_db):
   """How long until the special night, for its host and whoever is invited, from their
   invitation until it ends. It says no more than that, and nothing of what it is (Lipis,
   2026-12-27: "very subtle"). None for everybody else, after a no, and on the night's own pages.
-  asks: there is something for them to say about it. Never breaks a page."""
-  try:
-    night_db = poker_store.special_night() if user_db else None
-    if not night_db or is_here(night_db) or not is_theirs(user_db, night_db):
-      return None
-    return left_until(user_db, night_db)
-  except Exception:
-    app.logger.exception('tv.header_next failed')
+  asks: there is something for them to say about it."""
+  night_db = poker_store.special_night()
+  if not night_db or is_here(night_db) or not is_theirs(user_db, night_db):
     return None
-
-
-def left_until(user_db, night_db):
   now, is_on = datetime.utcnow(), night_db.status == 'live'
   timer = night_timer(night_db, now) if is_on else None
   return {
@@ -264,15 +262,25 @@ def idle():
   user_db = live.me_db()
   if not user_db and family_guest():
     return on
-  channel, is_on = tv_guide.CHANNELS[0], tv_programme.needed().__contains__
+  channel, is_on, now = tv_guide.CHANNELS[0], tv_programme.needed().__contains__, datetime.utcnow()
+  eve = safely(eve_on, user_db)
+  if eve and eve[0] <= now.isoformat() < eve[1]:
+    title = tv_guide.BUILD_UP[0]
+  else:
+    title = tv_guide.zone_at(channel, slam_store.to_local(now), is_on).title
   on.update(
     template='bit/tune_in_idle.html',
     look=slam_store.look_of(current_slam()) or '',
-    next=next_night(user_db),
-    hours=tv_guide.hours(channel, is_on, _),
-    title=_(tv_guide.zone_at(channel, slam_store.to_local(datetime.utcnow()), is_on).title),
+    next=safely(next_night, user_db),
+    hours=tv_guide.hours(channel, is_on, _, eve),
+    title=_(title),
   )
   return on
+
+
+def eve_on(user_db):
+  """(from when, until when) the programme is about the night that comes, for one of us."""
+  return tv_build_up.eve(Watcher(user_db, user_db.in_crew))
 
 
 app.jinja_env.globals['header_tv'] = on_it

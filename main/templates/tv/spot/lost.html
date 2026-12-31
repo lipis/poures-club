@@ -1,0 +1,11 @@
+## A paper on the board outside the changing rooms.
+<div class="rd-paper ts-box {{'is-lost' if show.is_lost}}">
+  <p class="rd-paper-top">{{_('Χάθηκε') if show.is_lost else _('Βρέθηκε')}}</p>
+  <p class="ts-head">{{show.what}}</p>
+  <p class="ts-line">{{show.text}}</p>
+  <div class="rd-strips" aria-hidden="true">
+    # for n in range(9)
+      <i class="{{'is-gone' if n in (2, 5, 6)}}">{{_('Πάρε ένα')}}</i>
+    # endfor
+  </div>
+</div>

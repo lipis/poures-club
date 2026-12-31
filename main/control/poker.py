@@ -1343,6 +1343,8 @@ def poker_night(ref):
   user_db = me_db()
   if not poker_store.can_view(user_db, night_db):
     return closed_door(user_db, night_db)
+  if night_db.special and poker_store.invitation_state(user_db, night_db) == 'asked':
+    note_that_opened(user_db, night_db)
   state = reads_invitation(user_db, night_db)
   if state:
     return invitation_page(night_db, user_db, state)
@@ -1396,6 +1398,14 @@ def poker_night(ref):
     and poker_news.is_big(night_db),
     **context,
   )
+
+
+def note_that_opened(user_db, night_db):
+  """It is only for a number on TV, so nobody is left without their invitation for it."""
+  try:
+    poker_store.opened(user_db, night_db)
+  except Exception:
+    app.logger.exception('poker.note_that_opened failed')
 
 
 @app.route('/poker/<ref>/link.jpg')
