@@ -9,7 +9,7 @@
   <p class="pn-series"><i class="bi bi-suit-spade-fill" aria-hidden="true"></i> POURES SERIES OF POKER</p>
   <p class="ts-head pn-gold">THE REUNION</p>
   <p class="pn-clock">{{clocks.clock(until=show.night.until)}}</p>
-  <p class="ts-top">UNTIL SHUFFLE UP AND DEAL</p>
+  <p class="ts-top">{{'ANY MINUTE NOW' if show.night.is_late else 'UNTIL SHUFFLE UP AND DEAL'}}</p>
   # if show.night.opens
     <p class="ts-line pn-live"><i class="bi bi-broadcast" aria-hidden="true"></i> LIVE ON POURES TV FROM {{show.night.opens}}</p>
   # else

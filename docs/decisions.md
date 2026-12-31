@@ -254,6 +254,11 @@ The short list. If you want to change something here, talk about it first.
   is one, at what time and in whose house, by the name that we all call it. Only the characters
   are in the ads, by lot, so nobody can read out of them who is coming and who isn't. There is no
   amount and no address, and a visitor still hears nothing.
+- **The last hours before it are numbers, and a number has no name.** How many come, how many
+  said no, how many still owe an answer, and how many have never put up a photo of their own. A
+  number that would be about one person is asked of the whole club instead. To count who has
+  opened an invitation and said nothing the site has to know it, but it tells nobody, the host
+  neither. It has known for a short while only, so on the screen it says "at least".
 - What somebody puts on a bet, wins or owes is for signed-in tennis people, and what they
   put on a live match is for every signed-in member. The bill of
   a dinner, with who puts what, is for whoever is at the table. The waiter sees only its

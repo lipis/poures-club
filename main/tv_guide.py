@@ -283,6 +283,17 @@ CHANNELS = (
 )
 BY_KEY = {channel.key: channel for channel in CHANNELS}
 BY_ADDRESS = {channel.address: channel for channel in CHANNELS}
+# What goes round in the last hours before a night of the Poker club, on whatever day that is:
+# (the title, {channel: its shows}). It takes the place of all that these hours have on any other
+# day, but for the show that somebody may have a bell for.
+BUILD_UP = (
+  'Ως την πρώτη μοιρασιά',
+  {
+    TENNIS: ('buildup', 'classics', 'reunion', 'buildup', 'finals', 'gallery', 'crazy'),
+    CLUBS: ('buildup', 'chess', 'reunion', 'buildup', 'never', 'champion', 'vhs'),
+    NEW_YORK: ('buildup', 'faces', 'reunion', 'buildup', 'table', 'gang', 'street'),
+  },
+)
 # Two of them had an address before they went into another one, and somebody may have kept it.
 MOVED = {'cinema': CLUBS, 'shop': CLUBS}
 
@@ -322,9 +333,11 @@ def ringing(at):
   ]
 
 
-def for_page(channels, on, say, address_of):
+def for_page(channels, on, say, address_of, eve=None):
   """The channels as the browser takes them, with the shows that are on(name) today. say:
-  what puts a text in the language of the page."""
+  what puts a text in the language of the page. eve: (from when, until when) there is
+  something else on because of the night that follows (BUILD_UP), as moments and no hours: it is
+  the same one everywhere in the world."""
   return [
     {
       'key': channel.key,
@@ -346,7 +359,27 @@ def for_page(channels, on, say, address_of):
         }
         for zone in channel.zones
         if not zone.needs or on(zone.needs)
-      ],
+      ]
+      + (before_the_night(channel, eve, on, say) if eve else []),
     }
     for channel in channels
+  ]
+
+
+def before_the_night(channel, eve, on, say):
+  title, shows = BUILD_UP
+  if channel.key not in shows:
+    return []
+  return [
+    {
+      'start': 0,  # the browser knows better, from the moment that it begins
+      'title': say(title),
+      'shows': [name for name in shows[channel.key] if on(name)],
+      'ads': Zone._field_defaults['ads'],
+      'days': None,
+      'date': None,
+      'bell': None,
+      'from': eve[0],
+      'until': eve[1],
+    }
   ]

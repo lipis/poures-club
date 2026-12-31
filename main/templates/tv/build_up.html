@@ -1,0 +1,38 @@
+## What the numbers of a night are drawn with (control/tv_build_up.py): the back of a card, a
+## face that somebody drew from memory, and somebody who is thinking under water. The looks are
+## in tv-build-up.css.
+# from 'macro/potato.html' import body
+
+## The back of a card, with nothing on it that says whose. x, y: its middle.
+# macro back(x, y, turn=0, size=1, fill='#e03131')
+  <g transform="translate({{x}} {{y}}) rotate({{turn}}) scale({{size}})"><rect x="-31" y="-44" width="62" height="88" rx="9" fill="#fff" stroke-width="{{(4 / size)|round(1)}}"/><rect x="-24" y="-37" width="48" height="74" rx="5" fill="{{fill}}" stroke="none"/>
+  <path d="M-24 -19L-6 -37M-24 5L18 -37M-24 29L24 -19M-8 37L24 5M16 37L24 29M24 -19L6 -37M24 5L-18 -37M24 29L-24 -19M8 37L-24 5M-16 37L-24 29" stroke="#fff" stroke-width="2.5" opacity=".45"/></g>
+# endmacro
+
+## Somebody as they are remembered, in a frame of 100 x 120: a few strokes with a crayon. n: which.
+# macro sketch(n)
+  # set look = n % 6
+  <svg viewBox="0 0 100 120" fill="none" stroke="#495057" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="{{['M22 62Q14 30 42 24 60 20 72 32 86 46 78 68 70 92 46 92 26 90 22 62zM24 66Q18 34 44 27', 'M20 56Q20 26 50 24 82 24 80 56 80 92 52 94 22 92 20 56zM23 50Q26 28 48 27', 'M26 40Q36 22 58 24 80 30 78 58 78 86 54 94 30 96 24 74 18 54 26 40zM76 54Q74 34 58 27'][n % 3]}}" fill="#fff"/>
+    # if look == 0
+      <path d="M34 54h12M56 52h12M46 54q5-4 10-2M38 74q12 8 24-2M30 28l-4-9M42 23l-1-10M54 22l3-9"/>
+    # elif look == 1
+      <path d="M36 50l8 8M44 50l-8 8M58 50l8 8M66 50l-8 8M40 76h20"/>
+    # elif look == 2
+      <path d="M40 52v4M62 52v4M38 70q14 14 26 0zM26 34q26-16 50 2M22 36h58"/>
+    # elif look == 3
+      <path d="M32 50h16v9H36zM54 50h16l-3 9H56zM48 52h6M42 76q8-6 18 0M44 70q6-5 14 0"/>
+    # elif look == 4
+      <path d="M42 52q-5 0-5 5t5 5 5-5-5-5zM64 52q-5 0-5 5t5 5 5-5-5-5zM50 78q-5 0-4 4t6 3 5-5-7-2z"/>
+    # else
+      <path d="M36 54q5-6 10 0M56 54q5-6 10 0M36 70q16 18 32-1M50 58l-3 7h6M20 48q-8 4-2 14M80 48q8 4 3 14"/>
+    # endif
+    <path d="M12 120Q16 98 38 94M88 120Q84 98 62 93"/>
+  </svg>
+# endmacro
+
+## Somebody in the tank, 64 wide like the potato of the logo, and what they say about it.
+# macro diver(id, x, y, size, late)
+  <svg x="{{x}}" y="{{y}}" width="{{size}}" height="{{size}}" viewBox="0 0 64 64" overflow="visible" stroke="none"><g class="bu-float" style="--late: {{late}}s">{{body(id)}}
+    <g class="bu-dots" style="--late: {{late}}s"><path d="M42 -8H66Q72 -8 72 -2V6Q72 12 66 12H56L50 18V12H42Q36 12 36 6V-2Q36 -8 42 -8z" fill="#fff" stroke="#212529" stroke-width="2.6" stroke-linejoin="round"/><g fill="#212529"><rect x="43" y="0" width="5" height="5" rx="2"/><rect x="51.500" y="0" width="5" height="5" rx="2"/><rect x="60" y="0" width="5" height="5" rx="2"/></g></g></g></svg>
+# endmacro
