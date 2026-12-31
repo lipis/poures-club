@@ -128,7 +128,7 @@
     </ol>
     {{felt()}}
     # if show.pours
-      <span class="nt-bar {{'is-apart' if show.table|length > 7}}" aria-hidden="true">{{bar.champagne()}}{{bar.cigar(burnt=burnt)}}</span>
+      <span class="nt-bar {{'is-apart' if show.table|length > 7}}" aria-hidden="true">{{bar.champagne()}}{{bar.cigar(burnt=show.burnt)}}</span>
     # endif
     <ol class="nt-seats is-front" aria-hidden="true">
       # for row in show.table
