@@ -1,0 +1,770 @@
+/* The lobby of a special night (lounge/page.html): a warm room in the evening, and its list
+   on the page of the night (lounge/box.html). */
+.lounge-page {
+  --lounge-wall: color-mix(in srgb, var(--oc-grape-9) 34%, var(--oc-gray-9));
+  --lounge-deep: color-mix(in srgb, var(--oc-grape-9) 20%, var(--oc-gray-9));
+  --lounge-paper: color-mix(in srgb, var(--oc-yellow-0) 72%, var(--oc-white));
+  --lounge-ink: color-mix(in srgb, var(--oc-yellow-9) 46%, var(--oc-gray-8));
+  background: var(--lounge-deep);
+  body {
+    background: radial-gradient(
+        90% 760px at 50% 160px,
+        var(--lounge-wall),
+        var(--lounge-deep)
+      )
+      no-repeat;
+  }
+}
+
+.lounge {
+  max-width: 1020px;
+  margin: 0 auto;
+  padding: 6px 0 34px;
+}
+
+/* The room ---------------------------------------------------------------- */
+.lounge-room {
+  overflow: hidden;
+  border-radius: 26px;
+  box-shadow: 0 24px 60px color-mix(in srgb, var(--oc-black) 45%, transparent);
+  @media (--phone) {
+    margin: 0 -6px;
+    border-radius: 20px;
+  }
+}
+.room {
+  display: block;
+  width: 100%;
+  height: clamp(300px, 50vw, 510px);
+  user-select: none;
+
+  .room-wall {
+    fill: var(--lounge-wall);
+  }
+  .room-panels {
+    stroke: color-mix(in srgb, var(--oc-grape-5) 26%, var(--lounge-wall));
+  }
+  .room-rail,
+  .room-wood {
+    fill: color-mix(in srgb, var(--oc-orange-9) 42%, var(--oc-gray-9));
+  }
+  .room-bars {
+    fill: none;
+    stroke: color-mix(in srgb, var(--oc-orange-9) 42%, var(--oc-gray-9));
+  }
+  .room-floor {
+    fill: color-mix(in srgb, var(--oc-orange-9) 30%, var(--oc-gray-9));
+  }
+  .room-boards {
+    fill: none;
+    stroke: color-mix(in srgb, var(--oc-orange-9) 16%, var(--oc-gray-9));
+  }
+  .room-sky-a {
+    stop-color: color-mix(in srgb, var(--oc-indigo-9) 50%, var(--oc-gray-9));
+  }
+  .room-sky-b {
+    stop-color: color-mix(in srgb, var(--oc-indigo-7) 80%, var(--oc-grape-6));
+  }
+  .room-city-far {
+    fill: color-mix(in srgb, var(--oc-indigo-9) 62%, var(--oc-gray-8));
+  }
+  .room-city {
+    fill: color-mix(in srgb, var(--oc-indigo-9) 34%, var(--oc-gray-9));
+  }
+  .room-curtain {
+    fill: color-mix(in srgb, var(--oc-red-9) 80%, var(--oc-gray-9));
+  }
+  .room-folds {
+    stroke: color-mix(in srgb, var(--oc-red-9) 48%, var(--oc-gray-9));
+  }
+  .room-wire {
+    stroke: var(--oc-gray-9);
+  }
+  .room-stone {
+    fill: color-mix(in srgb, var(--oc-orange-9) 14%, var(--oc-gray-7));
+  }
+  .room-joints {
+    fill: none;
+    stroke: color-mix(in srgb, var(--oc-orange-9) 14%, var(--oc-gray-8));
+  }
+  .room-hearth {
+    fill: color-mix(in srgb, var(--oc-orange-9) 18%, var(--oc-black));
+  }
+  .room-log {
+    fill: color-mix(in srgb, var(--oc-orange-9) 50%, var(--oc-gray-8));
+  }
+  .room-rug {
+    fill: color-mix(in srgb, var(--oc-red-9) 72%, var(--oc-gray-9));
+  }
+  .room-rug-line {
+    stroke: var(--oc-yellow-6);
+    opacity: 0.55;
+  }
+  .room-legs {
+    stroke: color-mix(in srgb, var(--oc-orange-9) 30%, var(--oc-gray-9));
+  }
+  .room-sofa {
+    fill: color-mix(in srgb, var(--oc-teal-8) 74%, var(--oc-gray-9));
+  }
+  .room-sofa-seat {
+    fill: color-mix(in srgb, var(--oc-teal-7) 84%, var(--oc-gray-9));
+  }
+  .room-sofa-arm {
+    fill: color-mix(in srgb, var(--oc-teal-8) 88%, var(--oc-gray-9));
+  }
+  .room-seams {
+    stroke: color-mix(in srgb, var(--oc-teal-9) 56%, var(--oc-gray-9));
+  }
+  .room-table {
+    fill: color-mix(in srgb, var(--oc-orange-9) 66%, var(--oc-gray-8));
+  }
+  .room-board {
+    fill: color-mix(in srgb, var(--oc-orange-4) 74%, var(--oc-gray-7));
+  }
+
+  .room-bulb {
+    fill: var(--oc-yellow-3);
+  }
+  .room-halo {
+    fill: var(--oc-yellow-4);
+    opacity: 0.22;
+  }
+  .room-flame {
+    fill: var(--oc-yellow-3);
+  }
+
+  .room-neon text {
+    fill: var(--oc-pink-1);
+    stroke: var(--oc-pink-5);
+    stroke-width: 1.5px;
+    font-family: var(--font-family-hand);
+    font-size: 76px;
+    filter: drop-shadow(0 0 5px var(--oc-pink-5))
+      drop-shadow(0 0 16px var(--oc-pink-6));
+  }
+  /* A phone doesn't have that wall: there it hangs in the window. */
+  @media (--phone) {
+    .room-neon {
+      transform: translate(402px, 18px);
+    }
+  }
+
+  /* At midnight (site/lounge.ts). */
+  .room-new-year {
+    display: none;
+  }
+  .room-year {
+    fill: var(--oc-yellow-2);
+    stroke: var(--oc-gray-9);
+    stroke-width: 7px;
+    paint-order: stroke;
+    font-family: var(--font-family-display);
+    font-size: 78px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+  }
+
+  /* The champagne. */
+  .room-champagne {
+    outline: none;
+    cursor: pointer;
+    touch-action: manipulation;
+    &:focus-visible .room-bottle {
+      stroke: var(--oc-yellow-4);
+    }
+  }
+  .room-spray,
+  .room-cheers {
+    opacity: 0;
+  }
+  .room-cheers {
+    fill: var(--oc-yellow-1);
+    stroke: var(--oc-gray-9);
+    stroke-width: 9px;
+    paint-order: stroke;
+    font-family: var(--font-family-hand);
+    font-size: 58px;
+    pointer-events: none;
+  }
+  .room-wine {
+    transform: translateY(26px);
+    transition: transform 900ms cubic-bezier(0.3, 0.7, 0.3, 1);
+    transition-delay: calc(500ms + var(--n) * 260ms);
+  }
+}
+.is-new-year .room {
+  .room-new-year {
+    display: inline;
+  }
+  @media (--phone) {
+    .room-neon {
+      display: none;
+    }
+  }
+}
+.is-open .room .room-wine {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .room {
+    .room-snow {
+      animation: room-snow 14s linear infinite;
+    }
+    .room-halo,
+    .room-bulb,
+    .room-lit {
+      animation: room-lit 2.8s ease-in-out infinite alternate;
+      &.is-b {
+        animation-delay: -2.8s;
+      }
+    }
+    .room-flame,
+    .room-flames path {
+      animation: room-flame 1.3s ease-in-out infinite alternate;
+      transform-box: fill-box;
+      transform-origin: 50% 100%;
+      &:nth-child(2) {
+        animation-duration: 0.9s;
+      }
+      &:nth-child(3) {
+        animation-duration: 1.1s;
+      }
+    }
+    .room-warm {
+      animation: room-warm 2.3s ease-in-out infinite alternate;
+    }
+    .room-potato {
+      animation: room-nod 4.5s ease-in-out infinite alternate;
+      transform-box: fill-box;
+      transform-origin: 50% 100%;
+    }
+    .room-fizz {
+      animation: room-fizz 1.8s linear infinite;
+    }
+    .room-burst {
+      animation: room-burst 2.6s ease-out infinite;
+      animation-delay: calc(var(--n) * 480ms);
+    }
+    .room-champagne:not(:hover) .room-bottle {
+      animation: room-here 7s ease-in-out infinite;
+      transform-box: fill-box;
+      transform-origin: 50% 100%;
+    }
+  }
+  .is-open .room {
+    .room-cork {
+      animation: room-cork 1.5s cubic-bezier(0.2, 0.7, 0.5, 1) forwards;
+    }
+    .room-spray {
+      animation: room-spray 1.2s ease-out;
+    }
+    .room-champagne .room-bottle {
+      animation: none;
+    }
+  }
+}
+.is-open .room .room-cheers {
+  animation: room-cheers 2.6s ease-out;
+}
+
+@keyframes room-snow {
+  to {
+    transform: translateY(236px);
+  }
+}
+@keyframes room-lit {
+  0%,
+  30% {
+    opacity: var(--lit, 1);
+  }
+  100% {
+    opacity: 0.12;
+  }
+}
+@keyframes room-flame {
+  from {
+    transform: scale(1, 0.92) skewX(-3deg);
+  }
+  to {
+    transform: scale(0.94, 1.08) skewX(4deg);
+  }
+}
+@keyframes room-warm {
+  from {
+    opacity: 0.72;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes room-nod {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: rotate(4deg);
+  }
+}
+@keyframes room-fizz {
+  from {
+    transform: translateY(6px);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-24px);
+    opacity: 0.2;
+  }
+}
+@keyframes room-burst {
+  0% {
+    transform: scale(0.1);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  70% {
+    transform: scale(1.1);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.2) translateY(8px);
+    opacity: 0;
+  }
+}
+@keyframes room-here {
+  0%,
+  88%,
+  100% {
+    transform: none;
+  }
+  91%,
+  96% {
+    transform: rotate(3deg);
+  }
+  93.5% {
+    transform: rotate(-3deg);
+  }
+}
+@keyframes room-cork {
+  0% {
+    transform: none;
+  }
+  55% {
+    transform: translate(70px, -260px) rotate(320deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(150px, 40px) rotate(700deg);
+    opacity: 0;
+  }
+}
+@keyframes room-spray {
+  0% {
+    opacity: 0;
+  }
+  15%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes room-cheers {
+  0% {
+    opacity: 0;
+    translate: 0 24px;
+  }
+  18%,
+  78% {
+    opacity: 1;
+    translate: 0;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 -10px;
+  }
+}
+
+/* What it says -------------------------------------------------------------- */
+.lounge-part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  max-width: 620px;
+  margin: 0 auto;
+}
+.lounge-card {
+  position: relative;
+  z-index: 1;
+  padding: 24px 26px;
+  border-radius: 22px;
+  background:
+    radial-gradient(120% 70% at 50% 0, var(--oc-white), transparent),
+    var(--lounge-paper);
+  box-shadow: 0 18px 44px color-mix(in srgb, var(--oc-black) 36%, transparent);
+  color: var(--oc-gray-9);
+  text-align: center;
+  @media (--phone) {
+    padding: 20px 16px;
+  }
+  &:first-child {
+    margin-top: -34px;
+  }
+  h1 {
+    margin: 0 0 6px;
+    font-size: clamp(25px, 7vw, 36px);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  h2 {
+    margin: 0 0 12px;
+    font-size: 19px;
+    font-weight: 800;
+    span {
+      margin-left: 4px;
+      color: var(--lounge-ink);
+    }
+  }
+  > p {
+    margin: 0 auto 14px;
+    max-width: 440px;
+    font-size: 16px;
+    text-wrap: balance;
+  }
+  .btn-link {
+    min-height: 44px;
+    color: var(--lounge-ink);
+  }
+}
+.lounge-facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 30px;
+  margin: 14px 0 16px;
+  dt {
+    color: var(--lounge-ink);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  dd {
+    margin: 0;
+    max-width: 300px;
+    font-family: var(--font-family-display);
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    small {
+      display: block;
+      margin-top: 2px;
+      color: var(--ui-muted);
+      font-family: var(--font-family-base);
+      font-size: 13px;
+      font-weight: 500;
+    }
+  }
+}
+.lounge-answer {
+  display: grid;
+  gap: 10px;
+  max-width: 360px;
+  margin: 0 auto;
+  .form-control {
+    height: 52px;
+    border-radius: 14px;
+    font-size: 18px;
+    text-align: center;
+  }
+  .btn-lg {
+    min-height: 54px;
+    border-radius: 14px;
+    font-weight: 800;
+  }
+}
+.lounge-for {
+  margin: 0;
+  b {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* The ticket of the cloakroom: a stub with the number, torn off along the dots. */
+.lounge-card > .lounge-ticket {
+  display: flex;
+  align-items: stretch;
+  max-width: 340px;
+  margin: 0 auto 18px;
+  border-radius: 12px;
+  background: var(--oc-pink-1);
+  color: var(--oc-pink-9);
+  text-align: left;
+  rotate: -1.5deg;
+  filter: drop-shadow(
+    0 5px 10px color-mix(in srgb, var(--oc-gray-9) 24%, transparent)
+  );
+  span {
+    flex: 1;
+    min-width: 0;
+    padding: 12px 16px;
+    small {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    strong {
+      display: block;
+      font-family: var(--font-family-hand);
+      font-size: 25px;
+      font-weight: 400;
+      line-height: 1.1;
+      overflow-wrap: anywhere;
+    }
+  }
+  b {
+    display: grid;
+    place-items: center;
+    min-width: 84px;
+    border-left: 3px dotted var(--oc-pink-4);
+    font-family: var(--font-family-display);
+    font-size: 40px;
+    font-weight: 800;
+    line-height: 1;
+  }
+}
+
+.lounge-sushi {
+  p {
+    margin: 0 0 8px;
+    font-weight: 700;
+  }
+  div {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+}
+.lounge-piece {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  min-height: 84px;
+  padding: 8px 2px;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--oc-yellow-9) 9%, transparent);
+  color: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  touch-action: manipulation;
+  transition: background-color 150ms;
+  .sushi {
+    width: 52px;
+    height: 38px;
+  }
+  @media (max-width: 359px) {
+    font-size: 11.5px;
+    letter-spacing: -0.02em;
+  }
+  &[aria-pressed='true'] {
+    border-color: var(--oc-green-7);
+    background: var(--oc-green-0);
+    .sushi {
+      rotate: -6deg;
+      scale: 1.12;
+    }
+  }
+}
+.lounge-back {
+  margin-top: 16px;
+}
+.sushi {
+  flex: none;
+  transition:
+    rotate 200ms,
+    scale 200ms;
+}
+
+/* Who is in it. */
+.lounge-people ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lounge-people li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 5px 12px 5px 5px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--oc-yellow-9) 9%, transparent);
+  b {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  img {
+    flex: none;
+    border-radius: 11px;
+    object-fit: cover;
+  }
+  .sushi {
+    width: 30px;
+    height: 22px;
+    margin-right: -3px;
+  }
+}
+.lounge-people form {
+  margin-top: 8px;
+}
+.lounge-face {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--oc-grape-1);
+  color: var(--oc-grape-9);
+  font-family: var(--font-family-display);
+  font-size: 18px;
+  font-weight: 800;
+}
+
+/* The button is for who doesn't find the bottle, or can't. */
+.lounge-toasts {
+  text-align: center;
+  .btn {
+    min-height: 48px;
+    padding-inline: 20px;
+    border-radius: 16px;
+    border-color: transparent;
+    background: color-mix(in srgb, var(--oc-yellow-4) 18%, transparent);
+    color: var(--oc-yellow-1);
+    font-weight: 700;
+    .bi {
+      color: var(--oc-yellow-4);
+    }
+    b {
+      margin-left: 5px;
+      color: var(--oc-yellow-4);
+    }
+  }
+}
+
+/* Its list on the page of the night ----------------------------------------- */
+.lounge-box {
+  scroll-margin-top: 84px;
+  h2 {
+    margin: 0 0 6px;
+    text-align: left;
+    font-size: 19px;
+    font-weight: 800;
+    .bi {
+      color: var(--oc-yellow-7);
+    }
+  }
+  > p {
+    margin: 0 0 12px;
+    color: var(--ui-muted);
+  }
+  .poker-rows {
+    margin-top: 6px;
+  }
+  .poker-row {
+    flex-wrap: nowrap;
+  }
+  .poker-row-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .poker-row.is-out .lounge-face,
+  .poker-row.is-out .poker-avatar {
+    opacity: 0.45;
+  }
+  .sushi {
+    width: 32px;
+    height: 24px;
+  }
+}
+.lounge-count {
+  margin-left: 2px;
+  color: var(--ui-muted);
+}
+.lounge-send {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+  > .btn-whatsapp {
+    flex: 1 1 auto;
+    @media (--tablet-up) {
+      flex: none;
+    }
+  }
+  details {
+    display: contents;
+  }
+  summary {
+    list-style: none;
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+  details[open] summary {
+    background: var(--oc-gray-2);
+  }
+  details img {
+    order: 9;
+    width: 100%;
+    max-width: 340px;
+    height: auto;
+    margin: 4px auto 0;
+    border-radius: 18px;
+  }
+}
+.lounge-box > .lounge-board {
+  margin: 10px 0 0;
+}
+.lounge-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  li {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .lounge-face,
+  .poker-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    font-size: 15px;
+  }
+}
+/* On the invitation it lies next to the card. */
+.poker-invite-page .lounge-box {
+  max-width: 1020px;
+  margin: 0 auto 30px;
+}
