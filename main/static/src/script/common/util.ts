@@ -143,6 +143,9 @@ const initRowLink = (): void => {
   });
 };
 
+// What of the page goes on paper is up to its style.
+const initPrint = (): void => on('click', '[data-print]', () => window.print());
+
 // Once per visit: these listen on the document.
 export const initCommon = (): void => {
   initLoadingButton();
@@ -150,6 +153,7 @@ export const initCommon = (): void => {
   initAskBox();
   initPictureShare();
   initRowLink();
+  initPrint();
 };
 
 // For every page.

@@ -1,0 +1,52 @@
+## The wall of the founders (control/organization.py): the potato, and the share of each of them in a
+## frame (shares.py). Whoever has one finds it first, and can print it to hang it up at home.
+# extends 'base.html'
+# from 'macro/potato.html' import potato
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+# macro share(one)
+  # set user_db = one.user_db
+  # set race = user_db.wc3_race
+  <article class="share">
+    <p class="share-number"><span>{{_('Αρ. {n}', n=1)}}</span> <span>{{_('Σειρά Π')}}</span></p>
+    <div class="share-potato">{{potato(one.wears, 'share-%d'|format(user_db.key.id()), race[0] if race else '')}}</div>
+    <h2>{{_('Ιδρυτική μετοχή')}} <small>{{_('του {brand}', brand=config.BRAND_NAME)}}</small></h2>
+    <p class="share-holder"><small>{{_('Κάτοχος')}}</small> <a href="{{url_for('player_profile', username=user_db.username)}}">{{user_db.nickname or user_db.name}}</a></p>
+    # if race
+      <p>{{_('Μία ολόκληρη μετοχή, επειδή ήταν στο Dec το {year} και έπαιζε {race}.', year=config.FOUNDED_YEAR, race=race[2])}}</p>
+    # else
+      <p>{{_('Μία ολόκληρη μετοχή, επειδή ήταν στο Dec το {year}.', year=config.FOUNDED_YEAR)}}</p>
+    # endif
+    <p>{{_('Δεν πουλιέται, δεν δανείζεται και δεν χάνεται στα χαρτιά.')}}</p>
+    <p>{{_('Αξία: ρωτήσαμε, και γέλασαν.')}}</p>
+    <div class="share-end">
+      <p><b>Dec · {{_('Ναυαρίνου')}}&nbsp;· {{config.FOUNDED_YEAR}}</b> <small>{{_('Χωρίς υπογραφή. Δεν υπήρχε ακόμα κανείς να υπογράψει.')}}</small></p>
+      <img src="/p/img/sealed.svg" alt="{{_('Η σφραγίδα του club')}}">
+    </div>
+    <ol class="share-coupons" aria-label="{{_('Κουπόνια μερίσματος')}}">
+      # for year, text in one.coupons
+        <li {{'class="is-now"'|safe if loop.first}}><b>{{year}}</b> {{_(text, year=config.FOUNDED_YEAR)}} {% if loop.first and last_day %}<small>{{_('Λήγει τα μεσάνυχτα')}}</small>{% endif %}</li>
+      # endfor
+    </ol>
+  </article>
+# endmacro
+
+# block content
+  <header class="wall-head">
+    <div class="framed is-portrait"><img src="{{logo_url()}}" alt=""></div>
+    <p class="wall-plate"><b>{{_('Η Πατάτα')}}</b> <small>{{_('Πρόεδρος του συμβουλίου από το {year}', year=config.FOUNDED_YEAR)}}</small></p>
+    <h1>{{_('Ο τοίχος των ιδρυτών')}}</h1>
+    <p>{{_('Από μία μετοχή στον καθένα. Έχουν όλες τον αριθμό 1, για να μην τσακωθούμε.')}}</p>
+    # if shares[0].is_mine
+      <button type="button" class="btn btn-default btn-lg" data-print><span class="bi bi-printer" aria-hidden="true"></span> {{_('Τύπωσε τη δική σου')}}</button>
+    # endif
+  </header>
+  <ul class="wall">
+    # for one in shares
+      <li {{'class="is-mine"'|safe if one.is_mine}}><div class="framed">{{share(one)}}</div></li>
+    # endfor
+  </ul>
+# endblock

@@ -211,6 +211,15 @@ The short list. If you want to change something here, talk about it first.
   departments and open positions, and it is a game between friends: a joke in the small print,
   and never a word about money or the law. There is one yes, and it is the signature. Until
   then it stays between the two who sign and the admins, so that nobody has to explain a no.
+- **"Contracts even for myself, and the other admin has to sign."** Every seat has one and it
+  stays there, also on top. It is a friendly ask: whoever runs something already loses nothing
+  until they sign, and no phone rings for it.
+- **"We are a big organization, the statutes are official."** They are written like the real
+  thing and there is no new rule in them. Everybody in the crew sees who runs what, because
+  then they know whom to ask.
+- **"Keep adding little things."** A new page may bring something small that nobody asked for,
+  like the shares of the founders and the business cards. It asks for nothing, it is found
+  rather than announced, and nothing depends on it.
 - **"Just a simple thing to talk to me."** Whoever runs something has one box to say what is
   missing or what happened. Nothing else to fill in, and somebody answers.
 - **"As many as you like, and one every two days at the least."** Whoever is asked what they

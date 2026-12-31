@@ -9,10 +9,21 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 import branch_tree  # noqa: E402
 import branches  # noqa: E402
 
-Branch = namedtuple('Branch', 'key under apart known', defaults=('', False, True))
+User = namedtuple('User', 'name has founder active', defaults=('', False, True))
 Row = namedtuple('Row', 'branch')
 
 COURT, ROAD, TABLE, REST = [limb.name for limb in branch_tree.LIMBS]
+
+
+class Branch(namedtuple('Branch', 'key under apart known top', defaults=('', False, True, False))):
+  def holders(self, user_dbs):
+    return [user_db for user_db in user_dbs if user_db.has == self.key]
+
+  def holder(self, user_dbs):
+    return next(iter(self.holders(user_dbs)), None)
+
+
+TOPS = [Branch(key, top=True) for key in ('ceo', 'admin')]
 
 
 class BranchTreeTest(unittest.TestCase):
@@ -26,9 +37,10 @@ class BranchTreeTest(unittest.TestCase):
         found += [seat.row.branch.key, *([keys(seat.seats)] if seat.seats else [])]
       return found
 
+    made = [*TOPS, *made]
     with mock.patch.dict(branches.BRANCHES, {one.key: one for one in made}, clear=True):
-      tree, apart = branch_tree.grow([Row(one) for one in made if one.key not in hidden])
-    return {limb.name: keys(seats) for limb, seats in tree}, keys(apart)
+      tree = branch_tree.grow([Row(one) for one in made if one.key not in hidden], [])
+    return {limb.name: keys(seats) for limb, seats in tree.limbs}, keys(tree.apart)
 
   def test_every_seat_is_on_its_limb(self):
     """In the order of the limb, whoever came first. A limb with nothing on it isn't there."""
@@ -53,6 +65,19 @@ class BranchTreeTest(unittest.TestCase):
   def test_some_stand_next_to_the_tree(self):
     made = [Branch('choir', apart=True), Branch('tennis'), Branch('organ', 'choir')]
     self.assertEqual(self.grow(*made), ({COURT: ['tennis']}, ['choir', ['organ']]))
+
+  def test_who_is_on_top_of_it(self):
+    """Whoever is more than one thing is on it more than once."""
+    ada, bea, cleo = User('Ada', 'admin', True), User('Bea', 'admin'), User('Cleo', 'ceo', True)
+    gone = User('Dora', '', True, active=False)
+    with mock.patch.dict(branches.BRANCHES, {one.key: one for one in TOPS}, clear=True):
+      tree = branch_tree.grow([Row(one) for one in TOPS], [ada, bea, cleo, gone])
+      self.assertEqual((tree.boss, tree.admins), (cleo, [ada, bea]))
+      self.assertEqual(tree.founders, [ada, cleo])
+      self.assertEqual(
+        {key: row.branch for key, row in tree.tops.items()}, dict(zip(['ceo', 'admin'], TOPS))
+      )
+      self.assertIsNone(branch_tree.grow([], [ada]).boss)
 
 
 if __name__ == '__main__':

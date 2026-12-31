@@ -242,7 +242,7 @@
 .branch-holder .admin-action {
   flex-wrap: wrap;
   .what {
-    min-width: 100px;
+    flex-basis: 200px;
   }
 }
 .branch-detail {

@@ -1,0 +1,15 @@
+## Who runs what, for everybody in the crew (control/organization.py).
+# extends 'base.html'
+# import 'macro/organization.html' as org with context
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+# block content
+  <header class="org-head">
+    <h1>{{_('Ποιος είναι ποιος')}}</h1>
+    <p>{{_('Είμαστε μεγάλη εταιρεία, και κάθε τμήμα έχει τον άνθρωπό του. Πάτα ένα για να πας εκεί.')}}</p>
+  </header>
+  {{org.tree(tree, _, looks_for=jobs)}}
+# endblock

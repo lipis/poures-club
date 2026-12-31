@@ -76,7 +76,7 @@ class Tv(branches.Branch, key='tv'):
     'Πριν βγάλεις κάτι, δες το πρώτα στο μόνιτορ.',
   )
   small = 'Αυτό το συμβόλαιο δεν διακόπτεται για διαφημίσεις.'
-  why = 'Something is always on.'
+  why = 'Πάντα κάτι παίζει.'
   known = True
   steps = (
     branches.Step(

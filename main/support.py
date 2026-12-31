@@ -85,7 +85,7 @@ class Support(branches.Branch, key=KEY):
     'Δεν ξέρεις; Πες το, και ρώτα έναν admin.',
   )
   small = 'Η κλήση σου καταγράφεται. Η υπογραφή σου επίσης.'
-  why = 'Whoever is stuck calls here.'
+  why = 'Όποιος κολλήσει παίρνει εδώ.'
   steps = (
     branches.Step(
       'answer',

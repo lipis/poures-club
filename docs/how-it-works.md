@@ -69,12 +69,22 @@ only calls.
 A branch is a part of the site that somebody runs without being an admin: a club and its
 captain, Poures TV and its director, Stoixismash, the World Championship of chess, the runners
 of the Academy. The admins give each one to one member, move it and take it back, in
-Admin > Branches. While nobody has it, they run it.
+Admin > Departments. While nobody has it, they run it.
 
-- **All of them are one tree,** in Admin > Branches. The club plays a company: whoever runs the
-  site is its CEO, on top, with the admins and the founders next to them, and every branch is a
-  department with one seat. It says who has it, what they are called and what it is for, and the
-  free ones are there too.
+- **The club plays a company,** and all of it is one tree. Whoever runs the site is its CEO, with
+  the admins and the founders next to them, and every branch is a department with one seat. It
+  says who has it, what they are called and what it is for, and the free ones are there too.
+- **Over all of them are the statutes,** one big sheet of paper on `/statutes/`: who we are, how a
+  seat is given and taken back, and who decides what. They are a joke with nothing new in it: an
+  article says what the site does already.
+- **The crew finds who is who** on `/organization/`, from the page of the clubs and from the foot
+  of every page, and each seat leads to the page of its department. Whoever isn't signed in has
+  to be first, and the lobby doesn't have it. The admins have the same tree in
+  Admin > Departments, with the contract on every seat.
+- **The founders have a wall,** behind the small frame next to their names on the tree. There is a
+  share for each of them, and every one is number 1. It has the potato of their badge and a
+  coupon for every year, and it is worth a laugh. A founder finds their own first, and can print
+  it.
 - **Every club has a back door on its page**, into the room that it is run from, and so has
   Poures TV. Only whoever runs it and the admins have the key. The founders have theirs on the
   page of all the clubs, and so do the clubs without a page of their own.
@@ -89,17 +99,25 @@ Admin > Branches. While nobody has it, they run it.
 - **The last step is their contract,** one sheet of paper with the rules of the branch: what
   they can do, what isn't theirs, and what we ask of them. It has a small print of its own,
   room for what they would like to do in the job, and nothing about money. The CEO has signed
-  already.
+  already, and with the second signature the seal of the club goes on.
 - **Their signature opens the back door**, and everything in their hands with it. Until then
   nobody else sees whose it is going to be, whoever runs it while it is nobody's goes on
   running it, and a line on top of the site says how far they are and what comes next. One tap
-  puts it off for the day. Whoever had something to run before there was a training keeps it
-  open, and signs when they like.
+  puts it off for the day.
+- **Whoever had something to run before there were contracts is only asked to sign,** with the
+  same line on top of the site. Everything stays open for them, their phone doesn't ring for it,
+  and the steps are there to try if they like.
+- **The CEO signs too,** for the seat on top and for whatever they run themselves. Nobody makes a
+  deal with themselves, so there it is another admin who signs for the club, whoever is first.
+  The admins have one contract for all of them, with a line for each.
 - **Or they say "No, thanks".** They have ten minutes to change their mind, and then it is
   nobody's again.
-- **The contract stays one tap away** for as long as they have the branch, in the room and in
-  the menu of their account. When a rule changes they sign again: what is new in it has a
-  mark, and nothing closes in the meantime.
+- **There is a contract on every seat, for good.** It is blank while the job is free. For whoever
+  has it, it stays one tap away for as long as it is theirs, in the room and in the menu of
+  their account. When a rule changes they sign again: what is new in it has a mark, and nothing
+  closes in the meantime.
+- **With the signature comes a business card,** next to the contract: their name, the job and the
+  address of their page, on a picture to hand out from the phone.
 - **The admins have it ready to send**, as a link that opens only for that member. A chat
   shows the paper with it, and nothing on it that isn't for everybody.
 - **Open positions** are on `/jobs/`, and the page of the clubs leads there while there is
@@ -660,7 +678,7 @@ The way in is under every live match and on Poures TV. The rules are on top of
    club is. A friend who hasn't answered after half a minute is in, so nobody waits, and
    somebody can try it alone. Nothing of it counts together with the real ones, the chips
    neither.
-8. **It has an owner,** one member that an admin picks in Admin > Branches. Their name is at
+8. **It has an owner,** one member that an admin picks in Admin > Departments. Their name is at
    the end of the page, and they can delete a coupon of a live match that was a mistake, like an admin,
    unless they are on it. The control room is theirs, and nothing else in the admin.
 
@@ -1099,7 +1117,7 @@ Running, cycling and tennis under one roof, with a page at `/academy/` and a sma
 at the bottom of every page.
 
 - **It has branches of its own, and each one is a place.** An admin writes the place when
-  they give it to whoever owns it, in Admin > Branches, and the signature of the owner opens
+  they give it to whoever owns it, in Admin > Departments, and the signature of the owner opens
   it. The logo draws itself: a potato that has come up, with a leaf for every letter. Without
   an owner there is no Academy anywhere.
 - **The owner is the general manager of the runners and the riders,** and has a badge for
