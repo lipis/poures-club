@@ -126,13 +126,11 @@ class AppTest(unittest.TestCase):
     fetching = mock.patch.object(avatars, 'fetch', return_value=b'')
     self.fetch = fetching.start()
     self.addCleanup(fetching.stop)
-    # What happens out there is off the air after a while. Here it is always the same two.
-    import clubs
+    # What happens out there is off the air after a while. Here it is always the same one.
     import real_life
 
     self.real_life = real_life.ALL
-    two = [self.out_there('cup', clubs.TENNIS), self.out_there('moon')]
-    happening = mock.patch.object(real_life, 'ALL', two)
+    happening = mock.patch.object(real_life, 'ALL', [self.out_there()])
     happening.start()
     self.addCleanup(happening.stop)
     # Every notification to a member, whether or not they have a device on.
@@ -17341,8 +17339,21 @@ class AppTest(unittest.TestCase):
           for lang in i18n.LANGUAGES[1:]:
             with self.app.test_request_context(headers={'Cookie': 'lang=%s' % lang}):
               self.assertNotRegex(i18n.gettext(text), greek, (branch.key, lang))
-      for text in (branch.nobody, branch.first, branch.detail):  # for the admins
+      for text in (branch.nobody, branch.first, branch.detail, branch.why):  # for the admins
         self.assertNotRegex(text, greek)
+
+  def test_every_branch_has_its_place_on_the_tree(self):
+    """A new club says which limb it is on (branch_tree.py) and what it is for (branches.WHY)."""
+    import branch_tree
+    import branches
+
+    self.give_word(self.admin)
+    placed = [key for limb in branch_tree.LIMBS for key in limb.of]
+    self.assertEqual(sorted(placed), sorted(set(placed) & set(branches.BRANCHES)))
+    for key, branch in branches.BRANCHES.items():
+      self.assertIn(branch.under, ('', *(set(branches.BRANCHES) - {key})), key)
+      self.assertTrue(key in placed or not isinstance(branch, branches.Club), key)
+      self.assertTrue(branch.why or not branch.shows_to(self.admin), key)
 
   def test_the_contract_is_in_the_room_of_every_branch(self):
     """For whoever has it. Whoever else may do the same has the rules in there."""
@@ -17501,6 +17512,57 @@ class AppTest(unittest.TestCase):
       self.assertEqual(self.client.get(path).status_code, 403, path)
     self.assertEqual(self.give('cafe', self.carol).status_code, 403)
     self.assertEqual(self.client.post('/admin/branches/cafe/undo/').status_code, 403)
+
+  def tree_seats(self, page):
+    """{a limb of the tree: the branches that have a seat on it}, from the page of the admin."""
+    tree = page.split('<ul class="org-limbs">')[1].split('<h2 class="admin-section">')[0]
+    limbs = [part.split('</h2>', 1) for part in tree.split('org-limb">')[1:]]
+    found = lambda part: re.findall(r'"org-seat" href="/admin/branches/([\w-]+)/"', part)
+    return {re.sub(r'\s*<h2>', '', name): found(part) for name, part in limbs}
+
+  def tree_seat(self, page, key):
+    """What is written on one of them, line by line."""
+    seat = re.search('(?s)"org-seat" href="/admin/branches/%s/">(.*?)</a>' % key, page)
+    lines = [line.strip() for line in re.sub('<[^>]*>', '\n', seat[1]).split('\n')]
+    return [line for line in lines if line]
+
+  def test_the_staff_is_one_tree(self):
+    """Who is who, where, what they do and why, with every branch on it once."""
+    import branches
+
+    self.give_word(self.admin)
+    self.login(self.admin)
+    self.give('chess', self.member_of('leo', 'chess'))
+    self.give('padel', self.member_of('danae', 'padel'), learnt=False)
+    page = self.page('/admin/branches/')
+    seats = self.tree_seats(page)
+    self.assertEqual(
+      list(seats), ['On the court', 'On the road', 'At the table', 'Behind the scenes']
+    )
+    self.assertEqual(seats['On the court'], ['tennis', 'padel', 'beach-volley', '3on3'])
+    everybody = sum(seats.values(), [])
+    shown = [key for key, branch in branches.BRANCHES.items() if branch.shows_to(self.admin)]
+    self.assertEqual(sorted(everybody), sorted(shown))
+    self.assertEqual(page.count('"org-seat"'), len(shown))
+    free = ['Captain', 'Nobody. The admins run it.']
+    self.assertEqual(self.tree_seat(page, 'tennis'), ['Tennis', 'The main event.', *free])
+    self.assertEqual(
+      self.tree_seat(page, 'padel')[2:], ['Danae', 'Captain', 'Hasn’t opened it yet']
+    )
+    signed = ['Signed on', day_in_greece().strftime('%-d %b')]
+    self.assertEqual(self.tree_seat(page, 'chess')[2:], ['Leo', 'First board', *signed])
+
+    # In a club without a CEO the club is on top.
+    top = lambda page: page.split('<div class="org-top">')[1].split('<h2>')[0]
+    self.assertIn('<b>%s</b>' % self.config.BRAND_NAME, top(page))
+    self.assertNotIn('CEO', page)
+    listener = self.the_listener()
+    for user_db in (self.admin, listener):
+      self.login(user_db)
+      page = top(self.page('/admin/branches/'))
+      self.assertIn('<b>%s</b>' % listener.nickname, page, user_db.username)
+      self.assertIn('<span>CEO</span>', page, user_db.username)
+      self.assertIn('/admin/user/%d/update/' % listener.key.id(), page, user_db.username)
 
   def test_whoever_gets_a_branch_hears_it_ten_minutes_later(self):
     import branch_talk
@@ -17702,7 +17764,14 @@ class AppTest(unittest.TestCase):
     listener = self.the_listener()
     self.a_branch(shows_to=lambda self, admin_db: branches.listens(admin_db))
     self.login(listener)
-    self.assertIn('/admin/branches/cafe/', self.page('/admin/branches/'))
+    page = self.page('/admin/branches/')
+    self.assertIn('cafe', self.tree_seats(page)['Behind the scenes'])
+    alone = re.findall('<b>([^<]*) <span class="bi bi-eye-slash" title="Only you see this"', page)
+    self.assertIn('Το καφενείο', alone)
+    self.assertNotIn('Tennis', alone)
+    self.login(self.admin)
+    self.assertNotIn('Only you see this', self.page('/admin/branches/'))
+    self.login(listener)
     self.give('cafe', self.alice)
     self.assertTrue(branches.runs(self.stored(self.alice), 'cafe'))
     self.assertTrue(branches.runs(listener, 'cafe'))
@@ -19974,7 +20043,9 @@ class AppTest(unittest.TestCase):
     page = self.page('/admin/branches/')
     self.assertEqual(page.count('aria-pressed="true"'), 3)
     self.client.post(looks % 'poker', data={'on': ''})
-    self.assertEqual(self.page('/admin/branches/').count('aria-pressed="true"'), 2)
+    page = self.page('/admin/branches/')
+    self.assertEqual(page.count('aria-pressed="true"'), 2)
+    self.assertEqual(page.count('Open position</small>'), 2)  # on the tree
 
     # Whoever may have one finds it from the page of the clubs. A captain is one of the club.
     for user_db, jobs in ((self.alice, ['chess-tour', 'padel']), (self.bob, ['chess-tour'])):
@@ -20010,7 +20081,8 @@ class AppTest(unittest.TestCase):
     # An answer in a line, or the job itself.
     self.login(self.admin)
     for path in ('/admin/branches/', '/admin/branches/chess-tour/'):
-      self.assertNotIn('whistle', self.page(path))
+      for text in ('whistle', 'Open position'):
+        self.assertNotIn(text, self.page(path))
     self.login(listener)
     page = self.page('/admin/branches/')
     for text in ('Wants the job.', 'Has an idea for a job.', 'I have a whistle.'):
@@ -30400,14 +30472,14 @@ class AppTest(unittest.TestCase):
     tv_spots = importlib.import_module('control.tv_spots')
     return tv_spots.Viewer(user_db and self.fresh(user_db), live_db, **how)
 
-  def out_there(self, key, club=None, **values):
-    """Something that has really happened (real_life.py), and is on for ever: {key} head."""
+  def out_there(self, **values):
+    """Something that has really happened (real_life.py), and is on for ever."""
+    import clubs
     import real_life
 
-    says = {name: real_life.said(*['%s %s' % (key, name)] * 5) for name in ('place', 'head')}
-    about = dict(says, line=real_life.said(*['%s line.' % key] * 5), big='1')
-    source = dict(site='example.com', url='https://example.com/%s' % key)
-    one = real_life.news(key, date(2002, 7, 3), date.max, club=club, **about, **source)
+    says = {name: real_life.said(*['The %s.' % name] * 5) for name in ('place', 'head', 'line')}
+    source = dict(site='example.com', url='https://example.com/cup')
+    one = real_life.News(date(2002, 7, 3), date.max, clubs.TENNIS, big='1', **says, **source)
     return one._replace(**values)
 
   def ads_for(self, user_db=None, live_db=None, **how):
@@ -30791,7 +30863,7 @@ class AppTest(unittest.TestCase):
     everybody = {'news', 'movie', 'weather', 'wanted', 'watch', 'perfume', 'archive'}
     everybody |= {'chess', 'run', 'ride', 'air', 'vhs', 'agents', 'winner', 'poures', 'smash'}
     everybody |= {'champion', 'title_match', 'regulars', 'crazy', 'figure', 'painting'}
-    everybody |= {'tonight', 'yacht', 'shine', 'shirt', 'car', 'gift', 'real', 'world'}
+    everybody |= {'tonight', 'yacht', 'shine', 'shirt', 'car', 'gift', 'real'}
     everybody |= {'guess', 'mate', 'quiz', 'teletext', 'pair', 'useless', 'departures', 'postcard'}
     everybody |= {'excuses', 'stars', 'lost', 'interruption', 'fukitol'}
     tennis = {'bet', 'company'}
@@ -31082,7 +31154,7 @@ class AppTest(unittest.TestCase):
     self.bob.elo = float(self.config.START_ELO)
     self.bob.put()
     always = {'watch', 'vhs', 'agents', 'regulars', 'winner', 'poures', 'smash', 'painting'}
-    always |= {'tonight', 'yacht', 'shine', 'shirt', 'real', 'world', 'company'}
+    always |= {'tonight', 'yacht', 'shine', 'shirt', 'real', 'company'}
     # Nobody has ever played: there is still a riddle, and a potato with a suitcase.
     always |= {'quiz', 'teletext', 'useless', 'departures', 'postcard'}
     always |= {'excuses', 'stars', 'lost', 'interruption', 'fukitol'}
@@ -31728,107 +31800,81 @@ class AppTest(unittest.TestCase):
 
     tv_real = importlib.import_module('control.tv_real')
     tv_spots = importlib.import_module('control.tv_spots')
-    kinds = {kind.name: kind for kind in tv_spots.KINDS}
+    [kind] = [kind for kind in tv_spots.KINDS if kind.name == tv_real.NAME]
     for one in self.real_life:
-      last = min(one.until, date(9999, 1, 1))
       for lang in i18n.LANGUAGES:
-        with self.app.test_request_context('/'), self.on_day(last):
+        with self.app.test_request_context('/'):
           flask.g.lang = lang
-          about = tv_real.about(one, self.tv_viewer(self.alice))
-          ready = tv_spots.ready(kinds['real' if one.club else 'world'], about)
+          ready = tv_spots.ready(kind, tv_real.about(one, one.until))
           page = flask.render_template('tv/spots.html', spots=[ready])
         for part in (
           '<p class="rl-mark">',
           'data-sign="REAL LIFE"',
           'aria-label="REAL LIFE: ',
-          'data-item="%s"' % one.key,
           'href="%s" target="_blank" rel="noopener"' % one.url,
         ):
-          self.assertEqual(page.count(part), 1, (one.key, lang, part))
-        self.assertNotIn('None', page, (one.key, lang))
+          self.assertEqual(page.count(part), 1, (one.url, lang, part))
+        self.assertNotIn('None', page, (one.url, lang))
         if lang != 'el':
-          self.assertEqual(re.findall('[α-ωά-ώ]+', page), [], (one.key, lang))
-        if real_life.is_coming(one):
-          self.assertIn('<b>1</b>', page, one.key)
+          self.assertEqual(re.findall('[α-ωά-ώ]+', page), [], (one.url, lang))
     # And nothing else has it.
-    for kind, one in self.ads_for(self.alice).items():
-      self.assertEqual('rl-mark' in self.ad(one), kind in tv_real.NAMES, kind)
+    for name, one in self.ads_for(self.alice).items():
+      self.assertEqual('rl-mark' in self.ad(one), name == tv_real.NAME, name)
 
-    # With nothing new out there nobody says anything.
+    # With nothing out there nobody says anything.
     with mock.patch.object(real_life, 'ALL', []):
-      self.assertFalse({*tv_real.NAMES} & {*self.ads_for()})
+      self.assertNotIn(tv_real.NAME, self.ads_for())
       self.assertNotIn('REAL LIFE', self.tv('/tv/programme/').text)
 
-  def test_the_real_news_are_about_what_they_do(self):
+  def test_a_grand_slam_says_how_many_days_are_left(self):
     from unittest import mock
-    import clubs
     import real_life
 
-    tv_real = importlib.import_module('control.tv_real')
-    found = [self.out_there(club, club) for club in (clubs.POKER, clubs.TENNIS, clubs.CHESS)]
-    runner = self.member_of('runner', clubs.MARATHON)
-    player = self.member_of('player', clubs.CHESS)
-    both = self.member_of('both', clubs.CHESS, clubs.POKER)
+    slam = self.out_there(day=date(2027, 1, 17), until=date(2027, 1, 31), big=None)
+    seen = {}
+    with mock.patch.object(real_life, 'ALL', [slam]):
+      for day in (16, 17, 30, 31, 32):
+        with self.on_day(date(2027, 1, 1) + timedelta(day - 1)):
+          one = self.ads_for().get('real')
+          page = self.ad(one) if one else ''
+          big = re.search(r'class="rl-big".*?><b>(.*?)</b> <span>(.*?)</span>', page)
+          seen[day] = big and (big[1], big[2])
+          if one:
+            # The day on it is today, as on a paper, and it says that it is happening now.
+            self.assertIn('The place., %d\u00a0Ιανουαρίου\u00a02027' % day, page)
+            self.assertIn('Γίνεται στ’ αλήθεια', page)
+    self.assertEqual(
+      seen,
+      {
+        16: None,
+        17: ('15', 'μέρες έμειναν'),
+        30: ('2', 'μέρες έμειναν'),
+        31: ('1', 'μέρα έμεινε'),
+        32: None,
+      },
+    )
 
-    def turns(user_db, many):
-      with self.app.test_request_context('/'):
-        viewer = self.tv_viewer(user_db)
-        viewer.had = ['gone']
-        for _ in range(many):
-          viewer.had.append(tv_real.next_one(viewer, 'real')['item'])
-      return viewer.had[1:]
-
-    with mock.patch.object(real_life, 'ALL', found):
-      # Their own club first, and then the others. What a closed one does is for its own people.
-      self.assertEqual(turns(player, 3), [clubs.CHESS, clubs.TENNIS, clubs.CHESS])
-      self.assertEqual(turns(both, 4), [clubs.POKER, clubs.CHESS, clubs.TENNIS, clubs.POKER])
-      for user_db in (None, runner):
-        self.assertEqual(set(turns(user_db, 6)), {clubs.TENNIS, clubs.CHESS})
-      # The browser says what it has had, and may say anything.
-      for had in ('tennis', 'tennis,chess', ',,&lt;b>', 'x' * 500):
-        page = self.tv('/tv/spots/?had=' + had, player).text
-        self.assertNotIn('data-item="poker"', page)
-        if 'data-item' in page and had == 'tennis':
-          self.assertIn('data-item="chess"', page)
-      self.assertNotIn('example.com/poker', self.tv('/tv/programme/', both).text)
-
-  def test_the_real_news_are_in_the_news(self):
-    from unittest import mock
-    import clubs
-    import real_life
+  def test_the_real_news_are_only_an_aside(self):
+    """Between the ads and after everything of ours, and in no show."""
     import tv_desk
     import tv_guide
 
+    self.everything_on_tv()
+    self.assertIn('data-kind="real"', self.ad(self.ads_for()['real']))
     told, rest = self.programme()
-    self.assertEqual(re.findall(r'data-item="(\w+)"', told['news']), ['cup', 'moon'])
-    self.assertEqual(told['news'].count('rl-mark'), 2)
-    self.assertEqual(told['news'].count('target="_blank" rel="noopener"'), 2)
-    # They are between the shows as well, and along the bottom of the two channels of the clubs.
-    self.assertFalse({'real', 'world'} & {*rest['repeats']})
+    self.assertNotIn('rl-mark', ''.join(told.values()))
     for channel, lines in rest['tickers'].items():
-      real = [line for sign, line in lines if sign == 'REAL LIFE']
+      at = [n for n, (sign, _line) in enumerate(lines) if sign == 'REAL LIFE']
       is_ours = channel in (tv_guide.TENNIS, tv_guide.CLUBS)
-      self.assertEqual(real, ['cup head', 'moon head'] if is_ours else [], channel)
+      self.assertEqual(at, [len(lines) - 1] if is_ours else [], channel)
+      self.assertGreater(len(lines), 1 if is_ours else -1, channel)
     kids = self.tv('/tv/kids/').text
     self.assertNotRegex(kids.split('id="tv"')[1].split('class="tv-rest"')[0], 'REAL LIFE|rl-')
 
-    # Something that comes has its day in front, and no more than some of them run there.
-    day = date(2026, 12, 31)
-    many = [self.out_there('n%d' % n, day=day - timedelta(20 + n)) for n in range(9)]
-    soon = dict(day=day + timedelta(2), until=day + timedelta(1), big=None)
-    many.append(self.out_there('open', clubs.TENNIS, **soon))
-    with mock.patch.object(real_life, 'ALL', many), self.on_day(day):
-      told, rest = self.programme()
-      real = [line for sign, line in rest['tickers']['tennis'] if sign == 'REAL LIFE']
-      self.assertEqual(real, ['2 Ιανουαρίου: open head', 'n0 head', 'n1 head', 'n2 head'])
-      self.assertIn('<b>2</b> <span>μέρες έμειναν</span>', told['news'])
-
-    # Whoever runs the channel can take each of the two off the air, everywhere.
-    tv_desk.turn('spot', 'world', False, self.carol)
-    told, rest = self.programme()
-    self.assertEqual(re.findall(r'data-item="(\w+)"', told['news']), ['cup'])
-    self.assertNotIn('moon', repr(rest['tickers']) + self.tv('/tv/spots/').text)
-    self.assertNotIn('world', self.ads_for())
+    # Whoever runs the channel can take it off the air, everywhere.
+    tv_desk.turn('spot', 'real', False, self.carol)
+    self.assertNotIn('real', self.ads_for())
+    self.assertNotIn('REAL LIFE', repr(self.programme()[1]['tickers']))
 
   def test_poker_is_on_no_tv_but_ours(self):
     """Not the channel, not one of its shows, and not a word anywhere else."""
@@ -41395,6 +41441,63 @@ class AppTest(unittest.TestCase):
       ['pets-dog !shoes-off', 'pets-guinea', 'pets-cat !fire'],
     )
     self.assertEqual(self.table_on(page)[1], [['pets-guinea', 'pets-cat'], ['pets-dog !shoes-off']])
+
+  def test_poker_guinea_pig_eats_with_every_rebuy(self):
+    """It sits on the felt of a night at its place, for as long as that is on."""
+    self.poker_players()
+    self.login(self.alice)
+    self.client.post('/poker/house/', data={'rule': 'pets-guinea', 'area': 'brooklyn'})
+    pig, eats, bob = 'class="felt-pig', 'class="felt-leaf"', 'u%d' % self.bob.key.id()
+
+    def bodies(page):
+      return re.findall(r'<path d="(M8 0Q4 [^"]+)"', page)
+
+    night_db = self.new_night(place='')
+    url = '/poker/%d/' % night_db.key.id()
+    self.login(self.bob)
+    page = self.act(url, do='in')
+    self.assertNotIn(pig, page)
+    (thin, _on_the_rail) = bodies(page)
+    page = self.act(url, do='buy', amount='10')
+    self.assertIn(pig, page)
+    self.assertIn('Πεινάει: ένα μαρουλόφυλλο με κάθε rebuy', page)
+    self.assertEqual((bodies(page), eats in page), ([thin], False))
+    page = self.act(url, do='buy', amount='10')
+    self.assertIn('1 μαρουλόφυλλο απόψε', page)
+    self.assertIn(eats, page)
+    # All of it is as fat, the one in the house too.
+    (fatter,) = bodies(page)
+    self.assertNotEqual(fatter, thin)
+    self.assertEqual(bodies(self.page(url)), [fatter] * 3)
+    self.login(self.alice)
+    self.act(url, do='buy', amount='10')
+    page = self.act(url, do='buy', amount='10')
+    self.assertIn('2 μαρουλόφυλλα απόψε', page)
+    # A while later nobody has given it anything.
+    night_db = night_db.key.get(use_cache=False)
+    night_db.actions[-1]['at'] = '2026-12-26T21:00:00'
+    night_db.put()
+    page = self.act(url)
+    self.assertIn('2 μαρουλόφυλλα απόψε', page)
+    self.assertNotIn(eats, page)
+    page = self.act(url, do='undo', n=night_db.actions[-1]['n'])
+    self.assertIn('1 μαρουλόφυλλο απόψε', page)
+
+    # A double one is two, and where there are none it isn't hungry.
+    for kind, there in (('rebuy', True), ('freezeout', False)):
+      url = '/poker/%d/' % self.new_tournament(kind, place='').key.id()
+      self.login(self.bob)
+      self.act(url, do='in')
+      self.login(self.alice)
+      for player in ('u%d' % self.alice.key.id(), bob):
+        page = self.act(url, do='buy', player=player, times='1')
+      self.assertEqual(pig in page, there, kind)
+      self.act(url, do='start')
+      page = self.act(url, do='buy', player=bob, times='2')
+      self.assertEqual('2 μαρουλόφυλλα απόψε' in page, there, kind)
+    # At a place without one there is none.
+    self.client.post('/poker/house/', data={'rule': 'pets-cat', 'area': 'brooklyn'})
+    self.assertNotIn(pig, self.act('/poker/%d/' % night_db.key.id()))
 
   def stops_on(self, page):
     """The stops of the subway under the houses of a page: [(gang, area)], those that are
@@ -53625,7 +53728,10 @@ class AppTest(unittest.TestCase):
       for path in lists:
         page = self.page(path)
         self.assertEqual('The families' in page, sees, path)
-        self.assertEqual('A song for each house' in page, sees and path == lists[0], path)
+        for text in ('A song for each house', 'Apart from the company'):
+          self.assertEqual(text in page, sees and path == lists[0], path)
+        if path == lists[0]:
+          self.assertNotIn('families', sum(self.tree_seats(page).values(), []))
       self.assertEqual(say().status_code, 404)
 
     # It is over with the tick.

@@ -32,9 +32,9 @@
             # if not seen
               The CEO needs no contract.
             # elif seen.signed
-              Signed on {{seen.signed|date_text('tiny')}}.
+              Signed on {{seen.signed.strftime('%-d %b')}}.
             # elif seen.over
-              Signed on {{seen.over|date_text('tiny')}}, and a rule has changed since. The room stays open.
+              Signed on {{seen.over.strftime('%-d %b')}}, and a rule has changed since. The room stays open.
             # elif not seen.locked
               {{seen.did}} of {{seen.rows|length}} steps. The room is open for them all along.
             # else

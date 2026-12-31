@@ -71,7 +71,7 @@ Everything is under **Admin** in the account menu.
 | --- | --- |
 | Admin | what the crew did lately, how many are watching Poures TV, and what waits for you |
 | Members | add, edit, merge or delete a member; admins, founders, and who is in which club |
-| Branches | who runs what: every club, Poures TV, Stoixismash, the Academy. The contract of each, how far its owner is with the training, and one tap to give it, move it or take it back |
+| Branches | who is who, as one tree: every club, Poures TV, Stoixismash, the Academy, whoever has it and what it is for. The contract of each, how far its owner is with the training, and one tap to give it, move it or take it back |
 | Notify | a message to the phones of whoever you pick, if they have notifications on |
 | Support | whoever wrote to the support, in the order that they get an answer: what they said, who they are and what else they have asked |
 | Players | who is on the tennis ranking |

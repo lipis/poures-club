@@ -318,12 +318,9 @@ def tv_now():
 @app.route('/tv/spots/')
 @asking_once()
 def tv_more():
-  """A handful of ads for whoever is watching. live: the match on their screen. had: which of the
-  real news it has had (tv_real.py), the last one at the end."""
-  args = flask.request.args
-  viewer = tv_spots.viewer_now(live_store.by_ref(args.get('live') or ''))
-  viewer.had = [key for key in args.get('had', '').split(',') if key]
-  spots = tv_spots.spots(viewer)
+  """A handful of ads for whoever is watching. live: the match on their screen."""
+  live_db = live_store.by_ref(flask.request.args.get('live') or '')
+  spots = tv_spots.spots(tv_spots.viewer_now(live_db))
   return live.no_store(flask.render_template('tv/spots.html', spots=spots))
 
 

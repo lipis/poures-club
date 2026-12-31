@@ -71,6 +71,10 @@ captain, Poures TV and its director, Stoixismash, the World Championship of ches
 of the Academy. The admins give each one to one member, move it and take it back, in
 Admin > Branches. While nobody has it, they run it.
 
+- **All of them are one tree,** in Admin > Branches. The club plays a company: whoever runs the
+  site is its CEO, on top, with the admins and the founders next to them, and every branch is a
+  department with one seat. It says who has it, what they are called and what it is for, and the
+  free ones are there too.
 - **Every club has a back door on its page**, into the room that it is run from, and so has
   Poures TV. Only whoever runs it and the admins have the key. The founders have theirs on the
   page of all the clubs, and so do the clubs without a page of their own.
@@ -82,11 +86,10 @@ Admin > Branches. While nobody has it, they run it.
   notifications on their phone, and one or two things to try on somebody made up, so nothing
   can go wrong. After each step they say "I did it", or "I didn't get it", and then somebody
   explains.
-- **The last step is their contract.** The club plays a company here: whoever runs the site
-  is its CEO, a branch is a department, and a contract is one sheet of paper with the rules of
-  the branch: what they can do, what isn't theirs, and what we ask of them. It has a small
-  print of its own, room for what they would like to do in the job, and nothing about money.
-  The CEO has signed already.
+- **The last step is their contract,** one sheet of paper with the rules of the branch: what
+  they can do, what isn't theirs, and what we ask of them. It has a small print of its own,
+  room for what they would like to do in the job, and nothing about money. The CEO has signed
+  already.
 - **Their signature opens the back door**, and everything in their hands with it. Until then
   nobody else sees whose it is going to be, whoever runs it while it is nobody's goes on
   running it, and a line on top of the site says how far they are and what comes next. One tap
@@ -381,13 +384,11 @@ the last record on it.
     site yet are late, each for a reason of its own. The potato went early, to find a place at the
     front, and it writes postcards. It is all on the page of the Slam as well, and nobody knows
     who plays whom before the draw.
-13. **Some of it is real.** Between the jokes, now and then, comes something that has happened out
-    there: somebody has won the title again, a record is gone, a cup starts in so many days. It is
-    from what our clubs do, and whoever is in one hears of that first, or from the rest of the
-    world. All of it has the same mark, REAL LIFE, in the corner and across the whole picture, and
-    nothing else has it. Each says where we have read it, and a tap opens that page. None comes
-    twice on the same screen before all of them have been on. The news at eight have one of each
-    kind, and the latest ones run along the bottom.
+13. **When there is a Grand Slam out there, it says so.** For as long as one is on, and for some
+    days after somebody wins it, one of the ads is real: how many days are left, or who won. It has
+    a mark that nothing else has, REAL LIFE, in the corner and across the whole picture. It says
+    where we have read it, and a tap opens that page. It is only an aside, once an hour at most
+    and after our own news along the bottom, and it is in no show.
 14. **It is dressed for what is on:** the Finals, or a Slam in the colours of its season. A
     red light in its corner says "Match point" for as long as the next match can end a bet, a
     Slam or the Finals.
@@ -806,8 +807,9 @@ member can host.
   same: it is built in one of seven ways, in the colours of its owner's deck, and
   everything they tap has its spot in it. The shoes are at the door, whoever smokes is on
   the balcony, and the cat sleeps by the fire, or sits on the roof where there is none. The
-  guinea pig is a black one that never stops eating. The kids have the room with the star, and
-  its light goes off where it has to be quiet.
+  guinea pig is a black one that never stops eating: on a night there it gets a leaf of
+  lettuce with every re-buy, and it is fatter and fatter until the end. The kids have the room
+  with the star, and its light goes off where it has to be quiet.
 - The house is in the New York of the club, before anybody played online: in Manhattan when
   the real one is in the centre of a city, in Brooklyn when it is in a neighbourhood, in New
   Jersey when it is in the suburbs. There it has **a gang of its own**, like the Bowery
