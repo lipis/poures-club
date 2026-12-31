@@ -122,6 +122,7 @@ from .band_tour import *
 from .backstage import *
 from .poker import *
 from .tv_header import *
+from .countdown import *
 from .room_screen import *
 from .lounge import *
 from .poures_chips import *

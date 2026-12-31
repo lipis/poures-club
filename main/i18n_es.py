@@ -3625,7 +3625,6 @@ ES = {
   'Οι συμμετοχές έκλεισαν': 'Inscripciones cerradas',
   'Χρειάζονται τουλάχιστον {n} παίχτες για κλήρωση. Όποιος τρέχει το Slam θα ορίσει νέα ώρα.': 'Un sorteo necesita al menos {n} jugadores. Quien lleva el Slam fijará una nueva hora.',
   'Η κλήρωση γίνεται τώρα, εδώ.': 'El sorteo es ahora mismo, aquí.',
-  'Κλήρωση σε': 'Sorteo en',
   'ώρα': 'hora',
   'ώρες': 'horas',
   'λεπτό': 'minuto',

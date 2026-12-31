@@ -195,7 +195,7 @@ anything that needs a manual step in the Google Cloud console.
   `has_stories()` for a button to Instagram and `instagram_tags()` for whom to tag in a picture,
   `can_see`, `can_read` or `knows` for private pages. Whoever signed in may still be
   new: `User.in_lobby`, and they see what a visitor does. The others are `User.in_crew`.
-  Then make sure the sitemap, the share pictures and What's new don't give it away.
+  Then make sure the sitemap and the share pictures don't give it away.
 - **What one member says to another isn't news of the club.** Its notification says who it is
   from, `push.send(..., by=...)`, because two people may not want to hear from each other for a
   while.
@@ -212,6 +212,9 @@ anything that needs a manual step in the Google Cloud console.
 - **The header has to fit on a phone**, and a live match takes half of it. Anything small and
   new up there goes into `.topbar-signs` (`bit/header.html`), and what matters more before the
   rest: the last ones go when there is no room, and nothing ever pushes the page sideways.
+- **There is one countdown at a time.** A new one for the header is a line in
+  `control/countdown.py`, which picks. One on a page has `data-countdown`, and `header.css` does
+  the rest: the header keeps quiet there.
 - **Taps can arrive twice.** Every poker button carries `poker.mark()`, and one at the
   dinner of a bet says how many there should be, not one more; keep it.
 - **So can the taps of a live match, and from two phones.** Each says which score it saw
@@ -346,5 +349,4 @@ anything that needs a manual step in the Google Cloud console.
   from the form at the bottom of the page or with `bin/page_file.py`. The script only leaves
   it at the door of the site, with a signature, and it goes on the page when whoever may add
   it says so in the admin (`control/page_files.py`).
-- **What's new** is for things members will enjoy, not for admin work.
 - **Python packages**: `uv add`, then the `uv export` line in `pyproject.toml`.

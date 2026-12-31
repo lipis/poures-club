@@ -4006,7 +4006,6 @@ EN = {
   'Οι συμμετοχές έκλεισαν': 'Sign-ups are closed',
   'Χρειάζονται τουλάχιστον {n} παίχτες για κλήρωση. Όποιος τρέχει το Slam θα ορίσει νέα ώρα.': 'A draw takes at least {n} players. Whoever runs the Slam will set a new time.',
   'Η κλήρωση γίνεται τώρα, εδώ.': 'The draw is happening now, right here.',
-  'Κλήρωση σε': 'Draw in',
   'ώρα': 'hour',
   'ώρες': 'hours',
   'λεπτό': 'minute',
