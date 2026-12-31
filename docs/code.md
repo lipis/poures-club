@@ -60,10 +60,12 @@ is the car. The ads for a night of the poker club that is ahead are in `control/
 and what the characters say in them in `poker_promo.py`.
 `control/tv_programme.py` puts all of it on a page, `tv_desk.py` is what somebody has changed
 by hand, and `control/tv_owner.py` the control room that they do it from. `site/tv-window.ts`
-takes the picture out of the browser. `tv_follows.py` is who follows what, and
-`control/tv_bells.py` is what their phones say. `audience.py` counts who is watching now, and
-`tv_ratings.py` keeps how many they were on each day. The music is in `gigs.py`, `tracks.py` and
-`flyers.py`, `band_story.py` draws it for Instagram, and `mp3.py` reads an MP3 without a library.
+takes the picture out of the browser. A TV stays on for hours, so `site/tv-dress.ts` puts the
+styles of a new version on it while it plays. Its script is the old one until somebody loads
+the page again. `tv_follows.py` is who follows what, and `control/tv_bells.py` is what their
+phones say. `audience.py` counts who is watching now, and `tv_ratings.py` keeps how many they
+were on each day. The music is in `gigs.py`, `tracks.py` and `flyers.py`, `band_story.py` draws
+it for Instagram, and `mp3.py` reads an MP3 without a library.
 
 Who comes to its concerts is in `control/band_tour.py`, and the T-shirt of whoever was there in
 `tour_shirt.py`.
