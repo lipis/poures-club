@@ -308,17 +308,21 @@ const initNight = (root: HTMLElement): void => {
     if (why.textContent !== text) why.textContent = text;
   };
 
+  /** More than one at the same time. The square is gone once everybody is in the room. */
+  const split = (): string => (panel('square') ? 'split' : 'five');
+
   /** The programme, or the picture that it asks for. */
   const playProgramme = (at: number): void => {
     void programme.fill(at);
     const slot = programme.at(at);
     if (!slot) {
       if (!shot || shot === 'spots')
-        show(act === 'square' ? 'square' : 'split');
+        show(act === 'square' ? 'square' : split());
       return;
     }
     const {kind = ''} = slot.spot.dataset;
-    if (kind === 'square' || kind === 'split') show(kind);
+    if (kind === 'square') show(kind);
+    else if (kind === 'split') show(split());
     else {
       show('spots');
       if (tube.spot !== slot.spot) tube.play(slot.spot);

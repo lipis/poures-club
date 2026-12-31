@@ -224,7 +224,10 @@ def keep(show, change):
 
 
 def note(show, user_db):
-  """They are watching, and maybe there were never so many."""
+  """They are watching, and maybe there were never so many. A TV where the cards are keeps no
+  watch."""
+  if is_theirs(show, user_db):
+    return here(show), kept(show)
   who = str(user_db.key.id())
   seen = here(show, who)
   values = kept(show)
@@ -285,10 +288,10 @@ def is_at_table(show, user_db):
   return bool(show.night_db and poker_store.at_table(user_db, show.night_db))
 
 
-def is_for_all(show, user_db):
+def is_theirs(show, user_db):
   """From the button of the host on every TV of the table has this night on it and nothing
-  else, whatever they had put on (tv-programme.ts). Whoever is at home goes on with what they
-  like."""
+  else, whatever they had put on (tv-programme.ts), and it says nothing of who watches.
+  Whoever is at home goes on with what they like."""
   return show.act in FROM_BUTTON and is_at_table(show, user_db)
 
 
@@ -369,12 +372,13 @@ def cookie_of(show, user_db, values):
 
 def scene(show, user_db=None, seen=(), values=None):
   """What the templates ask for. With nobody signed in it is for a screen in the room of the
-  night (room_screen.py): the whole table sees that one, so there is nothing on it of those
-  who watch from home, or of what is only for them."""
+  night (room_screen.py). The whole table sees that one, or the TV of somebody at it, so there
+  is nothing on either of those who watch from home, or of what is only for them."""
   table = table_of(show)
   champion = poker_tv.champion(show.players, show.actions) if show.act == poker_tv.OVER else None
   home = dict(lookouts=[], cookie=None, watched=[], peak=0)
-  if user_db:
+  theirs = not user_db or is_theirs(show, user_db)
+  if not theirs:
     home = dict(
       lookouts=lookouts(show, user_db, seen, values), cookie=cookie_of(show, user_db, values),
       watched=watched(show, user_db, values), peak=values['peak'],
@@ -383,7 +387,7 @@ def scene(show, user_db=None, seen=(), values=None):
     show=show, act=show.act, year=year_of(show), zipper=poker_press.ZIPPER, table=table,
     line=by_odds(table), heat=poker_tv.heat(show.actions), told=told(show, table),
     champion=next((row for row in table if row['who'] == champion), None), owner=poker_club.OWNER,
-    pub=poker_club.PUB, hour=hour_of(show), demo=show.demo, in_room=not user_db,
+    pub=poker_club.PUB, hour=hour_of(show), demo=show.demo, in_room=not user_db, is_theirs=theirs,
     clubs=clubs_of(show), **home,
   )  # fmt: skip
 
@@ -445,11 +449,14 @@ def tag_of(show, seen, values, cookie):
   return '%012x' % int(poker_tv.luck(*what) * 2**48)
 
 
-def captions():
-  """The line under the pictures of the room, by what is on the screen (poker-tv.ts)."""
+def captions(show, user_db):
+  """The line under the pictures of the room, by what is on the screen (poker-tv.ts). The table
+  is not one of those outside."""
   file = _('Ο φάκελος του καθενός, από την αστυνομία. Δεν βρήκαν τίποτα.')
   board = _('Πόσα προς ένα δίνει το υπόγειο στον καθένα. Κάποιος πάντα γελάει.')
   door = _('Αυτοί έξω είστε εσείς. Όποιος σφυρίζει, τον ακούτε όλοι.')
+  if is_at_table(show, user_db):
+    door = ''
   return {
     'soon': _('Σε λίγο μοιράζουν. Κάντε χώρο στον καναπέ.'),
     'says': _('Και τώρα, κάτω.'),
@@ -533,7 +540,7 @@ def page(show, user_db):
     og_image=flask.url_for('og_tv'),
     show=view,
     tag=tag_of(show, seen, values, view['cookie']),
-    settings=settings_of(show, captions(), announcer.settings()),
+    settings=settings_of(show, captions(show, user_db), announcer.settings()),
     announcer=announcer,
     rows=rows(show),
     wishes=wishes(view),

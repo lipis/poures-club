@@ -258,7 +258,7 @@
     # for row in show.table if row.state != 'due'
       <p>{{row.persona.nick}} <b>as {{'themselves' if loop.index is odd else 'usual'}}</b></p>
     # endfor
-    # if not show.in_room
+    # if not show.is_theirs
       <h3>LOOKOUTS</h3>
       # for name in show.watched
         <p>{{name}}</p>

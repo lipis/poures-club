@@ -86,7 +86,7 @@ def state_of(live_db):
   on, and if it is over, or a poker night for whoever may see it."""
   night = poker_tv.on_now()
   if night:
-    return poker_tv.NOW if poker_tv.is_for_all(night, live.me_db()) else poker_tv.HERE
+    return poker_tv.NOW if poker_tv.is_theirs(night, live.me_db()) else poker_tv.HERE
   if not live_db:
     return ''
   return live_db.ref if live_db.is_open else '%s over' % live_db.ref

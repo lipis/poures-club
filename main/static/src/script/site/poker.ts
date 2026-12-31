@@ -260,6 +260,7 @@ export const initPoker = (): void => {
     if (mark) step = mark.dataset.pokerStep || '';
     shownAt = Date.now();
     tick();
+    count();
     showFace();
     showGus(live);
     seeBag(live, root.dataset.made || '');

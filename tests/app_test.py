@@ -43625,6 +43625,16 @@ class AppTest(unittest.TestCase):
       kinds = programme(path)
       self.assertIn('fukitol', self.page(path) + ''.join(kinds))
       self.assertNotIn('club', kinds)
+    # Whoever keeps watch from home knows who else does. The TV of the table isn't one of them,
+    # and says nothing of it.
+    table = self.page('/tv/')
+    self.login(dave)
+    home = self.page('/tv/')
+    watch = re.search(r'<ul class="nt-watch">(.*?)</ul>', home, re.S)[1]
+    self.assertEqual(re.findall(r'<li [^>]*title="([^"]*)"', watch), ['Dave'])
+    self.assertIn('data-tv-watching', home)
+    for word in ('nt-watch', 'data-tv-watching', 'Αυτοί έξω είστε εσείς'):
+      self.assertNotIn(word, html.unescape(table))
     # The tablets count to the same moment, and there the announcer is on by himself.
     says = self.client.get(room + 'now/').get_json()
     self.assertEqual((says['zero'], says['starts'], says['curtain']), (zero, zero, None))
@@ -43880,7 +43890,9 @@ class AppTest(unittest.TestCase):
     both = [('alice', 'Ξεκινάμε στις 02:00'), ('bob', 'Βιάσου, ξεκινάμε στις 02:00')]
     self.assertEqual(heard(soon), both)
     bodies = dict((where.split('/')[-1], data['body']) for where, data, _more in sent)
-    self.assertEqual(bodies['alice'], 'Τσέκαρέ τα όλα. Τότε βγαίνει και το μεγάλο κουμπί.')
+    self.assertEqual(
+      bodies['alice'], 'Τσέκαρέ τα όλα. Από το μεγάλο κουμπί ως το deal είναι δέκα λεπτά.'
+    )
     self.assertEqual(
       bodies['bob'],
       'Σε λίγο shuffle up and deal · Μην ξεχάσεις τα ποτά σου ×2 · Γιάφκα: Alicoσπιτο',
