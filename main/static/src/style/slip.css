@@ -1,5 +1,5 @@
-/* Stoixismash (slips.py): the court where somebody puts money on a match, and every slip as
-   the coupon that comes out of a till. */
+/* Stoixismash (control/slip.py): the court where somebody makes a new bet, and every one that
+   there is as the coupon that comes out of a till. */
 
 .smash-name {
   font-family: var(--font-family-display);
@@ -24,75 +24,100 @@
   border-radius: 22%;
 }
 
-/* The court and its coupon next to all the others, or above them on a phone. */
+/* The court with whatever is only for whoever is looking next to it, and under them all the
+   bets. On a phone one after the other. */
 .smash {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 20px;
   @media (width >= 992px) {
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    grid-template-rows: auto auto auto auto 1fr auto;
-    gap: 24px 28px;
+    gap: 28px;
     align-items: start;
     .smash-top,
+    .smash-all,
     .smash-house {
       grid-column: 1 / -1;
     }
-    .smash-house {
-      grid-row: 6;
-    }
-    /* The court and the rules on the left, with all the coupons next to them. */
-    .smash-new,
-    .smash-rules {
-      grid-column: 1;
-    }
-    .smash-new {
-      grid-row: 2;
-    }
-    .smash-rules {
-      grid-row: 3;
-    }
-    .smash-side {
+    .smash-side,
+    .smash-all {
       display: grid;
       gap: 28px;
-      grid-row: 2 / 6;
+    }
+    /* The rules go where there is room: next to the court, or under it when a lot is there. */
+    &:not(:has(.smash-side > section)) .smash-new {
+      grid-row: 2 / 4;
+    }
+    .smash-side,
+    .smash-rules {
       grid-column: 2;
     }
+    .smash-side:not(:has(*)) {
+      display: none;
+      ~ .smash-rules {
+        grid-row: 2 / 4;
+      }
+    }
+    &:has(.smash-side > section) {
+      .smash-side {
+        grid-row: 2 / 4;
+      }
+      .smash-rules {
+        grid-column: 1;
+      }
+    }
+    grid-template-rows: auto auto 1fr;
   }
   h2 {
     margin: 0 0 10px;
     font-size: 20px;
     text-align: left;
   }
-  /* What waits for their answer comes before the court. */
   @media (width < 992px) {
-    .smash-top,
-    .smash-coupons:has(.slip-answers) {
+    .smash-side,
+    .smash-all {
+      display: contents;
+    }
+    /* What waits for their answer comes before the court, and what is only to read after the
+       bets. */
+    .smash-side:not(:has(*)) {
+      display: none;
+    }
+    .smash-top {
+      order: -2;
+    }
+    .is-waiting {
       order: -1;
     }
-    .smash-rules {
+    .smash-all .smash-coupons {
       order: 1;
     }
-    .smash-house {
+    .smash-ticket {
       order: 2;
     }
-    .smash-side {
-      display: contents;
+    .smash-ranks {
+      order: 3;
+    }
+    .smash-all .is-over {
+      order: 4;
+    }
+    .smash-rules {
+      order: 5;
+    }
+    .smash-house {
+      order: 6;
     }
   }
 }
-.smash-top,
-.smash-door {
+.smash-top {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 0 16px;
   align-items: center;
+  padding: 16px 18px;
   border-radius: 20px;
   background: color-mix(in srgb, var(--oc-teal-9) 48%, var(--oc-black));
   color: var(--oc-white);
-}
-.smash-top {
-  padding: 16px 18px;
   .smash-sign {
     grid-row: 1 / 3;
     width: clamp(72px, 9vw, 104px);
@@ -164,32 +189,6 @@
   }
   60% {
     transform: translateX(2px) rotate(-8deg);
-  }
-}
-
-/* The way in from the bets. */
-.smash-door {
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  margin: 18px 0;
-  padding: 12px 16px 12px 12px;
-  .smash-sign {
-    width: 56px;
-    height: 56px;
-  }
-  .smash-name {
-    font-size: 22px;
-  }
-  small {
-    display: block;
-    margin-top: 4px;
-    color: color-mix(in srgb, var(--oc-white) 82%, transparent);
-    font-size: 14px;
-  }
-  &:hover,
-  &:focus-visible {
-    background: color-mix(in srgb, var(--oc-teal-9) 62%, var(--oc-black));
-    color: var(--oc-white);
-    text-decoration: none;
   }
 }
 
@@ -266,8 +265,11 @@
   legend {
     float: left;
     width: 100%;
-    margin: 0;
     border: 0;
+  }
+  legend,
+  h2 {
+    margin: 0;
     color: inherit;
     font-family: var(--font-family-display);
     font-size: 20px;
@@ -341,7 +343,8 @@
   > * {
     position: relative;
   }
-  legend {
+  legend,
+  h2 {
     grid-column: 1 / -1;
     padding-bottom: 4px;
   }
@@ -403,12 +406,19 @@
   &:hover::before {
     background: color-mix(in srgb, var(--oc-white) 10%, transparent);
   }
-  &:has(input:checked)::before {
+  &:is(:has(input:checked), .is-me)::before {
     border-color: var(--oc-lime-4);
     background: color-mix(in srgb, var(--oc-blue-9) 45%, transparent);
   }
   &:has(input:focus-visible)::before {
     outline: 3px solid var(--oc-white);
+  }
+  /* The court of a dinner has nothing to tap. */
+  &:not(label) {
+    cursor: auto;
+    &:not(.is-me)::before {
+      background: none;
+    }
   }
   > * {
     position: relative;
@@ -428,6 +438,11 @@
     line-height: 1.25;
     text-overflow: ellipsis;
     white-space: nowrap;
+    @media (width < 400px) {
+      padding: 0;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+    }
   }
   > small {
     margin-top: 3px;
@@ -457,6 +472,25 @@
   border-radius: 22%;
   background: var(--oc-gray-1);
   object-fit: cover;
+}
+/* The place of whoever is still to come. */
+i.smash-face {
+  display: grid;
+  border-style: dashed;
+  background: color-mix(in srgb, var(--oc-white) 12%, transparent);
+  font-family: var(--font-family-display);
+  font-size: clamp(38px, 11vw, 58px);
+  font-style: normal;
+  font-weight: 800;
+  place-items: center;
+}
+.smash-say {
+  margin: 14px 8px 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
 }
 
 /* One coin is 5 €, five in a pile, and the piles next to each other. */
@@ -630,6 +664,9 @@
 
 .smash-friends {
   margin: 18px 0 16px !important;
+  section & {
+    margin: 0 !important;
+  }
   > div,
   details > div {
     clear: both;
@@ -653,14 +690,20 @@
   align-content: start;
   min-width: 0;
   margin: 0;
-  padding: 6px 2px;
+  padding: 6px 0;
   border: 2px solid transparent;
   border-radius: 14px;
-  font-size: 14px;
+  color: var(--ui-text);
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.25;
   text-align: center;
   cursor: pointer;
+  &:is(a):is(:hover, :focus-visible) {
+    border-color: var(--oc-teal-5);
+    color: var(--ui-text);
+    text-decoration: none;
+  }
   &:hover {
     background: color-mix(in srgb, var(--oc-teal-6) 10%, transparent);
   }
@@ -692,16 +735,22 @@
     object-fit: cover;
   }
   span {
-    overflow: hidden;
     max-width: 100%;
     margin-top: 4px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
   small {
     color: var(--ui-muted);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 500;
+  }
+  .is-never {
+    color: var(--oc-red-7);
+    font-weight: 700;
+  }
+  &.is-busy img {
+    opacity: 0.4;
+    filter: grayscale(1);
   }
 }
 
@@ -789,10 +838,11 @@
 
 .slip-match {
   display: grid;
+  margin: 0;
   color: inherit;
   text-align: center;
-  &:hover,
-  &:focus {
+  a.slip-paper:is(:hover, :focus-visible) &,
+  &:is(a):is(:hover, :focus) {
     color: var(--ui-accent);
     text-decoration: none;
   }
@@ -888,8 +938,43 @@
     font-size: 26px;
   }
 }
-.slip:is(.is-even, .is-void, .is-late, .is-no) :is(.slip-match, .slip-lines, .slip-sum) {
+.slip:is(.is-even, .is-void, .is-late, .is-no, .is-chicken) :is(.slip-match, .slip-lines, .slip-sum) {
   opacity: 0.55;
+}
+/* A bet for a dinner opens its page wherever it's tapped. */
+a.slip-paper:is(:hover, :focus-visible) {
+  color: var(--oc-gray-9);
+  text-decoration: none;
+}
+.slip-lines .bet-face {
+  position: relative;
+  flex: none;
+  img {
+    display: block;
+  }
+  .fi {
+    position: absolute;
+    right: -4px;
+    bottom: -3px;
+    width: 18px;
+    height: 13px;
+    margin: 0;
+    border: 1px solid var(--oc-white);
+    border-radius: 3px;
+    background-size: cover;
+  }
+}
+.is-dinner .slip-sum strong {
+  font-size: 22px;
+}
+.slip-odds {
+  display: grid;
+  justify-items: end;
+  line-height: 1.3;
+  small {
+    color: var(--oc-gray-7);
+    font-size: 13px;
+  }
 }
 
 /* Stamped across the paper. */
@@ -1097,6 +1182,11 @@
   .slip-who {
     padding-left: 4px;
   }
+  .btn {
+    flex: none;
+    border-radius: 9px;
+    font-weight: 700;
+  }
 }
 
 /* The end of its page, like the one of a betting company. */
@@ -1263,32 +1353,54 @@
   font-weight: 700;
 }
 
-/* Euros or chips. */
+/* What a new bet is for: the sign over the words on a phone, and next to them where there is
+   room. */
 .smash-ways {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
   gap: 4px;
   margin: 0 0 12px;
   padding: 4px;
-  border-radius: 14px;
+  border-radius: 16px;
   background: color-mix(in srgb, var(--ui-text) 9%, transparent);
   > a {
-    display: flex;
-    gap: 7px;
-    align-items: center;
+    display: grid;
+    gap: 2px 10px;
+    align-content: center;
     justify-content: center;
-    min-height: 44px;
-    padding: 4px 8px;
-    border-radius: 11px;
+    justify-items: center;
+    min-height: 62px;
+    padding: 6px 4px;
+    border-radius: 13px;
     color: var(--ui-text);
-    font-weight: 700;
     line-height: 1.2;
     text-align: center;
     text-decoration: none;
+    @media (width >= 600px) {
+      grid-auto-flow: column;
+      align-items: center;
+      text-align: left;
+    }
   }
   > [aria-current] {
     background: var(--ui-card);
     box-shadow: 0 1px 3px color-mix(in srgb, var(--oc-black) 22%, transparent);
+  }
+  .bi,
+  .smash-chip {
+    margin: 0;
+    font-size: 22px;
+    line-height: 1;
+    vertical-align: 0;
+  }
+  b,
+  small {
+    display: block;
+  }
+  small {
+    color: var(--ui-muted);
+    font-size: 12px;
   }
 }
 .smash-until {

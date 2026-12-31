@@ -1,6 +1,7 @@
 """Stoixismash: money on a match that is live, between two others (Lipis, 2026-12-29, who is
 its godfather too: one puts 10 € on the underdog, the other 20 € on the favorite, "and after
-the result the winner takes it all"). The bets that two people play themselves are in bets.py.
+the result the winner takes it all"). The bets that two people play themselves are in bets.py,
+and control/slip.py has both on one page.
 
 1. The till is open only while a match is on with the score live, live_store.py (Lipis: "only
    for live matches ... when there is a match, only then the bets open"). It shuts early

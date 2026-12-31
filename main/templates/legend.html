@@ -241,7 +241,7 @@
         # elif legend.tree
           <a class="btn btn-lg legend-play-btn" href="{{url_for('club_marathon')}}"><span class="bi bi-stopwatch-fill"></span> {{_('Πάμε για τρέξιμο')}}</a>
         # elif legend.games or show_bets()
-          <a class="btn btn-lg legend-play-btn" href="{{url_for('club_chess' if legend.games else 'bets_page')}}"><span class="bi bi-{{'lightning-charge-fill' if legend.games else 'fork-knife'}}"></span> {{_('Προκάλεσε κάποιον') if legend.games else _('Βάλε ένα στοίχημα')}}</a>
+          <a class="btn btn-lg legend-play-btn" href="{{url_for('club_chess') if legend.games else url_for('stoixismash', dinner=1)}}"><span class="bi bi-{{'lightning-charge-fill' if legend.games else 'fork-knife'}}"></span> {{_('Προκάλεσε κάποιον') if legend.games else _('Βάλε ένα στοίχημα')}}</a>
         # endif
       </section>
 

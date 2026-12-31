@@ -1,6 +1,8 @@
-## Stoixismash (slips.py): its sign, the two sides of a match to tap, and every slip as the
-## coupon that comes out of a till. All of it is only for whoever can see it (show_slips).
-# from 'macro/bet.html' import csrf with context
+## Stoixismash (control/slip.py): its sign, the two sides of a match to tap, and every bet as the
+## coupon that comes out of a till, or in a line. The euros of a match (slips.py) are only for
+## whoever can see them (show_slips), and the dinners (bets.py) only for whoever sees those
+## (show_bets) or is invited.
+# from 'macro/bet.html' import csrf, face, stage_text with context
 
 # macro small_face(user_db)
   <img src="{{user_db.avatar_url_size(96)}}" alt="" loading="lazy">
@@ -47,7 +49,7 @@
 # macro match(shown)
   # set first, second = shown.players
   # if shown.score
-    {{first.nickname}} {{shown.score[0]}}–{{shown.score[1]}} {{second.nickname}}
+    {{first.nickname}} <span class="text-nowrap">{{shown.score[0]}}–{{shown.score[1]}}</span> {{second.nickname}}
   # else
     {{first.nickname}} – {{second.nickname}}
   # endif
@@ -86,6 +88,11 @@
   # endif
 # endmacro
 
+## Like a real one: bars that nobody reads.
+# macro code(number)
+  <span class="slip-code" aria-hidden="true"><i style="--seed: {{number % 89 + 7}}"></i><small>{{'%016d' % number}}</small></span>
+# endmacro
+
 ## A slip as the coupon of a till.
 # macro coupon(shown, me)
   # set stage, slip_id = shown.stage, shown.db.key.id()
@@ -118,8 +125,7 @@
       </p>
       {{stamp(shown)}}
       {{taps(shown, me)}}
-      ## Like a real one: bars that nobody reads.
-      <span class="slip-code" aria-hidden="true"><i style="--seed: {{slip_id % 89 + 7}}"></i><small>{{'%016d' % slip_id}}</small></span>
+      {{code(slip_id)}}
     </div>
     # if slips.can_delete(shown, me) and not mine
       <form class="slip-delete" method="POST" action="{{url_for('slip_delete', slip_id=slip_id)}}">
@@ -127,6 +133,76 @@
         <button type="submit" class="btn btn-link btn-sm btn-confirm" title="{{_('Σβήσ’ το')}}" aria-label="{{_('Σβήσ’ το')}}" data-message="{{_('Να σβηστεί το κουπόνι;')}}" data-yes="{{_('Σβήσ’ το')}}"><span class="bi bi-trash3" aria-hidden="true"></span></button>
       </form>
     # endif
+  </article>
+# endmacro
+
+## The score of a bet for a dinner, once it counts.
+# macro dinner_match(shown)
+  # set first, second = shown.players
+  # if shown.stage in ('on', 'over')
+    {{first.nickname}} <span class="text-nowrap">{{shown.now.sets[0]}}–{{shown.now.sets[1]}}</span> {{second.nickname}}
+  # else
+    {{first.nickname}} – {{second.nickname}}
+  # endif
+# endmacro
+
+## Where it is, or what it waits for from whoever is looking.
+# macro dinner_text(shown, me)
+  # set asking = bets.asking(shown, me)
+  # if asking
+    {{_('{name} θέλει να έρθει στο δείπνο', name=bets.name_of(shown, asking[0].id))}}
+  # elif bets.to_do(shown, me) == 'come'
+    {{_('Σε καλούν για δείπνο!')}}
+  # elif bets.is_member(me) and bets.is_planned(shown)
+    {{bets.when_text(shown)}}
+  # else
+    {{stage_text(shown)}}
+  # endif
+# endmacro
+
+# macro dinner_worth(shown)
+  {{bet_food(shown).emoji}}{{' %d €' % bet_places.bill(bet_places.PLACES[shown.place]) if show_slips()}}
+# endmacro
+
+## A bet for a dinner as the same coupon, and all of it opens its page: how many sets each of the
+## two still needs, and from those who is closer to paying for it.
+# macro dinner_coupon(shown, me)
+  # set stage, to_do = shown.stage, bets.to_do(shown, me)
+  # set percents = bets.percents(shown) if stage in ('open', 'agreed', 'on')
+  <article class="slip is-dinner is-{{stage}} {{'is-mine' if me and bets.is_in(shown, me)}}" id="bet-{{bets.ref_of(shown.db)}}">
+    <a class="slip-paper" href="{{bet_url(shown)}}">
+      <p class="slip-head">{{sign()}} {{name()}} <small>{{_('Δείπνο')}}</small></p>
+      <p class="slip-match">
+        <b>{{dinner_match(shown)|trim}}</b>
+        <small>{{dinner_text(shown, me)|trim}}</small>
+      </p>
+      <ul class="slip-lines">
+        # for person in shown.players
+          # set n = loop.index0
+          <li class="{{'is-winner' if shown.now.winner == n}}">
+            {{face(person, shown.legends[n])}}
+            <span class="slip-who">
+              <b>{{person.nickname}}</b>
+              # if percents
+                <small>{{_('Ακόμα {n} σετ', n=shown.now.left[n])}}</small>
+              # endif
+            </span>
+            # if percents
+              <span class="slip-odds"><strong>{{percents[n]}}%</strong><small>{{role(percents[n])|trim}}</small></span>
+            # endif
+          </li>
+        # endfor
+      </ul>
+      # if stage != 'chicken'
+        <p class="slip-sum"><span>{{_('Ο νικητής κερνάει')}}</span> <strong>{{dinner_worth(shown)|trim}}</strong></p>
+      # else
+        <span class="slip-stamp">🐔 {{_('Κότα')}}</span>
+      # endif
+      # if to_do
+        <span class="btn btn-primary btn-block">{{_('Σφράγισέ το') if to_do == 'set' else _('Απάντησε')}}</span>
+      # endif
+      {{code(shown.db.key.id() if shown.db else 1)}}
+    </a>
   </article>
 # endmacro
 
@@ -243,23 +319,51 @@
   </a>
 # endmacro
 
-## All that the homepage, a bet or a head-to-head has of it, but for the two sides: what waits
-## for whoever is looking as it is, and the rest in a line each.
-# macro found(table)
+## A dinner in the same line. With something to do there is a button in the place of the food.
+# macro dinner_strip(shown, me)
+  # set to_do = bets.to_do(shown, me)
+  # set percents = bets.percents(shown) if shown.stage in ('open', 'agreed', 'on')
+  <a class="slip-strip is-dinner is-{{shown.stage}}" href="{{bet_url(shown)}}">
+    # for person in shown.players
+      {{small_face(person)}}
+    # endfor
+    <span class="slip-who">
+      <b>{{dinner_match(shown)|trim}}</b>
+      <small>{{dinner_text(shown, me)|trim}}{% if percents %}, <span class="text-nowrap">{{percents[0]}}%–{{percents[1]}}%</span>{% endif %}</small>
+    </span>
+    # if to_do
+      <span class="btn btn-primary btn-sm">{{_('Σφράγισέ το') if to_do == 'set' else _('Απάντησε')}}</span>
+    # else
+      <strong>{{dinner_worth(shown)|trim}}</strong>
+    # endif
+  </a>
+# endmacro
+
+## All that a page has of it, but for the two sides of a match: the slips that wait for whoever is
+## looking as they are, and the rest in a line each. table: control/slip.py, or None for whoever
+## hears nothing about the euros. dinners: the bets for one that go with them.
+# macro found(table, dinners=(), me=none)
   <div class="slip-table is-found">
-    # for shown in table.asks
-      {{coupon(shown, table.me)}}
+    # if table
+      # for shown in table.asks
+        {{coupon(shown, table.me)}}
+      # endfor
+    # endif
+    # for shown in dinners
+      {{dinner_strip(shown, me)}}
     # endfor
-    # for shown in table.shown
-      {{strip(shown, table.me)}}
-    # endfor
+    # if table
+      # for shown in table.shown
+        {{strip(shown, table.me)}}
+      # endfor
+    # endif
   </div>
 # endmacro
 
 ## The two sides of a match, for whoever can put money on it, and what there is on it. in_lines:
-## all of it in a line each, also what waits for them.
-# macro on_match(table, in_lines=false)
-  # if table.sides
+## all of it in a line each, also what waits for them. dinners, me: as in found().
+# macro on_match(table, in_lines=false, dinners=(), me=none)
+  # if table and table.sides
     {{sides(table.sides)}}
   # endif
   # if in_lines and (table.asks or table.shown)
@@ -268,8 +372,8 @@
         {{strip(shown, table.me)}}
       # endfor
     </div>
-  # elif table.asks or table.shown
-    {{found(table)}}
+  # elif dinners or table and (table.asks or table.shown)
+    {{found(table, dinners, me)}}
   # endif
 # endmacro
 

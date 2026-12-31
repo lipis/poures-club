@@ -3,7 +3,7 @@
 # import 'macro/match_photo.html' as match_photo with context
 # import 'macro/utils.html' as utils
 # import 'macro/club_join.html' as joining
-# from 'macro/bet.html' import bet_button, played_hint, row with context
+# from 'macro/bet.html' import bet_button, played_hint with context
 # from 'macro/slip.html' import found, name, sides with context
 
 # block content
@@ -84,28 +84,14 @@
     # endif
     # include 'bit/year_card.html'
     # include 'bit/install_card.html'
-    # if bets_waiting or my_bets
-      <section class="bet home-bets">
-        # for name, some in ((_('Περιμένουν εσένα'), bets_waiting), (_('Τα στοιχήματά σου'), my_bets)) if some
-          <div class="pick-card-head">
-            <h2>{{name}}</h2>
-            # if loop.first
-              <a href="{{url_for('bets_page')}}">{{_('Όλα τα στοιχήματα')}} <span class="bi bi-chevron-right"></span></a>
-            # endif
-          </div>
-          # for shown in some
-            {{row(shown)}}
-          # endfor
-        # endfor
-      </section>
-    # endif
-    # if table and (table.asks or table.shown)
+    ## Their own bets of both kinds, the ones that wait for something first.
+    # if bets_waiting or my_bets or table and (table.asks or table.shown)
       <section class="home-slips">
         <div class="pick-card-head">
           <h2>{{name()}}</h2>
-          <a href="{{url_for('stoixismash')}}">{{_('Όλα τα κουπόνια')}} <span class="bi bi-chevron-right"></span></a>
+          <a href="{{url_for('stoixismash')}}">{{_('Όλα τα στοιχήματα')}} <span class="bi bi-chevron-right"></span></a>
         </div>
-        {{found(table)}}
+        {{found(table, bets_waiting + my_bets, me_db)}}
       </section>
     # endif
     # if bet_picks
@@ -137,7 +123,7 @@
             </li>
           # endfor
         </ul>
-        <a class="pick-all" href="{{url_for('bets_page')}}#pick">{{_('Δες όλους')}} <span class="bi bi-chevron-right"></span></a>
+        <a class="pick-all" href="{{url_for('stoixismash', dinner=1)}}">{{_('Δες όλους')}} <span class="bi bi-chevron-right"></span></a>
       </section>
     # endif
     # include 'bit/tour_card.html'

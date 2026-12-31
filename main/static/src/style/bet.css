@@ -1,6 +1,5 @@
-/* The bets (bets.py): the night over the score, the food that is left on each board, the
-   menu on paper and the city at night; then the list of them all and the form of an
-   offer. */
+/* The bets for a dinner (bets.py): the night over the score, the food that is left on each
+   board, the menu on paper and the city at night; then the form of an offer. */
 
 .bet {
   --night: color-mix(in srgb, var(--oc-indigo-9) 38%, var(--oc-black));
@@ -225,6 +224,56 @@
     font-weight: 700;
     white-space: nowrap;
   }
+  /* Who is closer to paying: both numbers over a bar that they share. */
+  .bet-odds {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 7px 12px;
+    align-items: baseline;
+    max-width: 560px;
+    margin: 18px auto 0;
+    color: var(--oc-indigo-1);
+    font-size: 14px;
+    > b {
+      font-size: 20px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    > .is-ahead {
+      color: var(--gold);
+    }
+  }
+  .bet-odds-bar {
+    display: flex;
+    grid-column: 1 / -1;
+    gap: 3px;
+    height: 10px;
+    i {
+      border-radius: 4px;
+      background: color-mix(in srgb, var(--oc-white) 28%, transparent);
+    }
+    .is-ahead {
+      background: var(--gold);
+    }
+  }
+  /* The way to all the bets. */
+  /* Over the sky, or nobody can tap it. */
+  .bet-brand {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    width: fit-content;
+    margin: 0 auto 12px;
+    color: var(--oc-white);
+    font-size: 18px;
+    &:hover,
+    &:focus-visible {
+      color: var(--gold);
+      text-decoration: none;
+    }
+  }
   .bet-say {
     margin: 20px auto 24px;
     font-size: clamp(18px, 2vw, 25px);
@@ -348,106 +397,10 @@
     text-wrap: balance;
   }
 
-  /* All the bets (/bets/), one in each row, under the words that started them. Your own
-     are on the homepage too, in half its width, so a row goes by the room that it has. */
-  &:has(> .bet-row) {
-    container: bets / inline-size;
-  }
   .bet-title {
     color: inherit;
     font-size: clamp(30px, 4vw, 48px);
   }
-  .bet-hero {
-    padding: 30px 18px 28px;
-    p {
-      margin: 0;
-      font-size: clamp(19px, 2.6vw, 32px);
-      font-weight: 700;
-      line-height: 1.35;
-      text-wrap: balance;
-    }
-  }
-  .bet-group {
-    margin: 26px 0 0;
-    font-size: 20px;
-    text-align: left;
-  }
-  .bet-below,
-  .bet-row + .pick-card-head {
-    margin-top: 26px;
-  }
-  .bet-row {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 4px 18px;
-    align-items: center;
-    margin-top: 12px;
-    padding: 16px;
-    text-align: left;
-    &:hover,
-    &:focus {
-      color: var(--oc-white);
-      text-decoration: none;
-    }
-    @container bets (min-width: 680px) {
-      grid-template-columns: auto 1fr auto;
-      gap: 24px;
-      padding: 22px 28px;
-    }
-    .bet-faces {
-      display: flex;
-      grid-row: 1 / 3;
-      gap: 12px;
-    }
-    .bet-face {
-      width: clamp(46px, 11cqi, 92px);
-    }
-    img {
-      width: 100%;
-      aspect-ratio: 1;
-      border-radius: 22%;
-      background: var(--oc-white);
-      object-fit: cover;
-    }
-    .bet-versus,
-    .bet-end {
-      display: grid;
-      color: var(--oc-indigo-1);
-      font-size: 14px;
-    }
-    @container bets (min-width: 680px) {
-      .bet-faces {
-        grid-row: auto;
-      }
-      .bet-end {
-        text-align: right;
-      }
-    }
-    b {
-      color: var(--oc-white);
-      font-size: clamp(17px, 3cqi, 28px);
-      line-height: 1.25;
-    }
-    .bet-row-place {
-      display: inline-block;
-    }
-    .bet-versus i {
-      color: var(--gold);
-      font-style: normal;
-    }
-    .bet-end b {
-      color: var(--gold);
-      white-space: nowrap;
-    }
-    /* A Κότα is out of the game. */
-    &.is-chicken {
-      background: var(--oc-gray-8);
-      .bet-faces img {
-        filter: grayscale(1);
-      }
-    }
-  }
-
   /* An offer on the table: the rules, then what it is and the answers. */
   .bet-deal {
     display: grid;

@@ -59,7 +59,7 @@
           # if bet == 'can'
             {{bet_button(user_db)}}
           # elif bet == 'max'
-            <a class="pick-chip player-chip" href="{{url_for('bets_page')}}" title="{{_('Έχεις ήδη {n} προτάσεις που περιμένουν απάντηση.', n=bet_max)}}"><span class="bi bi-fork-knife"></span> {{_('Στοίχημα')}}</a>
+            <a class="pick-chip player-chip" href="{{url_for('stoixismash', dinner=1)}}" title="{{_('Έχεις ήδη {n} προτάσεις που περιμένουν απάντηση.', n=bet_max)}}"><span class="bi bi-fork-knife"></span> {{_('Στοίχημα')}}</a>
           # elif bet and bet != 'not_player'
             ## Money on a match says no more here: not everybody sees it.
             <a class="pick-chip player-chip" href="{{bet_url(bet)}}"><span class="bi bi-fork-knife"></span> {{_('Στοίχημα')}} · {{stage_text(bet)|trim if bet.place else _('Σε εξέλιξη')}}</a>
