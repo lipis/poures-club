@@ -90,6 +90,11 @@ class Branch:
   # Others may be looking at a phone, or at the top of a page. There its name isn't said, only
   # its title.
   secret = False
+  # On the tree of the admins (branch_tree.py): what it is for, in a line and in English too, the
+  # key of the branch that it is a part of, and whether it stands next to the tree.
+  why = ''
+  under = ''
+  apart = False
 
   def __init_subclass__(cls, key=None):
     super().__init_subclass__()
@@ -370,6 +375,23 @@ SMALL = {
 }
 
 
+# And for what each is for (Branch.why).
+WHY = {
+  clubs.TENNIS: 'The main event.',
+  clubs.POKER: 'It stays at the table.',
+  clubs.CHESS: 'To sit down and think.',
+  clubs.AGENTS: 'So that the AI works for us.',
+  clubs.MARATHON: '42.195 km, because 42 were not enough.',
+  clubs.CYCLING: 'The same, sitting down.',
+  clubs.TRAILS: 'The same again, but uphill.',
+  clubs.BULLDOGS: 'So that the pub stays open.',
+  clubs.WARCRAFT: 'Where it all started, in 2002.',
+  'padel': 'Tennis, with walls.',
+  'beach-volley': 'A net and a lot of sand.',
+  '3on3': 'Half a court is enough.',
+}
+
+
 class Club(Branch):
   """A club and its captain. The founders can do what the captain of any club does
   (clubs.runs)."""
@@ -410,6 +432,7 @@ class Club(Branch):
       'Δεν προλαβαίνεις; Παράδωσέ το. Δεν παρεξηγείται κανείς.',
     )
     self.small = SMALL.get(key, self.small)
+    self.why = WHY.get(key, '')
     self.known = key not in clubs.CLOSED
     self.steps = (
       Step(
@@ -505,6 +528,7 @@ class Smash(Branch, key='stoixismash'):
     'Σβήνεις ό,τι ήταν λάθος, όχι ό,τι χάθηκε.',
   )
   small = 'Αποδόσεις για το πόσο θα αντέξεις δεν δίνουμε.'
+  why = 'They all knew it all along.'
   steps = (
     Step(
       'sign',
@@ -569,6 +593,7 @@ class Academy(Branch, key='academy'):
     'Τα τηλέφωνα είναι για το club και για τίποτα άλλο.',
   )
   small = 'Όποιος διάβασε ως εδώ έκανε ήδη ζέσταμα.'
+  why = 'Everybody starts somewhere.'
   steps = (
     Step(
       'sheet',
@@ -654,6 +679,8 @@ class AcademyTennis(Academy, key='academy-tennis'):
   )
   asks = ('Όποιος λείπει καιρό από το γήπεδο θέλει ένα μήνυμα.',)
   small = 'Τα μάτια στην μπάλα. Μετά στην υπογραφή.'
+  why = 'With a racket too.'
+  under = 'academy'
   waits, waits_at, told_of = Branch.waits, Branch.waits_at, Branch.told_of
   steps = (
     Step(

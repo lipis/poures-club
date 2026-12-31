@@ -1,28 +1,84 @@
-## The control room of who runs what (control/branch.py): what they told the one who listens, the
-## open positions (hiring.py), who can do everything, and every branch with whoever has it.
+## The control room of who runs what (control/branch.py): what they told the one who listens, every
+## branch with whoever has it as one tree (branch_tree.py), and the open positions (hiring.py).
 # extends 'admin/admin_base.html'
 # import 'macro/branch.html' as branch with context
 
 # block admin_header
-  <p class="text-muted">Who runs what, and who has signed for it. Tap one to give it to somebody, with a contract, or to take it back.</p>
+  <p class="text-muted">Who is who, where, what they do and why. Tap a seat to give it to somebody, with a contract, or to take it back.</p>
 # endblock
 
-## Somebody who can do more than one branch.
-# macro level(title, text, user_dbs, url='')
-  <section class="admin-card">
-    <header>
-      <h2>{{title}}</h2>
-      # if url
-        <a href="{{url}}">Open</a>
-      # endif
-    </header>
+## Whoever can do more than one seat says, each with their page in the admin.
+# macro level(title, text, user_dbs, look, url='')
+  <section class="org-hang org-level is-{{look}}">
+    <h2>{{title}}{% if url %} <a href="{{url}}">Open</a>{% endif %}</h2>
     <p>{{text}}</p>
-    <ul class="branch-people">
+    <ul>
       # for db in user_dbs
-        <li><img src="{{db.avatar_url_size(64)}}" alt=""> {{db.nickname or db.name}}</li>
+        <li><a href="{{url_for('user_update', user_id=db.key.id())}}"><img src="{{db.avatar_url_size(64)}}" alt=""> {{db.nickname or db.name}}</a></li>
       # endfor
     </ul>
   </section>
+# endmacro
+
+## How far whoever has a seat is with their contract. The CEO needs none.
+# macro contract(row)
+  # set seen = row.seen
+  # if not seen
+  # elif seen.signed
+    <small><span class="bi bi-pen-fill" aria-hidden="true"></span> <span class="sr-only">Signed on</span> {{seen.signed.strftime('%-d %b')}}</small>
+  # elif seen.over
+    <small class="is-new">Has to sign again</small>
+  # elif seen.locked and not row.opened
+    <small class="is-new"><span class="bi bi-lock-fill" aria-hidden="true"></span> Hasn’t opened it yet</small>
+  # else
+    <small class="is-new">{% if seen.locked %}<span class="bi bi-lock-fill" aria-hidden="true" title="Locked until they sign"></span> {% endif %}{{seen.did}} of {{seen.rows|length}} steps</small>
+    {{branch.bar(seen)}}
+  # endif
+# endmacro
+
+## Where it is and what it is for, then who has it and what they are called. Its own parts hang
+## from it.
+# macro seat(one)
+  # set row, what = one.row, one.row.branch
+  <li class="org-hang {{'is-free' if not row.holder else 'is-new' if row.seen and not row.seen.signed}}">
+    <a class="org-seat" href="{{url_for('admin_branch', key=what.key)}}">
+      {{branch.icon(what, 'org-icon')}}
+      <span>
+        <b>{{in_english(what.name)}}{% if what in only_mine %} <span class="bi bi-eye-slash" title="Only you see this"></span>{% endif %}</b>
+        # if what.why
+          <small>{{what.why}}</small>
+        # endif
+      </span>
+      # if row.holder
+        <img class="org-face" src="{{row.holder.avatar_url_size(96)}}" alt="">
+        <span class="org-who">
+          <b>{{row.holder.nickname or row.holder.name}}</b>
+          <span>{{in_english(what.title)}}</span>
+          {{contract(row)}}
+        </span>
+      # else
+        <span class="org-face bi bi-plus-lg" aria-hidden="true"></span>
+        <span class="org-who">
+          <span>{{in_english(what.title)}}</span>
+          <small>{{what.nobody}}</small>
+          # if what.key in looks_for
+            <small><span class="bi bi-megaphone" aria-hidden="true"></span> Open position</small>
+          # endif
+        </span>
+      # endif
+    </a>
+    # if one.seats
+      {{seats_of(one.seats)}}
+    # endif
+  </li>
+# endmacro
+
+# macro seats_of(seats, look='')
+  <ul class="org-seats {{look}}">
+    # for one in seats
+      {{seat(one)}}
+    # endfor
+  </ul>
 # endmacro
 
 ## Something they said, with room for a line back.
@@ -33,7 +89,7 @@
     <div>
       <p class="branch-note-who">
         <b>{{one.user_db.nickname or one.user_db.name}}</b>
-        <small>{% if one.branch %}<a href="{{url_for('admin_branch', key=one.branch.key)}}">{{in_english(one.branch.name)}}</a> · {% endif %}{{one.db.created|local_day|date_text('tiny')}}</small>
+        <small>{% if one.branch %}<a href="{{url_for('admin_branch', key=one.branch.key)}}">{{in_english(one.branch.name)}}</a> · {% endif %}{{(one.db.created|local_day).strftime('%-d %b')}}</small>
       </p>
       # if one.db.step
         <p class="branch-note-step">
@@ -74,36 +130,85 @@
   </li>
 # endmacro
 
-# block admin_content
-  # if notes is not none
-    # set waits = notes|selectattr('waits')|list
-    # set done = notes|rejectattr('waits')|list
-    <section class="admin-card branch-notes">
-      <header class="branch-head">
-        <h2><span class="bi bi-chat-left-heart" aria-hidden="true"></span> What they told you {% if waits %}<span class="badge">{{waits|length}}</span>{% endif %}</h2>
-        <small class="text-muted"><span class="bi bi-lock-fill" aria-hidden="true"></span> Only you see this</small>
-      </header>
-      # if waits
+## It grows on top of the tree.
+# macro sprout()
+  <svg class="org-sprout" viewBox="7 3 50 37" aria-hidden="true"><path d="M31.5 40C31 31 31.5 26 32.5 19"/><path d="M31.5 27C20 28 11.5 21 9 8.5 22 6.5 31 14 31.5 27z"/><path d="M32.5 21C33 10.5 42 3.5 55 5.5 54.5 17 45 23.5 32.5 21z"/></svg>
+# endmacro
+
+## Everything they said. What waits for an answer is on top of the page, above the tree.
+# macro told()
+  # set waits = notes|selectattr('waits')|list
+  # set done = notes|rejectattr('waits')|list
+  <section class="admin-card branch-notes">
+    <header class="branch-head">
+      <h2><span class="bi bi-chat-left-heart" aria-hidden="true"></span> What they told you {% if waits %}<span class="badge">{{waits|length}}</span>{% endif %}</h2>
+      <small class="text-muted"><span class="bi bi-lock-fill" aria-hidden="true"></span> Only you see this</small>
+    </header>
+    # if waits
+      <ul>
+        # for one in waits
+          {{note(one)}}
+        # endfor
+      </ul>
+    # else
+      <p class="text-muted empty">{{'You have answered them all.' if done else 'Everybody who runs something has a box in their room to write to you. It rings on your phone and waits for you here.'}}</p>
+    # endif
+    # if done
+      <details>
+        <summary>Answered <span class="badge">{{done|length}}</span></summary>
         <ul>
-          # for one in waits
+          # for one in done
             {{note(one)}}
           # endfor
         </ul>
-      # else
-        <p class="text-muted empty">{{'You have answered them all.' if done else 'Everybody who runs something has a box in their room to write to you. It rings on your phone and waits for you here.'}}</p>
-      # endif
-      # if done
-        <details>
-          <summary>Answered <span class="badge">{{done|length}}</span></summary>
-          <ul>
-            # for one in done
-              {{note(one)}}
-            # endfor
-          </ul>
-        </details>
-      # endif
-    </section>
+      </details>
+    # endif
+  </section>
+# endmacro
 
+# block admin_content
+  # set waits = notes and notes|selectattr('waits')|list
+  # if waits
+    {{told()}}
+  # endif
+
+  <div class="org">
+    <div class="org-top">
+      ## The CEO, and in a club without one the club.
+      # if boss
+        <a class="org-boss" href="{{url_for('user_update', user_id=boss.key.id())}}">
+          {{sprout()}}
+          <img src="{{boss.avatar_url_size(160)}}" alt="">
+          <b>{{boss.nickname or boss.name}}</b>
+          <span>CEO</span>
+          <small>Signs every contract, and needs none.</small>
+        </a>
+      # else
+        <div class="org-boss">
+          {{sprout()}}
+          <img src="/p/img/logo.svg?{{config.CURRENT_VERSION_ID}}" alt="">
+          <b>{{config.BRAND_NAME}}</b>
+        </div>
+      # endif
+      {{level('Admins', 'Everything, everywhere. Whatever has nobody is theirs to run.', admins, 'admins', url_for('user_list', view='admins'))}}
+      {{level('Founders', 'What a captain can, in every club. In Poker once they are in it.', founders, 'founders')}}
+    </div>
+    <ul class="org-limbs">
+      # for limb, seats in tree
+        <li class="org-hang org-limb">
+          <h2>{{limb.name}}</h2>
+          {{seats_of(seats)}}
+        </li>
+      # endfor
+    </ul>
+  </div>
+
+  # if apart
+    <h2 class="admin-section">Apart from the company</h2>
+    {{seats_of(apart, 'is-apart')}}
+  # endif
+
+  # if notes is not none
     ## Only for the CEO: with a tap the job is open, and with another one it isn't.
     # if free
       <section class="admin-card" id="jobs">
@@ -122,49 +227,8 @@
         </div>
       </section>
     # endif
+    # if not waits
+      {{told()}}
+    # endif
   # endif
-
-  <div class="branch-levels">
-    {{level('Admins', 'Everything, everywhere. Whatever has nobody is theirs to run.', admins, url_for('user_list', view='admins'))}}
-    {{level('Founders', 'What a captain can, in every club. In Poker once they are in it.', founders)}}
-  </div>
-
-  # for name, rows in groups if rows
-    <h2 class="admin-section">{{name}}</h2>
-    <ul class="branch-tiles">
-      # for row in rows
-        <li>
-          <a class="branch-tile {{'is-free' if not row.holder}}" href="{{url_for('admin_branch', key=row.branch.key)}}">
-            <span class="branch-tile-name">
-              {{branch.icon(row.branch)}}
-              <span><b>{{in_english(row.branch.name)}}</b> <small>{{in_english(row.branch.title)}}</small></span>
-            </span>
-            # if row.holder
-              <span class="branch-tile-who">
-                <img src="{{row.holder.avatar_url_size(80)}}" alt="">
-                <span>
-                  <b>{{row.holder.nickname or row.holder.name}}</b>
-                  # set seen = row.seen
-                  # if not seen
-                    <small>The CEO needs no contract</small>
-                  # elif seen.signed
-                    <small><span class="bi bi-pen-fill" aria-hidden="true"></span> Signed on {{seen.signed|date_text('tiny')}}</small>
-                  # elif seen.over
-                    <small class="is-new">Has to sign again</small>
-                  # elif seen.locked and not row.opened
-                    <small class="is-new"><span class="bi bi-lock-fill" aria-hidden="true"></span> Hasn’t opened it yet</small>
-                  # else
-                    <small class="is-new">{% if seen.locked %}<span class="bi bi-lock-fill" aria-hidden="true" title="Locked until they sign"></span> {% endif %}{{seen.did}} of {{seen.rows|length}} steps</small>
-                    {{branch.bar(seen)}}
-                  # endif
-                </span>
-              </span>
-            # else
-              <span class="branch-tile-who">{{row.branch.nobody}}</span>
-            # endif
-          </a>
-        </li>
-      # endfor
-    </ul>
-  # endfor
 # endblock
