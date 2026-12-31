@@ -55,7 +55,7 @@
               # else
                 {{piece(one.sushi) if one.sushi}}
                 # if lobby.sends and not one.said
-                  <a class="btn btn-whatsapp btn-sm" href="{{chat}}" target="_blank" rel="noopener" title="{{_('Η πρόσκλησή του στο WhatsApp')}}" aria-label="{{_('Η πρόσκλησή του στο WhatsApp')}}: {{one.name}}"><span class="bi bi-whatsapp"></span></a>
+                  <a class="btn btn-whatsapp btn-sm" href="{{chat}}" target="_blank" rel="noopener" title="{{_('Πρόσκληση στο WhatsApp')}}" aria-label="{{_('Πρόσκληση στο WhatsApp')}}: {{one.name}}"><span class="bi bi-whatsapp"></span></a>
                 # endif
                 <button type="submit" name="off" value="{{one.id}}" class="btn btn-default btn-sm" title="{{_('Βγάλε από τη λίστα')}}" aria-label="{{_('Βγάλε από τη λίστα')}}: {{one.name}}"><span class="bi bi-x-lg"></span></button>
               # endif

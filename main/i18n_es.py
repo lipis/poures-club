@@ -9451,6 +9451,6 @@ ES = {
   'Δες το lobby': 'Ver el lobby',
   'QR code του lobby': 'Código QR del lobby',
   'Βγήκε από τη λίστα': 'Fuera de la lista',
-  'Η πρόσκλησή του στο WhatsApp': 'Su invitación por WhatsApp',
+  'Πρόσκληση στο WhatsApp': 'Invitación por WhatsApp',
   'Απόψε, αφού αλλάξει ο χρόνος': 'Esta noche, después de las campanadas',
 }

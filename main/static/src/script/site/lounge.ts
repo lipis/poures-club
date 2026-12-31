@@ -1,7 +1,7 @@
 // The lobby of a special night (control/lounge.py). On its own page: the champagne, that
-// pours in everybody's room when somebody opens it, the fireworks in the window at midnight, and what is
-// tapped under the room. On the page of the night: its list, that asks for itself and
-// changes only itself, so whatever plays there isn't touched.
+// pours in everybody's room when somebody opens it, the fireworks in the window at
+// midnight, and what is tapped under the room. On the page of the night: its list, that
+// asks for itself and changes only itself, so whatever plays there isn't touched.
 import {all} from '../common/dom';
 import {morph} from '../common/morph';
 import {every, later, pageSignal} from '../common/page';
@@ -85,20 +85,21 @@ const initRoom = (root: HTMLElement): void => {
     next.append(...fresh.childNodes);
     morph(part, next);
   };
-  const send = async (body?: FormData): Promise<void> => {
+  // mustArrive: without a signal the page loads again, and the browser says it. The cork
+  // has flown anyway, so nobody misses a toast that wasn't counted.
+  const send = async (
+    body?: FormData,
+    mustArrive = Boolean(body),
+  ): Promise<void> => {
     if (body) taps++;
     const mine = taps;
     const answer = await ask(url, body);
-    if (!answer) {
-      if (body) location.reload(); // no signal: the browser says it
+    if (answer?.status !== 200) {
+      if (mustArrive) location.reload();
       return;
     }
     // Something was tapped in the meantime, so this is old by now.
     if (mine !== taps || (!body && isBusy(part))) return;
-    if (answer.status !== 200) {
-      if (body) location.reload();
-      return;
-    }
     const before = toasts();
     put(answer.html);
     if (!body && toasts() > before) pour(); // somebody else did, in their own room
@@ -120,7 +121,7 @@ const initRoom = (root: HTMLElement): void => {
     if (!form || !button || button.disabled) return;
     const body = new FormData(form);
     body.set('do', 'toast');
-    void send(body);
+    void send(body, false);
   };
   bottle?.addEventListener('click', open);
   bottle?.addEventListener('keydown', (event) => {

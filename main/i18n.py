@@ -9886,7 +9886,7 @@ EN = {
   'Δες το lobby': 'See the lobby',
   'QR code του lobby': 'QR code of the lobby',
   'Βγήκε από τη λίστα': 'Taken off the list',
-  'Η πρόσκλησή του στο WhatsApp': 'Their invitation on WhatsApp',
+  'Πρόσκληση στο WhatsApp': 'Invitation on WhatsApp',
   'Απόψε, αφού αλλάξει ο χρόνος': 'Tonight, once the new year is in',
 }
 

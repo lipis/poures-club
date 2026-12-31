@@ -9452,6 +9452,6 @@ DA = {
   'Δες το lobby': 'Se lobbyen',
   'QR code του lobby': 'QR-kode til lobbyen',
   'Βγήκε από τη λίστα': 'Taget af listen',
-  'Η πρόσκλησή του στο WhatsApp': 'Invitationen på WhatsApp',
+  'Πρόσκληση στο WhatsApp': 'Invitation på WhatsApp',
   'Απόψε, αφού αλλάξει ο χρόνος': 'I nat, efter årsskiftet',
 }

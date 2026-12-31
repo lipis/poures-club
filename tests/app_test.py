@@ -45827,6 +45827,12 @@ class AppTest(unittest.TestCase):
     visitor = self.app.test_client()
     self.assertEqual(visitor.get(link).status_code, 200)
     self.assertEqual(visitor.get('/lobby/22222222/').status_code, 404)
+    # Whoever signed in and is in no club yet comes in like everybody else, with their name.
+    zoe = self.newcomer('zoe')
+    self.login(zoe)
+    self.client.post(link, data={'do': 'yes'})
+    guests = listed()
+    self.assertEqual([(one['user'], one['said']) for one in guests], [(zoe.key.id(), 'yes')])
     # In the demo only whoever runs it has a look.
     night_db = self.fresh(night_db)
     was, night_db.official = night_db.official, None
@@ -45843,7 +45849,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('is-over', html)
     self.assertNotIn('name="name"', html)
     self.assertEqual(visitor.post(link, data={'do': 'yes', 'name': 'Eleni'}).status_code, 400)
-    self.assertEqual(listed(), [])
+    self.assertEqual(listed(), guests)
     night_db.closed = closed - poker_tv.AFTER - timedelta(minutes=1)
     night_db.put()
     self.assertEqual(visitor.get(link).status_code, 404)
@@ -50241,6 +50247,7 @@ class AppTest(unittest.TestCase):
       'google_photos_ask',
       'live_clap',  # with the rest of the stand, for an umpire who has forgotten to count
       'live_seen',  # a seat in the stand
+      'lounge_page',  # that they come for the evening, with the link of a guest
       'photo_remove',
       'photo_upload',
       'push_subscription',

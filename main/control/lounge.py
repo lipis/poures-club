@@ -9,7 +9,7 @@ sofa has their own name and face.
 
 The page says when it is and what there is to drink. Where, and who else comes, it says after
 a yes. It says nothing of what is played next door, also in its links and in the names of its
-classes: it opens for people who aren't in the club (tests/lounge_test.py).
+classes: it opens for people who aren't in the club (tests/app_test.py).
 
 None of the functions here begins with poker_, or the page would wear the lights of the poker
 ones (seasons.py)."""
