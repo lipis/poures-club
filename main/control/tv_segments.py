@@ -271,7 +271,7 @@ def old_game(viewer, dice):
   elif 'time' in how:
     more = _('Τελείωσε ο χρόνος, όχι οι ιδέες.')
   else:
-    more = _('Ο άλλος παραιτήθηκε, μετά από {n} κινήσεις.', n=moves)
+    more = _('Παραίτηση, μετά από {n} κινήσεις.', n=moves)
   return dict(
     draw='guess chess %d' % number,
     url=url_of(clubs.CHESS),
@@ -670,7 +670,7 @@ def page_of_ranking(viewer, dice):
     ('%d. %s' % (place, name_of(db)), format_number(elo))
     for place, (db, elo) in enumerate(table[:LINES], 1)
   ]
-  return page(303, _('Κατάταξη'), format_date(day), lines, flask.url_for('progress'))
+  return page(303, _('Η κατάταξη'), format_date(day), lines, flask.url_for('progress'))
 
 
 def page_of_ads(viewer, dice):
@@ -697,11 +697,11 @@ def who(viewer, dice):
   rows = [row for row in match_cache.rows() if db.key in row[1:3]]
   mine = sum(db.key in (white.key, black.key) for _game, (white, black) in games())
   text = _('Μέλος, κι ας λέει ό,τι θέλει.')
-  if rows:
+  if len(rows) > 1:
     text = _(
       '{n} αγώνες τένις, από το {year}.', n=format_number(len(rows)), year=rows[0][0].year
     )
-  elif mine:
+  elif mine > 1:
     text = _('{n} παρτίδες σκάκι, χωρίς να ιδρώσει.', n=mine)
   return dict(
     draw='who %s' % db.key.id(),
