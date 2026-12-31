@@ -30046,6 +30046,13 @@ class AppTest(unittest.TestCase):
     self.dinner_tap(self.alice, form, 'press', said='no')
     found['dinner_news'].append(self.ads_for()['dinner_news'])
     self.dinner_tap(self.alice, form, 'time', off=1)
+    # The time machine goes to an old day with three on the ranking, and one of us has a face.
+    for one, other in ((dave, erin), (erin, self.carol)):
+      self.submit(self.admin, one, other, 2, 0, day=self.tv_viewer().today - timedelta(60))
+    self.with_a_face(self.alice)
+    ads = self.ads_for()
+    for kind in ('machine', 'who'):
+      found[kind] = [ads[kind]]
     # The poster of a draw that is ahead, its clock and who has seen it in a potato. And the poster
     # of the same one once everybody is on it.
     slam_db = self.make_slam(self.slam_players(4))
@@ -30067,13 +30074,6 @@ class AppTest(unittest.TestCase):
         ads = self.ads_for(user_db)
         for kind in self.reunion_ads():
           found.setdefault(kind, []).append(ads[kind])
-    # The time machine goes to an old day with three on the ranking, and one of us has a face.
-    for one, other in ((dave, erin), (erin, self.carol)):
-      self.submit(self.admin, one, other, 2, 0, day=self.tv_viewer().today - timedelta(60))
-    self.with_a_face(self.alice)
-    ads = self.ads_for()
-    for kind in ('machine', 'who'):
-      found[kind] = [ads[kind]]
     self.assertEqual(set(found), {kind.name for kind in tv_spots.KINDS})
     for kind, ads in found.items():
       for one in ads:
