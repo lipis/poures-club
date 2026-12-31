@@ -17,6 +17,14 @@
       </li>
     # endfor
   </ul>
+  ## By itself, until somebody picks a channel (site/tv-zapping.ts). Without a set there is nothing
+  ## to turn, and then it isn't there.
+  <button type="button" class="tv-zapping" data-tv-zapping aria-pressed="{{tv.is_zapping|tojson}}">
+    <span class="tv-key"><span class="bi bi-shuffle" aria-hidden="true"></span></span>
+    <b>{{_('Ζάπινγκ')}}</b>
+    <small>{{_('Αλλάζει κανάλι μόνη της')}}</small>
+    <small>{{_('Άσ’ την να αλλάζει μόνη της')}}</small>
+  </button>
   ## Who is in front of it. The names are for the members, and whoever is one of them without
   ## being a member knows it.
   <p class="tv-room" data-tv-room hidden><span class="bi bi-eye-fill" aria-hidden="true"></span> <b></b>{% if tv.is_seen %} <small>{{_('Τα μέλη βλέπουν ότι είσαι εδώ.')}}</small>{% endif %}</p>

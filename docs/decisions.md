@@ -91,6 +91,10 @@ The short list. If you want to change something here, talk about it first.
 - **The TV is on all day and has no remote.** Skip the ads, see more of them, or turn to
   another channel: that is all there is to press. What is on comes from the hour, from the
   season and from what has happened, so nobody has to fill it in.
+- **It has four channels:** tennis, everything else, the kids' and the crew's. Something new is a
+  show on one of them, so nobody has to look for it.
+- **A TV that nobody touches changes channel by itself**, from the start and with nothing to set
+  up. A match comes before that, and so does whoever has picked a channel.
 - **Poures TV has a director, and runs without one too.** They take a show or an ad off the
   air, let it in again, or put it on now. There is no form to write one, and no list to keep
   full: whatever they leave alone goes on by itself. It gives them the switches and nothing

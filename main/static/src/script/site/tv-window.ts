@@ -17,14 +17,15 @@ import {every, pageSignal} from '../common/page';
 import {seatOf} from './tv-watching';
 
 const NAME = 'poures-tv'; // of the window, and of what the two say
+export const ZAPPING = 'zapping'; // what the page says instead of a channel, for that key
 const SIZE = {width: 432, height: 270};
 const EDGE = 24; // from the corner of the screen, for an ordinary window
 const TELL_EVERY = 1000;
 const LOOK_EVERY = 500; // whether it has closed
 
-/** What it is on: the channel, and when it is an old match that they came to see again, how many
- * seconds of it they have seen. */
-type On = {channel: string; at?: number};
+/** What it is on: the channel, when it is an old match that they came to see again how many
+ * seconds of it they have seen, and whether it turns by itself (tv-zapping.ts). */
+type On = {channel: string; at?: number; isZapping?: boolean};
 /** The screen of the page: what is on it, and what to do when something happens to the other. */
 type Here = {
   on: () => On;
@@ -80,6 +81,12 @@ const show = (): void => {
 ///////////////////////////////////////////////////////////////////////////////
 const say = (to: Window, said: Omit<Said, 'from'>): void =>
   to.postMessage({...said, from: NAME}, location.origin);
+
+/** The small one turns. Whether it is out. */
+const ask = (turn: string): boolean => {
+  if (small) say(small.frames[0] ?? small, {turn});
+  return small !== null;
+};
 
 const forget = (): void => {
   if (!small) return;
@@ -143,6 +150,8 @@ const goOut = async (href: string): Promise<void> => {
   url.searchParams.set('v', seatOf());
   if (on.at === undefined) url.searchParams.delete('again');
   else url.searchParams.set('at', String(Math.floor(on.at)));
+  if (on.isZapping !== undefined)
+    url.searchParams.set('zap', String(Number(on.isZapping)));
   const one = (await float(url.href)) ?? popUp(url.href);
   if (!one) return; // the browser doesn't want any
   last = on;
@@ -224,6 +233,7 @@ export const initTvWindow = (): void => {
       const link = target.closest<HTMLAnchorElement>('a[href]');
       const button = target.closest<HTMLElement>('[data-tv-pop]');
       if (button) void goOut(button.dataset.tvPop || '');
+      else if (target.closest('[data-tv-zapping]')) ask(ZAPPING);
       else if (target.closest('[data-tv-in]')) {
         small?.close();
         forget();
@@ -231,10 +241,8 @@ export const initTvWindow = (): void => {
       const isOwn = event.defaultPrevented || metaKey || ctrlKey || shiftKey;
       if (!link || isOwn) return;
       if (isWindow()) lead(event, link);
-      else if (small && link.dataset.tvChannel) {
+      else if (link.dataset.tvChannel && ask(link.dataset.tvChannel))
         event.preventDefault();
-        say(small.frames[0] ?? small, {turn: link.dataset.tvChannel});
-      }
     },
     {signal: pageSignal()},
   );

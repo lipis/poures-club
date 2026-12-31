@@ -1,6 +1,6 @@
 """The shop of Poures TV: the things of the club and of its card table, the way that somebody
 sells them on TV at three in the morning. They are ads like the rest, and together they are a
-show on the shop channel.
+show of the second channel.
 
 The club sells nothing, and gets nothing from the shops that do (poures_chips.py). So each thing
 says what can be done about it: NOW somebody has it, SOON it isn't ready yet, and NEVER is for

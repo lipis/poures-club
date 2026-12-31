@@ -24,13 +24,15 @@
   <button type="button" class="btn btn-default" id="live-sound" data-live-sound data-keep aria-pressed="false"><span class="bi bi-volume-mute-fill" aria-hidden="true"></span> {{_('Ήχος')}}</button>
 # endmacro
 
-## On the whole screen and in the small window there is no list: the numbers are enough. tv:
-## tv_set() of control/tv.py.
+## On the whole screen and in the small window there is no list: the numbers are enough, and after
+## them the key that changes the channel by itself (site/tv-zapping.ts). tv: tv_set() of
+## control/tv.py.
 # macro keys(tv)
   <span class="tv-keys" hx-boost="false">
     # for number, one, url in tv.channels
       <a class="tv-key" href="{{url}}" data-tv-channel="{{one.key}}" title="{{_(one.name)}}" {% if one == tv.channel %}aria-current="true"{% endif %}>{{number}}</a>
     # endfor
+    <button type="button" class="tv-key" data-tv-zapping aria-pressed="{{tv.is_zapping|tojson}}" title="{{_('Ζάπινγκ')}}"><span class="bi bi-shuffle" aria-hidden="true"></span></button>
   </span>
 # endmacro
 
