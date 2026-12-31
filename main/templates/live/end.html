@@ -1,12 +1,16 @@
-## Somebody has won: the match is saved with one tap, and a demo starts over. The button is
-## where the thumb is (live/pad.html, live/strip.html), and this is its form. One that closed
-## by itself ends here too, for whoever says that they don't play any more.
+## Somebody has won: the match is saved with one tap, and after a demo the next one starts, on the
+## same court and as long. The button is where the thumb is (live/pad.html, live/strip.html), and
+## this is its form. One that closed by itself ends here too, for whoever says that they don't play
+## any more.
 # set closed = not on and not show.over
 # if closed or (over and (on or live_db.demo))
   # set again = live_db.demo and not closed
   <form id="pad-end" method="POST" action="{{url_for('live_start_demo') if again else url_for('live_act', ref=live_db.ref)}}">
     {{token}}
-    # if not again
+    # if again
+      <input type="hidden" name="look" value="{{live_db.look}}">
+      <input type="hidden" name="length" value="{{live_db.length}}">
+    # else
       <input type="hidden" name="do" value="save">
     # endif
   </form>

@@ -203,9 +203,9 @@ worked out again. The rules on court are on the site, at `/rules/`.
 
 Two of the players are on court, and everybody else is in the stands. Any member can
 open the match on their phone, also from the form for a new match: "now" is next to
-"today", and what they fill in is how it stands. Anybody watches, with no account: from
-the header of every page, which has the score while they play, from `/tv/`, or with the QR
-code. In the ranking whoever is on court has a ball on their face.
+"today", and what they fill in is how it stands. Anybody watches, with no account: from the
+small TV in the header of every page, which has the score while they play, from `/tv/`, or
+with the QR code. In the ranking whoever is on court has a ball on their face.
 
 1. **The score.** There are three ways to keep it: point by point, game by game or set
    by set, always in the order they were played. Anybody can switch between them in the
@@ -215,9 +215,9 @@ code. In the ranking whoever is on court has a ball on their face.
 2. **Who keeps it.** The two players, the umpire, whoever opened the match and whoever
    runs Tennis, each from their own phone: right under the broadcast, or on a page with
    big buttons and nothing else. One line there always says what to tap next. Every
-   other player of the ranking can help, from a quiet button under the broadcast, and
-   nobody has to ask or to answer. When two people tap the same point it counts once,
-   and the page says who helped.
+   other player of the ranking can help, from a quiet button under the broadcast or from
+   the TV in the header, and nobody has to ask or to answer. When two people tap the same
+   point it counts once, and the page says who helped.
 3. **The umpire.** One of the two players says who it is, or whoever runs Tennis. A
    member hears on the phone that the chair is theirs, and has nothing to accept.
    Somebody who isn't on the site gets it with a QR code, or in a message on WhatsApp.
@@ -276,6 +276,14 @@ code. In the ranking whoever is on court has a ball on their face.
 
 The crew's own channel, at `/tv/`. It's on all day, for everybody, and it is the first
 thing on the front page for whoever visits.
+
+There is a small TV in the header of every page too, and one tap turns the channel on. While
+a match is played its screen has the score, and while the Poker club has a night on, its
+members see the numbers of that one: who is still in, the blinds, the clock. There is no name
+and no money on it, because somebody else can be looking. A tap leads to what is on. Whoever
+could be on the court themselves is asked first where they are, on the court to keep the score
+or on the couch, but not the two who play, nor whoever is counting already. When nothing is on,
+a computer says next to it what the channel has at this hour.
 
 1. **A match comes first.** When one starts the channel turns to it by itself, and with
    two on at once, to the one with more people in the stands. The winner stays on for

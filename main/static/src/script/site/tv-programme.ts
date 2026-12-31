@@ -25,6 +25,7 @@ import {lineOf, Mtv, want} from './mtv';
 import {clockText, isStill, learn, Spots, sing, Tube} from './tv';
 import {bellFor, paintBells, setChannel, setHour} from './tv-bells';
 import {wear} from './tv-dress';
+import {type Hours, zoneAt, zonesOn} from './tv-guide';
 import {Hat} from './tv-hat';
 import {prepare, Replay} from './tv-replay';
 import {hush, playIn} from './tv-sound';
@@ -57,17 +58,10 @@ const FADE = 500;
 const BEFORE = 200;
 const AFTER = 85;
 
-type Zone = {
-  start: number;
-  title: string;
+type Zone = Hours & {
   shows: string[];
   ads: number;
-  days: number[] | null;
-  date: string | null;
   bell: string | null;
-  // One that is there for a night of its own, whatever that is where whoever watches is.
-  from?: string;
-  until?: string;
 };
 type Channel = {
   key: string;
@@ -224,49 +218,18 @@ class Programme {
     return this.midnights.find(({at}) => now < at + AFTER * 1000);
   }
 
-  /** The zones of a day, in their order. Of two that begin together the one that is only for
-   * some days wins on them, and on a date of its own nothing else is on. One with a moment that
-   * it begins and one that it ends takes the place of all that begin in between. */
-  zones(channel: Channel, day: Date): Zone[] {
-    const date = `${day.getMonth() + 1}-${day.getDate()}`;
-    const found = new Map<number, Zone>();
-    for (const zone of channel.zones)
-      if (zone.date === date) found.set(zone.start, zone);
-    for (const zone of found.size ? [] : channel.zones) {
-      if (zone.date || zone.from) continue;
-      const isOurs = zone.days?.includes(day.getDay());
-      if (isOurs || (!zone.days && !found.has(zone.start)))
-        found.set(zone.start, zone);
-    }
-    const first = new Date(day).setHours(0, 0, 0, 0);
-    const last = new Date(day).setHours(24, 0, 0, 0);
-    for (const zone of channel.zones) {
-      const [from, until] = [zone.from, zone.until].map((at) =>
-        Date.parse(at ?? ''),
-      );
-      if (!(from < last && until > first)) continue;
-      const start = from > first ? new Date(from).getHours() : 0;
-      const end = until < last ? new Date(until).getHours() : 24;
-      for (const other of found.keys())
-        if (other === start || (other > start && other < end))
-          found.delete(other);
-      found.set(start, {...zone, start});
-    }
-    return [...found.values()].sort((one, other) => one.start - other.start);
-  }
-
   /** What is only for some days, or for one of them, and comes in the next six. */
-  soon(channel: Channel): Zone[] {
+  soon({zones}: Channel): Zone[] {
     const today = new Date();
     const found: Zone[] = [];
-    const seen = this.zones(channel, today).map(({title}) => title);
+    const seen = zonesOn(zones, today).map(({title}) => title);
     for (let n = 1; n < 7; n += 1) {
       const day = new Date(
         today.getFullYear(),
         today.getMonth(),
         today.getDate() + n,
       );
-      for (const zone of this.zones(channel, day)) {
+      for (const zone of zonesOn(zones, day)) {
         if (!(zone.days || zone.date) || seen.includes(zone.title)) continue;
         seen.push(zone.title);
         found.push(zone);
@@ -308,8 +271,7 @@ class Programme {
   }
 
   now(channel: Channel, at = new Date()): Now {
-    const zones = this.zones(channel, at);
-    const zone = zones.filter(({start}) => start <= at.getHours()).pop();
+    const zone = zoneAt(channel.zones, at);
     if (!zone) throw new Error(`Nothing is on: ${channel.key}`);
     const time = at.getTime();
     const special = this.change(channel, time) ?? this.byHand(channel, time);
@@ -1114,7 +1076,7 @@ export class Guide {
     const week = day?.querySelector<HTMLElement>('[data-tv-week]');
     if (!day || !week) return;
     const now = this.programme.now(channel).zone;
-    const zones = this.programme.zones(channel, new Date());
+    const zones = zonesOn(channel.zones, new Date());
     const soon = this.programme.soon(channel);
     day.querySelector('ol')?.replaceChildren(
       ...zones.map((zone) => {
