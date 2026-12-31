@@ -43,3 +43,8 @@ class Slip(model.Base):
     """Of the slips that somebody is on."""
     fields = (cls.starter_key, cls.asked_key, cls.taker_key, cls.player1_key, cls.player2_key)
     return {key for field in fields for key in cls.query(field == user_key).fetch(keys_only=True)}
+
+
+class DemoSlip(Slip):
+  """One on a demo (LiveMatch.demo). They have a kind of their own, so nothing that reads the
+  real ones ever finds them, and they go away with their match (live_store.erase())."""

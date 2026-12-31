@@ -27,3 +27,7 @@ class ChipBet(model.Base):
       cls.query(cls.other_key == user_key),
     )
     return {key for query in queries for key in query.fetch(keys_only=True)}
+
+
+class DemoChipBet(ChipBet):
+  """One on a demo, apart from the real ones as a DemoSlip is: nobody's chips change."""

@@ -279,7 +279,7 @@ def idle():
     return on
   channel, is_on, now = tv_guide.CHANNELS[0], tv_programme.needed().__contains__, datetime.utcnow()
   eve = safely(eve_on, user_db)
-  if eve and eve[0] <= '%sZ' % now.isoformat(timespec='seconds') < eve[1]:
+  if is_now(eve):
     title = tv_guide.BUILD_UP[0]
   else:
     title = tv_guide.zone_at(channel, slam_store.to_local(now), is_on).title
@@ -296,6 +296,15 @@ def idle():
 def eve_on(user_db):
   """(from when, until when) the programme is about the night that comes, for one of us."""
   return tv_build_up.eve(Watcher(user_db))
+
+
+def is_now(eve):
+  return bool(eve) and eve[0] <= '%sZ' % datetime.utcnow().isoformat(timespec='seconds') < eve[1]
+
+
+def has_night(user_db):
+  """The first channel has a poker night for them, or what leads to it."""
+  return bool(poker_tv.on_now()) or is_now(safely(eve_on, user_db))
 
 
 app.jinja_env.globals['header_tv'] = on_it

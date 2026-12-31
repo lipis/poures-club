@@ -24909,6 +24909,180 @@ class AppTest(unittest.TestCase):
     page = self.app.test_client().get('/stoixismash/').text
     self.assertEqual(piles_of(page), [(1000, 0), (500, 0), (100, 1), (25, 0)])
 
+  # Bets on a virtual match -----------------------------------------------------------
+  def virtual_players(self):
+    """Alice and Bob play a virtual final, and nothing else. The captain runs Tennis too."""
+    self.submit(self.alice, self.alice, self.bob, 2, 1, day=day_in_greece() - timedelta(9))
+    self.live_db = self.new_demo(length='long')
+    self.heard.clear()
+    return self.member_of('captain', 'tennis', owns=['tennis'])
+
+  def virtual_bet(self, starter, friend, pick, other, euros=10):
+    import slips
+
+    players = [self.stored(pick), self.stored(other)]
+    percent = slips.sides(self.fresh(self.live_db), players)[0].percent
+    form = {'player1': pick.username, 'player2': other.username, 'pick': pick.username}
+    self.login(starter)
+    return self.client.post(
+      '/stoixismash/', data={**form, 'euros': euros, 'percent': percent, 'with': friend.username}
+    )
+
+  def virtual_bets(self):
+    ndb.get_context().clear_cache()
+    return self.model.DemoSlip.query().order(self.model.DemoSlip.created).fetch()
+
+  def test_money_on_a_virtual_match(self):
+    captain, founder = self.virtual_players(), self.member_of('founder', 'tennis', founder=True)
+    path = '/live/%s/' % self.live_db.ref
+    self.login(self.admin)
+    page = self.page('/stoixismash/')
+    self.assertIn('VIRTUAL', page)
+    self.assertIn('κανείς δεν χρωστάει τίποτα', page)
+    self.assertIn('data-score>0–0<', page)  # as it stands, and not as it ends
+    # First whoever says yes by themselves, and at the end whoever is asked for real.
+    names = re.findall(r'name="with" value="(\w+)"', page)
+    self.assertEqual((names[0], {*names[1:]}), ('carol', {'captain', 'founder'}))
+    self.assertIn('Ποιος κερδίζει;', self.page(path))
+    # Carol knows nothing of it, and is in at once.
+    self.virtual_bet(self.admin, self.carol, self.alice, self.bob, 20)
+    self.run_tasks()
+    [slip_db] = self.virtual_bets()
+    self.assertEqual((slip_db.taker_key, slip_db.goes[0].starter_euros), (self.carol.key, 20))
+    self.assertEqual(self.phones_of_a_demo(), {'admin'})
+    self.assertIn('VIRTUAL: Carol: Μέσα!', [told.title for told in self.heard])
+    self.heard.clear()
+    self.virtual_bet(self.admin, captain, self.alice, self.bob)
+    self.assertEqual(len(self.virtual_bets()), 1)  # one on each match, as always
+    # Whoever runs Tennis is asked for real, and has to say it.
+    self.virtual_bet(captain, founder, self.bob, self.alice, 5)
+    self.assertNotIn('wa.me', self.page('/stoixismash/'))
+    self.run_tasks()
+    slip_db = self.virtual_bets()[-1]
+    self.assertIsNone(slip_db.taker_key)
+    [told] = self.heard
+    self.assertEqual(told.to, 'founder')
+    self.assertEqual(told.title, 'VIRTUAL: Captain σε προκαλεί στο Stoixismash')
+    self.login(founder)
+    page = self.page('/stoixismash/')
+    self.assertIn('Περιμένουν εσένα', page)
+    self.assertIn('id="slip-%d"' % slip_db.key.id(), page)
+    self.tap(founder, slip_db, 'yes')
+    self.run_tasks()
+    self.assertEqual(self.virtual_bets()[-1].taker_key, founder.key)
+    self.assertEqual(self.heard[-1][:2], ('captain', 'VIRTUAL: Founder: Μέσα!'))
+    self.heard.clear()
+    # They are on its page, in the ads of the channel, and nowhere for anybody else.
+    self.login(self.admin)
+    for place in (path, '/stoixismash/'):
+      self.assertEqual(self.page(place).count('slip-virtual'), 2, place)
+    coupons = self.ads_for(self.admin, self.fresh(self.live_db))['coupons']
+    self.assertEqual(
+      coupons.show['pot'], sum(self.shown_slip(one).pot for one in self.virtual_bets())
+    )
+    self.assertNotIn('coupons', self.ads_for(self.carol, self.fresh(self.live_db)))
+    self.assertNotIn('smash', self.ads_for(self.carol, self.fresh(self.live_db)))
+    for user_db in (self.carol, self.alice):
+      self.login(user_db)
+      for place in ('/', '/stoixismash/', '/stoixismash/alice/bob/', path, '/alice/bob/'):
+        self.assertNotIn('slip-virtual', self.page(place), place)
+    # The end decides it as it does any other, and whoever runs Tennis hears how it went.
+    self.live_ago(self.live_db, hours=1)
+    self.push_over()
+    winner = self.live_winner()
+    first, second = map(self.shown_slip, self.virtual_bets())
+    self.assertEqual((first.stage, second.stage), ('won', 'won'))
+    self.assertEqual(first.players[first.winner].key, winner)
+    self.assertEqual(second.players[second.winner].key, winner)
+    settled = [told for told in self.heard if '#slip-' in told.url]
+    self.assertEqual(sorted(told.to for told in settled), ['admin', 'captain', 'founder'])
+    self.assertEqual(self.phones_of_a_demo(), {'admin', 'captain', 'founder'})
+    self.login(self.admin)
+    for place in (path, '/stoixismash/'):
+      self.assertIn('slip-virtual', self.page(place))
+      self.assertIn(
+        'Τα παίρνεις όλα' if first.winner == 0 else 'Carol τα παίρνει όλα', self.page(place)
+      )
+    # Nothing of it is real, and the next one takes it all away.
+    self.assertEqual((self.saved_slips(), self.chip_bets()), ([], []))
+    self.assertEqual(self.model.Match.query().count(), 1)
+    self.new_demo()
+    self.assertEqual(self.virtual_bets(), [])
+    self.assertNotIn('slip-virtual', self.page('/stoixismash/'))
+
+  def live_winner(self):
+    import live_store
+
+    ndb.get_context().clear_cache()
+    live_db = self.fresh(self.live_db)
+    return live_db.player_keys[live_store.score_of(live_db, datetime.utcnow()).winner]
+
+  def push_over(self):
+    import push
+
+    push.live_over(self.live_db.key)
+    self.run_tasks()
+
+  def test_real_and_virtual_bets_never_meet(self):
+    import slips
+
+    captain, dave = self.virtual_players(), self.make_user('dave')
+    self.virtual_bet(self.admin, self.carol, self.alice, self.bob, 20)
+    self.run_tasks()
+    # The two of them play for real as well, and from then on their names mean that match.
+    real_db = self.open_live()
+    self.assertEqual(slips.live_of([self.alice, self.bob], self.admin).key, real_db.key)
+    self.assertEqual(self.ask(self.admin, self.carol, self.alice, self.bob).status_code, 302)
+    [slip_db] = self.saved_slips()
+    self.assertEqual(slip_db.goes[0].live_key, real_db.key)
+    self.assertEqual(slip_db.asked_key, self.carol.key)
+    self.run_tasks()
+    self.assertIsNone(self.saved_slips()[0].taker_key)  # for real nobody says yes by themselves
+    self.tap(self.carol, slip_db, 'yes')
+    self.end_live(2, 0, real_db)
+    self.run_tasks()
+    self.assertEqual(self.shown_slip(slip_db).stage, 'won')
+    [virtual_db] = self.virtual_bets()
+    self.assertEqual(self.shown_slip(virtual_db).stage, 'on')
+    self.assertEqual([one.db.key for one in slips.everything()], [slip_db.key])
+    self.assertEqual([one.db.key for one in slips.everything(demo=True)], [virtual_db.key])
+    self.assertNotEqual(slip_db.key.id(), virtual_db.key.id())
+    # Its owner only sees the real ones.
+    dave.owns_smash = True
+    dave.put()
+    self.login(dave)
+    self.assertNotIn('VIRTUAL', self.page('/stoixismash/office/'))
+    self.login(captain)
+    self.assertIn('VIRTUAL', self.page('/stoixismash/'))
+
+  def test_chips_on_a_virtual_match(self):
+    import slips
+
+    self.virtual_players()
+    self.login(self.admin)
+    self.assertEqual(self.chips_of(), 1000)
+    form = {'player1': 'alice', 'player2': 'bob', 'pick': 'alice', 'euros': 300}
+    players = [self.stored(self.alice), self.stored(self.bob)]
+    percent = slips.sides(self.fresh(self.live_db), players)[0].percent
+    for _tap in range(2):
+      self.client.post('/stoixismash/chips/', data={**form, 'percent': percent})
+    ndb.get_context().clear_cache()
+    [bet_db] = self.model.DemoChipBet.query().fetch()
+    self.assertEqual((bet_db.chips, bet_db.pick_key), (300, self.alice.key))
+    page = self.page('/stoixismash/?chips=1')
+    self.assertIn('VIRTUAL', page)
+    self.assertEqual(self.chips_of(), 700)
+    self.live_ago(self.live_db, hours=1)
+    self.assertIn(
+      'is-won' if self.live_winner() == self.alice.key else 'is-lost',
+      self.page('/stoixismash/?chips=1'),
+    )
+    # Their own chips are as they were, on the table too, and with a real match on the court.
+    self.assertEqual(self.chip_bets(), [])
+    self.open_live(players=(self.carol, self.bob), by=self.carol)
+    self.login(self.admin)
+    self.assertEqual(self.chips_of(), 1000)
+
   def test_a_visitor_plays_with_free_chips(self):
     self.slip_players()
     visitor, other = self.app.test_client(), self.app.test_client()
@@ -29838,16 +30012,18 @@ class AppTest(unittest.TestCase):
     path = self.client.post('/live/demo/').location
     self.assertRegex(path, r'^/live/demo-[0-9a-f]{12}/$')
     self.assertIn('noindex', self.page(path))
-    # It counts for nothing, and only its link finds it. Whoever started it has it in
-    # their own header too, until there is a real one.
+    # It counts for nothing, and only its link finds it. Whoever runs Tennis has it in their
+    # header too, until there is a real one.
     self.assertEqual(self.client.post(path + 'watch/').status_code, 204)
     self.assertEqual(self.tuned_in('/rules/'), [path + 'chair/', '/tv/'])
-    self.assertIn('DEMO', self.on_the_set())
+    self.assertIn('VIRTUAL', self.on_the_set())
     other = self.app.test_client()
     self.assertIsNone(self.tuned_in('/rules/', other))
     self.assertIsNone(self.on_the_set(other))
     self.live_image(path + 'story.jpg', (1080, 1920))
     self.live_image(path + 'share.jpg', (1200, 630))
+    self.login(self.member_of('captain', 'tennis', owns=['tennis']))
+    self.assertEqual(self.tuned_in('/rules/'), [path + 'chair/', '/tv/'])
     self.login(self.alice)
     self.assertIsNone(self.tuned_in('/rules/'))
     self.assertNotIn('demo-', self.page('/tv/'))
@@ -29859,14 +30035,29 @@ class AppTest(unittest.TestCase):
     self.client.post(path + 'act/', data={'do': 'save'})
     self.run_tasks()
     self.assertEqual(self.model.Match.query().count(), 0)
-    self.assertEqual(self.heard, [])
+    self.assertEqual(self.phones_of_a_demo(), {'admin'})
+
+  def phones_of_a_demo(self):
+    """Whose rang for it, and what they say is never like the news of a real match."""
+    for told in self.heard:
+      self.assertTrue(told.title.startswith('VIRTUAL: '), told)
+    return {told.to for told in self.heard}
+
+  def new_demo(self, by=None, **values):
+    """A virtual match, as the form starts it."""
+    self.login(by or self.admin)
+    response = self.client.post('/live/demo/', data=values)
+    self.assertEqual(response.status_code, 302)
+    ndb.get_context().clear_cache()
+    [live_db] = self.model.LiveMatch.query(self.model.LiveMatch.demo == True)  # noqa: E712
+    self.assertEqual(response.location, '/live/%s/' % live_db.ref)
+    return live_db
 
   def test_whoever_runs_tennis_takes_over_a_match_that_plays_itself(self):
     import live_score
 
-    self.login(self.admin)
-    path, watch = self.client.post('/live/demo/').location, {'as': 'watch'}
-    live_db = self.model.LiveMatch.query().get()
+    live_db, watch = self.new_demo(length='long'), {'as': 'watch'}
+    path = '/live/%s/' % live_db.ref
     self.live_ago(live_db, minutes=5)
     whole, itself = len(self.fresh(live_db).actions), 'Παίζει μόνο του.'
     page = self.page(path)
@@ -29884,16 +30075,16 @@ class AppTest(unittest.TestCase):
     self.live_tap(live_db, 'undo', 'redo', **watch)
     self.assertEqual(len(live_score.live_actions(self.fresh(live_db).actions)), len(taps))
     # They stop for longer than any break, as it is another match every time and that point
-    # may have brought one on, and the stand claps. Nobody's phone rings.
+    # may have brought one on, and the stand claps. Nobody else's phone rings.
     clap = lambda: self.client.post(path + 'clap/', data={'times': 2}).headers['X-Claps']
     self.assertEqual(clap(), '0')
     self.live_ago(live_db, minutes=5)
     self.assertEqual(clap(), '2')
     self.run_tasks()
-    self.assertEqual(self.heard, [])
+    self.assertLessEqual(self.phones_of_a_demo(), {'admin'})
     self.live_tap(live_db, *['point-1'] * 120, **watch)
     page = self.page(path)
-    self.assertIn('Νέο demo', page)
+    self.assertIn('Νέος εικονικός αγώνας', page)
     self.assertRegex(page, r'<form id="pad-end" method="POST" action="/live/demo/">')
     self.live_tap(live_db, 'undo', **watch)
     self.assertIsNone(live_score.replay(self.fresh(live_db).actions).winner)
@@ -29911,16 +30102,17 @@ class AppTest(unittest.TestCase):
 
   def test_a_match_that_plays_itself_goes_from_court_to_court(self):
     import live_demo
-    import seasons
-    import slam_store
 
-    self.login(self.admin)
-    path, watch = self.client.post('/live/demo/').location, {'as': 'watch'}
+    # It starts as the final that they have picked, or else as any of them.
+    for look in filter(None, live_demo.COURTS):
+      live_db = self.new_demo(look=look, length='long')
+      self.assertEqual((live_db.look, live_db.surface), (look, live_demo.COURTS[look]))
+      self.assertTrue(live_db.slam['final'])
+    for values in ({}, {'look': 'any'}):
+      self.assertTrue(self.new_demo(**values).look)
+    live_db = self.new_demo(look='paris', length='long')
+    path, watch = '/live/%s/' % live_db.ref, {'as': 'watch'}
     found = lambda: self.model.LiveMatch.query().get()
-    # It starts as the final of the Slam of the season.
-    live_db = found()
-    self.assertEqual(live_db.look, seasons.slam_look(slam_store.today()))
-    self.assertTrue(live_db.slam['final'])
     self.live_ago(live_db, minutes=1)
     taps = len(self.fresh(live_db).actions)
     for look, surface in live_demo.COURTS.items():
@@ -29932,12 +30124,16 @@ class AppTest(unittest.TestCase):
     # It has gone on by itself all along.
     self.assertEqual(len(self.fresh(live_db).actions), taps)
     self.assertIn('Παίζει μόνο του.', page)
-    # The next one is where whoever tries it has been last, also on the normal court.
+    # Another one after it is where this one has been last, also on the normal court, and as long.
     for name, look in (('london', 'london'), ('normal', '')):
       self.live_tap(live_db, 'court-' + name, **watch)
-      self.client.post('/live/demo/')
-      self.assertNotEqual(found().key, live_db.key)
-      live_db = found()
+      self.live_ago(live_db, hours=1)
+      form = self.page(path).partition('id="pad-end"')[2].partition('</form>')[0]
+      values = dict(re.findall(r'type="hidden" name="(\w+)" value="([^"]*)"', form))
+      self.assertEqual(values, {'look': look, 'length': 'long'})
+      again_db = self.new_demo(**values)
+      self.assertNotEqual(again_db.key, live_db.key)
+      live_db = again_db
       self.assertEqual((live_db.look, live_db.surface), (look, 'grass'))
     self.live_tap(live_db, 'court-nowhere', **watch)
     self.assertEqual(found().look, '')
@@ -29948,10 +30144,98 @@ class AppTest(unittest.TestCase):
     self.assertEqual((self.fresh(live_db).look, self.fresh(live_db).step), ('', live_db.step))
     self.assertNotIn('strip-court', self.page('/live/%s/' % live_db.ref))
 
-  def test_a_match_that_plays_itself_is_forgotten_sooner(self):
+  def test_whoever_runs_tennis_starts_a_virtual_match(self):
+    import live_demo
+
+    captain = self.member_of('captain', 'tennis', owns=['tennis'])
+    # Two of the ranking that one can bet on, and never whoever starts it: they want to bet.
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    self.submit(self.admin, self.admin, self.alice, 2, 1)
     self.login(self.admin)
-    path, watch = self.client.post('/live/demo/').location, {'as': 'watch'}
-    live_db = self.model.LiveMatch.query().get()
+    for path in ('/live/new/', '/tv/'):
+      page = self.page(path)
+      form = page.partition('action="/live/demo/"')[2].partition('</form>')[0]
+      looks = re.findall(r'name="look" value="([^"]*)"', form)
+      self.assertEqual(looks, ['any', *filter(None, live_demo.COURTS)], path)
+      self.assertEqual(re.findall(r'value="any" (checked)', form), ['checked'])
+      self.assertEqual(re.findall(r'<small>(\d+) λεπτά', form), ['5', '15', '40'])
+      self.assertIn('id="virtual"', page)
+    self.assertIn('/live/new/#virtual', self.page('/admin/'))
+    for values in ({'look': 'moon'}, {'length': 'forever'}):
+      self.assertEqual(self.client.post('/live/demo/', data=values).status_code, 400)
+    for length, minutes in (('fast', 5), ('short', 15), ('long', 40), ('', 5)):
+      live_db = self.new_demo(look='paris', length=length)
+      self.assertEqual(
+        {key.id() for key in live_db.player_keys}, {self.alice.key.id(), self.bob.key.id()}
+      )
+      self.assertEqual(live_db.length, length or 'fast')
+      self.assertEqual(live_db.slam['round'][0], 'Final')
+      last = datetime.fromisoformat(live_db.actions[-1]['at'].rstrip('Z'))
+      self.assertAlmostEqual((last - live_db.created).total_seconds(), 60 * minutes, delta=5)
+    # Whoever runs Tennis has it wherever a real one would be, and a real one comes first.
+    path = '/live/%s/' % live_db.ref
+    for user_db in (self.admin, captain):
+      self.login(user_db)
+      self.assertEqual(self.tuned_in('/rules/'), [path + 'chair/', '/tv/'])
+      self.assertIn('VIRTUAL', self.on_the_set())
+      self.assertIn('VIRTUAL', self.page('/tv/'))
+      self.assertIn('/stoixismash/', self.page(path))
+    for user_db in (self.alice, self.carol, None):
+      self.login(user_db) if user_db else self.client.get('/signout/')
+      self.assertIsNone(self.tuned_in('/rules/'))
+      for page in ('/', '/tv/', '/stoixismash/', '/stoixismash/alice/bob/'):
+        self.assertNotIn('VIRTUAL', self.page(page))
+      self.assertNotIn('action="/live/demo/"', self.page('/tv/'))
+    self.login(self.carol)
+    self.assertNotIn('id="virtual"', self.page('/live/new/'))
+    real_db = self.open_live()
+    self.login(captain)
+    self.assertEqual(self.tuned_in('/rules/')[0], '/live/%s/chair/' % real_db.ref)
+    # It is gone for good with one tap, and by itself some hours after its end.
+    self.client.post(path + 'act/', data={'do': 'drop'})
+    self.assertIsNone(self.fresh(live_db))
+    self.assertEqual(self.model.DeletedLive.query().count(), 0)
+
+  def test_a_virtual_match_never_covers_a_poker_night(self):
+    """Nor what leads to it, but for whoever tries it."""
+    from control import tv_build_up
+
+    first = self.reunion_night().starts_at
+    captain = self.member_of('captain', 'poker', owns=['tennis'])
+    ref = self.new_demo().ref
+    begins = first - tv_build_up.BEFORE
+    for now, seen in (
+      (begins - timedelta(minutes=1), [True, True]),
+      (begins, [True, False]),
+      (first - timedelta(minutes=1), [True, False]),
+    ):
+      with self.tv_now(now):
+        for user_db, is_there in zip((self.admin, captain), seen, strict=True):
+          self.login(user_db)
+          self.assertEqual('is-demo' in (self.on_the_set() or ''), is_there, (now, user_db))
+          self.assertEqual(self.client.get('/live/%s/' % ref).status_code, 200)
+    with self.tv_now(begins):
+      self.assertNotIn('VIRTUAL', self.page('/tv/'))
+      self.login(self.admin)
+      self.assertIn('VIRTUAL', self.page('/tv/'))
+
+  def test_a_virtual_match_goes_away_by_itself(self):
+    import live_store
+
+    for end in (False, True):
+      live_db = self.new_demo()
+      for hours, is_there in ((1, True), (3, False)):
+        self.live_ago(live_db, hours=hours)
+        if end and hours == 1:
+          self.client.post('/live/%s/act/' % live_db.ref, data={'do': 'save'})
+          self.assertEqual(self.fresh(live_db).status, 'over')
+        live_store.close_forgotten(datetime.utcnow())
+        self.assertEqual(bool(self.fresh(live_db)), is_there, (end, hours))
+    self.assertEqual(self.saved_matches(), [])
+
+  def test_a_match_that_plays_itself_is_forgotten_sooner(self):
+    live_db, watch = self.new_demo(length='long'), {'as': 'watch'}
+    path = '/live/%s/' % live_db.ref
     self.live_ago(live_db, minutes=5)
     # As long as it plays itself nobody has to touch it.
     self.assertEqual(self.forget_live(live_db, minutes=5), 'on')
@@ -29959,7 +30243,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.forget_live(live_db, minutes=1), 'on')
     self.assertEqual(self.forget_live(live_db, minutes=1), 'closed')
     page = self.page(path)
-    self.assertIn('Demo: 2 λεπτά χωρίς σκορ', page)
+    self.assertIn('Εικονικός αγώνας: 2 λεπτά χωρίς σκορ', page)
     self.assertNotIn('home-hold', self.page('/'))
     # The switch, and it plays itself again.
     self.assertIn('id="live-switch"', page)
@@ -29971,7 +30255,8 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.fresh(live_db).status, 'over')
     self.assertIn('Παίζει μόνο του.', self.live_tap(live_db, 'still', **watch).text)
     self.run_tasks()
-    self.assertEqual((self.heard, self.saved_matches()), ([], []))
+    self.assertLessEqual(self.phones_of_a_demo(), {'admin'})
+    self.assertEqual(self.saved_matches(), [])
 
   # Who has a page open (audience.py) -----------------------------------------------
   def test_who_has_a_page_open(self):
@@ -32330,43 +32615,60 @@ class AppTest(unittest.TestCase):
     self.assertEqual(ends, ['other-of-carol'])
 
   def test_a_match_that_plays_itself_rings_for_whoever_follows_it(self):
-    """All that happens in it is known when it begins, so that is when the bells are set. Nobody
-    else hears that it is on."""
+    """All that happens in it is known when it begins, so that is when the bells are set. Of the
+    members only whoever started it hears that it is on, and nobody who follows all of them."""
     import live_score
     import live_store
     import push
 
     sent = self.mock_webpush()
-    self.login(self.admin)
-    self.client.post('/live/demo/')
-    live_db = self.model.LiveMatch.query().get()
+    self.subscribe(self.admin, self.alice, self.bob)
     self.follow('blue', 'live')
     self.run_tasks()
-    self.follow('red', 'match:' + live_db.ref)
-    self.follow('red', 'live')
-    # When each set is over, and by how much.
-    ends, score = [], live_score.Score()
+    live_db = self.new_demo(length='long')
+    # When the first game is over, and each set.
+    first, ends, score = None, [], live_score.Score()
     for action in self.fresh(live_db).actions:
       score.apply(action)
       if len(score.sets) > len(ends):
         ends.append(live_score.parse(action['at']))
+      if score.all_games() and not first:
+        first = live_score.parse(action['at'])
+    self.assertEqual(len(ends), 3)
     at = [task.eta.astimezone(UTC) for task in self.taskqueue.get_filtered_tasks()]
-    told = [end.replace(tzinfo=UTC) + timedelta(seconds=live_store.SURE) for end in ends]
+    told = [first, ends[0], ends[1], ends[1], ends[2]]  # the last set starts with the second's end
+    told = [end.replace(tzinfo=UTC) + timedelta(seconds=live_store.SURE) for end in told]
     self.assertEqual([when.timestamp() for when in sorted(at)], [when.timestamp() for when in told])
-    self.assertEqual(len(told), 3)
-    sent.clear()
-    # The first one has just ended.
+    self.follow('red', 'match:' + live_db.ref)
+    self.follow('red', 'live')
     self.taskqueue.FlushQueue('default')
-    self.live_ago(live_db, seconds=(ends[0] - datetime.utcnow()).total_seconds() + 5)
+    sent.clear()
+
+    def heard():
+      rang = self.rang(sent)
+      for _phone, title, _body in rang:
+        self.assertTrue(title.startswith('VIRTUAL: '), title)
+      return [(phone, body) for phone, _title, body in rang]
+
+    # They have played one game, and then the first set has just ended.
+    self.live_ago(live_db, seconds=(first - datetime.utcnow()).total_seconds() + 1)
+    push.live_match(live_db.key)
+    [(phone, body)] = heard()
+    self.assertEqual(phone, 'admin')
+    self.assertRegex(body, r'^(1–0|0–1) · Μπες στην κερκίδα$')
+    self.live_ago(live_db, seconds=(ends[0] - first).total_seconds() + 5)
     push.live_set(live_db.key, 1)
-    [(phone, title, body)] = self.rang(sent)
-    self.assertEqual((phone, title.partition(':')[0]), ('red', 'LIVE'))
+    [(phone, body)] = heard()
+    self.assertEqual(phone, 'red')
     self.assertRegex(body, r'^\d–\d · Το σετ το πήρε: \w+$')
+    # The end is heard once, whatever brings it: its last point, or somebody who ends it.
     self.live_ago(live_db, hours=5)
     push.live_over(live_db.key)
-    [(phone, title, body)] = self.rang(sent)
-    self.assertRegex(title, r'^\w+ 2–1 \w+$')
-    self.assertTrue(body.endswith(' · Game, set & match'), body)
+    push.live_over(live_db.key)
+    found = heard()
+    self.assertEqual([phone for phone, _body in found], ['admin', 'red'])
+    for _phone, body in found:
+      self.assertTrue(body.endswith(' · Game, set & match'), body)
     self.assertEqual(self.follow('red')['follows'], ['live'])
 
   def test_a_show_rings_at_its_hour_with_something_new(self):
