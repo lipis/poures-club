@@ -4469,6 +4469,7 @@ ES = {
   'Ζώα': 'Mascotas',
   'Έχει σκύλο': 'Hay perro',
   'Έχει γάτα': 'Hay gato',
+  'Έχει ινδικό χοιρίδιο': 'Hay cobaya',
   'Μην τα ταΐζεις': 'No les des de comer',
   'Άργησες;': '¿Llegas tarde?',
   'Περιμένουμε 10′': 'Esperamos 10′',

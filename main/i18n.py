@@ -4864,6 +4864,7 @@ EN = {
   'Ζώα': 'Pets',
   'Έχει σκύλο': 'There’s a dog',
   'Έχει γάτα': 'There’s a cat',
+  'Έχει ινδικό χοιρίδιο': 'There’s a guinea pig',
   'Μην τα ταΐζεις': 'Don’t feed them',
   'Άργησες;': 'Running late?',
   'Περιμένουμε 10′': 'We wait 10′',

@@ -39835,7 +39835,7 @@ class AppTest(unittest.TestCase):
     self.login(self.alice)
     page = self.client.get(url).get_data(as_text=True)
     self.assertIn('<h1>Alicoσπιτο</h1>', page)
-    self.assertEqual(page.count('name="rule"'), 33)
+    self.assertEqual(page.count('name="rule"'), 34)
     # No rule yet, and all that a game needs is there until they say that it isn't. Where it
     # is, is a luck.
     luck = poker_turf.area_of(self.alice.key.id()).key
@@ -40294,7 +40294,7 @@ class AppTest(unittest.TestCase):
     and what is on each side of it that isn't waiting for a tap."""
     cards = re.findall(r'<li class="house-card [^"]*" data-rule="(.*?)"', page)
     sides = re.findall(r'(?s)<ul class="house-around">(.*?)</ul>', page)
-    around = r'<li class="house-(?:mini|pet )" data-(?:rule|home)="(.*?)"'
+    around = r'<li class="house-(?:mini|pet(?: is-first)?)" data-(?:rule|home)="(.*?)"'
     return cards, [re.findall(around, side) for side in sides]
 
   def test_poker_house_has_five_cards_and_the_rest_around_the_table(self):
@@ -40305,33 +40305,56 @@ class AppTest(unittest.TestCase):
     self.login(self.alice)
     form, night = '/poker/house/', '/poker/%d/' % self.new_night(place='').key.id()
     best = ['smoke-no', 'shoes-off', 'drinks-house', 'noise-ten', 'until-one']
-    rest = ['drinks-coaster', 'guests-ask', 'pets-dog', 'pets-cat', 'pets-feed', 'late-wait']
+    rest = ['drinks-coaster', 'guests-ask', 'pets-dog', 'pets-cat', 'pets-guinea', 'pets-feed']
+    rest += ['late-wait']
     poker_house.save(self.alice, [*rest, *best])
-    # Half of the small ones on each side, with the cat over there and the dog in front. It has
-    # one of the shoes from the door.
+    # Half of the small ones on each side, with the guinea pig and the cat over there and the
+    # dog in front. It has one of the shoes from the door.
     sides = [
-      ['drinks-coaster', 'pets-feed', 'pets-cat'],
+      ['drinks-coaster', 'pets-feed', 'pets-guinea', 'pets-cat'],
       ['guests-ask', 'late-wait', 'pets-dog shoes-off'],
     ]
     for path in (form, night, '/clubs/poker/'):
       page = self.page(path)
       self.assertEqual(self.table_on(page), (best, sides), path)
-      for words in ('<small>Παρέα</small> <b>Ρώτα πρώτα</b>', 'Έχει γάτα</b>', 'Έχει σκύλο</b>'):
-        self.assertIn(words, page)
+      self.assertIn('<small>Παρέα</small> <b>Ρώτα πρώτα</b>', page)
+      for words in ('Έχει σκύλο', 'Έχει γάτα', 'Έχει ινδικό χοιρίδιο'):
+        self.assertIn('<b class="house-words">%s</b>' % words, page)
     # The line that opens on a phone has all of them, the five first.
     signs = re.findall(r'<img class="(.*?)" src="/p/img/house/(\S+)\.svg"', self.page(night))
     self.assertEqual(signs, [('', rule) for rule in best] + [('is-small', rule) for rule in rest])
-    # On the form both animals are there to come with a tap, and it knows what goes along.
+    # On the form all the animals are there to come with a tap, and it knows what goes along.
     poker_house.save(self.alice, ['late-round'])
     page = self.page(form)
     self.assertEqual(self.table_on(page), (['late-round', '', '', '', ''], [[], []]))
-    self.assertEqual(page.count('class="house-pet is-off"'), 3)
+    self.assertEqual(len(re.findall(r'class="house-pet(?: is-first)? is-off"', page)), 4)
     along = re.findall(r'name="rule" value="(\S+)" (?:checked)? data-along>', page)
     self.assertEqual(sorted(along), sorted(house_rules.ALONG))
     # Everywhere else what isn't there is left out, with its side of the table.
     self.assertEqual(self.table_on(self.page(night))[1], [])
     poker_house.save(self.alice, ['pets-cat'])
     self.assertEqual(self.table_on(self.page(night)), ([''] * 5, [['pets-cat']]))
+
+  def test_poker_house_has_a_guinea_pig(self):
+    """The third of the animals is wherever the other two are."""
+    self.poker_players()
+    self.login(self.alice)
+    form, places = '/poker/house/', '/clubs/poker/'
+    at_the_window = '<g transform="translate(60 -65)">'
+    self.assertIn(
+      '<img src="/p/img/house/pets-guinea.svg" alt=""> Έχει ινδικό χοιρίδιο', self.page(form)
+    )
+    self.assertNotIn(at_the_window, self.page(places))
+    pets = ['pets-dog', 'pets-cat', 'pets-guinea']
+    self.client.post(form, data={'rule': pets, 'area': 'brooklyn'})
+    page = self.page(places)
+    self.assertIn(at_the_window, page)
+    there = self.home_on(page)[0]
+    self.assertEqual(
+      [when for when in there if when.startswith('pets')],
+      ['pets-dog !shoes-off', 'pets-guinea', 'pets-cat !fire'],
+    )
+    self.assertEqual(self.table_on(page)[1], [['pets-guinea', 'pets-cat'], ['pets-dog !shoes-off']])
 
   def stops_on(self, page):
     """The stops of the subway under the houses of a page: [(gang, area)], those that are
