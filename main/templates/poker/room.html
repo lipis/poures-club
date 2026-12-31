@@ -64,6 +64,12 @@
     .bar i:nth-child(5n):not(:last-child) { margin-right: .1rem; }
     .bar .on { opacity: 1; }
 
+    /* With the name of the night over it and a second clock under it, the big one makes room. */
+    .is-full .top { font-size: .46rem; margin-bottom: .2rem; }
+    .is-full .big { font-size: 2.8rem; }
+    .is-full .says { margin-top: .24rem; }
+    .is-full .small { margin-top: .12rem; font-size: .85rem; }
+
     .is-last .big { font-size: 4.3rem; }
     .is-ten .big { font-size: 5rem; }
     .is-year .big { font-size: 3.6rem; }
@@ -75,6 +81,8 @@
     .is-tall .big { flex-wrap: wrap; width: 1.4em; height: 2.12em; font-size: 4.4rem; }
     .is-tall .big svg { margin-bottom: .06em; }
     .is-tall .big i { display: none; }
+    .is-tall .is-full .top { font-size: .6rem; margin-bottom: .3rem; }
+    .is-tall .is-full .big { font-size: 4rem; }
     .is-tall .is-last .big { height: 1.06em; font-size: 6.2rem; }
     .is-tall .is-year .big { font-size: 4.6rem; }
     .c0 { color: #f783ac; } .c1 { color: #3bc9db; } .c2 { color: #a9e34b; } .c3 { color: #ffd43b; }
@@ -313,7 +321,7 @@
 
       var shot = '', wasLast = '';
       function scene(name, top, main, line, under) {
-        var is = 'clock layer' + (name ? ' is-' + name.split(' ').join(' is-') : '');
+        var is = 'clock layer' + (name ? ' is-' + name.split(' ').join(' is-') : '') + (top && under ? ' is-full' : '');
         if (clock.className !== is) clock.className = is;
         write(topline, top);
         write(says, line);

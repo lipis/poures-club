@@ -188,6 +188,11 @@
         linear-gradient(90deg, transparent, var(--oc-black) 9%),
         linear-gradient(0deg, transparent, var(--oc-black) 34%);
     }
+    /* In the middle of what we see of the chair. */
+    .ba-plate {
+      left: 38%;
+      font-size: min(5cqh, 5cqw);
+    }
     .ba-bottle {
       bottom: 24cqh;
       left: -17cqw;
@@ -221,6 +226,9 @@
       bottom: auto;
       left: auto;
       width: 86cqw;
+    }
+    .ba-plate {
+      left: 46%;
     }
     .ba-bottle {
       bottom: -6cqh;
@@ -329,7 +337,8 @@
   li {
     display: grid;
     flex: 0 1 calc(100% / var(--many));
-    grid-template-rows: auto auto minmax(0, 1fr);
+    /* As wide as the next one, whatever they are called: one shelf for all of them. */
+    grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr);
     justify-items: center;
     min-width: 0;
     color: var(--oc-white);
@@ -411,9 +420,10 @@
 @container spot (max-aspect-ratio: 3/2) {
   .tv-bottles {
     .ts-in {
-      grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+      grid-template: auto auto / minmax(0, 1fr);
+      align-content: space-evenly;
       gap: 1cqh;
-      padding: 4cqh 4cqw 12cqh;
+      padding: 4cqh 4cqw 13cqh;
       text-align: center;
     }
     .ts-say {
@@ -445,6 +455,9 @@
       }
       .bag-drawing {
         max-width: 13cqh;
+      }
+      :only-child .bag-drawing {
+        max-width: 19cqh;
       }
       small {
         font-size: min(2.7cqw, 2.4cqh);

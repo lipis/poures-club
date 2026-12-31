@@ -1077,7 +1077,7 @@
     grid-area: g;
     --sign: var(--oc-violet-8);
     .psop {
-      width: min(90%, 30cqh);
+      width: min(90%, 46cqh);
     }
   }
   .is-h {

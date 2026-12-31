@@ -30082,6 +30082,30 @@ class AppTest(unittest.TestCase):
         ads = self.ads_for(user_db)
         for kind in self.reunion_ads():
           found.setdefault(kind, []).append(ads[kind])
+    # With nothing on the table yet, with one bottle, and with more than the shelf holds.
+    bring = lambda bags: [self.brought(bags), self.ads_for(self.carol)['bottles']][1]  # noqa: E731
+    with self.tv_at(14):
+      found['bottles'] += [
+        bring(bags)
+        for bags in (
+          {'a': ['jameson']},
+          {
+            'a': ['jameson', 'tablet'],
+            'b': ['jameson', 'tablet'],
+            'c': list(importlib.import_module('bags').BOTTLES),
+          },
+        )
+      ]
+    # The chair at the bar, with somebody in it, and only their name on it.
+    found['chaser'] = []
+    for photo in (0, 7):
+      for user_db in (self.alice, self.bob, dave):
+        user_db = self.fresh(user_db)
+        user_db.branches, user_db.photo = ['tv'], photo
+        user_db.put()
+        found['chaser'] += [self.ads_for(one)['chaser'] for one in (user_db, self.admin)]
+        user_db.branches = []
+        user_db.put()
     # And its last hours, in numbers: before anybody has said no, and when somebody has.
     for answer in ('asked', 'no'):
       (erin,) = self.on_the_list(answer)
@@ -43397,7 +43421,7 @@ class AppTest(unittest.TestCase):
     names = [
       importlib.import_module('control.%s' % name).NAMES for name in ('tv_reunion', 'tv_new_york')
     ]
-    return [name for some in names for name in some]
+    return [*(name for some in names for name in some), 'bottles']
 
   def reunion_night(self, *guests):
     """tv_night() with enough characters in the club to talk about it."""
@@ -43671,6 +43695,123 @@ class AppTest(unittest.TestCase):
         self.assertFalse(any(zones(None).values()))
     with self.tv_at(12, day=29):
       self.assertFalse(any(zones(self.carol).values()))
+
+  def test_whoever_comes_has_a_name_together(self):
+    """Like the last nine of a year in Las Vegas, for as long as there is a word for how many."""
+    night_db = self.reunion_night('Nikos')
+    head = lambda: re.search(  # noqa: E731
+      '<p class="ts-head pn-gold">(.*?)</p>', self.ad(self.ads_for(self.carol)['field'])
+    )[1]
+    with self.tv_at(22, 30):
+      self.assertEqual(head(), 'THE JANUARY THREE')
+      players = night_db.key.get().players
+      for many, said in ((1, '1 DEALT IN'), (12, 'THE JANUARY TWELVE'), (13, '13 DEALT IN')):
+        night_db = self.fresh(night_db)
+        night_db.players = [dict(players[-1], id=n) for n in range(many)]
+        night_db.put()
+        self.assertEqual(head(), said)
+
+  # What there is to drink (control/tv_bar.py) ------------------------------------------
+  def brought(self, bags):
+    """What everybody brings to the night, as {anybody: what is in their bag}."""
+    night_db = self.model.PokerNight.get_by_id(2027)
+    night_db.bags = bags
+    night_db.put()
+
+  def test_what_comes_to_the_table_is_on_the_bar(self):
+    """The bottles, and how many of each, and never whose they are."""
+    kenji, _contract = self.in_team(self.alice)
+    night_db = self.reunion_night('Nikos')
+    self.on_the_list()  # so the invitations are out
+    self.login(self.bob)
+    self.act('/poker/2026/', do='pack', thing='jameson')
+    with self.tv_at(14):
+      for user_db in (None, self.member_of('neo'), kenji):
+        self.assertNotIn('bottles', self.ads_for(user_db))
+      for user_db in (self.alice, self.bob, self.carol, self.admin):
+        one = self.ads_for(user_db)['bottles']
+        page = self.ad(one)
+        self.assertIn('<b>×1</b>', page)
+        self.assertIn('<small>Jameson</small>', page)
+        self.assertIn('ONE BOTTLE SO FAR.', page)
+        self.assertNotRegex(page + one.news + one.why, '(?i)alice<|bob|nikos|tablet|€')
+        self.assertEqual(one.news, 'Στο τραπέζι απόψε: Ουίσκι ×1')
+
+    def shelf(*bags):
+      """(how many of what, what the last one says that there is more of, all of it)."""
+      self.brought(dict(enumerate(bags)))
+      with self.tv_at(14):
+        page = self.ad(self.ads_for(self.carol)['bottles'])
+      shelf = re.search('(?s)<ul class="ba-shelf".*?</ul>', page)[0]
+      said = re.findall('(?s)<b>×(\\d+)</b>.*?<small>(.*?)</small>', shelf)
+      more = re.findall(r'<b>\+(\d+)</b>', shelf)
+      return [(int(count), name) for count, name in said], more, page
+
+    said, more, page = shelf()
+    self.assertEqual((said, more), ([(1, 'Ice')], []))
+    self.assertIn('ON THE TABLE SO FAR: ICE', page)
+    # The most of them come first, and then as they stand in the shop.
+    said, more, page = shelf(['jameson', 'havana-3'], ['jameson', 'tablet'], ['paranga'])
+    self.assertEqual(
+      (said, more), ([(2, 'Jameson'), (1, 'Havana Club 3 años'), (1, 'Παράγκα, κόκκινο')], [])
+    )
+    self.assertIn('4 BOTTLES ALREADY.', page)
+    self.assertIn('AND A TABLET.', page)
+    # The shelf holds five. The rest are a number.
+    said, more, page = shelf(
+      ['jameson', 'havana-3', 'tablet'],
+      ['paranga', 'absolut', 'tablet'],
+      ['malagousia', 'belvedere'],
+    )
+    self.assertEqual((len(said), more), (5, ['1']))
+    self.assertIn('6 BOTTLES ALREADY.', page)
+    self.assertIn('2 TABLETS TOO.', page)
+    # A tablet is nothing to drink.
+    self.assertIn('ON THE TABLE SO FAR: ICE', shelf(['tablet'])[2])
+    # Once somebody has dealt nobody packs any more.
+    night_db = self.fresh(night_db)
+    night_db.began = night_db.starts_at
+    night_db.put()
+    with self.tv_at(23, 5):
+      self.assertNotIn('bottles', self.ads_for(self.carol))
+
+  def test_the_chair_at_the_bar_is_reserved(self):
+    """For whoever has the channel. What they are called is where they stand on the ranking, and
+    their face is nowhere but in the photo of their own profile."""
+    kenji, _contract = self.in_team(self.alice)
+    self.submit(self.admin, self.alice, self.bob, 2, 0)
+    self.submit(self.admin, self.alice, self.carol, 2, 0)
+    self.assertNotIn('chaser', self.ads_for(self.bob))  # nobody has it
+    floors = sorted(map(self.fresh, (self.alice, self.bob, self.carol)), key=lambda db: db.place)
+    self.assertEqual([db.place for db in floors], [1, 2, 3])
+    for at, sitter_db in enumerate(floors):
+      sitter_db.branches = ['tv']
+      sitter_db.put()
+      for user_db in (None, self.member_of('neo%d' % at), kenji):
+        self.assertNotIn('chaser', self.ads_for(user_db))
+      one = self.ads_for(floors[at - 1])['chaser']
+      page = self.ad(one)
+      self.assertIn('<p class="ts-head fi-gold">No. %d</p>' % (at + 1), page)
+      self.assertIn('<p class="ts-top">%s</p>' % ('The Chaser' if at else 'The Chairman'), page)
+      far = max(1, round(abs(sitter_db.elo - floors[0 if at else 1].elo)))
+      self.assertIn('%d Elo' % far, page.replace('\xa0', ' '))
+      self.assertEqual(one.url, '/%s/' % sitter_db.username)
+      mine = self.ads_for(sitter_db)['chaser']
+      self.assertIn('κρατημένη για σένα', mine.why)
+      self.assertNotIn('κρατημένη για σένα', one.why)
+      # Without a photo nobody is drawn, so the chair is empty.
+      self.assertIn('RESERVED', page)
+      self.assertNotIn('ba-sitter', page)
+      sitter_db.photo = 7
+      sitter_db.put()
+      page = self.ad(self.ads_for(self.admin)['chaser'])
+      self.assertIn('<image href="/photo/%d/7.jpg"' % sitter_db.key.id(), page)
+      self.assertNotIn('RESERVED', page)
+      sitter_db.branches = []
+      sitter_db.put()
+    # Whoever isn't on the ranking has nobody to run after.
+    self.director()
+    self.assertNotIn('chaser', self.ads_for(self.bob))
 
   def test_three_of_every_four_ads_are_about_the_night(self):
     tv_spots = importlib.import_module('control.tv_spots')
