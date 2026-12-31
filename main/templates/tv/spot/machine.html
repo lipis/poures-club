@@ -1,0 +1,23 @@
+## Where the time machine goes, in lights, and then who was on top of the ranking there.
+# import 'macro/clock24.html' as led
+<div class="rd-panel rd-before ts-box">
+  # for name, colour, digits in ((_('Προορισμός'), 'red', show.day.strftime('%d %m %Y')), (_('Τώρα'), 'green', show.now.strftime('%d %m %Y')), (_('Τελευταία αναχώρηση'), 'yellow', '05 11 1955'))
+    <div class="rd-dial is-{{colour}}">
+      <span class="clock24" aria-hidden="true">{{led.digits(digits)}}</span>
+      <p>{{name}}</p>
+    </div>
+  # endfor
+</div>
+<div class="rd-past rd-after">
+  <p class="ts-top">{{_('Η κατάταξη τότε')}}</p>
+  <p class="ts-head">{{show.day|date_text}}</p>
+  <ol class="rd-podium">
+    # for db, elo in show.top
+      <li><img src="{{db.avatar_url_size(320)}}" alt=""> <span><b>{{loop.index}}</b> {{db.nickname or db.name}}</span> <small>{{elo|num}}</small></li>
+    # endfor
+  </ol>
+  # if show.played
+    <p class="ts-line">{{_('Εκείνη τη μέρα: {match}', match=show.played)}}</p>
+  # endif
+</div>
+# include 'tv/tells.html'

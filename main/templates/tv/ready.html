@@ -13,7 +13,7 @@
   # for one in item.scenes
     # set show = one.show
     # set is_link = one.url and one.kind != 'midnight'
-    <{{'a' if is_link else 'div'}} class="tv-spot {{'tv-' ~ show.spot if one.kind == 'spot' else 'sh sh-' ~ one.kind}}" data-of="{{item.show.name}}" {% if show.item %}data-item="{{show.item}}"{% endif %} {% if show.look %}data-look="{{show.look}}"{% endif %} {% if is_link %}href="{{one.url}}" draggable="false" {% if '://' in one.url %}target="_blank" rel="noopener"{% endif %}{% endif %} data-seconds="{{one.seconds}}" data-why="{{one.line}}" {% if is_link and one.line %}aria-label="{{one.line}}"{% endif %}>
+    <{{'a' if is_link else 'div'}} class="tv-spot {{'tv-' ~ show.spot if one.kind == 'spot' else 'sh sh-' ~ one.kind}}" data-of="{{item.show.name}}" {% if show.draw %}data-draw="{{show.draw}}"{% endif %} {% if show.item %}data-item="{{show.item}}"{% endif %} {% if show.look %}data-look="{{show.look}}"{% endif %} {% if is_link %}href="{{one.url}}" draggable="false" {% if '://' in one.url %}target="_blank" rel="noopener"{% endif %}{% endif %} data-seconds="{{one.seconds}}" data-why="{{one.line}}" {% if is_link and one.line %}aria-label="{{one.line}}"{% endif %}>
       <div class="ts-in">
         # if one.kind == 'spot'
           # include 'tv/spot/' ~ show.spot ~ '.html'

@@ -141,6 +141,8 @@ from .tv_gallery import *
 from .tv_reunion import *
 from .tv_build_up import *
 from .tv_new_york import *
+from .tv_segments import *
+from .tv_slams import *
 from .tv_mtv import *
 from .robots import *
 from . import notify
