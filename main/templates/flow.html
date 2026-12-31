@@ -1,0 +1,244 @@
+# extends 'base.html'
+# import 'macro/club_join.html' as joining
+
+## Everybody's last twelve months as one river (control/flow.py). It runs from the left to
+## the right, and on a phone from the top to the bottom: --on is how far along something is, and
+## --at how far across (flow.css).
+
+# macro face(one, size=96)
+<img class="garmin-avatar" src="{{one.member.avatar_url_size(size)}}" alt="" loading="lazy">
+# endmacro
+
+# block content
+  <div class="row history-page garmin-page flow-page">
+    <div class="col-xs-12">
+      <header class="history-hero garmin-hero">
+        <div class="hero-art" aria-hidden="true"><img src="/p/img/flow/river.svg" alt=""></div>
+        <div class="history-kicker">{{_('Όλοι μαζί')}}</div>
+        <h1>{{_('Οι τελευταίοι 12 μήνες')}}</h1>
+        <p>{{_('Τρέξιμο, ποδήλατο, βουνό κι ό,τι άλλο γράφει το ρολόι, όλα μαζί σε ώρες. Ένα ποτάμι με όλους μας μέσα.')}}</p>
+        # if now
+          <p class="history-asof"><span class="bi bi-arrow-repeat"></span> {{_('Από το {watch}, στις {date}', watch='Garmin', date=now|date_text)}}</p>
+        # endif
+        <nav class="history-toc">
+          <a href="{{url_for('clubs')}}">&larr; {{_('Τα club μας')}}</a>
+        </nav>
+        <nav class="garmin-switch" aria-label="{{_('Τα ρεκόρ μας')}}">
+          # for key, other in pages.items()
+            <a href="{{url_for('club_%s' % key)}}"><span class="bi bi-{{other.symbol}}" aria-hidden="true"></span> {{_(other.title)}}</a>
+          # endfor
+        </nav>
+      </header>
+
+      # if streams
+        <section class="story-card flow-card{{' is-crowd' if streams|length > 10}}">
+          <div class="flow-head">
+            <h2>{{_('Το ποτάμι μας')}}</h2>
+            <p>{{_('Κάθε ρεύμα είναι ένας από εμάς. Όσο πιο φαρδύ, τόσο περισσότερες ώρες.')}}
+              # if streams|selectattr('mine')|list
+                <span class="flow-yours">{{_('Το δικό σου είναι το πορτοκαλί.')}}</span>
+              # endif
+            </p>
+          </div>
+          <div class="flow" style="--many: {{streams|length}}" data-flow data-spans='{{spans|tojson}}'>
+            <div class="flow-land">
+              # for kind, size, on, at in trees
+                <svg class="flow-tree" style="--on: {{'%.1f' % on}}%; --at: {{'%.1f' % at}}%" width="{{'%.0f' % (26 * size)}}" height="{{'%.0f' % (32 * size)}}" viewBox="0 0 26 32" aria-hidden="true"><use href="#flow-tree{{kind}}"/></svg>
+              # endfor
+              <svg class="flow-water" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+                <defs>
+                  <g id="flow-tree0"><path class="flow-trunk" d="M11 24h4v7h-4z"/><path class="flow-leaves" d="M13 1l10 14h-5l7 10H1l7-10H3z"/></g>
+                  <g id="flow-tree1"><path class="flow-trunk" d="M11 20h4v11h-4z"/><path class="flow-leaves" d="M13 2c5 0 8 3 8 7 3 1 4 4 4 7 0 5-4 8-12 8S1 21 1 16c0-3 1-6 4-7 0-4 3-7 8-7z"/></g>
+                </defs>
+                <g>
+                  # for one in streams
+                    <g class="flow-stream flow-tone{{one.tone}}{{' is-mine' if one.mine}}" data-flow-stream data-name="{{one.member.nickname or one.member.name}}" data-says="{{one.says}}" data-months='{{one.months|tojson}}'>
+                      <path d="{{one.path}}"/>
+                      <path class="flow-glint" d="{{one.middle}}"/>
+                    </g>
+                  # endfor
+                </g>
+              </svg>
+              # for name, on in months
+                <span class="flow-month" style="--on: {{'%.1f' % on}}%">{{name}}</span>
+              # endfor
+              <span class="flow-now" style="--on: {{'%.1f' % today}}%"><b>{{_('Τώρα')}}</b></span>
+              <div class="flow-faces" aria-hidden="true">
+                # for one in streams
+                  <span class="flow-tone{{one.tone}}{{' is-mine' if one.mine}}" style="--at: {{'%.1f' % one.at}}%">{{face(one)}}</span>
+                # endfor
+              </div>
+              <p class="flow-tip" data-flow-tip hidden><b></b> <span></span></p>
+            </div>
+            <ul class="flow-people">
+              # for one in streams
+                <li class="flow-tone{{one.tone}}{{' is-mine' if one.mine}}" style="--at: {{'%.1f' % one.at}}%">
+                  <a href="{{face_url(one.member)}}" data-flow-who>
+                    {{face(one)}}
+                    <span class="flow-who">
+                      <b>{{one.member.nickname or one.member.name}}</b>
+                      <small>{{one.says}}</small>
+                    </span>
+                  </a>
+                </li>
+              # endfor
+            </ul>
+          </div>
+          <p class="flow-order"><span class="bi bi-shuffle" aria-hidden="true"></span> {{_('Κατάταξη δεν έχει. Κάθε μέρα κυλάμε με άλλη σειρά.')}}</p>
+        </section>
+
+        <ul class="flow-facts">
+          <li class="story-card"><span class="bi bi-stopwatch" aria-hidden="true"></span>
+            <b>{{_('περίπου {n}', n=whole.hours|num)}}</b>
+            <span>{{_('ώρες όλοι μαζί', n=whole.hours)}}{% if whole.days > 1 %}. {{_('Σαν {n} μέρες χωρίς στάση.', n=whole.days|num)}}{% endif %}</span>
+          </li>
+          # if whole.moving
+            <li class="story-card"><span class="bi bi-activity" aria-hidden="true"></span>
+              <b>{{_('{n} από εμάς', n=whole.moving)}}</b>
+              <span>{{plural(whole.moving, 'βγήκε έξω τον τελευταίο μήνα', 'βγήκαν έξω τον τελευταίο μήνα')}}</span>
+            </li>
+          # endif
+          # if most
+            <li class="story-card"><span class="bi bi-water" aria-hidden="true"></span>
+              <b>{{_(most)}}</b>
+              <span>{{_('ο μήνας που φούσκωσε το ποτάμι')}}</span>
+            </li>
+          # endif
+        </ul>
+      # else
+        <section class="story-card flow-dry">
+          <img src="/p/img/flow/river.svg" alt="">
+          <div>
+            <h2>{{_('Το ποτάμι είναι ακόμα στεγνό')}}</h2>
+            <p>{{_('Γεμίζει με το επόμενο τράβηγμα από το Garmin.')}}</p>
+          </div>
+        </section>
+      # endif
+
+      # if way and not current_outsider_db()
+        {{way_in(way)}}
+      # endif
+
+      # if trip
+        {{around(trip, whole)}}
+      # endif
+
+      # if streams
+        <section class="story-card flow-podium">
+          <h2>{{_('Το βάθρο έχει ένα σκαλί')}}</h2>
+          <p>{{_('Χωράμε όλοι. Έτσι κι αλλιώς, όλοι νικητές είμαστε.')}}</p>
+          <div class="flow-step" style="--many: {{streams|length}}" aria-hidden="true">
+            <div class="flow-winners">
+              # for one in streams
+                {{face(one)}}
+              # endfor
+            </div>
+            <b>1</b>
+          </div>
+        </section>
+      # endif
+
+      # if out.months or out.pull or out.watch or old
+        <section class="garmin-waiting">
+          # if old
+            <p><span class="bi bi-file-earmark-arrow-up" aria-hidden="true"></span> {{_('Το αρχείο τους σταματάει νωρίτερα')}}:
+              # for one in old
+                <a href="{{face_url(one.member)}}">{{one.member.nickname or one.member.name}}</a> ({{one.until|date_text('day')}}){{', ' if not loop.last}}
+              # endfor
+            </p>
+          # endif
+          # for icon, says, some in (
+            ('eye-slash', _('Κρύβουν τους 12 μήνες τους στο Garmin'), out.months),
+            ('hourglass-split', _('Περιμένουν το επόμενο τράβηγμα από το Garmin'), out.pull),
+            ('smartwatch', _('Δεν έχουν πει ακόμα από πού έρχονται τα δικά τους'), out.watch),
+          ) if some
+            <p><span class="bi bi-{{icon}}" aria-hidden="true"></span> {{says}}:
+              # for member in some
+                <a href="{{face_url(member)}}">{{member.nickname or member.name}}</a>{{', ' if not loop.last}}
+              # endfor
+            </p>
+          # endfor
+        </section>
+      # endif
+
+      <p class="garmin-note">{{_('Από το Garmin, όλα τα αθλήματα όποιου τα δείχνει εκεί σε όλους. Από το Apple Watch και το Strava, τρέξιμο, ποδήλατο και πεζοπορία. Οι αριθμοί είναι στρογγυλοί επίτηδες.')}}</p>
+
+      <nav class="clubs-next">
+        # for key, other in pages.items()
+          <a href="{{url_for('club_%s' % key)}}">
+            <span class="bi bi-{{other.symbol}}"></span>
+            <span class="clubs-next-text">
+              <b>{{_(other.title)}}</b>
+              <small>{{_('Δες τα ρεκόρ')}}</small>
+            </span>
+            <span class="bi bi-chevron-right"></span>
+          </a>
+        # endfor
+      </nav>
+    </div>
+  </div>
+# endblock
+
+## What whoever is looking has left to do to be in it (way_in() in control/flow.py).
+# macro way_in(way)
+  # set me = current_user.user_db
+  <section class="story-card club-invite" id="join">
+    <span class="club-invite-icon bi bi-{{{'months': 'eye-slash', 'door': 'door-open'}.get(way, 'smartwatch')}}" aria-hidden="true"></span>
+    <div class="club-invite-text">
+      # if way == 'door'
+        <h2>{{_('Θες κι εσύ ένα ρεύμα;')}}</h2>
+        <p>{{_('Μπες σε ένα από τα τρία club και φέρε το ρολόι σου.')}}</p>
+      # elif way == 'watch'
+        <h2>{{_('Το ποτάμι σε περιμένει')}}</h2>
+        <p>{{_('Πες μας από πού έρχονται τα δικά σου και μπαίνεις κι εσύ.')}}</p>
+      # else
+        <h2>{{joining.garmin_missing_title(way)}}</h2>
+        <p>{{joining.garmin_missing_text(way, 'flow')}}</p>
+      # endif
+    </div>
+    # if way == 'door'
+      <div class="flow-doors">
+        # for key, other in pages.items()
+          <a class="btn btn-default" href="{{url_for('club_%s' % key)}}"><span class="bi bi-{{other.symbol}}" aria-hidden="true"></span> {{_(other.title)}}</a>
+        # endfor
+      </div>
+    # elif way == 'watch'
+      # set theirs = pages|select('in', me.club_tags_keys())|first
+      <a class="btn btn-primary" href="{{url_for('club_%s' % theirs)}}#join">{{_('Βάλε τα ρεκόρ σου')}}</a>
+    # else
+      <a class="btn btn-primary" href="{{profile_url(me.garmin)}}" target="_blank" rel="noopener">{{_('Άνοιξε το Garmin σου')}} <span class="bi bi-box-arrow-up-right" aria-hidden="true"></span></a>
+      <div class="club-invite-more">
+        {{joining.garmin_steps(linked=true, open=true, club='flow')}}
+        {{joining.garmin_public_now('flow', garmin_told(me, 'flow'))}}
+        {{joining.garmin_public('flow')}}
+      </div>
+    # endif
+  </section>
+# endmacro
+
+## The kilometres of all of us, on the way around the world (flow.trip()).
+# macro around(trip, whole)
+  <section class="story-card flow-world">
+    <div class="flow-head">
+      <h2>{{_('Ο γύρος του κόσμου')}}</h2>
+      <p>{{_('Τα χιλιόμετρα όλων μας, το ένα μετά το άλλο: από τη Θεσσαλονίκη προς την ανατολή, μέσα από τις τέσσερις πόλεις των Grand Slam, και πάλι σπίτι.')}}</p>
+    </div>
+    <div class="flow-map" aria-hidden="true">
+      <img src="/p/img/flow/world.svg" alt="" width="1512" height="595" loading="lazy">
+      <svg viewBox="0 0 1512 595"><path class="flow-ahead" d="{{trip.ahead}}"/><path class="flow-done" d="{{trip.done}}"/></svg>
+      # for stop in trip.stops
+        <span class="flow-stop is-{{stop.side}}{{' is-done' if stop.done}}{{' is-slam' if stop.slam}}" style="--x: {{'%.1f' % stop.x}}%; --y: {{'%.1f' % stop.y}}%"><b>{% if stop.side == 'end' %}<span class="bi bi-house-fill"></span>{% else %}{{_(stop.name)}}{% endif %}</b></span>
+      # endfor
+      <img class="flow-us" src="/p/img/logo.svg?{{config.CURRENT_VERSION_ID}}" alt="" style="--x: {{'%.1f' % trip.x}}%; --y: {{'%.1f' % trip.y}}%">
+    </div>
+    <dl class="flow-legs">
+      <div><dt>{{_('Όλοι μαζί')}}</dt><dd>{{_('περίπου {n} χλμ.', n=whole.km|num)}}</dd></div>
+      # if trip.laps
+        <div><dt>{{_('Γύροι')}}</dt><dd>{{trip.laps}}</dd></div>
+      # endif
+      <div><dt>{{_('Τελευταία στάση')}}</dt><dd>{{_(trip.last)}}</dd></div>
+      <div><dt>{{_('Επόμενη στάση')}}</dt><dd>{{_(trip.next)}} <small>{{_('σε περίπου {n} χλμ.', n=trip.left|num)}}</small></dd></div>
+    </dl>
+    <p class="flow-swim"><span class="bi bi-tsunami" aria-hidden="true"></span> {{_('Πάνω από τη θάλασσα μετράει και το κολύμπι.')}}</p>
+  </section>
+# endmacro

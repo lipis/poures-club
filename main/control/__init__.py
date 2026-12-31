@@ -35,6 +35,7 @@ from .og import *
 from .logo import *
 from .pwa import *
 from .history import *
+from .flow import *
 from .founder import *
 from .chess_profile import *
 from .tour import *

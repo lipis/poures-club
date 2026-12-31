@@ -1,5 +1,6 @@
-// The pull from Garmin for the pages that have every run of somebody: what is
-// new there goes straight to the site (main/control/garmin_pull.py).
+// The pull from Garmin for the pages that have every run of somebody, and for the
+// river of everybody's last twelve months (/clubs/flow/): what is new there goes
+// straight to the site (main/control/garmin_pull.py).
 //
 // 1. Signed in on the site, open https://poures.club/clubs/garmin/pull.json and
 //    put all that it says in the place of the JOB below. Its pass lasts for a
@@ -9,11 +10,12 @@
 //    each page. If it stops with a 401, Garmin has forgotten who you are:
 //    reload the page and start again.
 //
-// Only what is public there counts, as in the clubs. A route starts at
-// somebody's door, so none of this goes in the repository, which is public too.
+// Only what is public there counts, as in the clubs. You may follow somebody and see
+// more than everyone does, so for the river it asks what their profile shows. A route
+// starts at somebody's door, so none of this goes in the repository, which is public too.
 // Without a `to` it sends nothing, and gives back what it found.
 (async () => {
-  const JOB = {pass: '', to: '', pages: []};
+  const JOB = {pass: '', to: '', pages: [], flow: []};
 
   const headers = {
     'connect-csrf-token': document.querySelector('meta[name=csrf-token]')
@@ -130,13 +132,54 @@
     return found;
   };
 
+  // {'2026-12': [seconds, metres]} of all their sports together, for each of the months
+  // that Garmin has on a profile. Nothing for whoever doesn't show them to everybody.
+  const months = async (id) => {
+    const profile = await get(`userprofile-service/socialProfile/${id}`).catch(
+      (error) => {
+        if (!/^40[34] /.test(error.message)) throw error;
+      },
+    );
+    const found = {};
+    if (profile?.profileVisibility !== 'public' || !profile.showLast12Months)
+      return found;
+    const {userMetrics: rows} = await get(
+      `userstats-service/statistics/monthly/${id}?ByParentType=true`,
+    );
+    for (const row of rows) {
+      const month = `${row.year}-${String(row.month).padStart(2, '0')}`;
+      // Better nothing than something that Garmin didn't say. January has to be 1, and the
+      // hours in seconds: no month has more of them than this.
+      if (
+        !/^\d{4}-(0[1-9]|1[0-2])$/.test(month) ||
+        !(row.totalDuration <= 31 * 86400)
+      )
+        throw new Error(
+          `Garmin says it in another way: ${JSON.stringify(row)}`,
+        );
+      found[month] ??= [0, 0];
+      found[month][0] += row.totalDuration || 0;
+      found[month][1] += row.totalDistance || 0;
+    }
+    return found;
+  };
+
   const told = {};
+  const until = new Date().toLocaleDateString('sv');
+  const bring = async (page, file) => {
+    told[page] = file;
+    if (!JOB.to) return;
+    const body = new FormData();
+    body.append('pass', JOB.pass);
+    body.append('page', page);
+    body.append('file', new Blob([JSON.stringify(file)]), 'file.json');
+    const answer = await fetch(JOB.to, {method: 'POST', body});
+    told[page] = await answer.json();
+  };
+
   for (const page of JOB.pages) {
     const found = await since(page);
-    const file = {
-      since: page.since,
-      until: new Date().toLocaleDateString('sv'),
-    };
+    const file = {since: page.since, until};
     for (const [sport, type] of Object.entries(page.sports)) {
       const of = found.filter(({activityType: {typeId, parentTypeId}}) =>
         [typeId, parentTypeId].includes(type),
@@ -149,16 +192,12 @@
         console.log(page.page, sport, file[sport].length, 'of', of.length);
       }
     }
-    if (JOB.to) {
-      const body = new FormData();
-      body.append('pass', JOB.pass);
-      body.append('page', page.page);
-      body.append('file', new Blob([JSON.stringify(file)]), 'file.json');
-      const answer = await fetch(JOB.to, {method: 'POST', body});
-      told[page.page] = await answer.json();
-    } else {
-      told[page.page] = file;
-    }
+    await bring(page.page, file);
+  }
+  if (JOB.flow?.length) {
+    const people = {};
+    for (const id of JOB.flow) people[id] = await months(id);
+    await bring('flow', {until, people});
   }
   console.log(told);
   return told;

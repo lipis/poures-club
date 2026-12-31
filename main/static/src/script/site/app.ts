@@ -30,6 +30,7 @@ import {initDj} from './dj';
 import {initDuo} from './duo';
 import {initFar} from './far';
 import {initFlight} from './flight';
+import {initFlow} from './flow';
 import {initFoodie} from './foodie';
 import {initGooglePhotos} from './google-photos';
 import {initGusStory} from './gus';
@@ -214,6 +215,7 @@ export const initPage = (): void => {
   initFamilyToys();
   initFar();
   initFlight();
+  initFlow();
   initRockets();
   initDinosaurs();
   initSanta();

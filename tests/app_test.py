@@ -13717,6 +13717,258 @@ class AppTest(unittest.TestCase):
     self.assertEqual(news(), [])
     self.assertEqual(self.client.get('/clubs/garmin/public/').status_code, 405)
 
+  # The last twelve months of everybody, as one river (flow.py, control/flow.py) --------
+  def flowing(self, **people):
+    """What Garmin said last, on 30 June: {garmin id: hours and kilometres of each month}, or
+    nothing for whoever doesn't show them."""
+    import flow
+
+    months = ['2025-%02d' % month for month in range(6, 13)]
+    months += ['2026-%02d' % month for month in range(1, 7)]
+    said = {
+      garmin_id: {month: [hours * 3600, km * 1000] for month in months} if hours else {}
+      for garmin_id, (hours, km) in people.items()
+    }
+    data = flow.clean({'until': '2026-06-30', 'people': said})
+    self.model.RunLog(id='flow', data=data).put()
+    return data
+
+  def streams_of(self, page):
+    """{nickname: what it says of somebody} in the river of a page."""
+    found = re.findall(r'data-flow-stream data-name="([^"]*)" data-says="([^"]*)"', page)
+    self.assertEqual(len(found), len(dict(found)))
+    return dict(found)
+
+  def months_in(self, page, name):
+    """What it says of each of their twelve months."""
+    stream = page.split('data-name="%s"' % name)[1].split('</g>')[0]
+    return json.loads(re.search(r"data-months='([^']*)'", stream)[1])
+
+  def test_everybody_is_a_stream_in_the_river(self):
+    self.pulled_garmin({'updated': '2026-06-30', 'people': {}})
+    self.bob.garmin, self.bob.clubs = 'Bob-G', ['marathon']
+    self.bob.put()
+    self.member_of('neo', 'cycling', 'trails', garmin='neo-g')
+    lily = self.member_of('lily', 'trails', garmin='lily-g')
+    clubs = ['/clubs/marathon/', '/clubs/cycling/', '/clubs/trails/']
+
+    # Before the first pull it is dry, and nothing leads to it.
+    page = self.page('/clubs/flow/')
+    self.assertIn('Το ποτάμι είναι ακόμα στεγνό', page)
+    self.assertNotIn('data-flow', page)
+    self.assertNotIn('/og/flow.jpg', page)
+    self.assertEqual(self.client.get('/og/flow.jpg').status_code, 404)
+    for club in clubs:
+      self.assertNotIn('/clubs/flow/', self.page(club))
+
+    self.flowing(**{'bob-g': (43.21, 612.3), 'neo-g': (4.321, 98.7), 'lily-g': (12, 77)})
+    page = self.page('/clubs/flow/')
+    # As in Garmin, and never the number itself: 518 hours, 52 and 144.
+    said = {'Bob': 'περίπου 500 ώρες', 'Neo': 'περίπου 50 ώρες', 'Lily': 'περίπου 140 ώρες'}
+    self.assertEqual(self.streams_of(page), said)
+    told = re.sub(r' (?:d|style|width|height|viewBox)="[^"]*"', '', self.main_of('/clubs/flow/'))
+    self.assertNotRegex(told, r'518|\b52\b|144|43[.,]2|7[.,]?347|612')
+    self.assertEqual(self.months_in(page, 'Bob'), ['περίπου 40 ώρες'] * 12)
+    self.assertIn('<b>περίπου 710</b>', page)  # all of them, 714
+    self.assertIn('Από το Garmin, στις 30 Ιουνίου 2026', page)
+    self.assertRegex(page, r'<b>3 από εμάς</b>\s*<span>βγήκαν έξω')
+    for href in ('/bob/', '/neo/', *clubs):
+      self.assertIn('href="%s"' % href, page)
+    # No first and no last, and nobody is told apart but for whoever is looking.
+    self.assertNotRegex(page, r'#\d|No\. \d')
+    self.assertNotIn('is-mine', page)
+    self.login(lily)
+    page = self.page('/clubs/flow/')
+    self.assertRegex(page, r'is-mine" data-flow-stream data-name="Lily"')
+    self.assertIn('Το δικό σου είναι το πορτοκαλί.', page)
+    self.assertNotIn('id="join"', page)
+    # The kilometres are of all of us: 9,456, which gets us almost to Singapore.
+    self.assertIn('περίπου 9.500 χλμ.', page)
+    self.assertRegex(page, r'Τελευταία στάση</dt><dd>Μπανγκόκ')
+    self.assertRegex(page, r'Επόμενη στάση</dt><dd>Σιγκαπούρη')
+
+    # All three lead to it, with no name on the way.
+    for club in clubs:
+      strip = self.page(club).split('class="flow-strip"')[1].split('</a>')[0]
+      self.assertIn('href="/clubs/flow/"', strip)
+      self.assertEqual(strip.count('<path'), 3)
+      self.assertNotRegex(strip, 'Bob|Neo|Lily|ώρες')
+    # Whoever goes leaves with their water.
+    self.bob.active = False
+    self.bob.put()
+    self.assertEqual(set(self.streams_of(self.page('/clubs/flow/'))), {'Neo', 'Lily'})
+
+  def test_whoever_is_not_in_the_river_reads_why(self):
+    import garmin_club
+
+    self.pulled_garmin({'updated': '2026-06-30', 'people': {}})
+    self.flowing(**{'bob-g': (20, 200), 'shy-g': (0, 0)})
+    self.bob.garmin, self.bob.clubs = 'bob-g', ['marathon']
+    self.bob.put()
+    shy = self.member_of('shy', 'marathon', garmin='shy-g')
+    late = self.member_of('late', 'cycling', garmin='late-g')
+    bare = self.member_of('bare', 'trails')
+    outsider = self.member_of('other', 'poker', garmin='other-g')
+    page = self.page('/clubs/flow/')
+    self.assertEqual(set(self.streams_of(page)), {'Bob'})
+    rest = page.split('class="garmin-waiting"')[1].split('</section>')[0]
+    self.assertRegex(rest, r'(?s)Κρύβουν τους 12 μήνες τους[^:]*:\s*<a [^>]*>Shy</a>\s*</p>')
+    self.assertRegex(rest, r'(?s)Περιμένουν το επόμενο[^:]*:\s*<a [^>]*>Late</a>\s*</p>')
+    self.assertRegex(rest, r'(?s)Δεν έχουν πει ακόμα[^:]*:\s*<a [^>]*>Bare</a>\s*</p>')
+    self.assertNotIn('Other', page)
+
+    # And each of them what they have to do. The others are asked in.
+    for user_db, says, button in (
+      (None, 'Θες κι εσύ ένα ρεύμα;', '/clubs/trails/'),
+      (outsider, 'Θες κι εσύ ένα ρεύμα;', '/clubs/marathon/'),
+      (bare, 'Το ποτάμι σε περιμένει', '/clubs/trails/#join'),
+      (late, 'Το Garmin σου περιμένει το επόμενο τράβηγμα', garmin_club.profile_url('late-g')),
+      (shy, 'Το ρεύμα σου είναι υπόγειο', garmin_club.profile_url('shy-g')),
+    ):
+      self.login(user_db) if user_db else self.sign_out()
+      box = self.page('/clubs/flow/').split('id="join"')[1].split('</section>')[0]
+      self.assertIn(says, box)
+      self.assertIn('href="%s"' % button, box)
+      self.assertEqual('«Last 12 Months»' in box, user_db in (late, shy), says)
+      self.assertEqual('/clubs/garmin/public/' in box, user_db in (late, shy), says)
+    self.login(self.bob)
+    self.assertNotIn('id="join"', self.page('/clubs/flow/'))
+
+  def test_it_is_public_now_for_the_river_too(self):
+    race = {'3': {'value': 1200.0}}
+    self.pulled_garmin(
+      {'updated': '2026-06-30', 'people': {'shy-g': race}, 'totals': {'shy-g': {'lifetime': 5000}}}
+    )
+    data = self.flowing(**{'shy-g': (0, 0), 'bob-g': (1, 10)})
+    sent = self.mock_webpush()
+    self.turn_on_push(self.admin)
+    self.run_tasks()
+    sent.clear()
+    self.login(self.member_of('shy', 'marathon', garmin='shy-g'))
+    # The records are all there, so the club has nothing to say. The profile does.
+    self.assertNotIn('club-invite', self.page('/clubs/marathon/'))
+    profile = self.page('/profile/')
+    self.assertIn('Το ρεύμα σου είναι υπόγειο', profile)
+    self.assertRegex(profile, r'class="garmin-steps" open')
+
+    button = 'action="/clubs/garmin/public/"'
+    self.assertIn(button, self.page('/clubs/flow/'))
+    for _ in range(2):
+      answer = self.client.post('/clubs/garmin/public/', data={'club': 'flow'})
+      self.assertEqual(answer.location, '/clubs/flow/')
+    self.run_tasks()
+    self.assertEqual([news['title'] for _, news, _ in sent], ['Shy made their Garmin public'])
+    page = self.page('/clubs/flow/')
+    self.assertNotIn(button, page)
+    self.assertIn('Το είπαμε στους admin', page)
+    # The next pull brings the button back, if they still hide them.
+    self.model.RunLog(id='flow', data=data | {'until': '2026-07-05'}).put()
+    self.assertIn(button, self.page('/clubs/flow/'))
+    self.flowing(**{'shy-g': (3, 30)})
+    self.assertNotIn(button, self.page('/clubs/flow/'))
+    self.assertNotIn('υπόγειο', self.page('/profile/'))
+
+  def test_a_file_flows_too(self):
+    self.pulled_garmin({'updated': '2026-06-30', 'people': {}})
+    self.flowing(**{'bob-g': (10, 100)})
+    self.bob.garmin, self.bob.clubs = 'bob-g', ['marathon']
+    self.bob.put()
+    neo = self.member_of('neo', 'marathon', garmin='neo-g')
+    self.login(neo)
+    runs = [self.an_outing('2026-%02d-10 08:00' % month, 9000, 3600) for month in range(1, 5)]
+    old = self.an_outing('2025-03-10 08:00', 9000, 90000)
+    self.bring(old, *runs, rides=[self.an_outing('2026-04-11 08:00', 60000, 3 * 3600)])
+    page = self.page('/clubs/flow/')
+    self.assertEqual(self.streams_of(page)['Neo'], 'περίπου 7 ώρες')  # and not those of 2025
+    self.assertNotIn('Το αρχείο τους σταματάει νωρίτερα', page)
+    self.assertNotIn('id="join"', page)
+
+    # It is from before the last pull: what came after isn't nothing, it's not known.
+    watch_db = self.model.Watch.keys_of(neo.key.id())[0].get()
+    watch_db.brought = date(2026, 4, 20)
+    watch_db.put()
+    page = self.page('/clubs/flow/')
+    months = self.months_in(page, 'Neo')
+    self.assertEqual(months[-2:], ['δεν ξέρουμε ακόμα'] * 2)
+    self.assertEqual(months[-3], 'περίπου 4 ώρες')
+    self.assertEqual(months[0], 'διάλειμμα')
+    self.assertRegex(
+      page, r'Το αρχείο τους σταματάει νωρίτερα:\s*<a href="[^"]+">Neo</a> \(20 Απριλίου\)'
+    )
+    # One of them is enough for a river, before Garmin has said anything.
+    ndb.Key('RunLog', 'flow').delete()
+    self.assertEqual(set(self.streams_of(self.page('/clubs/flow/'))), {'Neo'})
+
+  def test_the_pull_brings_the_last_twelve_months(self):
+    import my_runs
+
+    self.pulled_garmin({'updated': '2026-06-30', 'people': {}})
+    self.bob.garmin, self.bob.clubs = 'Bob-G', ['marathon']
+    self.bob.put()
+    self.member_of('neo', 'trails', garmin='neo-g')
+    self.member_of('apple', 'marathon', garmin='apple-g', watch='apple')
+    self.member_of('gone', 'marathon', garmin='gone-g', active=False)
+    self.member_of('other', 'poker', garmin='other-g')
+    self.member_of('bare', 'marathon')
+    self.login(self.make_user(my_runs.OWNER, admin=True))
+    asked = self.client.get('/clubs/garmin/pull.json').json
+    self.assertEqual(asked['flow'], ['bob-g', 'neo-g'])
+    self.sign_out()
+
+    months = {'2026-05': [36000, 100000], '2026-06': [18000.4, 50000.2]}
+    file = {'until': '2026-06-30', 'people': {'bob-g': months, 'neo-g': {}}}
+    bring = lambda file, key=asked['pass']: self.pull('flow', file, key)
+    flows = lambda: self.streams_of(self.page('/clubs/flow/'))
+    self.assertEqual(bring(file, 'x').status_code, 403)
+    for wrong in (b'', b'nope', b'[]', {}, {'people': {}}, {'until': 'x', 'people': {}}):
+      self.assertEqual(bring(wrong).status_code, 400, wrong)
+    for wrong in ({'bob-g': [1]}, {'bob-g': {'2026-05': [1]}}, {'bob-g': {'2026-05': ['a', 1]}}):
+      self.assertEqual(bring({'until': '2026-06-30', 'people': wrong}).status_code, 400, wrong)
+    self.assertEqual(flows(), {})
+
+    answer = bring(file)
+    self.assertEqual((answer.status_code, answer.json), (200, {'new': 1, 'gone': 0}))
+    self.assertEqual(answer.headers['Access-Control-Allow-Origin'], 'https://connect.garmin.com')
+    self.assertEqual(flows(), {'Bob': 'περίπου 15 ώρες'})
+    # The next one takes its place, with whoever has closed theirs since then out of it.
+    answer = bring(file | {'people': {'bob-g': {}, 'neo-g': months}})
+    self.assertEqual(answer.json, {'new': 1, 'gone': 1})
+    self.assertEqual(set(flows()), {'Neo'})
+    # When nobody shows anything, it was more likely the pull.
+    self.assertEqual(bring(file | {'people': {'bob-g': {}}}).json, {'new': 0, 'gone': 0})
+    self.assertEqual(set(flows()), {'Neo'})
+
+  def test_the_river_in_a_picture(self):
+    import html
+    import io
+
+    from PIL import Image
+
+    self.flowing(**{'bob-g': (20, 200), 'neo-g': (0.5, 3)})
+    for user_db, garmin in ((self.bob, 'bob-g'), (self.member_of('neo', 'marathon'), 'neo-g')):
+      user_db.clubs, user_db.garmin = ['marathon'], garmin
+      user_db.put()
+    page = self.page('/clubs/flow/')
+    path = html.unescape(re.search(r'og:image" content="http://localhost([^"]+)"', page)[1])
+    self.assertIn('/og/flow.jpg?v=', path)
+    answer = self.client.get(path)
+    self.assertEqual((answer.status_code, answer.mimetype), (200, 'image/jpeg'))
+    self.assertLess(len(answer.data), 600 * 1024)
+    self.assertEqual(Image.open(io.BytesIO(answer.data)).size, (1200, 630))
+    self.assertEqual(self.for_search('/clubs/flow/'), (True, True))
+
+  def test_the_river_speaks_every_language(self):
+    self.pulled_garmin({'updated': '2026-06-30', 'people': {}})
+    # Forty times around the world for one of them, and a month of rest for the other.
+    self.flowing(**{'bob-g': (60, 130000), 'neo-g': (0.02, 0), 'shy-g': (0, 0)})
+    self.bob.clubs, self.bob.garmin = ['marathon'], 'bob-g'
+    self.bob.put()
+    people = [self.member_of(name, 'trails', garmin=name + '-g') for name in ('neo', 'shy', 'late')]
+    people.append(self.member_of('bare', 'trails'))
+    for user_db in (None, self.bob, *people):
+      self.login(user_db) if user_db else self.sign_out()
+      self.assert_in_every_language('/clubs/flow/', '/clubs/trails/')
+
   # The Bulldogs (bulldogs.py, control/bulldog.py) ------------------------------------
   PUB = 'The Fox & the Barrel, Made-up Street 12'
 
