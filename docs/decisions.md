@@ -95,6 +95,10 @@ The short list. If you want to change something here, talk about it first.
 - **The TV is on all day and has no remote.** Skip the ads, see more of them, or turn to
   another channel: that is all there is to press. What is on comes from the hour, from the
   season and from what has happened, so nobody has to fill it in.
+- **"A permanent TV thingy in the header."** It is on every page, and one tap turns the channel
+  on. Whatever is live is on its screen, one thing at a time: theirs first, and a match before
+  anything else. It asks "on the court, or on the couch?" only whoever can be on both, and never
+  what the site knows already.
 - **It has four channels:** tennis, everything else, the kids' and the crew's. Something new is a
   show on one of them, so nobody has to look for it.
 - **A TV that nobody touches changes channel by itself**, from the start and with nothing to set

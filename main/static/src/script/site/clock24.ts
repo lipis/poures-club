@@ -9,7 +9,8 @@ const two = (n: number): string => String(Math.floor(n)).padStart(2, '0');
 /** Shows so many seconds, as hours, minutes and seconds. Only what changed is drawn again. */
 export const showClock = (clock: HTMLElement, seconds: number): void => {
   const left = Math.max(0, Math.floor(seconds));
-  const hours = 'short' in clock.dataset && left < 3600 ? '' : `${two(left / 3600)}:`;
+  const hours =
+    'short' in clock.dataset && left < 3600 ? '' : `${two(left / 3600)}:`;
   const text = `${hours}${two((left % 3600) / 60)}:${two(left % 60)}`;
   const old = clock.dataset.shows ?? '';
   if (text === old) return;

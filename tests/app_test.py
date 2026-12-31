@@ -29450,7 +29450,9 @@ class AppTest(unittest.TestCase):
     said = self.on_the_set()
     words = re.findall(r'<b>([^<]*)</b>\s*<small>([^<]*)</small>\s*</a>', said)
     self.assertEqual(words, [('Στο γήπεδο', 'Κρατάω το σκορ'), ('Στον καναπέ', 'Μόνο βλέπω')])
-    self.assertIn('<summary class="tune-in-face" aria-label="Live: Alice – Bob, 0–0. Tune in. ', said)
+    self.assertIn(
+      '<summary class="tune-in-face" aria-label="Live: Alice – Bob, 0–0. Tune in. ', said
+    )
     # A match that everybody forgot about is off the air, so there is nothing to watch.
     self.assertEqual(self.forget_live(live_db), 'closed')
     self.assertEqual([leads(one) for one in (self.alice, self.carol, captain)], [chair, None, None])

@@ -27,7 +27,6 @@ import re
 import zlib
 
 import flask
-from google.appengine.api import memcache
 
 from i18n import gettext as _
 import live_store

@@ -17,9 +17,7 @@ import poker_tv
 NEWS = timedelta(minutes=10)  # so long after it happened, the word goes
 
 
-class Board(
-  namedtuple('Board', 'rows word since until left', defaults=('', None, None, None))
-):
+class Board(namedtuple('Board', 'rows word since until left', defaults=('', None, None, None))):
   """rows: two (icon, what it is, the number). word: what just happened, or ''. since: when its
   clock began to count up. until: when it gets to zero. left: the seconds on a clock that
   somebody has stopped."""
