@@ -64,6 +64,7 @@ MOVING = (
   'champion',
   'title_match',
   'reunion',
+  'bottles',
   *tv_build_up.NAMES,
 )
 DINNER = 'dinner_news'

@@ -1,0 +1,30 @@
+## The chair that is reserved, and the rum (control/tv_bar.py). First the light on the edge of the
+## bottle, then the one through it, and then we see who has been sitting there all the time.
+# import 'tv/bar.html' as bar
+# import 'tv/film.html' as film
+<div class="ba-room" aria-hidden="true">
+  {{film.shot('chair', 1250, 1000, 640)}}
+  # if show.face
+    {{bar.sitter(show.face)}}
+    <div class="ba-arm">
+      {{bar.sleeve()}}
+      <img class="ba-glass" src="/p/img/tv/film/tumbler.webp" width="400" height="400" alt="" draggable="false">
+      {{bar.fingers()}}
+    </div>
+  # else
+    <p class="ba-plate">RESERVED</p>
+  # endif
+</div>
+<div class="ba-bottle" aria-hidden="true">
+  {{film.shot('rum-dark', 900, 1323, 460)}}
+  {{film.shot('rum', 900, 1323, 460, 'ba-lit')}}
+  # for x, y, big, after in ((57.6, 6.4, 11, 2.7), (30.6, 37.2, 13, 3.6), (69.4, 44.6, 9, 5.2))
+    <i class="fi-glint" style="left: {{x}}%; top: {{y}}%; width: {{big}}%; --after: {{after}}s"></i>
+  # endfor
+</div>
+<div class="ts-say">
+  <p class="ts-head fi-gold">No. {{show.place}}</p>
+  <p class="ts-top">{{'The Chaser' if show.place > 1 else 'The Chairman'}}</p>
+  <p class="ts-line">{{show.line}}</p>
+  <p class="ts-note">{{_('Ρεζερβέ για: {name}', name=show.db.nickname)}}</p>
+</div>

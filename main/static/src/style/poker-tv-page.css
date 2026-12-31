@@ -895,6 +895,11 @@
     font-weight: 800;
     line-height: 1.12;
   }
+  .nt-psop {
+    width: 13em;
+    margin: 0 auto 0.6em;
+    color: var(--oc-yellow-4);
+  }
   @media (prefers-reduced-motion: no-preference) {
     top: 46%;
     bottom: auto;

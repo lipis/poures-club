@@ -2,6 +2,7 @@
 # import 'macro/poker_bags.html' as cards
 # import 'macro/poker_house.html' as places
 # import 'macro/poker_home.html' as homes
+# import 'macro/psop.html' as psop
 # macro answer(what, label, icon, class, ask='')
   # if preview
     <a class="btn btn-lg {{class}}" href="{{url_for('poker_invitation', ref=night_db.ref, said='in' if what == 'yes' else 'no')}}"><span class="bi bi-{{icon}}"></span> {{label}}</a>
@@ -43,7 +44,7 @@
         </div>
         <p class="invite-from"><small>{{_('Σε καλεί')}}</small> {{host_name}}</p>
       # endif
-      <h1>{{name}}</h1>
+      {{psop.heading(name, over=true)}}
       <p class="invite-reader">{{_('Προς')}} <b>{{reader}}</b>. {{_('Μόνο με πρόσκληση.')}}</p>
       ## The house where it is, and in it nobody but the chair of whoever reads this. The
       ## others are there once they say yes.

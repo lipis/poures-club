@@ -3272,7 +3272,7 @@ class AppTest(unittest.TestCase):
         'family',
         'the band',
         'New Year',
-        'Πρωτοχρονιάτικη',
+        'PSOP',
         'Google Photos',
         'bi-lock-fill" role',
       ):
@@ -4708,7 +4708,7 @@ class AppTest(unittest.TestCase):
     alone += ['Google Photos', 'The word']
     alone += ['The omertà of the summits', 'The back room of the summits']
     alone += ['The T-shirts to order']
-    alone += ['Η Πρωτοχρονιάτικη Πόκα 2026', 'The Bulldogs with potatoes', 'Easter eggs']
+    alone += ['PSOP 2026 Main Event', 'The Bulldogs with potatoes', 'Easter eggs']
     self.assertEqual([name for name in listed if name not in self.sent_links()], alone)
 
   def test_every_link_an_admin_sends_has_a_picture(self):
@@ -38073,7 +38073,7 @@ class AppTest(unittest.TestCase):
     self.special_days()
     night_db = self.new_year_night(real=False)
     url, link = '/poker/2026/', '/invitation/%s/' % night_db.token
-    name = 'Η Πρωτοχρονιάτικη Πόκα 2026'
+    name = 'PSOP 2026 Main Event'
     sent = self.mock_webpush()
     self.subscribe(self.alice, self.bob, self.carol, self.admin, captain)
     alice, bob, carol, daves = (str(db.key.id()) for db in (self.alice, self.bob, self.carol, dave))
@@ -38189,7 +38189,7 @@ class AppTest(unittest.TestCase):
     night_db = self.new_year_night(self.admin, real=False)
     url, link = '/poker/2026/', '/invitation/%s/' % night_db.token
     invitation = url + 'invitation/'
-    name = 'Η Πρωτοχρονιάτικη Πόκα 2026'
+    name = 'PSOP 2026 Main Event'
     admin, bob, carol = (str(db.key.id()) for db in (self.admin, self.bob, self.carol))
     page_of = lambda path=url: self.client.get(path).get_data(as_text=True)  # noqa: E731
     night = lambda: night_db.key.get(use_cache=False)  # noqa: E731
@@ -41612,7 +41612,7 @@ class AppTest(unittest.TestCase):
     with mock.patch.object(poker_store, 'new_year_start', return_value=start):
       page = self.client.get('/clubs/poker/').get_data(as_text=True)
       self.assertIn(button, page)
-      self.assertIn('Άνοιξε την Πρωτοχρονιάτικη Πόκα 2026', page)
+      self.assertIn('Άνοιξε το PSOP 2026 Main Event', page)
       url = self.client.post('/poker/new-year/').headers['Location']
     night_db = poker_store.by_ref(url.split('/')[-2])
     self.assertEqual((night_db.kind, night_db.starts_at), ('cash', start))
@@ -41628,12 +41628,12 @@ class AppTest(unittest.TestCase):
     self.assertEqual(when(self.alice, datetime(2027, 12, 21)), datetime(2027, 12, 31, 23))
     with mock.patch.object(slam_store, 'today', return_value=date(2026, 12, 23)):
       page = self.client.get(url).get_data(as_text=True)
-      self.assertIn('<h1>Η Πρωτοχρονιάτικη Πόκα 2026!</h1>', page)
+      self.assertIn('aria-label="PSOP 2026 Main Event!"', page)
       self.assertIn('Παρασκευή 1 Ιανουαρίου 2027, 01:00', page)
       self.assertIn('Η τελευταία πόκα του 2026</span>', page)
       self.assertIn('Η γιάφκα επιβεβαιώνεται ως Τετάρτη 30 Δεκεμβρίου', page)
       page = self.client.get('/clubs/poker/').get_data(as_text=True)
-      self.assertIn('Η Πρωτοχρονιάτικη Πόκα 2026', page)
+      self.assertIn('PSOP 2026 Main Event', page)
     # The next cash game doesn't start from it.
     self.assertIsNone(poker_store.last_of_kind('cash'))
 
@@ -41645,7 +41645,7 @@ class AppTest(unittest.TestCase):
       self.act(url, do='official')
       self.assertEqual(push.poker_places(date(2026, 12, 29)), 0)
       self.assertEqual(push.poker_places(date(2026, 12, 30)), 1)
-      self.assertEqual(sent[0][1], 'Η Πρωτοχρονιάτικη Πόκα 2026')
+      self.assertEqual(sent[0][1], 'PSOP 2026 Main Event')
       self.assertTrue(sent[0][3].endswith(url + 'edit/'))
       # No place is picked for the host: saving something else leaves it open.
       self.assertEqual(self.poker_where(url + 'edit/'), ('', ''))
@@ -41702,7 +41702,7 @@ class AppTest(unittest.TestCase):
     self.subscribe(*everyone)
     night_db = self.new_year_night(real=False)
     url, link = '/poker/2026/', '/invitation/%s/' % night_db.token
-    name = 'Η Πρωτοχρονιάτικη Πόκα 2026'
+    name = 'PSOP 2026 Main Event'
     alice, bob, carol = ('u%d' % db.key.id() for db in everyone[:3])
     fresh = lambda: night_db.key.get(use_cache=False)  # noqa: E731
 
@@ -42078,7 +42078,7 @@ class AppTest(unittest.TestCase):
     page = read()
     for said in (
       'Επίσημη πρόσκληση',
-      '<h1>Η Πρωτοχρονιάτικη Πόκα 2026</h1>',
+      'aria-label="PSOP 2026 Main Event"',
       'Παρασκευή 1 Ιανουαρίου 2027',
       '02:00',
       'Alicoσπιτο',
@@ -42354,7 +42354,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('href="%s"' % again, read(self.bob, url))
     page = read(self.bob, again)
     for said in (
-      '<h1>Η Πρωτοχρονιάτικη Πόκα 2026</h1>',
+      'aria-label="PSOP 2026 Main Event"',
       'Παρασκευή 1 Ιανουαρίου 2027',
       'έως 50 €',
       'έως 100 € μετά από 3 ώρες',
@@ -42383,7 +42383,7 @@ class AppTest(unittest.TestCase):
     dave.clubs = ['poker', 'chess']
     dave.put()
     night_db = self.new_year_night(real=False)
-    url, name = '/poker/2026/', 'Η Πρωτοχρονιάτικη Πόκα 2026'
+    url, name = '/poker/2026/', 'PSOP 2026 Main Event'
 
     def page(user_db, path='/clubs/poker/'):
       self.login(user_db)
@@ -43239,7 +43239,7 @@ class AppTest(unittest.TestCase):
     dave.put()
     night_db = self.new_year_night()
     url = '/poker/%s/' % night_db.ref
-    name = 'Η Πρωτοχρονιάτικη Πόκα 2026'
+    name = 'PSOP 2026 Main Event'
     state = lambda: night_db.key.get().invited  # noqa: E731
 
     import poker_store
@@ -44298,7 +44298,7 @@ class AppTest(unittest.TestCase):
       self.assertEqual(response.mimetype, 'image/jpeg')
       self.assertIn('private', response.headers['Cache-Control'])
       name, *_words, on = card.call_args.args
-      self.assertEqual((name, on), ('Η Πρωτοχρονιάτικη Πόκα 2026', lights))
+      self.assertEqual((name, on), ('PSOP 2026 Main Event', lights))
 
     # Whoever is asked gets the one of the site: theirs would give the link away.
     self.act(url, do='guest', user=str(self.bob.key.id()))
@@ -44422,7 +44422,7 @@ class AppTest(unittest.TestCase):
     self.carol.clubs = ['poker']
     self.carol.put()
     night_db = self.new_year_night()
-    url, name = '/poker/2026/', 'Η Πρωτοχρονιάτικη Πόκα 2026'
+    url, name = '/poker/2026/', 'PSOP 2026 Main Event'
     alice, bob = 'u%d' % self.alice.key.id(), 'u%d' % self.bob.key.id()
     self.login(self.alice)
     self.act(url, do='guest', user=self.bob.key.id())

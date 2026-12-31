@@ -133,6 +133,7 @@ def room_clock(key):
       state=state_of(night_db, datetime.utcnow()),
       deal=announcer.settings(),
       year=night_db.key.id(),
+      name=poker_store.name_text(night_db),
       is_demo='demo' in flask.request.args,
     )
   )

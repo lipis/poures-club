@@ -192,6 +192,7 @@
     'state': state, 'year': year, 'demo': is_demo, 'deal': deal,
     'now': url_for('room_now', key=key), 'tv': url_for('room_tv', key=key), 'film': '/p/img/awake.mp4',
     'words': {
+      'name': name,
       'year': _('Το {year} σε', year=year),
       'cards': _('Shuffle up and deal σε'),
       'wish': _('Καλή χρονιά!'),
@@ -384,12 +385,12 @@
         if (spoken && !isDeal) shot = 'voice';
         else if (isDeal && !isNew) shot = 'deal';
         else if (isNew) scene('year', '', String(data.year), words.wish, '');
-        else if (isOver) scene('', '', time, words.over, '');
+        else if (isOver) scene('', words.name, time, words.over, '');
         else if (next && left <= 10) scene('last ten', head, String(left), '', '');
         else if (next && left <= 60) scene('last', head, String(left), '', '');
         else if (next && next - at <= NEAR) scene('near', head, two(Math.floor(left / 60)) + ':' + two(left % 60), time, '');
-        else if (night.status === 'live') scene('', '', time, words.since, length((at - (night.began || at)) / SECOND));
-        else if (next) scene('', '', time, word, length(left, true));
+        else if (night.status === 'live') scene('', words.name, time, words.since, length((at - (night.began || at)) / SECOND));
+        else if (next) scene('', words.name, time, word, length(left, true));
         else scene('ready', 'Shuffle up and deal', time, words.ready, '');
 
         show(clock, shot !== 'deal' && shot !== 'voice');
