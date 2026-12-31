@@ -345,8 +345,8 @@ def news(user_id, at):
   club_notify.ensure_config()
 
   def step(diploma_db):
-    if diploma_db.changed.isoformat() != at or diploma_db.told == state(diploma_db):
-      return False
+    if diploma_db.changed.isoformat() != at or state(diploma_db) in (WAITS, diploma_db.told):
+      return False  # while it waits for the owner there is nothing new for them
     diploma_db.told = state(diploma_db)
 
   diploma_db = _change(user_id, step)
@@ -374,7 +374,8 @@ def text(diploma_db):
     return _('Academy: όχι αυτή τη φορά'), _('Σε μία εβδομάδα μπορείς να ξαναδοκιμάσεις.')
   if diploma_db.given:
     return _('Η Academy υπέγραψε το δίπλωμά σου'), _('Λείπει μόνο η δική σου υπογραφή.')
-  return _('Η Academy περιμένει την υπογραφή σου'), _('Χωρίς το δίπλωμά της κανείς δεν μπαίνει σε box.')
+  body = _('Χωρίς το δίπλωμά της κανείς δεν μπαίνει σε box.')
+  return _('Η Academy περιμένει την υπογραφή σου'), body
 
 
 def remind(people, now):

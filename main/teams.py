@@ -643,9 +643,7 @@ def waiting_for(email, worker_db=None):
       return bool(worker_db)
     return bool(email and job.db.email) and plain(job.db.email) == plain(email)
 
-  found = [
-    job for job in everything() if job.is_open and not job.is_agreed and is_theirs(job)
-  ]
+  found = [job for job in everything() if job.is_open and not job.is_agreed and is_theirs(job)]
   return sorted(found, key=lambda job: job.db.created, reverse=True)
 
 
@@ -857,9 +855,7 @@ def _earlier(contract_db, worker_db, role):
   theirs = model.Contract.query(model.Contract.worker_key == worker_db.key)
   what = contract_db.user_key, contract_db.sport, role
   return [
-    db
-    for db in theirs
-    if db.periods and not db.gone and (db.user_key, db.sport, db.role) == what
+    db for db in theirs if db.periods and not db.gone and (db.user_key, db.sport, db.role) == what
   ]
 
 
@@ -953,16 +949,21 @@ def let_in(worker_db, now):
     worker_db.career.walk_on = False
     worker_db.put()
   for contract_db in agreed_by(worker_db):
-    earlier = _earlier(contract_db, worker_db, contract_db.role)
-    periods = _from_today(earlier, now)
+    _seat(contract_db, worker_db, now)
 
-    def step(contract_db):
-      if not contract_db.agreed:
-        return False
-      contract_db.periods, contract_db.agreed, contract_db.changed = periods, None, now
 
-    if _tell(_change(contract_db.key.id(), (ASKED,), step), timedelta()):
-      ndb.delete_multi([db.key for db in earlier])
+def _seat(agreed_db, worker_db, now):
+  """What both had agreed on begins today."""
+  earlier = _earlier(agreed_db, worker_db, agreed_db.role)
+  periods = _from_today(earlier, now)
+
+  def step(contract_db):
+    if not contract_db.agreed:
+      return False
+    contract_db.periods, contract_db.agreed, contract_db.changed = periods, None, now
+
+  if _tell(_change(agreed_db.key.id(), (ASKED,), step), timedelta()):
+    ndb.delete_multi([db.key for db in earlier])
 
 
 def agreed_by(worker_db):

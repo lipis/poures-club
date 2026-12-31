@@ -74,7 +74,9 @@ from .team import waiting_for
 OFF = 'box-off'
 
 # What it is about, with an Academy that has to sign and without one.
-SIGNS_IN = 'Πες τι κάνεις και υπόγραψε για το δίπλωμα της Academy. Με αυτό σε προσλαμβάνουν οι παίχτες μας.'
+SIGNS_IN = (
+  'Πες τι κάνεις και υπόγραψε για το δίπλωμα της Academy. Με αυτό σε προσλαμβάνουν οι παίχτες μας.'
+)
 COMES_IN = 'Πες τι κάνεις και μπες στη λίστα. Από εκεί προσλαμβάνουν οι παίχτες μας.'
 
 MOST_WORDS = 500  # in their best moments, in letters

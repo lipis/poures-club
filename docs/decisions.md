@@ -231,10 +231,17 @@ The short list. If you want to change something here, talk about it first.
   jobs, and what they drink at a dinner that they are invited to.
 - **Each member decides about their own team,** and nobody else's. Whoever wants a seat in it
   asks for it, and whoever has one can leave.
-- **Anybody can put themselves on the staff list,** and asks nobody first, because all that
-  it gives them is the right to ask a player. Who looks for whom is worked out: an empty seat
-  is an ad, and somebody without a player has the sign up. There is nothing to turn on, and
-  nothing to forget.
+- **"In order to be in the box, you have to be part of the academy."** Whoever sits in one, an
+  agent as much as a coach, has its diploma, and the one who signs it is its owner: not the
+  player, not an admin, and not the site by itself. One signature is for all that was agreed in
+  the meantime, so nobody signs twice.
+- **"Don't remove anyone from anything."** A new rule takes nothing from whoever was here before
+  it. They stay where they are, for everybody to see, and all that is new is a mark on their
+  photo and a paper that waits for them.
+- **Anybody can ask for the diploma,** with one tap and a Google account, and all that it gives
+  them is the right to ask a player. Who looks for whom is worked out: an empty seat is an ad,
+  and somebody without a player has the sign up. There is nothing to turn on, and nothing to
+  forget.
 - **A team is professional, and its jokes are dry.** Six seats, always the same roles,
   and nobody types one: that is also fewer taps.
 - **The Academy starts small.** One quiet link at the bottom, and only what is really there:
@@ -248,8 +255,10 @@ The short list. If you want to change something here, talk about it first.
 - The name, photo and flag of whoever is in a team are public. They hear so before they
   sign, and what they write in their profile is up to them. Until then their name is for
   the members and their email for whoever typed it, and both go once they answer. If it is
-  the email of somebody who is here already, only an admin learns whose. Whoever puts
-  themselves on the list is there for the members alone, until somebody hires them.
+  the email of somebody who is here already, only an admin learns whose.
+- A diploma of the Academy is public, with its number and its day, and so is that somebody sits
+  in a box without one. Whoever still waits for theirs is there for the members alone. A "not this
+  time" is between the two of them and the admins.
 - Somebody who isn't on the site yet is typed in or picked from the Google Contacts of
   whoever adds them. Members come from the site's own list.
 - Google Contacts are only read, while their owner picks. What a member has already is
@@ -297,7 +306,7 @@ The short list. If you want to change something here, talk about it first.
   total, with a link that nobody can guess.
 - Whoever comes to a dinner without being on the site has a link that opens that dinner
   and nothing else. Their phone is for the two who invited them, and goes when it's over.
-- The page of the Academy has nobody by name but whoever runs it and their coach. Whoever
+- The page of the Academy has nobody by name but whoever runs it and its staff. Whoever
   runs it knows how the others run and ride only from what the site shows to everybody.
 - The owner of the Academy fills in the everyday details of its athletes: what we call them,
   their birthday, their phone and their Garmin. Never how they sign in, their photo, their

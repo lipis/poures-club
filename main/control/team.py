@@ -746,7 +746,9 @@ def team_hire():
       undo_url = flask.url_for('team_step', ref=ref, step='remove', at=box_at())
       text = _('Το συμβόλαιο έφυγε. Τώρα το σκέφτεται: {name}', name=worker_db.nickname)
       if diplomas.lacks(worker_db):
-        text = _('Το συμβόλαιο έφυγε: {name}. Μετά υπογράφει και η Academy.', name=worker_db.nickname)
+        text = _(
+          'Το συμβόλαιο έφυγε: {name}. Μετά υπογράφει και η Academy.', name=worker_db.nickname
+        )
       util.flash_undo(text, _('Αναίρεση'), undo_url)
   return flask.redirect(own_url(owner_db, sport=sport))
 

@@ -30,7 +30,7 @@ Some more are only a name so far: padel, beach volley, 3 on 3.
 | Captain | one per club | run that club: who gets in, its members, its events, a message to everybody |
 | Founder | was there at the start | whatever a captain can, in every club (in Poker, once they are in it) |
 | Admin | runs the site: at least two, never more than three | everything in [admin.md](admin.md) |
-| Team, from outside | not in the crew: behind a player with a contract, or on the list and looking for one | watch, starting from a page of their own, ask a player for a seat in their box, and build their own profile |
+| Team, from outside | not in the crew: behind a player with a contract, or on the list and looking for one | watch, starting from a page of their own, build their own profile, and ask a player for a seat in their box once they have the diploma of the Academy |
 
 **A founder always signs as one.** The Founder tag is on their page for good, and what they
 send to somebody else's club says that it's from a founder. Each of them also has a small
@@ -980,53 +980,64 @@ coach, an agent, a press officer and one more, who is a hitting partner, a pacem
 mechanic. Cycling has a sports director for an assistant. Whoever sits there is another
 member, with a second job, or somebody from outside.
 
-1. **The members come first.** An empty seat shows them on top: whoever does the same for
+1. **Nobody gets into a box without the diploma of the Academy,** whatever the seat, and
+   nobody is hired from the list before they have it. It is a contract with two signatures,
+   theirs and the one of whoever owns the Academy, in any order, and nobody signs in the
+   owner's place. With both on it, it has a number, hangs on the wall of their page, and is
+   good for every box. While the Academy is closed there is no such rule.
+2. **Whoever was in a box before that stays there,** and nothing of theirs goes. Until both
+   have signed, their photo has the L of a learner driver on it, wherever they are in a box.
+3. **The members come first.** An empty seat shows them on top: whoever does the same for
    somebody else already, then whoever does the sport, and then the rest. One tap on a
-   face sends the contract.
-2. **The staff** is the list that everybody hires from, with the coaches first: people
-   from outside, and the members who are in a team now. Any member puts somebody from
-   outside in it: what they do, a name, a country and an email. Or they send them the page
-   where people put themselves in it.
-3. **Hiring** takes one tap there too, and an empty seat shows who of them can take it.
+   face sends the contract. Those without a diploma are one tap further away.
+4. **The staff** is the list that everybody hires from, with the coaches first: people
+   from outside, and the members who have the diploma or are in a team now. Any member puts
+   somebody from outside in it: what they do, a name, a country and an email. Or they send
+   them the page where people ask for the diploma themselves. Whoever still waits for theirs
+   is at the end of it, for the members alone.
+5. **Hiring** takes one tap there too, and an empty seat shows who of them can take it.
    Somebody new can go straight into the seat as well. In tennis it also suggests somebody,
    one at a time and with a reason: the one who always beats them knows what is wrong.
-4. **The contract** has four terms and an address of its own, which the member sends,
+6. **The contract** has four terms and an address of its own, which the member sends,
    because the site sends no email. Another member finds it in the header and on their
    page too, and signs with one tap. Everybody else agrees and signs with Google, from
-   that address or from the sign-in page with the email the member gave. One person can
-   be in many teams, or in the list and in none yet. Nobody is in their own.
-5. **Until they sign** whoever comes from outside talks with one member at a time, and
+   that address or from the sign-in page with the email the member gave. Whoever has no
+   diploma signs for that with the same tap, and the seat is theirs the moment that the
+   Academy has signed too. One person can be in many teams, or in the list and in none yet.
+   Nobody is in their own.
+7. **Until they sign** whoever comes from outside talks with one member at a time, and
    the pages say how it is going. Members see the name; everybody else only the flag of
    whoever is wanted, the role and "Secret talks", and nothing of the list.
-6. **A member first.** Nothing changes for a member who signs. Their page is as it was,
+8. **A member first.** Nothing changes for a member who signs. Their page is as it was,
    with the second job under their own team.
-7. **They can ask too,** in tennis. Whoever can be hired taps an empty seat on the page of a
-   player, or picks one of the players in `/teams/`, where the one who needs somebody the
+9. **They can ask too,** in tennis. Whoever has the diploma taps an empty seat on the page of
+   a player, or picks one of the players in `/teams/`, where the one who needs somebody the
    most comes first. The player says yes or no on their own page. Nobody else sees any of
    it, and when both have asked, that is a yes. After a no they can ask again in some days.
-8. **From outside they only watch,** and the site opens for them on a page of their own,
-   `/box/`. On it is their pass, as around the neck of whoever works at a tournament, then
-   the contracts that wait for them, how their players are doing and who of them is on
-   court. With notifications on they hear about their own players, and about nobody else's.
-9. **The small ads** are on the same page: the players who have an empty seat for what they
-   do, whoever needs somebody the most first and with the reason. One tap asks for the seat.
-   Nobody writes an ad, because an empty seat is one.
-10. **Anybody can put themselves on the list,** from `/box/` too: what they do, their flag,
-    and one button that signs them in with Google. Until somebody hires them only the
-    members see them there, and until then they can take themselves off it again.
-11. **"Looking for a player"** is a sign on whoever comes from outside and has none. It goes
+10. **From outside they only watch,** and the site opens for them on a page of their own,
+    `/box/`. On it is their pass, as around the neck of whoever works at a tournament, how far
+    their diploma is, the contracts that wait for them, how their players are doing and who
+    of them is on court. With notifications on they hear about their own players, and about
+    nobody else's.
+11. **The small ads** are on the same page: the players who have an empty seat for what they
+    do, whoever needs somebody the most first and with the reason. One tap asks for the seat.
+    Nobody writes an ad, because an empty seat is one.
+12. **Anybody can ask for the diploma,** from `/box/` too: what they do, their flag, and one
+    button that signs them in with Google and is their signature. Until the Academy has
+    signed as well only the members see them, and until then they can change their mind.
+13. **"Looking for a player"** is a sign on whoever comes from outside and has none. It goes
     up and comes down by itself, with their contracts.
-12. **Their profile** is what they do change, on the same page: username, name, photo and
+14. **Their profile** is what they do change, on the same page: username, name, photo and
     flag, what they do and since when, their athletes and their best days. The flag is next
     to their name everywhere. A member in a team has the one of their tennis nationality.
-13. **The days.** Hired, gone and maybe back again: the member keeps the dates, as many
+15. **The days.** Hired, gone and maybe back again: the member keeps the dates, as many
     periods as there were and as far back as they go. An admin can too. Whoever is in a box
     can also leave it by themselves.
-14. **The record** is what the member did in those days: matches and Elo in
+16. **The record** is what the member did in those days: matches and Elo in
     tennis, best times in the other two. It changes nobody's Elo.
-15. **The coaches have a ranking** of their own, by the Elo that their players won with
+17. **The coaches have a ranking** of their own, by the Elo that their players won with
     them.
-16. **The board.** After three losses in a row it announces that the coach has its
+18. **The board.** After three losses in a row it announces that the coach has its
     full support. When somebody goes, "We part as friends" stays up for a week.
 
 `/teams/` has all of it.
@@ -1063,11 +1074,16 @@ at the bottom of every page.
 - **Somebody else can co-own it and have the tennis,** and until then the admins have it. Both
   have the badge of the Academy next to their other titles, whatever else they are in the
   clubs.
+- **Everybody who sits in a box is from there** (Teams), and its page has all of them: whoever
+  has the diploma, and whoever was in a box before there was one. The owner has them on a page of
+  their own, next to the runners and the riders. They sign there for whoever asks, or say "not
+  this time". They hire too, and what they send has their signature on it already. They can take
+  a diploma back, and it still takes nobody out of a box: only the player does that.
 - **The coach of the players** is whoever has the first seat in the box of the one who runs
   the tennis (Teams). Nobody picks them again.
-- **The page** has the three of them by name, and the rules of the house. Everybody else is a
-  number there, or an animal: how many they are, how far they have been, and the best that they
-  have done.
+- **The page** has the three of them and the staff by name, and the rules of the house.
+  Everybody else is a number there, or an animal: how many they are, how far they have been, and
+  the best that they have done.
 
 ## The rest
 

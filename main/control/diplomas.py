@@ -48,7 +48,6 @@ from .team import hears_of_person
 from .team import is_me
 from .team import pinned
 from .team import tapped_or_400
-from .team import TeamTapForm
 from .team import TYPED
 from .team import typed_work
 

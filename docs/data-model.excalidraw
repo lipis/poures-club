@@ -8563,7 +8563,7 @@
       "x": 2216,
       "y": 702,
       "width": 248,
-      "height": 376,
+      "height": 396,
       "angle": 0,
       "strokeColor": "#099268",
       "backgroundColor": "#ffffff",
@@ -8925,7 +8925,7 @@
       "x": 2256,
       "y": 768,
       "width": 82.78,
-      "height": 300,
+      "height": 320,
       "angle": 0,
       "strokeColor": "#1e1e1e",
       "backgroundColor": "transparent",
@@ -8947,8 +8947,8 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "text": "id\nuser_key\nby_key\nworker_key\ncareer\nsport\nrole\nname\ncountry\nemail\napplied\nrefused\nperiods\ngone\nchanged",
-      "originalText": "id\nuser_key\nby_key\nworker_key\ncareer\nsport\nrole\nname\ncountry\nemail\napplied\nrefused\nperiods\ngone\nchanged",
+      "text": "id\nuser_key\nby_key\nworker_key\ncareer\nsport\nrole\nname\ncountry\nemail\napplied\nagreed\nrefused\nperiods\ngone\nchanged",
+      "originalText": "id\nuser_key\nby_key\nworker_key\ncareer\nsport\nrole\nname\ncountry\nemail\napplied\nagreed\nrefused\nperiods\ngone\nchanged",
       "fontSize": 16,
       "fontFamily": 6,
       "textAlign": "left",
@@ -8964,7 +8964,7 @@
       "x": 2361.97,
       "y": 768,
       "width": 88.03,
-      "height": 300,
+      "height": 320,
       "angle": 0,
       "strokeColor": "#868e96",
       "backgroundColor": "transparent",
@@ -8986,8 +8986,8 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "text": "string\nUser\nUser\nUser\nCareer\nclub\nstring\nstring\nstring\nstring\nbool\nbool\n[since, until]\nbool\ndatetime",
-      "originalText": "string\nUser\nUser\nUser\nCareer\nclub\nstring\nstring\nstring\nstring\nbool\nbool\n[since, until]\nbool\ndatetime",
+      "text": "string\nUser\nUser\nUser\nCareer\nclub\nstring\nstring\nstring\nstring\nbool\ndatetime\nbool\n[since, until]\nbool\ndatetime",
+      "originalText": "string\nUser\nUser\nUser\nCareer\nclub\nstring\nstring\nstring\nstring\nbool\ndatetime\nbool\n[since, until]\nbool\ndatetime",
       "fontSize": 16,
       "fontFamily": 6,
       "textAlign": "right",
@@ -9107,6 +9107,10 @@
         },
         {
           "id": "DeletedLive-User",
+          "type": "arrow"
+        },
+        {
+          "id": "Diploma-User",
           "type": "arrow"
         }
       ],
@@ -11055,7 +11059,7 @@
         "gap": 1,
         "fixedPoint": [
           -0.004032258064516129,
-          0.28191489361702127
+          0.2676767676767677
         ]
       },
       "endBinding": {
@@ -12752,7 +12756,7 @@
       "id": "list-contract-role",
       "type": "rectangle",
       "x": 2216,
-      "y": 1094,
+      "y": 1114,
       "width": 248,
       "height": 76,
       "angle": 0,
@@ -12785,7 +12789,7 @@
       "id": "list-contract-role-title",
       "type": "text",
       "x": 2230,
-      "y": 1103,
+      "y": 1123,
       "width": 93.49,
       "height": 20,
       "angle": 0,
@@ -12824,7 +12828,7 @@
       "id": "list-contract-role-values",
       "type": "text",
       "x": 2230,
-      "y": 1125,
+      "y": 1145,
       "width": 192.36,
       "height": 35,
       "angle": 0,
@@ -12863,7 +12867,7 @@
       "id": "list-career",
       "type": "rectangle",
       "x": 2216,
-      "y": 1186,
+      "y": 1206,
       "width": 248,
       "height": 76,
       "angle": 0,
@@ -12896,7 +12900,7 @@
       "id": "list-career-title",
       "type": "text",
       "x": 2230,
-      "y": 1195,
+      "y": 1215,
       "width": 47.71,
       "height": 20,
       "angle": 0,
@@ -12935,7 +12939,7 @@
       "id": "list-career-values",
       "type": "text",
       "x": 2230,
-      "y": 1217,
+      "y": 1237,
       "width": 190.4,
       "height": 35,
       "angle": 0,
@@ -19876,6 +19880,546 @@
       "lineHeight": 1.25,
       "autoResize": true,
       "index": "b3gzxxx"
+    },
+    {
+      "id": "Diploma",
+      "type": "rectangle",
+      "x": 1600,
+      "y": 1156,
+      "width": 248,
+      "height": 276,
+      "angle": 0,
+      "strokeColor": "#099268",
+      "backgroundColor": "#ffffff",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Diploma"
+      ],
+      "frameId": null,
+      "roundness": {
+        "type": 3,
+        "value": 14
+      },
+      "seed": 1735259454,
+      "version": 1,
+      "versionNonce": 1847122708,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "Diploma-User",
+          "type": "arrow"
+        }
+      ],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "index": "b3gzxxx3"
+    },
+    {
+      "id": "Diploma-head",
+      "type": "line",
+      "x": 1601,
+      "y": 1212,
+      "width": 246,
+      "height": 55,
+      "angle": 0,
+      "strokeColor": "transparent",
+      "backgroundColor": "#96f2d7",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Diploma"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1543697234,
+      "version": 1,
+      "versionNonce": 1269120521,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          -42
+        ],
+        [
+          0.2,
+          -45.05
+        ],
+        [
+          0.81,
+          -47.69
+        ],
+        [
+          1.83,
+          -49.92
+        ],
+        [
+          3.25,
+          -51.75
+        ],
+        [
+          5.08,
+          -53.17
+        ],
+        [
+          7.31,
+          -54.19
+        ],
+        [
+          9.95,
+          -54.8
+        ],
+        [
+          13,
+          -55
+        ],
+        [
+          233,
+          -55
+        ],
+        [
+          236.05,
+          -54.8
+        ],
+        [
+          238.69,
+          -54.19
+        ],
+        [
+          240.92,
+          -53.17
+        ],
+        [
+          242.75,
+          -51.75
+        ],
+        [
+          244.17,
+          -49.92
+        ],
+        [
+          245.19,
+          -47.69
+        ],
+        [
+          245.8,
+          -45.05
+        ],
+        [
+          246,
+          -42
+        ],
+        [
+          246,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": null,
+      "endBinding": null,
+      "startArrowhead": null,
+      "endArrowhead": null,
+      "polygon": true,
+      "index": "b3gzxxx9"
+    },
+    {
+      "id": "Diploma-rule",
+      "type": "line",
+      "x": 1601,
+      "y": 1212,
+      "width": 246,
+      "height": 0,
+      "angle": 0,
+      "strokeColor": "#099268",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Diploma"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1166106062,
+      "version": 1,
+      "versionNonce": 1504108349,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          246,
+          0
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": null,
+      "endBinding": null,
+      "startArrowhead": null,
+      "endArrowhead": null,
+      "polygon": false,
+      "index": "b3gzxxxE"
+    },
+    {
+      "id": "Diploma-title",
+      "type": "text",
+      "x": 1614,
+      "y": 1163,
+      "width": 76.42,
+      "height": 25,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Diploma"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 376378823,
+      "version": 1,
+      "versionNonce": 937392806,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "Diploma",
+      "originalText": "Diploma",
+      "fontSize": 20,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b3gzxxxK"
+    },
+    {
+      "id": "Diploma-note",
+      "type": "text",
+      "x": 1614,
+      "y": 1188,
+      "width": 169.83,
+      "height": 17.5,
+      "angle": 0,
+      "strokeColor": "#495057",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Diploma"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1210289933,
+      "version": 1,
+      "versionNonce": 1023042519,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "what it takes to sit in a box",
+      "originalText": "what it takes to sit in a box",
+      "fontSize": 14,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b3gzxxxP"
+    },
+    {
+      "id": "Diploma-pk",
+      "type": "text",
+      "x": 1614,
+      "y": 1223,
+      "width": 15.25,
+      "height": 20,
+      "angle": 0,
+      "strokeColor": "#e67700",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Diploma"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 119046449,
+      "version": 1,
+      "versionNonce": 999500848,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "PK",
+      "originalText": "PK",
+      "fontSize": 12,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.6666666666666667,
+      "autoResize": true,
+      "index": "b3gzxxxV"
+    },
+    {
+      "id": "Diploma-fk",
+      "type": "text",
+      "x": 1614,
+      "y": 1243,
+      "width": 14.22,
+      "height": 20,
+      "angle": 0,
+      "strokeColor": "#1c7ed6",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Diploma"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 122592043,
+      "version": 1,
+      "versionNonce": 180228287,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "FK",
+      "originalText": "FK",
+      "fontSize": 12,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.6666666666666667,
+      "autoResize": true,
+      "index": "b3gzxxxb"
+    },
+    {
+      "id": "Diploma-names",
+      "type": "text",
+      "x": 1640,
+      "y": 1222,
+      "width": 61.65,
+      "height": 200,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Diploma"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1739376448,
+      "version": 1,
+      "versionNonce": 368958900,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "id\nby_key\nsport\nrole\nsigned\ngiven\nnumber\nrefused\nchanged\ntold",
+      "originalText": "id\nby_key\nsport\nrole\nsigned\ngiven\nnumber\nrefused\nchanged\ntold",
+      "fontSize": 16,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b3gzxxxg"
+    },
+    {
+      "id": "Diploma-types",
+      "type": "text",
+      "x": 1769.94,
+      "y": 1222,
+      "width": 64.06,
+      "height": 200,
+      "angle": 0,
+      "strokeColor": "#868e96",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Diploma"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 403735825,
+      "version": 1,
+      "versionNonce": 302099088,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "User id\nUser\nclub\nstring\ndate\ndate\nint\nbool\ndatetime\nstring",
+      "originalText": "User id\nUser\nclub\nstring\ndate\ndate\nint\nbool\ndatetime\nstring",
+      "fontSize": 16,
+      "fontFamily": 6,
+      "textAlign": "right",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b3gzxxxm"
+    },
+    {
+      "id": "Diploma-User",
+      "type": "arrow",
+      "x": 1724,
+      "y": 1155,
+      "width": 0,
+      "height": 82,
+      "angle": 0,
+      "strokeColor": "#099268",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "roundness": null,
+      "seed": 2008728372,
+      "version": 1,
+      "versionNonce": 218174806,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          -82
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "elbowed": true,
+      "fixedSegments": null,
+      "startIsSpecial": null,
+      "endIsSpecial": null,
+      "startBinding": {
+        "elementId": "Diploma",
+        "focus": 0,
+        "gap": 1,
+        "fixedPoint": [
+          0.5001,
+          -0.0036231884057971015
+        ]
+      },
+      "endBinding": {
+        "elementId": "User",
+        "focus": 0,
+        "gap": 1,
+        "fixedPoint": [
+          0.9162162162162162,
+          1.002439024390244
+        ]
+      },
+      "startArrowhead": "crowfoot_many",
+      "endArrowhead": "crowfoot_one",
+      "index": "b3gzxxxr"
+    },
+    {
+      "id": "say-Diploma",
+      "type": "text",
+      "x": 1736,
+      "y": 1105,
+      "width": 187.15,
+      "height": 17.5,
+      "angle": 0,
+      "strokeColor": "#495057",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "roundness": null,
+      "seed": 470193439,
+      "version": 1,
+      "versionNonce": 1549594778,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "whose it is, and who signed it",
+      "originalText": "whose it is, and who signed it",
+      "fontSize": 14,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b3gzxxxx"
     }
   ],
   "appState": {

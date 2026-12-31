@@ -11991,9 +11991,10 @@ class AppTest(unittest.TestCase):
       self.due.append((self.now + timedelta(seconds=_countdown), function, args, how))
 
     for module in (rules, *map(importlib.import_module, pages)):
-      clock = mock.patch.object(module, 'datetime', wraps=datetime)
-      clock.start().utcnow.side_effect = lambda: self.now
-      self.addCleanup(clock.stop)
+      if hasattr(module, 'datetime'):
+        clock = mock.patch.object(module, 'datetime', wraps=datetime)
+        clock.start().utcnow.side_effect = lambda: self.now
+        self.addCleanup(clock.stop)
       if hasattr(module, 'deferred'):
         tasks = mock.patch.object(module, 'deferred')
         tasks.start().defer.side_effect = defer
@@ -49568,6 +49569,7 @@ class AppTest(unittest.TestCase):
       'bet_drink',
       'bet_treat',
       'box_home',  # their own page, with their profile to write
+      'diploma_step',  # their paper of the Academy, to sign
       'google_photos_add',
       'google_photos_ask',
       'live_clap',  # with the rest of the stand, for an umpire who has forgotten to count
@@ -51303,6 +51305,532 @@ class AppTest(unittest.TestCase):
     self.assertEqual((picture.status_code, picture.mimetype), (200, 'image/jpeg'))
     self.assertLess(len(picture.data), 300_000)
     self.assertIn('<loc>http://localhost/box/</loc>', self.client.get('/sitemap.xml').text)
+
+  ###############################################################################
+  # The diploma of the Academy (diplomas.py)
+  ###############################################################################
+  STAFF = '/academy/staff/'
+
+  def with_diplomas(self):
+    """The Academy is open and alice signs for it. From now on only later() moves the clock."""
+    import teams
+
+    pages = 'control.team', 'control.box', 'control.diplomas'
+    self.stop_the_clock(teams, 'diplomas', 'branch_desk', *pages)
+    self.open_academy()
+
+  def paper_of(self, user_db):
+    key = ndb.Key('Diploma', user_db.key.id())
+    return key.get(use_cache=False, use_memcache=False)
+
+  def pen(self, who, user_db, step='sign', **work):
+    """Somebody taps this on the paper of user_db. Returns where that leads."""
+    self.as_anybody(who)
+    url = '/academy/diploma/%s/%s/' % (self.stored(user_db).username, step)
+    response = self.client.post(url, data=work)
+    return response.location if response.status_code == 302 else response.status_code
+
+  def both_sign(self, user_db, role='agent'):
+    self.pen(user_db, user_db, sport='tennis', **{'role-tennis': role})
+    self.pen(self.alice, user_db)
+    self.assertTrue(self.paper_of(user_db).number)
+
+  def on_paper(self, who, user_db):
+    """What whoever looks reads on the paper of somebody, None when it isn't for them."""
+    self.as_anybody(who)
+    page = self.client.get('/academy/diploma/%s/' % self.stored(user_db).username)
+    return page.text.split('</header>', 1)[1] if page.status_code == 200 else None
+
+  def staff_of_academy(self, who=None):
+    """{whoever is on the page of the Academy: whether they have the mark}, for who looks."""
+    self.as_anybody(who)
+    page = self.page('/academy/').partition('id="staff"')[2].partition('</section>')[0]
+    rows = re.findall(r'(?s)<a class="story-card diploma-row" href="/([\w.]+)/">(.*?)</a>', page)
+    return {username: 'class="no-diploma"' in row for username, row in rows}
+
+  def test_nobody_gets_into_a_box_without_the_diploma(self):
+    self.with_diplomas()
+    address = self.hire(self.bob, name='Kenji Drop', country='jp')
+    self.assertIn('Με την ίδια υπογραφή ζητάει και το δίπλωμα της Academy.', self.page(address))
+    self.sign_out()
+    self.assertIn('Με την ίδια υπογραφή ζητάς και το δίπλωμα της Academy.', self.page(address))
+    self.assertEqual(self.sign(address), address)
+    kenji = self.outsider_named('Kenji Drop')
+    # Both have said yes, and it waits.
+    self.assertEqual(self.days_of(self.contract_at(address)), [])
+    self.assertEqual((self.paper_of(kenji).signed, self.paper_of(kenji).given), (self.today, None))
+    self.assertIn('Τώρα υπογράφει η Academy, και είσαι στο box: Bob.', self.page(address))
+    for who, says in ((kenji, 'Υπέγραψες. Λείπει το δίπλωμα'), (self.bob, 'Kenji Drop')):
+      self.as_anybody(who)
+      self.assertIn(says, self.box_on('/bob/'))
+      self.assertIn('Χωρίς δίπλωμα', self.box_on('/bob/'))
+    self.assertIn('Περιμένει το δίπλωμα', self.page('/teams/').split('id="staff"')[1])
+    self.sign_out()
+    self.assertNotIn('Kenji', self.page('/bob/') + self.page('/teams/') + self.page('/academy/'))
+    self.assertEqual(self.client.get('/kenji.drop/').status_code, 404)
+    heard = [('alice', 'Kenji Drop θέλει δίπλωμα'), ('bob', '🇯🇵 Kenji Drop υπέγραψε')]
+    self.assertEqual(self.later(minutes=11), heard)
+    self.assertEqual(
+      {(one.to, one.body) for one in self.heard},
+      {('alice', 'Λείπει μόνο η υπογραφή σου.'), ('bob', 'Λείπει μόνο η υπογραφή της Academy.')},
+    )
+    # The other signature lets them in, and everybody hears of it.
+    self.assertEqual(self.pen(self.alice, kenji), '/academy/diploma/kenji.drop/')
+    self.assertEqual(self.days_of(self.contract_at(address)), [(self.today.isoformat(), '')])
+    self.assertEqual(self.paper_of(kenji).number, 1)
+    heard = [('bob', '🇯🇵 Kenji Drop: στο box σου, με δίπλωμα'), ('kenji.drop', self.HAS_IT)]
+    self.assertEqual(self.later(), heard)
+    self.sign_out()
+    self.assertIn('Kenji Drop', self.box_on('/bob/'))
+    self.assertIn('Δίπλωμα', self.page('/kenji.drop/'))
+    self.assertEqual(self.staff_of_academy(), {'kenji.drop': False})
+    # From then on it is good for every player.
+    self.tap_on(self.carol, kenji)
+    self.as_outsider(kenji)
+    self.client.post(self.asked_by(self.carol) + 'yes/')
+    self.assertTrue(self.days_of(self.contract_at(self.asked_by(self.carol))))
+
+  HAS_IT = 'Έχεις το δίπλωμα της Academy'
+
+  @property
+  def today(self):
+    return day_in_greece()
+
+  def test_whoever_was_in_a_box_before_stays_there(self):
+    kenji, contract_db = self.in_team(self.bob)
+    second = self.second_job(self.bob, self.carol, role='agent')
+    tina = self.in_the_list(self.carol, 'Tina Abs', 'de')
+    self.sign_out()
+    self.assertNotIn('no-diploma', self.page('/teams/') + self.page('/bob/'))
+    self.with_diplomas()
+    days = [(self.today.isoformat(), '')]
+    ours = {'kenji.drop': True, 'carol': True, 'tina.abs': True}
+
+    def is_as_it_was():
+      self.assertEqual(self.days_of(contract_db), days)
+      self.assertEqual(self.days_of(self.contract_at(second)), days)
+      self.assertFalse(self.stored(tina).is_walk_on)
+      self.assertEqual(self.staff_of_academy(), ours)
+      for name in ('Kenji Drop', 'Carol'):
+        self.assertIn(name, self.box_on('/bob/'))
+
+    is_as_it_was()
+    # The mark is wherever their photo is, for everybody.
+    for path in ('/bob/', '/teams/', '/kenji.drop/', '/carol/', '/tina.abs/'):
+      self.assertIn('Χωρίς δίπλωμα', self.page(path), path)
+    self.assertNotIn('no-diploma', self.page('/alice/'))
+    # Their paper is open: they hear of it one morning, and see it on their own page.
+    heard = [(to, title) for to, title, _body in self.morning()]
+    asks = 'Η Academy περιμένει την υπογραφή σου'
+    self.assertEqual(sorted(heard), [(name, asks) for name in ('carol', 'kenji.drop', 'tina.abs')])
+    self.assertEqual(self.morning(), [])
+    for who, path in ((kenji, '/box/'), (self.carol, '/carol/')):
+      self.as_anybody(who)
+      self.assertIn('href="/academy/diploma/%s/"' % who.username, self.page(path))
+    # A no leaves them where they are, and so does the one who signs only later.
+    self.pen(kenji, kenji)
+    self.pen(self.alice, kenji, 'no')
+    self.later(minutes=11)
+    is_as_it_was()
+    self.assertIn('Το box σου μένει όπως είναι.', self.on_paper(kenji, kenji))
+    self.pen(self.alice, kenji)
+    self.both_sign(self.carol)
+    ours = {'kenji.drop': False, 'carol': False, 'tina.abs': True}
+    is_as_it_was()
+    self.assertNotIn('Χωρίς δίπλωμα', self.page('/bob/') + self.page('/carol/'))
+    # Only the player takes somebody out.
+    self.login(self.bob)
+    self.step(contract_db, 'end')
+    self.assertNotEqual(self.days_of(contract_db), days)
+
+  def test_only_whoever_has_it_is_hired_from_the_list(self):
+    kenji = self.in_the_list(self.carol)
+    tina = self.in_the_list(self.carol, 'Tina Abs', 'de')
+    self.with_diplomas()
+    self.both_sign(tina)
+    self.login(self.bob)
+    can_hire = lambda page: set(re.findall(r'name="person" value="u(\d+)"', page))
+    staff = self.page('/teams/').split('id="staff"')[1]
+    self.assertEqual(can_hire(staff), {str(tina.key.id())})
+    self.assertIn('Πρώτα το δίπλωμα', staff)
+    seat = self.page('/teams/?seat=tennis-main').split('id="seat"')[1].split('id="staff"')[0]
+    self.assertIn('value="u%d"' % tina.key.id(), seat)
+    self.assertNotIn('value="u%d"' % kenji.key.id(), seat)
+    # Nor do they ask for a seat themselves.
+    self.as_outsider(kenji)
+    self.assertEqual(self.ask_for(self.bob).location, '/academy/diploma/kenji.drop/')
+    self.assertIsNone(self.request_of(kenji))
+    self.assertNotIn('/teams/apply/', self.page('/box/') + self.page('/bob/'))
+    self.as_outsider(tina)
+    self.assertIn('/teams/apply/', self.page('/box/'))
+    self.assertIn('/teams/apply/', self.page('/bob/'))
+    self.ask_for(self.bob)
+    self.assertTrue(self.request_of(tina))
+    # A member with the diploma comes first, and the rest are under a title that says so.
+    self.both_sign(self.carol)
+    self.login(self.bob)
+    seat = self.page('/teams/?seat=tennis-agent').split('id="seat"')[1].split('id="staff"')[0]
+    ours, others = seat.split('Μέλη χωρίς δίπλωμα')
+    self.assertIn('value="u%d"' % self.carol.key.id(), ours)
+    self.assertNotIn('value="u%d"' % self.admin.key.id(), ours)
+    self.assertIn('value="u%d"' % self.admin.key.id(), others)
+
+  def test_a_member_without_a_diploma_is_wanted(self):
+    """They sign one paper for both, and are in the box once the Academy has signed too."""
+    self.with_diplomas()
+    address = self.second_job(self.bob, self.carol, role='agent')
+    self.assertEqual(self.days_of(self.contract_at(address)), [])
+    self.assertEqual(self.paper_of(self.carol).role, 'agent')
+    self.login(self.bob)
+    self.assertIn('Περιμένει το δίπλωμα', self.page('/teams/').split('id="staff"')[1])
+    # While it waits nobody changes what is on it, and the seat is taken.
+    for step, data in (('release', {}), ('who', {'person': 'u%d' % self.admin.key.id()})):
+      self.step(self.contract_at(address), step, **data)
+    contract_db = self.contract_at(address)
+    self.assertEqual((contract_db.worker_key, contract_db.user_key), (self.carol.key, self.bob.key))
+    self.pen(self.alice, self.carol)
+    self.assertEqual(self.days_of(contract_db), [(self.today.isoformat(), '')])
+
+  def test_the_owner_sends_what_is_signed_already(self):
+    self.with_diplomas()
+    # Somebody new for the staff: the paper of the Academy itself, with her name on it.
+    address = self.enlist(self.alice, name='Kenji Drop', country='jp', role='fitness')
+    page = self.page(address)
+    self.assertIn('Poures Academy', page)
+    self.assertIn('Η υπογραφή της Academy είναι ήδη πάνω.', page)
+    self.assertEqual(self.sign(address), address)
+    kenji = self.outsider_named('Kenji Drop')
+    self.assertEqual((self.paper_of(kenji).number, self.paper_of(kenji).role), (1, 'fitness'))
+    self.assertEqual(self.client.get(address).location, '/academy/diploma/kenji.drop/')
+    self.assertIn('Έχεις το δίπλωμα!', self.on_paper(kenji, kenji))
+    self.assertNotIn(('alice', 'Kenji Drop θέλει δίπλωμα'), self.later(minutes=11))
+    # And whoever she wants in her own box is in it with one signature.
+    address = self.hire(self.alice, name='Tina Abs', country='de')
+    self.assertEqual(self.sign(address, 'Tina Abs'), address)
+    self.assertEqual(self.days_of(self.contract_at(address)), [(self.today.isoformat(), '')])
+    self.assertEqual(self.paper_of(self.outsider_named('Tina Abs')).number, 2)
+    # A member too, from the faces at her desk. Of an admin there is only their own signature.
+    for by_db, number in ((self.alice, 3), (self.admin, None)):
+      to_db = self.member_of('neo%s' % (number or ''), 'chess')
+      self.login(by_db)
+      data = {'sport': 'tennis', 'role-tennis': 'press', 'person': 'u%d' % to_db.key.id()}
+      address = self.client.post('/teams/add/?at=academy', data=data).location.split('?')[0]
+      self.login(to_db)
+      self.client.post(address + 'yes/')
+      self.assertEqual(self.paper_of(to_db).number, number)
+    # Her own takes one tap, for both sides.
+    self.assertIn('Για σένα φτάνει μία.', self.on_paper(self.alice, self.alice))
+    data = {'sport': 'cycling', 'role-cycling': 'mechanic'}
+    self.pen(self.alice, self.alice, **data)
+    paper = self.paper_of(self.alice)
+    self.assertEqual((paper.number, paper.sport, paper.role), (4, 'cycling', 'mechanic'))
+
+  def test_the_academy_signs_first(self):
+    kenji, contract_db = self.in_team(self.bob)
+    self.with_diplomas()
+    self.assertIn('Υπόγραψε εσύ πρώτα.', self.on_paper(self.alice, kenji))
+    self.pen(self.alice, kenji)
+    self.assertEqual(self.later(), [('kenji.drop', 'Η Academy υπέγραψε το δίπλωμά σου')])
+    self.assertIsNone(self.paper_of(kenji).number)
+    self.assertEqual(self.staff_of_academy(), {'kenji.drop': True})
+    self.assertIn('Τώρα περιμένεις εσύ: Kenji Drop.', self.on_paper(self.alice, kenji))
+    self.pen(kenji, kenji)
+    self.assertEqual(self.paper_of(kenji).number, 1)
+    self.assertEqual(self.later(), [('kenji.drop', self.HAS_IT)])
+    # Twice is once.
+    for who in (kenji, self.alice):
+      self.pen(who, kenji)
+    self.assertEqual((self.paper_of(kenji).number, self.later(minutes=11)), (1, []))
+
+  def test_nobody_signs_in_the_place_of_the_owner(self):
+    self.with_diplomas()
+    zico = self.joins()
+    waits = self.paper_of(zico)
+    self.assertTrue(waits.signed)
+    neo = self.member_of('neo')
+    for who in (self.admin, self.bob, neo, self.in_the_list(self.carol)):
+      for step in ('sign', 'no', 'again'):
+        self.assertEqual(self.pen(who, zico, step), 404, (who.username, step))
+    for step in ('sign', 'no', 'again'):
+      self.assertEqual(self.pen(None, zico, step), '/academy/diploma/zico.falta/')
+    self.pen(zico, zico)  # and they have done their part
+    paper = self.paper_of(zico)
+    self.assertEqual((paper.given, paper.refused, paper.number), (None, False, None))
+    # The admins read it all, without a pen.
+    page = self.on_paper(self.admin, zico)
+    self.assertIn('Για την Academy υπογράφει μόνο: Alice.', page)
+    self.assertNotIn('contract-yes', page)
+    self.assertNotIn('bi-pen', self.page(self.STAFF).split('id="now"')[1].split('</section>')[0])
+    # What an admin does in somebody's team asks for her signature as well.
+    self.login(self.admin)
+    self.pen(self.admin, self.admin, sport='tennis', **{'role-tennis': 'main'})
+    self.assertEqual(
+      (self.paper_of(self.admin).given, self.paper_of(self.admin).number), (None,) * 2
+    )
+
+  def test_whoever_adds_themselves_signs_for_the_academy(self):
+    self.with_diplomas()
+    self.sign_out()
+    self.assertIn('υπόγραψε για το δίπλωμα της Academy', self.page('/box/'))
+    self.assertIn('Υπόγραψε για το δίπλωμα', self.page('/box/'))
+    zico = self.joins()
+    self.assertIn('Υπέγραψες. Τώρα υπογράφει η Academy.', self.page('/box/'))
+    self.assertIn(('alice', 'Zico Falta θέλει δίπλωμα'), self.later(minutes=11))
+    for who in (None, self.member_of('neo')):
+      self.as_anybody(who)
+      self.assertNotIn('Zico', self.page('/teams/'))
+      self.assertEqual(self.client.get('/zico.falta/').status_code, 404)
+    self.login(self.bob)
+    coming = self.page('/teams/').split('Χωρίς δίπλωμα ακόμα')[1]
+    self.assertIn('Zico', coming)
+    self.assertNotIn('value="u%d"' % zico.key.id(), coming)
+    # They change their mind, and change it again.
+    self.as_outsider(zico)
+    self.client.post('/box/leave/')
+    self.assertIn('Το συμβόλαιο σκίστηκε.', self.page('/box/'))
+    self.assertIsNone(self.paper_of(zico))
+    self.client.post('/box/join/')
+    self.assertTrue(self.paper_of(zico).signed)
+    # What they do is on the diploma, up to the day that it is one.
+    who = {'name': 'Zico Falta', 'nickname': 'Zico', 'country': 'br'}
+    self.client.post('/box/', data={**who, 'sport': 'tennis', 'role-tennis': 'press'})
+    self.assertEqual(self.paper_of(zico).role, 'press')
+    self.pen(self.alice, zico)
+    self.assertFalse(self.stored(zico).is_walk_on)
+    self.as_outsider(zico)
+    self.client.post('/box/', data={**who, 'sport': 'tennis', 'role-tennis': 'agent'})
+    self.assertEqual((self.paper_of(zico).role, self.stored(zico).career.role), ('press', 'agent'))
+    self.assertNotIn('/box/leave/', self.page('/box/'))
+    self.sign_out()
+    self.assertIn('Zico', self.page('/teams/'))
+    self.assertEqual(self.client.get('/zico/').status_code, 200)
+
+  def test_a_player_said_yes_before_there_was_a_diploma(self):
+    """They had asked for the seat with nothing to sign, so nothing is signed for them."""
+    kenji = self.in_the_list(self.carol)
+    self.as_outsider(kenji)
+    self.ask_for(self.bob)
+    ref = self.request_of(kenji).key.id()
+    self.with_diplomas()
+    self.login(self.bob)
+    self.client.post('/teams/%s/yes/' % ref)
+    self.assertIn('Είπες ναι. Λείπει το δίπλωμα της Academy: Kenji Drop', self.flashes()[-1])
+    contract_db = self.model.Contract.get_by_id(ref)
+    self.assertEqual((self.days_of(contract_db), self.paper_of(kenji)), ([], None))
+    self.assertIn('Σε περιμένουν στο box: Bob.', self.on_paper(kenji, kenji))
+    self.both_sign(kenji)
+    self.assertEqual(self.days_of(contract_db), [(self.today.isoformat(), '')])
+
+  def test_the_academy_says_not_this_time(self):
+    self.with_diplomas()
+    zico = self.joins()
+    self.tap_on(self.bob, zico)
+    address = self.asked_by(self.bob)
+    self.as_outsider(zico)
+    self.client.post(address + 'yes/')
+    self.later(minutes=11)
+    self.assertIn('Περιμένει θέση στο box: Bob.', self.on_paper(self.alice, zico))
+    self.assertEqual(self.pen(self.alice, zico, 'no'), self.STAFF)
+    self.assertIn('Είπες όχι: Zico Falta', self.page(self.STAFF))
+    # For ten minutes it was a slip, and nobody else sees a difference.
+    self.assertIn('Τώρα είναι η σειρά της Academy.', self.on_paper(zico, zico))
+    self.assertEqual(self.pen(self.alice, zico, 'again'), self.STAFF)
+    self.assertFalse(self.paper_of(zico).refused)
+    self.assertTrue(self.contract_at(address).agreed)
+    self.assertEqual(self.later(minutes=11), [])
+    self.pen(self.alice, zico, 'no')
+    heard = [
+      ('bob', 'Η Academy δεν υπέγραψε αυτή τη φορά'),
+      ('zico.falta', 'Academy: όχι αυτή τη φορά'),
+    ]
+    self.assertEqual(self.later(minutes=11), heard)
+    self.pen(self.alice, zico, 'again')  # too late for that
+    self.assertTrue(self.paper_of(zico).refused)
+    # Nobody else hears of it, and they can't ask again before the week is over.
+    self.login(self.bob)
+    self.assertNotIn('Zico', self.page('/teams/').split('id="staff"')[1])
+    self.assertIn('Η Academy είπε όχι.', self.page('/bob/') + self.page('/teams/'))
+    self.assertIn('μπορείς να ξαναδοκιμάσεις', self.on_paper(zico, zico))
+    self.pen(zico, zico)
+    self.assertTrue(self.paper_of(zico).refused)
+    self.now += timedelta(days=8)
+    self.morning()
+    self.assertIn('contract-yes', self.on_paper(zico, zico))
+    self.pen(zico, zico)
+    self.assertEqual((self.paper_of(zico).refused, self.paper_of(zico).given), (False, None))
+    # The owner can sign over a no at any time as well.
+    self.pen(self.alice, zico, 'no')
+    self.pen(self.alice, zico)
+    self.assertEqual(self.paper_of(zico).number, 1)
+
+  def test_a_diploma_is_taken_back(self):
+    self.with_diplomas()
+    kenji, contract_db = self.in_team(self.bob)
+    self.pen(self.alice, kenji)
+    self.later(minutes=11)
+    days = self.days_of(contract_db)
+    self.pen(self.alice, kenji, 'no')
+    self.assertEqual(self.staff_of_academy(), {'kenji.drop': True})
+    self.pen(self.alice, kenji, 'again')
+    self.assertEqual(self.staff_of_academy(), {'kenji.drop': False})
+    self.pen(self.alice, kenji, 'no')
+    self.assertEqual(self.later(minutes=11), [('kenji.drop', 'Academy: όχι αυτή τη φορά')])
+    self.assertEqual(self.days_of(contract_db), days)  # the box is his player's to say
+    self.assertIsNone(self.on_paper(None, kenji))
+    # And the number stays his.
+    self.both_sign(self.carol)
+    self.pen(self.alice, kenji)
+    self.assertEqual((self.paper_of(kenji).number, self.paper_of(self.carol).number), (1, 2))
+
+  def test_who_reads_which_paper(self):
+    self.with_diplomas()
+    zico, neo = self.joins(), self.member_of('neo')
+    picture = '/og/diploma/zico.falta.jpg'
+    for who, reads in ((zico, True), (self.alice, True), (self.admin, True), (self.bob, False)):
+      self.assertEqual(bool(self.on_paper(who, zico)), reads, who.username)
+    self.sign_out()  # it may be for them
+    self.assertIn('/signin/', self.client.get('/academy/diploma/zico.falta/').location)
+    self.assertEqual(self.client.get(picture).status_code, 404)
+    self.pen(self.alice, zico)
+    for who in (None, neo, self.bob, self.admin):
+      page = self.on_paper(who, zico)
+      self.assertIn('Η Poures Academy βεβαιώνει ότι', page)
+      self.assertNotIn('contract-yes', page)
+    self.sign_out()
+    shows = self.page('/academy/diploma/zico.falta/')
+    self.assertRegex(shows, 'og:image" content="[^"]*' + picture)
+    self.assertNotIn('noindex', shows)
+    for lang in ('el', 'en', 'es', 'da', 'ru'):
+      answer = self.client.get(picture + '?l=' + lang)
+      self.assertEqual((answer.status_code, answer.mimetype), (200, 'image/jpeg'), lang)
+      self.assertLess(len(answer.data), 300_000)
+    # A member has a paper too, for themselves. Somebody in the lobby has none.
+    self.assertIn('Τι κάνεις;', self.on_paper(self.bob, self.bob))
+    self.assertIsNone(self.on_paper(self.admin, neo))
+    self.assertIsNone(self.on_paper(neo, neo))
+
+  def test_the_desk_of_the_staff(self):
+    kenji, _contract = self.in_team(self.bob)
+    self.with_diplomas()
+    zico = self.joins()
+    self.enlist(self.carol, name='Tina Abs', country='de')
+    for who in (self.bob, zico, None):
+      self.as_anybody(who)
+      self.assertIn(self.client.get(self.STAFF).status_code, (302, 404))
+    for who in (self.alice, self.admin):
+      self.login(who)
+      page = self.page(self.STAFF)
+      groups = dict(re.findall(r'(?s)<section class="[^"]+" id="(\w+)">(.*?)</section>', page))
+      for group, name in (('now', 'Zico'), ('missing', 'Kenji'), ('sent', 'Tina')):
+        self.assertIn(name, groups[group], (who.username, group))
+      # On top of the bench it is one line for all of them, and it opens the paper.
+      bench = self.page(self.BENCH)
+      self.assertIn('Θέλει δίπλωμα', bench)
+      self.assertIn('href="/academy/diploma/zico.falta/"', bench)
+      self.assertIn('href="%s"' % self.STAFF, bench)
+    # In the bar of the owner it counts with the rest, until it is signed.
+    self.login(self.alice)
+    header = lambda: self.page('/').partition('</header>')[0]
+    self.assertIn('/academy/bench/#now', header())
+    self.pen(self.alice, zico)
+    self.assertNotIn('/academy/bench/#now', header())
+    self.assertIn('Νο 1', self.on_paper(self.alice, zico))
+    # What they typed wrong is there to correct, and not in the list of everybody.
+    self.login(self.alice)
+    data = {'sport': 'tennis', 'role-tennis': 'main', 'name': ''}
+    back = self.client.post('/teams/add/?at=academy', data=data).location
+    self.assertEqual(back, self.STAFF + '#hire')
+    self.assertIn('team-wrong', self.page(self.STAFF))
+
+  def test_the_academy_closes_while_somebody_waits(self):
+    self.with_diplomas()
+    address = self.hire(self.bob, name='Kenji Drop', country='jp')
+    self.sign(address)
+    kenji = self.outsider_named('Kenji Drop')
+    self.login(self.admin)
+    self.give('academy', None)
+    # There is no rule any more, so nobody waits for it.
+    self.assertEqual(self.client.get('/academy/diploma/kenji.drop/').status_code, 404)
+    self.assertNotIn('no-diploma', self.page('/bob/') + self.page('/teams/'))
+    self.morning()
+    self.assertEqual(self.days_of(self.contract_at(address)), [(self.today.isoformat(), '')])
+    self.assertFalse(self.stored(kenji).is_walk_on)
+    # And whatever was signed is there when it opens again.
+    self.give('academy', self.alice, 'Hilltown')
+    self.assertEqual(self.staff_of_academy(), {'kenji.drop': True})
+    self.pen(self.alice, kenji)
+    self.assertEqual(self.staff_of_academy(), {'kenji.drop': False})
+
+  def test_the_owner_waits_for_nobody(self):
+    """Whoever gets the Academy signs for themselves too, also what they had signed before."""
+    self.with_diplomas()
+    address = self.second_job(self.bob, self.carol)
+    self.login(self.admin)
+    self.give('academy', self.carol)
+    self.assertIn('Για σένα φτάνει μία.', self.on_paper(self.carol, self.carol))
+    self.pen(self.carol, self.carol)
+    self.assertEqual(self.paper_of(self.carol).number, 1)
+    self.assertTrue(self.days_of(self.contract_at(address)))
+    # And what the last one had signed still counts.
+    self.assertEqual(self.pen(self.alice, self.bob), 404)
+
+  def test_the_paper_goes_with_the_account(self):
+    self.with_diplomas()
+    zico = self.joins()
+    self.both_sign(self.carol)
+    self.login(self.admin)
+    url = '/api/v1/admin/user/?user_keys=%s' % zico.key.urlsafe().decode()
+    self.assertEqual(self.client.delete(url).status_code, 200)
+    self.run_tasks()
+    self.assertIsNone(self.paper_of(zico))
+    # Two accounts of one person: the best paper of the two.
+    keys = [db.key.urlsafe().decode() for db in (self.bob, self.carol)]
+    data = {
+      'user_key': keys[0],
+      'user_keys': ','.join(keys),
+      'name': 'Bob',
+      'username': 'bob',
+      'email': 'bob@example.com',
+    }
+    self.client.post('/admin/user/merge/?user_keys=' + ','.join(keys), data=data)
+    self.run_tasks()
+    self.assertEqual(self.paper_of(self.bob).number, 1)
+    self.assertIsNone(self.paper_of(self.carol))
+
+  def test_the_papers_in_every_language(self):
+    import i18n
+
+    kenji, _contract = self.in_team(self.bob)
+    self.with_diplomas()
+    zico = self.joins()
+    self.enlist(self.carol, name='Tina Abs', country='de')
+    waits = self.hire(self.bob, name='Rena Vole', country='cz', role='second')
+    ours = '/academy/diploma/'
+
+    def has_no_greek(who, *paths):
+      self.as_anybody(who)
+      for lang in i18n.LANGUAGES[1:]:
+        self.client.get('/lang/%s/' % lang)
+        for path in paths:
+          page = self.client.get(path)
+          self.assertEqual(page.status_code, 200, path)
+          text = page.text.split('</header>', 1)[1].split('<footer', 1)[0]
+          # Two countries have their own names, wherever a flag is picked.
+          left = [line for line in re.findall('.*[α-ωά-ώ].*', text) if '<option' not in line]
+          self.assertEqual(left, [], (who and who.username, lang, path))
+      self.client.get('/lang/el/')
+
+    zicos, kenjis = ours + 'zico.falta/', ours + 'kenji.drop/'
+    has_no_greek(None, waits, '/box/', '/teams/', '/academy/')
+    has_no_greek(zico, zicos, '/box/')
+    has_no_greek(kenji, kenjis, '/box/', '/kenji.drop/')
+    has_no_greek(self.bob, waits, ours + 'bob/', '/box/', '/teams/', '/teams/?seat=tennis-agent')
+    has_no_greek(self.admin, zicos, self.STAFF)
+    has_no_greek(self.alice, zicos, kenjis, ours + 'alice/', self.STAFF, self.BENCH)
+    self.pen(self.alice, zico)
+    has_no_greek(None, zicos, '/zico.falta/', '/academy/')
+    has_no_greek(self.alice, zicos)
+    has_no_greek(zico, zicos, '/box/', '/bob/')
 
   ###############################################################################
   # The family
@@ -55744,6 +56272,9 @@ class AppTest(unittest.TestCase):
       self.assertIn(name, page)
     self.assertNotIn('Kenji', people())
     self.sign(address)
+    self.assertIn('Υπέγραψε. Λείπει το δίπλωμα της Academy.', people())
+    self.assertNotIn('Kenji', people())
+    self.pen(self.alice, self.outsider_named('Kenji Drop'))
     page = people()
     self.assertIn('Kenji Drop', page)
     self.assertIn('href="/kenji.drop/"', page)

@@ -19,6 +19,12 @@
 
 # block content
   # set names = wanted|map(attribute='nickname')|join(', ')
+  ## Whose box is waiting for them, in words of theirs.
+  # macro awaited()
+    # if names
+      <p>{{_('Σε περιμένουν στο box: {names}.', names=names)}}</p>
+    # endif
+  # endmacro
   # set is_mine = scene in ('sign', 'waits', 'no', 'mine')
   # set asks = 'them' if scene == 'sign' else 'boss' if scene in ('give', 'first', 'refused')
   # if scene in ('mine', 'theirs')
@@ -63,12 +69,11 @@
         # else
           <p>{{_('Μετά υπογράφει η Academy, και είσαι στη λίστα από όπου προσλαμβάνουν όλοι.')}}</p>
         # endif
+        {{awaited()}}
       # elif scene == 'waits'
         <h2>{{_('Υπέγραψες')}}</h2>
         <p>{{_('Τώρα είναι η σειρά της Academy. Μόλις υπογράψει κι εκείνη, το μαθαίνεις.')}}</p>
-        # if names
-          <p>{{_('Σε περιμένουν στο box: {names}.', names=names)}}</p>
-        # endif
+        {{awaited()}}
         # set push_key = push_bell_key()
         # if push_key
           <div class="contract-follow">
