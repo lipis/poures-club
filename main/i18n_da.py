@@ -3317,7 +3317,7 @@ DA = {
   'Bulldogs: οι θαμώνες των Πουρέδων | {brand}': 'Bulldogs: stamgæsterne fra Poures | {brand}',
   'Ένα μαγαζί μάς ξέρει όλους με το μικρό μας. Ποιο είναι, το λέμε μόνο μέσα.': 'Der er et sted, hvor de kender os alle ved fornavn. Hvilket? Det siger vi kun indenfor.',
   'Μια παμπ τη νύχτα στη Νέα Υόρκη, δίπλα της ένα μαγαζί με ένα τεράστιο burger στη στέγη, και ένα μπουλντόγκ σε κάθε πόρτα.': 'En pub om natten i New York, ved siden af et sted med en kæmpe burger på taget, og en bulldog ved hver dør.',
-  'Υπάρχει ένα μαγαζί που μας ξέρει όλους με το μικρό μας. Εκεί γιορτάζουμε, εκεί κάνουμε τα meeting μας και εκεί παίρνουμε τις μεγάλες αποφάσεις. Όταν πεινάμε, πάμε στη διπλανή πόρτα. Πού είναι; Το λέμε μόνο μέσα.': 'Der er et sted, hvor de kender os alle ved fornavn. Dér fejrer vi, dér holder vi vores møder, og dér tager vi de store beslutninger. Når vi er sultne, går vi ind ved siden af. Hvor det er? Det siger vi kun indenfor.',
+  'Υπάρχει ένα μαγαζί που μας ξέρει όλους με το μικρό μας. Εκεί γιορτάζουμε, εκεί κάνουμε τα meeting μας και εκεί παίρνουμε τις μεγάλες αποφάσεις. Για φαγητό πάμε στη διπλανή πόρτα. Πού είναι; Το λέμε μόνο μέσα.': 'Der er et sted, hvor de kender os alle ved fornavn. Dér fejrer vi, dér holder vi vores møder, og dér tager vi de store beslutninger. Når vi skal spise, går vi ind ved siden af. Hvor det er? Det siger vi kun indenfor.',
   'Κάθε βδομάδα. Λόγο δεν ζητάει κανείς.': 'Hver uge. Ingen spørger hvorfor.',
   'Γιορτές': 'Fester',
   'Γενέθλια, νίκες, ήττες, Πέμπτες.': 'Fødselsdage, sejre, nederlag, torsdage.',

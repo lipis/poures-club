@@ -3317,7 +3317,7 @@ ES = {
   'Bulldogs: οι θαμώνες των Πουρέδων | {brand}': 'Bulldogs: los parroquianos de los Poures | {brand}',
   'Ένα μαγαζί μάς ξέρει όλους με το μικρό μας. Ποιο είναι, το λέμε μόνο μέσα.': 'Hay un sitio que nos conoce a todos por el nombre. ¿Cuál? Solo lo decimos dentro.',
   'Μια παμπ τη νύχτα στη Νέα Υόρκη, δίπλα της ένα μαγαζί με ένα τεράστιο burger στη στέγη, και ένα μπουλντόγκ σε κάθε πόρτα.': 'Un pub de noche en Nueva York, al lado un local con una hamburguesa enorme en el tejado, y un bulldog en cada puerta.',
-  'Υπάρχει ένα μαγαζί που μας ξέρει όλους με το μικρό μας. Εκεί γιορτάζουμε, εκεί κάνουμε τα meeting μας και εκεί παίρνουμε τις μεγάλες αποφάσεις. Όταν πεινάμε, πάμε στη διπλανή πόρτα. Πού είναι; Το λέμε μόνο μέσα.': 'Hay un sitio que nos conoce a todos por el nombre. Allí celebramos, allí hacemos las reuniones y allí tomamos las grandes decisiones. Cuando tenemos hambre, vamos a la puerta de al lado. ¿Dónde está? Solo lo decimos dentro.',
+  'Υπάρχει ένα μαγαζί που μας ξέρει όλους με το μικρό μας. Εκεί γιορτάζουμε, εκεί κάνουμε τα meeting μας και εκεί παίρνουμε τις μεγάλες αποφάσεις. Για φαγητό πάμε στη διπλανή πόρτα. Πού είναι; Το λέμε μόνο μέσα.': 'Hay un sitio que nos conoce a todos por el nombre. Allí celebramos, allí hacemos las reuniones y allí tomamos las grandes decisiones. Para comer, la puerta de al lado. ¿Dónde está? Solo lo decimos dentro.',
   'Κάθε βδομάδα. Λόγο δεν ζητάει κανείς.': 'Todas las semanas. Nadie pide un motivo.',
   'Γιορτές': 'Fiestas',
   'Γενέθλια, νίκες, ήττες, Πέμπτες.': 'Cumpleaños, victorias, derrotas, jueves.',

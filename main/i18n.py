@@ -3693,7 +3693,7 @@ EN = {
   'Bulldogs: οι θαμώνες των Πουρέδων | {brand}': 'Bulldogs: the regulars of the Poures | {brand}',
   'Ένα μαγαζί μάς ξέρει όλους με το μικρό μας. Ποιο είναι, το λέμε μόνο μέσα.': 'One place knows us all by our first names. Which one? We only say inside.',
   'Μια παμπ τη νύχτα στη Νέα Υόρκη, δίπλα της ένα μαγαζί με ένα τεράστιο burger στη στέγη, και ένα μπουλντόγκ σε κάθε πόρτα.': 'A pub at night in New York, next to it a place with a huge burger on its roof, and a bulldog at each door.',
-  'Υπάρχει ένα μαγαζί που μας ξέρει όλους με το μικρό μας. Εκεί γιορτάζουμε, εκεί κάνουμε τα meeting μας και εκεί παίρνουμε τις μεγάλες αποφάσεις. Όταν πεινάμε, πάμε στη διπλανή πόρτα. Πού είναι; Το λέμε μόνο μέσα.': 'There is a place that knows us all by our first names. It is where we celebrate, where we hold our meetings and where we make the big decisions. When we’re hungry, we go next door. Where is it? We only say inside.',
+  'Υπάρχει ένα μαγαζί που μας ξέρει όλους με το μικρό μας. Εκεί γιορτάζουμε, εκεί κάνουμε τα meeting μας και εκεί παίρνουμε τις μεγάλες αποφάσεις. Για φαγητό πάμε στη διπλανή πόρτα. Πού είναι; Το λέμε μόνο μέσα.': 'There is a place that knows us all by our first names. It is where we celebrate, where we hold our meetings and where we make the big decisions. For food we go next door. Where is it? We only say inside.',
   'Κάθε βδομάδα. Λόγο δεν ζητάει κανείς.': 'Every week. Nobody asks for a reason.',
   'Γιορτές': 'Parties',
   'Γενέθλια, νίκες, ήττες, Πέμπτες.': 'Birthdays, wins, losses, Thursdays.',

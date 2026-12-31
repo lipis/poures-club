@@ -13780,7 +13780,7 @@ class AppTest(unittest.TestCase):
     kenji, _contract = self.in_team(self.alice)
     new = self.member_of('new')
     secrets = ('The Fox', 'Made-up', 'Red bones', 'The Pan', 'Big bone')  # nowhere on the site
-    secrets += ('google.com/maps', 'evenings/', '20:00', '21:00', 'Demo', '1 πεινάει')
+    secrets += ('google.com/maps', 'evenings/', '20:00', '21:00', 'Demo', 'πεινά', 'Πεινά')
     secrets += ('Cuba', 'Bone marrow', 'dogs-drink', 'is-long', 'dogs-diner', 'the Fork')
     secrets += ('Έτσι τα είχαν',)
     for user_db in (None, new, self.neo, self.alice, founder, kenji):

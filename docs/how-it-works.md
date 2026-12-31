@@ -869,7 +869,7 @@ two dogs in Santa hats until 7 January, then blossom, an open hydrant and pumpki
   when the hour changes, when it's off or back on, and in the morning of the day.
 - **It needs no reason.** Whoever has one writes it down. When nobody does it's somebody's
   birthday, somebody's birthday as a dog, or else that it's a Thursday.
-- **"I'm hungry!" is for the door on the right.** It works like the glasses, with a burger for
+- **The door on the right has a tap of its own.** It works like the glasses, with a burger for
   every day that gets a slice taller with each one who comes. Nobody has to say when or what: it
   is an hour before the beers of that day, or else when it was the last time, and the hour says
   whether it's brunch, lunch or a burger. What they cook there hangs on the page as a menu, with
