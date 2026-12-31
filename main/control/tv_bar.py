@@ -16,7 +16,6 @@ Nobody has paid for that, and nobody says what they cost."""
 
 import collections
 
-
 import bags
 import branches
 import clubs
@@ -35,11 +34,12 @@ SHELF = 5  # different bottles; then it only says how many more there are
 @spot('chaser', clubs.TENNIS, 'THE CHASER', 'Στο μπαρ', seconds=16)
 def chaser(viewer):
   """The rum of whoever sits in the chair."""
-  sitter_db = branches.holder('tv') if viewer.in_crew else None
-  floors = ranked()
-  at = next((n for n, db in enumerate(floors) if sitter_db and db.key == sitter_db.key), None)
-  if at is None or len(floors) < 2:
+  # Whoever isn't on the ranking runs after nobody, so that is where to look for them.
+  floors = ranked() if viewer.in_crew else []
+  sitter_db = branches.BRANCHES['tv'].holder(floors)
+  if not sitter_db or len(floors) < 2:
     return None
+  at = [db.key for db in floors].index(sitter_db.key)
   far = max(1, round(abs(sitter_db.elo - floors[0 if at else 1].elo)))
   if not at:
     line = _('Ο chaser είναι το No. 2, {elo} Elo πίσω.', elo=far)
