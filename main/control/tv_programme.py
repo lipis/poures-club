@@ -38,6 +38,7 @@ import tv_guide
 from . import tv_gallery
 from . import tv_kids
 from . import tv_real
+from . import tv_reunion
 from . import tv_spots
 from .bet import bet_url
 from .secret_page import open_keys
@@ -53,7 +54,7 @@ from .tv_spots import ranked
 KEPT = 300  # seconds
 MOMENT = 20  # seconds, for what can't wait
 # Ads that come and go by the hour, or because somebody said so.
-MOVING = ('dinner_news', 'board', 'halftime', 'champion', 'title_match')
+MOVING = ('dinner_news', 'board', 'halftime', 'champion', 'title_match', 'reunion')
 DINNER = 'dinner_news'
 # Ads that are no news: they are about whoever watches, or about nothing at all, or somebody else
 # is in them every time. The real news run along the bottom with a mark of their own.
@@ -64,6 +65,12 @@ NO_NEWS = (
   'poures',
   'crazy',
   'figure',
+  # Of a night of poker the ticker says when, where and what they post, and that is enough.
+  'felt',
+  'hours',
+  'knock',
+  'contender',
+  'gratin',
   tv_gallery.NAME,
   *tv_real.NAMES,
   *THINGS,
@@ -71,7 +78,17 @@ NO_NEWS = (
 # Shows that say on the first of their posters who they are about today.
 WHO = ('crazy', 'figures')
 # Ads that are on between the shows as well, though a show has them: they can't be on enough.
-AGAIN = (DINNER, 'gig', 'track', 'flyer', 'crazy', 'figure', *tv_real.NAMES, *THINGS)
+AGAIN = (
+  DINNER,
+  'gig',
+  'track',
+  'flyer',
+  'crazy',
+  'figure',
+  *tv_real.NAMES,
+  *tv_reunion.NAMES,
+  *THINGS,
+)
 # Things of the shop that run along the bottom of the channel that has it.
 SHOPPING = (*THINGS, 'shoes', 'perfume', 'car', 'gift', 'closet', 'watch', 'bet', 'pub', 'wanted')
 

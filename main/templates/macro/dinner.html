@@ -142,33 +142,34 @@
 
 ## Why somebody puts that much, when it isn't only their own dinner (bets.Share).
 # macro why(shown, share)
-  # if share.why == 'two'
-    {{_('για τους δύο')}}
-  # elif share.why == 'over'
-    {{_('πάνω από τα {limit} €', limit=bet_places.LIMIT)}}
-  # elif share.why == 'treat'
-    {{_('για όλο το τραπέζι')}}
-  # elif share.why == 'tip'
-    {{_('φιλοδώρημα {n}%', n=bets.tip_of(shown))}}
-  # endif
+  {{[
+    _('για τους δύο') if 'two' in share.why,
+    _('για όλο το τραπέζι') if 'treat' in share.why,
+    _('πάνω από τα {limit} €', limit=bet_places.LIMIT) if 'over' in share.why,
+    _('φιλοδώρημα {n}%', n=bets.tip_of(shown)) if 'tip' in share.why,
+  ]|select|join(', ')}}
 # endmacro
 
-## The bill once it's in: what whoever is looking puts, and for the two what everybody does.
-## The rest is nobody else's business.
-# macro receipt(shown, shares, who, two)
-  # set cents = bets.puts(shown, who)
+## The bill once it's in, for everybody at the table: what whoever is looking puts, who pays
+## the waiter for all of them, and the names with what each one puts.
+# macro receipt(shown, shares, who)
+  # set cents, settles = bets.puts(shown, who), bets.settles(shown, who)
   <div class="bet-receipt">
     <p>{{_('Βάζεις {euros}.', euros=cents|euros) if cents else _('Εσύ δεν βάζεις τίποτα!')}}</p>
+    # if settles and bets.is_going(shown)
+      <p class="bet-payer">{{settles}}</p>
+    # endif
     <dl>
-      # if two
-        # for share in shares
-          <div>
-            <dt>{{share.name}} <small>{{why(shown, share)}}</small></dt>
-            <dd>{{share.cents|euros}}</dd>
-          </div>
-        # endfor
-      # endif
-      <div class="{{'is-total' if two}}"><dt>{{_('Σύνολο') if two else _('Ο λογαριασμός')}}</dt><dd>{{(shares|sum(attribute='cents') if two else shown.table.bill)|euros}}</dd></div>
+      # for share in shares
+        <div>
+          <dt>{{share.name}} <small>{{why(shown, share)}}</small></dt>
+          <dd>{{share.cents|euros}}</dd>
+        </div>
+      # endfor
+      <div class="is-total">
+        <dt>{{_('Για τον σερβιτόρο')}} <small>{{_('μία πληρωμή, με το φιλοδώρημα')}}</small></dt>
+        <dd>{{bets.total(shown)|euros}}</dd>
+      </div>
     </dl>
   </div>
 # endmacro

@@ -1,0 +1,14 @@
+## Tonight, hour by hour (control/tv_reunion.py), on a board like the one in the lobby of a
+## tournament.
+# import 'macro/clock24.html' as led
+<p class="pn-series"><i class="bi bi-suit-spade-fill" aria-hidden="true"></i> TONIGHT’S SCHEDULE</p>
+<ul class="pn-hours">
+  # for hour in show.night.hours
+    <li class="{{'is-big' if hour.big}}">
+      <span class="clock24">{{led.digits(hour.at)}}</span>
+      <b>{{hour.what}}</b>
+      <span class="pn-note">{{hour.note}}</span>
+    </li>
+  # endfor
+</ul>
+<p class="ts-note">ALL TIMES ARE OPTIMISTIC</p>

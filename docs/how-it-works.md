@@ -373,11 +373,13 @@ thing on the front page for whoever visits.
    and then, because there is something new every minute. With nobody in the chair the
    score takes its time, so they never stop.
 4. **An ad gives nothing away.** It says what whoever watches can find on the site
-   anyway, and never money or an address, because a TV can hang on a wall. There are three
+   anyway, and never money or an address, because a TV can hang on a wall. There are four
    exceptions. One is what is on the match on court (Stoixismash): every member who
    is signed in sees who has put how much on whom, the two who play too. Another is the
-   dinner of a bet with paparazzi (Stoixismash too), and only as much of it as they want. And the shop
-   says about how much a thing costs, where somebody sells it.
+   dinner of a bet with paparazzi (Stoixismash too), and only as much of it as they want. Before
+   a big night of the poker club all of the crew hears at what time it is and in whose house, and
+   only the characters are in the ads, so nobody can tell who is coming. And the shop says about
+   how much a thing costs, where somebody sells it.
 5. **There is music too.** A band puts its concerts on it, its songs, flyers with what it has
    to say, and sometimes a line on its blackboard, the same for everybody. The strips at the
    foot of a flyer have its Instagram, so you know whom to follow. A song is silent until you
@@ -472,12 +474,14 @@ leaves the tip.
    of them drinks. The two can change it. The waiter opens it from a QR code and sees only
    what to bring: no prices, and nothing about the bet. Whatever somebody adds later shows
    up there at once, on a ticket with the time.
-10. **The bill.** One of the two types one number, the waiter's, and everybody sees what
-    they put themselves. They can correct it, or take it back. Whoever won pays for the
-    two of them, up to 100 €. Whoever lost leaves the tip: 10, 20 or 30%, with a bit more
-    to make the total round. They also pay what the two had over the 100 €, if there is
-    any. Every guest pays for themselves: a part of the food, and what they drank. And
-    whoever feels like it takes the whole bill with one tap.
+10. **The bill.** One of the two types one number, the waiter's, and everybody at the table
+    sees the names with what each one puts. They can correct it, or take it back. Whoever won
+    pays for the two of them, up to 100 €. Whoever lost leaves the tip: 10, 20 or 30%, with a
+    bit more to make the total round. They also pay what the two had over the 100 €, if there
+    is any. Every guest pays for themselves: a part of the food, and what they drank. And
+    whoever feels like it takes the whole bill with one tap. For the waiter it's one payment:
+    the QR code now has only the total, with the tip in it and no names. Whoever won collects
+    the money and pays, or whoever took the whole bill.
 11. **The paparazzi.** With a yes of both of the two their dinner is on Poures TV, for
     everybody: which day, where, and who is said to come. A guest is there by name only with
     a yes of their own. The rest are unknown faces in dark glasses. With one no there is only

@@ -50,7 +50,8 @@ The short list. If you want to change something here, talk about it first.
   has to say yes. You say one amount, and the site works out the rest from the Elo. How
   the two settle it doesn't matter, and none of it goes through the site.
 - **One number at the end of a dinner:** the waiter's. Our prices only say how much of
-  it each of them had.
+  it each of them had. And one payment: who puts what is for the table, and the waiter gets
+  the total from one of them.
 - **A bet is a bet.** "You play until you die or you retire as a player." Two people
   have one at a time, and it's done when the dinner is.
 - **Whoever is behind gets a comeback.** Always, and the rest of the crew is with
@@ -245,9 +246,14 @@ The short list. If you want to change something here, talk about it first.
   waits at its door isn't told who decides. A founder who isn't in it has a word on who
   gets in, and can watch what the club puts on for them, with the characters and without a
   name, an amount or a place.
+- **Before a big night the club puts up posters.** On Poures TV all of the crew hears that there
+  is one, at what time and in whose house, by the name that we all call it. Only the characters
+  are in the ads, by lot, so nobody can read out of them who is coming and who isn't. There is no
+  amount and no address, and a visitor still hears nothing.
 - What somebody puts on a bet, wins or owes is for signed-in tennis people, and what they
   put on a live match is for every signed-in member. The bill of
-  a dinner is for whoever is at the table, and a guest sees only their own part.
+  a dinner, with who puts what, is for whoever is at the table. The waiter sees only its
+  total, with a link that nobody can guess.
 - Whoever comes to a dinner without being on the site has a link that opens that dinner
   and nothing else. Their phone is for the two who invited them, and goes when it's over.
 - The page of the Academy has nobody by name but whoever runs it and their coach. Whoever

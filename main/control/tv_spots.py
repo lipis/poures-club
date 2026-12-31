@@ -5,8 +5,9 @@ Nobody pays for one. An ad is the crew's own news dressed up as something from T
 for whoever just lost Elo, the place above yours as a flat for sale, the last game of chess, a
 pub that knows nothing about its basement. Everything one of them says is true. What the shop
 has is in tv_shop.py, the blackboard outside the pub in tv_board.py, what No. 1 wears, drives
-and gives away in tv_number_one.py, and the few that are real ads, for the work of somebody
-from the club, in tv_friends.py. Two of them are no ads at all, but the real news (tv_real.py).
+and gives away in tv_number_one.py, a night of poker that is ahead in tv_reunion.py, and the few
+that are real ads, for the work of somebody from the club, in tv_friends.py. Two of them are no
+ads at all, but the real news (tv_real.py).
 
 They are targeted. Each kind has a function here that takes a Viewer and answers with what
 the ad needs, or None when it has nothing to say to them, and each says on the screen why
@@ -22,14 +23,16 @@ blocks ads would block these as well.
 An ad only says what its viewer finds on the site too, so it asks the same function as
 the page that it opens. Mind that a TV can hang on a wall: nothing that is a secret, no
 money and nobody's address, whoever is watching, and of a closed club (clubs.CLOSED) only
-its door. Only what is on the match that they watch has its euros (coupons()), for the
-ones who see them on the site too, and what a thing costs in a shop.
+its door, and what it says itself of a night that is ahead (tv_reunion.py). Only what is on the
+match that they watch has its euros (coupons()), for the ones who see them on the site too, and
+what a thing costs in a shop.
 
 The words are in templates/tv/spot/<kind>.html, the looks in tv-spots.css.
 """
 
 import collections
 from datetime import timedelta
+import itertools
 import logging
 import random
 
@@ -84,6 +87,7 @@ MOST = 16  # ads in one go; then the page asks for more
 
 # Whose news it is, in the order that they take turns. LIVE is everybody's: it's happening.
 LIVE, ME, MINE, COURT, SALE, REST = 'live', 'me', 'mine', 'court', 'sale', 'rest'
+NIGHT = 'night'  # what everybody talks about today (tv_reunion.py): every second one
 
 # sign: what the boards behind the court write, in English as everything on them.
 # title: how the programme calls it. seconds: how long it takes to read.
@@ -990,21 +994,23 @@ def spots(viewer, dice=random):
   them, one from their clubs, one about the two on the court, one of what is for sale and one of
   the rest, and again from the start. So the first ones are the ones that matter to them, and no
   two of the same club come one after the other when it can be helped. What is for sale comes on
-  less often than that (site/tv-turns.ts)."""
-  piles = {near: [] for near in (LIVE, ME, MINE, COURT, SALE, REST)}
+  less often than that (site/tv-turns.ts), and a night that is ahead more often than anything."""
+  piles = {near: [] for near in (LIVE, ME, MINE, COURT, SALE, REST, NIGHT)}
   for kind in KINDS:
     ready = spot_of(kind, viewer)
     if ready:
       piles[ready.near].append(ready)
   for pile in piles.values():
     dice.shuffle(pile)
-  found = []
+  night, found = piles.pop(NIGHT), []
   while any(piles.values()):
     for pile in piles.values():
       if pile:
         last = found[-1].club if found else ''
         at = next((n for n, one in enumerate(pile) if one.club != last), 0)
         found.append(pile.pop(at))
+  if night:
+    found = [one for two in itertools.zip_longest(night, found) for one in two if one]
   return found[:MOST]
 
 

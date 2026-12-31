@@ -4,6 +4,7 @@ guests, its order and its bill, and its picture. /the-bet/ is the first one, whi
 
 import collections
 from datetime import datetime
+import hmac
 import urllib.parse
 import zlib
 
@@ -21,13 +22,16 @@ import bet_order
 import bet_places
 import bets
 import club_notify
+import config
 import google_contacts
+import i18n
 import model
 import og_image
 import photo
 import poker
 import push
 import seasons
+import secret_pages
 import slam_store
 import util
 
@@ -838,8 +842,15 @@ def bet_press(ref):
   return _again(ref)
 
 
+def _order_seal(ref):
+  return secret_pages.seal(config.SECRET_KEY, 'bet-order:%s' % ref, letters=8)
+
+
 def order_url(shown):
-  return flask.url_for('bet_waiter', ref=bets.ref_of(shown.db))
+  """What the waiter scans, the same from the first dish to the bill. The address of a bet is
+  everybody's and what the table paid isn't, so this one has a seal too."""
+  ref = bets.ref_of(shown.db)
+  return flask.url_for('bet_waiter', ref=ref, seal=_order_seal(ref))
 
 
 def order_code(shown):
@@ -848,31 +859,34 @@ def order_code(shown):
   return markupsafe.Markup(code.svg_inline(border=0, omitsize=True, dark='#212529'))
 
 
-@app.route('/order/<ref>/')
-def bet_waiter(ref):
-  """Only what to bring, for the waiter who scans it, on a phone with no account. No
-  prices, and not a word about the bet, the two or their guests. Always in Greek, and as the
-  restaurant's own menu has it, whatever language the bet is read in."""
+@app.route('/order/<ref>/<seal>/')
+def bet_waiter(ref, seal):
+  """For the waiter who scans it, on a phone with no account: only what to bring, with no
+  prices, and once the bill is in only what all of them pay together. Who puts what of it is
+  for the table, and there isn't a word about the bet, the two or their guests. Always in
+  Greek, and as the restaurant's own menu has it, whatever language the bet is read in."""
+  if not hmac.compare_digest(seal.encode(), _order_seal(ref).encode()):
+    flask.abort(404)
   shown = bets.by_ref(ref)
   if not shown or not bets.is_going(shown):
     flask.abort(404)
-  order, phase = bets.order(shown), bets.phase(shown)
-  if phase == bets.PAID:  # there is nothing more to bring: they only correct what each had
-    order = order._replace(start=None)
-  return hidden(
-    flask.render_template(
+  order = bets.order(shown)
+  with i18n.speaking('el'):
+    page = flask.render_template(
       'bet_order.html',
       place=order.place,
       people=len(order.people),
       # A table that is booked for later today, or on another day.
-      at=slam_store.to_local(shown.at) if phase == bets.SET else None,
+      at=slam_store.to_local(shown.at) if bets.phase(shown) == bets.SET else None,
       today=slam_store.today(),
       tickets=[
         (when and slam_store.to_local(when).strftime('%H:%M'), dishes)
         for when, dishes in bet_order.tickets(order)
       ],
+      bill=shown.table.bill,
+      total=bets.total(shown),
     )
-  )
+  return hidden(page)
 
 
 ###############################################################################

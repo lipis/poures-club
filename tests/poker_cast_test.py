@@ -2,6 +2,8 @@
 (macro/persona.html)."""
 
 from collections import Counter
+from datetime import datetime
+from datetime import timedelta
 import os
 import re
 import sys
@@ -15,6 +17,7 @@ sys.path.insert(0, os.path.join(ROOT, 'main'))
 import flags  # noqa: E402
 import poker_cast  # noqa: E402
 import poker_hands  # noqa: E402
+import poker_promo  # noqa: E402
 
 CAST = poker_cast.CAST
 
@@ -82,6 +85,28 @@ class PokerCastTest(unittest.TestCase):
           self.assertNotEqual(str(face(odd)), drawn[persona.key], (persona.short, name))
     for key, svg in drawn.items():
       self.assertNotRegex(svg, '<circle|None', key)
+
+  def test_all_of_them_have_something_to_say_before_a_night(self):
+    self.assertEqual(set(poker_promo.CHIRPS), set(poker_cast.BY_KEY))
+    said = [*poker_promo.CHIRPS.values(), *poker_promo.RUMOURS, *dict(poker_promo.SELFIES).values()]
+    self.assertEqual(len(set(said)), len(said))
+    # On a small screen there is no room for more, and no money in any of it.
+    for text in said:
+      self.assertLessEqual(len(text), 80, text)
+      self.assertNotRegex(text, r'[€$]|[α-ωΑ-Ω]', text)
+    for paper in poker_promo.PAPERS:
+      self.assertNotRegex(' '.join(paper), r'[€$]|[α-ωΑ-Ω]')
+
+  def test_the_hours_of_a_night(self):
+    midnight = datetime(2026, 12, 31, 22)
+    starts = midnight + timedelta(hours=1)
+    hours = poker_promo.hours(midnight, starts)
+    self.assertEqual([hour.at for hour in hours], sorted(hour.at for hour in hours))
+    self.assertEqual([hour.at for hour in hours if hour.big], [starts])
+    # When it begins on TV is one more line, for whoever has it there.
+    opens = midnight - timedelta(hours=1)
+    first, *rest = poker_promo.hours(midnight, starts, opens)
+    self.assertEqual((first.at, rest), (opens, hours))
 
   def test_a_name_is_as_it_is_in_every_language(self):
     for persona in CAST:
