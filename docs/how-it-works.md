@@ -188,9 +188,9 @@ worked out again. The rules on court are on the site, at `/rules/`.
 
 Two of the players are on court, and everybody else is in the stands. Any member can
 open the match on their phone, also from the form for a new match: "now" is next to
-"today", and what they fill in is how it stands. Anybody watches, with no account: from
-the header of every page, which has the score while they play, from `/tv/`, or with the QR
-code. In the ranking whoever is on court has a ball on their face.
+"today", and what they fill in is how it stands. Anybody watches, with no account: from the
+small TV in the header of every page, which has the score while they play, from `/tv/`, or
+with the QR code. In the ranking whoever is on court has a ball on their face.
 
 1. **The score.** There are three ways to keep it: point by point, game by game or set
    by set, always in the order they were played. Anybody can switch between them in the
@@ -200,9 +200,9 @@ code. In the ranking whoever is on court has a ball on their face.
 2. **Who keeps it.** The two players, the umpire, whoever opened the match and whoever
    runs Tennis, each from their own phone: right under the broadcast, or on a page with
    big buttons and nothing else. One line there always says what to tap next. Every
-   other player of the ranking can help, from a quiet button under the broadcast, and
-   nobody has to ask or to answer. When two people tap the same point it counts once,
-   and the page says who helped.
+   other player of the ranking can help, from a quiet button under the broadcast or from
+   the TV in the header, and nobody has to ask or to answer. When two people tap the same
+   point it counts once, and the page says who helped.
 3. **The umpire.** One of the two players says who it is, or whoever runs Tennis. A
    member hears on the phone that the chair is theirs, and has nothing to accept.
    Somebody who isn't on the site gets it with a QR code, or in a message on WhatsApp.
@@ -262,19 +262,28 @@ code. In the ranking whoever is on court has a ball on their face.
 The crew's own channel, at `/tv/`. It's on all day, for everybody, and it is the first
 thing on the front page for whoever visits.
 
+There is a small TV in the header of every page too, and one tap turns the channel on. While
+a match is played its screen has the score, and while the Poker club has a night on, its
+members see the numbers of that one: who is still in, the blinds, the clock. There is no name
+and no money on it, because somebody else can be looking. A tap leads to what is on. Whoever
+could be on the court themselves is asked first where they are, on the court to keep the score
+or on the couch, but not the two who play, nor whoever is counting already. When nothing is on,
+a computer says next to it what the channel has at this hour.
+
 1. **A match comes first.** When one starts the channel turns to it by itself, and with
    two on at once, to the one with more people in the stands. The winner stays on for
    three minutes, and then the programme goes on.
-2. **There are four channels**, and no more. Poures TV has tennis before anything else, and
+2. **There are five channels**, and no more. Poures TV has tennis before anything else, and
    Poures TV 2 has everything else: the other clubs, trailers of films that nobody has made,
-   and teleshopping, most of it at three in the morning. One is for small children. The crew
-   has one more for itself.
+   and teleshopping, most of it at three in the morning. One is for small children, and one has
+   only music. The crew has one more for itself.
 3. **It changes channel by itself**, so it can be on in a room for a whole evening and nobody
    has to do anything. Every four minutes or so, when a show ends, it turns to the next channel.
    The shows and the ads that this screen hasn't had for longest come first. It never leaves a
    match, and when one starts it comes back from wherever it is. It doesn't go to the channel of
-   the kids, and it doesn't leave it either. Whoever turns it to a channel stays there, until
-   nobody has touched it for an hour. One button starts it and stops it.
+   the kids or to the one with the music, and it doesn't leave them either. Whoever turns it to a
+   channel stays there, until nobody has touched it for an hour. One button starts it and stops
+   it.
 4. **It has very few buttons.** Skip the ads, ask for more of them, or see it bigger or in a
    small window. For anything else they turn to another channel, and whoever has had too much
    tennis does it with one tap. Their own browser remembers which one they like.
@@ -358,23 +367,32 @@ thing on the front page for whoever visits.
     nine. There are no ads on it, no bets and nobody by name, nobody has to know how to read,
     and nothing asks them for anything. On the last day of the year it counts down to midnight
     every time that it is midnight somewhere, so whoever sleeps early has had a new year too.
-18. **The screen says how many are watching it right now**, to everybody: next to the clock,
+18. **Poures MTV has music day and night**, as the music channels did when they still had some: a
+    part of a song, never from its beginning, then five seconds with the sign of the channel, and
+    the next one. The sign is an M of four french fries with TV on it in ketchup. It is of another
+    material every time, and somebody else plays its five notes. Around the video there is a
+    stage, a sofa with two potatoes who have an opinion, or a few true things about the song, each
+    with whoever says so. Along the bottom run dedications, from vegetables to vegetables. The
+    video is the one that the band has put on YouTube, and one tap opens all of it there.
+    Everybody hears the same, until they go to the next song by themselves. The sound comes with a
+    tap. It waits while nobody is there, and in the small window it goes on while they work.
+19. **The screen says how many are watching it right now**, to everybody: next to the clock,
     on the page, on a phone and on the whole screen. It is always the real number, so whoever
     is alone with it reads that it is a private screening. Somebody who has the channel and
     the page of the match open is one. The members see who as well, of the ones who have
     signed in, but not on the kids' channel. To everybody else they are a number.
-19. **It has ratings.** The site keeps how many watched on each day, for how long, at what
+20. **It has ratings.** The site keeps how many watched on each day, for how long, at what
     hour, and which channel, show and ad. A viewer is somebody who stayed for five seconds,
     once a day. It is how many and never who: a day is a handful of numbers. The admins have
     them on a page, with how many are watching each channel now.
-20. **It runs by itself, and it has a director,** who decides what goes in and what stays out.
+21. **It runs by itself, and it has a director,** who decides what goes in and what stays out.
     In the control room every show and every ad has a small screen, a switch and how many
     watched it in the last seven days, and all the ratings are there too. A tap on the screen
     opens it big, and from there a show goes on the air at once, for everybody together.
     The director also picks what the first channel is dressed for, and which old match it plays.
     One tap leaves all of it to itself again. What a show says is news, so nobody writes it, and
     a match on court comes before the director too.
-18. **The year changes in every club.** On New Year's Eve, two minutes before midnight, whatever
+22. **The year changes in every club.** On New Year's Eve, two minutes before midnight, whatever
     is on stops, and the TV goes round the clubs with a few seconds in each, and in each of them
     the time runs out in its own way: match point, a flag that is about to fall, the last
     kilometre, a glass that fills up. Then all of them are on the screen together, with one more
@@ -458,12 +476,19 @@ on somebody else's live match for euros or free chips.
 On top is the one thing to do now. While a match is on that you may put euros on, it is that
 match. Otherwise a player finds the players to bet a dinner with. The other ways to pay are
 one tap away. Below is one list with every bet, whatever it is for: first what waits for you,
-then what is on, then what is over, and the pictures of the dinners at the end. Whoever isn't
-in tennis doesn't see the dinners, and whoever isn't a member sees no euros.
+then what is on, then what is over, and the pictures of the dinners at the end. The dinners
+are the big bets, so they come before the euros, on bigger tickets. The first bet of all is
+No. 1 and stays at the top, also once it's over. Whoever isn't in tennis doesn't see the
+dinners, and whoever isn't a member sees no euros.
 
 **The odds of a dinner.** While it isn't decided, a dinner shows the chances of the two to
 get to their number first. They come from the Elo and the sets that each still needs, so they
 move with every match of theirs.
+
+**On Poures TV** every big bet that isn't finished has an ad of its own, and all of them
+together a show: the two, the score, the odds, the restaurant, and for how many days nobody has
+finished it. The more days, the more the TV pushes them. Stoixismash has ads too, which make
+fun of betting companies. Whoever doesn't see the bets on the site sees none of this.
 
 ### A dinner
 

@@ -43,6 +43,10 @@ Read that first: `branches.py`, `training.py`, `support.py`, `thoughts.py`, `rat
 `chess_title.py`, `camps.py`, `teams.py`, `academy.py`, `animals.py`, `bulldogs.py`,
 `instagram.py` and `push.py`.
 
+The small TV in the header is `control/tv_header.py`: what is on it, for whom, and where a tap
+leads. `poker_board.py` is what it says of a night of poker, and `site/tune-in.ts` asks again
+while a page stays open.
+
 Poures TV is many small files. `tv_guide.py` has the channels and what is on at every hour,
 `control/tv_shows.py` the shows, `control/tv_kids.py` the ones for the kids, `replays.py` and
 `control/tv_replay.py` the matches that are played again, and `control/tv_spots.py` the ads.
@@ -74,6 +78,13 @@ the page again. `tv_follows.py` is who follows what, and `control/tv_bells.py` i
 phones say. `audience.py` counts who is watching now, and `tv_ratings.py` keeps how many they
 were on each day. The music is in `gigs.py`, `tracks.py` and `flyers.py`, `band_story.py` draws
 it for Instagram, and `mp3.py` reads an MP3 without a library.
+
+Poures MTV is one show with one scene (`control/tv_mtv.py`), and `mtv.py` is what there is to say
+about a song. The rest is up to the browser: whose turn it is (`site/mtv-order.ts`), the player and
+all that goes around it (`site/mtv.ts`), and the five notes (`site/mtv-sound.ts`). The drawings are
+in `macro/mtv.html`. A new material for the sign is a name in `SKINS`, its colours in `mtv.css` and
+a way to play the notes. A TV that is on may have an older script, so a page says that it has the
+player when it asks for the programme (`?music`), and hears nothing of the channel otherwise.
 
 Who comes to its concerts is in `control/band_tour.py`, and the T-shirt of whoever was there in
 `tour_shirt.py`.
@@ -186,6 +197,9 @@ anything that needs a manual step in the Google Cloud console.
   one is a line in `headlines.py`, with its translations like any other text.
 - **A page that covers the header**, as the slides of the tour do, includes
   `bit/tune_in_slot.html` itself: a live match shows on every page.
+- **The header has to fit on a phone**, and a live match takes half of it. Anything small and
+  new up there goes into `.topbar-signs` (`bit/header.html`), and what matters more before the
+  rest: the last ones go when there is no room, and nothing ever pushes the page sideways.
 - **Taps can arrive twice.** Every poker button carries `poker.mark()`, and one at the
   dinner of a bet says how many there should be, not one more; keep it.
 - **So can the taps of a live match, and from two phones.** Each says which score it saw

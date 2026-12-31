@@ -1,13 +1,15 @@
 # extends 'base.html'
 
-# macro item(emoji, tone, heading, text, href=none, cta=none)
+## is_whole: its page is loaded from the start, script and all, because this one may have been open
+## since before there was such a thing.
+# macro item(emoji, tone, heading, text, href=none, cta=none, is_whole=false)
   <article class="wn-card wn-{{tone}} {{'wn-linked' if href}}">
     <div class="wn-icon" aria-hidden="true">{{emoji}}</div>
     <div class="wn-body">
       <h2>{{heading}}</h2>
       <p>{{text}}</p>
       # if href
-        <a class="wn-try" href="{{href}}">{{cta}} <span class="bi bi-arrow-right"></span></a>
+        <a class="wn-try" href="{{href}}" {{'hx-boost=false' if is_whole}}>{{cta}} <span class="bi bi-arrow-right"></span></a>
       # endif
     </div>
   </article>
@@ -71,6 +73,10 @@
         {{item('🎈', 'yellow', _('Πουρεδάκια'),
           _('Ένα κανάλι για τα μικρά, χωρίς διαφημίσεις και χωρίς τίποτα να διαβάσουν: η πατάτα χορεύει, μετράει, κρύβεται, και πριν από τις εννιά κοιμάται. Στις 31 Δεκεμβρίου, από το μεσημέρι και κάθε ώρα, κάπου αλλάζει ο χρόνος και μετράμε αντίστροφα: για όποιον δεν αντέχει ως τις δώδεκα.'),
           url_for('tv_channel', address='kids'), _('Βάλε το στα μικρά'))}}
+
+        {{item('🍟', 'violet', 'Poures MTV',
+          _('Μουσική μέρα νύχτα, όπως τότε που τα μουσικά κανάλια είχαν ακόμα μουσική: ένα κομμάτι από ένα τραγούδι, το σήμα από τηγανητές πατάτες, και αμέσως το επόμενο. Χωρίς διαφημίσεις και χωρίς διάλειμμα.'),
+          url_for('tv_channel', address='mtv'), _('Βάλε μουσική'), is_whole=true)}}
 
         # if on_tour()
           {{item('🎸', 'orange', _('Το T-shirt της περιοδείας'),

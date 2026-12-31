@@ -98,7 +98,7 @@
     .smash-ranks {
       order: 3;
     }
-    .smash-all .is-over {
+    .smash-all > .is-over {
       order: 4;
     }
     .smash-rules {
@@ -938,7 +938,7 @@ i.smash-face {
     font-size: 26px;
   }
 }
-.slip:is(.is-even, .is-void, .is-late, .is-no, .is-chicken) :is(.slip-match, .slip-lines, .slip-sum) {
+.slip:is(.is-even, .is-void, .is-late, .is-no, .is-chicken) :is(.slip-match, .slip-lines, .slip-sum, .slip-duel) {
   opacity: 0.55;
 }
 /* A bet for a dinner opens its page wherever it's tapped. */
@@ -946,34 +946,125 @@ a.slip-paper:is(:hover, :focus-visible) {
   color: var(--oc-gray-9);
   text-decoration: none;
 }
-.slip-lines .bet-face {
-  position: relative;
-  flex: none;
-  img {
-    display: block;
-  }
-  .fi {
-    position: absolute;
-    right: -4px;
-    bottom: -3px;
-    width: 18px;
-    height: 13px;
-    margin: 0;
-    border: 1px solid var(--oc-white);
-    border-radius: 3px;
-    background-size: cover;
+/* A bet for a dinner is a big one: the night of its page on the paper, and the two with the score
+   between them. They have a row of their own, with fewer in it. */
+.slip-table.is-big {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
+  + .slip-table {
+    margin-top: 18px;
   }
 }
-.is-dinner .slip-sum strong {
-  font-size: 22px;
-}
-.slip-odds {
-  display: grid;
-  justify-items: end;
-  line-height: 1.3;
+.slip.is-dinner {
+  --gold: var(--oc-yellow-3);
+  container-type: inline-size;
+  .slip-paper {
+    gap: 14px;
+    padding-bottom: calc(14px + var(--tooth));
+    background:
+      radial-gradient(ellipse 60% 70% at 50% 40%, color-mix(in srgb, var(--oc-red-8) 75%, transparent), transparent),
+      linear-gradient(
+        color-mix(in srgb, var(--oc-indigo-9) 38%, var(--oc-black)),
+        color-mix(in srgb, var(--oc-grape-9) 45%, var(--oc-black))
+      );
+    color: var(--oc-white);
+    text-align: center;
+    &:is(:hover, :focus-visible) {
+      color: var(--oc-white);
+      strong {
+        color: var(--gold);
+      }
+    }
+  }
   small {
-    color: var(--oc-gray-7);
+    color: var(--oc-indigo-1);
     font-size: 13px;
+  }
+  .slip-head small {
+    color: var(--gold);
+  }
+  .slip-sum {
+    strong {
+      font-size: 24px;
+    }
+  }
+  .bet-odds {
+    width: 100%;
+    margin: 0;
+  }
+  .slip-stamp {
+    left: 50%;
+    color: var(--oc-gray-3);
+  }
+}
+.slip-title {
+  display: grid;
+  margin-bottom: -4px;
+  b {
+    color: var(--gold);
+    font-family: var(--font-family-display);
+    font-size: clamp(30px, 10cqi, 46px);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1.1;
+  }
+}
+.slip-duel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+}
+.slip-corner {
+  display: grid;
+  grid-row: 1;
+  justify-items: center;
+  line-height: 1.3;
+  b {
+    margin-top: 8px;
+    font-size: 16px;
+  }
+  &:nth-child(2) {
+    grid-column: 3;
+  }
+  .bet-face {
+    position: relative;
+    img {
+      display: block;
+      width: clamp(60px, 23cqi, 104px);
+      aspect-ratio: 1;
+      border: 3px solid var(--oc-white);
+      border-radius: 16px;
+      object-fit: cover;
+    }
+    .fi {
+      position: absolute;
+      right: -7px;
+      bottom: -5px;
+      width: 27px;
+      height: 20px;
+      border: 2px solid var(--oc-white);
+      border-radius: 4px;
+      background-size: cover;
+    }
+  }
+  &.is-winner .bet-face img {
+    border-color: var(--gold);
+    box-shadow: 0 0 26px var(--gold);
+  }
+}
+.slip-score {
+  display: grid;
+  grid-row: 1;
+  grid-column: 2;
+  align-content: center;
+  max-width: 36cqi;
+  min-height: clamp(60px, 23cqi, 104px);
+  .slip & strong {
+    font-size: clamp(26px, 11cqi, 54px);
+    line-height: 1.1;
+  }
+  .slip &.is-long strong {
+    font-size: clamp(20px, 9cqi, 54px);
   }
 }
 

@@ -1,24 +1,34 @@
-/* The match that is on, in the header of every page (bit/tune_in.html). It takes the room
-   that the header has left, and with less of it says less: of the longest names there are
-   three letters, as on the tour's own boards, then the word goes, and last the faces. */
+/* The TV in the header of every page (bit/tune_in_slot.html). While something is on it takes
+   the room that the header has left, and with less of it says less: of the longest names there
+   are three letters, as on the tour's own boards, then the word goes, and last the faces. */
 .tune-in {
-  flex: 0 1 356px;
-  min-width: 0;
-  container: tune-in / inline-size;
+  flex: 0 1e12 362px;
+  min-width: 180px;
   &:not(:has(a)) {
     display: none;
   }
+  /* What they choose from hangs from it. On a phone it hangs from the whole header. */
+  @media (--tablet-up) {
+    position: relative;
+  }
   @media (--phone) {
     flex: 1 1 0;
+    min-width: 0;
   }
 }
+
+/* Its frame, with an aerial on top. */
 .tune-in-box {
   --court: var(--ct-rim, var(--ct-in));
-  --high: 44px;
-  display: flex;
-  height: var(--high);
+  --high: 38px;
+  padding-top: 8px;
+  background: url('/p/img/tv/aerial.svg') no-repeat top / 34px 11px;
+}
+.tune-in-face {
+  display: block;
   overflow: hidden;
-  border-radius: 11px;
+  border: 3px solid var(--oc-gray-9);
+  border-radius: 12px;
   background: var(--tv-paper);
   color: var(--oc-white);
   font-family: var(--font-family-display);
@@ -26,18 +36,35 @@
   font-variant-numeric: tabular-nums;
   font-weight: 800;
   line-height: 1.1;
+  list-style: none;
+  cursor: pointer;
   transition: box-shadow 0.2s;
+  container: tune-in / inline-size;
+  -webkit-tap-highlight-color: transparent;
+  &::-webkit-details-marker {
+    display: none;
+  }
   &:hover,
-  &:focus {
+  &:focus,
+  [open] > & {
     box-shadow: 0 5px 16px color-mix(in srgb, var(--oc-gray-9) 32%, transparent);
     color: var(--oc-white);
     text-decoration: none;
   }
 }
+.tune-in-screen {
+  display: flex;
+  height: var(--high);
+}
 
-/* A night of the channel (bit/tune_in_night.html): a clock is all that it says. */
-.tune-in:has(.is-night) {
-  flex-basis: 232px;
+/* A poker night (bit/tune_in_night.html): only a clock before it begins, and then its board. */
+@media (--tablet-up) {
+  .tune-in:has(.is-night) {
+    flex-basis: 238px;
+  }
+  .tune-in:has(.has-board) {
+    flex-basis: 392px;
+  }
 }
 .tune-in-box.is-night {
   --court: var(--oc-pink-8);
@@ -50,7 +77,11 @@
   background: var(--oc-black);
   .clock24 {
     padding: 0;
-    font-size: 23px;
+    font-size: 22px;
+  }
+  .has-board & {
+    flex: none;
+    padding: 0 9px;
   }
   &.is-dealt {
     align-content: center;
@@ -65,18 +96,25 @@
   }
 }
 
-/* The first time that somebody sees this match, it comes in from the left. */
-.tune-in-box.is-new {
+/* The first time that somebody sees this match or this night, the set turns on: a spark, a
+   line, and then the picture. */
+.tune-in-box.is-new .tune-in-screen {
   @media (prefers-reduced-motion: no-preference) {
-    animation: tune-in-come 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    animation: tune-in-come 0.7s ease-out 0.2s backwards;
   }
 }
 @keyframes tune-in-come {
-  from {
-    clip-path: inset(0 100% 0 0 round 11px);
+  0% {
+    clip-path: inset(48% 48%);
+    filter: brightness(4) saturate(0);
   }
-  to {
-    clip-path: inset(0 0 0 0 round 11px);
+  35%,
+  45% {
+    clip-path: inset(47% 0);
+    filter: brightness(4) saturate(0);
+  }
+  100% {
+    clip-path: inset(0);
   }
 }
 
@@ -183,8 +221,8 @@
   }
   img {
     flex: none;
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
     border-radius: 5px;
     object-fit: cover;
   }
@@ -278,6 +316,34 @@
   }
 }
 
+/* Of a poker night the board has what they count, and how many. */
+.is-night .tune-in-board {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template: 1fr 1fr / auto 1fr auto;
+}
+.is-night .tune-in-row {
+  display: contents;
+  > * {
+    display: flex;
+    align-items: center;
+  }
+  & + & > * {
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--oc-white) 16%, transparent);
+  }
+  .bi {
+    padding: 0 6px 0 9px;
+    color: var(--oc-yellow-4);
+    font-size: 14px;
+  }
+}
+.tune-in-number {
+  justify-content: center;
+  padding: 0 7px;
+  background: color-mix(in srgb, var(--oc-white) 15%, transparent);
+  font-weight: 800;
+}
+
 /* The way in: the court, with its sideline as the camera sees it. */
 .tune-in-go {
   display: flex;
@@ -312,7 +378,7 @@
     }
   }
 }
-@container tune-in (max-width: 339px) {
+@container tune-in (max-width: 333px) {
   .is-tight .tune-in-name {
     > span {
       display: none;
@@ -322,7 +388,7 @@
     }
   }
 }
-@container tune-in (max-width: 309px) {
+@container tune-in (max-width: 303px) {
   .has-three {
     --cell: 15px;
     --points: 28px;
@@ -338,7 +404,7 @@
     }
   }
 }
-@container tune-in (max-width: 254px) {
+@container tune-in (max-width: 250px) {
   .tune-in-name {
     > span {
       display: none;
@@ -347,8 +413,11 @@
       content: attr(data-short);
     }
   }
+  .has-three .tune-in-row img {
+    display: none;
+  }
 }
-@container tune-in (max-width: 239px) {
+@container tune-in (max-width: 233px) {
   .tune-in-on {
     width: 45px;
   }
@@ -368,7 +437,12 @@
     padding: 0 7px 0 17px;
   }
 }
-@container tune-in (max-width: 191px) {
+@container tune-in (max-width: 214px) {
+  .tune-in-clock .clock24 {
+    font-size: 19px;
+  }
+}
+@container tune-in (max-width: 185px) {
   .tune-in-board {
     --gap: 2px;
   }
@@ -381,11 +455,334 @@
     display: none;
   }
 }
-@container tune-in (max-width: 149px) {
+@container tune-in (max-width: 143px) {
   .tune-in-go {
     display: none;
   }
   .tune-in-clock.is-dealt {
     font-size: 13px;
+  }
+}
+@container tune-in (max-width: 119px) {
+  .tune-in-on {
+    width: 100%;
+  }
+  .tune-in-board,
+  .tune-in-clock {
+    display: none;
+  }
+}
+
+/* The board of a night has a clock next to it, so its words go sooner. */
+.has-board {
+  @container tune-in (max-width: 439px) {
+    .tune-in-go {
+      padding: 0 9px 0 20px;
+      b {
+        display: none;
+      }
+      .bi {
+        font-size: 19px;
+      }
+    }
+  }
+  @container tune-in (max-width: 379px) {
+    .tune-in-board {
+      grid-template-columns: auto 1fr;
+    }
+    .tune-in-what {
+      display: none;
+    }
+  }
+  @container tune-in (max-width: 299px) {
+    .tune-in-go {
+      display: none;
+    }
+  }
+  @container tune-in (max-width: 259px) {
+    .tune-in-clock {
+      padding: 0 7px;
+      .clock24 {
+        font-size: 18px;
+      }
+    }
+  }
+  @container tune-in (max-width: 214px) {
+    .tune-in-row .bi {
+      padding: 0 4px 0 6px;
+    }
+    .tune-in-clock {
+      padding: 0 5px;
+      .clock24 {
+        font-size: 14px;
+      }
+    }
+  }
+}
+
+/* Where are you? Whoever could be there themselves has two ways in (macro/tune_in.html), each
+   as big as a thumb. */
+.tune-in-ways {
+  position: absolute;
+  top: 100%;
+  right: 10px;
+  left: 10px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 6px;
+  padding: 12px;
+  border-radius: 18px;
+  background: var(--oc-gray-9);
+  box-shadow: 0 18px 44px -10px color-mix(in srgb, var(--oc-gray-9) 60%, transparent);
+  color: var(--oc-white);
+  font-family: var(--font-family-display);
+  text-align: center;
+  @media (--tablet-up) {
+    right: auto;
+    left: 50%;
+    width: 384px;
+    margin-left: -192px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    animation: tune-in-open 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+  }
+  > p {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+}
+@keyframes tune-in-open {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.97);
+  }
+}
+.tune-in-way {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  overflow: hidden;
+  padding-bottom: 12px;
+  border-radius: 11px;
+  background: var(--oc-gray-8);
+  color: var(--oc-white);
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.15s;
+  b {
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  small {
+    padding: 0 6px;
+    color: var(--oc-gray-4);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  &:hover,
+  &:focus {
+    background: var(--oc-gray-7);
+    color: var(--oc-white);
+    text-decoration: none;
+    .tune-in-place > :last-child {
+      transform: scale(1.07);
+    }
+  }
+}
+.tune-in-place {
+  display: grid;
+  place-items: end center;
+  position: relative;
+  width: 100%;
+  height: 108px;
+  margin-bottom: 9px;
+  overflow: hidden;
+  > :last-child {
+    position: relative;
+    width: 84px;
+    height: 84px;
+    margin-bottom: 9px;
+    transform-origin: 50% 100%;
+    transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+  .is-couch > & {
+    background: var(--oc-indigo-8);
+    > :last-child {
+      width: 100%;
+      height: 92px;
+      margin-bottom: 0;
+    }
+  }
+  .is-table > & {
+    background: var(--oc-green-9);
+  }
+  .is-letter > & {
+    background: var(--oc-orange-1);
+  }
+}
+/* A corner of the court that they play on, in its own colours. */
+.tune-in-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Nothing is on (bit/tune_in_idle.html). The menu comes first, so next to it the set says what
+   is on only if there is room, and on a phone it is always by itself. */
+.tune-in:has(.tune-in-idle) {
+  flex: 0 1e24 250px;
+  min-width: 60px;
+  &:has(.tune-in-next) {
+    flex: none;
+  }
+  @media (--phone) {
+    flex: none;
+    min-width: 0;
+    margin-left: auto;
+    & + .topbar-actions {
+      margin-left: 0;
+    }
+  }
+}
+.tune-in-idle {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  @media (--tablet-up) {
+    &:not(.has-next) {
+      container: tune-in-idle / inline-size;
+    }
+  }
+}
+.tune-in-off {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  color: var(--oc-gray-9);
+  font-family: var(--font-family-display);
+  -webkit-tap-highlight-color: transparent;
+  svg {
+    display: block;
+    flex: none;
+    width: 60px;
+    height: 46px;
+    margin-top: -4px;
+    overflow: visible;
+    transform-origin: 50% 90%;
+    transition: transform 0.25s cubic-bezier(0.3, 1.8, 0.5, 1);
+    @media (--phone) {
+      width: 52px;
+      height: 40px;
+    }
+  }
+  &:hover,
+  &:focus {
+    color: var(--oc-gray-9);
+    text-decoration: none;
+    svg {
+      transform: rotate(-4deg) scale(1.05);
+    }
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    &:hover .tune-in-ace {
+      animation: tune-in-ace 1.5s ease-in-out infinite;
+    }
+  }
+}
+@keyframes tune-in-ace {
+  50% {
+    transform: translate(23px, 5px);
+  }
+}
+/* Two lines: the channel and what it has. A long name takes both of them, as it is at the bottom
+   and pushes the other one out. */
+.tune-in-words {
+  display: none;
+  flex-direction: column-reverse;
+  min-width: 0;
+  height: 30px;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 15px;
+  b {
+    font-weight: 800;
+    text-wrap: balance;
+  }
+  small {
+    color: var(--oc-gray-6);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: inherit;
+  }
+  @container tune-in-idle (min-width: 190px) {
+    display: flex;
+  }
+}
+
+/* On the page of the TV it is on. */
+.tv-page .tune-in-off svg {
+  filter: drop-shadow(0 0 5px var(--oc-blue-4));
+}
+/* The slides that cover the header, and the easel, have room for it only while something is on. */
+:is(.tour-tools, .easel-table) .tune-in:has(.tune-in-idle) {
+  display: none;
+}
+
+/* The special night, for its host and whoever is invited: quiet, a pause sign until it starts
+   and then a play one. */
+.tune-in-next {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  position: relative;
+  height: 36px;
+  padding: 0 10px 0 8px;
+  border: 1px solid var(--oc-gray-3);
+  border-radius: 9px;
+  background: var(--oc-white);
+  color: var(--oc-gray-7);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+  &:hover,
+  &:focus {
+    border-color: var(--oc-gray-5);
+    color: var(--oc-gray-9);
+    text-decoration: none;
+  }
+  .bi {
+    display: flex;
+    color: var(--oc-gray-6);
+    font-size: 17px;
+  }
+  &.is-near,
+  &.is-on,
+  &.is-on .bi {
+    color: var(--oc-gray-9);
+  }
+  &.is-last {
+    color: var(--oc-red-8);
+  }
+  /* There is something to say about it. */
+  &.has-news::after {
+    content: '';
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--oc-white);
+    border-radius: 5px;
+    background: var(--oc-red-7);
   }
 }

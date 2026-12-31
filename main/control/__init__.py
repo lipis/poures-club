@@ -111,6 +111,7 @@ from .tv_bells import *
 from .tv_owner import *
 from .tv_ratings import *
 from .dinner_news import *
+from .tv_bets import *
 from .gigs import *
 from .music import *
 from .tracks import *
@@ -119,6 +120,7 @@ from .band_story import *
 from .band_tour import *
 from .backstage import *
 from .poker import *
+from .tv_header import *
 from .room_screen import *
 from .poures_chips import *
 from .card_back import *
@@ -143,5 +145,6 @@ from .tv_build_up import *
 from .tv_new_york import *
 from .tv_segments import *
 from .tv_slams import *
+from .tv_mtv import *
 from .robots import *
 from . import notify

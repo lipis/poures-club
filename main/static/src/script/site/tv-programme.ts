@@ -10,6 +10,10 @@
 // were on is kept in their own browser, and their TV opens there the next time. When nobody
 // touches anything it turns by itself (tv-zapping.ts). Every few seconds the set asks who else is
 // watching, whether a match has begun and whether the site has new styles (/tv/room/).
+//
+// One channel has no programme, only music (mtv.ts). There one show is on for ever, no ad comes
+// and the set stays, whatever is played on the first channel. Only a set that has been left on for
+// long goes there, and only for the one night at the end of the year.
 import {keepAwake} from '../common/awake';
 import {all} from '../common/dom';
 import {becomePage, refresh, visit} from '../common/nav';
@@ -17,9 +21,11 @@ import {every, later, pageSignal} from '../common/page';
 import {isCinema} from './cinema';
 import {AFTER as ROUND_AFTER, BEFORE as ROUND_BEFORE} from './clubs-midnight';
 import {runKidsCountdown} from './kids-countdown';
+import {lineOf, Mtv, want} from './mtv';
 import {clockText, isStill, learn, Spots, sing, Tube} from './tv';
 import {bellFor, paintBells, setChannel, setHour} from './tv-bells';
 import {wear} from './tv-dress';
+import {type Hours, zoneAt, zonesOn} from './tv-guide';
 import {Hat} from './tv-hat';
 import {prepare, Replay} from './tv-replay';
 import {hush, playIn} from './tv-sound';
@@ -30,6 +36,8 @@ import {Zapping} from './tv-zapping';
 
 const TENNIS = 'tennis';
 const KIDS = 'kids';
+const MTV = 'mtv';
+const NIGHT = 'night'; // on the first channel, instead of a match (control/poker_tv.py)
 const MIDNIGHT = 'midnight'; // the show that waits for one
 const CHANGE = 'change'; // and the one of all the other channels, when it is midnight here
 const LAST = 'tv-channel'; // in localStorage
@@ -50,17 +58,10 @@ const FADE = 500;
 const BEFORE = 200;
 const AFTER = 85;
 
-type Zone = {
-  start: number;
-  title: string;
+type Zone = Hours & {
   shows: string[];
   ads: number;
-  days: number[] | null;
-  date: string | null;
   bell: string | null;
-  // One that is there for a night of its own, whatever that is where whoever watches is.
-  from?: string;
-  until?: string;
 };
 type Channel = {
   key: string;
@@ -121,6 +122,9 @@ const kindOf = (spot: HTMLElement): string =>
 /** Which of its scenes is a match that is played again. */
 const filmOf = ({scenes}: Show): number =>
   scenes.findIndex((one) => one.querySelector('[data-replay]'));
+
+/** Two channels are for whoever has asked for them: no set goes there by itself. */
+const isApart = ({key}: Channel): boolean => key === KIDS || key === MTV;
 
 /** A show as the page has it (templates/tv/ready.html). */
 const readShow = (found: HTMLTemplateElement): Show => {
@@ -214,49 +218,18 @@ class Programme {
     return this.midnights.find(({at}) => now < at + AFTER * 1000);
   }
 
-  /** The zones of a day, in their order. Of two that begin together the one that is only for
-   * some days wins on them, and on a date of its own nothing else is on. One with a moment that
-   * it begins and one that it ends takes the place of all that begin in between. */
-  zones(channel: Channel, day: Date): Zone[] {
-    const date = `${day.getMonth() + 1}-${day.getDate()}`;
-    const found = new Map<number, Zone>();
-    for (const zone of channel.zones)
-      if (zone.date === date) found.set(zone.start, zone);
-    for (const zone of found.size ? [] : channel.zones) {
-      if (zone.date || zone.from) continue;
-      const isOurs = zone.days?.includes(day.getDay());
-      if (isOurs || (!zone.days && !found.has(zone.start)))
-        found.set(zone.start, zone);
-    }
-    const first = new Date(day).setHours(0, 0, 0, 0);
-    const last = new Date(day).setHours(24, 0, 0, 0);
-    for (const zone of channel.zones) {
-      const [from, until] = [zone.from, zone.until].map((at) =>
-        Date.parse(at ?? ''),
-      );
-      if (!(from < last && until > first)) continue;
-      const start = from > first ? new Date(from).getHours() : 0;
-      const end = until < last ? new Date(until).getHours() : 24;
-      for (const other of found.keys())
-        if (other === start || (other > start && other < end))
-          found.delete(other);
-      found.set(start, {...zone, start});
-    }
-    return [...found.values()].sort((one, other) => one.start - other.start);
-  }
-
   /** What is only for some days, or for one of them, and comes in the next six. */
-  soon(channel: Channel): Zone[] {
+  soon({zones}: Channel): Zone[] {
     const today = new Date();
     const found: Zone[] = [];
-    const seen = this.zones(channel, today).map(({title}) => title);
+    const seen = zonesOn(zones, today).map(({title}) => title);
     for (let n = 1; n < 7; n += 1) {
       const day = new Date(
         today.getFullYear(),
         today.getMonth(),
         today.getDate() + n,
       );
-      for (const zone of this.zones(channel, day)) {
+      for (const zone of zonesOn(zones, day)) {
         if (!(zone.days || zone.date) || seen.includes(zone.title)) continue;
         seen.push(zone.title);
         found.push(zone);
@@ -298,8 +271,7 @@ class Programme {
   }
 
   now(channel: Channel, at = new Date()): Now {
-    const zones = this.zones(channel, at);
-    const zone = zones.filter(({start}) => start <= at.getHours()).pop();
+    const zone = zoneAt(channel.zones, at);
     if (!zone) throw new Error(`Nothing is on: ${channel.key}`);
     const time = at.getTime();
     const special = this.change(channel, time) ?? this.byHand(channel, time);
@@ -326,12 +298,10 @@ class Programme {
   }
 
   /** The channel after this one, for a set that turns by itself: any with something on, but the
-   * one of the kids. */
+   * one of the kids and the one with the music. */
   next({key}: Channel, at: Date): Channel | undefined {
     return zapping.next(this.channels, key, (one) =>
-      one.key === KIDS
-        ? []
-        : this.now(one, at).slots.map(({show}) => show.name),
+      isApart(one) ? [] : this.now(one, at).slots.map(({show}) => show.name),
     );
   }
 
@@ -361,6 +331,8 @@ class Programme {
     const {zone, slots, index, into} = this.now(channel);
     if (!slots.length) return {title: zone.title, done: 0, at: 0};
     const {show, seconds} = slots[index];
+    const music = show.scenes[0].querySelector<HTMLElement>('[data-mtv]');
+    if (music) return lineOf(music);
     return {
       title: show.title,
       done: into / seconds,
@@ -410,6 +382,7 @@ class Player {
   private called = 0; // and the last show that somebody put on by hand
   private replay: Replay | null = null; // the match that is played again in this scene
   private late = 0; // seconds that this scene has been on already
+  private music: Mtv | null = null; // on its own channel
   isAsked = false; // they came for this show alone, and not for the channel
   // The channel that the set goes to by itself, when a show is over at that time. show: the one
   // that comes on this channel otherwise.
@@ -464,7 +437,7 @@ class Player {
     this.programme = programme;
     this.channel = channel;
     this.next = null;
-    if (channel.key === KIDS) this.spots.queue.length = 0;
+    if (isApart(channel)) this.spots.queue.length = 0;
     else void this.spots.fill(true);
     if (this.isAsked) return;
     const now = programme.now(channel);
@@ -523,12 +496,33 @@ class Player {
   /** Many times a second, for what moves by itself (tv-replay.ts). */
   roll(): void {
     this.replay?.tick();
+    this.music?.roll();
   }
 
   /** A match that is played again waits for whoever left for a while, and they may have left
    * only to hear the song. */
   get isPatient(): boolean {
-    return this.isAsked || this.replay !== null || this.isSinging;
+    return (
+      this.isAsked ||
+      this.replay !== null ||
+      this.music !== null ||
+      this.isSinging
+    );
+  }
+
+  /** Whether somebody hears the music. Then they don't have to look at it as well. */
+  get isLoud(): boolean {
+    return this.music?.isLoud ?? false;
+  }
+
+  /** The music, with its sound or without it. */
+  press(): void {
+    this.music?.press();
+  }
+
+  /** Nobody is there, and the music waits for them. */
+  rest(): void {
+    this.music?.rest();
   }
 
   private get isSinging(): boolean {
@@ -538,11 +532,13 @@ class Player {
   tick(): void {
     const now = Date.now();
     if (this.replay) this.follow(this.replay);
+    this.music?.wake();
+    this.music?.tick();
     if (this.channel.key === KIDS) {
       const next = this.programme.midnight(now);
       if (next && next.at !== this.struck && now > next.at - BEFORE * 1000)
         this.strike(next);
-    } else void this.spots.fill();
+    } else if (!isApart(this.channel)) void this.spots.fill();
     const isFree = !this.isAsked && !['match', 'midnight'].includes(this.mode);
     if (isFree && this.programme.isChange(this.channel, now)) this.tune();
     const begins = this.programme.begins(this.channel);
@@ -595,7 +591,8 @@ class Player {
 
   /** All the ads of this break, and not only the one that is on. */
   skip(): void {
-    if (this.mode === 'show') this.step();
+    if (this.music) this.music.skip();
+    else if (this.mode === 'show') this.step();
     if (this.mode !== 'ads') return;
     learn(this.tube.spot, -1);
     if (this.now.slots.length) {
@@ -628,6 +625,7 @@ class Player {
 
   /** What the guide says of the channel that is on. */
   line(): Line {
+    if (this.music) return this.music.line;
     const {zone, slots, index} = this.now;
     if (!slots.length) return {title: zone.title, done: 0, at: 0};
     const isAds = this.mode === 'ads';
@@ -709,6 +707,8 @@ class Player {
     if (this.stop) later(this.stop, FADE);
     this.stop = null;
     this.replay = null;
+    this.music?.stop();
+    this.music = null;
     this.tube.play(spot);
     if (spot && isLot(spot)) hat.see(spot);
     const kids = spot?.querySelector<HTMLElement>('.kids-count');
@@ -716,6 +716,11 @@ class Player {
     const again = spot?.querySelector<HTMLElement>('[data-replay]');
     if (again) this.replay = new Replay(again, this.late);
     this.late = 0;
+    const music = spot?.querySelector<HTMLElement>('[data-mtv]');
+    if (music) {
+      this.music = new Mtv(music, () => this.say());
+      this.until = Number.POSITIVE_INFINITY;
+    }
     // They have the sound on, since the song that they have heard before.
     const seconds = spot ? playIn(spot) : 0;
     if (seconds) this.stay(seconds);
@@ -733,7 +738,7 @@ class Player {
 
   /** What is on, in words, and the buttons that make sense with it. */
   private say(): void {
-    const {mode, now} = this;
+    const {mode, now, music} = this;
     const isAds = mode === 'ads';
     const isMatch = mode === 'match';
     const hasNoShow = !now.slots.length;
@@ -757,7 +762,15 @@ class Player {
     if (why && (isMatch || mode === 'ident')) why.textContent = '';
     if (skip) skip.hidden = !isAds;
     const isFixed = isMatch || mode === 'midnight';
-    if (more) more.hidden = hasNoShow || isFixed || this.channel.key === KIDS;
+    if (more) more.hidden = hasNoShow || isFixed || isApart(this.channel);
+    for (const one of all('.tv-under [data-tv-music]', this.root))
+      one.hidden = !music;
+    if (music) {
+      if (what) what.textContent = music.title;
+      if (why) why.textContent = music.about;
+      for (const one of all('[data-tv-loud]', this.root))
+        one.setAttribute('aria-pressed', String(music.isLoud));
+    }
     if (fast) {
       fast.hidden = !this.replay;
       fast.setAttribute('aria-pressed', String(this.replay?.isFast ?? false));
@@ -939,7 +952,8 @@ class Player {
 // The channels
 ///////////////////////////////////////////////////////////////////////////////
 const remember = (key: string): void => {
-  if (key === KIDS) return; // the kids turned it there
+  // The kids turned it there, and nobody wants to be woken up by a guitar.
+  if (key === KIDS || key === MTV) return;
   try {
     localStorage.setItem(LAST, key);
   } catch {
@@ -1062,7 +1076,7 @@ export class Guide {
     const week = day?.querySelector<HTMLElement>('[data-tv-week]');
     if (!day || !week) return;
     const now = this.programme.now(channel).zone;
-    const zones = this.programme.zones(channel, new Date());
+    const zones = zonesOn(channel.zones, new Date());
     const soon = this.programme.soon(channel);
     day.querySelector('ol')?.replaceChildren(
       ...zones.map((zone) => {
@@ -1178,7 +1192,9 @@ export class Guide {
 export const ask = async (list: HTMLElement): Promise<Programme> => {
   let html = '';
   try {
-    const response = await fetch(list.dataset.programme || '', {
+    // This script has the player for the music (mtv.ts). An older one, on a page that has been
+    // open for long, doesn't say so and never hears of that channel.
+    const response = await fetch(`${list.dataset.programme}?music`, {
       credentials: 'same-origin',
       signal: pageSignal(),
     });
@@ -1229,6 +1245,7 @@ const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
   zapping.isOn = args.has('zap') ? args.get('zap') === '1' : isFirst;
   zapping.arrive();
   zapping.touch();
+  if (args.has('loud')) want(true);
   const isFree = isFirst && !on && !args.has('c');
   const start = (isFree && guide.programme.channel(lastOne())) || first;
   const player = new Player(root, guide.programme, start);
@@ -1363,8 +1380,12 @@ const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
     on = room.on;
     root.dataset.on = on;
     // Somebody plays, or has just won: that comes first, for whoever is on that channel, and for
-    // a TV that turns by itself on any other.
-    if (player.channel.key === TENNIS || (zapping.isOn && on)) comeHome();
+    // a TV that turns by itself on any other. Not for whoever wanted music: only the night of the
+    // year does, when nobody has touched it for long.
+    const {key} = player.channel;
+    const isLeft =
+      key === MTV ? on === NIGHT && zapping.isLeft() : zapping.isOn;
+    if (key === TENNIS || (isLeft && on)) comeHome();
   };
 
   /** The page of the first channel, with the match on it. */
@@ -1443,8 +1464,9 @@ const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
     press(channels[(at + channels.length) % channels.length]);
   };
 
+  // Whoever hears the music may read something else on the page.
   const isWatching = (): boolean =>
-    !document.hidden && !isOut() && (isInView || isCinema());
+    !document.hidden && !isOut() && (isInView || isCinema() || player.isLoud);
 
   const eye = new IntersectionObserver(
     (entries) => {
@@ -1466,6 +1488,8 @@ const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
       event.preventDefault();
       player.stay(sing(song));
     } else if (target.closest('[data-tv-zapping]') && !isOut()) zap();
+    else if (target.closest('[data-tv-loud]')) player.press();
+    else if (target.closest('[data-tv-next]')) player.skip();
     else if (target.closest('[data-tv-fast]')) player.hurry();
     else if (target.closest('[data-tv-skip]')) player.skip();
     else if (target.closest('[data-tv-more]')) player.more();
@@ -1492,6 +1516,7 @@ const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
       if (key === 'ArrowRight') player.leap(1) || player.skip();
       else if (key === 'ArrowLeft') player.leap(-1);
       else if (key === '0') zap();
+      else if (key === 'm') player.press();
       else if (channel) press(channel);
       else if (isCinema() && key === 'ArrowUp') step(1);
       else if (isCinema() && key === 'ArrowDown') step(-1);
@@ -1515,6 +1540,7 @@ const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
     if (!isWatching()) {
       away ||= now;
       root.classList.add('is-away');
+      player.rest();
       return;
     }
     root.classList.remove('is-away');
@@ -1538,7 +1564,7 @@ const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
   const draw = (): void => {
     if (isOut() && !document.hidden) guide.draw();
     if (!isWatching()) return;
-    if (player.channel.key !== KIDS) zapping.wake();
+    if (!isApart(player.channel)) zapping.wake();
     guide.draw(player);
     light();
     paint();
@@ -1566,8 +1592,12 @@ const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
       channel: player.channel.key,
       at: player.seen,
       isZapping: zapping.isOn,
+      isLoud: player.isLoud,
     }),
-    left: () => hush(),
+    left: () => {
+      hush();
+      player.rest();
+    },
     follow: (one) => {
       const channel = guide.programme.channel(one.channel);
       const isSame = one.isZapping === zapping.isOn;
@@ -1577,6 +1607,7 @@ const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
     },
     back: (one) => {
       zapping.isOn = one.isZapping ?? zapping.isOn;
+      if (one.channel === MTV) want(one.isLoud ?? false);
       zapping.touch();
       const channel = guide.programme.channel(one.channel) ?? player.channel;
       const isElsewhere = channel !== player.channel || player.isAsked;

@@ -38,6 +38,7 @@ import tv_guide
 from . import tv_build_up
 from . import tv_gallery
 from . import tv_kids
+from . import tv_mtv
 from . import tv_new_york
 from . import tv_real
 from . import tv_reunion
@@ -55,6 +56,7 @@ from .tv_shows import the_gang
 from .tv_spots import ranked
 
 KEPT = 300  # seconds
+NEEDED = 'tv:needed'  # in memcache, for a week
 MOMENT = 20  # seconds, for what can't wait
 # Ads that come and go by the hour, or because somebody said so.
 MOVING = (
@@ -76,6 +78,7 @@ NO_NEWS = (
   'poures',
   'crazy',
   'figure',
+  'company',
   # Of a night of poker the ticker says when, where and what they post, and that is enough.
   'felt',
   'hours',
@@ -94,6 +97,8 @@ WHO = ('crazy', 'figures')
 # Ads that are on between the shows as well, though a show has them: they can't be on enough.
 AGAIN = (
   DINNER,
+  'bet',
+  'company',
   'gig',
   'track',
   'flyer',
@@ -251,7 +256,7 @@ def ticker(viewer, ready):
       one.scenes[-1].show.get('title') or _(one.show.title),
     )
     for one in ready
-    if one.show.is_film
+    if one.show.is_film and one.scenes[-1].kind not in tv_mtv.KINDS
   ]
   shopping = [tv_spots.spot_of(kind, viewer) for kind in tv_spots.KINDS if kind.name in SHOPPING]
   sales = [piece(one.sign, one.news) for one in shopping if one and one.news]
@@ -261,6 +266,7 @@ def ticker(viewer, ready):
   real = tv_real.along_the_bottom(viewer)
   found[tv_guide.TENNIS] = loud + mine + real + theirs
   found[tv_guide.CLUBS] = loud + theirs + real + films + sales + mine
+  found[tv_guide.MTV] = loud + tv_mtv.along_the_bottom()
   if tv_guide.NEW_YORK in found:
     found[tv_guide.NEW_YORK] = (
       loud
@@ -274,24 +280,26 @@ def ticker(viewer, ready):
 
 
 @asking_once()
-def programme():
+def programme(plays_music=True):
   """All of it as HTML, for site/tv-programme.ts: the shows with their scenes, and the
   channels with what they have at every hour. It is written again when the pulse changes, on
-  another day and after a few minutes."""
+  another day and after a few minutes. plays_music: a page without the player for it hears nothing
+  of the channel that has only that."""
   sees_bets, in_crew = seat()
   today, tag = slam_store.today(), pulse().tag
-  key = 'tv:programme:%s:%s:%s:%s:%s:%s' % (
+  key = 'tv:programme:%s:%s:%s:%s:%s:%s:%s' % (
     config.CURRENT_VERSION_ID,
     tag,
     today.isoformat(),
     i18n.get_lang(),
     sees_bets,
     in_crew,
+    plays_music,
   )
   text = kept(key)
   if not text:
     with WRITING:
-      text = kept(key) or keep(key, written(viewer_of(sees_bets, in_crew), tag))
+      text = kept(key) or keep(key, written(viewer_of(sees_bets, in_crew), tag, plays_music))
   return markupsafe.Markup(text)
 
 
@@ -309,6 +317,13 @@ def keep(key, text):
   return text
 
 
+def needed():
+  """The shows that a zone is there for (tv_guide.Zone.needs) and that were on the last time that
+  the programme was written: the header of every page says what is on (tv_header.py), and it can't
+  wait for the shows to be looked up."""
+  return memcache.get(NEEDED) or ()
+
+
 def printed(template, name, **what):
   """A part of the programme as HTML. One that breaks is only one that isn't on, and nobody's screen
   goes dark."""
@@ -319,23 +334,23 @@ def printed(template, name, **what):
     return ''
 
 
-def written(viewer, tag):
-  pages = [(one, printed('tv/ready.html', one.show.name, item=one)) for one in shows(viewer)]
+def written(viewer, tag, plays_music=True):
+  found, channels = shows(viewer), tv_guide.channels_for(viewer.in_crew)
+  if not plays_music:
+    found = [one for one in found if one.show.name not in tv_mtv.KINDS]
+    channels = [one for one in channels if one.key != tv_guide.MTV]
+  pages = [(one, printed('tv/ready.html', one.show.name, item=one)) for one in found]
   ready = [one for one, page in pages if page]
   segments = tv_segments.for_breaks(viewer)
   on = {one.show.name for one in ready}
+  zones = [zone for channel in tv_guide.CHANNELS for zone in channel.zones]
+  memcache.set(NEEDED, [zone.needs for zone in zones if zone.needs in on], time=7 * 24 * 3600)
   special = tv_desk.special()
   return flask.render_template(
     'tv/shows.html',
     shows=[page for _one, page in pages],
     tag=tag,
-    channels=tv_guide.for_page(
-      tv_guide.channels_for(viewer.in_crew),
-      on.__contains__,
-      _,
-      channel_url,
-      tv_build_up.eve(viewer),
-    ),
+    channels=tv_guide.for_page(channels, on.__contains__, _, channel_url, tv_build_up.eve(viewer)),
     tickers=ticker(viewer, ready),
     midnights=tv_kids.midnights(viewer.today),
     # No ad of these between the shows: they have it already.

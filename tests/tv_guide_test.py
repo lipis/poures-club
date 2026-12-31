@@ -1,6 +1,7 @@
 """The channels of Poures TV and their day (tv_guide.py)."""
 
 from datetime import datetime
+from datetime import timedelta
 import os
 import sys
 import unittest
@@ -9,7 +10,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 
 import tv_guide
 
-DAYS = range(7)
+DAYS, DAY = range(7), timedelta(days=1)
 EVE = tv_guide.NEW_YEARS_EVE
 
 
@@ -18,18 +19,12 @@ def names(channel):
 
 
 def zones_of(channel, day, date=None, is_on=lambda name: True):
-  """The zones of a day in their order, as the browser picks them (site/tv-programme.ts). day:
-  as Python counts them. date: (month, day). is_on: whether a show has something to tell."""
-  zones = [zone for zone in channel.zones if not zone.needs or is_on(zone.needs)]
-  found = {zone.start: zone for zone in zones if zone.date and zone.date == date}
-  for zone in zones if not found else ():
-    if zone.date:
-      continue
-    if zone.days is None:
-      found.setdefault(zone.start, zone)
-    elif day in zone.days:
-      found[zone.start] = zone
-  return [found[start] for start in sorted(found)]
+  """The zones of a day in their order. day: as Python counts them. date: (month, day), and
+  every one of them falls on that day in some year. is_on: whether a show has something to
+  tell."""
+  monday = datetime(2026, 6, 1)
+  days = [datetime(year, *date) for year in range(2026, 2040)] if date else [monday + day * DAY]
+  return tv_guide.zones_on(channel, next(one for one in days if one.weekday() == day), is_on)
 
 
 def zone_at(channel, day, hour, *more):
@@ -87,6 +82,23 @@ class TvGuideTest(unittest.TestCase):
       zones = zones_of(tennis, day, None, lambda name: name not in needed)
       self.assertFalse(needed & {name for zone in zones for name in zone.shows})
       self.assertEqual([zone.start for zone in zones], [0, 6, 9, 11, 13, 15, 17, 19, 20, 21, 23])
+
+  def test_the_header_has_only_what_it_says(self):
+    """The names of a day, for the TV in the header (control/tv_header.py)."""
+    tennis, monday = tv_guide.BY_KEY[tv_guide.TENNIS], datetime(2026, 6, 1, 16, 59)
+    no_replay = lambda name: name != 'replay'  # noqa: E731
+    at = lambda on: tv_guide.zone_at(tennis, monday, on).title  # noqa: E731
+    self.assertEqual((at(bool), at(no_replay)), ('Ξανά, από την αρχή', 'Απόγευμα με παπαράτσι'))
+    hours = tv_guide.hours(tennis, no_replay, str.upper)
+    self.assertEqual({name for hour in hours for name in hour}, {'start', 'title', 'days', 'date'})
+    self.assertEqual(len(hours), len(tennis.zones) - 1)
+    self.assertIn({'start': 20, 'title': 'ΤΟ ΔΕΛΤΊΟ ΤΩΝ ΟΚΤΏ', 'days': None, 'date': None}, hours)
+    self.assertIn({'start': 21, 'title': 'ΠΑΤΑΤΙΚΉ ΚΥΡΙΑΚΉ', 'days': [0], 'date': None}, hours)
+    # The last hours before a night have a name of their own, by the moment and not by the hour.
+    eve = ('2026-12-26T16:00:00Z', '2026-12-26T19:00:00Z')
+    (*before, last) = tv_guide.hours(tennis, no_replay, str, eve)
+    self.assertEqual(len(before), len(hours))
+    self.assertEqual((last['title'], last['from'], last['until']), (tv_guide.BUILD_UP[0], *eve))
 
   def test_poker_is_for_us_alone(self):
     ours, theirs = tv_guide.channels_for(True), tv_guide.channels_for(False)
@@ -176,7 +188,16 @@ class TvGuideTest(unittest.TestCase):
     self.assertFalse(rest & {*tv_guide.BY_ADDRESS, *tv_guide.MOVED})
     self.assertFalse({*tv_guide.BY_ADDRESS} & {*tv_guide.MOVED})
     self.assertLessEqual({*tv_guide.MOVED.values()}, {*tv_guide.BY_KEY})
-    self.assertEqual([tv_guide.number_of(one) for one in tv_guide.CHANNELS], [1, 2, 3, 4])
+    self.assertEqual([tv_guide.number_of(one) for one in tv_guide.CHANNELS], [1, 2, 3, 4, 5])
+
+  def test_the_channel_with_the_music_has_one_thing_on(self):
+    channel = tv_guide.BY_KEY[tv_guide.MTV]
+    (zone,) = channel.zones
+    self.assertEqual((zone.start, zone.ads, zone.bell), (0, 0, None))
+    for day in range(7):
+      for hour in range(24):
+        self.assertEqual(zone_at(channel, day, hour), zone)
+    self.assertIn(channel, tv_guide.channels_for(False))
 
   def test_what_the_browser_gets(self):
     on = {'news', 'bed', 'midnight', 'classics'}.__contains__
