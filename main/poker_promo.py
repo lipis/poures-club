@@ -1,6 +1,7 @@
 """What Poures TV says about a night of the Poker club that is still ahead
 (control/tv_reunion.py), the way the World Series of Poker goes on about a final table: what
-time it is, who might sit down, what they post about it and what the papers have heard.
+time it is, who might sit down, what they post about it and what the papers have heard. And what
+people say of the places where the club plays, on any day (control/tv_houses.py).
 
 All of it is about the characters (poker_cast.py), who are nobody of us, and every one of them
 has something to say. These are jokes and no answers: nobody looked up who is coming before
@@ -107,6 +108,33 @@ SELFIES = (
   ('snow', 'Out for some air. For about seven hours.'),
 )
 
+# What has been written about a place that is open (control/tv_houses.py), and by whom.
+REVIEWS = (
+  ('Came for one hand. What day is it?', 'A TAXI DRIVER'),
+  ('Lost everything. Lovely lamp.', 'A MAN IN A COAT'),
+  ('I heard nothing. All night. Every night.', 'THE NEIGHBOUR UPSTAIRS'),
+  ('I have seen things in there. Mostly flushes.', 'A PLUMBER'),
+  ('They said all in. I was only in for the pizza.', 'THE DELIVERY GUY'),
+  ('Asked for the bathroom. Got raised.', 'A TOURIST'),
+  ('Five stars. One of them fell off the sign.', 'THE HEALTH INSPECTOR'),
+  ('I tell everybody that it’s a book club.', 'SOMEBODY’S COUSIN'),
+  ('Warm chair, cold deck.', 'NEW YORK MASH'),
+  ('There is no poker here, officer.', 'EVERYBODY AT THE TABLE'),
+)
+
+# And what has been seen at the ones that nobody has opened yet.
+RUINS = (
+  'The pigeons upstairs have a full house.',
+  'The rats play on Tuesdays. The buy‑in is cheese.',
+  'The postman folded in 2004.',
+  'Nobody home. Somebody checked.',
+  'One chair, and it isn’t talking.',
+  'The ghost is waiting for a better table.',
+  'No lights, no chips, no bell. It has character.',
+  'The raccoon says that it was like this when it came.',
+  'The bank had a look at it, and mucked.',
+)
+
 # (paper, over it, the headline, under it).
 PAPERS = (
   ('THE DAILY PEEL', 'EXTRA! EXTRA!', 'TABLE FOUND UNDER PUB. PUB SURPRISED.',
@@ -121,6 +149,10 @@ PAPERS = (
    '“They tip in chips,” says a driver. “I have four thousand. I cannot buy a sandwich.”'),
   ('NEW YORK MASH', 'HEALTH', 'DOCTORS: ONE IN THE MORNING IS “A FINE TIME TO SIT DOWN”',
    'The doctor had a visor on.'),
+  ('NEW YORK MASH', 'SPORTS', 'PSOP 2026 BEGINS IN 2027. NOBODY ASKS QUESTIONS.',
+   '“It was 2026 when we started shuffling,” says a man with two watches.'),
+  ('THE DAILY PEEL', 'EXCLUSIVE', 'WHAT DOES PSOP STAND FOR? “IT DOESN’T. IT SITS.”',
+   'The potato in the logo had no comment. It never takes the glasses off.'),
   ('THE DAILY PEEL', 'SPORTS', 'BIGGEST GAME OF THE YEAR TONIGHT. IT IS ALSO THE FIRST.',
    'It starts at one in the morning on the first of January. We checked.'),
   ('NEW YORK MASH', 'CULTURE', '“LAST HAND,” THEY SAID IN 2006',

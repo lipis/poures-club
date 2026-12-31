@@ -36,6 +36,8 @@ from .tv_shows import show
 from .tv_spots import spot
 
 BEFORE = timedelta(hours=3)
+# Whoever sits down at a final table has a name together: in Las Vegas it was the November Nine.
+SPELLED = 'ZERO ONE TWO THREE FOUR FIVE SIX SEVEN EIGHT NINE TEN ELEVEN TWELVE'.split()
 
 # asked: how many have an invitation, or a chair already. called, folded, tank: how many of them
 # come, don't, and haven't said. looked: how many of the last ones have opened it, that we know
@@ -109,6 +111,7 @@ def field(viewer):
       tank=said.tank,
     ),
     count=said,
+    spelled=SPELLED[said.called] if 1 < said.called < len(SPELLED) else '',
   )
 
 
@@ -163,8 +166,10 @@ def door_of(viewer):
   return flask.url_for('poker_night', ref=night_db.ref) if is_theirs else ''
 
 
-# All of them, for the programme.
+# All of them, for the programme, and what comes after the numbers when it is all together: what
+# is coming to the table (tv_bar.py), who might be there and what is next.
 NAMES = ('field', 'muck', 'tank', 'yearbook')
+LATER = ('bottles', 'contender', 'hours')
 
 
 ###############################################################################
@@ -177,5 +182,5 @@ def build_up(viewer):
   night = tonight(viewer)
   if not night:
     return
-  for name in ('reunion', 'coming', 'field', 'muck', 'tank', 'yearbook', 'contender', 'hours'):
+  for name in ('reunion', 'coming', 'field', 'muck', 'tank', 'yearbook', *LATER):
     yield from from_spot(name, viewer)

@@ -6,6 +6,7 @@
 # import 'macro/persona.html' as cast
 # import 'tv/night/art.html' as art
 # from 'macro/poker_boss.html' import boss
+# import 'macro/psop.html' as psop
 
 # set INK = '#212529'
 # set LINE = 'stroke="#212529" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"'
@@ -246,7 +247,8 @@
 ## The end. Everybody plays themselves.
 # macro credits(show)
   <div class="nt-roll" style="--long: {{28 + 2 * show.table|length + show.watched|length}}s">
-    <p class="nt-champ">THE REUNION</p>
+    <div class="nt-psop">{{psop.logo('psop-roll')}}</div>
+    <p class="nt-champ">{{show.year - 1}} MAIN EVENT</p>
     <h3>{{'LAST SEEN IN A TAXI, WITH ALL THE CHIPS'}}</h3>
     <p class="nt-champ">{{'%s “%s” %s'|format(show.champion.persona.first, show.champion.persona.nick, show.champion.persona.last) if show.champion else 'NOBODY'}}</p>
     # if not show.champion

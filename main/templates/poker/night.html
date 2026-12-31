@@ -1,5 +1,6 @@
 # extends 'base.html'
 # from 'macro/founder_note.html' import founder_note with context
+# import 'macro/psop.html' as psop
 
 # block head
   <meta name="robots" content="noindex, nofollow">
@@ -37,7 +38,11 @@
           <span class="poker-status"><span class="bi bi-calendar-event"></span> {{_('Έρχεται')}}</span>
         # endif
       </div>
-      <h1>{{(name ~ '!') if name else when}}</h1>
+      # if name
+        {{psop.heading(name ~ '!')}}
+      # else
+        <h1>{{when}}</h1>
+      # endif
       <ul class="poker-facts">
         # if name
           <li><span class="bi bi-calendar-event"></span> <b>{{when}}</b></li>

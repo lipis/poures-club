@@ -50,10 +50,11 @@ AHEAD = timedelta(days=1)
 GANG_KEPT = 10 * 60  # seconds
 SEATS, RUNNERS, CHIRPS, SELFIES = 10, 3, 3, 2
 
-# hour: of the first hand, as everybody here reads it. until: the same moment for the clock.
+# year: the one in its name (poker_store.SPECIALS). hour: of the first hand, as everybody here
+# reads it. until: the same moment for the clock.
 # is_late: that has passed. opens: when it is on TV, for whoever has it there and until it is, or
 # ''. hours: its schedule. house: where it is (poker_house.House), or None.
-Night = collections.namedtuple('Night', 'hour until is_late opens hours house')
+Night = collections.namedtuple('Night', 'year hour until is_late opens hours house')
 
 
 @once
@@ -72,6 +73,7 @@ def tonight(viewer):
   hours = poker_promo.hours(times.midnight, times.starts, opens if at_home else None)
   house = house_of(night_db)
   return Night(
+    night_db.year,
     clock(times.starts),
     times.starts.isoformat() + 'Z',
     now >= times.starts,

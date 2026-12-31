@@ -4,10 +4,10 @@
 <div class="pn-lights" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div class="pn-cut is-first" aria-hidden="true"><p>THEY SAID IT WAS OVER.</p></div>
 <div class="pn-cut is-second" aria-hidden="true"><p>THEY SAID A LOT OF THINGS.</p></div>
-<div class="pn-prize pn-late" aria-hidden="true">{{reunion.bracelet()}}</div>
+<div class="pn-prize pn-late" aria-hidden="true">{{reunion.bracelet(show.night.year)}}</div>
 <div class="ts-say pn-late">
-  <p class="pn-series"><i class="bi bi-suit-spade-fill" aria-hidden="true"></i> POURES SERIES OF POKER</p>
-  <p class="ts-head pn-gold">THE REUNION</p>
+  {{reunion.series('main', 'is-big')}}
+  <p class="ts-head pn-gold">{{show.night.year}} MAIN EVENT</p>
   <p class="pn-clock">{{clocks.clock(until=show.night.until)}}</p>
   <p class="ts-top">{{'ANY MINUTE NOW' if show.night.is_late else 'UNTIL SHUFFLE UP AND DEAL'}}</p>
   # if show.night.opens

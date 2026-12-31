@@ -1076,7 +1076,9 @@
   .is-g {
     grid-area: g;
     --sign: var(--oc-violet-8);
-    --size: min(6cqw, 12cqh);
+    .psop {
+      width: min(90%, 46cqh);
+    }
   }
   .is-h {
     grid-area: h;
@@ -1154,8 +1156,8 @@
     .is-f {
       --size: min(4.7cqw, 4cqh);
     }
-    .is-g {
-      --size: min(12cqw, 8cqh);
+    .is-g .psop {
+      width: min(90%, 24cqh);
     }
     .is-i {
       --size: min(6.2cqw, 4.6cqh);
