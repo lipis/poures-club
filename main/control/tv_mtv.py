@@ -160,6 +160,7 @@ def air_of(acts, premiere=None):
     'songs': songs,
     'says': [_(line) for line in SAYS],
     'sofa': [[_(line) for line in lines] for lines in SOFA],
+    'midnight': _('Η πατάτα των μεσανύχτων'),
   }
   return found | ({'premiere': premiere} if premiere else {})
 

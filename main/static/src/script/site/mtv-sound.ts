@@ -5,8 +5,9 @@
 import {pageSignal} from '../common/page';
 import {hertz} from './family-toys';
 import type {Heard} from './film';
-import {ring, speaker} from './film-sound';
+import {booms, ring, speaker} from './film-sound';
 import {Band} from './radio-band';
+import {snap} from './spooky-sound';
 
 const START = 420; // ms, until the sign is there
 const STEP = 0.24; // seconds from one fry to the next, as in mtv.css
@@ -144,16 +145,37 @@ const evenly =
     STYLES[n](context, gain, at);
   };
 
-let say: ReturnType<typeof speaker> | null = null; // of this page
+let speaks: ReturnType<typeof speaker> | null = null; // of this page
 
-/** Before every song, by somebody else than the last time. */
-export const jingle = (count: number): void => {
-  if (!say) {
-    say = speaker();
+const say: ReturnType<typeof speaker> = (...sounds) => {
+  if (!speaks) {
+    speaks = speaker();
     const forget = (): void => {
-      say = null;
+      speaks = null;
     };
     pageSignal().addEventListener('abort', forget, {once: true});
   }
+  return speaks(...sounds);
+};
+
+/** Before every song, by somebody else than the last time. */
+export const jingle = (count: number): void => {
   say([START, evenly(count % STYLES.length)]);
+};
+
+const LAST_TEN = 10; // seconds, and everybody counts aloud
+
+/** One second less until the potato is down (mtv-drop.ts): a clock, and a drum at the end. */
+export const tick = (left: number): void => {
+  const clock: Heard = (context, out, at) => {
+    snap(left % 2 ? 2700 : 2100, 0.035, 0.3, 5)(context, out, at);
+    if (left > LAST_TEN) return;
+    ring(context, out, at, {from: 150, to: 44, seconds: 0.26, loud: 0.9});
+  };
+  say([0, clock]);
+};
+
+/** It is down, and the garage plays as loud as it can. */
+export const landing = (): void => {
+  say([0, booms], [260, evenly(0)]);
 };

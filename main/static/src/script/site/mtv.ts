@@ -13,6 +13,8 @@
 //
 // Whoever has turned the channel on with a tap hears it. A page that opens on it by itself has to
 // keep quiet, as every browser wants it, and says so with one big button.
+//
+// Only one thing stops the music, once a year: a giant potato (mtv-drop.ts).
 import {siteNow} from '../common/clock';
 import {musicStarts, onMusic} from '../common/music';
 import {later} from '../common/page';
@@ -27,8 +29,9 @@ import {
   write,
 } from './mtv-air';
 import {Clip, type Deck, free} from './mtv-clip';
+import {type Drop, dropAt, LONG} from './mtv-drop';
 import {LEAST, type Turn, turnAt} from './mtv-order';
-import {jingle} from './mtv-sound';
+import {jingle, landing, tick} from './mtv-sound';
 import {Tape} from './tape';
 
 const HELLO = 2600; // ms of the sign, for whoever has just turned it on
@@ -60,9 +63,30 @@ export const want = (isLoud: boolean): void => {
   wish = isLoud;
 };
 
+/** The potato that is on at this moment or comes next. A song that has its premiere at that time
+ * comes before it. */
+const dropOf = ({songs, premiere}: Air, at: number): Drop | null => {
+  const drop = dropAt(at);
+  if (!premiere) return drop;
+  const star = turnAt(songs, premiere.at, premiere);
+  const isFree = star.ends <= drop.starts || star.starts >= drop.ends;
+  return star.isPremiere && !isFree ? null : drop;
+};
+
+/** What the guide says while it is on. */
+const lineOfDrop = (air: Air, drop: Drop, at: number): Line => ({
+  title: air.midnight,
+  done: (at - drop.starts) / (drop.ends - drop.starts),
+  next: air.songs[turnAt(air.songs, drop.ends, air.premiere).song].title,
+  at: drop.ends,
+});
+
 /** What the guide says of the channel, for whoever has another one on. */
 export const lineOf = (root: HTMLElement, at = siteNow()): Line => {
-  const {songs, premiere} = airOf(root);
+  const air = airOf(root);
+  const {songs, premiere} = air;
+  const drop = dropOf(air, at);
+  if (drop && at >= drop.starts) return lineOfDrop(air, drop, at);
   const {song, starts, ends} = turnAt(songs, at, premiere);
   return {
     title: songs[song].title,
@@ -85,8 +109,9 @@ const countdown = (ms: number): string => {
 let current: Mtv | null = null;
 onMusic(() => current?.hush());
 
-/** sign: the one of the channel. set: a song is on. tuning: there is no signal. */
-type Phase = 'sign' | 'set' | 'tuning';
+/** sign: the one of the channel. set: a song is on. tuning: there is no signal. drop: the year is
+ * about to change, or it has just done it. */
+type Phase = 'sign' | 'set' | 'tuning' | 'drop';
 
 export class Mtv {
   isLoud = wantsSound();
@@ -110,6 +135,8 @@ export class Mtv {
   private isGone = false;
   private fails = 0;
   private much = 100; // how loud it is now
+  private midnight = Number.POSITIVE_INFINITY; // when the potato begins to come down, and
+  private left = 0; // the seconds until it is there
   private isOurs = false; // the music that has just started is this one
   private been = 0; // the premiere that they have been to, and when it was
 
@@ -172,17 +199,20 @@ export class Mtv {
   }
 
   get title(): string {
-    return this.song.title;
+    return this.phase === 'drop' ? this.air.midnight : this.song.title;
   }
 
   /** Whose it is. The record that it is on is in the picture. */
   get about(): string {
+    if (this.phase === 'drop') return 'Poures MTV';
     const {band, year} = this.song;
     return [this.air.bands[band].name, year].filter(Boolean).join(', ');
   }
 
   get line(): Line {
     const {title, turn, next, now, ahead} = this;
+    if (this.phase === 'drop')
+      return lineOfDrop(this.air, dropAt(siteNow()), siteNow());
     const {starts, ends} = turn;
     const done = Math.max(0, (now - starts) / (ends - starts));
     return {title, done, next: next.title, at: ends - ahead};
@@ -191,8 +221,9 @@ export class Mtv {
   /////////////////////////////////////////////////////////////////////////////
   // What they press
   /////////////////////////////////////////////////////////////////////////////
-  /** Another song, now. */
+  /** Another song, now. Nobody gets past the end of a year. */
   skip(): void {
+    if (this.phase === 'drop') return;
     const {ends} = this.turn;
     this.ahead += ends - this.now;
     this.go(ends);
@@ -338,7 +369,8 @@ export class Mtv {
     if (deck === this.clip) this.clip.roll();
     if (!this.isLoud || phase !== 'set' || !hasPlayed) return;
     const up = (Date.now() - this.opened) / RISE;
-    const down = (turn.ends - this.now) / FALL;
+    const midnight = this.midnight - siteNow();
+    const down = Math.min(turn.ends - this.now, midnight) / FALL;
     const much = Math.round(Math.max(0, Math.min(1, up, down)) * 25) * 4;
     if (much === this.much) return;
     this.much = much;
@@ -351,6 +383,12 @@ export class Mtv {
     const gone = now - this.last;
     this.last = now;
     if (this.isAway) return;
+    const drop = dropOf(this.air, siteNow());
+    this.midnight = drop?.starts ?? Number.POSITIVE_INFINITY;
+    if (drop && siteNow() >= drop.starts) {
+      this.fall(drop);
+      return;
+    }
     if (this.isCalled) this.start();
     if (this.phase !== 'set') {
       if (now >= this.opens) {
@@ -364,6 +402,34 @@ export class Mtv {
     if (this.phase !== 'set') return;
     if (this.now >= this.turn.ends) this.go(this.turn.ends);
     else this.talk((now - this.opened) / 1000);
+  }
+
+  /** The potato comes down, and then the music goes on from where it would be. */
+  private fall(drop: Drop): void {
+    const {root, phase, isLoud, needsTap} = this;
+    const {starts, lands, ends, year, isThere} = drop;
+    const now = siteNow();
+    const left = Math.ceil((lands - now) / 1000);
+    if (phase !== 'drop') {
+      this.phase = 'drop';
+      this.opens = Date.now() + ends - now;
+      this.deck?.pause();
+      root.dataset.on = 'sign';
+      root.dataset.ident = 'drop';
+      root.dataset.skin = 'neon';
+      this.tell();
+    }
+    root.dataset.drop = left <= 0 ? 'down' : isThere ? 'there' : 'here';
+    root.style.setProperty(
+      '--fall',
+      Math.min(1, (now - starts) / LONG).toFixed(4),
+    );
+    write(root, 'seconds', String(left > 0 ? left : year));
+    if (left === this.left) return;
+    this.left = left;
+    if (!isLoud || needsTap) return;
+    if (left > 0) tick(left);
+    else if (left === 0) landing();
   }
 
   /** How the song is. gone: ms since the last time. */
@@ -468,7 +534,7 @@ export class Mtv {
     const {deck, turn, phase} = this;
     const isSame = this.now < turn.ends - FALL;
     if (phase !== 'set' || !isSame || !deck) {
-      if (phase !== 'tuning') this.start();
+      if (phase !== 'tuning' && phase !== 'drop') this.start();
       return;
     }
     this.get(this.now);

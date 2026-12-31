@@ -30,6 +30,7 @@ export type Air = {
   songs: Song[];
   says: string[];
   sofa: string[][];
+  midnight: string; // what the guide calls the potato (mtv-drop.ts)
   premiere?: Premiere;
 };
 

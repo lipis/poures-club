@@ -8588,6 +8588,11 @@ class AppTest(unittest.TestCase):
     self.assertIn(['Ολόκληρο κρατάει 1:05.', ''], air['songs'][0]['about'])
     # The same for whoever watches: the music, and the name of the band.
     self.assertEqual(on_air(singer), (on, air))
+    # Once a year a potato comes down instead of the next song (site/mtv-drop.ts).
+    drop = self.programme(None)[0]['mtv'].split('class="mtv-card is-drop"')[1]
+    self.assertEqual(air['midnight'], 'Η πατάτα των μεσανύχτων')
+    for text in ('data-mtv-seconds', 'Στο Αϊντάχο', 'Καλή χρονιά!'):
+      self.assertIn(text, drop.split('class="mtv-card is-tuning"')[0])
     page = self.tv('/tv/mtv/').text
     ready = self.tv('/tv/programme/?music').text
     line = self.programme(None)[1]['tickers']['mtv']

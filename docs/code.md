@@ -55,7 +55,7 @@ Poures TV is many small files. `tv_guide.py` has the channels and what is on at 
 `control/tv_shows.py` the shows, `control/tv_kids.py` the ones for the kids, `replays.py` and
 `control/tv_replay.py` the matches that are played again, and `control/tv_spots.py` the ads.
 `control/tv_new_year.py` is the change of the year in every club, and which second belongs to
-whom is in `site/clubs-midnight.ts`.
+whom is in `site/clubs-midnight.ts`. The one of Poures MTV is `site/mtv-drop.ts`.
 `crazy.py` is what it takes to be one of the crazy ones, and they (`control/tv_crazy.py`) and
 the public figures (`control/tv_figures.py`) are a show and an ad each. So are the works of
 art of `paintings.py` (`control/tv_gallery.py`), and at the end of every second break the

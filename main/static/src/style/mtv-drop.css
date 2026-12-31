@@ -1,0 +1,163 @@
+/* The giant potato of Poures MTV (site/mtv-drop.ts, macro/mtv.html): one more sign of the channel,
+   for the last minute of the year. --fall is how far down it is, from 0 to 1, and data-drop says
+   what there is to read: here and there while it comes down, and down when the year is new. */
+
+.mtv[data-ident='drop'] .is-drop {
+  display: grid;
+}
+.mtv-card.is-drop {
+  align-content: center;
+  justify-items: start;
+  padding: 0 0 12cqh 5cqw;
+  background: linear-gradient(var(--oc-black), var(--oc-indigo-9) 90%);
+}
+.mtv-night {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* On a screen that is less wide there is still all of the potato. */
+@container spot (max-aspect-ratio: 3/2) {
+  .mtv-night {
+    left: -10cqw;
+    width: 110cqw;
+  }
+}
+.mtv-giant {
+  transform: translateY(calc((var(--fall, 0) - 1) * 288px));
+  transition: transform 0.26s linear; /* it hears four times a second how far it is */
+}
+.mtv-marks {
+  fill: var(--oc-gray-4);
+  font-family: var(--font-family-display);
+  font-size: 15px;
+  font-weight: 800;
+}
+.mtv-lamps {
+  fill: var(--oc-gray-6);
+}
+.mtv-bulb {
+  fill: var(--oc-yellow-3);
+  stroke: var(--oc-gray-8);
+  stroke-width: 0.6px;
+  animation: mtv-bulb 1.2s calc(var(--n) * -0.3s) steps(1) infinite;
+}
+@keyframes mtv-bulb {
+  25% {
+    fill: var(--oc-pink-4);
+  }
+  50% {
+    fill: var(--oc-cyan-3);
+  }
+  75% {
+    fill: var(--oc-lime-4);
+  }
+}
+.mtv-confetti {
+  display: none;
+}
+
+/* How long it takes, and what it is all about. */
+.mtv-year {
+  position: relative;
+  display: grid;
+  gap: 2cqh;
+  width: 44cqw;
+  color: var(--oc-white);
+  font-family: var(--font-family-display);
+  font-weight: 800;
+  text-shadow: 0 0.06em 0 var(--oc-gray-9), 0 0 0.5em var(--oc-gray-9);
+}
+.mtv-seconds {
+  color: var(--oc-yellow-4);
+  font-size: min(64cqw / var(--letters, 2), 46cqh);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 0.9;
+}
+.mtv-wish {
+  display: none;
+  font-size: clamp(12px, min(2.5cqw, 4.6cqh), 40px);
+  line-height: 1.2;
+  text-wrap: balance;
+  &.is-down {
+    font-size: min(5.6cqw, 11cqh);
+    line-height: 1.05;
+  }
+}
+.mtv[data-drop='here'] .mtv-wish.is-here,
+.mtv[data-drop='there'] .mtv-wish.is-there,
+.mtv[data-drop='down'] .mtv-wish.is-down {
+  display: block;
+}
+/* Those who have come to see it. They are there on every screen. */
+.mtv .is-drop .mtv-crowd.mtv-crowd {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: block;
+  width: 100%;
+  height: 11cqh;
+  overflow: visible;
+  fill: var(--oc-black);
+  stroke: var(--oc-black);
+  .is-phone {
+    fill: var(--oc-cyan-3);
+  }
+}
+
+/* It is down. */
+.mtv[data-drop='down'] {
+  .is-drop {
+    background: repeating-conic-gradient(
+      from 0deg at 67% 66%,
+      var(--oc-violet-9) 0 9deg,
+      var(--oc-grape-8) 9deg 18deg
+    );
+  }
+  .mtv-seconds {
+    animation: mtv-shake 0.4s;
+  }
+  .mtv-lamps {
+    fill: var(--oc-yellow-3);
+  }
+  .mtv-bump {
+    transform-origin: 430px 322px;
+    animation: mtv-bump 0.7s ease-out;
+  }
+  .mtv-confetti {
+    display: block;
+    fill: var(--oc-yellow-4);
+    animation: mtv-confetti 6s calc(var(--n) * -1.5s) linear infinite;
+    &:nth-of-type(4n) {
+      fill: var(--oc-pink-4);
+    }
+    &:nth-of-type(4n + 1) {
+      fill: var(--oc-cyan-3);
+    }
+    &:nth-of-type(4n + 2) {
+      fill: var(--oc-lime-4);
+    }
+  }
+}
+@keyframes mtv-bump {
+  15% {
+    transform: scale(1.12, 0.8);
+  }
+  45% {
+    transform: scale(0.95, 1.08);
+  }
+  70% {
+    transform: scale(1.03, 0.97);
+  }
+}
+@keyframes mtv-confetti {
+  from {
+    transform: translateY(-370px);
+  }
+  to {
+    transform: translateY(370px);
+  }
+}
