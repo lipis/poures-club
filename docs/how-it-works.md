@@ -355,12 +355,13 @@ the last record on it.
    is a small window like any other.
 6. **A huge screen has an address of its own**, `/big/`, short enough to type with the remote
    of a TV. Nobody can touch such a screen, so there is nothing on it but the picture, and one
-   button that fills the screen and goes away with the first press. It can stay on for days: it
-   turns to a match by itself, goes on without a signal, takes a new version of the site between
-   two shows, and moves by a few pixels now and then so that nothing stays on the glass. Next to
-   the button is a code, and whoever scans it has the remote on their phone: every channel that
-   is for everybody, and for whoever is at the table of a big night of the poker club, that night.
-   It comes on by itself once there is something of it on, as on every other screen in the room.
+   button that fills the screen, gives Poures MTV its sound and goes away with the first press.
+   It can stay on for days: it turns to a match by itself, goes on without a signal, takes a new
+   version of the site between two shows, and moves by a few pixels now and then so that nothing
+   stays on the glass. Next to the button is a code, and whoever scans it has the remote on their
+   phone: every channel that is for everybody, and for whoever is at the table of a big night of
+   the poker club, that night. It comes on by itself once there is something of it on, as on
+   every other screen in the room.
 7. **What is on is up to the hour**, and it is the hour of whoever watches: breakfast is at
    breakfast everywhere. After midnight there is the week that was, and more ads than at any
    other hour. What comes back comes back at the same time: a whole match at four, what the next

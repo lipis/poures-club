@@ -55,8 +55,14 @@ type Line = {title: string; done: number; next: string; at: number};
 // What they have pressed last, from one page to the next. Nothing yet: whoever has touched the
 // page at all gets the sound, and that is what the browsers say too.
 let wish: boolean | null = null;
-const wantsSound = (): boolean =>
-  wish ?? navigator.userActivation?.hasBeenActive ?? false;
+const wantsSound = (): boolean => wish ?? isPressed();
+
+// On a huge screen (control/big_screen.py) nobody can press anything on the channel. There is one
+// button, on the page around this one, and whoever has pressed that wants the music too.
+const isHuge = document.documentElement.classList.contains('is-big');
+const isPressed = (): boolean =>
+  (isHuge ? window.parent : window).navigator.userActivation?.hasBeenActive ??
+  false;
 
 /** The TV has gone out of the browser, or it is back: it goes on as it was in the other place. */
 export const want = (isLoud: boolean): void => {
@@ -131,6 +137,7 @@ export class Mtv {
   private last = Date.now(); // the last tick
   private hasPlayed = false; // this song
   private needsTap = false; // on the video itself: this browser wants it from nobody else
+  private hasAsked = false; // on a huge screen, for its sound, after somebody has pressed there
   private isAway = false;
   private isGone = false;
   private fails = 0;
@@ -383,6 +390,11 @@ export class Mtv {
     const gone = now - this.last;
     this.last = now;
     if (this.isAway) return;
+    if (isHuge && !this.isLoud && !this.hasAsked && isPressed()) {
+      this.hasAsked = true;
+      free();
+      this.hear(true);
+    }
     const drop = dropOf(this.air, siteNow());
     this.midnight = drop?.starts ?? Number.POSITIVE_INFINITY;
     if (drop && siteNow() >= drop.starts) {
@@ -481,6 +493,12 @@ export class Mtv {
   private askForTap(): void {
     const {tape, song, turn} = this;
     if (!tape || song.sound || this.needsTap) return;
+    if (isHuge) {
+      // There is no finger there: silent then, and what isn't even that comes again in a while.
+      if (!this.isLoud) this.tune();
+      else this.hear(false);
+      return;
+    }
     const second = tape.second ?? turn.from;
     this.needsTap = true;
     this.isLoud = false;

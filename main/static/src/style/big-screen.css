@@ -9,7 +9,7 @@
 .tv-window.is-big {
   --bar: 7.4vh;
   --sign: min(3.4vh, 2.9vw);
-  :is(.tv-under, .tv-keys, #live-sound) {
+  :is(.tv-under, .tv-keys, #live-sound, .mtv-hear) {
     display: none;
   }
   .tv-bug {

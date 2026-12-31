@@ -90,6 +90,7 @@ export class Tape {
 
   loud(isLoud: boolean): void {
     this.isRefused = false;
+    this.isStuck = false; // that was how it was before, and without its sound it may play
     this.tell(isLoud ? 'unMute' : 'mute');
     if (!isLoud) return;
     this.tell('setVolume', LOUD);
