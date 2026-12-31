@@ -375,7 +375,7 @@
 ## all of it in a line each, also what waits for them. dinners, me: as in found().
 # macro on_match(table, in_lines=false, dinners=(), me=none)
   # if table and table.sides
-    {{sides(table.sides)}}
+    {{sides(table.sides, table.in_chips)}}
   # endif
   # if in_lines and (table.asks or table.shown)
     <div class="slip-table is-found">

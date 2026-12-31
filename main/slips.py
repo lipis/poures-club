@@ -28,16 +28,17 @@ and control/slip.py has both on one page.
 8. Nobody puts in more than 100 €. No money goes through the site, and how the two settle it
    is their own business.
 
-Who won isn't saved, as in bets.py: the matches say it, today and after a correction. The
-amounts are for signed-in members, whatever their club is (Lipis: "all the members ... can
-bet"), and never for whoever is still in the lobby.
+Who won isn't saved, as in bets.py: the matches say it, today and after a correction. The euros
+are for the Tennis club (Lipis, 2026-12-31: "real bets only for tennis members"), can_see(), and
+everybody else has the free chips.
 
 In its first days the money was on a whole bet, and then on the next match of the two,
 whenever that was. What was agreed then ends as it began: _on_bet(), _on_match().
 
 The slips on a demo (live_store.py) are a model.DemoSlip, and follow the same rules among
-themselves: everything(demo=True). The real ones never hear of them. Whoever runs Tennis answers
-those for real, and everybody else says yes by themselves (club_notify.slip_news())."""
+themselves: everything(demo=True). The real ones never hear of them. As nobody owes anything they
+are for every member, whatever their club is, and a friend who doesn't answer is in by themselves
+after a moment (club_notify.say_yes()): so somebody can try all of it alone."""
 
 import collections
 from datetime import datetime
@@ -108,12 +109,20 @@ DECIDED = ('won', 'even', 'void')
 ###############################################################################
 # Who
 ###############################################################################
-def can_see(user_db):
+def is_member(user_db):
   """Every member, whatever their club is. Not a new user, who is in none, nor somebody from
-  outside for a team. Whoever can see it can be in it."""
+  outside for a team."""
   if not user_db or not user_db.active or user_db.outsider:
     return False
   return bool(user_db.owns_smash or not user_db.in_lobby)
+
+
+def can_see(user_db, demo=False):
+  """The Tennis club, the admins and the owner of the shop, and every member the slips on a demo.
+  Whoever can see it can be in it."""
+  if not is_member(user_db):
+    return False
+  return bool(demo or user_db.is_player or user_db.admin or user_db.owns_smash)
 
 
 def is_out(user_db):
@@ -297,6 +306,20 @@ def everything(demo=False):
   return [shown for shown in _all(slip_dbs) if _there(shown)]
 
 
+def known_to(user_db, demo=False):
+  """The same for one member: all of them for whoever can be in one, and for the rest only what they
+  have agreed on, from before that was so."""
+  if can_see(user_db, demo):
+    return everything(demo)
+  if not is_member(user_db):
+    return []
+  return [
+    shown
+    for shown in everything(demo)
+    if is_in(shown, user_db) and shown.stage not in ('asked', 'no')
+  ]
+
+
 def by_id(slip_id):
   # Anybody can type a number in an address, and only these are ids. No two are the same, also
   # when one of them is on a demo: start().
@@ -382,20 +405,20 @@ def sides(live_db, players=None):
   return [Side(first, second, percent), Side(second, first, 100 - percent)]
 
 
-def live_matches(user_db=None):
-  """The ones that are on now. user_db: with the demo at the end, if it is for them to see."""
+def live_matches():
+  """The ones that are on now, and the demo at the end."""
   import live_store  # which needs club_notify, which needs this
 
-  demo_db = live_store.demo_for(user_db)
+  demo_db = live_store.demo_open()
   return live_store.on() + ([demo_db] if demo_db and demo_db.status == 'on' else [])
 
 
-def live_of(players, user_db=None):
-  """The match that these two have on now, or None. user_db: as above, and a real one wins."""
+def live_of(players, demo=False):
+  """The match that these two have on now, or None. demo: that one too, after a real one."""
   import live_store
 
   keys = [player_db.key for player_db in players]
-  demo_db = live_store.demo_for(user_db)
+  demo_db = live_store.demo_open() if demo else None
   is_theirs = demo_db and set(demo_db.player_keys) == set(keys)
   return live_store.of_players(keys) or (demo_db if is_theirs else None)
 
@@ -439,10 +462,10 @@ def problem(all_slips, user_db, players, live_db):
   return None if sides(live_db, players) else SHUT
 
 
-def friends(all_slips, me_db, players):
+def friends(all_slips, me_db, players, demo=False):
   """Whom they can ask: [(user_db, the slip that has to end first or None)]. The ones that
   they had one with last come first, then the ranking and then the rest, and at the end whoever
-  can't yet."""
+  can't yet. demo: for one on a demo."""
   not_them = {me_db.key, *(player_db.key for player_db in players)}
   before = {}
   for n, shown in enumerate(all_slips):
@@ -455,7 +478,7 @@ def friends(all_slips, me_db, players):
     last = before.get(user_db.key, len(all_slips))
     return last, user_db.place or config.MAX_PLAYERS, name.lower()
 
-  found = [db for db in model.User.members() if can_see(db) and not is_out(db)]
+  found = [db for db in model.User.members() if can_see(db, demo) and not is_out(db)]
   asked = [
     (user_db, _in_the_way(all_slips, user_db, players, me_db))
     for user_db in sorted(found, key=place)

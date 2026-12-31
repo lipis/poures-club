@@ -220,7 +220,9 @@ def is_taken(channel, user_db, now):
   """Whether they would find something else on it: a match, or the night that is on for them."""
   if channel.key != tv_guide.TENNIS:
     return False
-  return bool(live_store.on_channel() or poker_tv.show_of(user_db, now))
+  demo_db = live_store.demo_open()
+  is_played = live_store.on_channel() or demo_db and demo_db.status == 'on'
+  return bool(is_played or poker_tv.show_of(user_db, now))
 
 
 def ring_for(follower_db, name, now, said, session=None):
