@@ -41,7 +41,7 @@ Read that first: `branches.py`, `training.py`, `support.py`, `thoughts.py`, `rat
 `chips.py`, `poker.py`, `poker_tour.py`, `poker_persona.py`, `poker_career.py`, `announcer.py`,
 `clubs.py`, `invites.py`, `tennis_profile.py`, `chess_profile.py`, `chess_tour.py`,
 `chess_title.py`, `camps.py`, `teams.py`, `academy.py`, `animals.py`, `bulldogs.py`,
-`instagram.py` and `push.py`.
+`instagram.py`, `push.py` and `branch_tree.py`.
 
 From the big button of a poker night to its first cards there are ten minutes, on every screen:
 `count()` in `poker_notify.py` starts them, `poker/night_count.html` and `site/poker.ts` are the
@@ -65,9 +65,9 @@ draws them from all that we have played, and `control/tv_slams.py` the ones abou
 Which one is on is up to a hat in the browser (`site/tv-hat.ts`), and what moves in them by itself
 is in `site/tv-segments.ts`. What the shop has is in
 `control/tv_shop.py`, the blackboard of the pub in `control/tv_board.py` and the real ads in
-`control/tv_friends.py`. What has really happened out there is in `real_life.py`, and
-`control/tv_real.py` puts it between the ads, in the news at eight and along the bottom.
-Whose turn it is of the ads (`site/tv-turns.ts`) and when the TV changes channel by itself
+`control/tv_friends.py`. The Grand Slams out there are in `real_life.py`, and `control/tv_real.py`
+puts the one that is on between the ads. Whose turn it is of the ads (`site/tv-turns.ts`), how
+often one of them is real (`site/tv-real.ts`) and when the TV changes channel by itself
 (`site/tv-zapping.ts`) is up to the browser, because only the browser knows what has really been
 on. What No. 1 wears, drives and gives away is in `control/tv_number_one.py`, and `pourcedes.py`
 is the car. The ads for a night of the poker club that is ahead are in `control/tv_reunion.py`
@@ -250,10 +250,10 @@ anything that needs a manual step in the Google Cloud console.
   nothing in there may use `random` by itself, or a link that isn't the same for all. It is
   drawn from what the programme has looked up already, and a test says when one asks for more.
   A joke is a line in `segments.py`, in all five languages.
-- **The real news are written by hand**, in `real_life.py`: what happened, one line of ours, and
-  the page where somebody has read it, in all five languages. Each has a last day, and then it
-  is off the air by itself. The mark on them (`tv/spot/real.html`, `tv-real.css`) and its blue are
-  for them alone.
+- **The real news are written by hand**, in `real_life.py`: a Grand Slam or who has just won it,
+  one line of ours, and the page where somebody has read it, in all five languages. Each comes on
+  and goes off the air by itself, on its first and its last day. The mark on them
+  (`tv/spot/real.html`, `tv-real.css`) and its blue are for them alone.
 - **Whatever is on the screen of Poures TV is also in a window of 432 by 270**, that somebody
   sees from the corner of an eye. It is the same template, so look at it there too:
   `/tv/window/`. A match in it is `live/part.html` with `alone`, and what is under the
@@ -311,6 +311,8 @@ anything that needs a manual step in the Google Cloud console.
   `small` print of its contract and the `steps` of its training in `branches.py` or next to its
   pages, `{{branch.card(key)}}` in the room that it is run from and `{{branch.door(key)}}` on
   its page. The admins give it in Admin > Branches, so it needs no field and no page for that.
+  On the tree there (`branch_tree.py`) it has a line about `why` it exists, and it hangs from
+  the one that it is a part of (`under`).
   A step that they do for real right there has a template of its `own`, and no "I did it".
   With `known` everybody may hear of it: it can be an open position, and the share image of its
   contract says which job it is. When the code lets them do more or less than before, their
@@ -325,7 +327,8 @@ anything that needs a manual step in the Google Cloud console.
   is only for its members, on both sides (`support.answers()`). A page that is open isn't read
   yet, as it may have been fetched ahead: the script says when it is.
 - **A new club** needs its line in `clubs.py`, what the support says when somebody presses it
-  (`support.SAYS`), its sign for the back of the cards in `card_shapes.py`, and for the badge
+  (`support.SAYS`), what it is for in `branches.WHY` and its place on the tree in
+  `branch_tree.LIMBS`, its sign for the back of the cards in `card_shapes.py`, and for the badge
   of a founder its line in `founders.py` and an outfit in `macro/potato.html`; one with a page
   also needs its icon in `club_home.py`, a stop in `tour.py`, a world in `worlds.py` and a
   scene in `og_scenes.py`. The tests tell you what is missing.

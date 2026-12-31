@@ -65,6 +65,10 @@ DEALER = 'dealer'  # flask.session: the countdown that began with a tap on this 
 # 2026-12-23): ice and fire for the two tournaments. Don't use these for anything else on the poker pages.
 KIND_ICONS = {'cash': 'cash-coin', 'freezeout': 'snow', 'rebuy': 'fire'}
 
+# For so long after a re-buy the guinea pig of the place eats its leaf in front of whoever has
+# the page open: every phone has asked for the live part by then.
+BITE = timedelta(seconds=20)
+
 ERRORS = {
   poker.NO_PLAYER: 'Δεν είναι στο τραπέζι.',
   poker.NO_AMOUNT: 'Γράψε ένα ποσό.',
@@ -781,6 +785,20 @@ def night_house(night_db, user_db):
   return house if shows_photo or not house else house._replace(photo='')
 
 
+def pig_of(night_db, user_db, now):
+  """The guinea pig of the place of a night that is on (poker/night_pig.html): how many leaves
+  of lettuce it has had, one for each re-buy, and whether it has only now got the last one.
+  None where there isn't any, and on a freezeout."""
+  if night_db.status != 'live' or night_db.kind == 'freezeout':
+    return None
+  house = night_house(night_db, user_db)
+  if not house or 'pets-guinea' not in [rule.key for rule in house.rules]:
+    return None
+  leaves = poker_stats.rebuys(night_db)
+  eats = bool(leaves) and now - poker.parse_time(leaves[-1]) < BITE
+  return {'leaves': len(leaves), 'eats': eats}
+
+
 def house_context(night_db, user_db, views, host=False):
   """The place of a night that is still to come: of the deck, the chips and the mat, what
   it covers, who of the table (their `views` by id) brings the rest, and what a tap of
@@ -1026,6 +1044,7 @@ def live_context(night_db, user_db, error=None):
     'can_reopen': not open_night and poker_store.can_reopen(user_db, night_db),
     'forgotten_hours': poker.FORGOTTEN,
     'timer': night_timer(night_db, now),
+    'pig': pig_of(night_db, user_db, now),
     'seconds': None if open_night else poker_stats.seconds(night_db),
     'can_delete': host and not has_money(night_db),
     'waits_start': poker_store.waits_start(night_db),

@@ -92,6 +92,9 @@
             <a class="btn btn-default" href="{{url_for('poker_invitation', ref=night_db.ref, said='asked' if my_invitation else none)}}"><span class="bi bi-envelope-open"></span> {{_('Δες την πρόσκληση') if night_db.rehearsal else _('Δες τη')}}</a>
           # endif
           <button type="button" class="btn btn-default" data-ask="poker-qr" title="{{_('QR code της πρόσκλησης')}}"><span class="bi bi-qr-code"></span> QR</button>
+          # if night_db.special
+            <a class="btn btn-default" href="#lobby"><span class="bi bi-stars" aria-hidden="true"></span> Lobby</a>
+          # endif
           {{rules_link('')}}
         </div>
       # elif table_link and not can_sit
@@ -154,6 +157,12 @@
     # if waits_start and host
       # include 'poker/deal_show.html'
     # endif
+    ## Whoever comes and doesn't play. It is no part of the night, and changes by itself.
+    # with lobby = lounge_box(night_db)
+      # if lobby
+        # include 'lounge/box.html'
+      # endif
+    # endwith
 
     ## Under the night, for whoever may link them: the guests.
     # if link_guests
