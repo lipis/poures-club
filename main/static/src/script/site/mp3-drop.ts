@@ -27,6 +27,9 @@ const send = (
     request.send(data);
   });
 
+// A Mac puts one with a dot in front next to each, and there is no music in it.
+const MP3 = /^[^.].*\.mp3$/i;
+
 /** The MP3s in a folder and in the ones inside it, as they are called, or the file that it is. */
 const filesOf = async (entry: FileSystemEntry): Promise<File[]> => {
   if (entry.isFile) {
@@ -42,7 +45,7 @@ const filesOf = async (entry: FileSystemEntry): Promise<File[]> => {
     );
     if (!some.length) break;
     for (const one of some) {
-      if (one.isDirectory || /\.mp3$/i.test(one.name))
+      if (one.isDirectory || MP3.test(one.name))
         found.push(...(await filesOf(one)));
     }
   }

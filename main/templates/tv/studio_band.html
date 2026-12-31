@@ -56,7 +56,7 @@
     <nav>{{studio.switch(url, 'is_on', row.is_on, _('Είναι στον αέρα'), look='is-air')}}</nav>
   </header>
 
-  <div class="ms is-band" data-mtv-studio data-url="{{url}}">
+  <div class="ms is-band" data-mtv-studio data-url="{{url}}" data-failed="{{_('Δεν αποθηκεύτηκε. Δοκίμασε ξανά.')}}" data-lost="{{_('Δεν πέρασε ακόμα. Ξαναδοκιμάζει μόνο του…')}}">
     {{form.csrf_token}}
     {{studio.premiere(premiere)}}
 

@@ -19,6 +19,7 @@ const AFTER = 12 * 60; // so many that are still to come
 const PLAYHEAD = 0.15; // of its width, as in mtv-studio.css
 const EYES = 15_000; // ms from one count of whoever watches to the next
 const TYPED = 500; // ms after the last letter
+const AGAIN = 5000; // ms without a signal, and what they have written goes again
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 const PAINTS = 5;
@@ -149,11 +150,13 @@ const initPremiere = (box: HTMLElement): void => {
 ///////////////////////////////////////////////////////////////////////////////
 // The page of a band
 ///////////////////////////////////////////////////////////////////////////////
-/** What was wrong with it, or '' when it is saved. null: nobody has heard anything. */
+/** What was wrong with it, or '' when it is saved. null: nobody has heard anything. failed: what to
+ * say of what can't be saved at all. */
 const save = async (
   url: string,
   values: Record<string, string>,
   token: string,
+  failed: string,
 ): Promise<string | null> => {
   const data = new FormData();
   data.set('csrf_token', token);
@@ -164,8 +167,8 @@ const save = async (
       credentials: 'same-origin',
       method: 'POST',
     });
-    if (!response.ok) return null;
-    return (await response.json()).error || '';
+    if (response.ok) return (await response.json()).error || '';
+    return response.status < 500 ? failed : null;
   } catch {
     return null;
   }
@@ -175,6 +178,7 @@ const initBand = (page: HTMLElement): void => {
   const token =
     document.querySelector<HTMLInputElement>('[name=csrf_token]')?.value || '';
   const wrong = page.querySelector<HTMLElement>('[data-ms-wrong]');
+  const {url: home = '', failed = '', lost = ''} = page.dataset;
   const screen = page.querySelector<HTMLElement>('[data-ms-monitor]');
   const mtv = screen?.querySelector<HTMLElement>('[data-mtv]');
   const monitor = screen && mtv ? new Monitor(mtv, screen) : null;
@@ -188,8 +192,13 @@ const initBand = (page: HTMLElement): void => {
     roll();
   }
 
-  const complain = (text: string): void => {
-    if (!wrong) return;
+  let about: HTMLElement | null = null;
+  /** Right under what they have touched, until that is saved. */
+  const complain = (text: string, of: HTMLElement): void => {
+    // Something else may be saved in the meantime, and this one still isn't.
+    if (!wrong || (!text && of !== about)) return;
+    about = text ? of : null;
+    if (text) (of.closest('li, label, header') ?? of).after(wrong);
     wrong.textContent = text;
     wrong.hidden = !text;
   };
@@ -211,23 +220,36 @@ const initBand = (page: HTMLElement): void => {
       inside,
     )) {
       let waits = 0;
+      let again = 0;
       const show = (): void => {
         const what = shown(field.dataset.msShows || '', field.value);
         if (what) monitor?.change(what);
+      };
+      const keep = async (): Promise<void> => {
+        window.clearTimeout(again);
+        field.classList.add('is-saving');
+        const {name, value, dataset} = field;
+        const values = {[name]: value};
+        const error = await save(dataset.url || '', values, token, failed);
+        complain(error ?? lost, field);
+        if (error === null) {
+          // What they have written stays, and goes again by itself.
+          again = later(() => void keep(), AGAIN);
+          return;
+        }
+        field.classList.remove('is-saving');
+        if (!error) field.defaultValue = value;
+        // Unless they are writing something else by now.
+        else if (field.value === value) {
+          field.value = field.defaultValue;
+          show();
+        }
       };
       field.addEventListener('input', () => {
         window.clearTimeout(waits);
         waits = window.setTimeout(show, TYPED);
       });
-      field.addEventListener('change', async () => {
-        field.classList.add('is-saving');
-        const {name, value, dataset} = field;
-        const error = await save(dataset.url || '', {[name]: value}, token);
-        field.classList.remove('is-saving');
-        complain(error || '');
-        if (error === '') field.defaultValue = value;
-        else field.value = field.defaultValue;
-      });
+      field.addEventListener('change', () => void keep());
       field.addEventListener('keydown', (event) => {
         // Only one of them has more than one line.
         const isEnter = (event as KeyboardEvent).key === 'Enter';
@@ -243,12 +265,11 @@ const initBand = (page: HTMLElement): void => {
         const {url = '', msSwitch = ''} = on.dataset;
         const isOn = on.getAttribute('aria-checked') !== 'true';
         on.setAttribute('aria-checked', String(isOn));
-        const value = isOn ? '1' : '0';
-        const error = await save(url, {[msSwitch]: value}, token);
-        if (error !== '') {
-          on.setAttribute('aria-checked', String(!isOn));
-          complain(error || '');
-        } else if (msSwitch === 'yes') void refresh();
+        const values = {[msSwitch]: isOn ? '1' : '0'};
+        const error = await save(url, values, token, failed);
+        complain(error ?? failed, on);
+        if (error !== '') on.setAttribute('aria-checked', String(!isOn));
+        else if (msSwitch === 'yes') void refresh();
         else await showSongs();
       });
     }
@@ -269,7 +290,8 @@ const initBand = (page: HTMLElement): void => {
       };
       pick(one);
       const look = one.dataset.msLook || '';
-      const error = await save(page.dataset.url || '', {look}, token);
+      const error = await save(home, {look}, token, failed);
+      complain(error ?? failed, one.parentElement ?? one);
       if (error !== '') pick(was);
     });
   }
@@ -292,23 +314,30 @@ const initBand = (page: HTMLElement): void => {
   const desk = page.querySelector<HTMLElement>('[data-ms-songs]');
   if (desk?.dataset.url) {
     const {url} = desk.dataset;
-    // The first ones are on the monitor too, and the page says what is missing.
+    // The first ones are on the monitor too, and the page says what is missing. They go in after
+    // whoever has dropped them has left as well, and then the page that is there stays as it is.
     initMp3s(
       desk,
       () => url,
       token,
-      () => refresh(),
+      async () => {
+        if (desk.isConnected) await refresh();
+      },
     );
   }
   const video = page.querySelector<HTMLFormElement>('[data-ms-video]');
-  if (video) initVideo(video, token);
+  if (video) initVideo(video, token, failed);
   const stars = page.querySelector<HTMLFormElement>('[data-ms-stars]');
   if (stars) initStars(stars);
 };
 
 /** A link of YouTube. Its player says what the video is called and how long it is, and whoever
  * has pasted it can write it better. */
-const initVideo = (form: HTMLFormElement, token: string): void => {
+const initVideo = (
+  form: HTMLFormElement,
+  token: string,
+  failed: string,
+): void => {
   const field = (name: string): HTMLInputElement =>
     form.elements.namedItem(name) as HTMLInputElement;
   const found = form.querySelector<HTMLElement>('.ms-found');
@@ -343,11 +372,11 @@ const initVideo = (form: HTMLFormElement, token: string): void => {
     const names = ['link', 'title', 'clock', 'year'];
     const values = names.map((name) => [name, field(name).value]);
     const url = form.dataset.url || '';
-    const error = await save(url, Object.fromEntries(values), token);
+    const error = await save(url, Object.fromEntries(values), token, failed);
     if (error === '') void refresh();
-    if (!wrong || error === null) return;
-    wrong.textContent = error;
-    wrong.hidden = !error;
+    if (!wrong) return;
+    wrong.textContent = error ?? failed;
+    wrong.hidden = error === '';
   });
 };
 
