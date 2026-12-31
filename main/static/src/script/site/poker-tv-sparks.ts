@@ -22,8 +22,9 @@ interface Bit {
 
 const COLORS = ['red-5', 'yellow-4', 'lime-4', 'cyan-4', 'pink-4', 'grape-4'];
 const MOST = 420;
-const MOST_BIG = 1300;
-const SALVO = 5; // at once, when the big ones begin
+const MOST_BIG = 1900;
+const SALVO = 5; // at once, when the big ones begin, and again every so many seconds
+const AGAIN = 6;
 
 export class Sparks {
   private readonly canvas: HTMLCanvasElement;
@@ -35,6 +36,7 @@ export class Sparks {
   private last = 0;
   private wait = 0;
   private salvo = 0;
+  private next = 0;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -44,7 +46,10 @@ export class Sparks {
   }
 
   play(mood: Mood): void {
-    if (mood === 'big' && this.mood !== mood) this.salvo = SALVO;
+    if (mood === 'big' && this.mood !== mood) {
+      this.salvo = SALVO;
+      this.next = AGAIN;
+    }
     this.mood = isStill() ? '' : mood;
     if (this.mood && !this.frame) {
       this.last = performance.now();
@@ -129,13 +134,13 @@ export class Sparks {
           y,
           vx: Math.cos(angle) * push,
           vy: Math.sin(angle) * push,
-          size: height * 0.0058,
+          size: height * 0.0072,
           color: Math.random() < 0.14 ? '#fff' : ring === 1 ? color : inside,
           life: long,
           long,
           turn: 0,
           isPaper: false,
-          tail: 0.085,
+          tail: 0.11,
         });
       }
     }
@@ -177,10 +182,15 @@ export class Sparks {
 
     this.wait -= step;
     if (this.mood === 'big') {
+      this.next -= step;
+      if (this.next <= 0) {
+        this.salvo = SALVO;
+        this.next = AGAIN;
+      }
       for (; this.salvo > 0; this.salvo--) this.rocket(width, height, true);
       if (this.wait <= 0 && this.bits.length < MOST_BIG) {
         this.rocket(width, height, false);
-        this.wait = 0.16 + Math.random() * 0.3;
+        this.wait = 0.12 + Math.random() * 0.24;
       }
     } else if (this.mood && this.wait <= 0 && this.bits.length < MOST) {
       this.burst(width, height);

@@ -68,7 +68,7 @@
   right: 0;
   z-index: 1;
   color: var(--oc-yellow-4);
-  font-size: min(27cqh, 26cqw);
+  font-size: min(22cqh, 26cqw);
   line-height: 0.95;
   letter-spacing: 0.02em;
   text-align: center;
@@ -85,7 +85,7 @@
   border-radius: 0.22em;
   background: var(--oc-white);
   color: var(--oc-gray-9);
-  font-size: min(5cqh, 3.6cqw);
+  font-size: min(3.9cqh, 3.6cqw);
   line-height: 1.7;
   white-space: nowrap;
   > * {
@@ -130,12 +130,23 @@
   right: 3.5cqw;
   bottom: 4cqh;
   z-index: 2;
-  max-width: 5.2em;
   color: var(--oc-white);
-  font-size: min(8cqh, 6cqw);
+  font-size: min(6.4cqh, 5cqw);
   line-height: 1;
   text-align: right;
+  white-space: nowrap;
   text-shadow: 0 0.06em 0 var(--oc-gray-9);
+}
+/* With no room for the two next to each other the year is under where the TV is. */
+@container spot (max-aspect-ratio: 8/5) {
+  .lf-live {
+    top: 3cqh;
+    font-size: min(5cqh, 4.2cqw);
+  }
+  .lf-year {
+    top: 12.5cqh;
+    font-size: min(18cqh, 26cqw);
+  }
 }
 /* On a phone that stands up the words are over the house and under it. */
 @container spot (max-aspect-ratio: 1/1) {
@@ -153,7 +164,9 @@
     width: 34cqw;
   }
   .lf-happy {
+    max-width: 5.2em;
     font-size: 8.4cqw;
+    white-space: normal;
   }
 }
 
@@ -189,5 +202,11 @@
   }
   .tv-screen:has(:is(.tv-reunion, .tv-hours, .tv-countdown, .kids-count, .sh-midnight, .sh-count).is-on) & {
     visibility: hidden;
+  }
+  /* The kids have a midnight of their own, nothing of ours goes over the music, and a small
+     window has no room for it (tv-window.css). */
+  .tv:is([data-channel='kids'], [data-channel='mtv']) &,
+  .tv-window:not(.is-big) & {
+    display: none;
   }
 }
