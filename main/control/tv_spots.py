@@ -5,9 +5,10 @@ Nobody pays for one. An ad is the crew's own news dressed up as something from T
 for whoever just lost Elo, the place above yours as a flat for sale, the last game of chess, a
 pub that knows nothing about its basement. Everything one of them says is true. What the shop
 has is in tv_shop.py, the blackboard outside the pub in tv_board.py, what No. 1 wears, drives
-and gives away in tv_number_one.py, a night of poker that is ahead in tv_reunion.py, and the few
-that are real ads, for the work of somebody from the club, in tv_friends.py. Two of them are no
-ads at all, but the real news (tv_real.py).
+and gives away in tv_number_one.py, the big bets and the ads of Stoixismash in tv_bets.py, a
+night of poker that is ahead in tv_reunion.py and tv_new_york.py, and the few that are real ads,
+for the work of somebody from the club, in tv_friends.py. Two of them are no ads at all, but the
+real news (tv_real.py).
 
 They are targeted. Each kind has a function here that takes a Viewer and answers with what
 the ad needs, or None when it has nothing to say to them, and each says on the screen why
@@ -87,7 +88,8 @@ MOST = 16  # ads in one go; then the page asks for more
 
 # Whose news it is, in the order that they take turns. LIVE is everybody's: it's happening.
 LIVE, ME, MINE, COURT, SALE, REST = 'live', 'me', 'mine', 'court', 'sale', 'rest'
-NIGHT = 'night'  # what everybody talks about today (tv_reunion.py): every second one
+NIGHT = 'night'  # what everybody talks about today (tv_reunion.py)
+LOUD = 3  # of those for every other one
 
 # sign: what the boards behind the court write, in English as everything on them.
 # title: how the programme calls it. seconds: how long it takes to read.
@@ -449,47 +451,11 @@ def archive(viewer):
   )
 
 
-@spot('bet', clubs.TENNIS, 'FREE DINNER', 'Κουζίνα')
-def bet(viewer):
-  """The bet that everybody waits for: who eats for free."""
-  shown = bet_to_show(viewer)
-  if not shown:
-    return None
-  mine = any(viewer.is_me(player_db) for player_db in shown.players)
-  owed = shown.stage == 'over'
-  if owed and mine:
-    return None  # they get the one of debt()
-  if owed and (bets.comment(shown) is False or bets.is_on_tv(shown) and bets.news_of(shown.table)):
-    return None  # the paparazzi have it, or nobody does (dinner_news.py)
-  if owed:
-    why = _('Το βλέπεις γιατί τα χρέη τιμής λέγονται στην τηλεόραση.')
-    line = _('Χρωστάει δείπνο: {name}', name=bets.owes(shown).nickname)
-  else:
-    why = (
-      _('Το βλέπεις γιατί τον λογαριασμό μπορεί να τον πληρώσεις εσύ.')
-      if mine
-      else _('Το βλέπεις γιατί κάποιος θα φάει τζάμπα, και δεν είσαι εσύ.')
-    )
-    names = ' – '.join(player_db.nickname for player_db in shown.players)
-    line = _('Ποιος κερνάει; {names}', names=names)
-  return dict(
-    near=ME if mine else viewer.near(*shown.players),
-    url=bet_url(shown),
-    why=why,
-    news=line,
-    owed=owed,
-    host=bets.owes(shown),
-    days=bets.owed_days(shown) if owed else 0,
-    rows=list(zip(shown.players, shown.now['sets'], shown.goals)),
-    **food_show(shown),
-  )
-
-
 @spot('debt', clubs.TENNIS, 'ONLY TODAY', 'Τηλεαγορά')
 def debt(viewer):
   """For the two of a bet that is over, until the dinner has been eaten: a call to order
   for one of them, and a table for the other."""
-  shown = bet_to_show(viewer, mine=True)
+  shown = my_debt(viewer)
   if shown:
     owes, days = viewer.is_me(bets.owes(shown)), bets.owed_days(shown)
     if not owes:
@@ -516,18 +482,12 @@ def debt(viewer):
   return dict(show, near=ME, url=url, why=why, news=line, **food)
 
 
-def bet_to_show(viewer, mine=False):
-  """The bet of the ads: with `mine` the one that is over and still owed to the viewer or
-  by them, and without it the one on top of the tennis homepage."""
-  if not viewer.sees_bets:
+def my_debt(viewer):
+  """The bet that is over and still owed to the viewer or by them. With the bill in they have
+  had it, and only its picture is missing. The bets of everybody are in tv_bets.py."""
+  if not (viewer.sees_bets and viewer.is_player):
     return None
-  # With the bill in they have had it, and only its picture is missing.
-  every = [shown for shown in bets.everything() if bets.phase(shown) != bets.PAID]
-  if not mine:
-    return bets.on_top([shown for shown in every if not shown.dinner])
-  if not viewer.is_player:
-    return None
-  owed = [shown for shown in every if bets.owes(shown)]
+  owed = [one for one in bets.everything() if bets.owes(one) and bets.phase(one) != bets.PAID]
   return next((shown for shown in owed if any(map(viewer.is_me, shown.players))), None)
 
 
@@ -847,19 +807,20 @@ def smash(viewer):
   before anything else, and with nobody on court, when the till opens. The two who play see it
   too, though it's not for them. Never an amount."""
   me_db, live_db = viewer.user_db, viewer.live_db
+  if not _can_bet(viewer):
+    return None
   if not slips.can_see(me_db):
     return _for_chips(live_db)
   url, players, plays = flask.url_for('stoixismash'), [], False
   if live_db and live_db.status == 'on':
     players = former.members(live_db.player_keys)
-    if not live_db.demo:
-      plays = me_db.key in live_db.player_keys
-      if not slips.sides(live_db, players):
-        return None
-      if not plays and slips.problem(slips.everything(), me_db, players, live_db):
-        return None
-      names = {'username%d' % n: db.username for n, db in enumerate(players, 1)}
-      url = flask.url_for('stoixismash', **names)
+    plays = me_db.key in live_db.player_keys
+    if not slips.sides(live_db, players):
+      return None
+    if not plays and slips.problem(slips.everything(live_db.demo), me_db, players, live_db):
+      return None
+    names = {'username%d' % n: db.username for n, db in enumerate(players, 1)}
+    url = flask.url_for('stoixismash', **names)
   if players:
     why = (
       _('Το βλέπεις γιατί ποντάρουν πάνω σου.')
@@ -874,13 +835,19 @@ def smash(viewer):
   return dict(near=near, url=url, why=why, news=news, players=players, plays=plays)
 
 
+def _can_bet(viewer):
+  """On a demo only whoever runs Tennis can, whoever else has its address."""
+  live_db = viewer.live_db
+  return not live_db or not live_db.demo or live_store.runs_club(viewer.user_db)
+
+
 def _for_chips(live_db):
   """The same for a visitor and everybody else who has only the free chips (chips.py)."""
   players = []
   url, why = flask.url_for('stoixismash'), _('Το βλέπεις γιατί εδώ παίζουν όλοι, και δωρεάν.')
   news = _('Stoixismash: ανοίγει με τον επόμενο live αγώνα')
   if live_db and live_db.status == 'on':
-    if not live_db.demo and not slips.sides(live_db):
+    if not slips.sides(live_db):
       return None
     players = former.members(live_db.player_keys)
     news = _('Stoixismash: το ταμείο άνοιξε')
@@ -894,11 +861,11 @@ def coupons(viewer):
   """All that is on the match on court, for everybody who plays tennis, the two included. An
   offer without a yes is between its two, here too."""
   me_db, live_db = viewer.user_db, viewer.live_db
-  if not live_db or live_db.demo or live_db.status != 'on' or not slips.can_see(me_db):
+  if not live_db or live_db.status != 'on' or not slips.can_see(me_db) or not _can_bet(viewer):
     return None
   found = [
     one
-    for one in slips.everything()
+    for one in slips.everything(live_db.demo)
     if one.stage == 'on' and one.live and one.live.key == live_db.key
   ]
   if not found:
@@ -1010,7 +977,9 @@ def spots(viewer, dice=random):
         at = next((n for n, one in enumerate(pile) if one.club != last), 0)
         found.append(pile.pop(at))
   if night:
-    found = [one for two in itertools.zip_longest(night, found) for one in two if one]
+    turns = [night[at : at + LOUD] for at in range(0, len(night), LOUD)]
+    pairs = itertools.zip_longest(turns, found)
+    found = [one for loud, other in pairs for one in [*(loud or []), other] if one]
   return found[:MOST]
 
 

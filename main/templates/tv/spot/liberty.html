@@ -1,0 +1,29 @@
+## The lady of the harbour has a hand (control/tv_new_york.py).
+# import 'tv/new_york.html' as ny
+# import 'tv/reunion.html' as reunion
+# from 'macro/potato.html' import body
+<svg class="ny-art" viewBox="0 0 400 400" stroke="#212529" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+  <g stroke="none">{{ny.city(400, 5)}}</g>
+  ## The arm that is up, and what burns in it.
+  <path d="M252 306Q330 270 316 150" fill="none" stroke-width="50"/><path d="M252 306Q330 270 316 150" fill="none" stroke="#38d9a9" stroke-width="40"/>
+  <g class="ny-flame"><path d="M316 -28Q352 14 346 48 340 78 316 78 290 78 286 48 284 30 298 16 302 30 308 30 316 8 316 -28z" fill="#ff922b"/><path d="M316 22Q334 42 330 58 326 72 316 72 304 72 302 58 302 46 316 22z" fill="#ffe066" stroke="none"/></g>
+  # for n, fill in [(0, '#fa5252'), (1, '#fff'), (2, '#4dabf7'), (3, '#fcc419')]
+    <rect x="284" y="{{124 - n * 15}}" width="64" height="16" rx="7" fill="{{fill}}" stroke-width="4"/><path d="M300 {{132 - n * 15}}h10M322 {{132 - n * 15}}h10" stroke="{{'#ced4da' if n == 1 else '#fff'}}" stroke-width="5"/>
+  # endfor
+  <path d="M276 140H356L342 164H290z" fill="#20c997"/>
+  ## The dress.
+  <path d="M60 2000Q72 336 150 300H256Q330 330 344 2000z" fill="#38d9a9"/><path d="M118 420Q132 340 186 312M172 430Q196 350 250 318M232 430Q262 380 292 366" fill="none" stroke="#0ca678" stroke-width="7"/>
+  ## Her crown, and then her.
+  <path d="M114 150L30 104 100 128 60 40 126 104 128 4 160 92 200 -14 226 90 276 14 262 108 336 56 284 132z" fill="#20c997"/>
+  <svg x="66" y="66" width="268" height="268" viewBox="0 0 64 64" overflow="visible" stroke="none">{{body('ny-lady', ('#38d9a9', '#63e6be', '#0ca678'))}}</svg>
+  <path d="M112 146Q200 84 292 134L286 164Q200 116 120 176z" fill="#20c997"/><path d="M142 146l10-6M172 134l11-3M204 129h11M236 132l11 3" stroke="#ffe066" stroke-width="9"/>
+  ## Royal, and in spades.
+  <g class="ny-hand">{% for rank in ('10', 'J', 'Q', 'K', 'A') %}{{ny.card(70 + loop.index0 * 25, 352 - (2 - (loop.index0 - 2)|abs) * 7, -40 + loop.index0 * 20, rank, '♠', 1.6, 0 if loop.last else 7)}}{% endfor %}<path d="M80 366Q94 338 124 342 154 344 156 364 156 386 120 388 84 388 80 366z" fill="#38d9a9"/></g>
+  {{ny.ground(400, '#0b7285')}}<path class="ny-waves" d="M-1200 420{% for n in range(56) %}q12-9 25 0t25 0{% endfor %}M-1180 452{% for n in range(56) %}q12-9 25 0t25 0{% endfor %}" fill="none" stroke="#3bc9db" stroke-width="4" opacity=".6"/>
+</svg>
+<div class="ts-say">
+  <p class="ts-top">WRITTEN OVER THE DOOR</p>
+  <p class="ts-head">GIVE ME YOUR TIRED, YOUR POOR, YOUR BIG BLINDS.</p>
+  <p class="ts-line">{{show.pub|upper}}. BRAND NEW. OFFICIALLY OPEN.</p>
+</div>
+{{reunion.strip(show.night, 'AT ' ~ show.pub|upper)}}

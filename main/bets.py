@@ -229,6 +229,11 @@ def ref_of(bet_db):
   return str(bet_db.key.id()) if bet_db else FIRST
 
 
+def is_first(shown):
+  """The first of them all, No. 1 of Stoixismash (Lipis, 2026-12-31)."""
+  return shown.db is None
+
+
 def by_ref(ref):
   if ref == FIRST:
     return first()

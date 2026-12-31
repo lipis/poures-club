@@ -180,9 +180,6 @@ def tv_follow():
     seat=audience.who_asks(user_db) or '',
     user_key=user_db.key if user_db else None,
   )
-  for live_db in filter(None, map(tv_follows.match_of, on)):
-    if live_db.demo:
-      live_store.tell_ahead(live_db, datetime.utcnow())
   rings = push.rings_for(device['endpoint'])
   if follower_db and is_new and rings == {'tv'}:
     tv_follows.ring(follower_db, hello, 'tv-hello')

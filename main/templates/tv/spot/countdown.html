@@ -1,0 +1,17 @@
+## The clock before the next draw, over the city of that cup (site/clock24.ts lets it tick).
+# import 'macro/clock24.html' as led
+<i class="rd-city" data-place="{{show.place}}" aria-hidden="true"></i>
+<div class="rd-gate">
+  <p class="ts-top">{{show.name}}</p>
+  <p class="ts-head">{{_('Η κληρωτίδα ανοίγει σε')}}</p>
+  <div class="rd-clock">{{led.clock(until=show.until)}}</div>
+  <p class="ts-line">{{show.day|date_text('weekday')}}, {{show.day.strftime('%H:%M')}}</p>
+  # if show.going
+    <ul class="rd-going" aria-hidden="true">
+      # for db in show.going
+        <li><img src="{{db.avatar_url_size(160)}}" alt=""></li>
+      # endfor
+    </ul>
+  # endif
+  <p class="ts-note">{{show.text}}</p>
+</div>

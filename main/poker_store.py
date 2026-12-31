@@ -48,6 +48,7 @@ import re
 import unicodedata
 
 import flask
+from google.appengine.api import memcache
 from google.appengine.ext import ndb
 
 import clubs
@@ -83,6 +84,10 @@ SAME_EVENING = timedelta(hours=12)  # a new demo keeps the table of one played s
 DEMO_MEMBERS = 4
 DEMO_GUESTS = ['Guest 1', 'Guest 2']
 SESSION = 'poker'  # flask.session[SESSION]: {night id: {'key': True, 'me': player id}}
+ON_KEY = 'poker:on'
+# So long without a tap, and a night is no news any more in the header of the club, or of
+# whoever is at its table.
+QUIET, QUIET_AT_TABLE = timedelta(hours=3), timedelta(hours=poker.REMIND)
 
 
 def to_local(value):
@@ -149,6 +154,49 @@ def upcoming_for(user_db):
     or (is_host(user_db, night_db) and shows_to(user_db, night_db))
     or invitation_state(user_db, night_db) == 'in'
   ]
+
+
+def on():
+  """The nights with something on the table. Every page of the club asks (the header), so their
+  ids stay in memcache until one begins or closes (PokerNight._post_put_hook)."""
+  ids = memcache.get(ON_KEY)
+  if ids is None:
+    query = model.PokerNight.query(model.PokerNight.status == 'live')
+    ids = [key.id() for key in query.fetch(keys_only=True)]
+    memcache.set(ON_KEY, ids, time=3600)
+  night_dbs = ndb.get_multi([ndb.Key(model.PokerNight, night_id) for night_id in ids])
+  return [night_db for night_db in night_dbs if night_db and night_db.status == 'live']
+
+
+def saved(night_id, status=None):
+  """A night was saved with this status, or it is gone."""
+  ids = memcache.get(ON_KEY)
+  if ids is not None and (night_id in ids) != (status == 'live'):
+    memcache.delete(ON_KEY)
+
+
+def is_played(night_db):
+  """Somebody still plays, whether it is closed or not."""
+  if night_db.tournament:
+    return not poker_tour.finished(night_db.actions, night_db.deal)
+  return bool(poker.playing(night_db.actions))
+
+
+def on_for(user_db, now):
+  """The nights that are played right now, for the header of whoever may see them: first the
+  one with them at its table, then the one that began last. A demo is only for whoever set it
+  up, as nobody else has to know that it is on."""
+
+  def sees(night_db):
+    quiet = now - (night_db.touched or night_db.starts_at)
+    if at_table(user_db, night_db) and not night_db.demo:
+      return quiet < QUIET_AT_TABLE
+    is_open = is_member(user_db) and not night_db.secret and not night_db.demo
+    return quiet < QUIET and (is_open or is_own(user_db, night_db))
+
+  night_dbs = on() if user_db and user_db.active else []
+  found = [db for db in night_dbs if not db.rehearsal and is_played(db) and sees(db)]
+  return sorted(found, key=lambda db: (at_table(user_db, db), db.starts_at), reverse=True)
 
 
 def finished():
@@ -245,6 +293,37 @@ def invitation_state(user_db, night_db):
   if at_table(user_db, night_db):
     return 'in'
   return night_db.invited[str(user_db.key.id())]
+
+
+def opened(user_db, night_db):
+  """Somebody who still owes an answer has their invitation in front of them. Only how many of
+  them there are is ever said (control/tv_build_up.py). It is kept apart from the night itself,
+  so nothing changes for whoever has that open."""
+  key, who = ndb.Key(model.PokerShow, night_db.key.id()), str(user_db.key.id())
+  if who in who_opened(night_db):
+    return
+
+  @ndb.transactional()
+  def note():
+    show_db = key.get() or model.PokerShow(key=key)
+    if who not in show_db.opened:
+      show_db.opened = [*show_db.opened, who]
+      show_db.put()
+
+  note()
+
+
+def who_opened(night_db):
+  show_db = model.PokerShow.get_by_id(night_db.key.id())
+  return show_db.opened if show_db else []
+
+
+def nobody_opened(night_db):
+  """It begins again (poker_notify.go_back()), so the next invitation is a new one."""
+  show_db = model.PokerShow.get_by_id(night_db.key.id())
+  if show_db and show_db.opened:
+    show_db.opened = []
+    show_db.put()
 
 
 def said_no(user_db, night_db):

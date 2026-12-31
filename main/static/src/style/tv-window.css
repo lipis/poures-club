@@ -144,6 +144,91 @@
   }
 }
 
+/* The channel with the music in it (mtv.css). Nothing lies over a video of YouTube, so what comes
+   with the mouse stays under it and next to it. */
+.tv-window .tv-screen:has(.sh-mtv.is-on) {
+  > .tv-under {
+    padding: 6px 8px 6px 12px;
+    background: var(--oc-gray-9);
+  }
+  .tv-what {
+    display: -webkit-box;
+    max-height: 32px;
+    padding: 0;
+    overflow: hidden;
+    line-height: 16px;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .tv-keys {
+    right: 8px;
+    left: auto;
+    flex-direction: column;
+  }
+  &:has(.mtv[data-side='1']) .tv-keys {
+    right: auto;
+    left: 8px;
+  }
+  /* Somebody has made it as tall as a phone. */
+  @media (max-aspect-ratio: 27/20) {
+    .tv-keys.tv-keys {
+      top: calc(max(56.25vw, 200px) + 8px);
+      right: auto;
+      left: 8px;
+      flex-direction: row;
+    }
+  }
+  /* Or very wide, and then the strip with the title is next to it. */
+  @media (min-aspect-ratio: 43/25) {
+    > .tv-under {
+      width: calc(100vw - min((100vh - var(--bar)) * 16 / 9, 72vw));
+      box-sizing: border-box;
+      flex-wrap: wrap;
+      justify-self: end;
+    }
+    &:has(.mtv[data-side='1']) > .tv-under {
+      justify-self: start;
+    }
+    .tv-what {
+      display: none;
+    }
+  }
+}
+/* As small as it is at first there is the picture, and next to nothing else. */
+@media (max-height: 360px) and (min-aspect-ratio: 27/20) and (max-aspect-ratio: 43/25) {
+  .tv-window .mtv {
+    .mtv-set.mtv-set {
+      --side: 17cqw;
+      --foot: 18cqh;
+    }
+    .mtv-foot.mtv-foot {
+      align-items: center;
+      padding: 0 8px 3px;
+    }
+    :is(.mtv-title.mtv-title, .mtv-band.mtv-band) {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .mtv-title.mtv-title {
+      font-size: 15px;
+    }
+    .mtv-band.mtv-band {
+      font-size: 12px;
+    }
+    .mtv-from.mtv-from,
+    .mtv-talk.mtv-talk,
+    .mtv-then.mtv-then,
+    .mtv-crowd.mtv-crowd {
+      display: none;
+    }
+    .mtv-hear {
+      padding: 0.35em 0.6em;
+      font-size: 13px;
+    }
+  }
+}
+
 /* A match in it: the court, and under it a score to read from the corner of an eye. --u is of
    the scoreboard, as on the whole screen (live.css). */
 .tv-window {

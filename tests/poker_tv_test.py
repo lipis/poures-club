@@ -172,10 +172,11 @@ class PressTest(unittest.TestCase):
     for slot, after in zip(slots, slots[1:]):
       ends = slot.at + timedelta(seconds=slot.seconds)
       if after.at != ends:
-        # The only gap: the potato comes down, and the year changes.
+        # The only gap: it goes round the clubs, the potato comes down, and the year changes.
         self.assertEqual(after.at, MIDNIGHT + poker_tv.MINUTE)
-        self.assertGreaterEqual(ends, MIDNIGHT - poker_tv.CLOSE)
-        self.assertLess(ends, MIDNIGHT)
+        self.assertLess(slot.at, MIDNIGHT - poker_tv.CLUBS)
+        self.assertGreaterEqual(ends, MIDNIGHT - poker_tv.CLUBS)
+        self.assertLess(ends, MIDNIGHT - poker_tv.CLOSE)
         self.assertEqual(slot.kind, press.SQUARE)
     # It goes on for as long as they are late.
     self.assertGreaterEqual(slots[-1].at + minutes(1), STARTS + minutes(20))
@@ -183,7 +184,8 @@ class PressTest(unittest.TestCase):
   def test_everything_that_is_on_is_there_to_be_shown(self):
     keys = {
       press.SQUARE: {''}, press.SPLIT: {''}, press.AD: set(press.ADS), press.CLUB: set(press.CLUBS),
-      press.STAR: set(press.STARS), press.PAGE: set(press.GANG), press.POST: set(press.GANG),
+      press.STAR: set(press.STARS), press.TALLY: set(press.TALLIES),
+      press.PAGE: set(press.GANG), press.POST: set(press.GANG),
       press.PAPER: {one[2] for one in press.TIMES + press.SEEN + press.BACK},
       press.VOICE: {who for who, _said in press.VOICES},
     }  # fmt: skip
@@ -193,7 +195,7 @@ class PressTest(unittest.TestCase):
     with open(os.path.join(ROOT, 'main/templates/tv/night/ads.html'), encoding='utf-8') as page:
       drawn = set(re.findall(r"key == '(\w+)'", page.read()))
     self.assertLessEqual(set(press.ADS) | set(press.CLUBS), drawn)
-    for name in press.STARS:
+    for name in press.STARS + press.TALLIES:
       path = os.path.join(ROOT, 'main/templates/tv/spot/%s.html' % name)
       self.assertTrue(os.path.exists(path), name)
 
@@ -201,13 +203,26 @@ class PressTest(unittest.TestCase):
     slots = self.programme()
     stars = [slot for slot in slots if slot.kind == press.STAR]
     # One every few minutes, before the year changes and after it, and all of them in turn.
-    for since, until in ((slots[0].at, MIDNIGHT), (MIDNIGHT, STARTS)):
+    for since, until in ((slots[0].at, MIDNIGHT - poker_tv.CLUBS), (MIDNIGHT, STARTS)):
       times = [since, *(slot.at for slot in stars if since < slot.at < until), until]
       self.assertGreater(len(times), len(press.STARS) + 2)
       self.assertLess(max(b - a for a, b in zip(times, times[1:], strict=False)), minutes(5))
     names = [slot.key for slot in stars]
     self.assertEqual(names[: len(press.STARS)], list(press.STARS))
     self.assertEqual({slot.seconds for slot in stars}, {press.SECONDS[press.STAR]})
+
+  def test_the_numbers_of_the_night_come_between_the_papers(self):
+    slots = self.programme()
+    told = [slot for slot in slots if slot.kind == press.TALLY]
+    self.assertEqual([slot.key for slot in told[: len(press.TALLIES)]], list(press.TALLIES))
+    # All of them before the year changes, and all of them again until somebody deals.
+    for since, until in ((EVE, MIDNIGHT), (MIDNIGHT, STARTS)):
+      heard = Counter(slot.key for slot in told if since <= slot.at < until)
+      self.assertEqual(set(heard), set(press.TALLIES))
+      self.assertGreater(min(heard.values()), 1)
+    # They never stand next to each other.
+    kinds = [slot.kind for slot in slots]
+    self.assertNotIn((press.TALLY, press.TALLY), list(zip(kinds, kinds[1:])))
 
   def test_whoever_the_papers_write_about_answers(self):
     slots = [slot for slot in self.programme() if slot.kind in (press.PAGE, press.POST)]
@@ -219,9 +234,9 @@ class PressTest(unittest.TestCase):
     tonight = ['mads-allinsen', 'freja-riverdal', 'tex-holden']
     late = [
       slot.key for slot in self.programme(tonight)
-      if slot.kind == press.PAGE and slot.at > MIDNIGHT + (STARTS - MIDNIGHT) * 0.55
+      if slot.kind == press.PAGE and slot.at > MIDNIGHT + (STARTS - MIDNIGHT) * 0.5
     ]  # fmt: skip
-    self.assertLessEqual(set(tonight), set(late))
+    self.assertLessEqual(set(tonight), set(late[: 2 * len(tonight)]))
 
   def test_first_the_times_and_at_the_end_the_gang(self):
     papers = [slot for slot in self.programme() if slot.kind == press.PAPER]

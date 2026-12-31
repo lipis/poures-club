@@ -9,7 +9,9 @@ const two = (n: number): string => String(Math.floor(n)).padStart(2, '0');
 /** Shows so many seconds, as hours, minutes and seconds. Only what changed is drawn again. */
 export const showClock = (clock: HTMLElement, seconds: number): void => {
   const left = Math.max(0, Math.floor(seconds));
-  const text = `${two(left / 3600)}:${two((left % 3600) / 60)}:${two(left % 60)}`;
+  const hours =
+    'short' in clock.dataset && left < 3600 ? '' : `${two(left / 3600)}:`;
+  const text = `${hours}${two((left % 3600) / 60)}:${two(left % 60)}`;
   const old = clock.dataset.shows ?? '';
   if (text === old) return;
   const fresh = text.length !== old.length;
@@ -47,11 +49,11 @@ export const beep = (audio: AudioContext): void => {
 };
 
 const tick = (clock: HTMLElement): void => {
-  const until = Date.parse(clock.dataset.until || '');
-  if (until) {
-    showClock(clock, (until - Date.now()) / 1000);
-    return;
-  }
+  const {until, since, left} = clock.dataset;
+  if (until) showClock(clock, (Date.parse(until) - Date.now()) / 1000);
+  else if (since) showClock(clock, (Date.now() - Date.parse(since)) / 1000);
+  else if (left) showClock(clock, Number(left));
+  if (until || since || left) return;
   const now = new Date().toLocaleTimeString('en-GB', {
     timeZone: clock.dataset.zone,
   });
@@ -59,14 +61,17 @@ const tick = (clock: HTMLElement): void => {
   showClock(clock, (hours % 24) * 3600 + minutes * 60 + seconds);
 };
 
-/** The ones that tick by themselves: they count down to data-until, or say what time it is
- * in data-zone. One may come on the page later, as in the header (tune-in.ts). */
+const clocks = document.getElementsByClassName('clock24');
+
+/** The ones that tick by themselves: they count down to data-until or up from data-since, or say
+ * what time it is in data-zone. One with only data-left stands still. */
+export const tickClocks = (): void => {
+  for (const clock of clocks)
+    if (clock.hasAttribute('data-clock24')) tick(clock as HTMLElement);
+};
+
+/** Any of them may come on the page later, as in the header (tune-in.ts). */
 export const initClock24 = (): void => {
-  const clocks = document.getElementsByClassName('clock24');
-  const tickAll = (): void => {
-    for (const clock of clocks)
-      if (clock.hasAttribute('data-clock24')) tick(clock as HTMLElement);
-  };
-  tickAll();
-  every(tickAll, 200); // so that no second is ever skipped
+  tickClocks();
+  every(tickClocks, 200); // so that no second is ever skipped
 };

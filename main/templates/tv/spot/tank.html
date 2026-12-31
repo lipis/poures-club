@@ -1,0 +1,30 @@
+## Whoever thinks for long is in the tank (control/tv_build_up.py), so here they are.
+# import 'tv/build_up.html' as bu
+# import 'tv/reunion.html' as reunion
+# set said = show.count
+# set places = [(166, 170), (72, 112), (264, 120), (74, 226), (256, 218), (166, 96), (118, 166), (216, 172), (164, 236)]
+<svg class="ny-art" viewBox="0 0 400 400" stroke="#212529" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+  <path d="M-1200 356H1600V2000H-1200z" fill="#5f3dc4"/>
+  <path d="M34 74V324Q34 344 54 344H346Q366 344 366 324V74" fill="#1098ad"/>
+  <g class="bu-water"><path d="M36 100Q58 88 80 100T124 100T168 100T212 100T256 100T300 100T344 100L364 96V324Q364 342 346 342H54Q36 342 36 324z" fill="#22b8cf" stroke="none"/><path d="M36 100Q58 88 80 100T124 100T168 100T212 100T256 100T300 100T344 100L364 96" fill="none" stroke="#c5f6fa"/></g>
+  <path d="M37 312Q90 296 150 310T270 306T363 312V324Q363 341 346 341H54Q37 341 37 324z" fill="#ffd43b" stroke="none"/>
+  <path d="M74 312Q60 280 76 258 90 236 76 216M92 312Q104 286 94 268M322 310Q338 284 324 262 312 244 324 222M306 310Q296 292 304 276" fill="none" stroke="#2f9e44" stroke-width="9"/>
+  # for n in range([said.tank, places|length]|min)
+    {{bu.diver('bu-diver-%d'|format(n), places[n][0], places[n][1], 82 if said.tank < 6 else 70, (n * 7 % 5) * 0.45)}}
+  # endfor
+  # for x, late in [(70, 0), (188, 1.3), (300, 0.7), (128, 2.1), (240, 1.8), (338, 2.6)]
+    <rect class="bu-bubble" style="--late: {{late}}s" x="{{x}}" y="300" width="{{10 + loop.index0 % 3 * 4}}" height="{{10 + loop.index0 % 3 * 4}}" rx="6" fill="#e3fafc" stroke="none" opacity=".8"/>
+  # endfor
+  <path d="M52 92V318M348 92V200" stroke="#fff" stroke-width="7" opacity=".55"/>
+  <path d="M34 74V324Q34 344 54 344H346Q366 344 366 324V74" fill="none"/><path d="M22 58H378V78H22zM22 340H378V360H22z" fill="#343a40"/>
+  <g transform="translate(200 352)"><rect x="-128" y="-15" width="256" height="34" rx="6" fill="#ffd43b"/><text y="9" font-size="19" text-anchor="middle" fill="#212529" stroke="none">DO NOT TAP ON THE GLASS</text></g>
+</svg>
+<div class="ts-say">
+  <p class="ts-top">NO ANSWER YET</p>
+  <p class="ts-head">{{said.tank}} IN THE&nbsp;TANK</p>
+  <p class="ts-line">IT’S A YES OR NO QUESTION.</p>
+  # if said.looked
+    <p class="bu-seen"><span>AT LEAST <b>{{said.looked}}</b> OPENED IT AND SAID NOTHING</span> <i class="bi bi-check2-all" aria-hidden="true"></i></p>
+  # endif
+</div>
+{{reunion.strip(show.night)}}

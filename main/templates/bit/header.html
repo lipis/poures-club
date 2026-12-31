@@ -106,83 +106,85 @@
       # endfor
     </nav>
 
+    ## The TV, on every page but where they keep a score: a tap in a hurry must not lead away
+    ## from it. The slides that cover the header have it with their own buttons.
     # if page != 'live-chair-page' and 'tour-page' not in page and 'draw-page' not in page
       # include 'bit/tune_in_slot.html'
     # endif
 
     <div class="topbar-actions">
-      # set night = header_night()
-      # if night
-        # include 'bit/night_chip.html'
-      # endif
-      ## Getting into a club, for whoever has to answer: the two pills for whoever is
-      ## invited, and for a captain how many are at the door (control/invite.py). It
-      ## takes the place of the ones under it, as a phone has room for one sign.
-      # set door = header_door()
-      # set contract = header_contract() if not door
-      # set help = support_sign() if not door and not contract
-      # set waiting = header_waits() if not door and not contract and not help
-      # set listens = thoughts_sign() if not door and not contract and not help and not waiting
-      # set coming = header_meeting() if not door and not contract and not help and not waiting and not listens
-      # if door
-        <a class="meeting-sign" href="{{door.url}}" title="{{door.label}}" aria-label="{{door.label}}"><img src="/p/img/clubs/{{door.icon}}.svg" alt="">{% if door.waiting %}<b>{{door.waiting}}</b>{% endif %}</a>
-      # endif
-      ## A contract that waits for them to sign it, or somebody who asks for a seat in their
-      ## box (teams.py).
-      # if contract
-        <a class="meeting-sign" href="{{contract.url}}" title="{{contract.text}}" aria-label="{{contract.text}}"><img src="/p/img/contract.svg" alt=""></a>
-      # endif
-      ## How many wait for an answer of the support, for whoever gives them, and for whoever
-      ## asked, with an account or without one, that theirs is here (control/support.py).
-      # if help
-        <a class="meeting-sign support-sign" href="{{help.url}}" title="{{help.label}}" aria-label="{{help.label}}"><span class="bi bi-headset" aria-hidden="true"></span><b>{{help.count}}</b></a>
-      # endif
-      ## What there is to do for whoever runs a part of the club (branch_desk.py).
-      # if waiting
-        <a class="meeting-sign" href="{{waiting.url}}" title="{{waiting.text}}" aria-label="{{waiting.text}}">{{branch.icon(waiting.branch, 'meeting-sign-icon')}}<b>{{waiting.count}}</b></a>
-      # endif
-      ## How many thoughts somebody still has to say, and for the one who listens how many are new
-      ## (control/thoughts.py).
-      # if listens
-        <a class="meeting-sign" href="{{listens.url}}" title="{{listens.label}}" aria-label="{{listens.label}}"><span class="bi bi-chat-quote-fill" aria-hidden="true"></span><b>{{listens.count}}</b></a>
-      # endif
-      ## The Agents' coming meeting, once somebody asked for it: only its members get the sign.
-      ## The rain of its icon falls until they say "I'm in"; then it is still, with a green mark.
-      ## Whoever is nominated for shaman has something to answer first.
-      # if coming
-        # set question = _('{name} σε προτείνει για shaman', name=coming.by) if coming.by else '' if coming.is_in else _('Είσαι μέσα;')
-        # set meeting_label = 'Agents Meeting: ' + _('{day} στις {time}', day=coming.at|date_text('weekday'), time=coming.at.strftime('%H:%M')) + ('. ' + question if question else '')
-        <a class="meeting-sign {{'meeting-sign-in' if coming.is_in and not coming.by}}" href="{{url_for('club_agents')}}#{{'shaman' if coming.by else 'meetings'}}" title="{{meeting_label}}" aria-label="{{meeting_label}}"><img src="/p/img/clubs/{{'agents' if coming.is_in else 'agents-rain'}}.svg" alt="">{% if coming.by %}<b>1</b>{% endif %}</a>
-      # endif
-      ## How long until the next Slam's draw, for the tennis players, and until
-      ## the end of the vote for the next summit and then its first hand, for
-      ## whoever votes. Phones have room for the sooner one, or for the vote of
-      ## whoever hasn't voted.
-      # set draw = next_draw()
-      # set vote_ends = last_vote()
-      # set hand = none if vote_ends else first_hand()
-      # set summit = vote_ends or hand
-      # set summit_first = summit and (not draw or summit.at < draw.at or (vote_ends and not vote_ends.voted))
-      # if draw
-        {{count_chip(draw, url_for('slam_current'), 'trophy-fill', _('Μέχρι την κλήρωση του Slam'), 'count-chip-slam' + (' count-chip-later' if summit_first else ''))}}
-      # endif
-      # if vote_ends
-        {{count_chip(vote_ends, url_for('summit_vote'), 'hourglass-split', _('Ψηφίζουμε για το επόμενο summit') if vote_ends.voted else _('Δεν ψήφισες ακόμα για το επόμενο summit'), ('' if vote_ends.voted else 'count-chip-vote') + ('' if summit_first else ' count-chip-later'), today=_('Σήμερα'))}}
-      # elif hand
-        {{count_chip(hand, url_for('summit_vote'), 'suit-spade-fill', _('Μέχρι το πρώτο χέρι'), '' if summit_first else 'count-chip-later')}}
-      # endif
-      ## Admins: who came in with Google these last days, one tap from the list.
-      # set sign_ups = new_sign_ups()
-      # if sign_ups
-        # set sign_ups_label = '%d new sign-up%s in the last 7 days'|format(sign_ups, '' if sign_ups == 1 else 's')
-        <a class="sign-ups-badge" href="{{url_for('user_list', view='new', order='-created')}}" title="{{sign_ups_label}}" aria-label="{{sign_ups_label}}"><span class="bi bi-person-plus-fill"></span> {{sign_ups}}</a>
-      # endif
-      # if show_whats_new() and not guest
-        <a class="whats-new-chip {{'active' if page == 'whats-new'}}" href="{{url_for('whats_new')}}" title="{{_('Τι νέο')}}"><span class="whats-new-spark bi bi-stars" aria-hidden="true"></span><span class="whats-new-text">{{_('Τι νέο')}}</span></a>
-      # endif
-      # if install_state().show
-        <a class="install-chip" href="{{url_for('pwa_install_page')}}" data-install-open title="{{_('Εγκατάσταση εφαρμογής')}}"><span class="bi bi-download"></span><span class="install-chip-text">{{_('Εφαρμογή')}}</span></a>
-      # endif
+      ## What waits for them, what comes and what is new, the most important first: where there
+      ## is no room for all of it, the last ones aren't there (header.css).
+      <div class="topbar-signs">
+        ## Getting into a club, for whoever has to answer: the two pills for whoever is
+        ## invited, and for a captain how many are at the door (control/invite.py). It
+        ## takes the place of the ones under it, as a phone has room for one sign.
+        # set door = header_door()
+        # set contract = header_contract() if not door
+        # set help = support_sign() if not door and not contract
+        # set waiting = header_waits() if not door and not contract and not help
+        # set listens = thoughts_sign() if not door and not contract and not help and not waiting
+        # set coming = header_meeting() if not door and not contract and not help and not waiting and not listens
+        # if door
+          <a class="meeting-sign" href="{{door.url}}" title="{{door.label}}" aria-label="{{door.label}}"><img src="/p/img/clubs/{{door.icon}}.svg" alt="">{% if door.waiting %}<b>{{door.waiting}}</b>{% endif %}</a>
+        # endif
+        ## A contract that waits for them to sign it, or somebody who asks for a seat in their
+        ## box (teams.py).
+        # if contract
+          <a class="meeting-sign" href="{{contract.url}}" title="{{contract.text}}" aria-label="{{contract.text}}"><img src="/p/img/contract.svg" alt=""></a>
+        # endif
+        ## How many wait for an answer of the support, for whoever gives them, and for whoever
+        ## asked, with an account or without one, that theirs is here (control/support.py).
+        # if help
+          <a class="meeting-sign support-sign" href="{{help.url}}" title="{{help.label}}" aria-label="{{help.label}}"><span class="bi bi-headset" aria-hidden="true"></span><b>{{help.count}}</b></a>
+        # endif
+        ## What there is to do for whoever runs a part of the club (branch_desk.py).
+        # if waiting
+          <a class="meeting-sign" href="{{waiting.url}}" title="{{waiting.text}}" aria-label="{{waiting.text}}">{{branch.icon(waiting.branch, 'meeting-sign-icon')}}<b>{{waiting.count}}</b></a>
+        # endif
+        ## How many thoughts somebody still has to say, and for the one who listens how many are new
+        ## (control/thoughts.py).
+        # if listens
+          <a class="meeting-sign" href="{{listens.url}}" title="{{listens.label}}" aria-label="{{listens.label}}"><span class="bi bi-chat-quote-fill" aria-hidden="true"></span><b>{{listens.count}}</b></a>
+        # endif
+        ## The Agents' coming meeting, once somebody asked for it: only its members get the sign.
+        ## The rain of its icon falls until they say "I'm in"; then it is still, with a green mark.
+        ## Whoever is nominated for shaman has something to answer first.
+        # if coming
+          # set question = _('{name} σε προτείνει για shaman', name=coming.by) if coming.by else '' if coming.is_in else _('Είσαι μέσα;')
+          # set meeting_label = 'Agents Meeting: ' + _('{day} στις {time}', day=coming.at|date_text('weekday'), time=coming.at.strftime('%H:%M')) + ('. ' + question if question else '')
+          <a class="meeting-sign {{'meeting-sign-in' if coming.is_in and not coming.by}}" href="{{url_for('club_agents')}}#{{'shaman' if coming.by else 'meetings'}}" title="{{meeting_label}}" aria-label="{{meeting_label}}"><img src="/p/img/clubs/{{'agents' if coming.is_in else 'agents-rain'}}.svg" alt="">{% if coming.by %}<b>1</b>{% endif %}</a>
+        # endif
+        ## How long until the next Slam's draw, for the tennis players, and until
+        ## the end of the vote for the next summit and then its first hand, for
+        ## whoever votes. Phones have room for the sooner one, or for the vote of
+        ## whoever hasn't voted.
+        # set draw = next_draw()
+        # set vote_ends = last_vote()
+        # set hand = none if vote_ends else first_hand()
+        # set summit = vote_ends or hand
+        # set summit_first = summit and (not draw or summit.at < draw.at or (vote_ends and not vote_ends.voted))
+        # if draw
+          {{count_chip(draw, url_for('slam_current'), 'trophy-fill', _('Μέχρι την κλήρωση του Slam'), 'count-chip-slam' + (' count-chip-later' if summit_first else ''))}}
+        # endif
+        # if vote_ends
+          {{count_chip(vote_ends, url_for('summit_vote'), 'hourglass-split', _('Ψηφίζουμε για το επόμενο summit') if vote_ends.voted else _('Δεν ψήφισες ακόμα για το επόμενο summit'), ('' if vote_ends.voted else 'count-chip-vote') + ('' if summit_first else ' count-chip-later'), today=_('Σήμερα'))}}
+        # elif hand
+          {{count_chip(hand, url_for('summit_vote'), 'suit-spade-fill', _('Μέχρι το πρώτο χέρι'), '' if summit_first else 'count-chip-later')}}
+        # endif
+        ## Admins: who came in with Google these last days, one tap from the list.
+        # set sign_ups = new_sign_ups()
+        # if sign_ups
+          # set sign_ups_label = '%d new sign-up%s in the last 7 days'|format(sign_ups, '' if sign_ups == 1 else 's')
+          <a class="sign-ups-badge" href="{{url_for('user_list', view='new', order='-created')}}" title="{{sign_ups_label}}" aria-label="{{sign_ups_label}}"><span class="bi bi-person-plus-fill"></span> {{sign_ups}}</a>
+        # endif
+        # if show_whats_new() and not guest
+          <a class="whats-new-chip {{'active' if page == 'whats-new'}}" href="{{url_for('whats_new')}}" title="{{_('Τι νέο')}}"><span class="whats-new-spark bi bi-stars" aria-hidden="true"></span><span class="whats-new-text">{{_('Τι νέο')}}</span></a>
+        # endif
+        # if install_state().show
+          <a class="install-chip" href="{{url_for('pwa_install_page')}}" data-install-open title="{{_('Εγκατάσταση εφαρμογής')}}"><span class="bi bi-download"></span><span class="install-chip-text">{{_('Εφαρμογή')}}</span></a>
+        # endif
+      </div>
 
       # if signed_in
         # set me = current_user.user_db

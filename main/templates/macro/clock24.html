@@ -1,9 +1,10 @@
 ## The clock of 24 (site/clock24.ts, clock24.css): yellow digits in a black box, as tall as
 ## the letters of its place. until: the moment that it counts down to, as an ISO time.
-## zone: where it says what time it is. With neither of them it stays black, until some
-## script draws on it with showClock().
-# macro clock(until='', zone='')
-  <time class="clock24" role="timer"{% if until %} data-clock24 data-until="{{until}}"{% elif zone %} data-clock24 data-zone="{{zone}}"{% endif %}></time>
+## since: the one that it counts from. zone: where it says what time it is. left: the seconds on
+## a clock that stands still. With none of them it stays black, until some script draws on it
+## with showClock(). short: without its hours, while there are none.
+# macro clock(until='', zone='', since='', left=none, short=false)
+  <time class="clock24" role="timer"{% if until %} data-clock24 data-until="{{until}}"{% elif since %} data-clock24 data-since="{{since}}"{% elif zone %} data-clock24 data-zone="{{zone}}"{% elif left is not none %} data-clock24 data-left="{{left}}"{% endif %}{{' data-short' if short}}></time>
 # endmacro
 
 ## Any number in the same digits (common/led.ts lights them): the colons of a time are two dots,

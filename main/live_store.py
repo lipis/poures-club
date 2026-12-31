@@ -70,6 +70,18 @@ Whoever watches and isn't in the Tennis club becomes a tennis fan (Lipis,
 2026-12-27: "we're gonna start collecting fans"): a number, in the order they
 came, and a ticket with it. Their browser remembers it in a signed cookie, and
 their account once they sign in. Being a fan makes nobody a member of anything.
+
+A demo (LiveMatch.demo) is a virtual match, for whoever runs Tennis to try all of this alone
+(Lipis, 2026-12-31: "virtual matches using the real crew ... one match at the time", "enable the
+virtual bets as well"). Two real players play the final of a Slam by themselves (live_demo.py),
+for as many minutes as somebody has picked. It goes through the same code as any other, and these
+keep it away from what is real:
+- Only whoever runs Tennis sees it, demo_for(), and a real match comes first. It says what it is
+  wherever it shows (LiveMatch.sign), and only the phone of whoever started it rings.
+- It never becomes a saved match, so there is no Elo, ranking, record or Slam in it. The bets on
+  it have a kind of their own (model.DemoSlip, model.DemoChipBet), and nobody owes anything.
+- There is one at a time, and erase() takes all of it away: with the next one, when somebody
+  deletes it, or by itself some hours later (close_forgotten()).
 """
 
 import collections
@@ -136,10 +148,9 @@ FAN_DAYS = 400  # as long as browsers keep a cookie
 ###############################################################################
 # Finding them
 ###############################################################################
-def open_ones():
-  """The matches that aren't over, the newest first: those that are on and those that closed
-  by themselves. Every page asks (the header), so their ids stay in memcache until one
-  starts or ends."""
+def _opened():
+  """The matches that aren't over, the newest first, a demo too. Every page asks (the header),
+  so their ids stay in memcache until one starts or ends."""
   ids = memcache.get(ON_KEY)
   if ids is None:
     query = model.LiveMatch.query(model.LiveMatch.status.IN(['on', 'closed']))
@@ -147,10 +158,22 @@ def open_ones():
     memcache.set(ON_KEY, ids, time=3600)
   live_dbs = ndb.get_multi([ndb.Key(model.LiveMatch, live_id) for live_id in ids])
   return sorted(
-    [live_db for live_db in live_dbs if live_db and live_db.is_open and not live_db.demo],
+    [live_db for live_db in live_dbs if live_db and live_db.is_open],
     key=lambda live_db: live_db.created,
     reverse=True,
   )
+
+
+def open_ones():
+  """The ones that aren't over: those that are on and those that closed by themselves."""
+  return [live_db for live_db in _opened() if not live_db.demo]
+
+
+def demo_for(user_db):
+  """The demo that isn't over, for whoever runs Tennis, or None. Nobody else hears of one."""
+  if not runs_club(user_db):
+    return None
+  return next((live_db for live_db in _opened() if live_db.demo), None)
 
 
 def on():
@@ -423,6 +446,8 @@ def silent_at(live_db, score):
   is_playing = live_db.status == 'on' and score.winner is None
   if not wait or not is_playing or not has_counter(live_db):
     return None
+  if live_db.demo and not score.started:
+    return None  # it says by itself when they serve
   last = max(at for at in (live_db.touched, live_db.created, score.at) if at)
   rest = timedelta(seconds=score.pause['seconds'] if score.pause else 0)
   return last + rest + (SILENT_DEMO if live_db.demo else wait)
@@ -554,17 +579,13 @@ def convert(match_db, user_db):
   return live_db
 
 
-def create_demo(user_db, player_keys):
-  """A match that plays itself, in the place of the demo before it. It is on the court that
-  somebody has picked for that one, or else on that of the Slam of the season."""
-  old_db = demo()
-  now = datetime.utcnow()
-  if old_db and old_db.slam is not None:
-    slam, surface = old_db.slam, old_db.surface
-  else:
-    slam, surface = demo_court(seasons.slam_look(slam_store.today()))
-  # Close enough for three sets, whatever their Elo says: a one-sided match shows little,
-  # and one worth watching takes long to find.
+def create_demo(user_db, player_keys, look, length):
+  """A match of these two that plays itself, in the place of the demo before it: the final on the
+  court of that look (live_demo.COURTS), as long as one of live_demo.LENGTHS."""
+  old_db, now = demo(), datetime.utcnow()
+  slam, surface = demo_court(look, old_db.surface if old_db else seasons.HARD)
+  # Close enough, whatever their Elo says: a one-sided match shows little, and one worth
+  # watching takes long to find.
   chance = min(max(set_chance(player_keys), 0.3), 0.7)
   live_db = model.LiveMatch(
     user_key=user_db.key,
@@ -574,21 +595,27 @@ def create_demo(user_db, player_keys):
     slam=slam,
     token=old_db.token if old_db else new_token(),
     demo=True,
+    length=length,
     chance=chance,
-    actions=live_demo.good_match(now, chance, seed=int(now.timestamp())),
+    actions=live_demo.good_match(now, chance, int(now.timestamp()), length),
     touched=now,
   )
   if old_db:
     erase(old_db)
   live_db.put()
+  forget()
+  tell_ahead(live_db, now)
   return live_db
 
 
 def erase(live_db):
-  """As if it never happened, and for good: one that is there twice, a demo, or what was
-  cancelled a long time ago."""
-  crowd_key = ndb.Key(model.LiveCrowd, live_db.key.id())
-  ndb.delete_multi([live_db.key, crowd_key])
+  """As if it never happened, and for good: one that is there twice, a demo with whatever is on
+  it, or what was cancelled a long time ago."""
+  keys = [live_db.key, ndb.Key(model.LiveCrowd, live_db.key.id())]
+  if live_db.demo:
+    for kind in (model.DemoSlip, model.DemoChipBet):
+      keys += kind.query().fetch(keys_only=True)
+  ndb.delete_multi(keys)
   forget()
 
 
@@ -769,10 +796,19 @@ def play_on(live_db, by):
     actions = so_far(live_db, now)
     if live_score.replay(actions).winner is not None:
       return 'over'
-    seed = int(now.timestamp())
-    live_db.actions = live_demo.play(now, live_db.chance, seed, actions)
+    live_db.actions = rest_of(live_db, actions, now)
 
-  return change(live_db.key, fn, by)
+  live_db, error = change(live_db.key, fn, by)
+  if not error:
+    tell_ahead(live_db, now)
+  return live_db, error
+
+
+def rest_of(live_db, actions, now):
+  """The taps of a demo that has these so far, up to its end."""
+  length = live_demo.LENGTHS.get(live_db.length)
+  seed, pace = int(now.timestamp()), length.pace if length else 1
+  return live_demo.play(now, live_db.chance, seed, actions, pace)
 
 
 def seat(live_db, umpire_key=None, name=''):
@@ -899,7 +935,8 @@ def finish(live_db, by=None, written=None, counts=None, slam_id=None):
   if error:
     return None, None, error
   if was_open:
-    memcache.set(LAST_KEY, live_db.key.id(), time=int(ENCORE.total_seconds()))
+    if not live_db.demo:
+      memcache.set(LAST_KEY, live_db.key.id(), time=int(ENCORE.total_seconds()))
     deferred.defer(push.live_over, live_db.key, _countdown=SURE)
   if not live_db.match_key:
     return None, None, None
@@ -1090,7 +1127,7 @@ def restart(live_db, by, sets=None):
     if score.winner is not None or won != score.sets_won:
       actions = [*actions, dict(had(won, now), n=len(actions) + 1)]
     if live_db.demo:
-      actions = live_demo.play(now, live_db.chance, int(now.timestamp()), actions)
+      actions = rest_of(live_db, actions, now)
     live_db.actions = actions
     live_db.status = 'on'
 
@@ -1099,6 +1136,8 @@ def restart(live_db, by, sets=None):
   forget()
   if not error and live_db:
     followed(live_db, now)
+    if live_db.demo:
+      tell_ahead(live_db, now)
   return live_db, error
 
 
@@ -1199,13 +1238,9 @@ def close_forgotten(now):
   saved = cancelled = 0
   for live_db in model.LiveMatch.query(model.LiveMatch.status.IN(['on', 'closed'])).fetch():
     score = score_of(live_db, now)
-    rest = now - last_touch(live_db, score)
-    if live_db.demo:
-      is_left = rest >= (DECIDED if score.winner is not None else STILL)
-    else:
-      is_left = rest >= STILL
-    if not is_left:
-      saved += close_if_quiet(live_db.key, now=now) and score.winner is not None
+    if now - last_touch(live_db, score) < STILL:
+      is_won = close_if_quiet(live_db.key, now=now) and score.winner is not None
+      saved += is_won and not live_db.demo
     elif live_db.demo:
       erase(live_db)
     elif is_empty(live_db, score):
@@ -1215,6 +1250,9 @@ def close_forgotten(now):
   for live_db in model.LiveMatch.query(model.LiveMatch.status == 'cancelled').fetch():
     if now - live_db.created > KEPT:
       erase(live_db)
+  demo_db = demo()
+  if demo_db and demo_db.status == 'over' and now - demo_db.ended > STILL:
+    erase(demo_db)
   clear_deleted(now)
   return saved, cancelled
 
@@ -1468,15 +1506,20 @@ def set_goes_on(live_db, number):
 
 
 def tell_ahead(live_db, now):
-  """The same for a demo that somebody follows. It has no taps to wait for: whatever happens in it
-  is known by now."""
-  score, number = live_score.Score(), 0
+  """The same in a demo. It has no taps to wait for: whatever happens in it is known by now. And
+  whoever started it hears that it is on, once they have played a game, and that one set is left
+  (tell_if_on())."""
+  score, games, sets = live_score.Score(), 0, 0
   for action in live_score.live_actions(live_db.actions):
     score.apply(action)
-    at = live_score.parse(action['at'])
-    if len(score.sets) > number and at > now:
-      tell_followers(live_db, score, at)
-    number = len(score.sets)
+    at, now_games, now_sets = live_score.parse(action['at']), score.all_games(), len(score.sets)
+    if at > now:
+      is_last = now_sets > sets and score.sets_won == [score.to_win - 1] * 2
+      if now_games > games == 0 or is_last:
+        deferred.defer(push.live_match, live_db.key, _eta=at + timedelta(seconds=SURE))
+      if now_sets > sets:
+        tell_followers(live_db, score, at)
+    games, sets = now_games, now_sets
 
 
 @ndb.transactional()

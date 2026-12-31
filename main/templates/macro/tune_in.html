@@ -1,0 +1,60 @@
+# from 'macro/potato.html' import body
+# from 'macro/potato.html' import dressed
+
+## The TV in the header while something is on (control/tv_header.py): its frame, around what
+## the caller has on the screen. A tap leads to the only way that there is, or first asks where
+## they are, with the ways right under it. looks: more classes. label: what is on, for whoever
+## doesn't see it.
+# macro box(on, looks='', label='', title='', surface='', look='')
+  # set asks = on.ways|length > 1
+  <{{'details' if asks else 'div'}} class="tune-in-box {{looks}}" data-ref="{{on.ref}}" data-tag="{{on.tag}}" data-playing="{{on.playing|join(' ')}}" data-surface="{{surface}}" data-look="{{look}}">
+    # if asks
+      <summary class="tune-in-face" aria-label="{{label}}. {{_('Πού είσαι;')}}" title="{{title}}"><span class="tune-in-screen">{{caller()}}</span></summary>
+      <div class="tune-in-ways">
+        <p>{{_('Πού είσαι;')}}</p>
+        # for way in on.ways
+          {{door(way)}}
+        # endfor
+      </div>
+    # else
+      <a class="tune-in-face" href="{{on.ways[0].url}}" aria-label="{{label}}" title="{{title}}"><span class="tune-in-screen">{{caller()}}</span></a>
+    # endif
+  </{{'details' if asks else 'div'}}>
+# endmacro
+
+## One of the two ways. On the court somebody keeps the score, and on the couch they only watch.
+# macro door(way)
+  # set name, line = {
+    'court': (_('Στο γήπεδο'), _('Κρατάω το σκορ')),
+    'letter': (_('Πρόσκληση'), _('Θα είμαι εκεί')),
+    'table': (_('Στο τραπέζι'), _('Παίζω κι εγώ')),
+    'couch': (_('Στον καναπέ'), _('Μόνο βλέπω')),
+  }[way.key]
+  <a class="tune-in-way is-{{way.key}}" href="{{way.url}}">
+    <span class="tune-in-place" aria-hidden="true">
+      # if way.key == 'court'
+        <svg class="tune-in-lines" viewBox="275 102 261 168" preserveAspectRatio="xMidYMid slice">
+          <path d="M275 102h261v168H275z" fill="var(--ct-out)"/><path d="M474 267l36-92-307-59-104 49z" fill="var(--ct-in)"/>
+          <path d="M99 165l375 102 36-92-307-59M115 158l365 94M193 121l313 63M371 224l46-58M218 152l179 40M494 214l-6-2" fill="none" stroke="var(--oc-white)" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M275 176l25-19 41-33v14l-66 52z" fill="var(--oc-gray-9)" fill-opacity=".55"/><path d="M243 197l57-40 41-33" fill="none" stroke="var(--oc-white)" stroke-width="2.4"/>
+        </svg>
+        {{dressed('tennis', 'way-court')}}
+      # elif way.key == 'table'
+        {{dressed('poker', 'way-table')}}
+      # elif way.key == 'letter'
+        <img src="/p/img/seal.svg" alt="" loading="lazy">
+      # else
+        <svg viewBox="0 0 168 92">
+          <g stroke="#343a40" stroke-width="3" stroke-linejoin="round">
+            <rect x="22" y="30" width="124" height="54" rx="13" fill="#e8590c"/>
+            <svg x="50" y="6" width="68" height="68" viewBox="3 2 58 58">{{body('way-couch')}}</svg>
+            <path d="M120 66l3-15 16 3 1 13z" fill="#fcc419"/><rect x="28" y="66" width="112" height="22" rx="6" fill="#d9480f"/>
+            <rect x="8" y="46" width="26" height="42" rx="9" fill="#fd7e14"/><rect x="134" y="46" width="26" height="42" rx="9" fill="#fd7e14"/>
+          </g>
+        </svg>
+      # endif
+    </span>
+    <b>{{name}}</b>
+    <small>{{line}}</small>
+  </a>
+# endmacro

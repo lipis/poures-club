@@ -48,7 +48,6 @@ CAST_KEPT = 5 * 60  # seconds: a character can change hands
 LOUD = 12  # seconds from one whistle of somebody to their next
 HEARD = 20  # seconds that a whistle is news
 WINDOW = timedelta(minutes=4)  # of the programme, in one go
-DEALT = timedelta(minutes=15)  # that the header says that the game has just begun
 HATS = ('party', 'santa', 'tophat', 'crown', 'beanie', 'fedora', 'cowboy', 'cap')
 
 
@@ -165,25 +164,6 @@ def on_now():
     except Exception:
       app.logger.exception('poker_tv.on_now failed')
   return flask.g.poker_show
-
-
-def in_header():
-  """For the header of every page: what its clock counts, until the last one has left the
-  table. The game itself comes in as something new, with the words that it began with
-  (dealt). Nobody at the table needs it while they play."""
-  show = on_now()
-  if not show or show.act == poker_tv.OVER or live.seen_here() == HERE:
-    return None
-  if show.act == poker_tv.ROOM and is_at_table(show, live.me_db()):
-    return None
-  until = {poker_tv.SQUARE: show.times.midnight, poker_tv.SPOTS: show.times.starts}.get(show.act)
-  until = until if until and until > show.now else None
-  dealt = bool(show.opened) and show.now - show.opened < DEALT
-  ref = 'night-%s%s' % (show.ref, '-on' if show.act == poker_tv.ROOM else '')
-  return dict(
-    ref=ref, tag='%s-%s-%d%d' % (ref, show.act, bool(until), dealt), dealt=dealt,
-    until=until and until.isoformat() + 'Z', demo=show.demo,
-  )  # fmt: skip
 
 
 ###############################################################################
@@ -326,20 +306,13 @@ def table_of(show):
   return found
 
 
-WORDS = {
-  poker_tv.SITS: 'SITS DOWN',
-  poker_tv.AGAIN: 'IS BACK',
-  poker_tv.MORE: 'MORE CHIPS',
-  poker_tv.BUSTED: 'MASHED',
-  poker_tv.LEAVES: 'GOES HOME',
-}
-
-
 def told(show, table):
   """What has happened, the last thing first: (n, the word for it, who, when)."""
   nicks = {row['who']: row['persona'].nick for row in table}
   return [
-    dict(n=event.n, what=event.what, word=WORDS[event.what], who=nicks[event.who], at=event.at)
+    dict(
+      n=event.n, what=event.what, word=poker_tv.WORDS[event.what], who=nicks[event.who], at=event.at
+    )
     for event in reversed(show.events)
     if event.who in nicks
   ]
@@ -395,8 +368,18 @@ def scene(show, user_db=None, seen=(), values=None):
     show=show, act=show.act, year=year_of(show), zipper=poker_press.ZIPPER, table=table,
     line=by_odds(table), heat=poker_tv.heat(show.actions), told=told(show, table),
     champion=next((row for row in table if row['who'] == champion), None), owner=poker_club.OWNER,
-    pub=poker_club.PUB, hour=hour_of(show), demo=show.demo, in_room=not user_db, **home,
+    pub=poker_club.PUB, hour=hour_of(show), demo=show.demo, in_room=not user_db,
+    clubs=clubs_of(show), **home,
   )  # fmt: skip
+
+
+def clubs_of(show):
+  """What comes before the last seconds at the square: a few in every club, as on every other
+  channel (tv_new_year.py). The demo has no time for it."""
+  from . import tv_new_year  # it imports the ones that import this module
+
+  is_ahead = show.act in (poker_tv.SQUARE, poker_tv.CHANGE) and not show.demo
+  return tv_new_year.round_of(year_of(show), in_crew=True) if is_ahead else None
 
 
 def year_of(show):
@@ -579,12 +562,12 @@ def tv_night_spots():
 
 
 def stars_of(slots, user_db):
-  """The ads of No. 1 that are among these, as whoever watches gets them on every other
-  night: {what it is called: the ad}. One that the control room took out isn't here, nor one
-  that has nobody to be about."""
+  """The ads of No. 1 that are among these, and the numbers of the night, as whoever watches
+  gets them on every other channel: {what it is called: the ad}. One that the control room took
+  out isn't here, nor one that has nobody to be about."""
   from . import tv_spots  # it imports the ones that import this module
 
-  names = {slot.key for slot in slots if slot.kind == poker_press.STAR}
+  names = {slot.key for slot in slots if slot.kind in poker_press.BORROWED}
   viewer = tv_spots.Viewer(user_db)
   found = [tv_spots.spot_of(kind, viewer) for kind in tv_spots.KINDS if kind.name in names]
   return {one.kind: one for one in found if one}
@@ -609,7 +592,7 @@ def spots(show, links):
   plain = {True: poker_press.SQUARE, False: poker_press.SPLIT}
   slots = [
     slot._replace(kind=plain[slot.at < show.times.midnight], key='')
-    if slot.kind == poker_press.STAR and slot.key not in stars
+    if slot.kind in poker_press.BORROWED and slot.key not in stars
     else slot
     for slot in slots
   ]
@@ -728,6 +711,4 @@ def tv_night_demo():
   return flask.redirect(flask.url_for('tv_home'))
 
 
-app.jinja_env.globals.update(
-  poker_on_tv=in_header, can_demo_night=lambda: poker_store.can_demo(live.me_db())
-)
+app.jinja_env.globals['can_demo_night'] = lambda: poker_store.can_demo(live.me_db())

@@ -1,0 +1,24 @@
+## A slot machine with two of us in it. Where it stops, that is the next match.
+<div class="rd-slots">
+  <p class="ts-top">{{_('Ο επόμενος αγώνας')}}</p>
+  <div class="rd-reels" aria-hidden="true">
+    # for reel in show.reels
+      <div class="rd-reel" style="--n: {{loop.index0}}; --stops: {{reel|length - 1}}">
+        <div>
+          # for db in reel
+            <img src="{{db.avatar_url_size(320)}}" alt="">
+          # endfor
+        </div>
+      </div>
+    # endfor
+    <i class="rd-arm"></i>
+  </div>
+  <div class="rd-turn">
+    <p class="ts-line rd-before">{{_('Κανείς δεν τους ρώτησε.')}}</p>
+    <div class="rd-after">
+      <p class="ts-head">{% for db in show.dbs %}<span>{{db.nickname or db.name}}</span>{% if loop.first %} – {% endif %}{% endfor %}</p>
+      <p class="ts-line">{{show.text}}</p>
+    </div>
+  </div>
+</div>
+# include 'tv/tells.html'
