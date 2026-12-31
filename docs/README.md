@@ -22,7 +22,8 @@ request to this one.
 | [your-own-club.md](your-own-club.md) | how to start one for your own friends |
 | [chips](chips/README.md) | how to print the club's own poker chips, or have them made |
 
-- **Just curious?** Read the first one.
+- **Just curious?** [The guide](https://poures.club/guide/) on the site has it in pictures, and
+  the first one in words.
 - **A new admin?** The first one, then [admin.md](admin.md). It also says how to
   [keep up with the project](admin.md#keep-up-on-github) without writing code.
 - **Want to change something?** Read [decisions.md](decisions.md), then

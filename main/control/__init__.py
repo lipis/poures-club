@@ -70,10 +70,10 @@ from .foodie import *
 from .dj import *
 from .radio import *
 from .secret_page import *
-from .whats_new import *
 from .club import *
 from .club_join import *
 from .hiring import *
+from .guide import *
 from .annex import *
 from .annex_guests import *
 from .branch import *

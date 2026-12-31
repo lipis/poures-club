@@ -1,0 +1,565 @@
+/* The guide (guide.py, templates/guide.html, templates/macro/guide.html): big drawings of
+   Excalidraw with their words over them, and a list of what is in it. The sizes of the words are
+   a share of how wide their picture is (cqw), so the two always go together. Its classes are
+   book-, because guide- is how the app gets on an iPhone (app-guide.css). */
+
+/* The way in, in the header. */
+.book-chip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: var(--oc-blue-1);
+  color: var(--oc-blue-9);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 18px;
+  &:hover,
+  &:focus,
+  &.active {
+    background: var(--oc-blue-2);
+    color: var(--oc-blue-9);
+    text-decoration: none;
+  }
+  /* Up to a small laptop it is only its picture. On a phone whoever is one of us has it in their
+     menu, where there is room. */
+  @media (max-width: 1199px) {
+    width: 38px;
+    height: 38px;
+    justify-content: center;
+    padding: 0;
+    font-size: 15px;
+    .book-chip-text {
+      display: none;
+    }
+  }
+  @media (--phone) {
+    &.is-known {
+      display: none;
+    }
+  }
+}
+
+.book-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 430px);
+  align-items: center;
+  gap: 12px 32px;
+  margin: 12px 0 18px;
+  padding: 14px 36px 10px 40px;
+  border: 1px solid var(--ui-border);
+  border-radius: 22px;
+  /* The canvas that all of it is drawn on. */
+  background: radial-gradient(circle at 1px 1px, var(--oc-gray-3) 1px, transparent 0) 11px 11px / 22px 22px var(--oc-white);
+  h1 {
+    margin: 12px 0 12px;
+    text-align: left;
+    color: var(--oc-gray-9);
+    font-size: clamp(38px, 4.4vw, 68px);
+    font-weight: 900;
+    letter-spacing: -0.04em;
+    line-height: 1.02;
+    text-wrap: balance;
+  }
+  p {
+    max-width: 500px;
+    margin: 0;
+    color: var(--oc-gray-7);
+    font-size: 18px;
+    line-height: 1.5;
+  }
+  @media screen and (--phone) {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 24px 20px 8px;
+    p {
+      font-size: 16px;
+    }
+  }
+}
+.book-kicker {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 7px;
+  background: var(--oc-lime-3);
+  color: var(--oc-gray-9);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* What is in it: a strip under the header, that goes along with whoever reads. */
+.book-list {
+  position: sticky;
+  top: calc(var(--topbar-height) + env(safe-area-inset-top));
+  z-index: 20;
+  margin: 0 calc(-1 * var(--page-gutter)) 6px;
+  background: color-mix(in srgb, var(--ui-bg) 90%, transparent);
+  backdrop-filter: blur(10px);
+  ol {
+    display: flex;
+    gap: 6px;
+    margin: 0;
+    padding: 8px var(--page-gutter);
+    overflow-x: auto;
+    list-style: none;
+    scrollbar-width: none;
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+  li {
+    flex: none;
+  }
+  a {
+    display: block;
+    padding: 7px 12px;
+    border: 1px solid var(--ui-border);
+    border-radius: 9px;
+    background: var(--ui-card);
+    color: var(--oc-gray-7);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 18px;
+    white-space: nowrap;
+    b {
+      margin-right: 3px;
+      color: var(--oc-teal-8);
+      font-variant-numeric: tabular-nums;
+    }
+    &:hover {
+      color: var(--oc-gray-9);
+      text-decoration: none;
+    }
+    &[aria-current] {
+      border-color: var(--oc-teal-8);
+      background: var(--oc-teal-8);
+      color: var(--oc-white);
+      b {
+        color: var(--oc-teal-1);
+      }
+    }
+  }
+}
+.book-list-part {
+  display: none;
+}
+
+.book-part {
+  margin: 34px 0 14px;
+  text-align: left;
+  font-size: clamp(24px, 2.6vw, 34px);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  .book-list + .book-pages > &:first-child {
+    margin-top: 18px;
+  }
+}
+.book-chapter {
+  margin: 0 0 18px;
+  padding: 24px 26px 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: 20px;
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow);
+  scroll-margin-top: 52px;
+  @media (--phone) {
+    padding: 18px 14px 12px;
+  }
+}
+/* The first of a part brings the title of the part along. */
+.book-part + .book-chapter {
+  scroll-margin-top: 100px;
+}
+.book-text {
+  h3 {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin: 0 0 6px;
+    text-align: left;
+    font-size: clamp(21px, 2vw, 27px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  > p {
+    max-width: 62ch;
+    margin: 0 0 10px;
+    color: var(--oc-gray-7);
+    font-size: 16px;
+  }
+}
+.book-no {
+  flex: none;
+  min-width: 34px;
+  padding: 4px 7px;
+  border-radius: 9px;
+  background: var(--oc-teal-1);
+  color: var(--oc-teal-9);
+  font-size: 17px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.book-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  a {
+    padding: 6px 12px;
+    border-radius: 9px;
+    background: var(--oc-blue-0);
+    color: var(--oc-blue-8);
+    font-size: 14px;
+    font-weight: 700;
+    &:hover {
+      background: var(--oc-blue-1);
+      text-decoration: none;
+    }
+    .bi {
+      font-size: 11px;
+    }
+  }
+}
+
+/* The drawings ---------------------------------------------------------------- */
+.book-paper {
+  margin: 18px 0 0;
+  figcaption {
+    margin-top: 10px;
+    text-align: right;
+    font-size: 13px;
+    a {
+      color: var(--ui-muted);
+      &:hover {
+        color: var(--oc-violet-7);
+      }
+    }
+    .bi {
+      margin-right: 2px;
+      font-size: 12px;
+    }
+  }
+}
+.book-art {
+  position: relative;
+  container-type: inline-size;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  picture,
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  > svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  @media screen and (--phone) {
+    max-width: 470px;
+  }
+}
+.book-words {
+  position: absolute;
+  inset: 0;
+  color: var(--oc-gray-9);
+  font-family: var(--font-family-drawn);
+  line-height: 1.25;
+  &.book-tall {
+    display: none;
+  }
+  @media screen and (--phone) {
+    &.book-wide {
+      display: none;
+    }
+    &.book-tall {
+      display: block;
+    }
+  }
+}
+.book-say {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  a:hover {
+    text-decoration: none;
+  }
+  &.is-center {
+    text-align: center;
+    text-wrap: balance;
+  }
+  &.is-right {
+    text-align: right;
+  }
+  &.is-middle {
+    justify-content: center;
+  }
+  &.is-bottom {
+    justify-content: flex-end;
+  }
+}
+/* A room of the house opens wherever the tap is. */
+.book-go {
+  position: absolute;
+  border-radius: 1.2cqw;
+  transition: background 0.15s, box-shadow 0.15s;
+  &:hover,
+  &:has(~ .book-say a:focus-visible) {
+    background: color-mix(in srgb, var(--oc-white) 28%, transparent);
+  }
+  &:hover {
+    box-shadow: 0 0 0 0.4cqw var(--oc-teal-6);
+  }
+}
+
+/* A pointer with a name on it, as everybody has in a drawing that many are in: the one of whoever
+   reads, on the step where they stand, and the one that draws. */
+.book-you,
+.book-pen {
+  position: absolute;
+  z-index: 2;
+  width: 0;
+  height: 0;
+  color: var(--oc-grape-7);
+  font-family: var(--font-family-base);
+  pointer-events: none;
+  svg {
+    position: absolute;
+    top: -2px;
+    left: -2px;
+    width: 21px;
+    height: 21px;
+    filter: drop-shadow(0 1px 2px color-mix(in srgb, var(--oc-gray-9) 35%, transparent));
+  }
+  b {
+    position: absolute;
+    top: 15px;
+    left: 13px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 8px;
+    background: currentColor;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 18px;
+    white-space: nowrap;
+    -webkit-text-fill-color: var(--oc-white);
+  }
+  img {
+    width: 18px;
+    height: 18px;
+    margin-left: -5px;
+    border-radius: 5px;
+  }
+  &.is-left {
+    svg {
+      right: -2px;
+      left: auto;
+      transform: scaleX(-1);
+    }
+    b {
+      right: 13px;
+      left: auto;
+    }
+  }
+}
+.book-you {
+  animation: book-you 2.6s ease-in-out infinite;
+}
+@keyframes book-you {
+  0%, 60%, 100% { transform: none; }
+  75% { transform: translate(-5px, 7px); }
+  88% { transform: translate(2px, -2px); }
+}
+.book-pen {
+  top: 0;
+  left: 0;
+  color: var(--oc-blue-7);
+}
+
+/* It draws itself (site/guide.ts): nothing is there yet, and then a stroke at a time. What is
+   written comes when it is its turn (--at), and --long is how long all of it takes. Until then it
+   can't be seen, but it is there for a search and for whoever has the page read to them. */
+.book-art.is-blank :is(img, .book-words),
+.book-art.is-drawing img {
+  opacity: 0;
+}
+.book-art.is-drawing {
+  .book-say {
+    animation: book-say 0.25s calc(var(--at) * var(--long)) both;
+  }
+  .book-you {
+    animation: book-say 0.25s var(--long) both;
+  }
+}
+@keyframes book-say {
+  from { opacity: 0; }
+}
+
+.book-end {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 34px 0 26px;
+  text-align: center;
+  strong {
+    font-family: var(--font-family-drawn);
+    font-size: clamp(24px, 3vw, 34px);
+    font-weight: 400;
+    line-height: 1.25;
+  }
+  span {
+    color: var(--ui-muted);
+    font-size: 14px;
+  }
+}
+
+/* The list stands next to it, where there is room for it. */
+@media (--desktop-up) {
+  .book {
+    display: grid;
+    grid-template-columns: 236px minmax(0, 1fr);
+    column-gap: 30px;
+  }
+  .book-hero {
+    grid-column: 1 / -1;
+  }
+  .book-list {
+    top: calc(var(--topbar-height) + 16px);
+    align-self: start;
+    max-height: calc(100vh - var(--topbar-height) - 32px);
+    margin: 10px 0 0;
+    overflow-y: auto;
+    background: none;
+    backdrop-filter: none;
+    scrollbar-width: thin;
+    ol {
+      display: block;
+      padding: 0 4px 8px 0;
+    }
+    a {
+      display: grid;
+      grid-template-columns: 20px minmax(0, 1fr);
+      gap: 6px;
+      padding: 5px 9px;
+      border: 0;
+      background: none;
+      font-size: 14px;
+      font-weight: 500;
+      white-space: normal;
+      b {
+        margin: 0;
+        text-align: right;
+      }
+      &:hover {
+        background: var(--oc-gray-2);
+      }
+      &[aria-current] {
+        font-weight: 700;
+      }
+    }
+  }
+  .book-list-part {
+    display: block;
+    padding: 12px 9px 4px;
+    color: var(--ui-muted);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    &:first-child {
+      padding-top: 6px;
+    }
+  }
+  .book-chapter {
+    scroll-margin-top: 4px;
+  }
+  .book-part + .book-chapter {
+    scroll-margin-top: 62px;
+  }
+}
+
+/* On a wide screen what a chapter says is next to its drawing. */
+@media (--wide-up) {
+  .book-chapter {
+    display: grid;
+    grid-template-columns: minmax(260px, 330px) minmax(0, 1fr);
+    gap: 40px;
+    padding: 34px 36px 22px;
+  }
+  .book-text {
+    position: sticky;
+    top: calc(var(--topbar-height) + 34px);
+    align-self: start;
+    h3 {
+      flex-direction: column;
+      gap: 14px;
+    }
+  }
+  .book-paper {
+    margin: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .book-you {
+    animation: none;
+  }
+}
+/* On paper it is only the guide, in its colours, and with the drawings of a computer. */
+@media print {
+  .book-page {
+    print-color-adjust: exact;
+    &,
+    body {
+      padding: 0;
+      background: none;
+    }
+    body > :not(.container),
+    .book-list,
+    .book-ways,
+    .book-paper figcaption,
+    .book-pen,
+    .book-art > svg {
+      display: none;
+    }
+  }
+  .book-hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+  }
+  .book-part {
+    margin-top: 20px;
+  }
+  /* Two of them go on a sheet. */
+  .book-chapter {
+    break-inside: avoid;
+    margin-bottom: 12px;
+    padding: 14px 20px 10px;
+    box-shadow: none;
+    .book-art {
+      max-width: 88%;
+    }
+  }
+  .book-paper {
+    margin-top: 4px;
+  }
+  .book-art:is(.is-blank, .is-drawing) {
+    :is(img, .book-words) {
+      opacity: 1;
+    }
+    :is(.book-say, .book-you) {
+      animation: none;
+    }
+  }
+}

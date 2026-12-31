@@ -1,5 +1,7 @@
 # How it works
 
+The same with pictures is on the site: [the guide](https://poures.club/guide/).
+
 ## The clubs
 
 The site is one crew with many clubs. A member can be in as many as they like.
@@ -1189,6 +1191,21 @@ at the bottom of every page.
 - **The page** has the three of them by name, and the rules of the house. Everybody else is a
   number there, or an animal: how many they are, how far they have been, and the best that they
   have done.
+
+## The guide
+
+One page says how all of this works, with a drawing for each thing: the clubs as one house, who
+is who, how a match becomes Elo, what a Slam goes through. It is at `/guide/`, in the menu and at
+the foot of every page, and in the header for whoever may need it.
+
+- **Everybody has it,** with an account or without one, and each reads what is for them. The
+  drawing of who is who shows them where they stand.
+- **The drawings are made in Excalidraw,** in the colours of Open Color, and draw themselves the
+  first time that somebody gets to them. Phones have their own, with the same words bigger.
+- **Whoever wants one takes it home:** a link under it opens it in Excalidraw, in their language.
+  And all of it prints, two drawings to a sheet.
+- **A room of the house opens its chapter** with a tap, and under each chapter are the pages that
+  it is about.
 
 ## The rest
 

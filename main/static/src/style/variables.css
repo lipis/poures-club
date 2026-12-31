@@ -1,6 +1,6 @@
 /* Type: Inter for text, Manrope for headings and big numbers, Mansalva for */
-/* handwriting, GFS Didot for what is grand. All self-hosted, with Greek, Cyrillic and */
-/* Latin (typography.css). */
+/* handwriting, GFS Didot for what is grand and Excalifont for what is drawn. All */
+/* self-hosted, with Greek, Cyrillic and Latin (typography.css). */
 
 :root {
   --font-family-system: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol';
@@ -8,4 +8,5 @@
   --font-family-display: 'Manrope Variable', var(--font-family-base);
   --font-family-hand: 'Mansalva', cursive;
   --font-family-didot: 'GFS Didot', 'Times New Roman', serif;
+  --font-family-drawn: 'Excalifont', var(--font-family-hand);
 }
