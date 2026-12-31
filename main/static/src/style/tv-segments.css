@@ -132,7 +132,6 @@
     font-size: 2.7em;
     font-weight: 800;
     line-height: 1.05;
-    transition: font-size 0.9s;
   }
   /* Outside, and what each of them had next to that of the other, as on a scoreboard. */
   .rd-mark {
@@ -172,12 +171,20 @@
     img {
       filter: grayscale(1) brightness(0.6);
     }
+    /* A smaller name from here on, that only looks as if it got there slowly: what has a size on
+       its way to another one can't be measured (fit() in site/tv.ts). */
     figcaption {
       font-size: 1.9em;
+      animation: rd-shrink 0.9s cubic-bezier(0.7, 0, 0.2, 1);
     }
   }
   .is-best .rd-value {
     color: var(--oc-lime-4);
+  }
+}
+@keyframes rd-shrink {
+  from {
+    transform: scale(1.4);
   }
 }
 .rd-ask {
