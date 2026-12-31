@@ -34,6 +34,7 @@ import auth
 import avatars
 import bet_places
 import bets
+import fans
 import former
 import gigs
 import greek
@@ -446,7 +447,8 @@ def viewer_of(user_db, live_db):
 
 def stand(here, user_db):
   """The people of the stand: whoever has an account with their face, for the members
-  only, and the rest by the number on their ticket. [{'id': one of their own, 'number': for the shade of a potato, 'db', 'fan'}]"""
+  only, and the rest by the number on their ticket. [{'id': one of their own, 'number': for the
+  shade of a potato, 'db', 'fan': the number of a fan, who has a scarf on}]"""
   ids = sorted(int(who[1:]) for who in here if who[0] == 'u')
   is_known = live_store.is_member(user_db)
   found = []
@@ -456,10 +458,10 @@ def stand(here, user_db):
       # Nobody else learns who is who from an address.
       name = 'u%d' % member_db.key.id() if is_known else 'm%d' % number
       db = member_db if is_known else None
-      fan = member_db.fan
+      fan = None if member_db.is_player else member_db.fan
       found.append({'id': name, 'number': fan or number, 'db': db, 'fan': fan})
-  fans = sorted(int(who[1:]) for who in here if who[0] == 'f')
-  found += [{'id': 'f%d' % fan, 'number': fan, 'db': None, 'fan': fan} for fan in fans]
+  numbers = sorted(int(who[1:]) for who in here if who[0] == 'f')
+  found += [{'id': 'f%d' % fan, 'number': fan, 'db': None, 'fan': fan} for fan in numbers]
   others = len([who for who in here if who[0] == 'v'])
   found += [{'id': 'v%d' % n, 'number': n, 'db': None, 'fan': None} for n in range(others)]
   return found
@@ -826,7 +828,7 @@ def fix_points(score):
 
 def ticket_of(user_db):
   """The ticket of somebody who has one already. The Tennis club needs none."""
-  return None if user_db and user_db.is_player else live_store.my_fan(user_db)
+  return fans.in_section(user_db, fans.TENNIS)
 
 
 ###############################################################################
@@ -1141,7 +1143,7 @@ def live_seen(ref):
   # What opens a page by itself is no fan, and nobody's view.
   if live_db.demo or audience.is_robot() or is_player:
     return no_store(('', 204))
-  fan_db = live_store.fan_for(user_db, live_db)
+  fan_db = fans.watches(user_db, live_db)
   viewer, at_once = None, 0
   if live_db.status == 'on':
     viewer = 'u%d' % user_db.key.id() if user_db else 'f%d' % fan_db.number
@@ -1156,7 +1158,7 @@ def live_seen(ref):
   response = no_store(
     flask.render_template('live/ticket.html', ticket_db=fan_db, user_db=user_db, live_db=live_db)
   )
-  live_store.set_fan_cookie(response, fan_db)
+  fans.remember(response, fan_db)
   return response
 
 

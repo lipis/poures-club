@@ -25,12 +25,12 @@ but the screen.
 from datetime import datetime
 
 import flask
-from google.appengine.ext import ndb
 import markupsafe
 
 import assets
 import audience
 import auth
+import fans
 from i18n import gettext as _
 import live_stage
 import live_store
@@ -250,8 +250,6 @@ def channel_page(channel, again_db=None):
   # The header has no need to say what the page shows already (live.seen_here).
   flask.g.on_air = live_db.ref if live_db else ''
   runs = live_store.runs_club(user_db)
-  fan_dbs = live_store.fans() if runs else []
-  keys = [fan_db.user_key for fan_db in fan_dbs if fan_db.user_key]
   others = [db for db in live_store.on() if not live_db or db.key != live_db.key]
   again = tv_replay.shelf()
   told = {show['one'].ref for show in again} | {live_db.ref if live_db else ''}
@@ -272,9 +270,7 @@ def channel_page(channel, again_db=None):
     demo_db=demo_db,
     demo_replay=score_replay.address(demo_db),
     runs=runs,
-    fans=fan_dbs,
-    fan_users={db.key: db for db in ndb.get_multi(keys) if db},
-    fan_count=len(fan_dbs) if runs else live_store.fan_count(),
+    fan_count=fans.counts()[fans.TENNIS],
     my_fan=live.ticket_of(user_db),
     me_db=user_db,
     **shared(channel),

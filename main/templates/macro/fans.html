@@ -1,0 +1,75 @@
+## The things of the Poures Fan Club (fans.py). The two colours of a section, --scarf and
+## --scarf-2, come from .fan-tennis and .fan-garmin (fans.css).
+# from 'macro/potato.html' import body
+
+## A scarf that hangs from x0 to x1, in n stripes: it starts at top, it is as high as it says and
+## its middle is lower by sag.
+# macro cloth(x0, x1, top, high, sag, n)
+  # set line = 'M%.1f %.1fQ%.1f %.1f %.1f %.1f' | format(x0, top, (x0 + x1) / 2, top + 2 * sag, x1, top)
+  # for i in range(n)
+    # set a, b = i / n, (i + 1) / n
+    # set left, right = x0 + a * (x1 - x0), x0 + b * (x1 - x0)
+    # set y0, y1 = top + 4 * sag * a * (1 - a), top + 4 * sag * b * (1 - b)
+    <path d="M{{'%.1f %.1f' % (left, y0)}}L{{'%.1f %.1f' % (right, y1)}}v{{high}}L{{'%.1f %.1f' % (left, y0 + high)}}z" fill="var(--scarf{{'-2' if i % 2}})" stroke="none"/>
+  # endfor
+  <path d="{% for i in range(4) %}{% set y = '%.1f' % (top + 1.5 + i * (high - 3) / 3) %}M{{x0}} {{y}}h-5M{{x1}} {{y}}h5{% endfor %}" fill="none" stroke="var(--scarf-2)" stroke-width="2.2"/>
+  <path d="{{line}}v{{high}}Q{{'%.1f %.1f %.1f %.1f' % ((x0 + x1) / 2, top + high + 2 * sag, x0, top + high)}}z" fill="none"/>
+# endmacro
+
+# macro scarf()
+  <svg class="fan-scarf" viewBox="0 0 64 29" aria-hidden="true"><g stroke="var(--oc-gray-8)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">{{cloth(9, 55, 5, 12, 5, 7)}}</g></svg>
+# endmacro
+
+## The scarf as they wear it, for a drawing as big as the potato's.
+# macro worn()
+  <g stroke="var(--oc-gray-8)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M42 47l9-3 6 15-9 3z" fill="var(--scarf)"/><path d="M45 52.500l7.300-2.400 1.500 4-7.300 2.400z" fill="var(--scarf-2)" stroke="none"/>
+    <path d="M10.500 40Q30 53 56 36.500 58 40 56.500 44.500 32 61 13.500 49 10.500 45 10.500 40z" fill="var(--scarf)"/>
+    <path d="M18.700 45.400l5 2-.3 5.400-5-1.700zM31 48.700l6-.6.700 5.300-6 .7zM43.600 45.600l5-2.700 1.500 4.700-5 2.800z" fill="var(--scarf-2)" stroke="none"/>
+  </g>
+# endmacro
+
+## A fan: a potato, or the face of somebody with an account.
+# macro fan(id, face='')
+  <svg class="fan-potato" viewBox="2 4 61 61" aria-hidden="true">
+    # if face
+      <clipPath id="{{id}}-face"><rect x="8" y="7" width="49" height="49" rx="15"/></clipPath>
+      <image href="{{face}}" x="8" y="7" width="49" height="49" clip-path="url(#{{id}}-face)" preserveAspectRatio="xMidYMid slice"/>
+    # else
+      {{body(id)}}
+    # endif
+    {{worn()}}
+  </svg>
+# endmacro
+
+## And one that holds it up, for the top of their page.
+# macro cheer(id)
+  <svg class="fan-cheer" viewBox="0 0 96 86" aria-hidden="true">
+    # for color, wide in [('var(--oc-gray-8)', 7.6), ('#ffc078', 3)]
+      <path d="M25 57Q10 48 12 24M72 53Q88 44 84 24" fill="none" stroke="{{color}}" stroke-width="{{wide}}" stroke-linecap="round"/>
+    # endfor
+    <svg x="16" y="24" width="64" height="64" viewBox="0 0 64 64">{{body(id)}}</svg>
+    <g stroke="var(--oc-gray-8)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      {{cloth(14, 82, 8, 15, 5, 9)}}
+      <rect x="6" y="10" width="12" height="13" rx="5" fill="#ffc078" stroke-width="2.6"/><rect x="78" y="10" width="12" height="13" rx="5" fill="#ffc078" stroke-width="2.6"/>
+    </g>
+  </svg>
+# endmacro
+
+## In with one tap, and out with another. next: the page that they come back to.
+# macro tap(section, next, off=False)
+  <form method="POST" action="{{url_for('fan_gate', key=section.key)}}" hx-swap="innerHTML show:none">
+    {{fan_form().csrf_token}}
+    <input type="hidden" name="next" value="{{next}}">
+    # if off
+      <input type="hidden" name="off" value="1">
+    # endif
+    {{caller()}}
+  </form>
+# endmacro
+
+## Their phone rings, with one more tap. It stays hidden where nothing ever rings, or where the
+## club tells them already (site/tv-bells.ts), and the words of it are once on the page.
+# macro bell(section, look='btn btn-default')
+  <button type="button" class="{{look}} fan-{{section.key}}" data-tv-bell="fan:{{section.key}}" aria-pressed="false" hidden><span class="bi bi-bell" aria-hidden="true"></span> {{_('Ειδοποίησέ με')}}</button>
+# endmacro

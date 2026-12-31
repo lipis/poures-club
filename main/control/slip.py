@@ -19,6 +19,7 @@ import auth
 import bets
 import chips
 import club_notify
+import fans
 import live_store
 import model
 import poker_tour
@@ -159,8 +160,15 @@ def whatsapp(shown):
   return '%s?text=%s' % (chat or 'https://wa.me/', urllib.parse.quote(text, safe=''))
 
 
+def chips_gift():
+  """What whoever is looking starts with, or did before they were on the roster."""
+  me_db = auth.current_user_db()
+  return chips.gift(me_db, fans.find(me_db))
+
+
 app.jinja_env.globals.update(
   chips=chips,
+  chips_gift=chips_gift,
   slips=slips,
   stakes=stakes,
   show_slips=show_slips,
@@ -249,7 +257,7 @@ def stoixismash(username1=None, username2=None):
   sides = slips.sides(live_db, players) if players and not problem else None
   euros = args.get('euros', type=int) or (chips.LEAST if in_chips else stakes.START)
   is_demo = _is_demo(live_db)
-  have = chips.count(me_db, my_chips[is_demo])
+  have = chips.count(me_db, fans.find(me_db), my_chips[is_demo])
   if sides:
     euros = min(max(euros, 1), have if in_chips else stakes.most(sides[0].percent))
 
@@ -451,7 +459,8 @@ def stoixismash_chips():
     return _shut(back)
   many, seen = form.get('euros', type=int) or 0, form.get('percent', type=int)
   side = None if problem else slips.sides(live_db, players)[0]
-  if not side or not slips.is_same(seen, side.percent) or not 1 <= many <= chips.count(me_db, mine):
+  have = chips.count(me_db, fans.find(me_db), mine)
+  if not side or not slips.is_same(seen, side.percent) or not 1 <= many <= have:
     return _look_again(_court(*players, chips=1, euros=many))
   if not me_db:
     code = code or chips.new_guest()

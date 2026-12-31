@@ -104,15 +104,3 @@ class LiveCrowd(model.Base):
   people = ndb.JsonProperty(default=[])  # 'u<user id>' or 'f<fan number>', once each
   views = ndb.IntegerProperty(default=0)  # every time somebody opened it
   peak = ndb.IntegerProperty(default=0)  # the most at once
-
-
-class Fan(model.Base):
-  """A tennis fan: somebody outside the Tennis club who joined a live match to
-  watch it. They get a number, in the order they came, and a ticket with it. No
-  name and nothing else about them, unless they sign in to keep it
-  (live_store.fan_for())."""
-
-  number = ndb.IntegerProperty(required=True)  # and its id
-  user_key = ndb.KeyProperty(kind=model.User)  # once they sign in
-  matches = ndb.JsonProperty(default=[])  # the ids of the live matches they watched
-  seen = ndb.DateTimeProperty()  # the last time they came

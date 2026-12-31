@@ -5,10 +5,10 @@ waters", and its owner "has the upper hand"). The euros between two members are 
    house, so nobody has to say yes, with the same chances and the same till as the euros.
 2. Chips are free. They are never bought or sold and never turn into money or anything else.
    That is what keeps this a game: in Greece a bet with money needs a licence.
-3. A visitor starts with 100. Whoever makes an account and signs the contract waits for the
-   owner, and with a yes they are on the roster: 900 more chips, and their name on the table.
-   The members of the clubs are on it already. Nobody gets to the euros this way: those stay
-   between members.
+3. A visitor starts with 100, and a fan of the tennis (fans.py) with 400. Whoever makes an
+   account and signs the contract waits for the owner, and with a yes they are on the roster: they
+   start with 1000, and their name is on the table. The members of the clubs are on it already.
+   Nobody gets to the euros this way: those stay between members.
 4. They are the chips of the club's poker, with the same colours: red 25, white and blue 100,
    green 500, black 1000. So whoever has fewer than 25 left gets 100 from the house.
 5. The owner of Stoixismash, whoever that is, runs the roster from the control room
@@ -29,6 +29,7 @@ from datetime import timedelta
 
 from google.appengine.ext import ndb
 
+import fans
 import model
 import poker_tour
 import slam_store
@@ -37,6 +38,7 @@ import stakes
 import util
 
 GUEST = 100  # what a visitor starts with, and what the house gives to whoever runs out
+FAN = 400  # what a fan of the tennis starts with, as it is gate 40
 ROSTER = 1000  # what somebody on the roster starts with
 LEAST = poker_tour.CHIPS[0]  # with fewer than the smallest chip they have run out
 SHOWN = 3  # of the last ones of somebody, on the page
@@ -157,10 +159,17 @@ def of(names, demo=False):
   return shown(sorted(bet_dbs, key=lambda bet_db: bet_db.at))
 
 
-def count(user_db, all_of_them):
+def gift(user_db, fan_db):
+  """What somebody starts with before they are on the roster. fan_db: what they are in the fan
+  club, or None."""
+  is_fan = fans.section_of(fans.TENNIS) in fans.sections_of(user_db, fan_db)
+  return FAN if is_fan else GUEST
+
+
+def count(user_db, fan_db, all_of_them):
   """How many chips somebody has, from all their bets."""
-  rows = [(one.db.chips, one.db.house, one.stage) for one in all_of_them]
-  return purse(ROSTER if is_on_roster(user_db) else GUEST, rows)
+  start = ROSTER if is_on_roster(user_db) else gift(user_db, fan_db)
+  return purse(start, [(one.db.chips, one.db.house, one.stage) for one in all_of_them])
 
 
 def on_page(all_of_them):
@@ -278,7 +287,7 @@ def _row(user_db, all_of_them):
   over = [one for one in all_of_them if one.stage in ('won', 'lost')]
   return Row(
     user_db,
-    count(user_db, all_of_them),
+    count(user_db, fans.of_account(user_db), all_of_them),
     len([one for one in over if one.stage == 'won']),
     len(over),
     all_of_them[-1].db.at if all_of_them else None,

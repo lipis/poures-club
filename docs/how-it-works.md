@@ -23,8 +23,8 @@ Some more are only a name so far: padel, beach volley, 3 on 3.
 | | Who they are | What they can do |
 | --- | --- | --- |
 | Visitor | not signed in | look at everything that is public |
-| Tennis fan | came to watch a live match | the same, and add a photo of it once they sign in |
-| New user | signed in, and in no club yet | the same, starting from the lobby: every club but Poker, with whoever is first in it and one tap that asks for it |
+| Fan | joined the fan club, or came to watch a live match | the same, with more of it (see below), and add a photo of a match that they watched live once they sign in |
+| New user | signed in, and in no club yet | the same, starting from the lobby: every club but Poker, with whoever is first in it and one tap that asks for it. A fan of the tennis starts from the ranking |
 | Member | in a club | see what is only for the crew too, like the birthdays and Panta Rhei |
 | Player | a member of the Tennis club | log matches, bet, enter Slams, play for any country |
 | Captain | one per club | run that club: who gets in, its members, its events, a message to everybody |
@@ -228,10 +228,9 @@ with the QR code. In the ranking whoever is on court has a ball on their face.
    song.
 8. **The stands.** Whoever watches takes a seat. Members see the names, on the
    picture under the eye and in the list below it, and everybody else only how many they
-   are. If they aren't in the Tennis club they are a **tennis fan**: a ticket with a number
-   of their own, in the order they came, which stays theirs if they sign in. It makes
-   nobody a member of anything. The team of a player hears that they are on court, and has
-   their box.
+   are. If they aren't in the Tennis club they are a **tennis fan** from then on, with a
+   ticket, a number and a scarf (see "The fan club"). The team of a player hears that they are
+   on court, and has their box.
 9. **The end.** The finished sets become a normal match, for the ranking, a bet or a
    Slam like any other. The broadcast stays, as it was counted. If it ended too early,
    one tap of a player and it goes on.
@@ -257,6 +256,35 @@ with the QR code. In the ranking whoever is on court has a ball on their face.
     instead when the match was for a bet, or once somebody adds a photo or talks to the
     press. The link has a poster of the two, and the score only once it is final.
 
+## The fan club
+
+For whoever doesn't play and wants to see all of it: the **Poures Fan Club**, at `/fans/`. The
+clubs have a door that somebody has to open. This one has gates, and anybody walks in with one
+tap, with an account or without one. A fan is a member of nothing and never on the ranking.
+
+1. **It has a gate for each section.** Gate 40 is for the tennis, as in 40–0, and Gate 42 for
+   the runs, the rides and the mountains that come from our watches, as the kilometres of a
+   marathon. Somebody can be in both. The tap is on the homepage, in the lobby and on the page
+   of each of those clubs too, and whoever watches a live match comes in through Gate 40 by
+   themselves.
+2. **The number.** Everybody gets one, in the order they came, and it is theirs for good, also
+   if they leave and come back. Their browser remembers it, and once they sign in they have it
+   on every phone, with a card and a line on their page.
+3. **The TV in the header is never empty for them.** While nobody plays it has the last result,
+   with the games of every set if somebody kept the score live, or the last record, whichever is
+   newer. A tap opens it.
+4. **Their phone rings**, if they turn that on: when a match begins, on the last set and with
+   the result of every match, live or not. For the records it is once in the morning, by their
+   own clock, with all that are new.
+5. **A fan of the tennis** starts with 400 of the free chips, sees how long it is until the next
+   draw, and with an account and no club the site opens on the ranking for them.
+6. **A scarf** in the colours of the section: on their card, and on them in the stands of a live
+   match.
+7. **Whoever is in one of those clubs isn't a fan of it.** The fans came to see them, and the
+   page says so. The members see who the fans are, and everybody else how many.
+
+The rules are on top of `main/fans.py`.
+
 ## Poures TV
 
 The crew's own channel, at `/tv/`. It's on all day, for everybody, and it is the first
@@ -268,7 +296,8 @@ members see the numbers of that one: who is still in, the blinds, the clock. The
 and no money on it, because somebody else can be looking. A tap leads to what is on. Whoever
 could be on the court themselves is asked first where they are, on the court to keep the score
 or on the couch, but not the two who play, nor whoever is counting already. When nothing is on,
-a computer says next to it what the channel has at this hour.
+a computer says next to it what the channel has at this hour, and a fan has the last result or
+the last record on it.
 
 1. **A match comes first.** When one starts the channel turns to it by itself, and with
    two on at once, to the one with more people in the stands. The winner stays on for
@@ -563,14 +592,14 @@ Whoever isn't a member sees no euros, and can't be asked.
 
 **Free chips**
 
-1. **Everybody gets 100,** and plays against the house: a tap on whoever wins, how many
-   chips, and it's on. The till and the chances are the same as for the euros. Whoever runs
-   out gets 100 more. They are the chips of the poker nights: red 25, white and blue 100,
-   green 500, black 1000.
+1. **Everybody gets 100,** and a fan of the tennis 400. They play against the house: a tap on
+   whoever wins, how many chips, and it's on. The till and the chances are the same as for the
+   euros. Whoever runs out gets 100 more. They are the chips of the poker nights: red 25, white
+   and blue 100, green 500, black 1000.
 2. **They are only for play.** Chips are never bought or sold, and never turn into money.
 3. **The roster.** Whoever makes an account can sign a contract. When the owner signs it too,
-   they get 900 more chips, and their name is on the table of who has the most. The members
-   are on it already. It doesn't open the euros to anybody.
+   it is as if they had started with 1000, and their name is on the table of who has the most.
+   The members are on it already. It doesn't open the euros to anybody.
 4. **The control room** at `/stoixismash/office/` is for the owner and the admins: until
    when in a match the bets are open, who waits for a signature, what is on each match, and everybody who is on the roster or off it.
    Whoever comes off it plays on like a visitor, a member too.

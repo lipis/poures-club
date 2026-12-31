@@ -36,9 +36,10 @@
     # else
     <p class="footer-links">
       <a href="{{url_for('tv_home')}}"><span class="bi bi-fw bi-tv"></span> Poures TV</a>
+      <a href="{{url_for('fan_club')}}"><span class="bi bi-fw bi-megaphone"></span> Fan Club</a>
       ## A member whose clubs are not tennis gets no bets, Slam or Race here, an admin
-      ## neither (control/club_home.py).
-      # if not club_home_tab()
+      ## neither (control/club_home.py), but for a fan of it.
+      # if not club_home_tab() or is_fan('tennis')
         <a href="{{url_for('slam_list')}}"><span class="bi bi-fw bi-diagram-3"></span> Slam</a>
         <a href="{{url_for('race')}}"><span class="bi bi-fw bi-flag"></span> Race</a>
       # endif

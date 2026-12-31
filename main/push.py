@@ -754,8 +754,6 @@ def club_match(match_key):
   if not match_db or match_db.is_on:
     return
   fans = fans_of([match_db.player1_key, match_db.player2_key])
-  if not fans:
-    return
   player1_db, player2_db = ndb.get_multi([match_db.player1_key, match_db.player2_key])
   if not player1_db or not player2_db:
     return
@@ -765,18 +763,23 @@ def club_match(match_key):
   sets_a, sets_b = sorted([match_db.player1_sets, match_db.player2_sets], reverse=True)
   diff = (match_db.elo1_diff if winner_first else match_db.elo2_diff) or 0
   heard = tv_follows.who_heard_the_end(match_db)
+
+  def says():
+    title = '%s %s-%s %s' % (a.nickname, sets_a, sets_b, b.nickname)
+    body = i18n.format_date(match_db.date, 'short')
+    if diff:
+      body += ' · %s Elo %s%s' % (
+        a.nickname,
+        '+' if diff >= 0 else '',
+        i18n.format_number(round(diff, 1)),
+      )
+    return title, body, flask.url_for('match_view', match_id=match_db.key.id())
+
   for user_db in fans:
     with in_lang(user_db):
-      title = '%s %s-%s %s' % (a.nickname, sets_a, sets_b, b.nickname)
-      body = i18n.format_date(match_db.date, 'short')
-      if diff:
-        body += ' · %s Elo %s%s' % (
-          a.nickname,
-          '+' if diff >= 0 else '',
-          i18n.format_number(round(diff, 1)),
-        )
-      url = flask.url_for('match_view', match_id=match_db.key.id())
+      title, body, url = says()
     send(user_db, title, body, url, tag='club-match-%s' % match_db.key.id(), but=heard)
+  tv_follows.tell_the_result(match_db, says, {user_db.key for user_db in fans})
 
 
 def tell_of_live(live_key, find, text, url, again=False):
@@ -940,7 +943,7 @@ def live_match(live_key):
   if live_db.demo:
     return
   members = {user_db.key for user_db in fans}
-  names = tv_guide.LIVE, tv_follows.MATCH % live_db.ref
+  names = tv_guide.LIVE, tv_follows.RESULTS, tv_follows.MATCH % live_db.ref
   tv_follows.tell_of_match(live_db, says, *names, members=members)
 
 
