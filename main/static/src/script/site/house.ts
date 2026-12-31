@@ -8,7 +8,7 @@ import {becomePage} from '../common/nav';
 
 const ON_BALCONY = 'smoke-out';
 // They hang around the table themselves.
-const PETS = ['pets-dog', 'pets-cat'];
+const PETS = ['pets-dog', 'pets-cat', 'pets-guinea'];
 
 const subject = (rule: string): string => rule.split('-')[0];
 

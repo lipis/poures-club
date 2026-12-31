@@ -37,19 +37,20 @@
 ## the form, where all of it comes and goes with the taps (site/house.ts). What it is called
 ## with goes under the cards.
 # macro table(house, every=False)
-  # set small = house.laid[1]|rejectattr('key', 'in', ('pets-dog', 'pets-cat'))|list
+  # set small = house.laid[1]|rejectattr('key', 'in', ('pets-dog', 'pets-cat', 'pets-guinea'))|list
+  # set on_the_rail = homes.guinea_pig_around(house, every) ~ homes.cat_around(house, every)
   <div class="house-table">
     <div class="house-felt {{'has-fire' if house.fire and not every}}" style="{{felt_css(house.user)}}">
       {{hand(house, all_five=every)}}
       {{caller() if caller}}
     </div>
-    # for rules, pet in ((small[::2], homes.cat_around(house, every)), (small[1::2], homes.dog_around(house, every)))
-      # if rules or pet|trim or every
+    # for rules, pets in ((small[::2], on_the_rail), (small[1::2], homes.dog_around(house, every)))
+      # if rules or pets|trim or every
         <ul class="house-around">
           # for rule in rules
             <li class="house-mini" data-rule="{{rule.key}}" tabindex="0"><img src="/p/img/house/{{rule.key}}.svg" alt=""><span class="house-words"><small>{{_(rule.topic)}}</small> <b>{{_(rule.text)}}</b></span></li>
           # endfor
-          {{pet}}
+          {{pets}}
         </ul>
       # endif
     # endfor

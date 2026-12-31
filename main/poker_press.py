@@ -326,10 +326,11 @@ SECONDS = {
 ADS = ('phone', 'online', 'video', 'masher', 'musical', 'camera', 'pet', 'player', 'taxi', 'pub')
 CLUBS = ('tennis', 'chess', 'open', 'live', 'marathon', 'tennis', 'park', 'warcraft')
 # No. 1 of the tennis has ads of their own (control/tv_number_one.py), and paid for this night
-# too. The shoes come first.
-STARS = ('shoes', 'car', 'closet', 'perfume', 'prints', 'gift')
-# Where it is, and what everybody has said about coming, in numbers (control/tv_build_up.py).
-TALLIES = ('field', 'coming', 'tank', 'muck', 'yearbook')
+# too, and so has the chair at the bar (control/tv_bar.py). The shoes come first.
+STARS = ('shoes', 'chaser', 'car', 'closet', 'perfume', 'prints', 'gift')
+# Where it is, what everybody has said about coming, in numbers (control/tv_build_up.py), and what
+# they bring.
+TALLIES = ('field', 'coming', 'bottles', 'tank', 'muck', 'yearbook')
 DECKS = {AD: ADS, CLUB: CLUBS, STAR: STARS, TALLY: TALLIES}
 # These two are pages of the usual programme (tv_spots.py), and somebody else fills them in.
 BORROWED = (STAR, TALLY)
