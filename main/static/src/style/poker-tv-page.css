@@ -25,6 +25,7 @@
 .nt-stage[data-shot='square'] .is-square,
 .nt-stage[data-shot='clubs'] .is-clubs,
 .nt-stage[data-shot='pole'] .is-pole,
+.nt-stage[data-shot='home'] :is(.is-pole, .is-home),
 .nt-stage[data-shot='dark'] .is-dark,
 .nt-stage[data-shot='switch'] .is-switch,
 .nt-stage[data-shot='neon'] .is-neon,
@@ -37,6 +38,17 @@
 .nt-stage[data-shot='board'] .is-board {
   display: block;
   inset: 0;
+}
+/* The fireworks are up already, and the house comes out of the pot (macro/live_from.html). */
+.nt-stage[data-shot='home'] .is-home {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: nt-melts 1.6s ease-in-out both;
+  }
+}
+@keyframes nt-melts {
+  from {
+    opacity: 0;
+  }
 }
 .nt-panel.is-spots .tv-tube {
   position: absolute;

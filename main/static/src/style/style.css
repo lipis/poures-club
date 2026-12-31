@@ -113,6 +113,7 @@
 @import './tv-build-up.css';
 @import './tv-bar.css';
 @import './tv-houses.css';
+@import './tv-photos.css';
 @import './tv-old-city.css';
 @import './tv-number-one.css';
 @import './tv-shoes.css';
@@ -121,6 +122,7 @@
 @import './tv-shop.css';
 @import './tv-replay.css';
 @import './mtv.css';
+@import './mtv-drop.css';
 @import './score-replay.css';
 @import './tv-control.css';
 @import './tv-ratings.css';
@@ -136,6 +138,7 @@
 @import './poker-tv-final.css';
 @import './kids-countdown.css';
 @import './clubs-midnight.css';
+@import './live-from.css';
 @import './tv-window.css';
 @import './big-screen.css';
 @import './tv-bells.css';
@@ -149,6 +152,7 @@
 @import './poker-letter.css';
 @import './poures-chips.css';
 @import './poker-house.css';
+@import './place-letter.css';
 @import './poker-home.css';
 @import './poker-street.css';
 @import './poker-door.css';

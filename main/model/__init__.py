@@ -40,6 +40,7 @@ from .poker_night import PokerNight
 from .deleted_night import DeletedNight
 from .poker_houses import PokerHouseImage
 from .poker_houses import PokerHouses
+from .poker_address import PokerAddress
 from .poker_personas import PokerPersonas
 from .poker_portrait import PokerPortrait
 from .poker_show import PokerShow
@@ -66,6 +67,7 @@ from .backstage import Track
 from .tv_day import TvDay
 from .tv_desk import TvDesk
 from .tv_follower import TvFollower
+from .tv_photos import TvPhotos
 from .watch import Watch
 from .secret_page import SecretPage
 from .admin_letter import AdminLetter

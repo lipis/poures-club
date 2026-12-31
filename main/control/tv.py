@@ -151,9 +151,15 @@ def tv_set(channel=None, spots=(), is_page=False, again_db=None, in_window=False
     'points': [] if channel.key == tv_guide.KIDS else tv_programme.pulse().points,
     'look': look,
     'event': event,
+    # The year that begins at midnight, on the last evening of one.
+    'eve': eve(slam_store.today()),
     # The members see their name in front of it (audience.py).
     'is_seen': bool(user_db) and not live_store.is_member(user_db),
   }
+
+
+def eve(today):
+  return today.year + 1 if (today.month, today.day) == (12, 31) else None
 
 
 app.jinja_env.globals['tv_set'] = tv_set

@@ -4,6 +4,7 @@
 # import 'tv/night/change.html' as change
 # import 'tv/night/room.html' as room
 # from 'macro/clubs_midnight.html' import midnight
+# from 'macro/live_from.html' import live_from
 
 # macro panel(name, label='')
   <div class="nt-panel is-{{name}}" id="nt-{{name}}"><div class="nt-scene">{{caller()}}</div>{% if label %}<span class="nt-cam" aria-hidden="true">{{label}}</span>{% endif %}</div>
@@ -16,6 +17,9 @@
       {% call panel('clubs') %}{{midnight(**show.clubs)}}{% endcall %}
     # endif
     {% call panel('pole') %}{{change.pole(show)}}{% endcall %}
+    # if show.place
+      {% call panel('home') %}{{live_from(show.place, show.year)}}{% endcall %}
+    # endif
     {% call panel('dark') %}{{change.dark([_('Ποιος έσβησε τα φώτα;'), _('Εγώ το είχα πει για την πατάτα.')])}}{% endcall %}
     {% call panel('switch') %}{{change.switch(show)}}{% endcall %}
     {% call panel('neon') %}{{change.neon(show)}}{% endcall %}

@@ -35,6 +35,7 @@ import model
 import og_cards
 import pie
 import poker
+import poker_address
 import poker_gus
 import poker_house
 import poker_news
@@ -1054,6 +1055,8 @@ def live_context(night_db, user_db, error=None):
     'drinks': poker_store.own_drinks(night_db),
     'ready': poker_notify.ready(night_db, now),
     'place_open': bool(poker_store.place_by(night_db)),
+    'address': poker_address.on_night(user_db, night_db),
+    'asks_address': poker_address.is_missing(night_db),
     'max_now': max_now,
     'later_max': night_db.later_max if (night_db.later_max or 0) > max_now else 0,
     'later_hours': poker.LATER,
@@ -1167,6 +1170,9 @@ def invitation_context(night_db, user_db, state, error=None):
     'late': poker_store.small_hours(local),
     'place': poker_store.place_name(night_db),
     'place_text': poker_store.place_text(night_db),
+    'address': poker_address.on_night(user_db, night_db, asked=state == 'asked')
+    if state != 'no'
+    else None,
     'home': night_house(night_db, user_db),  # as it is drawn, its photo and its fireplace
     'max_now': max_now,
     'later_max': night_db.later_max if (night_db.later_max or 0) > max_now else 0,

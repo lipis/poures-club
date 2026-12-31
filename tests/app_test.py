@@ -21,6 +21,8 @@ from datetime import date
 from datetime import time
 from datetime import timedelta
 from urllib.parse import parse_qs
+from urllib.parse import quote
+from urllib.parse import quote_plus
 from urllib.parse import unquote
 from urllib.parse import urljoin
 from urllib.parse import urlsplit
@@ -8353,7 +8355,7 @@ class AppTest(unittest.TestCase):
       )
     }
     # These have only the door. The runs on one come from Garmin (control/garmin_pull.py).
-    self.assertEqual(set(pages), with_a_form | {'road', 'annex'})
+    self.assertEqual(set(pages), with_a_form | {'road', 'annex', 'tv-photos'})
 
   # What a band has on Poures TV (gigs.py, control/backstage.py) ------------------
   def with_a_band(self):
@@ -8585,6 +8587,11 @@ class AppTest(unittest.TestCase):
     self.assertIn(['Ολόκληρο κρατάει 1:05.', ''], air['songs'][0]['about'])
     # The same for whoever watches: the music, and the name of the band.
     self.assertEqual(on_air(singer), (on, air))
+    # Once a year a potato comes down instead of the next song (site/mtv-drop.ts).
+    drop = self.programme(None)[0]['mtv'].split('class="mtv-card is-drop"')[1]
+    self.assertEqual(air['midnight'], 'Η πατάτα των μεσανύχτων')
+    for text in ('data-mtv-count', 'Στο Αϊντάχο', 'Καλή χρονιά!'):
+      self.assertIn(text, drop.split('class="mtv-card is-tuning"')[0])
     page = self.tv('/tv/mtv/').text
     ready = self.tv('/tv/programme/?music').text
     line = self.programme(None)[1]['tickers']['mtv']
@@ -31419,6 +31426,11 @@ class AppTest(unittest.TestCase):
         ads = self.ads_for(user_db)
         for kind in self.reunion_ads():
           found.setdefault(kind, []).append(ads[kind])
+    # The photos of that evening, with something under them and without.
+    found['snapshot'] = []
+    for sign, line in (('COMING SOON', ''), ('TONIGHT', 'Ready')):
+      self.photos_on_tv((sign, line))
+      found['snapshot'].append(self.ads_for(poker)['snapshot'])
     # With nothing on the table yet, with one bottle, and with more than the shelf holds.
     bring = lambda bags: [self.brought(bags), self.ads_for(self.carol)['bottles']][1]  # noqa: E731
     with self.tv_at(14):
@@ -41907,6 +41919,307 @@ class AppTest(unittest.TestCase):
       self.act('/poker/2026/', do=said)
       self.assertEqual(sees(user_db, night_db), there)
 
+  # Where a place really is (poker_address.py). All of it is made up.
+  HOME, BELL = 'Οδός Μόρφεως 101, Σιών', '13ος, Νεμπουχαδνέζαρ'
+
+  def writes_address(self, user_db, street=None, bell=None, whose=None, **data):
+    """The form as it goes when it is left, and what the script gets back."""
+    self.login(user_db)
+    url = '/poker/house/%saddress/' % ('%d/' % whose.key.id() if whose else '')
+    street, bell = self.HOME if street is None else street, self.BELL if bell is None else bell
+    return self.client.post(url, data={'street': street, 'bell': bell, 'auto': '1', **data})
+
+  def letter(self, user_db, url):
+    """What somebody finds of the address on a page: 'open', 'sealed' or ''. It is all of it
+    or none of it."""
+    if user_db:
+      self.login(user_db)
+    else:
+      self.client.get('/signout/')
+    page = self.client.get(url, follow_redirects=True).get_data(as_text=True)
+    opens = 'data-place-letter="' in page
+    for part in (self.HOME, self.BELL, 'google.com/maps', 'data-place-letter-copy'):
+      self.assertEqual(part in page, opens, (user_db and user_db.username, url, part))
+    self.assertFalse(opens and 'place-letter is-sealed' in page)
+    return 'open' if opens else 'sealed' if 'place-letter is-sealed' in page else ''
+
+  def test_poker_address_is_only_for_whoever_comes(self):
+    self.poker_players()
+    neo, dave = self.member_of('neo', 'poker', owns=['poker']), self.member_of('dave', 'chess')
+    self.assertEqual(self.writes_address(self.alice).status_code, 200)
+
+    def letters(night_db, *user_dbs):
+      return [self.letter(user_db, '/poker/%s/' % night_db.ref) for user_db in user_dbs]
+
+    night_db = self.new_night(place='')
+    url = '/poker/%s/' % night_db.ref
+    # Her night at her place. To run the club or the site opens nothing.
+    self.assertEqual(
+      letters(night_db, self.alice, self.bob, neo, self.admin, dave, None),
+      ['open', 'sealed', 'sealed', 'sealed', '', ''],
+    )
+    # With the yes it opens, and it closes again with the change of mind.
+    self.login(self.bob)
+    self.assertIn(self.HOME, self.act(url, do='in'))
+    self.assertEqual(letters(night_db, self.bob, neo), ['open', 'sealed'])
+    self.login(self.bob)
+    self.assertNotIn(self.HOME, self.act(url, do='leave', player='u%d' % self.bob.key.id()))
+    self.assertEqual(letters(night_db, self.bob), ['sealed'])
+    self.login(self.bob)
+    self.act(url, do='in')
+
+    # The link of the night goes from hand to hand. Somebody with no account can sit down with
+    # it, and still has to ask. One of us has to say yes first.
+    link = '%s?k=%s' % (url, night_db.token)
+    self.client.get('/signout/')
+    self.client.get(link)
+    self.assertNotIn(self.HOME, self.act(url, do='guest', name='Morpheus'))
+    self.assertNotIn('class="place-letter', self.client.get(url).get_data(as_text=True))
+    self.assertEqual(self.letter(dave, link), 'sealed')
+    self.act(url, do='in')
+    self.assertEqual(letters(night_db, dave), ['open'])
+    # Not somebody who only looks around, or works for somebody, also when they sit down.
+    for name, values in (('dan', {}), ('away', {'outsider': True})):
+      other = self.member_of(name, **values)
+      self.login(other)
+      self.client.get(link)
+      self.client.post(url + 'act/', data={'do': 'in'})
+      page = self.client.get(link, follow_redirects=True).get_data(as_text=True)
+      self.assertFalse(self.HOME in page or 'class="place-letter' in page, name)
+
+    # While they play there is the way for whoever is late, and once it is over there is nothing,
+    # also when it is opened again for a mistake.
+    night_db = night_db.key.get(use_cache=False)
+    night_db.status = 'live'
+    night_db.put()
+    self.login(self.bob)
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn('google.com/maps/dir/', page)
+    self.login(neo)
+    self.assertNotIn('google.com/maps', self.client.get(url).get_data(as_text=True))
+    for status, seconds in (('closed', None), ('live', 3600)):
+      night_db.status, night_db.seconds = status, seconds
+      night_db.put()
+      for user_db in (self.alice, self.bob, neo):
+        self.login(user_db)
+        page = self.client.get(url).get_data(as_text=True)
+        for part in (self.HOME, self.BELL, 'google.com/maps', 'class="place-letter'):
+          self.assertNotIn(part, page)
+
+  def test_poker_address_waits_for_whoever_lives_there(self):
+    self.poker_players()
+    self.writes_address(self.alice)
+    # Anybody can put a night at anybody's place, and that is no way to learn where it is.
+    night_db = self.new_night(self.bob, place='Alicoσπιτο')
+    url = '/poker/%s/' % night_db.ref
+    self.assertEqual([self.letter(db, url) for db in (self.bob, self.admin)], ['', ''])
+    self.login(self.alice)
+    self.act(url, do='in')
+    self.assertEqual([self.letter(db, url) for db in (self.alice, self.bob)], ['open', 'open'])
+    self.assertEqual(self.letter(self.admin, url), 'sealed')
+    # At a place that is nobody's there is nothing to say.
+    self.assertEqual(self.letter(self.alice, '/poker/%s/' % self.new_night().ref), '')
+
+  def test_poker_address_of_an_invitation_opens_with_the_yes(self):
+    self.poker_players()
+    neo, dave = self.member_of('neo', 'poker', owns=['poker']), self.member_of('dave', 'chess')
+    self.writes_address(self.alice)
+    url, invitation = '/poker/2026/', '/poker/2026/invitation/'
+    night_db = self.new_year_night(real=False)
+    self.login(self.alice)
+    form = {'starts_at': '2027-01-01T02:00', 'blinds': '0.25/0.50', 'max_buy_in': '50'}
+    self.client.post(url + 'edit/', data=dict(form, where='Alicoσπιτο'))
+    for user_db in (self.bob, self.carol, dave):
+      self.act(url, do='guest', user=user_db.key.id())
+    # While it is a demo only its host has it, and in the invitation it is sealed.
+    self.assertEqual(self.letter(self.alice, url), 'open')
+    self.assertEqual(self.letter(self.alice, invitation), 'sealed')
+    self.assertEqual(self.letter(self.alice, invitation + '?said=in'), 'open')
+    self.assertEqual([self.letter(db, url) for db in (self.bob, self.admin, neo)], [''] * 3)
+    self.login(self.alice)
+    self.act(url, do='official')
+    self.send_news(night_db)
+    # Nobody but its host before they answer. The rest don't hear that there is one.
+    everyone = (self.bob, self.carol, dave, self.admin, neo, None)
+    # An admin has a look at what they were sent.
+    self.assertEqual([self.letter(db, invitation) for db in everyone], ['sealed'] * 4 + [''] * 2)
+    self.assertEqual([self.letter(db, url) for db in (self.admin, neo, None)], [''] * 3)
+    for user_db, said in ((self.bob, 'yes'), (self.carol, 'no')):
+      self.login(user_db)
+      self.act(url, do=said)
+    for where in (invitation, url):
+      told = [self.letter(db, where) for db in (self.bob, self.carol, dave, neo, None)]
+      self.assertEqual(told, ['open', '', 'sealed', '', ''])
+    # Also as it is after a yes: that yes isn't theirs.
+    self.assertEqual(self.letter(self.admin, invitation + '?said=in'), '')
+    # They can't make it after all.
+    self.login(self.bob)
+    self.assertNotIn(self.HOME, self.act(url, do='no'))
+    self.assertEqual([self.letter(self.bob, where) for where in (invitation, url)], ['', ''])
+    # Nothing of it goes out with the messages, nor on the screens of the room.
+    night_db = night_db.key.get(use_cache=False)
+    self.assertNotIn('Μόρφεως', repr(night_db.to_dict()))
+
+  def test_poker_address_is_written_by_whoever_lives_there(self):
+    import poker_address
+    import poker_house
+
+    self.poker_players()
+    neo = self.member_of('neo', 'poker', owns=['poker'])
+    mine, theirs = '/poker/house/', '/poker/house/%d/' % self.alice.key.id()
+
+    def form(user_db, url=mine):
+      self.login(user_db)
+      return self.client.get(url).get_data(as_text=True)
+
+    # The doors.
+    self.assertIn('/signin/', self.client.post(mine + 'address/').location)
+    self.assertEqual(self.writes_address(self.carol).status_code, 403)  # not in the club
+    self.assertEqual(self.writes_address(self.bob, whose=self.alice).status_code, 403)
+    self.login(self.alice)
+    self.assertEqual(self.client.get(mine + 'address/').status_code, 405)
+    self.assertFalse(poker_address.is_there(self.alice))
+
+    # Whoever runs the club writes it for her, and then knows only that it is there.
+    self.assertIn('name="street"', form(neo, theirs))
+    self.assertEqual(self.writes_address(neo, whose=self.alice).status_code, 200)
+    page = form(neo, theirs)
+    self.assertIn('Είναι μέσα, σφραγισμένη.', page)
+    for part in (self.HOME, self.BELL, 'google.com/maps', 'name="street"'):
+      self.assertNotIn(part, page)
+    # She finds it, and who wrote it. From what she changes they can't make anything else.
+    page = form(self.alice)
+    for part in (self.HOME, self.BELL, 'google.com/maps/search/', 'Την έγραψε: Neo'):
+      self.assertIn(part, page)
+    told = self.writes_address(self.alice, '  Οδός   Μόρφεως 8 ', '')
+    self.assertEqual(
+      told.get_data(as_text=True),
+      'https://www.google.com/maps/search/?api=1&query=' + quote_plus('Οδός Μόρφεως 8'),
+    )
+    self.assertEqual(poker_address.written(self.alice), ('Οδός Μόρφεως 8', '', None))
+    self.assertNotIn('Την έγραψε', form(self.alice))
+    self.assertEqual(self.writes_address(neo, whose=self.alice).status_code, 409)
+    self.assertEqual(poker_address.written(self.alice)[0], 'Οδός Μόρφεως 8')
+    # It goes with an empty box, and whoever runs the club can take it away too.
+    self.assertEqual(self.writes_address(self.alice, '').get_data(as_text=True), '')
+    self.assertFalse(poker_address.is_there(self.alice))
+    self.writes_address(self.alice)
+    self.login(neo)
+    response = self.client.post(theirs + 'address/', data={'delete': '1'})
+    self.assertEqual(response.status_code, 302)
+    self.assertTrue(response.location.endswith(theirs))
+    self.assertFalse(poker_address.is_there(self.alice))
+    # It is nowhere in what draws and lists a place, nor in what its form carries around.
+    self.writes_address(self.alice)
+    self.assertNotIn('Μόρφεως', repr(poker_house.of(self.alice)))
+    self.assertNotIn('Μόρφεως', repr(poker_house.said(self.alice)))
+
+  def test_poker_address_is_asked_for_before_a_night(self):
+    self.poker_players()
+    neo = self.member_of('neo', 'poker', owns=['poker'])
+    url = '/poker/%s/' % self.new_night(place='').ref
+    ask = {}
+    for user_db in (self.alice, self.bob, neo):
+      self.login(user_db)
+      page = self.client.get(url).get_data(as_text=True)
+      ask[user_db.username] = re.findall(r'href="([^"]*)#address"', page)
+    theirs = '/poker/house/%d/?next=%s' % (self.alice.key.id(), url)
+    self.assertEqual(ask, {'alice': ['/poker/house/?next=' + url], 'bob': [], 'neo': [theirs]})
+    self.writes_address(self.alice)
+    self.assertNotIn('#address"', self.client.get(url).get_data(as_text=True))
+
+  def test_poker_address_of_a_demo_is_nobodys(self):
+    self.poker_players()
+    neo = self.member_of('neo', 'poker', owns=['poker'])
+    self.writes_address(self.alice)
+    demo = self.new_night(neo, demo='y', place='Alicoσπιτο')
+    url = '/poker/%s/' % demo.ref
+    # Whoever sets one up has everybody at the table.
+    for user_db, there in ((neo, True), (self.bob, True), (None, False)):
+      self.client.get('/signout/')
+      if user_db:
+        self.login(user_db)
+      page = self.client.get(url).get_data(as_text=True)
+      self.assertNotIn('Μόρφεως', page)
+      self.assertEqual('Grand Central Terminal' in page, there)
+
+  def test_poker_address_leads_only_to_google_maps(self):
+    import poker_address
+
+    asked = 'https://www.google.com/maps/dir/?api=1&destination='
+    for street, there in (
+      ('Main St 1 & 2', ('Main St 1 & 2', asked + 'Main+St+1+%26+2')),
+      ('https://maps.app.goo.gl/aBc12', ('', 'https://maps.app.goo.gl/aBc12')),
+      (
+        'The Matrix, Zion https://maps.app.goo.gl/aBc12?g_st=ic',
+        ('The Matrix, Zion', 'https://maps.app.goo.gl/aBc12?g_st=ic'),
+      ),
+      (
+        'https://www.google.gr/maps/place/Zion/@1,2,3z',
+        ('', 'https://www.google.gr/maps/place/Zion/@1,2,3z'),
+      ),
+    ):
+      self.assertEqual(poker_address.way_to(street), there)
+    # Any other link is only words.
+    for street in (
+      'https://example.com/maps/',
+      'https://www.google.com.example.com/maps/',
+      'https://www.google.com/url?q=x',
+      'http://maps.app.goo.gl/x',
+      'javascript:alert(1)',
+    ):
+      words, url = poker_address.way_to(street)
+      self.assertEqual(words, street)
+      self.assertTrue(url.startswith(asked), url)
+
+  def test_poker_address_stays_out_of_every_other_page(self):
+    self.poker_players()
+    neo = self.member_of('neo', 'poker', owns=['poker'])
+    self.writes_address(self.alice)
+    night_db = self.new_night(place='')
+    self.act('/poker/%s/' % night_db.ref, do='in')
+    ids = {'user_id': self.alice.key.id(), 'username': 'alice', 'ref': night_db.ref}
+    skip = ('/signout/', '/signin/', '/_ah/', '/api/auth/callback/', '/admin/cron/')
+    # Neither whoever runs the site nor whoever runs the club comes across it.
+    for user_db in (self.admin, neo):
+      seen = 0
+      for rule in self.app.url_map.iter_rules():
+        if 'GET' not in rule.methods or rule.rule.startswith(skip) or rule.endpoint == 'static':
+          continue
+        if rule.arguments - set(ids):
+          continue
+        url = rule.rule
+        for name in rule.arguments:
+          url = re.sub(r'<(\w+:)?%s>' % name, str(ids[name]), url)
+        self.login(user_db)
+        response = self.client.get(url)
+        seen += response.status_code == 200
+        for part in ('Μόρφεως', 'Νεμπουχαδνέζαρ', quote('Μόρφεως')):
+          self.assertFalse(part.encode() in response.get_data(), (user_db.username, url, part))
+      self.assertGreater(seen, 60)
+
+  def test_poker_address_goes_with_its_member(self):
+    import poker_address
+
+    from api.v1.user import delete_user_dbs
+
+    self.poker_players()
+    self.writes_address(self.bob)
+    self.login(self.admin)
+    data = {
+      'user_keys': ','.join(u.key.urlsafe().decode() for u in (self.alice, self.bob)),
+      'user_key': self.alice.key.urlsafe().decode(),
+      'name': 'Alice',
+      'username': 'alice',
+      'email': 'alice@example.com',
+    }
+    # Two accounts become one, and it is theirs. Then they leave.
+    self.assertEqual(self.client.post('/admin/user/merge/', data=data).status_code, 302)
+    self.assertEqual(poker_address.written(self.alice), (self.HOME, self.BELL, None))
+    self.assertEqual(self.model.PokerAddress.query().count(), 1)
+    delete_user_dbs([self.alice.key])
+    self.assertEqual(self.model.PokerAddress.query().count(), 0)
+
   def test_poker_house_has_a_fireplace_or_not(self):
     import poker_house
 
@@ -44163,7 +44476,7 @@ class AppTest(unittest.TestCase):
     self.send_news(night_db)
 
     # In a sealed envelope: who asks, when, where, how much, and the rules. Not
-    # who else, and no map: everybody knows the house.
+    # who else, and no map: nobody has written where the house is.
     self.login(self.bob)
     page = read()
     for said in (
@@ -46353,6 +46666,171 @@ class AppTest(unittest.TestCase):
         self.client.set_cookie('lang', 'en')
         self.assertIn('EXTRA! EXTRA!', self.tv('/tv/programme/').text)
 
+  # Photos of an evening, and where the TV is at midnight (control/tv_photos.py) ---------
+  def photos_on_tv(self, *photos):
+    """These are on Poures TV and no other: (sign, line) each. Their addresses, in that order."""
+    page = importlib.import_module('control.tv_photos')
+    data = {'photos': [self.a_photo(n, *photo) for n, photo in enumerate(photos)]}
+    with self.app.test_request_context('/'):
+      page.put_photos(json.loads(json.dumps(data)))
+      return [one['url'] for one in page.on_air()]
+
+  def a_photo(self, n, sign, line):
+    import base64
+
+    picture = base64.b64encode(self.jpeg((300, 200 + n))).decode()
+    return {'picture': picture, 'sign': sign, 'line': {'el': line, 'en': line}}
+
+  def test_photos_of_an_evening_come_in_one_file(self):
+    import base64
+    from unittest import mock
+
+    import page_file
+    from page_file_test import a_key
+
+    page = importlib.import_module('control.tv_photos')
+    self.tv_night()
+    private, public = a_key()
+    clock = iter(range(int(datetime.now(UTC).timestamp()), 2**40))
+    self.login(self.admin)
+
+    def tap(file):
+      """It waits at the door, and then it is on."""
+      signed = json.dumps(file).encode()
+      headers = page_file.headers(private, page.KEY, signed, 'Two photos', next(clock))
+      left = self.app.test_client().post('/page-file/tv-photos/', data=signed, headers=headers)
+      self.assertEqual(left.status_code, 204)
+      return self.client.post('/page-file/tv-photos/on/', follow_redirects=True).text
+
+    def on():
+      with self.app.test_request_context('/'):
+        return [(one['sign'], one['line'], one['url']) for one in page.on_air()]
+
+    first, second = self.a_photo(0, 'COMING SOON', ''), self.a_photo(1, 'TONIGHT', 'Έτοιμοι')
+    long = self.a_photo(2, 'TONIGHT', 'a' * 200)
+    not_one = first | {'picture': base64.b64encode(b'<svg/>').decode()}
+    with mock.patch.object(page_file, 'PUBLIC_KEY', public):
+      for wrong in (
+        {'photos': 'all'},
+        {'photos': [first, {}]},
+        {'photos': [not_one]},
+        {'photos': [long]},
+        {'photos': [first] * 41},
+        {'name': 'Somebody'},
+      ):
+        self.assertIn('This is not a file with photos for the TV.', tap(wrong))
+        self.assertEqual(on(), [])
+      self.assertIn('The photos are on Poures TV.', tap({'photos': [first]}))
+      ((_sign, _line, url),) = on()
+      self.assertIn('The photos are on Poures TV.', tap({'photos': [second, first]}))
+      self.assertEqual([one[:2] for one in on()], [('TONIGHT', 'Έτοιμοι'), ('COMING SOON', '')])
+      # The TV of the room has nobody signed in, so it only knows where they are.
+      tv = self.app.test_client()
+      photo = tv.get(on()[0][2])
+      self.assertEqual((photo.status_code, photo.mimetype), (200, 'image/jpeg'))
+      self.assertEqual(photo.data, base64.b64decode(second['picture']))
+      self.assertIn('private', photo.headers['Cache-Control'])
+      for gone in (url, '/tv/photo/nope.jpg'):
+        self.assertEqual(tv.get(gone).status_code, 404)
+      # One tap brings back the ones before, and an empty file takes all of them off.
+      self.client.post('/page-file/tv-photos/undo/')
+      self.assertEqual([one[:2] for one in on()], [('COMING SOON', '')])
+      self.assertIn('The photos are on Poures TV.', tap({'photos': []}))
+      self.assertEqual(on(), [])
+
+  def test_photos_of_an_evening_are_for_whoever_may_watch_it(self):
+    from unittest import mock
+
+    import tv_desk
+
+    kenji, _contract = self.in_team(self.alice)
+    dave = self.member_of('dave', 'poker')
+    erin = self.member_of('erin', 'chess', founder=True)
+    self.photos_on_tv(('TONIGHT', 'Ready'))
+    # There is no night that they are of.
+    self.assertNotIn('snapshot', self.ads_for(dave))
+    self.tv_night()
+    for user_db in (self.alice, self.bob, dave, erin, self.admin):
+      self.assertIn('snapshot', self.ads_for(user_db), user_db.username)
+    for user_db in (None, self.carol, self.member_of('neo'), kenji):
+      self.assertNotIn('snapshot', self.ads_for(user_db), user_db and user_db.username)
+      page = self.tv('/tv/spots/', user_db).text
+      self.assertNotIn('/tv/photo/', page)
+    # On the page of the night there is none.
+    self.login(self.alice)
+    self.assertNotIn('/tv/photo/', self.client.get('/poker/2026/').text)
+    # Whoever runs the channel has a switch for them, like for every other ad.
+    with mock.patch.object(tv_desk, 'is_on', lambda _kind, name: name != 'snapshot'):
+      self.assertNotIn('snapshot', self.ads_for(dave))
+      with self.tv_at(22, 5):
+        self.login(dave)
+        self.assertNotIn('/tv/photo/', self.page('/tv/night/spots/'))
+
+  def test_a_photo_takes_the_place_of_an_ad_in_the_programme_of_the_night(self):
+    night_db = self.tv_night('Nikos')
+    dave = self.member_of('dave', 'poker')
+    room = '/room/%s/tv/spots/' % self.room_key(night_db)
+    slots = lambda page: re.findall(r'data-at="(\d+)" data-seconds="([\d.]+)"', page)  # noqa: E731
+    kinds = lambda page: re.findall(r'data-kind="(\w+)"', page)  # noqa: E731
+    self.login(dave)
+    with self.tv_at(22, 5), self.room_at(2026, 12, 31, 22, 5):
+      before = self.page('/tv/night/spots/')
+      self.assertNotIn('photo', kinds(before))
+      for many in (1, 7):
+        urls = self.photos_on_tv(*[('TONIGHT', 'Ready')] * many)
+        page = self.page('/tv/night/spots/')
+        # Everybody still has the same thing at the same second.
+        self.assertEqual(slots(page), slots(before))
+        self.assertEqual(slots(self.app.test_client().get(room).text), slots(before))
+        self.assertIn('/tv/photo/', self.app.test_client().get(room).text)
+        for was, now in zip(kinds(before), kinds(page), strict=True):
+          self.assertTrue(now in (was, 'photo'), (was, now))
+        here = [url for url in urls if url in page]
+        self.assertGreater(len(here), min(many, 4) - 1)
+        self.assertEqual(kinds(page).count('photo'), page.count('class="tv-spot tv-snapshot"'))
+      # Most of what is on is still the show.
+      self.assertLess(kinds(page).count('photo'), len(kinds(page)) / 2)
+
+  def test_at_midnight_the_tv_goes_live_to_the_place_of_the_night(self):
+    import html
+
+    kenji, _contract = self.in_team(self.alice)
+    dave = self.member_of('dave', 'poker')
+    eve = date(2026, 12, 31)
+    house = lambda user_db: self.programme(user_db)[0]['change']  # noqa: E731
+    with self.on_day(eve):
+      self.assertNotIn('class="lf"', house(self.alice))  # there is no night
+      self.tv_night('Nikos')
+      for user_db in (self.alice, self.carol, dave):
+        page = html.unescape(house(user_db))
+        self.assertEqual(page.count('class="lf"'), 1)
+        self.assertIn('FROM Alicoσπιτο', page)
+        self.assertEqual(re.findall('€|Bob|Carol|Nikos', page), [])
+      for user_db in (None, self.member_of('neo'), kenji):
+        self.assertNotRegex(house(user_db), 'class="lf"|Alic')
+    # The show of the night goes there too, with the same house, and a rehearsal doesn't.
+    self.login(dave)
+    with self.tv_at(21, 58):
+      page = html.unescape(self.page('/tv/'))
+      self.assertEqual(page.count('id="nt-home"'), 1)
+      self.assertLess(page.index('id="nt-pole"'), page.index('id="nt-home"'))
+      self.assertLess(page.index('id="nt-home"'), page.index('id="nt-dark"'))
+      self.assertIn('FROM Alicoσπιτο', page)
+    with self.tv_at(22, 5):
+      self.assertNotIn('id="nt-home"', self.page('/tv/'))
+
+  def test_the_last_evening_of_a_year_counts_down_in_the_corner(self):
+    for day, year in (
+      (date(2026, 12, 30), None),
+      (date(2026, 12, 31), '2027'),
+      (date(2027, 1, 1), None),
+      (date(2027, 12, 31), '2028'),
+    ):
+      with self.on_day(day):
+        page = self.tv('/tv/').text
+      found = re.search(r'data-tv-eve="(\d+)"', page)
+      self.assertEqual(found and found[1], year, day)
+
   # What there is to drink (control/tv_bar.py) ------------------------------------------
   def brought(self, bags):
     """What everybody brings to the night, as {anybody: what is in their bag}."""
@@ -47220,6 +47698,58 @@ class AppTest(unittest.TestCase):
 
     self.assertEqual(lounge.of(night_db).guests, [])
     return night_db, '/lobby/%s/' % key, listed
+
+  def test_the_letter_of_the_lobby_needs_a_link_of_ones_own(self):
+    import i18n
+    import poker_club
+    import poker_news
+
+    night_db, link, listed = self.lounge_night()
+    night_db.place = 'Alicoσπιτο'
+    night_db.put()
+    self.writes_address(self.alice)
+    box = '/poker/2026/lobby/'
+    self.client.post(box, data={'name': 'Maria'}, headers={'X-Live': '1'})
+    own = '%s%s/' % (link, listed()[0]['id'])
+
+    def letter(client, url):
+      page = client.get(url).get_data(as_text=True)
+      opens = 'data-place-letter="' in page
+      for part in (self.HOME, self.BELL, 'google.com/maps'):
+        self.assertEqual(part in page, opens, (url, part))
+      return 'open' if opens else 'sealed' if 'place-letter is-sealed' in page else ''
+
+    # The link for everybody goes around, so whoever comes with it hears only the name of the
+    # place. What their phone keeps of them is no way to a link of their own.
+    guest = self.app.test_client()
+    self.assertEqual(letter(guest, link), '')
+    guest.post(link, data={'do': 'yes', 'name': 'Eleni'})
+    self.assertEqual(letter(guest, link), '')
+    with guest.session_transaction() as session:
+      kept = session['lounge'][str(night_db.key.id())]
+    self.assertNotEqual(kept, listed()[1]['id'])
+    for end in (kept, 'x'):
+      self.assertEqual(letter(guest, '%s%s/' % (link, end)), '')
+    # Whoever was written down has their own. There it opens with the yes, for as long as it is one.
+    maria = self.app.test_client()
+    self.assertEqual(letter(maria, own), 'sealed')
+    for said, there in (('yes', 'open'), ('no', ''), ('yes', 'open')):
+      maria.post(own, data={'do': said})
+      self.assertEqual(letter(maria, own), there)
+      self.assertEqual(letter(maria, link), '')
+    word = re.compile(r'p[oó]ker|πόκερ|%s|%s' % (poker_club.PUB, poker_news.NAME), re.I)
+    for lang in i18n.LANGUAGES:
+      maria.get('/lang/%s/' % lang)
+      self.assertIsNone(word.search(maria.get(own).get_data(as_text=True)), lang)
+    # Off the list, and back on it. Then it is over.
+    self.login(self.alice)
+    for do, there in (('off', ''), ('back', 'open')):
+      self.client.post(box, data={do: listed()[0]['id']}, headers={'X-Live': '1'})
+      self.assertEqual(letter(maria, own), there)
+    night_db = self.fresh(night_db)
+    night_db.status, night_db.closed = 'closed', datetime.utcnow()
+    night_db.put()
+    self.assertEqual(letter(maria, own), '')
 
   def test_a_guest_of_the_lobby_is_no_part_of_the_night(self):
     import i18n

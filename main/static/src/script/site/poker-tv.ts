@@ -40,6 +40,11 @@ const CHANGE: [from: number, shot: string][] = [
 ];
 const LIT = 16.6;
 const BOW = 66;
+// The big fireworks go up at midnight, and the picture goes over to the place of the night, when it
+// has one (macro/live_from.html). The lights go out after that, so many seconds later.
+const HOME = 1.8;
+const DARK = 2.4;
+const FIREWORKS = 36;
 // The way into the room, for whoever sees it for the first time.
 const OPENING: Shot[] = [
   ['says', 5],
@@ -395,12 +400,18 @@ const initNight = (root: HTMLElement): void => {
   };
 
   const playChange = (at: number): void => {
-    const gone = (at - settings.midnight) / 1000;
+    const since = (at - settings.midnight) / 1000;
+    const until = panel('home') ? FIREWORKS : 0;
+    const gone = since < until ? 0 : since - Math.max(0, until - DARK);
     count.classList.remove('is-on');
-    const name = CHANGE.filter(([from]) => from <= gone).at(-1)?.[1] ?? 'pole';
+    const beat = CHANGE.filter(([from]) => from <= gone).at(-1)?.[1] ?? 'pole';
+    const name = since >= HOME && since < until ? 'home' : beat;
     show(name);
+    if (since < until) sparks.play('big');
     line('');
-    panel('pole')?.classList.toggle('is-splat', name === 'pole');
+    // What is left of the potato stays where it fell, under the house too.
+    const isDown = name === 'pole' || name === 'home';
+    panel('pole')?.classList.toggle('is-splat', isDown);
     panel('switch')?.classList.toggle('is-in', gone > 7.3);
     const pulled = panel('switch');
     if (pulled && gone > 8.6 && !pulled.classList.contains('is-on')) {
@@ -409,7 +420,7 @@ const initNight = (root: HTMLElement): void => {
     }
     // The whole sign is lit, and only then they let the rest go.
     if (name === 'neon' && gone > LIT) sparks.play('party');
-    panel('chorus')?.classList.toggle('is-bow', gone > BOW);
+    panel('chorus')?.classList.toggle('is-bow', since > BOW);
   };
 
   /** The announcer in his video, and then his last words on the whole screen. false: on to

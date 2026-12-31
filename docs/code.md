@@ -55,7 +55,7 @@ Poures TV is many small files. `tv_guide.py` has the channels and what is on at 
 `control/tv_shows.py` the shows, `control/tv_kids.py` the ones for the kids, `replays.py` and
 `control/tv_replay.py` the matches that are played again, and `control/tv_spots.py` the ads.
 `control/tv_new_year.py` is the change of the year in every club, and which second belongs to
-whom is in `site/clubs-midnight.ts`.
+whom is in `site/clubs-midnight.ts`. The one of Poures MTV is `site/mtv-drop.ts`.
 `crazy.py` is what it takes to be one of the crazy ones, and they (`control/tv_crazy.py`) and
 the public figures (`control/tv_figures.py`) are a show and an ad each. So are the works of
 art of `paintings.py` (`control/tv_gallery.py`), and at the end of every second break the
@@ -77,6 +77,11 @@ hours, in numbers, are in `control/tv_build_up.py`, and their place in the day i
 and the places of the club, open and abandoned, are in `control/tv_houses.py`.
 The paper of old Manhattan, for the last evening of 2026, is in `old_city.py`, with its subtitles,
 and `control/tv_old_city.py` puts it on; `PAPER` in `tv_guide.py` is where it goes.
+Photos of an evening, each in the place of an ad, are in `control/tv_photos.py`, and the file with
+them comes in by the door of `control/page_files.py`. On the last evening of a year a clock in the
+corner of the whole screen counts down (`waitForYear` in `site/tv-programme.ts`), and at midnight
+the TV goes live to the place of a big night (`macro/live_from.html`), with the big fireworks of
+`site/poker-tv-sparks.ts` over it.
 What the big nights are called is in `poker_store.SPECIALS`, and their logo, PSOP, in
 `macro/psop.html`.
 `control/tv_programme.py` puts all of it on a page, `tv_desk.py` is what somebody has changed
@@ -192,7 +197,8 @@ anything that needs a manual step in the Google Cloud console.
 - **Ask before you show.** Use the check that exists: `sees_phone_of` for phones,
   `poker_store.is_member` for everything of the poker club, which is a closed one
   (`clubs.CLOSED`: where others see the clubs of a member, `User.public_club_keys`, and
-  where they see who plays, `poker_persona.masked()`). A visitor doesn't even hear of a
+  where they see who plays, `poker_persona.masked()`), and `poker_address.on_night()` for
+  where one of its places is, which is for even fewer. A visitor doesn't even hear of a
   closed one: `poker_store.known_clubs()` for a list of the clubs, `unheard_clubs()` in a
   template. Then `auth.crew_required` for a page of the crew,
   `show_slips()` for the money on a match (the free chips are for everybody), `show_poker_rules()` for the poker rules,
@@ -282,6 +288,11 @@ anything that needs a manual step in the Google Cloud console.
   place is saved by its name, so a changed one in `poker_turf.py` is lost to whoever had it.
   The links to order a deck, chips or a mat go to the page with the endpoint `poures_chips`,
   and without one they aren't there.
+- **Where a place really is** isn't part of it: it has a model and a form of its own, and only
+  `poker_address.py` says who reads it. A page that shows a place gets the address from
+  `poker_address.on_night()` and draws it with `macro/place_letter.html`, never from anywhere
+  else. A link with an address in it is `data-uncounted`, because Google Analytics notes where
+  a link leads. In a test it is always a made-up one.
 - **The bottles that people bring to a poker night, their shop and its hours** are all in
   `bags.py`. A day on which the shops close early goes in its `LAST_HOURS`, and without one
   the page has only the hours of any week. The kinds that somebody can bring from anywhere else

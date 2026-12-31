@@ -46,6 +46,10 @@
       <div class="tv-zap" data-tv-zap aria-hidden="true"><p><b></b><span></span></p><i></i></div>
     </div>
     <span class="tv-bug" aria-hidden="true"><img src="/p/img/tv/logo.svg" alt=""> <span data-tv-name>{{_(tv.channel.name)}}</span></span>
+    # if tv.eve
+      ## The last evening of a year: how long until the next one, on the whole screen only.
+      <p class="tv-eve" data-tv-eve="{{tv.eve}}" aria-hidden="true" hidden><span>{{tv.eve}}</span> <time></time></p>
+    # endif
     <div class="tv-under">
       <p class="tv-what"><b data-tv-what>{{_(tv.channel.name)}}</b> <span class="tv-why" data-tv-why></span></p>
       {{screen.keys(tv)}}

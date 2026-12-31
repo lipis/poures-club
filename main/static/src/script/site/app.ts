@@ -87,6 +87,7 @@ import {initPact, initPactOnce} from './pact';
 import {initPantaRhei} from './panta-rhei';
 import {initPicasso} from './picasso';
 import {initPicks} from './picks';
+import {initPlaceLetter} from './place-letter';
 import {initPoker, initPokerForm, initPokerNames} from './poker';
 import {initPokerDoor} from './poker-door';
 import {initPokerTv} from './poker-tv';
@@ -244,6 +245,7 @@ export const initPage = (): void => {
   initPicasso();
   initDayLewis();
   initPicks();
+  initPlaceLetter();
   initProfile();
   initPush();
   initPoker();
