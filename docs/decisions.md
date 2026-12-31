@@ -294,8 +294,9 @@ The short list. If you want to change something here, talk about it first.
   somebody lives.
 - No map says where somebody lives: a route on it begins and ends a little way from the
   door (`doors.py`).
-- Which pub the Bulldogs go to, when, and who is in there is for them alone. Its name and its
-  street are typed on the site, and are nowhere in the code.
+- Which pub the Bulldogs go to, when, and who is in there is for them alone. So is the door next
+  to it, with the food. Their names, the street and what they cook are typed on the site or come
+  in a file, and are nowhere in the code.
 - The photo of somebody's poker place is for whoever is invited to a night there, until
   it's over, and for whoever runs the club. The rest see that the place has rules, and no
   photo.

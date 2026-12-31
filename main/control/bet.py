@@ -95,8 +95,7 @@ app.jinja_env.globals.update(
 
 
 def is_christmas():
-  today = slam_store.today()
-  return today.month == 12 or (today.month, today.day) <= seasons.CHRISTMAS_ENDS
+  return seasons.christmas(slam_store.today())
 
 
 def score_text(shown):

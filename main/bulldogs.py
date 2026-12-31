@@ -21,18 +21,25 @@ there, beers, meetings, summits, whatever. It's so they have a special dedicated
 7. For LATE after it, whoever forgot says that they were there too. After that only the two
    of rule 6 put it right.
 8. Everybody has a glass on the shelf. It is as full as the LAST evenings saw them.
-9. The pub has a drink of ours, with one of us in its name. Whoever runs the club types what
+9. The same people have a smaller door on the right, with food (Lipis, 2026-12-31: "actually
+   not restaurant, but they have a really good food for burgers and brunch and lunch"). A meal
+   there is one more page in the book, one a day at most, with a pub that day or without one.
+   All of the above goes for it too, but for the shelf, which is for beers. It takes a tap and
+   no question: it is an hour before the beers, or else when it was the last time, and that
+   hour says what it is (MEALS).
+10. The pub has a drink of ours, with one of us in its name. Whoever runs the club types what
    it's called and, as soon as somebody tells us, what's in it. It is on a poster there, and
    whoever has their name in it has that on the shelf in the place of a beer.
-10. All of it is for the members, and for the admins who see everything. Where the pub is
+11. All of it is for the members, and for the admins who see everything. Where the pub is
    too: whoever runs the club types that in its room, and it is nowhere in the code, and
-   nor is the drink. The rest of us, founders or not, find the front of a pub
-   (control/bulldog.py)."""
+   nor is the drink, or the food with what they cook. The rest of us, founders or not, find
+   the front of the two (control/bulldog.py)."""
 
 import collections
 from datetime import datetime
 from datetime import time
 from datetime import timedelta
+import re
 import urllib.parse
 
 from google.appengine.ext import ndb
@@ -53,7 +60,7 @@ EVENING = time(18, 0)  # before that it is today and not tonight
 LAST_HOUR = time(23, 30)  # the latest that one of them starts
 WEEK = 7  # the days that are one tap away
 AHEAD = 366  # and how far the form goes, in days
-STILL_ON = timedelta(hours=6)  # after its start it is happening now
+STILL_ON = timedelta(hours=6)
 SMALL_HOURS = slam_store.SMALL_HOURS
 QUIET = timedelta(minutes=2)
 LATE = timedelta(days=7)
@@ -63,10 +70,24 @@ LAST = 10
 BEERS, PARTY, MEETING, SUMMIT = 'beers', 'party', 'meeting', 'summit'
 WHAT = ((BEERS, 'Μπίρες'), (PARTY, 'Γιορτή'), (MEETING, 'Meeting'), (SUMMIT, 'Summit'))
 BONE = 'bone'  # the beer mat of somebody's birthday as a dog
+# And next door, by the hour that it starts: (key, name, until).
+BRUNCH, LUNCH, BURGER = 'brunch', 'lunch', 'burger'
+MEALS = (
+  (BRUNCH, 'Brunch', time(13, 0)),
+  (LUNCH, 'Μεσημεριανό', time(18, 0)),
+  (BURGER, 'Burger', None),
+)
+FOOD = 'food'  # what the form calls all three of them
+NEXT_DOOR = '-food'  # at the end of the id of a page that is a meal
+MEAL = timedelta(hours=3)  # and then it's over
+BEFORE_BEERS = timedelta(hours=1)
+NOON, MIDDAY = time(12, 0), time(14, 0)  # the first one: at the weekend and on the other days
 WHY = 60  # letters
 NOTE = 120
 DRINK = 60
 RECIPE = 400
+DOOR = 60  # the name over the small door
+MENU = 6000
 
 to_local = slam_store.to_local
 to_utc = slam_store.to_utc
@@ -78,6 +99,10 @@ Pub = collections.namedtuple('Pub', 'name url')
 # Our own drink there. of: whoever of us has their name in it, None when it's nobody's.
 # inside: what's in it, one by one. Nothing for as long as we don't know.
 Drink = collections.namedtuple('Drink', 'name of inside')
+# What they cook next door. name: over its door, '' until somebody has typed it. groups: [(what
+# they are, [dish])]. links: where that is from, and day: when it was like that. text: all of it,
+# as it is typed.
+Menu = collections.namedtuple('Menu', 'name groups links day text')
 
 
 ###############################################################################
@@ -96,8 +121,15 @@ def runs(user_db):
   return can_see(user_db) and meetings.runs(user_db, CLUB)
 
 
+def lasts(evening_db):
+  """For how long after its start it is happening now."""
+  return MEAL if is_food(evening_db) else STILL_ON
+
+
 def is_coming(evening_db, now):
-  """Ahead of us, or of this night, however long that gets."""
+  """Ahead of us, or of this night, however long that gets. A meal is over sooner."""
+  if is_food(evening_db) and evening_db.starts_at + MEAL <= now:
+    return False
   return day_of(evening_db) >= tonight(now)
 
 
@@ -141,20 +173,35 @@ def can_write(user_db, evening_db, now):
 ###############################################################################
 # The book of the evenings
 ###############################################################################
-def key_of(day):
-  return ndb.Key(model.Evening, day.isoformat())
+def page_of(day, food=False):
+  """The name of a page: 2027-01-08, and 2027-01-08-food when it is a meal."""
+  return day.isoformat() + (NEXT_DOOR if food else '')
+
+
+def key_of(day, food=False):
+  return ndb.Key(model.Evening, page_of(day, food))
+
+
+def read_page(text):
+  """(day, food) of the name of a page. A ValueError when it isn't one."""
+  food = text.endswith(NEXT_DOOR)
+  return datetime.strptime(text.removesuffix(NEXT_DOOR), '%Y-%m-%d').date(), food
 
 
 def day_of(evening_db):
-  return datetime.strptime(evening_db.key.id(), '%Y-%m-%d').date()
+  return read_page(evening_db.key.id())[0]
+
+
+def is_food(evening_db):
+  return read_page(evening_db.key.id())[1]
 
 
 class Book:
-  """Where they are kept, one page a day. A page that was called off is still in it, for
-  whoever takes that back."""
+  """Where they are kept: a page a day, and one more for the food. A page that was called off
+  is still in it, for whoever takes that back."""
 
-  def get(self, day):
-    return key_of(day).get(use_cache=False)
+  def get(self, day, food=False):
+    return key_of(day, food).get(use_cache=False)
 
   def put(self, evening_db):
     evening_db.put()
@@ -175,16 +222,23 @@ def everything(book):
   return [evening_db for evening_db in book.all() if not evening_db.off_key]
 
 
-def get(book, day):
-  """The evening of a day, None if there is none."""
-  evening_db = book.get(day)
+def get(book, day, food=False):
+  """The evening of a day, or its meal. None if there is none."""
+  evening_db = book.get(day, food)
   return evening_db if evening_db and not evening_db.off_key else None
 
 
-def next_up(now):
-  """The one that is on or comes next, None when nobody has said anything."""
+def next_up(now, heard=False):
+  """The one that is on or comes next, None when nobody has said anything. On a day with both
+  doors it is the one that we haven't gone to yet, and by the end the last one. heard: only one
+  that the others know of by now."""
   recent = model.Evening.query(model.Evening.starts_at > now - timedelta(days=2))
-  return next(iter(coming([db for db in recent if not db.off_key], now)), None)
+  ahead = [db for db in coming(recent, now) if not db.off_key]
+  if heard:
+    ahead = [db for db in ahead if now >= (db.created or now) + QUIET]
+  that_day = [db for db in ahead if day_of(db) == day_of(ahead[0])]
+  later = [db for db in that_day if not has_started(db, now)]
+  return next(iter(later or that_day[-1:]), None)
 
 
 def coming(evening_dbs, now):
@@ -219,12 +273,25 @@ def tonight(now):
 def usual(evening_dbs, day):
   """The hour that one starts, when nobody says: that of the last one on the same day of the
   week, or else the one that most of the last ones had."""
-  last = sorted(evening_dbs, key=lambda db: db.starts_at, reverse=True)
+  beers = [db for db in evening_dbs if not is_food(db)]
+  last = sorted(beers, key=lambda db: db.starts_at, reverse=True)
   hours = [to_local(db.starts_at).time() for db in last[:LAST]]
   same = [db for db in last if day_of(db).weekday() == day.weekday()]
   if same:
     return to_local(same[0].starts_at).time()
   return max(hours, key=hours.count, default=OPENS)
+
+
+def mealtime(evening_dbs, day):
+  """And the hour that we eat: before the beers when there are any that day, or else that of the
+  last meal on the same day of the week."""
+  beers = next((db for db in evening_dbs if day_of(db) == day and not is_food(db)), None)
+  if beers:
+    return to_local(beers.starts_at - BEFORE_BEERS).time()
+  same = [db for db in evening_dbs if is_food(db) and day_of(db).weekday() == day.weekday()]
+  if same:
+    return to_local(max(db.starts_at for db in same)).time()
+  return NOON if day.weekday() >= 5 else MIDDAY
 
 
 def start_of(day, at, now):
@@ -238,15 +305,15 @@ def start_of(day, at, now):
   return to_utc(start)
 
 
-def come(book, day, user_db, start, now, what='', why=''):
+def come(book, day, user_db, start, now, what='', why='', food=False):
   """They are in, and the first one calls it with these. Returns (the evening, whether they
   called it), or (None, False) when it's too late for that one."""
 
   def fn():
-    evening_db = get(book, day)
+    evening_db = get(book, day, food)
     if not evening_db:
       evening_db = model.Evening(
-        key=key_of(day),
+        key=key_of(day, food),
         user_key=user_db.key,
         starts_at=start,
         what=what,
@@ -266,11 +333,11 @@ def come(book, day, user_db, start, now, what='', why=''):
   return book.write(fn)
 
 
-def leave(book, day, user_db, now):
+def leave(book, day, user_db, now, food=False):
   """They are out. The last one takes the evening with them."""
 
   def fn():
-    evening_db = get(book, day)
+    evening_db = get(book, day, food)
     if not evening_db or user_db.key not in evening_db.going_keys:
       return
     if not can_answer(user_db, evening_db, now):
@@ -284,13 +351,13 @@ def leave(book, day, user_db, now):
   book.write(fn)
 
 
-def change(book, day, values, came=(), missed=()):
+def change(book, day, values, came=(), missed=(), food=False):
   """The form: what it says now takes the place of what was there. came and missed: the keys
   of whoever they have ticked and unticked. Somebody always stays. Returns (the evening, the
   start it had), (None, None) when it is gone."""
 
   def fn():
-    evening_db = get(book, day)
+    evening_db = get(book, day, food)
     if not evening_db:
       return None, None
     started_at = evening_db.starts_at
@@ -304,12 +371,12 @@ def change(book, day, values, came=(), missed=()):
   return book.write(fn)
 
 
-def call_off(book, day, user_db, now):
+def call_off(book, day, user_db, now, food=False):
   """It isn't there any more, until they take that back. Returns the evening, None if it was
   gone already."""
 
   def fn():
-    evening_db = get(book, day)
+    evening_db = get(book, day, food)
     if evening_db:
       evening_db.populate(off_key=user_db.key, off_at=now)
       book.put(evening_db)
@@ -318,12 +385,12 @@ def call_off(book, day, user_db, now):
   return book.write(fn)
 
 
-def back_on(book, day, user_db, now):
+def back_on(book, day, user_db, now, food=False):
   """The Undo of that, for whoever did it. Returns (the evening, whether the others have heard
   by now that it was off), (None, False) when there is nothing to bring back."""
 
   def fn():
-    evening_db = book.get(day)
+    evening_db = book.get(day, food)
     if not evening_db or evening_db.off_key != user_db.key:
       return None, False
     heard = bool(evening_db.off_at) and now >= evening_db.off_at + QUIET
@@ -369,8 +436,16 @@ def said(evening_db, hush=False):
   return evening_db.what, evening_db.why, evening_db.note
 
 
+def meal_of(evening_db):
+  """(key, name) of a meal. Its hour says what it is."""
+  at = to_local(evening_db.starts_at).time()
+  return next((key, name) for key, name, until in MEALS if not until or at < until)
+
+
 def kind_of(evening_db, member_dbs, hush=False):
   """What it is. When nobody has said: a party on somebody's birthday, or else beers."""
+  if is_food(evening_db):
+    return meal_of(evening_db)[0]
   what = said(evening_db, hush)[0]
   if what:
     return what
@@ -384,6 +459,8 @@ def label(evening_db, member_dbs, now, hush=False):
   why, mat = said(evening_db, hush)[1], kind_of(evening_db, member_dbs, hush)
   if why:
     return mat, why
+  if is_food(evening_db):
+    return mat, _(meal_of(evening_db)[1])
   day, coming = day_of(evening_db), is_coming(evening_db, now)
   if mat in (BEERS, PARTY):
     born = birthdays_on(day, member_dbs)
@@ -424,7 +501,7 @@ def day_text(day, now):
 def when_text(evening_db, now):
   """The day, as somebody would say it: tonight, tomorrow, Friday 8 January."""
   day, first = day_of(evening_db), tonight(now)
-  if evening_db.starts_at <= now < evening_db.starts_at + STILL_ON:
+  if evening_db.starts_at <= now < evening_db.starts_at + lasts(evening_db):
     return _('Τώρα')
   if day == first:
     return _('Απόψε') if to_local(evening_db.starts_at).time() >= EVENING else _('Σήμερα')
@@ -436,7 +513,7 @@ def when_text(evening_db, now):
 def shelf(member_dbs, older_dbs):
   """A glass for everybody, in the order of the club: whoever runs it, the founders, the rest,
   and among them the fullest first."""
-  last = older_dbs[:LAST]
+  last = [db for db in older_dbs if not is_food(db)][:LAST]
   came = {
     user_db.key: sum(user_db.key in evening_db.going_keys for evening_db in last)
     for user_db in member_dbs
@@ -475,3 +552,38 @@ def named_in(text, member_dbs):
     if name and name <= words:
       return user_db
   return None
+
+
+###############################################################################
+# The door on the right
+###############################################################################
+def menu(name=None, text='', day=None):
+  """What they cook next door, as whoever runs the club has typed it: a group of dishes, an empty
+  line, the next one. The first line of a group is what they are, and a line that is a link says
+  where they are from. None until there is something."""
+  if name is None:
+    config_db = model.Config.get_master_db()
+    name, text = config_db.bulldogs_food, config_db.bulldogs_menu
+    day = config_db.bulldogs_menu_day
+  if not name and not text:
+    return None
+  groups = []
+  for block in re.split(r'\n\s*\n', text.strip()):
+    lines = [line.strip() for line in block.splitlines()]
+    lines = [line for line in lines if line and not is_link(line)]
+    if lines[1:]:
+      groups.append((lines[0], lines[1:]))
+  links = dict.fromkeys(line.strip() for line in text.splitlines() if is_link(line.strip()))
+  return Menu(name, groups, list(links), day, text)
+
+
+def is_link(line):
+  return line.startswith(('https://', 'http://'))
+
+
+def on_two_lines(name):
+  """A name for a board that is higher than the one over the pub: cut where its two lines come
+  out most alike."""
+  words = name.split()
+  cuts = [(' '.join(words[:n]), ' '.join(words[n:])) for n in range(1, len(words))]
+  return min(cuts, key=lambda lines: max(map(len, lines)), default=(name, ''))

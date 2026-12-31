@@ -21,7 +21,7 @@
         # elif one.by
           <p class="meeting-when">{{_('Ιδέα: {name}', name=one.by.nickname or one.by.name)}}</p>
         # endif
-        <form method="POST" action=".">
+        <form method="POST" action="." {{'data-dogs-new' if not one}}>
           {{form.csrf_token}}
           # if old
             <input type="hidden" name="old" value="1">
@@ -32,16 +32,19 @@
           # if form.at
             {{was_input('at')}}
             {{forms.select_field(form.at)}}
-            {{was_input('what')}}
-            <fieldset class="form-group dogs-what">
-              <legend class="control-label">{{_(form.what.label.text)}}</legend>
-              # for key, name in form.what.choices
-                <label>
-                  <input type="radio" name="what" value="{{key}}" {{'checked' if form.what.data == key}}>
-                  <span><img src="/p/img/bulldogs/{{key}}.svg" alt=""> {{name}}</span>
-                </label>
-              # endfor
-            </fieldset>
+            # if form.what
+              {{was_input('what')}}
+              <fieldset class="form-group dogs-what">
+                <legend class="control-label">{{_(form.what.label.text)}}</legend>
+                # for key, name in form.what.choices
+                  ## We don't eat when we drink (site/bulldogs.ts).
+                  <label>
+                    <input type="radio" name="what" value="{{key}}" {{'checked' if form.what.data == key}} data-at="{{eat if key == 'food' else was.at}}">
+                    <span><img src="/p/img/bulldogs/{{'burger' if key == 'food' else key}}.svg" alt=""> {{name}}</span>
+                  </label>
+                # endfor
+              </fieldset>
+            # endif
             {{was_input('why')}}
             {{forms.text_field(form.why, maxlength=60, autocomplete='off', placeholder=one.title if one and not was.why else _('Αλλιώς βρίσκουμε εμείς'))}}
           # endif
@@ -69,7 +72,7 @@
           </div>
         </form>
         # if can_call_off
-          <form class="meeting-delete" method="POST" action="{{room.url('bulldogs_off', day=one.day.isoformat())}}">
+          <form class="meeting-delete" method="POST" action="{{room.url('bulldogs_off', day=one.page)}}">
             {{tap.csrf_token}}
             <button class="btn btn-default"><span class="bi bi-x-lg" aria-hidden="true"></span> {{_('Ακυρώνεται') if one.coming else _('Δεν έγινε ποτέ')}}</button>
           </form>

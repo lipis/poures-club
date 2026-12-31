@@ -15,6 +15,7 @@ import {initBackstage} from './backstage';
 import {initBand} from './band';
 import {initBets, initPolaroid} from './bets';
 import {initBig3} from './big3';
+import {initBulldogs} from './bulldogs';
 import {initChamp} from './champ';
 import {initCinema} from './cinema';
 import {initChessClocks} from './chess-clock';
@@ -178,6 +179,7 @@ export const initPage = (): void => {
   initMarks();
   initAppGuide();
   initBig3();
+  initBulldogs();
   initPokerDoor();
   initChessClocks();
   void initChessNow();

@@ -6,7 +6,8 @@ Whatever is about Christmas or the holidays ends on January 7, on every page
 
 The Poker pages wear Christmas trees and lights from December 1 to that day
 (Lipis, 2026-12-22, issue 236). The houses of the poker places have the season outside, the
-whole year round: season() (Lipis, 2026-12-30: "Seasons, of course, are on their own").
+whole year round: season() (Lipis, 2026-12-30: "Seasons, of course, are on their own"). So has
+the street of the Bulldogs (control/bulldog.py), with its lights on in the holidays.
 
 The tennis year follows the tour (Lipis, 2026-12-22, issue 235): clay, grass
 and hard courts, and winter when the tour is off. Each Grand Slam ends the
@@ -33,11 +34,15 @@ def is_poker(endpoint):
   return endpoint in POKER_PAGES or endpoint.startswith(POKER_NIGHTS)
 
 
+def christmas(today):
+  """From December 1 to January 7, wherever there are lights to put on."""
+  return today.month == 12 or (today.month, today.day) <= CHRISTMAS_ENDS
+
+
 def poker_christmas(endpoint, today):
   """True on a Poker page from December 1 to January 7; today is the day in
   Greece."""
-  holidays = today.month == 12 or (today.month, today.day) <= CHRISTMAS_ENDS
-  return holidays and is_poker(endpoint)
+  return christmas(today) and is_poker(endpoint)
 
 
 def season(today):

@@ -40,6 +40,11 @@ class Config(model.Base, model.ConfigAuth):
   # one of us in it, so it's in here too.
   bulldogs_drink = ndb.StringProperty(default='', indexed=False)
   bulldogs_recipe = ndb.TextProperty(default='')
+  # And the food next door (bulldogs.menu): the name over its door, what they cook and the day
+  # that it was like that.
+  bulldogs_food = ndb.StringProperty(default='', indexed=False)
+  bulldogs_menu = ndb.TextProperty(default='')
+  bulldogs_menu_day = ndb.DateProperty(indexed=False)
   # Last time the ranking was recalculated (daily cron or Admin > Run now)
   rank_calculated = ndb.DateTimeProperty(verbose_name='Ranking calculated')
   # Phone notifications (push.py): the club's own VAPID key pair, made on the

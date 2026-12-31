@@ -93,6 +93,8 @@ ABOUT = {
   'dj': ('The DJ', 'vinyl', ''),
   'radio': ('The radio', 'broadcast', ''),
   annex.KEY: ('The door', 'door-closed', ''),
+  # The page of a club, which is here only for what comes in a file.
+  clubs.BULLDOGS: ('the Bulldogs', '', ''),
 }
 # Some have names in their file, which the code doesn't know: {key: what gives the file}.
 # There `band` is the name of the page, and `name` whoever it is about.

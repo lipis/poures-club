@@ -53,9 +53,9 @@ class Paper(bulldogs.Book):
     for evening_db in evening_dbs:
       self.put(evening_db)
 
-  def get(self, day):
-    page = self.pages.get(day.isoformat())
-    return model.Evening(key=bulldogs.key_of(day), **page) if page else None
+  def get(self, day, food=False):
+    page = self.pages.get(bulldogs.page_of(day, food))
+    return model.Evening(key=bulldogs.key_of(day, food), **page) if page else None
 
   def put(self, evening_db):
     self.pages[evening_db.key.id()] = evening_db.to_dict(exclude=['modified'])
@@ -64,17 +64,17 @@ class Paper(bulldogs.Book):
     del self.pages[evening_db.key.id()]
 
   def all(self):
-    return [self.get(date.fromisoformat(day)) for day in self.pages]
+    return [self.get(*bulldogs.read_page(page)) for page in self.pages]
 
   def write(self, fn):
     return fn()
 
 
-def evening(day, *who, hour=21, minute=0, created=None, **more):
+def evening(day, *who, hour=21, minute=0, created=None, food=False, **more):
   """One that the first of them has called, the day before if nobody says when."""
   start = at(day, hour, minute)
   return model.Evening(
-    key=bulldogs.key_of(day),
+    key=bulldogs.key_of(day, food),
     user_key=who[0].key,
     starts_at=start,
     going_keys=[user_db.key for user_db in who],
@@ -206,6 +206,133 @@ class TapsTest(unittest.TestCase):
     bulldogs.change(book, THURSDAY, {}, missed=[FIDO.key, LAIKA.key])
     self.assertEqual(book.get(THURSDAY).going_keys, [FIDO.key, LAIKA.key])
     self.assertEqual(bulldogs.change(book, FRIDAY, {'why': 'x'}), (None, None))
+
+
+class FoodTest(unittest.TestCase):
+  """The door on the right."""
+
+  def test_a_day_has_a_page_for_each_door(self):
+    for food, page in ((False, '2027-01-07'), (True, '2027-01-07-food')):
+      self.assertEqual(bulldogs.page_of(THURSDAY, food), page)
+      self.assertEqual(bulldogs.read_page(page), (THURSDAY, food))
+      evening_db = evening(THURSDAY, REX, food=food)
+      self.assertEqual(
+        (bulldogs.day_of(evening_db), bulldogs.is_food(evening_db)), (THURSDAY, food)
+      )
+    for wrong in ('', 'food', '-food', '2027-01-07-beer', '2027-13-07', '2027-01-07-food-food'):
+      self.assertRaises(ValueError, bulldogs.read_page, wrong)
+
+  def test_one_door_leaves_the_other_alone(self):
+    book, start = Paper(evening(THURSDAY, REX, why='Rain')), at(THURSDAY, 20)
+    meal, called = bulldogs.come(book, THURSDAY, FIDO, start, NOW, food=True)
+    self.assertEqual((called, meal.starts_at, meal.going_keys), (True, start, [FIDO.key]))
+    bulldogs.come(book, THURSDAY, REX, start, NOW, food=True)
+    bulldogs.change(book, THURSDAY, {'why': 'Snow'}, food=True)
+    bulldogs.leave(book, THURSDAY, REX, NOW, food=True)
+    self.assertEqual((book.get(THURSDAY).why, book.get(THURSDAY, True).why), ('Rain', 'Snow'))
+    self.assertEqual(book.get(THURSDAY).going_keys, [REX.key])
+    self.assertEqual(book.get(THURSDAY, True).going_keys, [FIDO.key])
+    bulldogs.call_off(book, THURSDAY, FIDO, NOW, food=True)
+    self.assertEqual([bulldogs.is_food(db) for db in bulldogs.everything(book)], [False])
+    self.assertEqual(bulldogs.back_on(book, THURSDAY, FIDO, NOW), (None, False))
+    self.assertTrue(bulldogs.back_on(book, THURSDAY, FIDO, NOW, food=True)[0])
+    bulldogs.leave(book, THURSDAY, FIDO, NOW, food=True)
+    self.assertEqual(book.all(), [book.get(THURSDAY)])
+
+  def test_when_we_eat(self):
+    week, saturday = timedelta(days=7), THURSDAY + timedelta(days=2)
+    when = lambda day, *book: bulldogs.mealtime(book, day)
+    self.assertEqual((when(THURSDAY), when(saturday)), (time(14), time(12)))
+    # When it was the last time on that day of the week, whatever the pub did.
+    before = [
+      evening(THURSDAY - week, REX, hour=20, minute=30, food=True),
+      evening(THURSDAY - 2 * week, REX, hour=15, food=True),
+      evening(THURSDAY - week, REX, hour=22),
+    ]
+    self.assertEqual(when(THURSDAY, *before), time(20, 30))
+    self.assertEqual(when(FRIDAY, *before), time(14))
+    # An hour before the beers of that day, to be there in time.
+    self.assertEqual(when(THURSDAY, *before, evening(THURSDAY, REX, hour=21)), time(20))
+    self.assertEqual(when(FRIDAY, *before, evening(THURSDAY, REX, hour=21)), time(14))
+    # And the beers don't start when we eat.
+    self.assertEqual(bulldogs.usual(before, THURSDAY), time(22))
+    self.assertEqual(bulldogs.usual(before[:2], THURSDAY), bulldogs.OPENS)
+
+  def test_its_hour_says_what_it_is(self):
+    for hour, minute, mat, name in (
+      (11, 0, 'brunch', 'Brunch'),
+      (12, 30, 'brunch', 'Brunch'),
+      (13, 0, 'lunch', 'Μεσημεριανό'),
+      (17, 30, 'lunch', 'Μεσημεριανό'),
+      (18, 0, 'burger', 'Burger'),
+      (23, 30, 'burger', 'Burger'),
+    ):
+      meal = evening(THURSDAY, REX, hour=hour, minute=minute, food=True)
+      born = user(7, 'Balto', birthday=date(1990, 1, 7))
+      for now in (at(THURSDAY, 9), at(FRIDAY, 9)):
+        self.assertEqual(bulldogs.label(meal, [REX, born], now), (mat, name), (hour, minute))
+      meal.why = 'We won'
+      self.assertEqual(bulldogs.label(meal, [REX], NOW, hush=True), (mat, 'We won'))
+
+  def test_a_meal_is_over_in_three_hours(self):
+    meal = evening(THURSDAY, REX, hour=14, food=True)
+    for hour, coming, said in (
+      (12, True, 'Σήμερα'),
+      (14, True, 'Τώρα'),
+      (16.9, True, 'Τώρα'),
+      (17, False, 'Σήμερα'),
+    ):
+      now = at(THURSDAY, hour)
+      self.assertEqual(bulldogs.is_coming(meal, now), coming, hour)
+      self.assertEqual(bulldogs.when_text(meal, now), said, hour)
+    late = evening(THURSDAY, REX, hour=20, food=True)
+    self.assertEqual(bulldogs.when_text(late, NOW), 'Απόψε')
+    # One in the small hours too, when the pub is still open.
+    book = [late, evening(THURSDAY, REX)]
+    self.assertEqual(bulldogs.coming(book, at(THURSDAY, 25)), book[1:])
+    self.assertEqual(bulldogs.older(book, at(THURSDAY, 25)), book[:1])
+
+  def test_the_glasses_are_for_beers(self):
+    older = [evening(THURSDAY - timedelta(days=n + 1), REX, food=n % 2 == 0) for n in range(4)]
+    older[0].going_keys.append(FIDO.key)
+    shelf = bulldogs.shelf([REX, FIDO], older)
+    self.assertEqual([(glass.came, glass.of) for glass in shelf], [(2, 2), (0, 2)])
+
+  def test_the_menu(self):
+    text = """
+      Burgers
+      The one with the bone
+
+      Two of them
+
+      https://www.example.com/menu
+      Brunch
+      Eggs, sunny side up\r
+        Toast
+      https://www.example.com/menu
+      """
+    day = date(2026, 12, 31)
+    menu = bulldogs.menu('The Pan & the Fork', text, day)
+    self.assertEqual((menu.name, menu.day), ('The Pan & the Fork', day))
+    self.assertEqual(
+      menu.groups,
+      [('Burgers', ['The one with the bone']), ('Brunch', ['Eggs, sunny side up', 'Toast'])],
+    )
+    self.assertEqual(menu.links, ['https://www.example.com/menu'])
+    # Only the name over the door, only what they cook, and nothing.
+    self.assertEqual(bulldogs.menu('The Pan').groups, [])
+    self.assertEqual(bulldogs.menu('', 'Burgers\nOne').name, '')
+    self.assertIsNone(bulldogs.menu(''))
+
+  def test_its_name_is_on_two_lines(self):
+    for name, lines in (
+      ('Burgers', ('Burgers', '')),
+      ('', ('', '')),
+      ('The Pan & the Fork', ('The Pan &', 'the Fork')),
+      ('The Bone', ('The', 'Bone')),
+      ('A very long name for a door', ('A very long', 'name for a door')),
+    ):
+      self.assertEqual(bulldogs.on_two_lines(name), lines)
 
 
 class WhoMayTest(unittest.TestCase):
@@ -384,7 +511,8 @@ class PageTest(unittest.TestCase):
     self.assertEqual(inside(''), [])
 
   def test_all_that_it_can_be_is_drawn_and_in_every_language(self):
-    for key, name in (*bulldogs.WHAT, (bulldogs.BONE, '')):
+    meals = [(key, name) for key, name, _until in bulldogs.MEALS]
+    for key, name in (*bulldogs.WHAT, *meals, (bulldogs.BONE, '')):
       self.assertTrue(
         os.path.exists(os.path.join(MAIN, 'static', 'img', 'bulldogs', key + '.svg')), key
       )

@@ -951,13 +951,16 @@ def _chess_art(layer, draw):
 
 
 ###############################################################################
-# Bulldogs: a pub at night, with somebody in it already
+# Bulldogs: a pub at night and the smaller door with the food, with somebody in them already
 ###############################################################################
-# The front of the pub on their page (static/img/bulldogs/): the house, the shadows and the
-# sign as one picture, twice its size.
+# The street of their page (static/img/bulldogs/) as one picture, twice its size: the two houses,
+# the shadows, the sign and a taxi, without a season, a sky or the ground.
 PUB = os.path.join(ASSETS, 'pub.png')
-PUB_TALL = 624  # on the card, where it stands on the bottom right corner
-PAVEMENT = 0.899  # where that begins, of its height
+PUB_LEFT, PUB_TALL = 571, 490  # on the card, where it stands on the bottom
+# The ground goes on under the words: (where each part begins, of its height, the colour), as in
+# .dogs-front::before (bulldogs.css).
+STREET = ((0.8095, GRAY_9), (0.8145, GRAY_7), (0.8796, GRAY_6), (0.8931, GRAY_8))
+STARS = ((612, 96), (704, 44), (792, 108), (868, 62), (961, 118), (1046, 50), (1132, 92))
 
 
 def _bulldogs_base(size):
@@ -968,16 +971,12 @@ def _bulldogs_art(layer, draw):
   pub = Image.open(PUB).convert('RGBA')
   wide, tall = round(PUB_TALL * pub.width / pub.height) * S, PUB_TALL * S
   pub = pub.resize((wide, tall), Image.LANCZOS)
-  # Its left side goes into the dark, for the words. The street goes on.
-  fade = Image.new('L', (wide, 1))
-  for x in range(wide):
-    share = max(0, min(1, (x / wide - 0.3) / 0.24))
-    fade.putpixel((x, 0), round(255 * share * share * (3 - 2 * share)))
-  fade = fade.resize(pub.size, Image.BILINEAR)
-  pub.putalpha(ImageChops.multiply(pub.getchannel('A'), fade))
-  street = layer.height - round(tall * (1 - PAVEMENT))
-  draw.rectangle((0, street, layer.width, layer.height), fill=mix(GRAY_8, GRAY_9, 0.35) + (255,))
-  layer.alpha_composite(pub, (layer.width - wide, layer.height - tall))
+  left, top = PUB_LEFT * S, layer.height - tall
+  for share, colour in STREET:
+    draw.rectangle((0, top + round(tall * share), layer.width, layer.height), fill=colour + (255,))
+  for x, y in px(STARS):
+    draw.ellipse((x - 2 * S, y - 2 * S, x + 2 * S, y + 2 * S), fill=WHITE + (190,))
+  layer.alpha_composite(pub.crop((0, 0, min(wide, layer.width - left), tall)), (left, top))
 
 
 LOOKS = {
@@ -1029,13 +1028,14 @@ TILES = {
   'cycling': (930, 260, 260),
   'trails': (968, 292, 330),
   'warcraft3': (915, 165, 250),
-  'bulldogs': (1090, 292, 260),
+  'bulldogs': (668, 306, 180),
 }
 
 # Another middle for a square tile, where the wide one would cut the summit.
 SQUARE_X = {'cycling': 1045}
-# And closer for a wide one, where there is a lot of nothing next to it.
-WIDE = {'tennis': (940, 300, 270)}
+# And another place for a wide one: closer where there is a lot of nothing next to it, and as
+# far as it takes for both doors of the Bulldogs.
+WIDE = {'tennis': (940, 300, 270), 'bulldogs': (896, 372, 350)}
 
 
 def tile(key, wide, tall):

@@ -6,7 +6,6 @@ been to is written again every day, so there is always something on tonight. Wha
 stays in the session of whoever taps it, for the day: nothing is saved, and nobody hears of
 anything."""
 
-from datetime import date
 from datetime import datetime
 from datetime import time
 from datetime import timedelta
@@ -27,7 +26,7 @@ from .bulldog import page
 from .bulldog import tapped_or_400
 from .summit import can_read
 
-SAID = 'bulldogs-demo'  # in the session: {'on': the day, 'pages': {day: what is on it now}}
+SAID = 'bulldogs-demo'  # in the session: {'on': the day, 'pages': {a page: what is on it}}
 KEPT = 8  # pages of the book at most: a session is a cookie, and a small one
 MINE = 0  # in there it is whoever is looking
 
@@ -49,6 +48,21 @@ BIRTHDAYS = {3: 2, 7: 5}  # days from tonight
 DOG_BIRTHDAYS = {8: 3, 5: -4}  # one of the seven that they have as a dog, days from tonight too
 FAMOUS = 3  # whose name our own drink has there
 
+DISHES = """Burgers
+Διπλό, με τηγανητές μέσα
+Τριπλό, με τηγανητές αντί για ψωμί
+Κροκέτα burger
+Της παρέας, κόβεται στα εννιά
+
+Brunch
+Αυγά με πατάτες
+Πατάτες με αυγά
+Πανκέικ από πουρέ
+
+Μεσημεριανό
+Πουρές με τη σάλτσα της γιαγιάς
+Πατατοσαλάτα, για όσους προσέχουν"""
+
 # What is on: (days from tonight, the hour, what, why, who is in).
 AHEAD = (
   (0, time(21, 0), '', '', (1, 2, 3, 5, 6, 8)),
@@ -66,6 +80,18 @@ BEFORE = (
   (41, '', 'Χάσαμε στο τένις', '', (3, 6, 8, 1)),
   (48, 'meeting', '', 'Το επόμενο θα έχει και θέμα.', (MINE, 2, 5, 1)),
   (55, '', '', '', (1, 4)),
+)
+
+# The same for the small door, where the hour says what it is: (days from tonight, the hour,
+# who is in), and (days ago, the hour, why, the back of its mat, who was there).
+HUNGRY = (
+  (0, time(20, 0), (2, 3, 5)),
+  (3, time(12, 0), (7, 4, 9, 1)),
+)
+FULL = (
+  (6, time(12, 0), '', 'Η Τηγανητή δεν ήρθε. Ήταν στο μενού.', (7, MINE, 4, 8)),
+  (23, time(20, 0), 'Χάσαμε στοίχημα', '', (MINE, 2, 3, 5, 6)),
+  (37, time(14, 30), '', 'Μια σαλάτα στη μέση. Εκεί έμεινε.', (4, MINE, 9)),
 )
 
 
@@ -101,10 +127,15 @@ class Script(bulldogs.Book):
     for days, what, why, note, who in BEFORE:
       words = {'why': _(why) if why else '', 'note': _(note) if note else ''}
       self.make_up(-days, bulldogs.OPENS, who, what=what, **words)
+    for days, at, who in HUNGRY:
+      self.make_up(days, at, who, food=True)
+    for days, at, why, note, who in FULL:
+      words = {'why': _(why) if why else '', 'note': _(note) if note else ''}
+      self.make_up(-days, at, who, food=True, **words)
     said = flask.session.get(SAID) or {}
     self.said = said.get('pages', {}) if said.get('on') == self.day.isoformat() else {}
-    for day, line in self.said.items():
-      self.pages[day] = self.read(day, line)
+    for page_id, line in self.said.items():
+      self.pages[page_id] = self.read(page_id, line)
 
   def who(self, number):
     return key_of(number) if number else self.me_key
@@ -114,11 +145,11 @@ class Script(bulldogs.Book):
       return None
     return MINE if key == self.me_key else int(key.id().removeprefix(POTATO))
 
-  def make_up(self, days, at, who, **words):
+  def make_up(self, days, at, who, food=False, **words):
     day = self.day + timedelta(days=days)
     start = bulldogs.to_utc(datetime.combine(day, at))
-    self.pages[day.isoformat()] = model.Evening(
-      key=bulldogs.key_of(day),
+    self.pages[bulldogs.page_of(day, food)] = model.Evening(
+      key=bulldogs.key_of(day, food),
       user_key=self.who(who[0]),
       starts_at=start,
       going_keys=[self.who(number) for number in who],
@@ -138,13 +169,13 @@ class Script(bulldogs.Book):
       self.number(evening_db.off_key),
     ]
 
-  def read(self, day, line):
+  def read(self, page_id, line):
     """None is a page that was torn out."""
     if not line:
       return None
     by, starts_at, created, what, why, note, going, off = line
     return model.Evening(
-      key=bulldogs.key_of(date.fromisoformat(day)),
+      key=bulldogs.key_of(*bulldogs.read_page(page_id)),
       user_key=self.who(by),
       starts_at=datetime.fromisoformat(starts_at),
       created=datetime.fromisoformat(created),
@@ -155,15 +186,15 @@ class Script(bulldogs.Book):
       off_key=None if off is None else self.who(off),
     )
 
-  def save(self, day, line):
-    self.said.pop(day, None)  # the last one that they wrote on goes last
-    self.said[day] = line
-    self.pages[day] = self.read(day, line)
+  def save(self, page_id, line):
+    self.said.pop(page_id, None)  # the last one that they wrote on goes last
+    self.said[page_id] = line
+    self.pages[page_id] = self.read(page_id, line)
     kept = dict(list(self.said.items())[-KEPT:])
     flask.session[SAID] = {'on': self.day.isoformat(), 'pages': kept}
 
-  def get(self, day):
-    return self.pages.get(day.isoformat())
+  def get(self, day, food=False):
+    return self.pages.get(bulldogs.page_of(day, food))
 
   def put(self, evening_db):
     self.save(evening_db.key.id(), self.write_down(evening_db))
@@ -218,6 +249,10 @@ class Rehearsal(Room):
     famous = next(db for db in self.members if db.key == key_of(FAMOUS))
     recipe = _('Ρούμι, κόλα, λάιμ, μία τσιπς στο χείλος')
     return bulldogs.drink([famous], 'Cuba ' + famous.nickname, recipe)
+
+  @functools.cached_property
+  def menu(self):
+    return bulldogs.menu(_('Η Πατάτα και το Πιρούνι'), _(DISHES), bulldogs.tonight(self.now))
 
   def url(self, endpoint, **values):
     return flask.url_for(endpoint, demo=True, **values)
