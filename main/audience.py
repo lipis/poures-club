@@ -21,6 +21,7 @@ import flask
 from google.appengine.api import memcache
 from google.appengine.ext import ndb
 
+import fans
 import live_store
 import model
 import tv_guide
@@ -50,7 +51,7 @@ def who_asks(user_db):
     return 'u%d' % user_db.key.id()
   if is_robot():
     return None
-  fan_db = live_store.my_fan(None)
+  fan_db = fans.find(None)
   if fan_db:
     return 'f%d' % fan_db.number
   visitor = (flask.request.values.get('v') or '')[:16]

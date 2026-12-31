@@ -105,6 +105,7 @@ from .live_forgotten import *
 from .score_replay import *
 from .chess_tour import *
 from .chess_arbiter import *
+from .fan import *
 from .tv import *
 from .tv_replay import *
 from .tv_bells import *
@@ -122,6 +123,7 @@ from .backstage import *
 from .poker import *
 from .tv_header import *
 from .room_screen import *
+from .lounge import *
 from .poures_chips import *
 from .card_back import *
 from .poker_house import *

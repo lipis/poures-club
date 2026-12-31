@@ -1,0 +1,17 @@
+## The lobby of a special night (control/lounge.py): the room, that stays as it is, and under
+## it what every tap changes (part.html). Whoever opens this may not be in the club, so there
+## isn't a word here of what is played next door.
+# extends 'base.html'
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+# block content
+  <div class="lounge" data-lounge="{{url}}" data-midnight="{{midnight}}" data-cheers="{{_('Στην υγειά μας!')}}">
+    # include 'lounge/room.html'
+    <div class="lounge-part" data-lounge-part hx-boost="false">
+      # include 'lounge/part.html'
+    </div>
+  </div>
+# endblock

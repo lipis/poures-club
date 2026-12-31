@@ -177,7 +177,7 @@ def still_brought(brings, players):
 
 
 def still_packed(bags, players):
-  """And takes their bag with them (bags.py)."""
+  """And takes their bag with them, and their glass (bags.py)."""
   return {by: bag for by, bag in (bags or {}).items() if find(players, by)}
 
 
