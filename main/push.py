@@ -930,11 +930,12 @@ def live_match(live_key):
   if is_last and not any(score.games):
     sets.pop()
 
-  def says():
+  def says(of_idol=False):
     title = _live_title(live_db, player_dbs)
+    come = 'Παίζει το ίνδαλμά σου' if of_idol else 'Μπες στην κερκίδα'
     body = '%s · %s' % (
       ', '.join('%d–%d' % tuple(games) for games in sets),
-      i18n.gettext('Παίζουν το τελευταίο σετ' if is_last else 'Μπες στην κερκίδα'),
+      i18n.gettext('Παίζουν το τελευταίο σετ' if is_last else come),
     )
     return title, body, flask.url_for('live_watch', ref=live_db.ref)
 
@@ -947,7 +948,7 @@ def live_match(live_key):
     send(user_db, title, body, url, tag='live-%s' % live_db.ref, ttl=1800, again=again)
   members = {user_db.key for user_db in fans}
   names = tv_guide.LIVE, tv_follows.RESULTS, tv_follows.MATCH % live_db.ref
-  tv_follows.tell_of_match(live_db, says, *names, members=members)
+  tv_follows.tell_of_match(live_db, says, *names, members=members, of_idol=lambda: says(True))
 
 
 def _live_title(live_db, player_dbs):

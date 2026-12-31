@@ -1593,6 +1593,7 @@ EN = {
   'Ποιο είναι το ίνδαλμά σου;': 'Who is your idol?',
   'Θα το δει στη σελίδα του, και θα κάνει πως δεν το πρόσεξε.': 'They will see it on their page, and act as if they hadn’t noticed.',
   'Το ίνδαλμά σου': 'Your idol',
+  'Παίζει το ίνδαλμά σου': 'Your idol is on court',
   'για πάντα': 'forever',
   'Σαράντα, όπως στο 40–0.': 'Forty, as in 40–0.',
   'Η TV πάνω σε κάθε σελίδα έχει πάντα το τελευταίο σκορ.': 'The TV at the top of every page always has the latest score.',

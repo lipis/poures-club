@@ -1252,6 +1252,7 @@ ES = {
   'Ποιο είναι το ίνδαλμά σου;': '¿Quién es tu ídolo?',
   'Θα το δει στη σελίδα του, και θα κάνει πως δεν το πρόσεξε.': 'Lo verá en su página y hará como si nada.',
   'Το ίνδαλμά σου': 'Tu ídolo',
+  'Παίζει το ίνδαλμά σου': 'Tu ídolo está en la pista',
   'για πάντα': 'para siempre',
   'Σαράντα, όπως στο 40–0.': 'Cuarenta, como en el 40–0.',
   'Η TV πάνω σε κάθε σελίδα έχει πάντα το τελευταίο σκορ.': 'La tele de arriba, en todas las páginas, siempre tiene el último resultado.',

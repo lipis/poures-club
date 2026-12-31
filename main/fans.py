@@ -25,7 +25,7 @@ What a fan gets for it:
   draw, and with an account but no club the site opens on the ranking for them (club_home.py).
 - A scarf, on their card and in the stand.
 - An idol: one of those that they came to see, whoever they pick. The page of that one has the stand
-  with all that came for them (bit/fan_idol.html), and that is also a way in.
+  with all that came for them (bit/fan_bench.html), and that is also a way in.
 
 Who they are is only for the members, as with whoever watches a match, and everybody else reads how
 many they are."""

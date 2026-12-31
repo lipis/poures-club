@@ -33647,9 +33647,9 @@ class AppTest(unittest.TestCase):
     sent = self.mock_webpush()
     neo = self.member_of('neo')
     self.follow('blue', 'fan:tennis')  # who is no fan
-    self.client.get('/signout/')
-    self.as_fan('tennis')
-    self.follow_as_they_are('red', 'fan:tennis')
+    visitor = self.app.test_client()
+    self.as_fan('tennis', client=visitor, idol='carol')
+    self.follow_as_they_are('red', 'fan:tennis', client=visitor)
     self.login(neo)
     self.as_fan('tennis')
     self.follow('green', 'fan:tennis', user_db=neo)
@@ -33661,24 +33661,28 @@ class AppTest(unittest.TestCase):
       [(phone, title) for phone, title, _text in self.rang(sent)],
       [(phone, 'Alice 2-1 Bob') for phone in ('green', 'of-carol', 'red')],
     )
+    # With a word of its own for whoever is a fan of one of the two.
+    self.login(neo)
+    self.as_fan('tennis', idol='alice')
     live_db = self.open_live()
     self.live_tap(live_db, 'serve-0', 'game-0', 'game-0', by=self.alice)
     self.live_ago(live_db, minutes=5)
     self.live_tap(live_db, 'game-0', by=self.alice)
-    self.assertEqual(
-      {phone for phone, title, _text in self.rang(sent) if title.startswith('LIVE')},
-      {'green', 'red', 'of-carol'},
-    )
+    texts = {
+      phone: text for phone, title, text in self.rang(sent) if title.startswith('LIVE: Alice – Bob')
+    }
+    come, idol = '3–0 · Μπες στην κερκίδα', '3–0 · Παίζει το ίνδαλμά σου'
+    self.assertEqual(texts, {'green': idol, 'red': come, 'of-carol': come})
     # Not once they have left.
     self.login(neo)
     self.as_fan('tennis', off=1)
     self.submit(self.alice, self.bob, self.carol, 2, 0)
     self.assertNotIn('green', [phone for phone, _title, _text in self.rang(sent)])
 
-  def follow_as_they_are(self, phone, *on):
+  def follow_as_they_are(self, phone, *on, client=None):
     """follow() from a browser that keeps its cookies."""
     data = {'subscription': self.browser_of(phone), 'zone': 'Europe/Athens', 'on': on}
-    response = self.client.post('/tv/follow/', json=data)
+    response = (client or self.client).post('/tv/follow/', json=data)
     self.assertEqual(response.get_json()['follows'], list(on))
 
   def test_new_records_ring_in_the_morning(self):

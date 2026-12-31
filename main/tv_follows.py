@@ -148,16 +148,19 @@ def followers(*names):
   return [one for one in follower_dbs if any(rings_for(one, name) for name in names)]
 
 
+def fan_of(follower_db):
+  """Whoever has this device: (their account, what they are in the fan club), each of them or
+  None."""
+  user_db = follower_db.user_key.get() if follower_db.user_key else None
+  return user_db, fans.of_seat(user_db, follower_db.seat)
+
+
 def rings_for(follower_db, name):
   """What the fans have asked for is for the fans: not once they have left, or are in the club
   themselves."""
   if name not in follower_db.follows:
     return False
-  if name not in FANS:
-    return True
-  user_db = follower_db.user_key.get() if follower_db.user_key else None
-  mine = fans.sections_of(user_db, fans.of_seat(user_db, follower_db.seat))
-  return fans.section_of(FANS[name]) in mine
+  return name not in FANS or fans.section_of(FANS[name]) in fans.sections_of(*fan_of(follower_db))
 
 
 def clock_of(follower_db, now):
@@ -198,10 +201,10 @@ def in_it(live_db):
   return {*live_db.player_keys, live_db.user_key, live_db.umpire_key} - {None}
 
 
-def tell_of_match(live_db, says, *names, members=()):
+def tell_of_match(live_db, says, *names, members=(), of_idol=None):
   """Whoever follows one of these hears something about a match, unless they watch it. members:
-  the keys of those who hear it from the club, on every device that they have there. Returns the
-  ids of the devices that took it."""
+  the keys of those who hear it from the club, on every device that they have there. of_idol(): how
+  to say it to whoever is a fan of one of the two. Returns the ids of the devices that took it."""
   follower_dbs = followers(*names)
   if not follower_dbs:
     return []
@@ -213,7 +216,9 @@ def tell_of_match(live_db, says, *names, members=()):
       knows = follower_db.user_key in in_it(live_db) and asked not in follower_db.follows
       if follower_db.key.id() in told or follower_db.seat in here or knows:
         continue
-      if ring(follower_db, says, 'live-%s' % live_db.ref, session=session):
+      idol_db = fans.idol_of(*fan_of(follower_db)) if of_idol else None
+      mine = of_idol if idol_db and idol_db.key in live_db.player_keys else says
+      if ring(follower_db, mine, 'live-%s' % live_db.ref, session=session):
         heard.append(follower_db.key.id())
   return heard
 

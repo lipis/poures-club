@@ -1252,6 +1252,7 @@ DA = {
   'Ποιο είναι το ίνδαλμά σου;': 'Hvem er dit idol?',
   'Θα το δει στη σελίδα του, και θα κάνει πως δεν το πρόσεξε.': 'Dit idol ser det på sin side og lader som ingenting.',
   'Το ίνδαλμά σου': 'Dit idol',
+  'Παίζει το ίνδαλμά σου': 'Dit idol er på banen',
   'για πάντα': 'for altid',
   'Σαράντα, όπως στο 40–0.': 'Fyrre, som i 40–0.',
   'Η TV πάνω σε κάθε σελίδα έχει πάντα το τελευταίο σκορ.': 'TV’et øverst på alle sider har altid det seneste resultat.',

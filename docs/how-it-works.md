@@ -288,7 +288,8 @@ tap, with an account or without one. A fan is a member of nothing and never on t
    match.
 7. **An idol.** They pick one of those that they came to see, and another one whenever they like.
    The page of that one has the stand with all that came for them. A tap there is also a way in:
-   through the right gate, and for them.
+   through the right gate, and for them. When a match of theirs begins, the phone says that it is
+   their idol.
 8. **Whoever is in one of those clubs isn't a fan of it.** The fans came to see them, and the
    page says so. The members see who the fans are, and everybody else how many.
 
