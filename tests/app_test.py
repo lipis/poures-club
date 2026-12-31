@@ -126,6 +126,15 @@ class AppTest(unittest.TestCase):
     fetching = mock.patch.object(avatars, 'fetch', return_value=b'')
     self.fetch = fetching.start()
     self.addCleanup(fetching.stop)
+    # What happens out there is off the air after a while. Here it is always the same two.
+    import clubs
+    import real_life
+
+    self.real_life = real_life.ALL
+    two = [self.out_there('cup', clubs.TENNIS), self.out_there('moon')]
+    happening = mock.patch.object(real_life, 'ALL', two)
+    happening.start()
+    self.addCleanup(happening.stop)
     # Every notification to a member, whether or not they have a device on.
     import push
 
@@ -29832,6 +29841,16 @@ class AppTest(unittest.TestCase):
     tv_spots = importlib.import_module('control.tv_spots')
     return tv_spots.Viewer(user_db and self.fresh(user_db), live_db, **how)
 
+  def out_there(self, key, club=None, **values):
+    """Something that has really happened (real_life.py), and is on for ever: {key} head."""
+    import real_life
+
+    says = {name: real_life.said(*['%s %s' % (key, name)] * 5) for name in ('place', 'head')}
+    about = dict(says, line=real_life.said(*['%s line.' % key] * 5), big='1')
+    source = dict(site='example.com', url='https://example.com/%s' % key)
+    one = real_life.news(key, date(2002, 7, 3), date.max, club=club, **about, **source)
+    return one._replace(**values)
+
   def ads_for(self, user_db=None, live_db=None, **how):
     """{kind: the ad} of everything that Poures TV has for somebody. None of them breaks."""
     tv_spots = importlib.import_module('control.tv_spots')
@@ -30157,7 +30176,7 @@ class AppTest(unittest.TestCase):
     everybody = {'news', 'movie', 'weather', 'wanted', 'watch', 'perfume', 'archive'}
     everybody |= {'chess', 'run', 'ride', 'air', 'vhs', 'agents', 'winner', 'poures', 'smash'}
     everybody |= {'champion', 'title_match', 'regulars', 'crazy', 'figure', 'painting'}
-    everybody |= {'tonight', 'yacht', 'shine', 'shirt', 'car', 'gift'}
+    everybody |= {'tonight', 'yacht', 'shine', 'shirt', 'car', 'gift', 'real', 'world'}
     tennis = {'bet', 'company'}
     priced = {'deck', 'mat', 'spare'}
     crew = everybody | {'birthday', 'pub', 'crisps', 'case'} | priced
@@ -30445,7 +30464,7 @@ class AppTest(unittest.TestCase):
     self.bob.elo = float(self.config.START_ELO)
     self.bob.put()
     always = {'watch', 'vhs', 'agents', 'regulars', 'winner', 'poures', 'smash', 'painting'}
-    always |= {'tonight', 'yacht', 'shine', 'shirt', 'company'}
+    always |= {'tonight', 'yacht', 'shine', 'shirt', 'real', 'world', 'company'}
     self.assertEqual(set(self.ads_for()), always)
     self.assertEqual(self.on_the_channel(self.app.test_client()), '')
 
@@ -30858,6 +30877,117 @@ class AppTest(unittest.TestCase):
     self.assertIn('gallery', self.programme()[0])
     tv_desk.turn('show', 'gallery', False, self.carol)
     self.assertNotIn('gallery', self.programme()[0])
+
+  def test_the_real_news_have_a_mark(self):
+    """All that somebody has written in real_life.py, as it goes on the screen."""
+    from unittest import mock
+    import flask
+    import i18n
+    import real_life
+
+    tv_real = importlib.import_module('control.tv_real')
+    tv_spots = importlib.import_module('control.tv_spots')
+    kinds = {kind.name: kind for kind in tv_spots.KINDS}
+    for one in self.real_life:
+      last = min(one.until, date(9999, 1, 1))
+      for lang in i18n.LANGUAGES:
+        with self.app.test_request_context('/'), self.on_day(last):
+          flask.g.lang = lang
+          about = tv_real.about(one, self.tv_viewer(self.alice))
+          ready = tv_spots.ready(kinds['real' if one.club else 'world'], about)
+          page = flask.render_template('tv/spots.html', spots=[ready])
+        for part in (
+          '<p class="rl-mark">',
+          'data-sign="REAL LIFE"',
+          'aria-label="REAL LIFE: ',
+          'data-item="%s"' % one.key,
+          'href="%s" target="_blank" rel="noopener"' % one.url,
+        ):
+          self.assertEqual(page.count(part), 1, (one.key, lang, part))
+        self.assertNotIn('None', page, (one.key, lang))
+        if lang != 'el':
+          self.assertEqual(re.findall('[α-ωά-ώ]+', page), [], (one.key, lang))
+        if real_life.is_coming(one):
+          self.assertIn('<b>1</b>', page, one.key)
+    # And nothing else has it.
+    for kind, one in self.ads_for(self.alice).items():
+      self.assertEqual('rl-mark' in self.ad(one), kind in tv_real.NAMES, kind)
+
+    # With nothing new out there nobody says anything.
+    with mock.patch.object(real_life, 'ALL', []):
+      self.assertFalse({*tv_real.NAMES} & {*self.ads_for()})
+      self.assertNotIn('REAL LIFE', self.tv('/tv/programme/').text)
+
+  def test_the_real_news_are_about_what_they_do(self):
+    from unittest import mock
+    import clubs
+    import real_life
+
+    tv_real = importlib.import_module('control.tv_real')
+    found = [self.out_there(club, club) for club in (clubs.POKER, clubs.TENNIS, clubs.CHESS)]
+    runner = self.member_of('runner', clubs.MARATHON)
+    player = self.member_of('player', clubs.CHESS)
+    both = self.member_of('both', clubs.CHESS, clubs.POKER)
+
+    def turns(user_db, many):
+      with self.app.test_request_context('/'):
+        viewer = self.tv_viewer(user_db)
+        viewer.had = ['gone']
+        for _ in range(many):
+          viewer.had.append(tv_real.next_one(viewer, 'real')['item'])
+      return viewer.had[1:]
+
+    with mock.patch.object(real_life, 'ALL', found):
+      # Their own club first, and then the others. What a closed one does is for its own people.
+      self.assertEqual(turns(player, 3), [clubs.CHESS, clubs.TENNIS, clubs.CHESS])
+      self.assertEqual(turns(both, 4), [clubs.POKER, clubs.CHESS, clubs.TENNIS, clubs.POKER])
+      for user_db in (None, runner):
+        self.assertEqual(set(turns(user_db, 6)), {clubs.TENNIS, clubs.CHESS})
+      # The browser says what it has had, and may say anything.
+      for had in ('tennis', 'tennis,chess', ',,&lt;b>', 'x' * 500):
+        page = self.tv('/tv/spots/?had=' + had, player).text
+        self.assertNotIn('data-item="poker"', page)
+        if 'data-item' in page and had == 'tennis':
+          self.assertIn('data-item="chess"', page)
+      self.assertNotIn('example.com/poker', self.tv('/tv/programme/', both).text)
+
+  def test_the_real_news_are_in_the_news(self):
+    from unittest import mock
+    import clubs
+    import real_life
+    import tv_desk
+    import tv_guide
+
+    told, rest = self.programme()
+    self.assertEqual(re.findall(r'data-item="(\w+)"', told['news']), ['cup', 'moon'])
+    self.assertEqual(told['news'].count('rl-mark'), 2)
+    self.assertEqual(told['news'].count('target="_blank" rel="noopener"'), 2)
+    # They are between the shows as well, and along the bottom of the two channels of the clubs.
+    self.assertFalse({'real', 'world'} & {*rest['repeats']})
+    for channel, lines in rest['tickers'].items():
+      real = [line for sign, line in lines if sign == 'REAL LIFE']
+      is_ours = channel in (tv_guide.TENNIS, tv_guide.CLUBS)
+      self.assertEqual(real, ['cup head', 'moon head'] if is_ours else [], channel)
+    kids = self.tv('/tv/kids/').text
+    self.assertNotRegex(kids.split('id="tv"')[1].split('class="tv-rest"')[0], 'REAL LIFE|rl-')
+
+    # Something that comes has its day in front, and no more than some of them run there.
+    day = date(2026, 12, 31)
+    many = [self.out_there('n%d' % n, day=day - timedelta(20 + n)) for n in range(9)]
+    soon = dict(day=day + timedelta(2), until=day + timedelta(1), big=None)
+    many.append(self.out_there('open', clubs.TENNIS, **soon))
+    with mock.patch.object(real_life, 'ALL', many), self.on_day(day):
+      told, rest = self.programme()
+      real = [line for sign, line in rest['tickers']['tennis'] if sign == 'REAL LIFE']
+      self.assertEqual(real, ['2 Ιανουαρίου: open head', 'n0 head', 'n1 head', 'n2 head'])
+      self.assertIn('<b>2</b> <span>μέρες έμειναν</span>', told['news'])
+
+    # Whoever runs the channel can take each of the two off the air, everywhere.
+    tv_desk.turn('spot', 'world', False, self.carol)
+    told, rest = self.programme()
+    self.assertEqual(re.findall(r'data-item="(\w+)"', told['news']), ['cup'])
+    self.assertNotIn('moon', repr(rest['tickers']) + self.tv('/tv/spots/').text)
+    self.assertNotIn('world', self.ads_for())
 
   def test_poker_is_on_no_tv_but_ours(self):
     """Not the channel, not one of its shows, and not a word anywhere else."""
