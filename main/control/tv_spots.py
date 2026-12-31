@@ -6,7 +6,7 @@ for whoever just lost Elo, the place above yours as a flat for sale, the last ga
 pub that knows nothing about its basement. Everything one of them says is true. What the shop
 has is in tv_shop.py, the blackboard outside the pub in tv_board.py, what No. 1 wears, drives
 and gives away in tv_number_one.py, and the few that are real ads, for the work of somebody
-from the club, in tv_friends.py.
+from the club, in tv_friends.py. Two of them are no ads at all, but the real news (tv_real.py).
 
 They are targeted. Each kind has a function here that takes a Viewer and answers with what
 the ad needs, or None when it has nothing to say to them, and each says on the screen why
@@ -126,6 +126,7 @@ class Viewer:
     # Who their tennis is about: themselves, or the player whose team they are in.
     self.player_db = self.member_db if self.is_player else self._from_the_box()
     self.court = list(live_db.player_keys) if live_db else []
+    self.had = []  # what this screen has had already of the ones that are many (tv_real.py)
 
   def _from_the_box(self):
     jobs = teams.of_worker(self.user_db) if self.user_db else []

@@ -117,6 +117,12 @@ The short list. If you want to change something here, talk about it first.
   match is on Poures TV.
 - **A joke on Poures TV can't be taken for news.** What hurts somebody, why they stopped and
   where they are is what they have said themselves, or a rumour that says so.
+- **What is real says so, always with the same mark.** Now and then something is on Poures TV
+  that has really happened out there, in what our clubs do or in the rest of the world. All of it
+  says REAL LIFE, in the corner and across the whole picture, and nothing else on the channel does.
+  Somebody has read each piece at its source, which is on the screen too. It is about results,
+  records and what is coming, and one line of it is ours. No politics, no money, and nothing about
+  anybody but what they did.
 - **The crazy ones are laughed with.** It takes something that nobody in their right mind does,
   with a number that is on the site already. Of a match that nobody expected only the one who
   won has a name.

@@ -39,6 +39,7 @@ const ROOM_EVERY = 15_000;
 const ROLL_EVERY = 60;
 const LIGHT = 8000; // the red light is on for each of what the next match can end
 const AWAY = 20_000; // nobody was looking for so long: it goes by the clock again
+const REAL = 'REAL LIFE'; // the mark of the real news (control/tv_real.py), along the bottom too
 const FADE = 500;
 // Seconds around a midnight that the kids' channel shows nothing else.
 const BEFORE = 200;
@@ -650,13 +651,13 @@ class Player {
     this.say();
   }
 
-  /** What it says of a break. A work of art in it is no ad, and says so itself. */
+  /** What it says of a break. A work of art in it is no ad and neither are the real news, and
+   * they say so themselves. */
   private get words(): string {
     const list = this.root.querySelector<HTMLElement>('[data-tv-list]');
     const {spot} = this.tube;
-    return (
-      (spot && isArt(spot) && spot.dataset.title) || list?.dataset.ads || ''
-    );
+    const isNoAd = spot && (isArt(spot) || spot.dataset.item);
+    return (isNoAd && spot.dataset.title) || list?.dataset.ads || '';
   }
 
   /** What is on, in words, and the buttons that make sense with it. */
@@ -1172,6 +1173,7 @@ const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
           document.createElement(tag),
         );
         sign.textContent = label;
+        sign.classList.toggle('rl-sign', label === REAL);
         line.append(...(label ? [sign, ' '] : []), text);
         return line;
       }),

@@ -37,6 +37,7 @@ import tv_guide
 
 from . import tv_gallery
 from . import tv_kids
+from . import tv_real
 from . import tv_spots
 from .bet import bet_url
 from .secret_page import open_keys
@@ -55,12 +56,22 @@ MOMENT = 20  # seconds, for what can't wait
 MOVING = ('dinner_news', 'board', 'halftime', 'champion', 'title_match')
 DINNER = 'dinner_news'
 # Ads that are no news: they are about whoever watches, or about nothing at all, or somebody else
-# is in them every time.
-NO_NEWS = ('agents', 'pub', 'winner', 'poures', 'crazy', 'figure', tv_gallery.NAME, *THINGS)
+# is in them every time. The real news run along the bottom with a mark of their own.
+NO_NEWS = (
+  'agents',
+  'pub',
+  'winner',
+  'poures',
+  'crazy',
+  'figure',
+  tv_gallery.NAME,
+  *tv_real.NAMES,
+  *THINGS,
+)
 # Shows that say on the first of their posters who they are about today.
 WHO = ('crazy', 'figures')
 # Ads that are on between the shows as well, though a show has them: they can't be on enough.
-AGAIN = (DINNER, 'gig', 'track', 'flyer', 'crazy', 'figure', *THINGS)
+AGAIN = (DINNER, 'gig', 'track', 'flyer', 'crazy', 'figure', *tv_real.NAMES, *THINGS)
 # Things of the shop that run along the bottom of the channel that has it.
 SHOPPING = (*THINGS, 'shoes', 'perfume', 'car', 'gift', 'closet', 'watch', 'bet', 'pub', 'wanted')
 
@@ -203,8 +214,9 @@ def ticker(viewer, ready):
   sales = [piece(one.sign, one.news) for one in shopping if one and one.news]
   # The two channels of the clubs have each other's news as well, their own first.
   mine, theirs = found[tv_guide.TENNIS], found[tv_guide.CLUBS]
-  found[tv_guide.TENNIS] = mine + theirs
-  found[tv_guide.CLUBS] = theirs + films + sales + mine
+  real = tv_real.along_the_bottom(viewer)
+  found[tv_guide.TENNIS] = mine + real + theirs
+  found[tv_guide.CLUBS] = theirs + real + films + sales + mine
   if tv_guide.NEW_YORK in found:
     found[tv_guide.NEW_YORK] = [
       ('Elo', '%s %s' % (player.persona.short, format_number(player.elo)))

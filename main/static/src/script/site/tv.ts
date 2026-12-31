@@ -59,6 +59,17 @@ export const learn = (spot: HTMLElement | null, by: 1 | -1): void => {
 ///////////////////////////////////////////////////////////////////////////////
 // The queue
 ///////////////////////////////////////////////////////////////////////////////
+// Which of the real news this screen has had, from one page to the next, the last one at the
+// end. The server has many of them for one turn (control/tv_real.py), and picks another one.
+const had: string[] = [];
+
+const remember = (spot: HTMLElement | null): void => {
+  const {item} = spot?.dataset ?? {};
+  if (!item) return;
+  if (had.includes(item)) had.splice(had.indexOf(item), 1);
+  had.push(item);
+};
+
 export class Spots {
   readonly queue: HTMLElement[] = [];
   private readonly turns = new Turns<HTMLElement>(({dataset}) => ({
@@ -95,8 +106,10 @@ export class Spots {
     if (!this.url || this.isAsking || (isEarly && !isAll)) return;
     this.isAsking = true;
     this.askAt = Date.now() + AGAIN;
+    const url = new URL(this.url, location.href);
+    if (had.length) url.searchParams.set('had', had.join());
     try {
-      const response = await fetch(this.url, {
+      const response = await fetch(url, {
         credentials: 'same-origin',
         signal: pageSignal(),
       });
@@ -116,6 +129,7 @@ export class Spots {
   /** The next one. isTold: whether a show has that kind already. */
   next(isTold: (kind: string) => boolean = () => false): HTMLElement | null {
     const spot = this.turns.next(this.queue, isTold);
+    remember(spot);
     void this.fill();
     return spot;
   }
@@ -273,6 +287,7 @@ export class Tube {
       later(() => old.remove(), FADE);
     }
     if (!spot) return;
+    remember(spot); // a show has some of them too
     if (this.why) this.why.textContent = spot.dataset.why || '';
     this.glass.append(spot);
     lightLeds(spot);
