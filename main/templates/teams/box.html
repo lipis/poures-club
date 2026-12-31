@@ -1,0 +1,209 @@
+# extends 'base.html'
+# import 'macro/forms.html' as forms
+# import 'macro/utils.html' as utils
+# import 'macro/team.html' as box
+# import 'macro/box_pass.html' as passes
+
+## Where whoever is in somebody's box from outside lands, and the way in for whoever would like
+## to be in one (control/box.py). scene: 'home', 'join' or 'member'.
+
+# block content
+  # set is_home = scene == 'home'
+  <div class="row history-page teams-home">
+    <div class="col-xs-12 box-desk is-{{scene}}">
+      <header class="history-hero box-desk-top">
+        <span class="history-kicker">{{_('Στο box')}}</span>
+        # if is_home and not is_me
+          <h1>{{user_db.nickname}}</h1>
+          <p>You are writing the page of {{user_db.name}} for them.</p>
+        # elif is_home
+          <h1>{{_('Γεια σου, {name}', name=user_db.nickname)}}</h1>
+          # if person.players
+            <p><b>{{_('Στην ομάδα: {name}', name=person.players|map(attribute='nickname')|join(', '))}}</b><br>{{_('Τις νίκες τις κερδίζει ο παίχτης. Τις ήττες τις χάνει η ομάδα.')}}</p>
+          # elif user_db.is_walk_on
+            <p>{{_('Είσαι στη λίστα. Μέχρι να σε προσλάβει κάποιος, σε βλέπουν μόνο τα μέλη.')}}</p>
+          # else
+            <p>{{_('Σε βλέπουν όλοι στη λίστα. Όποιος σε θέλει, στέλνει συμβόλαιο.')}}</p>
+          # endif
+        # elif scene == 'member'
+          <h1>{{_('Εσένα σε έχουμε ήδη')}}</h1>
+          <p>{{_('Τα μέλη δεν χρειάζονται συμβόλαιο για τη λίστα. Όποιος φτιάχνει ομάδα, βλέπει πρώτα εσένα.')}}</p>
+        # else
+          <h1>{{_('Ψάχνεις παίχτη;')}}</h1>
+          <p>{{_('Πες τι κάνεις και μπες στη λίστα. Από εκεί προσλαμβάνουν οι παίχτες μας.')}}</p>
+        # endif
+      </header>
+
+      <aside class="box-desk-side">
+        {{passes.pass(user_db or signer, (user_db or signer).name if user_db or signer else _('Το όνομά σου'), flag, all_sports[sport], role, is_ours=scene == 'member', looks=is_home and person.looks)}}
+      </aside>
+
+      <div class="box-desk-main">
+        ## Another player wants them, or thinks about it.
+        # for job in offers
+          {{box.offer(job)}}
+        # endfor
+        # for job in applications
+          {{box.application(job, tap, 'box')}}
+        # endfor
+
+        # if is_home
+          <details class="story-card box-form" id="profile" {{'open' if is_open}}>
+            <summary><span class="bi bi-pencil" aria-hidden="true"></span> <b>{{_('Φτιάξε το προφίλ σου') if is_open else _('Το προφίλ σου')}}</b> <span class="bi bi-chevron-down" aria-hidden="true"></span></summary>
+            # set photo_box = '#pass-photo'
+            # include 'bit/photo_form.html'
+            <form method="POST" action="{{request.path}}" novalidate>
+              {{form.csrf_token}}
+              <div class="box-form-columns">
+                <fieldset class="account-panel">
+                  <legend>{{_('Τα στοιχεία σου')}}</legend>
+                  {{forms.username_field(form.nickname, user_db, autocomplete='nickname', maxlength=longest)}}
+                  {{forms.text_field(form.name, autocomplete='name', maxlength=80, **{'data-pass': 'name'})}}
+                  <div class="form-group">
+                    <label class="flag-pick">
+                      <span class="flag-big fi fi-{{form.country.data}}" data-flag aria-hidden="true"></span>
+                      <span class="flag-text">
+                        <b>{{_('Εθνικότητα')}}</b>
+                        {{form.country(class='form-control', **{'data-flags': '', 'data-pass': 'flag'})}}
+                        <small>{{_('Μπαίνει δίπλα στο όνομά σου, παντού.')}}</small>
+                      </span>
+                    </label>
+                    {{forms.field_errors(form.country)}}
+                  </div>
+                  {{forms.text_field(form.instagram, prefix='@', autocomplete='off', autocapitalize='none', autocorrect='off', spellcheck='false')}}
+                </fieldset>
+                <fieldset class="account-panel">
+                  <legend>{{_('Η δουλειά σου')}}</legend>
+                  {{box.work_picks(all_sports, roles, sport, role.key)}}
+                  {{forms.number_field(form.since, inputmode='numeric', placeholder=2012)}}
+                  {{forms.textarea_field(form.moments, maxlength=most_words)}}
+                </fieldset>
+              </div>
+              <button type="submit" class="btn btn-primary btn-loading box-form-save" {{forms.data_loading_text()}}>
+                <span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Αποθήκευση')}}
+              </button>
+            </form>
+          </details>
+
+          ## The last days before the Finals, for whoever has a player in them.
+          # set ahead = finals_ahead() if is_me
+          # if ahead and ahead.boxes
+            # include 'bit/finals_card.html'
+          # endif
+
+          # if person.on or farewells
+            <section class="athletes">
+              <h2>{{_('Αθλητές')}}</h2>
+              # for job in person.on + farewells
+                {{box.athlete_of(job, tap, supported, farewells)}}
+              # endfor
+            </section>
+          # endif
+        # elif scene == 'join'
+          <form class="story-card box-join" method="POST" action="{{url_for('box_join')}}" hx-boost="false">
+            {{tap.csrf_token}}
+            <h2>{{_('Τι κάνεις;')}}</h2>
+            {{box.work_picks(all_sports, roles, sport, role.key)}}
+            <label class="flag-pick">
+              <span class="flag-big fi fi-{{flag}}" data-flag aria-hidden="true"></span>
+              <span class="flag-text">
+                <b>{{_('Η σημαία σου')}}</b>
+                <select class="form-control" name="flag" data-flags data-pass="flag">
+                  # for key, label in flags
+                    <option value="{{key}}" {{'selected' if key == flag}}>{{label}}</option>
+                  # endfor
+                </select>
+                <small>{{_('Μπαίνει δίπλα στο όνομά σου, παντού.')}}</small>
+              </span>
+            </label>
+            <button type="submit" class="btn btn-primary btn-block contract-yes">
+              # if user_db or signer
+                <span class="bi bi-person-badge" aria-hidden="true"></span>
+              # else
+                {{utils.brand_mark('google')}}
+              # endif
+              {{_('Μπες στη λίστα')}}
+            </button>
+            <p class="contract-small">
+              # if user_db
+                {{_('Μέχρι να σε προσλάβει κάποιος, σε βλέπουν μόνο τα μέλη, και φεύγεις με ένα πάτημα.')}}
+              # else
+                {{_('Μπαίνεις με το Google σου. Μέχρι να σε προσλάβει κάποιος, σε βλέπουν μόνο τα μέλη. Μετά, το όνομα, η φωτογραφία και η σημαία σου είναι για όλους.')}}
+              # endif
+              <a href="{{url_for('privacy')}}">{{_('Απόρρητο')}}</a>
+            </p>
+          </form>
+        # else
+          <section class="story-card box-invite">
+            <h2>{{_('Ξέρεις κανέναν καλό;')}}</h2>
+            <p>{{_('Στείλε τη σελίδα. Όποιος την ανοίξει, λέει τι κάνει και μπαίνει στη λίστα.')}}</p>
+            <button type="button" class="btn btn-primary" data-contract-send="{{link}}" data-text="{{_('Ψάχνουμε κόσμο για το box. Μπες στη λίστα:')}}"><span class="bi bi-share" aria-hidden="true"></span> <span>{{_('Στείλε τη σελίδα')}}</span></button>
+          </section>
+        # endif
+
+        # if is_me or not is_home
+          <section class="wanted-page" id="wanted">
+            <header>
+              <h2>{{_('Μικρές αγγελίες')}}</h2>
+              # if not ads
+                <p>{{_('Καμία άδεια θέση αυτή τη στιγμή. Κάποιος θα χάσει τρία στη σειρά, δεν αργεί.')}}</p>
+              # elif can_ask
+                <p>{{_('Παίχτες με άδεια θέση για σένα. Ζήτα τη, και ο παίχτης λέει ναι ή όχι.')}}</p>
+              # elif empty
+                <p>{{_('Άδειες θέσεις: {n}. Κάποια είναι για σένα.', n=empty)}}</p>
+              # endif
+            </header>
+            <div class="wanted-ads">
+              # for ad in ads
+                {{passes.wanted(ad, tap if can_ask)}}
+              # endfor
+            </div>
+            # if others
+              <form class="wanted-more" method="POST" action="{{url_for('team_apply', at='box')}}">
+                {{tap.csrf_token}}
+                <h3>{{_('Οι υπόλοιποι παίχτες')}}</h3>
+                <div class="crew-faces">
+                  # for player_db in others
+                    <button type="submit" class="crew-face" name="player" value="{{player_db.username}}" title="{{_('Ζήτα θέση')}}: {{player_db.nickname}}"><img src="{{player_db.avatar_url_size(128)}}" alt="" loading="lazy"> <span>{{player_db.nickname}}</span></button>
+                  # endfor
+                </div>
+              </form>
+            # endif
+          </section>
+        # endif
+
+        # set push_key = push_bell_key() if is_me else ''
+        # if push_key
+          <div class="account-panel box-push">
+            # set off_text = _('Τα νέα του παίχτη σου στο κινητό') if person.players else _('Ποιος σε θέλει, στο κινητό σου')
+            # include 'bit/push_box.html'
+          </div>
+        # endif
+
+        <nav class="clubs-next">
+          # if is_home
+            <a href="{{url_for('player_profile', username=user_db.username)}}">
+              <span class="bi bi-person"></span>
+              <span class="clubs-next-text">
+                <b>{{_('Η σελίδα μου')}}</b>
+                <small>{{request.host}}/{{user_db.username}}</small>
+              </span>
+              <span class="bi bi-chevron-right"></span>
+            </a>
+          # endif
+          <a href="{{url_for('team_list')}}#staff">
+            <span class="bi bi-people"></span>
+            <span class="clubs-next-text">
+              <b>{{_('Το επιτελείο')}}</b>
+              <small>{{_('Όλοι, με τις σημαίες τους')}}</small>
+            </span>
+            <span class="bi bi-chevron-right"></span>
+          </a>
+        </nav>
+        # if is_me and user_db.is_walk_on
+          {% call box.tap_form(url_for('box_leave'), tap, 'btn btn-link box-leave') %}{{_('Βγες από τη λίστα')}}{% endcall %}
+        # endif
+      </div>
+    </div>
+  </div>
+# endblock

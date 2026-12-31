@@ -1,0 +1,82 @@
+## The pass of whoever is in a box (control/box.py), as around every neck at a tournament. On
+## /box/ it follows what they type and tap next to it (site/box-pass.ts).
+# import 'macro/team.html' as box
+
+## Where it lets them in. A tennis court from above is no icon of Bootstrap's.
+# macro zone(name, icon=None, is_open=True)
+  <li class="{{'is-shut' if not is_open}}">
+    <span class="box-pass-zone" aria-hidden="true">
+      # if icon
+        <span class="bi bi-{{icon}}"></span>
+      # else
+        <svg viewBox="0 0 26 18" width="26" height="18"><path d="M1 1h24v16H1zM1 4h24M1 14h24M13 1v16M7 4v10M19 4v10M7 9h12" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+      # endif
+    </span>
+    {{name}}
+  </li>
+# endmacro
+
+
+## who: a model.User, or None for whoever has no account yet. is_ours: a member, who plays
+## too. looks: for whoever has no player (teams.Person.looks). A long last name is written
+## smaller, by the letters that have to be in one line.
+# macro pass(who, name, flag, sport_name, role, is_ours=False, looks=False)
+  # set letters = name.split()[-1].split('-')|map('length')|max
+  <div class="box-pass">
+    <span class="box-pass-strap" aria-hidden="true"></span>
+    <article class="box-pass-card">
+      <header><img src="{{logo_url()}}" alt=""> <span>{{config.BRAND_NAME}}</span> <b>{{year_now()}}</b></header>
+      <div class="box-pass-photo" id="pass-photo">
+        # if who
+          <img src="{{who.avatar_url_size(512)}}" alt="">
+        # else
+          <span class="bi bi-{{role.icon}}" data-pass-icon aria-hidden="true"></span>
+        # endif
+        <span class="team-flag fi fi-{{flag}}" data-pass-flag aria-hidden="true"></span>
+      </div>
+      <div class="box-pass-text">
+        <strong class="box-pass-name" style="--letters: {{letters}}" data-pass-name>{{box.full_name(name)}}</strong>
+        <span class="box-pass-work"><span class="bi bi-{{role.icon}}" data-pass-icon aria-hidden="true"></span> <span data-pass-role>{{_(role.name)}}</span></span>
+        <small data-pass-sport>{{_(sport_name)}}</small>
+      </div>
+      <b class="box-pass-big">Box</b>
+      <ul class="box-pass-zones" aria-label="{{_('Πρόσβαση')}}">
+        {{zone(_('Κερκίδα'), 'people-fill')}}
+        {{zone(_('Καντίνα'), 'cup-straw')}}
+        {{zone(_('Γήπεδο'), is_open=is_ours)}}
+      </ul>
+    </article>
+    # if looks
+      {{box.looks_sign()}}
+    # endif
+  </div>
+# endmacro
+
+
+## A player with an empty seat (control.box.Ad), as in the back pages of a newspaper. tap: the
+## form with its token, for whoever can ask for it.
+# macro wanted(ad, tap=None)
+  # set url = url_for('player_profile', username=ad.player.username)
+  <article class="wanted">
+    <a class="wanted-face" href="{{url}}" tabindex="-1" aria-hidden="true"><img src="{{ad.player.avatar_url_size(256)}}" alt="" loading="lazy"></a>
+    <h3><small>{{_('Ζητείται')}}</small> {{_(ad.role.name)}}</h3>
+    <p>
+      # if ad.why
+        {{_(ad.why.text, **ad.why.values)}}
+      # else
+        {{_(ad.role.duty)}}.
+      # endif
+      {{_(ad.pay)}}
+    </p>
+    <div class="wanted-foot">
+      <a class="wanted-who" href="{{url}}">{{box.name(ad.player)}}</a>
+      # if tap
+        <form method="POST" action="{{url_for('team_apply', at='box')}}">
+          {{tap.csrf_token}}
+          <input type="hidden" name="role" value="{{ad.role.key}}">
+          <button type="submit" class="btn btn-default btn-block" name="player" value="{{ad.player.username}}"><span class="bi bi-hand-index-thumb" aria-hidden="true"></span> {{_('Ζήτα θέση')}}</button>
+        </form>
+      # endif
+    </div>
+  </article>
+# endmacro

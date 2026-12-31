@@ -40,9 +40,12 @@ def new_user_notification(user_db, connected=False):
 def new_outsider_notification(user_db):
   import push
 
+  alone = user_db.is_walk_on  # nobody from the crew has added them
   push.queue_admins(
-    '%s signed a contract' % user_db.name,
-    'Somebody new on the staff. Open their page to see what they do.',
+    ('%s is on the staff list' if alone else '%s signed a contract') % user_db.name,
+    'They added themselves. Only the members see them until somebody hires them.'
+    if alone
+    else 'Somebody new on the staff. Open their page to see what they do.',
     flask.url_for('player_profile', username=user_db.username),
     tag='signup-%s' % user_db.key.id(),
   )

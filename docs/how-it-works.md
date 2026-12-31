@@ -30,7 +30,7 @@ Some more are only a name so far: padel, beach volley, 3 on 3.
 | Captain | one per club | run that club: who gets in, its members, its events, a message to everybody |
 | Founder | was there at the start | whatever a captain can, in every club (in Poker, once they are in it) |
 | Admin | runs the site: at least two, never more than three | everything in [admin.md](admin.md) |
-| Team, from outside | not in the crew: signs a contract to be behind a player | watch, ask a player for a seat in their box, and build their own profile |
+| Team, from outside | not in the crew: behind a player with a contract, or on the list and looking for one | watch, starting from a page of their own, ask a player for a seat in their box, and build their own profile |
 
 **A founder always signs as one.** The Founder tag is on their page for good, and what they
 send to somebody else's club says that it's from a founder. Each of them also has a small
@@ -914,7 +914,8 @@ member, with a second job, or somebody from outside.
    face sends the contract.
 2. **The staff** is the list that everybody hires from, with the coaches first: people
    from outside, and the members who are in a team now. Any member puts somebody from
-   outside in it: what they do, a name, a country and an email.
+   outside in it: what they do, a name, a country and an email. Or they send them the page
+   where people put themselves in it.
 3. **Hiring** takes one tap there too, and an empty seat shows who of them can take it.
    Somebody new can go straight into the seat as well. In tennis it also suggests somebody,
    one at a time and with a reason: the one who always beats them knows what is wrong.
@@ -932,20 +933,29 @@ member, with a second job, or somebody from outside.
    player, or picks one of the players in `/teams/`, where the one who needs somebody the
    most comes first. The player says yes or no on their own page. Nobody else sees any of
    it, and when both have asked, that is a yes. After a no they can ask again in some days.
-8. **From outside they only watch.** Their page says how their players are doing and when
-   one of them is on court. With notifications on they hear about them, and about nobody
-   else.
-9. **Their profile** is what they do change: username, name, photo and flag, what they
-   do and since when, their athletes and their best days. The flag is next to their name
-   everywhere. A member in a team has the one of their tennis nationality.
-10. **The days.** Hired, gone and maybe back again: the member keeps the dates, as many
+8. **From outside they only watch,** and the site opens for them on a page of their own,
+   `/box/`. On it is their pass, as around the neck of whoever works at a tournament, then
+   the contracts that wait for them, how their players are doing and who of them is on
+   court. With notifications on they hear about their own players, and about nobody else's.
+9. **The small ads** are on the same page: the players who have an empty seat for what they
+   do, whoever needs somebody the most first and with the reason. One tap asks for the seat.
+   Nobody writes an ad, because an empty seat is one.
+10. **Anybody can put themselves on the list,** from `/box/` too: what they do, their flag,
+    and one button that signs them in with Google. Until somebody hires them only the
+    members see them there, and until then they can take themselves off it again.
+11. **"Looking for a player"** is a sign on whoever comes from outside and has none. It goes
+    up and comes down by itself, with their contracts.
+12. **Their profile** is what they do change, on the same page: username, name, photo and
+    flag, what they do and since when, their athletes and their best days. The flag is next
+    to their name everywhere. A member in a team has the one of their tennis nationality.
+13. **The days.** Hired, gone and maybe back again: the member keeps the dates, as many
     periods as there were and as far back as they go. An admin can too. Whoever is in a box
     can also leave it by themselves.
-11. **The record** is what the member did in those days: matches and Elo in
+14. **The record** is what the member did in those days: matches and Elo in
     tennis, best times in the other two. It changes nobody's Elo.
-12. **The coaches have a ranking** of their own, by the Elo that their players won with
+15. **The coaches have a ranking** of their own, by the Elo that their players won with
     them.
-13. **The board.** After three losses in a row it announces that the coach has its
+16. **The board.** After three losses in a row it announces that the coach has its
     full support. When somebody goes, "We part as friends" stays up for a week.
 
 `/teams/` has all of it.

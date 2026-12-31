@@ -300,7 +300,7 @@ def user_update(user_id=0):
   if not user_db:
     flask.abort(404)
   if user_db.outsider:  # there is much less to them
-    return flask.redirect(flask.url_for('outsider_details', user_id=user_id))
+    return flask.redirect(flask.url_for('box_desk', user_id=user_id))
 
   # ?back=player: "Edit" on a player page sends the admin back there.
   from_player = (

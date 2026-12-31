@@ -1,0 +1,704 @@
+/* /box/ (control/box.py): where whoever is in somebody's box from outside lands. Their pass
+   hangs from the top of the page, next to all the rest, and stays in sight while they write.
+   On anything narrower it is a small one, under their name. */
+.box-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  @media (--laptop-up) {
+    grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(0, 1fr) 292px;
+    column-gap: 30px;
+  }
+}
+.history-page .box-desk-top {
+  grid-row: 1;
+  grid-column: 1 / -1;
+  margin-bottom: 24px;
+  padding: 38px 34px 34px;
+  background: linear-gradient(120deg, var(--navy), var(--navy-deep));
+  h1 {
+    font-size: clamp(34px, 5vw, 56px);
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  p {
+    max-width: 560px;
+    margin: 0;
+    text-wrap: pretty;
+  }
+  @media (--laptop-up) {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 236px;
+    padding-right: 356px;
+  }
+  @media (--tablet-down) {
+    padding: 24px 20px 62px;
+    background: linear-gradient(150deg, var(--navy), var(--navy-deep));
+  }
+}
+.box-desk-side {
+  z-index: 1;
+  min-width: 0;
+  @media (--laptop-up) {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    margin: 12px 24px 0 0;
+  }
+  @media (--tablet-down) {
+    margin: -66px clamp(4px, 3vw, 12px) 24px;
+  }
+}
+.box-desk-main {
+  min-width: 0;
+  > .clubs-next {
+    margin-top: 28px;
+  }
+}
+
+/* The pass ----------------------------------------------------------------- */
+.box-pass {
+  position: relative;
+  padding-top: 58px;
+  transform-origin: 50% 0;
+  @media (--laptop-up) {
+    position: sticky;
+    top: calc(var(--topbar-height) + env(safe-area-inset-top));
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    animation: box-pass-swing 1.5s ease-in-out;
+  }
+  @media (--tablet-down) {
+    max-width: 460px;
+    margin: 0 auto;
+    padding-top: 22px;
+  }
+}
+@keyframes box-pass-swing {
+  0% {
+    transform: rotate(-2.6deg);
+  }
+  35% {
+    transform: rotate(1.7deg);
+  }
+  65% {
+    transform: rotate(-0.8deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+/* Its two ends come together at the clip. */
+.box-pass-strap {
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 19px;
+    height: 64px;
+    background: linear-gradient(90deg, var(--oc-lime-5), var(--oc-lime-3) 45%, var(--oc-lime-5));
+    transform-origin: 50% 100%;
+  }
+  &::before {
+    transform: translateX(-50%) skewX(16deg);
+  }
+  &::after {
+    background: linear-gradient(90deg, var(--oc-lime-6), var(--oc-lime-4) 55%, var(--oc-lime-6));
+    transform: translateX(-50%) skewX(-16deg);
+  }
+  @media (--tablet-down) {
+    &::before,
+    &::after {
+      width: 15px;
+      height: 30px;
+    }
+  }
+}
+.box-pass-card {
+  position: relative;
+  display: grid;
+  overflow: clip;
+  border-radius: 20px;
+  background: var(--oc-white);
+  box-shadow: 0 24px 46px -18px color-mix(in srgb, var(--oc-gray-9) 58%, transparent), 0 0 0 1px color-mix(in srgb, var(--oc-gray-9) 9%, transparent);
+  color: var(--oc-gray-9);
+  /* The hole for the clip, and the clip in it. */
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  &::before {
+    top: 12px;
+    width: 62px;
+    height: 11px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--navy) 88%, transparent);
+  }
+  &::after {
+    top: 0;
+    width: 24px;
+    height: 19px;
+    border-radius: 0 0 5px 5px;
+    background: linear-gradient(180deg, var(--oc-gray-5), var(--oc-gray-3) 40%, var(--oc-gray-6));
+  }
+  > header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 34px 18px 12px;
+    font-family: var(--font-family-display);
+    font-size: 15px;
+    font-weight: 800;
+    img {
+      width: 26px;
+      height: 26px;
+    }
+    > b {
+      margin-left: auto;
+      color: var(--oc-gray-6);
+      font-weight: 700;
+    }
+  }
+}
+.box-pass-photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  margin: 0 18px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--oc-indigo-0), var(--oc-indigo-2));
+  > img {
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    object-fit: cover;
+  }
+  > .bi {
+    color: var(--oc-indigo-4);
+    font-size: 84px;
+    line-height: 1;
+  }
+  > .team-flag {
+    position: absolute;
+    right: -8px;
+    bottom: -10px;
+    width: 58px;
+    border-radius: 7px;
+    box-shadow: 0 0 0 3px var(--oc-white);
+    line-height: 43px;
+  }
+  .photo-progress {
+    border-radius: inherit;
+  }
+}
+.box-pass-text {
+  display: grid;
+  container-type: inline-size;
+  justify-items: start;
+  min-width: 0;
+  padding: 16px 18px 14px;
+  small {
+    color: var(--ui-muted);
+    font-size: 13px;
+    font-weight: 600;
+  }
+}
+.box-pass-name {
+  max-width: 100%;
+  font-family: var(--font-family-display);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  > .staff-first,
+  > b {
+    display: block;
+  }
+  > .staff-first {
+    padding-right: 48px;
+  }
+  > b {
+    font-size: clamp(15px, 100cqi / (var(--letters) * 0.7), 27px);
+    font-weight: 800;
+    line-height: 1.02;
+    text-transform: uppercase;
+  }
+}
+.box-pass-work {
+  margin-top: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+  > .bi {
+    color: var(--oc-teal-7);
+  }
+}
+/* What lets them in, for whoever stands at the door to see from far. */
+.box-pass-big {
+  background: var(--oc-lime-4);
+  font-family: var(--font-family-display);
+  font-size: 42px;
+  font-weight: 800;
+  letter-spacing: 0.32em;
+  line-height: 1.24;
+  text-align: center;
+  text-indent: 0.32em;
+  text-transform: uppercase;
+}
+.box-pass-zones {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  background: var(--oc-gray-3);
+  list-style: none;
+  > li {
+    padding: 9px 4px 10px;
+    background: var(--oc-white);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.25;
+    text-align: center;
+  }
+  > .is-shut {
+    background: var(--oc-gray-1);
+    color: var(--oc-gray-6);
+  }
+}
+.box-pass-zone {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 22px;
+  margin: 0 auto 3px;
+  color: var(--oc-teal-7);
+  font-size: 19px;
+  line-height: 1;
+  .is-shut > & {
+    color: var(--oc-gray-5);
+    &::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      right: -2px;
+      left: -2px;
+      height: 3px;
+      margin-top: -1.5px;
+      border-radius: 2px;
+      background: var(--oc-red-7);
+      transform: rotate(-32deg);
+    }
+  }
+}
+/* The photo next to the name, and what is under them in one line. */
+@media (--tablet-down) {
+  .box-pass-card {
+    grid-template-columns: clamp(98px, 33vw, 124px) minmax(0, 1fr);
+    > header {
+      grid-column: 1 / -1;
+      padding: 23px 16px 10px;
+      font-size: 14px;
+      img {
+        width: 22px;
+        height: 22px;
+      }
+    }
+    &::before {
+      top: 9px;
+      width: 48px;
+      height: 9px;
+    }
+    &::after {
+      width: 20px;
+      height: 14px;
+    }
+  }
+  .box-pass-photo {
+    align-self: start;
+    margin: 0 0 14px 16px;
+    > .bi {
+      font-size: 46px;
+    }
+    > .team-flag {
+      right: -7px;
+      bottom: -6px;
+      width: 40px;
+      border-radius: 5px;
+      line-height: 30px;
+    }
+  }
+  .box-pass-text {
+    align-content: center;
+    padding: 0 12px 14px 18px;
+  }
+  .box-pass-name {
+    font-size: 15px;
+    > .staff-first {
+      padding-right: 0;
+    }
+  }
+  .box-pass-work {
+    margin-top: 6px;
+    font-size: 14px;
+  }
+  .box-pass-big {
+    display: grid;
+    place-content: center;
+    font-size: 25px;
+    letter-spacing: 0.2em;
+    text-indent: 0.2em;
+  }
+  .box-pass-zones > li {
+    padding: 6px 2px 8px;
+    font-size: 11px;
+  }
+  .box-pass-zone {
+    margin-bottom: 1px;
+    font-size: 16px;
+    svg {
+      width: 22px;
+      height: 15px;
+    }
+  }
+}
+
+/* "Looking for a player": it hangs from the pass, and it is on their page and in the list. */
+.looks-sign {
+  display: inline-block;
+  max-width: 100%;
+  > span {
+    display: block;
+    padding: 5px 13px 6px;
+    border-radius: 8px;
+    background: var(--oc-lime-4);
+    box-shadow: 0 5px 12px -5px color-mix(in srgb, var(--oc-gray-9) 55%, transparent);
+    color: var(--oc-gray-9);
+    font-family: var(--font-family-display);
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1.25;
+    text-align: center;
+  }
+  .staff-text > & {
+    margin-top: 6px;
+    > span {
+      padding: 2px 9px 3px;
+      border-radius: 7px;
+      box-shadow: none;
+      font-size: 13px;
+    }
+  }
+  .staff-hero &,
+  .box-pass & {
+    transform: rotate(-1.6deg);
+    > span {
+      font-size: 17px;
+    }
+  }
+  .staff-hero & {
+    @media (--tablet-up) {
+      display: table;
+      margin-bottom: 18px;
+    }
+  }
+  .box-pass & {
+    position: relative;
+    display: table;
+    margin: 0 auto;
+    padding-top: 17px;
+    > span {
+      position: relative;
+      padding: 7px 20px 8px;
+    }
+    /* The strings. */
+    &::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: 20%;
+      left: 20%;
+      height: 20px;
+      border: solid var(--oc-gray-6);
+      border-width: 0 2px;
+    }
+  }
+}
+
+/* What they write about themselves ----------------------------------------- */
+.history-page .box-form.story-card {
+  padding: 0;
+  > summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 20px;
+    font-family: var(--font-family-display);
+    font-size: 20px;
+    list-style: none;
+    cursor: pointer;
+    &::-webkit-details-marker {
+      display: none;
+    }
+    b {
+      flex: 1;
+      min-width: 0;
+      font-weight: 800;
+    }
+    .bi-pencil {
+      flex: none;
+      width: 40px;
+      border-radius: 11px;
+      background: var(--oc-lime-3);
+      font-size: 17px;
+      line-height: 40px;
+      text-align: center;
+    }
+    .bi-chevron-down {
+      color: var(--ui-muted);
+      font-size: 15px;
+      transition: transform 0.2s;
+    }
+    &:hover b {
+      color: var(--ui-accent);
+    }
+  }
+  &[open] > summary .bi-chevron-down {
+    transform: rotate(180deg);
+  }
+  > .photo-actions,
+  > form {
+    padding: 0 20px 20px;
+  }
+  > .photo-actions {
+    justify-content: flex-start;
+  }
+  .account-panel {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    /* The text of a card is bigger than what a form says under a field. */
+    p.help-block {
+      margin: 6px 0 0;
+      font-size: 13px;
+    }
+  }
+  textarea.form-control {
+    height: auto;
+  }
+  [name='since'] {
+    max-width: 180px;
+  }
+  @media (--phone) {
+    > summary {
+      padding: 14px;
+      font-size: 18px;
+    }
+    > .photo-actions,
+    > form {
+      padding: 0 14px 16px;
+    }
+  }
+}
+.box-form-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px 32px;
+  @media (--desktop-up) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.box-form-save {
+  display: block;
+  min-width: 200px;
+  height: 48px;
+  margin-left: auto;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 700;
+  @media (--phone) {
+    width: 100%;
+  }
+}
+/* Into the list: what they do, their flag and one button. */
+.history-page .box-join.story-card {
+  padding: 22px 24px;
+  .contract-yes {
+    max-width: 420px;
+    margin: 0 auto;
+  }
+  .contract-small {
+    max-width: 520px;
+    margin: 12px auto 0;
+    font-size: 13px;
+  }
+  .flag-pick {
+    max-width: 520px;
+    margin: 20px 0 22px;
+  }
+  @media (--phone) {
+    padding: 18px 14px;
+  }
+}
+.history-page .box-invite.story-card {
+  p {
+    margin-bottom: 14px;
+    color: var(--ui-muted);
+  }
+  .btn {
+    margin-bottom: 6px;
+    border-radius: 11px;
+    font-weight: 700;
+  }
+}
+
+/* The small ads: whoever has an empty seat --------------------------------- */
+.wanted-page {
+  margin: 34px 0 8px;
+  > header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 18px;
+    margin-bottom: 18px;
+    padding: 9px 2px 10px;
+    border: solid var(--oc-gray-8);
+    border-width: 4px 0 1px;
+  }
+  h2 {
+    margin: 0;
+    font-size: 27px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  > header p {
+    flex: 1 1 280px;
+    margin: 0;
+    color: var(--ui-muted);
+  }
+}
+.wanted-ads {
+  display: grid;
+  /* Never more than three in a row: there are six of them. */
+  grid-template-columns: repeat(auto-fill, minmax(min(max(240px, (100% - 40px) / 3), 100%), 1fr));
+  gap: 16px;
+}
+.wanted {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 14px;
+  padding: 15px 16px 16px;
+  border: 1px solid var(--oc-gray-4);
+  border-radius: 6px;
+  background: linear-gradient(180deg, var(--oc-gray-0), color-mix(in srgb, var(--oc-yellow-1) 34%, var(--oc-gray-0)));
+  h3 {
+    grid-row: 1;
+    grid-column: 1;
+    margin: 0 0 9px;
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.12;
+    text-align: left;
+    overflow-wrap: anywhere;
+    small {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--oc-red-8);
+      font-family: var(--font-family-display);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+  }
+  > p {
+    grid-column: 1 / -1;
+    margin: 0 0 10px;
+    font-size: 15px;
+    line-height: 1.4;
+    text-wrap: pretty;
+  }
+}
+/* The button under the name, and next to it where the ad is a wide one. */
+.wanted-foot {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px 12px;
+  > form {
+    flex: 1 1 100%;
+    @media (--phone) {
+      flex: 0 1 auto;
+      margin-left: auto;
+    }
+  }
+  .btn {
+    height: 42px;
+    border-radius: 11px;
+    font-weight: 700;
+  }
+}
+.wanted-face {
+  grid-row: 1;
+  grid-column: 2;
+  margin-bottom: 9px;
+  img {
+    width: 72px;
+    height: 72px;
+    border: 3px solid var(--oc-white);
+    border-radius: 14px;
+    background: var(--oc-gray-2);
+    box-shadow: 0 4px 10px -4px color-mix(in srgb, var(--oc-gray-9) 45%, transparent);
+    object-fit: cover;
+    transform: rotate(3deg);
+  }
+}
+.wanted-who {
+  min-width: 0;
+  color: var(--ui-text);
+  &:hover,
+  &:focus {
+    color: var(--ui-accent);
+    text-decoration: none;
+  }
+}
+.wanted-more {
+  margin-top: 26px;
+  h3 {
+    margin: 0 0 8px;
+    font-size: 16px;
+    font-weight: 800;
+    text-align: left;
+  }
+}
+
+.box-push {
+  margin-top: 26px;
+  padding-bottom: 14px;
+  &:has(> .account-push[hidden]) {
+    display: none;
+  }
+  .form-group {
+    margin: 0;
+  }
+}
+.box-leave {
+  display: block;
+  margin: 14px auto 0;
+  color: var(--ui-muted);
+}

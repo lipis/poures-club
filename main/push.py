@@ -1345,7 +1345,5 @@ def test(user_db):
   """Right after turning them on, so the member sees that it works."""
   with in_lang(user_db):
     title, body = i18n.gettext('Οι ειδοποιήσεις άνοιξαν'), hears(user_db)
-    url = flask.url_for('profile')
-    if user_db.outsider:
-      url = flask.url_for('player_profile', username=user_db.username)
+    url = flask.url_for('box_home' if user_db.outsider else 'profile')
   return send(user_db, title, body, url, tag='push-on')

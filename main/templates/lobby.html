@@ -108,6 +108,13 @@
     # endfor
   </div>
 
+  # if can_join
+    <a class="support-ask lobby-box" href="{{url_for('box_home')}}">
+      <span class="lobby-box-icon" aria-hidden="true"><span class="bi bi-person-badge"></span></span>
+      <span><b>{{_('Ψάχνεις παίχτη;')}}</b> <small>{{_('Πες τι κάνεις και μπες στη λίστα. Από εκεί προσλαμβάνουν οι παίχτες μας.')}}</small></span>
+      <span class="bi bi-chevron-right" aria-hidden="true"></span>
+    </a>
+  # endif
   {{support.ask('', _('Κόλλησες;'), _('Μίλα με το support.'))}}
 
   # include 'bit/club_home_cards.html'

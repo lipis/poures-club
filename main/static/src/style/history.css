@@ -413,6 +413,7 @@
     small {
       color: var(--oc-gray-7);
       font-size: 13px;
+      overflow-wrap: anywhere;
     }
   }
   /* For whoever runs clubs (owners, founders, admins): straight to each

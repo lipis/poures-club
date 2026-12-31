@@ -31,6 +31,8 @@ class Career(ndb.Model):
   role = ndb.StringProperty()  # teams.ROLES
   since = ndb.IntegerProperty()  # the year they started
   moments = ndb.TextProperty()  # their athletes and their best days, a line each
+  # They put themselves in the list, and nobody has hired them yet (User.is_walk_on).
+  walk_on = ndb.BooleanProperty(default=False)
 
 
 class User(model.Base):
@@ -362,6 +364,12 @@ class User(model.Base):
     menu."""
     # Sign-ups get the starting Elo without playing, so that one says nothing.
     return self.plays_tennis or bool(self.elo and round(self.elo) != config.START_ELO)
+
+  @property
+  def is_walk_on(self):
+    """From outside, with nobody from the crew behind them yet: they put themselves in the
+    list, and only the members see them there (teams.py)."""
+    return bool(self.outsider and self.career and self.career.walk_on)
 
   @property
   def in_lobby(self):

@@ -15,6 +15,7 @@ import {initBackstage} from './backstage';
 import {initBand} from './band';
 import {initBets, initPolaroid} from './bets';
 import {initBig3} from './big3';
+import {initBoxPass} from './box-pass';
 import {initChamp} from './champ';
 import {initCinema} from './cinema';
 import {initChessClocks} from './chess-clock';
@@ -185,6 +186,7 @@ export const initPage = (): void => {
   initClock24();
   initCtu();
   initTeams();
+  initBoxPass();
   initUsername(); // before what the contacts write in the same form
   initContactPick();
   initContacts();
