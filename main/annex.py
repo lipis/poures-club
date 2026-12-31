@@ -233,6 +233,7 @@ class Annex(branches.Branch, key=KEY):
 
 
 class Adviser(Annex, key=ADVISER):
+  under = KEY
   nobody = 'Nobody yet. They are in from the beginning.'
   can = ('Λες τη γνώμη σου, όποτε θέλεις.',)
   cannot = ('Δεν αποφασίζεις.',)

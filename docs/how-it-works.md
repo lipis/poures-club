@@ -71,6 +71,10 @@ captain, Poures TV and its director, Stoixismash, the World Championship of ches
 of the Academy. The admins give each one to one member, move it and take it back, in
 Admin > Branches. While nobody has it, they run it.
 
+- **All of them are one tree,** in Admin > Branches. The club plays a company: whoever runs the
+  site is its CEO, on top, with the admins and the founders next to them, and every branch is a
+  department with one seat. It says who has it, what they are called and what it is for, and the
+  free ones are there too.
 - **Every club has a back door on its page**, into the room that it is run from, and so has
   Poures TV. Only whoever runs it and the admins have the key. The founders have theirs on the
   page of all the clubs, and so do the clubs without a page of their own.
@@ -82,11 +86,10 @@ Admin > Branches. While nobody has it, they run it.
   notifications on their phone, and one or two things to try on somebody made up, so nothing
   can go wrong. After each step they say "I did it", or "I didn't get it", and then somebody
   explains.
-- **The last step is their contract.** The club plays a company here: whoever runs the site
-  is its CEO, a branch is a department, and a contract is one sheet of paper with the rules of
-  the branch: what they can do, what isn't theirs, and what we ask of them. It has a small
-  print of its own, room for what they would like to do in the job, and nothing about money.
-  The CEO has signed already.
+- **The last step is their contract,** one sheet of paper with the rules of the branch: what
+  they can do, what isn't theirs, and what we ask of them. It has a small print of its own,
+  room for what they would like to do in the job, and nothing about money. The CEO has signed
+  already.
 - **Their signature opens the back door**, and everything in their hands with it. Until then
   nobody else sees whose it is going to be, whoever runs it while it is nobody's goes on
   running it, and a line on top of the site says how far they are and what comes next. One tap

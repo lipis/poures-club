@@ -1,11 +1,11 @@
 """The control room of who runs what (branches.py), and in macro/branch.html the way into each
 room and the taps of the card in there.
 
-/admin/branches/ has every branch with whoever runs it, and for the one who listens what the
-others said, which no other admin hears of. /admin/branches/<key>/ has the contract of one, how
-far they are with its training and the faces to give it to. One tap gives it, with the link of
-the contract ready to send (control/hiring.py), and the Undo on top of the page puts everybody
-back exactly as they were. A branch that isn't for the eyes of an admin (Branch.shows_to) is on
+/admin/branches/ has every branch with whoever runs it, as one tree (branch_tree.py), and for the
+one who listens what the others said, which no other admin hears of. /admin/branches/<key>/ has
+the contract of one, how far they are with its training and the faces to give it to. One tap
+gives it, with the link of the contract ready to send (control/hiring.py), and the Undo on top of
+the page puts everybody back exactly as they were. A branch that isn't for the eyes of an admin (Branch.shows_to) is on
 neither."""
 
 import collections
@@ -16,8 +16,8 @@ import wtforms
 import academy
 import auth
 import branch_talk
+import branch_tree
 import branches
-import clubs
 import hiring
 import i18n
 import model
@@ -189,22 +189,32 @@ def admin_branches():
   shown = [one for one in branches.BRANCHES.values() if one.shows_to(me)]
   rows = [row_of(one, user_dbs, phones) for one in shown]
   active = by_name(db for db in user_dbs if db.active and not db.outsider)
+  admins = [db for db in active if db.admin]
+  tree, apart = branch_tree.grow(rows)
   return flask.render_template(
     'admin/admin_branches.html',
     html_class='admin-branches',
     title='Branches',
     back_url_for='admin',
-    groups=[
-      ('The clubs', [row for row in rows if row.branch.key in clubs.KEYS]),
-      ('Everything else', [row for row in rows if row.branch.key not in clubs.KEYS]),
-    ],
-    admins=[db for db in active if db.admin],
+    boss=branches.listener(),
+    admins=admins,
     founders=[db for db in active if db.founder],
+    tree=tree,
+    apart=apart,
+    only_mine=only_for(me, admins, shown),
     notes=branch_talk.everything() if branches.listens(me) else None,
     free=[row.branch for row in rows if not row.holder and hiring.can_open(row.branch)],
-    looks_for=hiring.looks_for(),
+    looks_for=hiring.looks_for() if branches.listens(me) else (),
     longest=branch_talk.LONGEST,
   )
+
+
+def only_for(me, admins, shown):
+  """The branches that the other admins don't hear of, for the one who should know that."""
+  others = [db for db in admins if db.key != me.key]
+  if not others or not branches.listens(me):
+    return []
+  return [one for one in shown if not any(one.shows_to(db) for db in others)]
 
 
 @app.route('/admin/branches/<key>/', methods=['GET', 'POST'])

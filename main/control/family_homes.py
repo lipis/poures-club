@@ -75,6 +75,7 @@ class Families(branches.Branch, key='families'):
   first = 'It goes with a house. Tick it on that house, in the list of the families.'
   fixed = True
   quiet = True
+  apart = True
   can = (
     'Λες ποιος έχει οικογένεια και ποια είναι η επόμενη.',
     'Ανοίγεις σπίτια και γράφεις την πρόσκλησή τους.',
