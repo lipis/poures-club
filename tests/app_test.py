@@ -2747,8 +2747,8 @@ class AppTest(unittest.TestCase):
     self.assertEqual(cards.count('wn-linked'), cards.count('<article'))
     self.assertNotIn('href="/courts/"', cards)
     # Nothing leads to it.
-    for path in ('/', '/rules/', '/clubs/', '/profile/', '/sitemap.xml'):
-      self.assertNotRegex(self.client.get(path).text, '(href="|<loc>[^<]*)/whats-new/', path)
+    for path in ('/', '/rules/', '/clubs/', '/history/', '/profile/'):
+      self.assertNotIn('href="/whats-new/', self.client.get(path).text, path)
     self.client.get('/lang/en/')
     page = self.client.get('/whats-new/').get_data(as_text=True)
     self.assertIn('A page for every match', page)

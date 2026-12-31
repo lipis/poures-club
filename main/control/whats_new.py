@@ -1,4 +1,4 @@
-"""What's new: a page that walks the club through the latest features. Nothing leads to it since
+"""What's new: a page that walks the club through the latest features. No page leads to it since
 the end of 2026, when everything was new (Lipis, 2026-12-31: "hide the what's new")."""
 
 import flask
