@@ -46709,7 +46709,7 @@ class AppTest(unittest.TestCase):
     remote = '/big/%s/' % code
     url = lambda client: client.get('/big/now/').get_json()['url']  # noqa: E731
     press = lambda on: self.client.post(remote, data={'on': on}).status_code  # noqa: E731
-    lit = lambda: re.findall(r'value="([\w-]+)" aria-pressed="true"', self.page(remote))  # noqa: E731
+    lit = lambda: re.findall(r'value="([\w-]+)"[^>]* aria-pressed="true"', self.page(remote))  # noqa: E731
     # Nobody has to be signed in for it. The channel of the crew isn't on it.
     keys = re.findall(r'name="on" value="([\w-]+)"', self.page(remote))
     self.assertEqual(keys, ['zapping', 'tennis', 'clubs', 'kids', 'mtv'])
@@ -46771,6 +46771,13 @@ class AppTest(unittest.TestCase):
       self.assertEqual((now()['url'], now()['isIn']), (usual, True))
     with self.big_at(21, 30):
       self.assertEqual((now()['url'], now()['kind']), (room, 'room'))
+      # What the script of the page needs from the one of the tablets: the channel at once, its
+      # first tap, and what it says after that.
+      tablet = screen.get(room).get_data(as_text=True)
+      for part in ("var KEY = 'room-tv'", 'class="touch layer"', 'class="tools note off"'):
+        self.assertIn(part, tablet)
+      self.assertIn("sessionStorage.setItem('room-tv', '1')", screen.get('/big/').text)
+      remote = '/big/%s/' % self.big_code(screen)
       # Another phone in the house changes nothing.
       self.login(self.carol)
       self.assertEqual(press('mtv'), 303)

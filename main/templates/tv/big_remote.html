@@ -19,7 +19,7 @@
       <span>{{_('Ζάπινγκ')}} <small>{{_('Αλλάζει κανάλι μόνη της')}}</small></span>
     </button>
     # for number, one in channels
-      <button name="on" value="{{one.key}}" aria-pressed="{{(on == one.key)|tojson}}"><b class="tv-key">{{number}}</b> <span>{{_(one.name)}}</span></button>
+      <button name="on" value="{{one.key}}" data-tv-channel="{{one.key}}" aria-pressed="{{(on == one.key)|tojson}}"><b class="tv-key">{{number}}</b> <span>{{_(one.name)}}</span></button>
     # endfor
   </form>
 # endblock

@@ -94,12 +94,15 @@
       width: 46px;
       height: 42px;
     }
+    /* What is on has the colour of the channel. */
     &[aria-pressed='true'] {
-      --chan: var(--oc-white);
-      background: var(--oc-lime-4);
+      background: var(--chan);
       color: var(--oc-gray-9);
       small {
         color: var(--oc-gray-8);
+      }
+      .tv-key {
+        background: var(--oc-white);
       }
     }
   }

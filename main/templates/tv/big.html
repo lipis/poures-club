@@ -144,11 +144,12 @@
         var page = pageOf(frame);
         return !!page && page.readyState === 'complete' && !!page.querySelector('.tv, .live, .clock, .nt-page body');
       }
-      // Between two shows, or while there are ads. A match has none of it, and a night takes what
-      // is new by itself.
+      // Between two shows, or while there are ads. The music never stops, so there it is twice a day.
+      // A match has none of it, and a night takes what is new by itself.
       function isBetween() {
         var page = on.kind === 'tv' && pageOf(on.frame), set = page && page.querySelector('[data-tv]');
-        return !!set && (set.getAttribute('data-mode') === 'ident' || set.getAttribute('data-mode') === 'ads');
+        var mode = set ? set.getAttribute('data-mode') : '';
+        return mode === 'ident' || mode === 'ads' || (!!mode && Date.now() - on.at > 4 * LONG);
       }
 
       function load() {
@@ -185,7 +186,12 @@
           coming = null;
           failed = Date.now();
         }
-        if (coming || Date.now() - failed < LATE || (news.kind !== 'room' && !canTv)) return;
+        if (news.kind !== 'room' && !canTv) { // then it is the clock of this page
+          if (on) box.removeChild(on.frame);
+          on = null;
+          return;
+        }
+        if (coming || Date.now() - failed < LATE) return;
         var isOld = on && (on.version !== news.version || Date.now() - on.at > LONG);
         if (!on || on.url !== news.url || (isOld && isBetween())) load();
       }

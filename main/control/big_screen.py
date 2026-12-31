@@ -230,3 +230,6 @@ def big_remote(code):
       form=live.LiveForm(),
     )
   )
+
+
+big_remote.takes_outsiders = True  # see auth.outsiders_only_watch()
