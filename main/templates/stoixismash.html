@@ -299,7 +299,7 @@
           <small>{{_('Οι δωρεάν μάρκες παίζουν κανονικά.')}}</small>
         # else
           <b>{{_('Μπες στο ρόστερ')}}</b>
-          <small>{{_('Υπογράφεις συμβόλαιο, και παίρνεις {n} μάρκες ακόμα.', n=chips.ROSTER - chips.GUEST)}}</small>
+          <small>{{_('Υπογράφεις συμβόλαιο, και παίρνεις {n} μάρκες ακόμα.', n=chips.ROSTER - chips_gift())}}</small>
         # endif
       </span>
       <span class="bi bi-chevron-right" aria-hidden="true"></span>

@@ -1,0 +1,24 @@
+## The card of a fan, as the season tickets of a stadium (templates/fans.html). Their number is
+## theirs for good, and with an account so is their name.
+<section class="fan-card fan-{{mine[0].key}}" id="card">
+  <div class="fan-card-face">{{club.fan('fan-me', me_db.avatar_url_size(192) if me_db else '')}}</div>
+  <div class="fan-card-text">
+    <small>POURES FAN CLUB</small>
+    <strong>{{me_db.nickname or me_db.name if me_db else mine|map(attribute='name')|join(' & ') ~ ' fan'}}</strong>
+    <ul>
+      # for section in mine
+        <li class="fan-{{section.key}}"><b>{{_('Θύρα')}} {{section.gate}}</b> {{_('από τις {date}', date=days[section.key]|date_text('day'))}}</li>
+      # endfor
+      # if fan_db.matches
+        <li>{{_('{n} αγώνες live', n=fan_db.matches|length) if fan_db.matches|length > 1 else _('1 αγώνας live')}}</li>
+      # endif
+      # if idol_db
+        <li class="is-idol"><a href="{{url_for('player_profile', username=idol_db.username)}}#fans" title="{{_('Το ίνδαλμά σου')}}"><img src="{{idol_db.avatar_url_size(64)}}" alt=""> {{idol_db.nickname or idol_db.name}}!</a></li>
+      # endif
+    </ul>
+  </div>
+  # if not me_db
+    <a class="btn btn-default" hx-boost="false" href="{{url_for('signin', next=url_for('fan_club'))}}"><span class="bi bi-google" aria-hidden="true"></span> {{_('Κράτα το με το Google')}}</a>
+  # endif
+  <div class="fan-card-no {{'is-first' if fan_db.number == 1}}" aria-label="No. {{fan_db.number}}"><small>No.</small><b>{{'%03d' % fan_db.number}}</b><small>{{_('για πάντα')}}</small><span></span></div>
+</section>

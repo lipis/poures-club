@@ -105,6 +105,7 @@ from .live_forgotten import *
 from .score_replay import *
 from .chess_tour import *
 from .chess_arbiter import *
+from .fan import *
 from .tv import *
 from .tv_replay import *
 from .tv_bells import *
