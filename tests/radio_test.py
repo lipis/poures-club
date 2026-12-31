@@ -92,8 +92,8 @@ class RadioTest(unittest.TestCase):
     self.assertEqual((mhz, title), (radio.TITLE, radio.TITLE - 12))
     # Never so much that a thumb gives up, and then a title is as long as the way to the next.
     self.assertEqual(radio.wide([980, 981]), (1700, 158))
-    # What it plays by itself is far enough from each other for a dial that goes by quickly.
-    self.assertEqual(radio.wide([song.at for song in radio.SONGS.values()]), (64, 256))
+    # The longest one of the old songs needs 280 pixels.
+    self.assertEqual(radio.wide([song.at for song in radio.SONGS.values()]), (70, 282))
 
   def test_the_name_and_the_music(self):
     named = lambda **values: [radio.named(radio.EMPTY, values)[key] for key in ('name', 'music')]

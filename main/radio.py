@@ -108,7 +108,7 @@ def wide(found):
   places: enough for a title between any two, and a thumb never has to go on for too long."""
   found = sorted(found)
   close = min([high - low for low, high in zip(found, found[1:])], default=HIGH - LOW)
-  mhz = min(max(round(TITLE * 10 / close), 64), 1700)
+  mhz = min(max(round(TITLE * 10 / close), 70), 1700)
   return mhz, mhz * close // 10 - 12
 
 
