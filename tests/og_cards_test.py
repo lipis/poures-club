@@ -14,6 +14,7 @@ from PIL import Image, ImageChops, ImageDraw
 
 import family_clock
 import flags
+import flow
 import og_cards
 import og_image
 import summits
@@ -122,6 +123,20 @@ class CardsTest(unittest.TestCase):
         self.opened(draw(some, '12.345', picture))
       # Only the last ones hang there.
       self.assertEqual(draw(races, '7', picture), draw(races[-4:], '7', picture))
+
+  def test_the_river(self):
+    draw = lambda people, title='Το ποτάμι', line='Όλοι μαζί.': og_cards.flow_card(
+      title, line, flow.outlines(people), flow.trees(people), BRAND
+    )
+    crew = [
+      flow.Person(n, [(flow.HOUR * (n + 1) * m, 0) for m in range(1, 1 + flow.MONTHS)], None)
+      for n in range(17)
+    ]
+    for people in (crew[:1], crew[:4], crew):
+      self.opened(draw(people))
+      self.opened(draw(people, LONG, LONG + ' ' + LONG))
+    # Everybody has their own place in it.
+    self.assertIsNotNone(self.changed(draw(crew[:4]), draw(crew[:5])))
 
   def test_the_champion(self):
     for name, days in (('Al', '1'), (LONG, '12.345')):

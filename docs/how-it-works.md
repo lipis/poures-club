@@ -955,6 +955,18 @@ point, the longest trail run, the longest hike, and all the climbing together.
 - **A watch goes by the pressure of the air,** and climbs by itself when the weather changes.
   What went up faster than anybody could is left out.
 
+**The last twelve months are a river**, on a page that Marathon, Cycling and Trails all lead to:
+
+- **Everybody is a stream in it,** with all their sports together: the wider it is, the more
+  hours on the move. It comes from a year ago and stops at today, with no goal ahead.
+- **There is no ranking.** They flow next to each other in another order every day, and a
+  number is always a round one: about 200 hours.
+- **The kilometres are of all of us together,** and they go around the world: from
+  Thessaloniki to the east, through the four cities of the Grand Slams and back home.
+- **From Garmin it is every sport** of whoever shows their last 12 months there to everyone.
+  From a file it is the runs, the rides and the hikes. Whoever isn't in it is under the river,
+  with what is missing.
+
 **Whoever runs or rides is an animal**, and `/athletes/` has all of them:
 
 - **No two are the same.** Which one it is comes out of their records, and the strongest claim

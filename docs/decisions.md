@@ -335,11 +335,11 @@ The short list. If you want to change something here, talk about it first.
   finds a door that says nothing about it. Who came is forgotten in a month.
 - What the blackboard of the Academy says is for everybody. The photo on it is of the crew and
   for the crew, and nobody else hears that there is one.
-- Garmin records count only if they are public there. No public, no data. The file
-  of an Apple Watch or of Strava is read on the member's own device: only their runs,
-  their rides, their hikes and the total of the rest leave it, never a route or a heart rate.
-  Of an outing in the mountains there is never the name either, which often says where
-  somebody lives.
+- Garmin records count only if they are public there, and so do the last twelve months. No
+  public, no data. The file of an Apple Watch or of Strava is read on the member's own
+  device: only their runs, their rides, their hikes and the total of the rest leave it, never
+  a route or a heart rate. Of an outing in the mountains there is never the name either,
+  which often says where somebody lives.
 - No map says where somebody lives: a route on it begins and ends a little way from the
   door (`doors.py`).
 - Which pub the Bulldogs go to, when, and who is in there is for them alone. Its name and its
@@ -402,6 +402,9 @@ The short list. If you want to change something here, talk about it first.
   numbers to the others, so there the members bring their own file.
 - On the trails it's how much and how high, never how fast, and a hike is worth as much as a
   run.
+- The last twelve months have no ranking, "because everybody are a winner anyway". All the
+  sports count in one thing, the hours on the move, and how many somebody has shows in how wide
+  they are drawn. In words it's about so many, and the page never says the number itself.
 
 ## The look
 

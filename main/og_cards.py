@@ -1176,3 +1176,55 @@ def day_lewis_card(name, shout, brand):
   font = og_image._font('bold', 112)
   draw.text((WIDTH - PAD, 166), shout, font=font, fill=og_image.SHOUT, anchor='rm')
   return og_image.jpeg(img)
+
+
+###############################################################################
+# The river of the last twelve months (flow.py), as on its page: style/flow.css has these colours
+# and flow.html these two trees
+###############################################################################
+LAND = (235, 251, 238), (244, 252, 227)  # oc-green-0, oc-lime-0
+WATER = (  # --tone
+  (34, 139, 230),  # oc-blue-6
+  (12, 166, 120),  # oc-teal-7
+  (66, 99, 235),  # oc-indigo-7
+  (21, 170, 191),  # oc-cyan-6
+  BLUE_9,
+  (32, 201, 151),  # oc-teal-5
+)
+LEAVES, TRUNKS = mix(LAND[0], (55, 178, 77), 0.62), mix(LAND[0], ORANGE_9, 0.45)
+FIR = (13, 1), (23, 15), (18, 15), (25, 25), (1, 25), (8, 15), (3, 15)  # in 26 x 32
+CROWN = (5, 2, 21, 18), (1, 8, 25, 24)
+RIVER = 286, 634  # where its room starts and ends, from the top
+TODAY = 86  # how far along (of 100) the right edge of the picture is
+
+
+def flow_card(title, line, streams, trees, brand):
+  """streams: flow.outlines(), trees: flow.trees(). It says nobody's name."""
+  big = 2
+  img = _slope(*LAND)
+  art = Image.new('RGBA', (WIDTH * big, HEIGHT * big), (*LAND[0], 0))
+  draw = ImageDraw.Draw(art)
+
+  def spot(along, across):
+    top, bottom = RIVER
+    # It comes from a little outside of the picture, or its end would show.
+    return (along * WIDTH / TODAY - 4) * big, (top + across * (bottom - top) / 100) * big
+
+  for tone, shape in streams:
+    around = [spot(along / 10, across / 10) for along, across in shape]
+    draw.polygon(around, WATER[tone])
+    draw.line([*around, around[0]], LAND[1], 2 * big, joint='curve')
+  for kind, size, along, across in trees:
+    (x, y), much = spot(along, across), 1.5 * size * big
+    left, top = x - 13 * much, y - 16 * much
+    foot = 24 - 4 * kind
+    draw.rectangle([left + 11 * much, top + foot * much, left + 15 * much, top + 31 * much], TRUNKS)
+    if kind:
+      for box in CROWN:
+        draw.ellipse([(left, top)[n % 2] + side * much for n, side in enumerate(box)], LEAVES)
+    else:
+      draw.polygon([(left + a * much, top + b * much) for a, b in FIR], LEAVES)
+  img.alpha_composite(art.resize(SIZE, Image.LANCZOS))
+  palette = Palette(None, None, GRAY_9, GRAY_8)
+  _words(img, title, '', line, palette, brand, size=84, width=WIDTH - 2 * PAD, top=140, most=1)
+  return og_image.jpeg(img)
