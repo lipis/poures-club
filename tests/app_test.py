@@ -30900,7 +30900,9 @@ class AppTest(unittest.TestCase):
       self.assertIn('data-place="finals"', page)
       with self.app.test_request_context('/'):
         asked = tv_slams.how_many_go(self.tv_viewer(), Random(3))
-        self.assertEqual((asked[0], asked[1][asked[2]]), ('Πόσοι παίζουν στο Poures Finals 2024;', '4'))
+        self.assertEqual(
+          (asked[0], asked[1][asked[2]]), ('Πόσοι παίζουν στο Poures Finals 2024;', '4')
+        )
         # When it is, is one of the answers, and the others are never.
         text, answers, right, _more = tv_slams.when_it_is(self.tv_viewer(), Random(3))
         self.assertRegex(answers[right], r'\d\d:\d\d$')

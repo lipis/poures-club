@@ -91,7 +91,9 @@ export const openSegment = (spot: HTMLElement): void => {
   for (const page of all('[data-page]', spot)) lookFor(page);
   const cells = all('[data-flap]', spot).map((cell) => {
     const line = cell.closest('li');
-    const row = [...(line?.parentElement?.children ?? [])].indexOf(line as Element);
+    const row = [...(line?.parentElement?.children ?? [])].indexOf(
+      line as Element,
+    );
     return {cell, text: cell.textContent ?? '', from: row * ROWS};
   });
   if (cells.length) turn(cells);
