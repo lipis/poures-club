@@ -1,0 +1,5 @@
+## For a page that the script of an older version may have put here, on a screen that has been on
+## all day: only the body is changed then (common/nav.ts), so it loads all of it again, once.
+<script>
+  if (!document.querySelector('head script[src="{{asset('main.ts')}}"]')) location.reload();
+</script>

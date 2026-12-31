@@ -130,6 +130,18 @@ def story(night_db):
   }
 
 
+def rebuys(night_db):
+  """When each re-buy of a night was, as its tap says it, the first one first and a double one
+  twice. On a cash night it is whatever somebody puts in after their first buy-in."""
+  found, seated = [], set()
+  for action in poker.live(night_db.actions):
+    again = action['kind'] in (poker.BUY_IN, poker.TOP_UP) and action['player'] in seated
+    if again or action['kind'] == poker_tour.REBUY:
+      found += [action['at']] * action.get('times', 1)
+    seated.add(action['player'])
+  return found
+
+
 def bubbles(nights, user_id):
   """How many times a member went out on the bubble."""
   count = 0

@@ -74,6 +74,29 @@ class ActsTest(unittest.TestCase):
     self.assertEqual(act(MIDNIGHT), poker_tv.CHANGE)
     self.assertEqual(act(MIDNIGHT + poker_tv.MINUTE), poker_tv.ROOM)
 
+  def test_the_button_of_the_host_is_a_countdown_whatever_the_hour(self):
+    zero, second = MIDNIGHT + minutes(90), timedelta(seconds=1)
+    called = poker_tv.Times(MIDNIGHT, zero)
+    act = lambda at, status='open': poker_tv.act_at(at, called, status, is_called=True)  # noqa: E731
+    # It stays until the first chips, also for an announcer who comes on late.
+    for at in (zero - minutes(10), zero - second, zero, zero + minutes(1)):
+      self.assertEqual(act(at), poker_tv.COUNT)
+    self.assertEqual(act(zero + minutes(1), 'live'), poker_tv.ROOM)
+    # Only the last minutes of the old year come before it.
+    self.assertEqual(act(MIDNIGHT - poker_tv.CLUBS - second), poker_tv.COUNT)
+    self.assertEqual(act(MIDNIGHT - poker_tv.CLUBS), poker_tv.SQUARE)
+    self.assertEqual(act(MIDNIGHT), poker_tv.CHANGE)
+    self.assertEqual(act(MIDNIGHT + poker_tv.MINUTE), poker_tv.COUNT)
+
+  def test_the_announcer_never_talks_over_the_change_of_the_year(self):
+    ten, show = minutes(10), timedelta(seconds=40)
+    zero = lambda now: poker_tv.showtime(now, MIDNIGHT, ten, show)  # noqa: E731
+    for before in (60, 13, 8, -20):
+      now = MIDNIGHT - minutes(before)
+      self.assertEqual(zero(now), now + ten)
+    for before in (12, 11, 10, 9):
+      self.assertEqual(zero(MIDNIGHT - minutes(before)), MIDNIGHT + poker_tv.MINUTE)
+
   def test_a_game_long_after_midnight_has_a_programme_before_it(self):
     later = poker_tv.Times(MIDNIGHT, MIDNIGHT + timedelta(hours=20))
     act = lambda at: poker_tv.act_at(at, later, 'open')  # noqa: E731
@@ -150,8 +173,9 @@ class RoomTest(unittest.TestCase):
 
 
 class PressTest(unittest.TestCase):
-  def programme(self, tonight=(), night='2027', ends=None):
-    return press.programme(night, EVE, MIDNIGHT, STARTS, ends or STARTS + minutes(20), tonight)
+  def programme(self, tonight=(), night='2027', ends=None, order=None):
+    ends = ends or STARTS + minutes(20)
+    return press.programme(night, EVE, MIDNIGHT, STARTS, ends, tonight, order)
 
   def test_every_character_is_in_the_papers(self):
     self.assertEqual(set(press.GANG), set(poker_cast.BY_KEY))
@@ -184,18 +208,20 @@ class PressTest(unittest.TestCase):
   def test_everything_that_is_on_is_there_to_be_shown(self):
     keys = {
       press.SQUARE: {''}, press.SPLIT: {''}, press.AD: set(press.ADS), press.CLUB: set(press.CLUBS),
-      press.STAR: set(press.STARS), press.TALLY: set(press.TALLIES),
+      press.STAR: set(press.STARS), press.TALLY: set(press.TALLIES), press.JOKE: set(press.JOKES),
       press.PAGE: set(press.GANG), press.POST: set(press.GANG),
       press.PAPER: {one[2] for one in press.TIMES + press.SEEN + press.BACK},
       press.VOICE: {who for who, _said in press.VOICES},
     }  # fmt: skip
     self.assertEqual(set(keys), set(press.KINDS))
-    for slot in self.programme() + demo.programme(TIMES):
+    everything = self.programme() + self.programme(order=press.TABLE) + demo.programme(TIMES)
+    for slot in everything:
       self.assertIn(slot.key, keys[slot.kind])
+    self.assertEqual({slot.kind for slot in everything}, set(press.KINDS))
     with open(os.path.join(ROOT, 'main/templates/tv/night/ads.html'), encoding='utf-8') as page:
       drawn = set(re.findall(r"key == '(\w+)'", page.read()))
     self.assertLessEqual(set(press.ADS) | set(press.CLUBS), drawn)
-    for name in press.STARS + press.TALLIES:
+    for name in press.STARS + press.TALLIES + press.JOKES:
       path = os.path.join(ROOT, 'main/templates/tv/spot/%s.html' % name)
       self.assertTrue(os.path.exists(path), name)
 
@@ -244,6 +270,15 @@ class PressTest(unittest.TestCase):
     self.assertIn(papers[-1].key, [one[2] for one in press.BACK])
     for one in press.TIMES + press.SEEN + press.BACK:
       self.assertEqual(press.paper(one[2]), one)
+
+  def test_where_the_cards_are_they_laugh_in_the_breaks(self):
+    """Nobody there needs a club, or four pictures of what is on."""
+    slots = self.programme(order=press.TABLE)
+    self.assertFalse({press.CLUB, press.SPLIT} & {slot.kind for slot in slots})
+    jokes = [slot.key for slot in slots if slot.kind == press.JOKE]
+    self.assertEqual(Counter(jokes[:8]), Counter(press.JOKES * 2))
+    # At home it is the other way round.
+    self.assertNotIn(press.JOKE, {slot.kind for slot in self.programme()})
 
   def test_the_clubs_that_they_hear_about(self):
     """Tennis first, and chess too. Of Warcraft there isn't much (Lipis, 2026-12-30)."""

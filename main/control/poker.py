@@ -58,9 +58,15 @@ from .og import og_page_url
 
 KIND_LABELS = {'cash': 'Cash game', 'freezeout': 'Freezeout', 'rebuy': 'Rebuy'}
 
+DEALER = 'dealer'  # flask.session: the countdown that began with a tap on this device
+
 # Each kind has its own icon wherever it shows, so they are learned (Lipis,
 # 2026-12-23): ice and fire for the two tournaments. Don't use these for anything else on the poker pages.
 KIND_ICONS = {'cash': 'cash-coin', 'freezeout': 'snow', 'rebuy': 'fire'}
+
+# For so long after a re-buy the guinea pig of the place eats its leaf in front of whoever has
+# the page open: every phone has asked for the live part by then.
+BITE = timedelta(seconds=20)
 
 ERRORS = {
   poker.NO_PLAYER: 'Δεν είναι στο τραπέζι.',
@@ -83,7 +89,7 @@ ERRORS = {
   'said-no': 'Είπες όχι. Μόνο ο οικοδεσπότης μπορεί να σε καλέσει ξανά.',
   'started-already': 'Ξεκίνησε ήδη: δεν γυρίζει σε demo.',
   'no-start': 'Πρώτα ο οικοδεσπότης πατάει το μεγάλο κουμπί.',
-  'too-early': 'Το μεγάλο κουμπί βγαίνει την ώρα που ξεκινάμε.',
+  'too-early': 'Το μεγάλο κουμπί βγαίνει μία ώρα πριν ξεκινήσουμε.',
   'edit-only': 'Αυτό αλλάζει μόνο από τις «Αλλαγές».',
   'too-few': 'Χρειάζονται τουλάχιστον δύο.',
   poker_tour.LATE: 'Το late registration έκλεισε.',
@@ -718,6 +724,7 @@ def start_check(night_db, rows, on_keys):
   members = [view for view in coming if view['user_db']]
   return {
     'time': local.strftime('%H:%M'),
+    'opens': poker_store.to_local(poker_notify.opens_at(night_db)).strftime('%H:%M'),
     'day': '%s %d' % (i18n.format_date(local.date(), 'weekday'), local.year),
     'late': poker_store.small_hours(local)[0],
     'place': poker_store.place_name(night_db),
@@ -775,6 +782,20 @@ def night_house(night_db, user_db):
     and (not night_db.demo or poker_store.runs_club(user_db))
   )
   return house if shows_photo or not house else house._replace(photo='')
+
+
+def pig_of(night_db, user_db, now):
+  """The guinea pig of the place of a night that is on (poker/night_pig.html): how many leaves
+  of lettuce it has had, one for each re-buy, and whether it has only now got the last one.
+  None where there isn't any, and on a freezeout."""
+  if night_db.status != 'live' or night_db.kind == 'freezeout':
+    return None
+  house = night_house(night_db, user_db)
+  if not house or 'pets-guinea' not in [rule.key for rule in house.rules]:
+    return None
+  leaves = poker_stats.rebuys(night_db)
+  eats = bool(leaves) and now - poker.parse_time(leaves[-1]) < BITE
+  return {'leaves': len(leaves), 'eats': eats}
 
 
 def house_context(night_db, user_db, views, host=False):
@@ -991,9 +1012,12 @@ def live_context(night_db, user_db, error=None):
     'can_reopen': not open_night and poker_store.can_reopen(user_db, night_db),
     'forgotten_hours': poker.FORGOTTEN,
     'timer': night_timer(night_db, now),
+    'pig': pig_of(night_db, user_db, now),
     'seconds': None if open_night else poker_stats.seconds(night_db),
     'can_delete': host and not has_money(night_db),
     'waits_start': poker_store.waits_start(night_db),
+    'show_at': show_at(night_db),
+    'show_mine': is_mine(night_db),
     'announcer': announcer,
     'drinks': poker_store.own_drinks(night_db),
     'ready': poker_notify.ready(night_db, now),
@@ -1016,11 +1040,14 @@ def live_context(night_db, user_db, error=None):
     'kind_name': KIND_LABELS[night_db.kind],
     'gus': gus_hand.panel(night_db, user_db, now, views),
     # When this changes, so does the page around the live part (poker.ts).
-    'stage': '%s%s %d'
-    % (
-      night_db.status,
-      ' rehearsal' if night_db.rehearsal else '',
-      night_db.user_key.id() if night_db.user_key else 0,
+    'stage': stage_for(
+      '%s%s %d'
+      % (
+        night_db.status,
+        ' rehearsal' if night_db.rehearsal else '',
+        night_db.user_key.id() if night_db.user_key else 0,
+      ),
+      night_db,
     ),
     'live_url': flask.url_for('poker_live', ref=night_db.ref),
     # A tap says which demo it was meant for: the next one has the same address.
@@ -1117,7 +1144,9 @@ def invitation_context(night_db, user_db, state, error=None):
     'error': _(ERRORS[error]) if error in ERRORS else None,
     'action_form': NightActionForm(),
     'step': step_of(night_db, now),
-    'stage': state,  # an answer changes the whole page, the start only for those in
+    'show_at': show_at(night_db),
+    # An answer changes the whole page, the start only for those in.
+    'stage': stage_for(state, night_db),
     'runs_it': poker_store.is_host(user_db, night_db),
     'live_url': flask.url_for('poker_live', ref=night_db.ref, view='invitation'),
     'act_url': flask.url_for('poker_act', ref=night_db.ref, view='invitation'),
@@ -1319,15 +1348,39 @@ def sealed_invitation_card(token):
   return jpg(drawn(og_cards.sealed_card, *words, wears_lights()), 3600, private=True)
 
 
+def show_at(night_db):
+  """When the countdown after the big button gets to zero, in milliseconds (site/poker.ts).
+  None before the button, and once the night has begun."""
+  if not night_db.showtime or not poker_store.waits_start(night_db):
+    return None
+  return epoch(night_db.showtime)
+
+
+def epoch(when):
+  return int(when.replace(tzinfo=UTC).timestamp() * 1000)
+
+
+def is_mine(night_db):
+  """The big button was pressed on this device, so the announcer is heard from it."""
+  at = show_at(night_db)
+  return bool(at) and flask.session.get(DEALER) == at
+
+
+def stage_for(stage, night_db):
+  """What the page around the live part goes by (site/poker.ts). While the countdown runs, a
+  script from before there was one gets something else: it asks for the whole page then, and
+  that one loads the new script (bit/new_script.html)."""
+  is_old = flask.request.headers.get('X-Poker') == '1'
+  return '%s ten' % stage if is_old and show_at(night_db) else stage
+
+
 def just_began(night_db, me):
   """For the confetti on every page of a special night that is open when it begins, or
   opens right after (site/deal-show.ts): when that was and what time it is, in milliseconds,
   and good luck to whoever plays."""
   if night_db.status != 'live' or not night_db.began:
     return None
-  began, now = (
-    int(at.replace(tzinfo=UTC).timestamp() * 1000) for at in (night_db.began, datetime.utcnow())
-  )
+  began, now = epoch(night_db.began), epoch(datetime.utcnow())
   luck = _('Καλή τύχη, {name}!', name=me['name']) if me else _('Καλή τύχη σε όλους!')
   return {'began': began, 'now': now, 'luck': luck}
 
@@ -1733,10 +1786,10 @@ def tap(night_db, user_db, what, form, host, now):
     said = 'in' if what == 'yes' else what
     return poker_store.answer(night_db, member_id, said, now, by_host=host, own=own)
 
-  if what in ('official', 'rehearsal', 'over', 'curtain', 'begin'):
+  if what in ('official', 'rehearsal', 'over', 'count', 'hold', 'curtain', 'begin'):
     # A special night: its host's switch between the rehearsal and the real one,
-    # the rehearsal from its beginning, and the big start button: first the announcer
-    # begins, then the night.
+    # the rehearsal from its beginning, and the big start button: ten minutes on every
+    # screen, that they can stop, then the announcer begins, and then the night.
     if not host or not night_db.special:
       return 'not-host'
     if what == 'official':
@@ -1745,6 +1798,13 @@ def tap(night_db, user_db, what, form, host, now):
       return poker_notify.go_back(night_db)
     if what == 'over':
       return poker_notify.start_over(night_db)
+    if what == 'count':
+      error, showtime = poker_notify.count(night_db, now)
+      if showtime:
+        flask.session[DEALER] = epoch(showtime)
+      return error
+    if what == 'hold':
+      return poker_notify.hold(night_db)
     if what == 'curtain':
       return poker_notify.curtain(night_db, now, form.get('gone', type=float))
     return poker_notify.start(night_db, now)

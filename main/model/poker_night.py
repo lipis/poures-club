@@ -55,8 +55,10 @@ class PokerNight(model.Base):
   later_max = ndb.IntegerProperty(default=0)
   # open (who is in) -> live (money on the table) -> closed (pot 0, all out)
   status = ndb.StringProperty(default='open', choices=['open', 'live', 'closed'])
-  # A special night: when the announcer began (announcer.py), on the big button of its host,
-  # and when the night itself did, on his last words.
+  # A special night: when the announcer comes on (announcer.py), ten minutes after the big
+  # button of its host, when he really began on that screen, and when the night itself did, on
+  # his last words.
+  showtime = ndb.DateTimeProperty()
   curtain = ndb.DateTimeProperty()
   began = ndb.DateTimeProperty()
   closed = ndb.DateTimeProperty()
@@ -121,6 +123,12 @@ class PokerNight(model.Base):
     """A special night counts as the year before the one it starts in, which
     is its id, whatever its date is moved to."""
     return self.key.id() - 1 if self.special else None
+
+  @property
+  def begins_at(self):
+    """When it begins, as far as anybody knows: the hour that everybody was told, and once
+    its host has pressed the big button, the end of its countdown."""
+    return self.showtime or self.starts_at
 
   @property
   def rehearsal(self):

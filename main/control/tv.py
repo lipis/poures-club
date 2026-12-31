@@ -86,8 +86,9 @@ def on_air():
 def state_of(live_db):
   """What a set that stays open compares, to know that something has happened: which match is
   on, and if it is over, or a poker night for whoever may see it."""
-  if poker_tv.on_now():
-    return poker_tv.HERE
+  night = poker_tv.on_now()
+  if night:
+    return poker_tv.NOW if poker_tv.is_theirs(night, live.me_db()) else poker_tv.HERE
   if not live_db:
     return ''
   return live_db.ref if live_db.is_open else '%s over' % live_db.ref
@@ -321,12 +322,9 @@ def tv_now():
 @app.route('/tv/spots/')
 @asking_once()
 def tv_more():
-  """A handful of ads for whoever is watching. live: the match on their screen. had: which of the
-  real news it has had (tv_real.py), the last one at the end."""
-  args = flask.request.args
-  viewer = tv_spots.viewer_now(live_store.by_ref(args.get('live') or ''))
-  viewer.had = [key for key in args.get('had', '').split(',') if key]
-  spots = tv_spots.spots(viewer)
+  """A handful of ads for whoever is watching. live: the match on their screen."""
+  live_db = live_store.by_ref(flask.request.args.get('live') or '')
+  spots = tv_spots.spots(tv_spots.viewer_now(live_db))
   return live.no_store(flask.render_template('tv/spots.html', spots=spots))
 
 

@@ -348,13 +348,11 @@ a computer says next to it what the channel has at this hour.
     site yet are late, each for a reason of its own. The potato went early, to find a place at the
     front, and it writes postcards. It is all on the page of the Slam as well, and nobody knows
     who plays whom before the draw.
-13. **Some of it is real.** Between the jokes, now and then, comes something that has happened out
-    there: somebody has won the title again, a record is gone, a cup starts in so many days. It is
-    from what our clubs do, and whoever is in one hears of that first, or from the rest of the
-    world. All of it has the same mark, REAL LIFE, in the corner and across the whole picture, and
-    nothing else has it. Each says where we have read it, and a tap opens that page. None comes
-    twice on the same screen before all of them have been on. The news at eight have one of each
-    kind, and the latest ones run along the bottom.
+13. **When there is a Grand Slam out there, it says so.** For as long as one is on, and for some
+    days after somebody wins it, one of the ads is real: how many days are left, or who won. It has
+    a mark that nothing else has, REAL LIFE, in the corner and across the whole picture. It says
+    where we have read it, and a tap opens that page. It is only an aside, once an hour at most
+    and after our own news along the bottom, and it is in no show.
 14. **It is dressed for what is on:** the Finals, or a Slam in the colours of its season. A
     red light in its corner says "Match point" for as long as the next match can end a bet, a
     Slam or the Finals.
@@ -767,9 +765,10 @@ member can host.
   support, right under them.
 - Every member's own place has rules too: smoking, shoes, pets and so on, as many as they
   like. What there is to eat isn't one of them, as that is something else every time. Whoever
-  lives there taps them in once and they show on every night there. The captain, the founders
-  who are in the club and the admins can do it for anybody, one place after the other, and
-  change what is there, with an Undo.
+  lives there taps them in once and they show on every night there. There is nothing to save:
+  every tap is kept as it is made, and the sign under the house says so, with an Undo. The
+  captain, the founders who are in the club and the admins can do it for anybody, one place
+  after the other, and change what is there, with an Undo for all of it.
 - A place can have one small photo too, from Google Photos. Whoever is invited there
   finds it next to its name on the page of the night, until it's over.
 - And a place says whether it has a balcony, and **a fireplace**, because everybody likes
@@ -781,8 +780,9 @@ member can host.
   same: it is built in one of seven ways, in the colours of its owner's deck, and
   everything they tap has its spot in it. The shoes are at the door, whoever smokes is on
   the balcony, and the cat sleeps by the fire, or sits on the roof where there is none. The
-  guinea pig is a black one that never stops eating. The kids have the room with the star, and
-  its light goes off where it has to be quiet.
+  guinea pig is a black one that never stops eating: on a night there it gets a leaf of
+  lettuce with every re-buy, and it is fatter and fatter until the end. The kids have the room
+  with the star, and its light goes off where it has to be quiet.
 - The house is in the New York of the club, before anybody played online: in Manhattan when
   the real one is in the centre of a city, in Brooklyn when it is in a neighbourhood, in New
   Jersey when it is in the suburbs. There it has **a gang of its own**, like the Bowery
@@ -816,12 +816,18 @@ member can host.
   With one more tap it is Poures TV. It needs no account, it stays on by itself, and an old
   one from a drawer does fine. There is no name and no money on it, and a while after the
   night the address opens nothing.
-- **The night starts with a real announcer.** The host's button plays the one of the World
-  Series of Poker, in his own video on YouTube, and every screen in the room writes the words
-  as he says them. With the last one the cards are dealt: the phone of everybody who is coming
-  rings with good luck and their name, and the page of the night fills with confetti. Whoever
-  runs the night can see it all before, and that tells nobody. If the video doesn't play, the
-  night starts without it.
+- **The host starts it whenever everybody is there.** The big button comes out an hour before
+  the time that was said, and from the tap on it's ten minutes, whatever the hour: a countdown
+  on every phone, every tablet and every TV of the table, so that they all find their seat.
+  Whatever else a TV had on makes room for it, and until the last game is over everything there
+  is about this night, with something to laugh about in the breaks. The host can also say that
+  it isn't time yet, and then the countdown never was.
+- **Then comes a real announcer**, the one of the World Series of Poker, in his own video on
+  YouTube. He is heard from the device that the button was pressed on, and every screen in the
+  room writes the words as he says them. With the last one the cards are dealt: the phone of
+  everybody who is coming rings with good luck and their name, and the page of the night fills
+  with confetti. Whoever runs the night can see it all before, and that tells nobody. If the
+  video doesn't play, or that device is asleep by then, the night starts without it.
 - Whoever is coming hears it once on the day, while the shops are still open, with what they
   said that they bring.
 - The five rules that matter most sit on five cards, on a felt with the two colours of the
@@ -836,10 +842,10 @@ member can host.
 **The chips are our own**, the same on the site and, once somebody makes them, on the table:
 red 25, white and blue 100, green 500, black 1000. One side is the potato of the logo, the
 other one is purée. A night shows in piles what everybody starts with, and the free chips of
-Stoixismash lie in the same piles. They have a page for whoever is signed in, with a small link
-at the bottom of the site: each of them in 3D, to toss like a coin, all of them in their case and
-what each stack starts with. Whoever has a place without a deck, chips or a mat finds the shop
-for it there. How they are made is in [chips](chips/README.md).
+Stoixismash lie in the same piles. They have a page for everybody, with a small link at the
+bottom of the site: each of them in 3D, to toss like a coin, all of them in their case and what
+each stack starts with. Whoever has a place without a deck, chips or a mat finds the shop for it
+there. How they are made is in [chips](chips/README.md).
 
 The site only counts. The money is on the table, in real life.
 

@@ -43,6 +43,10 @@ Read that first: `branches.py`, `training.py`, `support.py`, `thoughts.py`, `rat
 `chess_title.py`, `camps.py`, `teams.py`, `academy.py`, `animals.py`, `bulldogs.py`,
 `instagram.py` and `push.py`.
 
+From the big button of a poker night to its first cards there are ten minutes, on every screen:
+`count()` in `poker_notify.py` starts them, `poker/night_count.html` and `site/poker.ts` are the
+page of the night, `poker/room.html` a tablet in the room, and `COUNT` in `poker_tv.py` the TV.
+
 The small TV in the header is `control/tv_header.py`: what is on it, for whom, and where a tap
 leads. `poker_board.py` is what it says of a night of poker, and `site/tune-in.ts` asks again
 while a page stays open.
@@ -61,9 +65,9 @@ draws them from all that we have played, and `control/tv_slams.py` the ones abou
 Which one is on is up to a hat in the browser (`site/tv-hat.ts`), and what moves in them by itself
 is in `site/tv-segments.ts`. What the shop has is in
 `control/tv_shop.py`, the blackboard of the pub in `control/tv_board.py` and the real ads in
-`control/tv_friends.py`. What has really happened out there is in `real_life.py`, and
-`control/tv_real.py` puts it between the ads, in the news at eight and along the bottom.
-Whose turn it is of the ads (`site/tv-turns.ts`) and when the TV changes channel by itself
+`control/tv_friends.py`. The Grand Slams out there are in `real_life.py`, and `control/tv_real.py`
+puts the one that is on between the ads. Whose turn it is of the ads (`site/tv-turns.ts`), how
+often one of them is real (`site/tv-real.ts`) and when the TV changes channel by itself
 (`site/tv-zapping.ts`) is up to the browser, because only the browser knows what has really been
 on. What No. 1 wears, drives and gives away is in `control/tv_number_one.py`, and `pourcedes.py`
 is the car. The ads for a night of the poker club that is ahead are in `control/tv_reunion.py`
@@ -181,6 +185,11 @@ anything that needs a manual step in the Google Cloud console.
   Sign-in, downloads and live tables need `hx-boost="false"`. What has to go on while
   the page changes is next to the `<body>`, not in it, and never moves from there: an
   `<iframe>` that is moved starts again.
+- **A TV can be on all day, with the script of this morning.** From page to page only the
+  `<body>` changes. A page that can't do without the new one has `bit/new_script.html`, which
+  loads all of it again, once. A question to the server says what its script can do, and an
+  answer that it wouldn't understand sends it to such a page (`stage_for()` in
+  `control/poker.py`, `news()` in `control/poker_tv.py`).
 - **One thing with music at a time.** Whatever starts to play says `musicStarts()`
   (`common/music.ts`), and what was on before it stops.
 - **What floats at the bottom of a phone stands on `--tabbar-height`**, never on a number:
@@ -251,10 +260,10 @@ anything that needs a manual step in the Google Cloud console.
   nothing in there may use `random` by itself, or a link that isn't the same for all. It is
   drawn from what the programme has looked up already, and a test says when one asks for more.
   A joke is a line in `segments.py`, in all five languages.
-- **The real news are written by hand**, in `real_life.py`: what happened, one line of ours, and
-  the page where somebody has read it, in all five languages. Each has a last day, and then it
-  is off the air by itself. The mark on them (`tv/spot/real.html`, `tv-real.css`) and its blue are
-  for them alone.
+- **The real news are written by hand**, in `real_life.py`: a Grand Slam or who has just won it,
+  one line of ours, and the page where somebody has read it, in all five languages. Each comes on
+  and goes off the air by itself, on its first and its last day. The mark on them
+  (`tv/spot/real.html`, `tv-real.css`) and its blue are for them alone.
 - **Whatever is on the screen of Poures TV is also in a window of 432 by 270**, that somebody
   sees from the corner of an eye. It is the same template, so look at it there too:
   `/tv/window/`. A match in it is `live/part.html` with `alone`, and what is under the
@@ -270,7 +279,9 @@ anything that needs a manual step in the Google Cloud console.
   needs its drawing in `img/house/`, and its spot in the house: `macro/poker_home.html`. The
   ones that matter most come first, as the first five of a place are on its cards. An animal is
   never on one: it sits on the table itself, so its key goes in `table()` of
-  `macro/poker_house.html` and in `PETS` of `site/house.ts` too. The gang of a
+  `macro/poker_house.html` and in `PETS` of `site/house.ts` too. The form sends all of itself
+  with every tap, so whatever else changes a place goes through `poker_house.save()`: a form
+  that was opened before that is old, and loads again. The gang of a
   place is saved by its name, so a changed one in `poker_turf.py` is lost to whoever had it.
   The links to order a deck, chips or a mat go to the page with the endpoint `poures_chips`,
   and without one they aren't there.
