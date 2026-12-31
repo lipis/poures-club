@@ -14,6 +14,7 @@ The court and the scoreboard are the ones of the broadcast (templates/live/), so
 is on clay again. A match of a Slam has its score again as well, without the court
 (score_replay.py)."""
 
+from datetime import datetime
 import statistics
 
 import flask
@@ -234,8 +235,13 @@ def shelf():
 
 
 def can_see(live_db):
-  """A demo is only for whoever runs Tennis."""
-  return replays.is_one(live_db) and (not live_db.demo or live_store.runs_club(live.me_db()))
+  """A demo knows its end from the start, and people bet on it: before that only whoever runs
+  Tennis can."""
+  if not replays.is_one(live_db):
+    return False
+  if not live_db.demo or live_store.runs_club(live.me_db()):
+    return True
+  return live_store.score_of(live_db, datetime.utcnow()).winner is not None
 
 
 @app.route('/tv/replay/<ref>/film/')
