@@ -24,8 +24,14 @@ const TELL_EVERY = 1000;
 const LOOK_EVERY = 500; // whether it has closed
 
 /** What it is on: the channel, when it is an old match that they came to see again how many
- * seconds of it they have seen, and whether it turns by itself (tv-zapping.ts). */
-type On = {channel: string; at?: number; isZapping?: boolean};
+ * seconds of it they have seen, whether it turns by itself (tv-zapping.ts), and whether somebody
+ * hears its music (mtv.ts). */
+type On = {
+  channel: string;
+  at?: number;
+  isZapping?: boolean;
+  isLoud?: boolean;
+};
 /** The screen of the page: what is on it, and what to do when something happens to the other. */
 type Here = {
   on: () => On;
@@ -152,6 +158,7 @@ const goOut = async (href: string): Promise<void> => {
   else url.searchParams.set('at', String(Math.floor(on.at)));
   if (on.isZapping !== undefined)
     url.searchParams.set('zap', String(Number(on.isZapping)));
+  if (on.isLoud) url.searchParams.set('loud', '1');
   const one = (await float(url.href)) ?? popUp(url.href);
   if (!one) return; // the browser doesn't want any
   last = on;

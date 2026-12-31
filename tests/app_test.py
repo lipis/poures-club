@@ -8559,6 +8559,66 @@ class AppTest(unittest.TestCase):
       self.open_the_band(False)
       self.assertEqual(self.ads_for()['gig'].url, '')
 
+  def test_the_channel_with_nothing_but_music(self):
+    import html
+    import my_runs
+    import tv_desk
+
+    def on_air(user_db=None):
+      """What is on, and everything that it plays."""
+      shows, _rest = self.programme(user_db)
+      on = [name for name in ('mtv', 'tuning') if name in shows]
+      found = re.search(r"data-mtv='([^']*)'", shows.get('mtv', ''))
+      return on, json.loads(html.unescape(found.group(1))) if found else None
+
+    # Before anybody has a song, and there is no such thing as nothing.
+    self.assertEqual(on_air(), (['tuning'], None))
+    _maker, singer = self.with_a_band()
+    on, air = on_air()
+    self.assertEqual(on, ['mtv'])
+    self.assertEqual([one['name'] for one in air['bands']], ['The Band'])
+    self.assertEqual(
+      [(one['title'], one['video'], one['s'], one['band'], one['year']) for one in air['songs']],
+      [('La <la>', 'abc-EFG_123', 65, 0, 2016), ('The encore', 'xyz_EFG-456', 65, 0, 2016)],
+    )
+    # What it says about it is in the file, or something that one can count.
+    self.assertEqual(air['songs'][0]['about'][0], ['Ένα <b>', ''])
+    self.assertIn(['Ολόκληρο κρατάει 1:05.', ''], air['songs'][0]['about'])
+    # The same for whoever watches: the music, and the name of the band.
+    self.assertEqual(on_air(singer), (on, air))
+    page = self.tv('/tv/mtv/').text
+    ready = self.tv('/tv/programme/?music').text
+    line = self.programme(None)[1]['tickers']['mtv']
+    self.assertIn(['The Band', '2 τραγούδια'], [list(one) for one in line])
+    said = json.dumps([air, line], ensure_ascii=False)
+    for text in (said, page.split('<footer')[0]):
+      for more in ('hoebe', 'οίβη', self.at('band'), my_runs.OWNER.title()):
+        self.assertNotIn(more, text)
+    # Its link has a picture and words of its own.
+    self.assertIn('/p/img/tv/mtv.jpg', page)
+    self.assertNotIn('/p/img/tv/mtv.jpg', self.tv('/tv/2/').text)
+    # A TV that has been on since before there was such a channel has no player for it. It hears
+    # nothing of it, and so it never turns to it by itself.
+    (told, rest), (known, others) = self.programme(None), self.programme(None, knows='')
+    self.assertEqual(told.keys() - known.keys(), {'mtv'})
+    keys = [one['key'] for one in others['channels']]
+    self.assertEqual([one['key'] for one in rest['channels'] if one['key'] != 'mtv'], keys)
+    self.assertEqual(rest['tag'], others['tag'])
+    # Not one ad, not even waiting in the page. YouTube hears of nobody before the channel is on.
+    self.assertNotIn('data-tv-first', page)
+    self.assertIn('data-tv-first', self.tv('/tv/2/').text)
+    for one in (page, ready):
+      self.assertNotIn('youtube-nocookie', one)
+      self.assertNotIn('<iframe', one)
+    # Whoever runs the TV can take the music off the air, and the band tunes its guitars.
+    self.assertIn('tuning', tv_desk.ALWAYS)
+    self.director()
+    self.client.post('/tv/control/turn/show/mtv/')
+    self.assertEqual(on_air(), (['tuning'], None))
+    self.director()
+    self.client.post('/tv/control/turn/show/mtv/', data={'on': '1'})
+    self.assertEqual(on_air(), (on, air))
+
   def test_the_t_shirt_of_the_tour(self):
     from unittest import mock
     import slam_store
@@ -30634,13 +30694,14 @@ class AppTest(unittest.TestCase):
     programme = importlib.import_module('control.tv_programme')
     return mock.patch.object(programme, 'memcache', mock.Mock(**{'get.return_value': None}))
 
-  def programme(self, user_db=None):
+  def programme(self, user_db=None, knows='music'):
     """What a TV gets when somebody turns it on, or a visitor: ({the name of a show: all of its
-    scenes}, {all the rest: 'channels', 'tickers', 'tag'...}). No show of it breaks."""
+    scenes}, {all the rest: 'channels', 'tickers', 'tag'...}). No show of it breaks. knows: what
+    the script of its page can do."""
     import json
 
     with self.nobody_has_asked(), self.assertNoLogs(level='ERROR'):
-      text = self.tv('/tv/programme/', user_db).text
+      text = self.tv('/tv/programme/?' + knows, user_db).text
     shows = re.findall(r'<template data-tv-show="([\w-]+)".*?>(.*?)</template>', text, re.S)
     return dict(shows), json.loads(re.search(r'data-tv-channels>(.*?)</script>', text, re.S)[1])
 
@@ -30681,6 +30742,8 @@ class AppTest(unittest.TestCase):
     return slam_db, live_db
 
   def test_every_show_of_poures_tv_in_every_language(self):
+    from unittest import mock
+
     import flask
     import i18n
     import tv_guide
@@ -30749,7 +30812,9 @@ class AppTest(unittest.TestCase):
       self.fix_race(2024, [self.alice, self.bob, self.carol, dave])
       self.make_finals(4)
       look()
-    with self.on_day(date(2026, 7, 10)):
+    # Without a song the channel with the music waits for one.
+    music = importlib.import_module('control.tv_mtv')
+    with self.on_day(date(2026, 7, 10)), mock.patch.object(music, 'bands', return_value=[]):
       look()
     with self.on_day(date(2026, 12, 31)):
       look()
@@ -30779,7 +30844,7 @@ class AppTest(unittest.TestCase):
         shows, rest = self.programme(user_db)
         told.add(repr((shows, rest)))
         self.assertEqual('sh-bill' in shows.get('dinner', ''), sees_bets)
-        self.assertEqual(len(rest['channels']), 4 if in_crew else 3)
+        self.assertEqual(len(rest['channels']), 5 if in_crew else 4)
       self.assertEqual(len(told), 1, people)
       # So the first one makes it, and the others get the same.
       with mock.patch.object(programme, 'shows', wraps=programme.shows) as made:
@@ -31364,7 +31429,7 @@ class AppTest(unittest.TestCase):
       told, rest = self.programme(user_db)
       self.assertFalse(closed & set(told))
       self.assertNotIn('new-york', rest['tickers'])
-      self.assertEqual([one['key'] for one in rest['channels']], ['tennis', 'clubs', 'kids'])
+      self.assertEqual([one['key'] for one in rest['channels']], ['tennis', 'clubs', 'kids', 'mtv'])
       self.assertEqual(
         set(self.room(user_db, c='new-york', v='me')['counts']),
         {one['key'] for one in rest['channels']},
@@ -31385,7 +31450,7 @@ class AppTest(unittest.TestCase):
     told, rest = self.programme(agent)
     self.assertLessEqual(closed - {'chips', 'reunion', 'buildup'}, set(told))
     last = rest['channels'][-1]
-    self.assertEqual((last['key'], last['number']), ('new-york', 4))
+    self.assertEqual((last['key'], last['number']), ('new-york', 5))
     page = self.tv('/tv/new-york/', agent).text
     self.assertRegex(page, r'<title>\s*New York · Poures TV')
     self.assertRegex(page, r'data-of="tennis" href="/tv/new-york/" data-tv-channel="new-york"')
@@ -31777,7 +31842,7 @@ class AppTest(unittest.TestCase):
     self.room(v='one', c='kids')  # the same one, in another window
     self.room(self.alice, c='new-york')
     self.room(self.bob, c='tennis')
-    channels = {'Poures TV': 1, 'Poures TV 2': 3, 'Small Fry': 1, 'New York': 1}
+    channels = {'Poures TV': 1, 'Poures TV 2': 3, 'Small Fry': 1, 'Poures MTV': 0, 'New York': 1}
     # They read it in English, like all of their pages, and it is on the first one of them too.
     for path in ('/admin/tv/', '/admin/tv/watching/', '/admin/'):
       page = self.tv(path, self.admin).text
@@ -31840,6 +31905,7 @@ class AppTest(unittest.TestCase):
       ('/tv/', 'Poures TV'),
       ('/tv/2/', 'Poures TV 2 · Poures TV'),
       ('/tv/kids/', 'Πουρεδάκια · Poures TV'),
+      ('/tv/mtv/', 'Poures MTV · Poures TV'),
     ):
       page = self.tv(path).text
       self.assertRegex(page, r'<title>\s*%s\b' % title)
@@ -31883,6 +31949,7 @@ class AppTest(unittest.TestCase):
       ('tennis', None),
       ('clubs', neo),
       ('kids', None),
+      ('mtv', None),
       ('new-york', self.alice),
     ):
       page = self.small(user_db, c=key)
@@ -43871,7 +43938,8 @@ class AppTest(unittest.TestCase):
     for hour in (14, 22):  # all day long, so that everybody can see when it begins
       with self.tv_at(hour):
         found = zones(self.carol)
-        self.assertEqual(found.pop('kids'), [])
+        # The children and the music go on as on every other day.
+        self.assertEqual([found.pop('kids'), found.pop('mtv')], [[], []])
         self.assertEqual(set(found), set(tv_guide.BUILD_UP[1]))
         for (zone,) in found.values():
           self.assertEqual([zone['from'], zone['until']], hours)

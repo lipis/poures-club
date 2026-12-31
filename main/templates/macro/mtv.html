@@ -1,0 +1,162 @@
+## Poures MTV (control/tv_mtv.py): the sign of the channel, and whoever sits, plays or speaks
+## around its videos. The looks are in mtv.css. The sign is an M of four french fries with TV on
+## it in ketchup, and it is of another material every time: --skin, --fry, --lit and --dim come
+## from where it stands (data-skin).
+# from 'macro/potato.html' import body, headset
+# from 'macro/gigs.html' import voice, bass, keys, drums, limb
+
+## What some of the signs are made of. Once on every screen that has one.
+# macro patterns()
+  <svg class="mtv-patterns" width="0" height="0" aria-hidden="true"><defs>
+    <pattern id="mtv-checks" width="24" height="24" patternUnits="userSpaceOnUse"><path fill="var(--oc-white)" d="M0 0h24v24H0z"/><path fill="var(--oc-red-6)" opacity=".5" d="M0 0h12v24H0zM0 0h24v12H0z"/></pattern>
+    <pattern id="mtv-candy" width="28" height="28" patternUnits="userSpaceOnUse" patternTransform="rotate(-38)"><path fill="var(--oc-white)" d="M0 0h28v28H0z"/><path fill="var(--oc-red-6)" d="M0 0h28v11H0z"/><path fill="var(--oc-red-3)" d="M0 18h28v3H0z"/></pattern>
+    <pattern id="mtv-zebra" width="52" height="46" patternUnits="userSpaceOnUse"><path fill="var(--oc-white)" d="M0 0h52v46H0z"/><path fill="var(--oc-gray-9)" d="M0 4Q14-3 27 6T52 4V13Q38 21 26 14T0 15zM0 27Q12 19 24 28L36 25Q44 22 52 27V35Q42 41 33 35 27 32 22 37 10 43 0 36z"/></pattern>
+    <pattern id="mtv-disco" width="24" height="24" patternUnits="userSpaceOnUse"><path fill="var(--oc-grape-4)" d="M0 0h24v24H0z"/><path fill="var(--oc-pink-2)" d="M1 1h10v10H1z"/><path fill="var(--oc-cyan-3)" d="M13 1h10v10H13z"/><path fill="var(--oc-violet-3)" d="M1 13h10v10H1z"/><path fill="var(--oc-white)" d="M13 13h10v10H13z"/></pattern>
+    <pattern id="mtv-court" width="120" height="64" patternUnits="userSpaceOnUse"><path fill="var(--oc-lime-4)" d="M0 0h120v64H0z"/><path fill="none" stroke="var(--oc-white)" stroke-width="7" d="M-4 6Q30 34-4 62M124 6Q86 34 124 62M34-6Q60 30 34 70"/></pattern>
+    <pattern id="mtv-vinyl" width="12" height="12" patternUnits="userSpaceOnUse"><path fill="var(--oc-gray-9)" d="M0 0h12v12H0z"/><path stroke="var(--oc-gray-6)" stroke-width="1.6" d="M0 3h12M0 9h12"/></pattern>
+    <pattern id="mtv-memphis" width="190" height="170" patternUnits="userSpaceOnUse"><g fill="none" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path stroke="var(--c)" d="M16 34l14-14 14 14 14-14 14 14"/><path stroke="var(--b)" d="M120 24h32M136 8v32"/><path stroke="var(--b)" d="M22 118q12-20 24 0t24 0"/><path stroke="var(--c)" d="M124 96l26 6-20 20z"/></g><path fill="var(--b)" d="M88 66h15v15H88zM170 140h13v13h-13z"/><path fill="var(--c)" d="M96 146h20v7H96zM4 72h9v9H4z"/></pattern>
+  </defs></svg>
+# endmacro
+
+###############################################################################
+## The sign
+###############################################################################
+## One of the four. n: which of the notes it falls with. Its top is at 0 0.
+# macro fry(n, x, y, turn, long)
+  <g transform="translate({{x}} {{y}}) rotate({{turn}})"><g class="mtv-fry" style="--n: {{n}}">
+    <path class="mtv-front" d="M-25 0H17V{{long}}H-25z"/><path class="mtv-side" d="M17 0L30-12V{{long - 12}}L17 {{long}}z"/><path class="mtv-cap" d="M-25 0L-12-12H30L17 0z"/>
+    <path class="mtv-mark" d="M-17 {{(long * 0.16)|round(1)}}v{{(long * 0.24)|round(1)}}M-17 {{(long * 0.47)|round(1)}}v7M8 {{(long * 0.62)|round(1)}}v{{(long * 0.16)|round(1)}}M-6 {{(long * 0.86)|round(1)}}h8"/>
+  </g></g>
+# endmacro
+
+# macro letters()
+  # set sauce = ('M214 176Q246 164 292 166', 'M254 168Q250 206 252 252', 'M296 180Q308 220 322 250 340 208 358 152')
+  <g class="mtv-ink">{{fry(0, 66, 40, 4, 226)}}{{fry(1, 82, 46, -33, 194)}}{{fry(2, 288, 46, 33, 194)}}{{fry(3, 304, 40, -4, 226)}}</g>
+  <g class="mtv-sauce">
+    # for look in ('is-line', 'is-red', 'is-lit')
+      # for d in sauce
+        <path class="{{look}}" style="--n: {{loop.index0}}" pathLength="1" d="{{d}}"/>
+      # endfor
+    # endfor
+    <path class="is-drip" d="M224 178v14M346 188v18M253 250v9"/>
+  </g>
+  <path class="mtv-salt" d="M30 92h8v8h-8zM126 40h7v7h-7zM176 92h8v8h-8zM232 58h7v7h-7zM150 236h8v8h-8zM196 262h7v7h-7zM350 96h8v8h-8zM96 268h7v7h-7z"/>
+# endmacro
+
+# macro logo()
+  <svg class="mtv-logo" viewBox="-6 -4 384 292" aria-hidden="true">{{letters()}}</svg>
+# endmacro
+
+###############################################################################
+## What comes between two songs
+###############################################################################
+## One small step. The flag is of another material every moment, as it was in 1981.
+# macro moon()
+  <svg class="mtv-moon" viewBox="0 0 640 360" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <path class="mtv-stars" d="M44 42h3v3h-3zM120 96h4v4h-4zM196 34h3v3h-3zM268 74h3v3h-3zM322 22h4v4h-4zM394 88h3v3h-3zM582 54h4v4h-4zM612 128h3v3h-3zM74 164h3v3h-3zM20 226h4v4h-4zM232 140h3v3h-3zM530 24h3v3h-3zM560 184h3v3h-3zM158 200h3v3h-3zM346 150h3v3h-3zM466 36h3v3h-3zM618 220h4v4h-4z"/>
+    ## Home, from there.
+    <g class="mtv-home" transform="translate(96 84)"><path fill="var(--oc-blue-6)" d="M-46 4Q-48-34-8-44 12-50 30-38 54-26 50 6 44 40 6 44-40 46-46 4z"/><path fill="var(--oc-green-5)" d="M-30-20Q-14-38 4-30 14-22 2-14-4-2-18-4-34-4-30-20zM12 0Q30-12 40 2 40 22 22 26 6 18 12 0zM-26 16Q-14 10-8 20-10 32-22 30z"/><path fill="none" stroke="var(--oc-white)" stroke-width="5" stroke-linecap="round" opacity=".7" d="M-36-6q16-6 26 0M0 34q14 2 24-6M10-34q12 0 20 8"/></g>
+    ## The moon is one of us too.
+    <path fill="var(--oc-orange-3)" d="M-40 380V292Q60 236 190 252 300 226 420 246 560 232 690 296V380z"/><path fill="var(--oc-orange-4)" d="M-40 380V322Q80 276 220 292 330 270 450 290 570 276 690 326V380z"/>
+    <g fill="var(--oc-orange-5)"><path d="M92 282q26-14 48 0-20 16-48 0zM512 274q22-12 44 0-22 14-44 0zM300 330q30-16 58 0-28 18-58 0zM30 332q16-10 32 0-14 10-32 0zM590 338q16-10 32 0-14 10-32 0z"/></g>
+    <g class="mtv-plant" transform="translate(236 262)">
+      <path fill="none" stroke="var(--oc-gray-9)" stroke-width="13" stroke-linecap="round" d="M150 14V-196"/><path fill="none" stroke="var(--oc-gray-1)" stroke-width="6" stroke-linecap="round" d="M150 14V-196"/>
+      <g class="mtv-flag"><path class="mtv-cloth" d="M154-196H330V-86H154z"/><g transform="translate(179.6 -188.7) scale(0.336)">{{letters()}}</g></g>
+      <g class="mtv-astronaut">
+        <path fill="var(--oc-gray-4)" d="M-46-96H16V-22H-46z"/>
+        {{limb('M12-30L6-2M46-30L54-2', 'var(--oc-gray-1)', 17)}}
+        <path fill="var(--oc-gray-0)" d="M-16-88Q28-100 72-88L76-30Q28-18-20-30z"/>
+        <path fill="var(--oc-red-6)" d="M4-68h20v14H4z"/><path fill="var(--oc-blue-6)" d="M30-68h20v14H30z"/>
+        {{limb('M66-80Q104-86 146-110', 'var(--oc-gray-1)', 15)}}{{limb('M-10-80Q-34-60-22-38', 'var(--oc-gray-1)', 15)}}
+        <path fill="var(--oc-gray-0)" d="M-38-138Q-40-196 28-198 96-196 94-138 92-88 28-86-36-88-38-138z"/>
+        <g transform="translate(-29.4 -193.6) scale(1.793)">{{body('mtv-moon')}}</g>
+        <path fill="var(--oc-cyan-2)" stroke="none" opacity=".26" d="M-32-138Q-34-190 28-192 90-190 88-138 86-94 28-92-30-94-32-138z"/><path fill="none" stroke="var(--oc-white)" stroke-width="6" d="M-16-160Q-8-180 16-184"/>
+      </g>
+    </g>
+  </svg>
+# endmacro
+
+## Whoever says what comes, behind two decks.
+# macro host()
+  <svg class="mtv-host" viewBox="-172 -252 344 302" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+    <g class="gig-head" style="--n: 0"><g transform="translate(-94 -217.4) scale(2.938)">{{body('mtv-host')}}<g stroke="#343a40" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{{headset('var(--oc-pink-5)', 'var(--oc-cyan-4)')}}</g></g></g>
+    <g stroke="var(--oc-gray-9)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+      <path fill="var(--oc-gray-8)" d="M-160-36H160L148 60H-148z"/><path fill="var(--c)" d="M-168-52H168V-28H-168z"/>
+      <g transform="translate(-96 -64)"><path fill="var(--oc-gray-9)" d="M-54 10Q-54-6-28-9T34-8Q56-4 54 9z"/><path class="mtv-scratch" fill="none" stroke="var(--oc-gray-5)" stroke-width="3" d="M-34 4Q-10-4 30 2"/></g>
+      <g transform="translate(96 -64)"><path fill="var(--oc-gray-9)" d="M-54 10Q-54-6-28-9T34-8Q56-4 54 9z"/><path class="mtv-scratch" fill="none" stroke="var(--oc-gray-5)" stroke-width="3" d="M-34 4Q-10-4 30 2"/></g>
+      <path fill="none" stroke="var(--oc-gray-5)" stroke-width="5" d="M-22-40h44"/>
+    </g>
+    <g transform="translate(-44.6 -21) scale(0.24)">{{letters()}}</g>
+    <g stroke-linecap="round">{{limb('M-66-104Q-116-124-106-76', 'var(--oc-orange-4)', 12)}}{{limb('M66-104Q114-126 104-76', 'var(--oc-orange-4)', 12)}}</g>
+  </svg>
+# endmacro
+
+## A shop window full of TVs, and nobody has paid for any of them.
+# macro wall()
+  <div class="mtv-wall" aria-hidden="true">
+    # for skin in ('fries', 'zebra', 'neon', 'checks', 'court', 'candy', 'disco', 'vinyl', 'ice', 'gold', 'candy', 'fries')
+      <i style="--n: {{loop.index0}}" data-skin="{{skin}}">{{logo()}}</i>
+    # endfor
+  </div>
+# endmacro
+
+## The band, before anybody listens.
+# macro tuning()
+  <svg class="mtv-tuning gig-art" viewBox="-300 -290 600 330" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+    {{drums(20, -10, 0.72)}}{{bass(-190, 20, 0.92)}}{{keys(196, 20, 0.92)}}{{voice(-70, 34, 1)}}
+  </svg>
+# endmacro
+
+###############################################################################
+## What is around the video
+###############################################################################
+## The band under its lights, next to the big screen.
+# macro stage()
+  <svg class="mtv-stage gig-art" viewBox="-130 -470 260 480" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+    # for x, turn, fill in ((-96, -8, 'cyan'), (-30, -3, 'pink'), (34, 4, 'yellow'), (98, 9, 'lime'))
+      <g transform="translate({{x}} -458) rotate({{turn}})"><path class="gig-beam {{'is-other' if loop.index0 % 2}}" fill="var(--oc-{{fill}}-3)" stroke="none" opacity=".4" d="M-8 0H8L58 470H-58z"/><path class="is-lamp" fill="var(--oc-{{fill}}-2)" d="M-15-10H15L11 14H-11z"/></g>
+    # endfor
+    <path fill="var(--oc-gray-7)" d="M-900-486H900V-464H-900z"/>
+    {{drums(6, -150, 0.62)}}
+    <path fill="var(--oc-gray-8)" d="M-900-150H900V-128H-900z"/>
+    {{bass(-66, -44, 0.66)}}{{keys(72, -40, 0.62)}}
+    {{voice(0, 2, 0.84)}}
+  </svg>
+# endmacro
+
+## The ones in front of it. Some of them came for the chips.
+# macro crowd()
+  <svg class="mtv-crowd" viewBox="0 0 900 90" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    # for x, y, k in ((30, 34, 1), (98, 44, 0.9), (170, 30, 1.1), (246, 46, 0.9), (322, 36, 1), (392, 44, 0.95), (468, 30, 1.1), (546, 46, 0.9), (616, 36, 1), (690, 44, 0.95), (764, 32, 1.1), (842, 44, 0.95))
+      <g transform="translate({{x}} {{y}}) scale({{k}})"><g class="gig-fan" style="--n: {{loop.index0}}"><path d="M-34 80Q-42 6-8-2 24-8 34 24 38 50 34 80z"/>{% if loop.index0 % 3 != 1 %}<path fill="none" stroke-width="11" stroke-linecap="round" d="M-24 34Q-42 6-34-24M26 34Q44 4 34-26"/>{% endif %}{% if loop.index0 % 4 == 1 %}<path class="is-phone" d="M18-26h16v24H18z"/>{% endif %}</g></g>
+    # endfor
+  </svg>
+# endmacro
+
+## The two who never leave.
+# macro sofa()
+  <svg class="mtv-sofa" viewBox="0 0 280 210" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+    <g stroke="var(--oc-gray-9)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+      <path class="is-back" d="M34 170V70Q36 40 66 42L138 48 214 42Q244 40 246 70V170z"/><path fill="none" opacity=".35" d="M140 52V150"/>
+    </g>
+    <g class="gig-head" style="--n: 0"><g transform="translate(36 45.8) scale(1.688)">{{body('mtv-one', ('#ffa94d', '#ffc078', '#e8590c'))}}<g stroke="#343a40" stroke-width="2" stroke-linejoin="round"><path fill="var(--oc-cyan-5)" d="M12 23Q12 4 32 3 51 4 52.500 18 32 11 12 23z"/><path fill="var(--oc-cyan-7)" d="M50 13Q62 11 63.500 18 58 21 52 19z"/></g></g></g>
+    <g class="gig-head" style="--n: 2"><g transform="translate(138 49.4) scale(1.625)">{{body('mtv-two', ('#e599f7', '#eebefa', '#9c36b5'))}}<g stroke="#343a40" stroke-width="2" stroke-linejoin="round"><path fill="var(--oc-yellow-4)" d="M16 19Q10 2 22 6 24-6 34 2 44-7 47 5 58 2 51 18 33 9 16 19z"/></g></g></g>
+    <g stroke="var(--oc-gray-9)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+      <path class="is-seat" d="M26 134H254V182H26z"/><path class="is-arm" d="M8 106Q8 92 24 92T42 106V190H8zM238 106Q238 92 256 92T272 106V190H238z"/><path fill="none" d="M22 192v12M258 192v12M140 138v40"/>
+      ## They share.
+      <path fill="var(--oc-yellow-4)" stroke-width="4" d="M118 112l5-24 9 2-3 22zM132 112l2-30 9 1-1 29zM146 112l7-25 9 3-7 22z"/><path fill="var(--oc-red-6)" d="M108 108H172L164 146H116z"/>
+    </g>
+  </svg>
+# endmacro
+
+## A record of ours, and so it isn't quite round.
+# macro deck()
+  <svg class="mtv-deck" viewBox="0 0 260 210" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+    <g stroke="var(--oc-gray-9)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+      <path class="is-box" d="M10 26Q10 12 26 12H234Q250 12 250 26V186Q250 200 234 200H26Q10 200 10 186z"/>
+      <g class="mtv-record"><path fill="var(--oc-gray-8)" d="M32 110Q26 62 62 38 100 14 142 36 188 56 184 108 178 164 122 184 62 192 40 152 33 134 32 110z"/><g fill="none" stroke="var(--oc-gray-6)" stroke-width="2.500"><path d="M50 108Q48 72 76 54 106 38 136 54 168 72 166 108 160 148 120 166 76 170 58 140 51 126 50 108z"/><path d="M66 108Q66 82 86 68 108 58 130 70 150 84 148 108 142 134 116 148 86 150 72 130 67 120 66 108z"/></g><path class="is-label" stroke-width="4" d="M82 108Q82 92 96 84 112 80 124 88 134 98 132 110 126 126 112 130 94 130 86 120z"/><path fill="var(--oc-gray-9)" stroke="none" d="M103 102h9v9h-9z"/><path fill="none" stroke-width="4" d="M92 98h6M116 116h7"/></g>
+      <g class="mtv-arm"><path fill="none" stroke-width="13" d="M220 44V124L176 150"/><path fill="none" stroke="var(--oc-gray-2)" stroke-width="5" d="M220 44V124L176 150"/><path fill="var(--oc-gray-2)" d="M204 30h32v30h-32z"/></g>
+      <path fill="var(--oc-gray-2)" stroke-width="4" d="M206 164h12v12h-12zM226 164h12v12h-12z"/>
+    </g>
+  </svg>
+# endmacro

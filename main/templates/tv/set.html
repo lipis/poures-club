@@ -53,6 +53,9 @@
       <button type="button" class="tv-skip tv-fast" data-tv-fast aria-pressed="false" hidden><span class="bi bi-fast-forward-fill" aria-hidden="true"></span> <span>{{_('Γρήγορα')}}</span></button>
       <button type="button" class="tv-skip" data-tv-skip hidden><span>{{_('Παράλειψη')}}</span> <span class="bi bi-skip-forward-fill" aria-hidden="true"></span></button>
       <button type="button" class="tv-skip tv-more" data-tv-more><span class="bi bi-plus-lg" aria-hidden="true"></span> <span>{{_('Διαφημίσεις')}}</span></button>
+      ## Only on the channel with the music (site/mtv.ts).
+      <button type="button" class="tv-skip tv-loud" data-tv-music data-tv-loud aria-pressed="false" hidden><span class="bi bi-volume-mute-fill" aria-hidden="true"></span><span class="bi bi-volume-up-fill" aria-hidden="true"></span> <span>{{_('Ήχος')}}</span></button>
+      <button type="button" class="tv-skip" data-tv-music data-tv-next hidden><span>{{_('Επόμενο')}}</span> <span class="bi bi-skip-forward-fill" aria-hidden="true"></span></button>
       # if tv.window
         {{screen.pop(tv.window)}}
         {{screen.full()}}
