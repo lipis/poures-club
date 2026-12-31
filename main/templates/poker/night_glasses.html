@@ -1,0 +1,44 @@
+## At the edge of the felt, on a night with their own drinks: a glass in front of everybody
+## with what they drink, and in the corners the champagne and a cigar (Lipis, 2026-12-31).
+## Whoever has an empty one is asked, and a tap on their own glass asks again.
+# import 'macro/poker_glasses.html' as bar
+# macro picks()
+  <form method="POST" action="{{act_url}}" data-poker-form>
+    {{action_form.csrf_token}}
+    <input type="hidden" name="do" value="glass">
+    # for one in pours
+      <button type="submit" name="thing" value="{{one.kind}}">{{bar.glass(one, 28)}} {{_(one.name)}}</button>
+    # endfor
+  </form>
+# endmacro
+
+<div class="table-bar {{'is-open' if popped}}" id="table-bar" data-pops-at="{{pops_at}}">
+  # if my_seat and not my_seat.glass and not preview
+    <div class="table-ask">
+      <p>{{_('Το ποτήρι σου είναι άδειο.')}} {{_('Τι πίνεις;')}}</p>
+      {{picks()}}
+    </div>
+  # endif
+  <span class="table-corner">{{bar.champagne()}}</span>
+  <ul class="table-glasses" aria-label="{{_('Ποτά')}}">
+    # for p in players
+      # set drink = _(p.glass.name) if p.glass else ''
+      <li title="{{p.name}}{{': ' ~ drink if drink}}">
+        # if my_seat and p.id == my_seat.id and p.glass and not preview
+          <details class="table-mine" id="table-mine">
+            <summary aria-label="{{_('Τι πίνεις;')}}">{{bar.glass(p.glass)}}</summary>
+            <div class="table-ask">{{picks()}}</div>
+          </details>
+        # else
+          {{bar.glass(p.glass)}}
+        # endif
+        # if p.user_db
+          <img src="{{p.user_db.avatar_url_size(64)}}" alt="{{p.name}}" width="20" height="20" loading="lazy">
+        # else
+          <i>{{p.name[:1]}}</i>
+        # endif
+      </li>
+    # endfor
+  </ul>
+  <span class="table-corner">{{bar.cigar(burnt=burnt)}}</span>
+</div>

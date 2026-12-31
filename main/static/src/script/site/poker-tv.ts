@@ -9,7 +9,7 @@ import {all} from '../common/dom';
 import {morph, parse} from '../common/morph';
 import {musicStarts} from '../common/music';
 import {refresh} from '../common/nav';
-import {every, pageSignal} from '../common/page';
+import {every, later, pageSignal} from '../common/page';
 import type {Deal} from './announcer';
 import {showClock} from './clock24';
 import {BEFORE, ClubsMidnight, startOf} from './clubs-midnight';
@@ -286,6 +286,7 @@ const initNight = (root: HTMLElement): void => {
     sound.scene(name, act);
   };
 
+  let isPopped = false;
   /** What of a picture depends on this page alone. Whatever comes from the server knows
    * nothing of it, so it is put back every time. */
   const dress = (): void => {
@@ -294,6 +295,18 @@ const initNight = (root: HTMLElement): void => {
       file.classList.toggle('is-on', at === fileAt % files.length);
     });
     stage.classList.toggle('is-new', act !== 'square' && act !== 'change');
+    // The champagne on the table pops once: at the change of the year, or as soon as the table
+    // is on the screen after it.
+    if (
+      !isPopped &&
+      now() >= settings.midnight &&
+      panel('table')?.querySelector<HTMLElement>('.nt-bar')?.offsetWidth
+    ) {
+      isPopped = true;
+      stage.classList.add('is-open', 'is-popping');
+      sound.play('pop');
+      later(() => stage.classList.remove('is-popping'), 4000);
+    }
     for (const one of all('[data-whistle]', stage)) {
       const at = heard.get(`${one.id}.${one.dataset.whistle}`) ?? 0;
       one.classList.toggle('is-whistling', now() - at < WHISTLE);

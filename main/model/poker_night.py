@@ -92,6 +92,8 @@ class PokerNight(model.Base):
   brings = ndb.JsonProperty(default={})
   # What each of them has in their bag (bags.py), {player id: ['jameson', 'tablet']}.
   bags = ndb.JsonProperty(default={})
+  # And in their glass, for whoever said so with a tap, {player id: 'rum'}.
+  glasses = ndb.JsonProperty(default={})
   # The one hand against Gus Hansen once it is over, and what everybody shouted
   # (poker_gus.py).
   gus = ndb.JsonProperty()

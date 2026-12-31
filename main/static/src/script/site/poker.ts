@@ -245,6 +245,7 @@ export const initPoker = (): void => {
       ),
     ].filter((box) => box.checked !== box.defaultChecked);
     live.innerHTML = html;
+    live.dataset.swapped = '';
     for (const face of inside()) {
       face.classList.toggle('is-new', !were.has(face.dataset.homeFace));
     }
@@ -284,12 +285,21 @@ export const initPoker = (): void => {
       : `${minutes}:${two(gone % 60)}`;
   };
 
+  // The champagne at the edge of the felt (poker/night_glasses.html) waits for the change of
+  // the year.
+  const pop = (): void => {
+    const bar = live.querySelector<HTMLElement>('[data-pops-at]:not(.is-open)');
+    if (bar && Date.now() + ahead >= Number(bar.dataset.popsAt))
+      bar.classList.add('is-open', 'is-popping');
+  };
+
   // A tournament's clock counts down here between answers; the server
   // keeps the real one. Past the end of a level, ask at once.
   let shownAt = Date.now();
   let asked = false;
   const tick = (): void => {
     tickTimer();
+    pop();
     const clock = live.querySelector<HTMLElement>('[data-poker-clock]');
     if (clock?.dataset.running !== '1') return;
     const left = Math.max(

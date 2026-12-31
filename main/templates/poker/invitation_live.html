@@ -30,14 +30,22 @@
     <p>{{_('Μόνο ο οικοδεσπότης μπορεί να σε ξανακαλέσει.')}}</p>
   </section>
 # else
-  ## Its host has pressed the big button.
+  ## Its host has pressed the big button. Until then the table is set.
   # if show_at and state == 'in'
     # include 'poker/night_count.html'
+  # elif pours
+    <div class="poker-table is-set">
+      <span class="poker-pot-label">{{_('Το τραπέζι')}}</span>
+      # include 'poker/night_glasses.html'
+    </div>
   # endif
   <article class="invite-card">
     <span class="invite-corner" aria-hidden="true">A<span class="bi bi-suit-spade-fill"></span></span>
     <span class="invite-corner is-last" aria-hidden="true">A<span class="bi bi-suit-heart-fill"></span></span>
     <img class="invite-cheers" src="/p/img/christmas/champagne.svg" alt="" width="120" height="170">
+    # if number and state in ('in', 'again')
+      <p class="invite-stamp"><span>{{_('Είσαι μέσα')}} <b>{{_('Νο {n}', n=number)}}</b></span></p>
+    # endif
     <header class="invite-cover">
       <p class="invite-club">Poures Poker Club</p>
       <p class="invite-official">{{_('Επίσημη πρόσκληση')}}</p>
