@@ -45781,6 +45781,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('<b>Maria</b>', other.get(maria).get_data(as_text=True))
     other.post(maria, data={'do': 'yes'})
     self.assertEqual([one['said'] for one in listed()], ['yes', 'yes', 'no'])
+    self.assertIn('class="lounge-ticket"', other.get(link).get_data(as_text=True))
     self.assertEqual(len(listed()), 3)
 
     # A member who comes only for the sofa has their own name.

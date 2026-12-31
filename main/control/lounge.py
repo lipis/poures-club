@@ -16,6 +16,7 @@ ones (seasons.py)."""
 
 from collections import namedtuple
 from datetime import datetime
+from datetime import timedelta
 import hmac
 import urllib.parse
 
@@ -135,6 +136,13 @@ def guest_here(night_db, lounge_db, guest_id):
   return guest if guest and not guest['off'] else None
 
 
+def is_tonight(night_db):
+  """On the last evening of the year, before a start right after it: its date is tomorrow's."""
+  starts, now = poker_store.to_local(night_db.starts_at), poker_store.to_local(datetime.utcnow())
+  is_new_year = (starts.month, starts.day) == (1, 1) and starts.hour < poker_store.SMALL_HOURS
+  return is_new_year and now.date() == starts.date() - timedelta(days=1)
+
+
 def page_context(night_db, guest_id):
   user_db, lounge_db = me_db(), lounge.of(night_db)
   guest = guest_here(night_db, lounge_db, guest_id)
@@ -152,6 +160,7 @@ def page_context(night_db, guest_id):
     'me': people(lounge_db, [guest])[0] if guest else None,
     'my_name': user_db.nickname or user_db.name if user_db else None,
     'when': poker_store.when_text(night_db),
+    'is_tonight': is_tonight(night_db),
     'place': poker_store.place_name(night_db) if sees else None,
     'people': people(lounge_db, lounge.coming(lounge_db)) if sees else [],
     'toasts': lounge_db.toasts,
@@ -177,14 +186,13 @@ def tap(night_db, guest_id):
     return
   if do not in (lounge.YES, lounge.NO):
     flask.abort(400)
-  if poker_store.at_table(user_db, night_db) or (
-    guest_id and poker_store.is_host(user_db, night_db)
-  ):
+  plays = poker_store.at_table(user_db, night_db)
+  if plays and not guest_id:
+    return
+  if plays or (guest_id and poker_store.is_host(user_db, night_db)):
     user_db = None  # they answer for the guest whose link it is
-    if not guest_id:
-      return
   said_id = lounge.answer(night_db, do, guest['id'] if guest else None, form.get('name'), user_db)
-  if said_id and not (user_db or guest_id):
+  if said_id and not me_db():  # the code at the door finds them too
     mine = flask.session.get(SESSION) or {}
     flask.session[SESSION] = {**mine, str(night_db.key.id()): said_id}
     flask.session.permanent = True

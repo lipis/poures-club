@@ -26,7 +26,7 @@
     # endif
 
     <dl class="lounge-facts">
-      <div><dt>{{_('Πότε')}}</dt><dd>{{when}}</dd></div>
+      <div><dt>{{_('Πότε')}}</dt><dd>{{when}} {% if is_tonight %}<small>{{_('Απόψε, αφού αλλάξει ο χρόνος')}}</small>{% endif %}</dd></div>
       # if place
         <div><dt>{{_('Πού')}}</dt><dd>{{place}} {% if not back %}<small>{{_('Δεν ξέρεις πού είναι; Ρώτα όποιον σε κάλεσε.')}}</small>{% endif %}</dd></div>
       # endif

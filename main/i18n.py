@@ -9887,6 +9887,7 @@ EN = {
   'QR code του lobby': 'QR code of the lobby',
   'Βγήκε από τη λίστα': 'Taken off the list',
   'Η πρόσκλησή του στο WhatsApp': 'Their invitation on WhatsApp',
+  'Απόψε, αφού αλλάξει ο χρόνος': 'Tonight, once the new year is in',
 }
 
 # The words of every language but Greek, by the Greek text.
