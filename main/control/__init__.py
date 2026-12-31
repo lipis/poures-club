@@ -137,5 +137,7 @@ from .tv_number_one import *
 from .tv_friends import *
 from .tv_shop import *
 from .tv_gallery import *
+from .tv_segments import *
+from .tv_slams import *
 from .robots import *
 from . import notify

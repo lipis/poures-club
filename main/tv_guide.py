@@ -43,6 +43,13 @@ running all the time").
    same day: "put the chips and the new set and everything as a buy now, coming soon and stuff
    like that in the TV"). It is between the shows, and at three in the night there is little
    else, as on every TV.
+11. The breaks that don't end with a work of art end with something else that comes by chance
+   (Lipis, 2026-12-31: "more random segments for ads programs", "past games etc"): who won a match
+   of long ago, a question for a lot of potatoes, a page of teletext, a slot machine with two of us
+   in it. A few together are shows, from the stars of the morning to the teletext of the night, and
+   while a Slam is on its way it has one of its own (the same day: "special segments for the
+   upcoming slams!"). A screen that has had one gets another of its kind, so none of these shows is
+   the same twice in a night (site/tv-hat.ts).
 
 What is in a show is in control/tv_shows.py and control/tv_kids.py. One with nothing to tell
 isn't on, and nobody notices: the programme closes the gap by itself. So a show that is only
@@ -83,35 +90,70 @@ CHANNELS = (
       Zone(
         0,
         'Μετά τα μεσάνυχτα',
-        ('week', 'gallery', 'finals', 'wild', 'rivals', 'crazy', 'archive'),
+        (
+          'week',
+          'gallery',
+          'finals',
+          'teletext',
+          'wild',
+          'rivals',
+          'random',
+          'crazy',
+          'archive',
+        ),
         5,
       ),
-      Zone(6, 'Πρωινό με πατάτα', ('morning', 'news', 'archive'), 2),
-      Zone(9, 'Άγρια ζωή', ('wild', 'crazy', 'cats', 'archive'), 2),
-      Zone(11, 'Πριν από το φαγητό', ('courts', 'figures', 'wild', 'paparazzi')),
-      Zone(13, 'Στο τραπέζι', ('dinner', 'gallery', 'crazy', 'news', 'rivals')),
+      Zone(6, 'Πρωινό με πατάτα', ('morning', 'news', 'stars', 'archive'), 2),
+      Zone(9, 'Άγρια ζωή', ('wild', 'crazy', 'random', 'cats', 'archive'), 2),
+      Zone(
+        11,
+        'Πριν από το φαγητό',
+        ('courts', 'figures', 'slams', 'wild', 'quiz', 'paparazzi'),
+      ),
+      Zone(
+        13,
+        'Στο τραπέζι',
+        ('dinner', 'gallery', 'quiz', 'crazy', 'news', 'rivals'),
+      ),
       Zone(
         15,
         'Απόγευμα με παπαράτσι',
-        ('paparazzi', 'figures', 'camps', 'press', 'off-season', 'beach'),
+        ('paparazzi', 'figures', 'camps', 'random', 'press', 'slams', 'off-season', 'beach'),
       ),
       Zone(
         16,
         'Ξανά, από την αρχή',
-        ('replay', 'rivals', 'press', 'camps'),
+        ('replay', 'rivals', 'random', 'press', 'camps'),
         needs='replay',
         bell='replay',
       ),
       Zone(
         17,
         'Η ώρα του σπορ',
-        ('finals', 'crazy', 'ski', 'highlights', 'courts', 'event', 'rivals', 'archive'),
+        (
+          'finals',
+          'crazy',
+          'slams',
+          'ski',
+          'highlights',
+          'random',
+          'courts',
+          'event',
+          'quiz',
+          'rivals',
+          'archive',
+        ),
       ),
-      Zone(19, 'Match point', ('decider', 'courts', 'rivals', 'event'), bell='decider'),
+      Zone(
+        19,
+        'Match point',
+        ('decider', 'courts', 'slams', 'rivals', 'random', 'event'),
+        bell='decider',
+      ),
       Zone(
         20,
         'Το δελτίο των οκτώ',
-        ('news', 'decider', 'press', 'dinner', 'champion'),
+        ('news', 'decider', 'slams', 'press', 'quiz', 'dinner', 'champion'),
         bell='news',
       ),
       Zone(
@@ -120,10 +162,13 @@ CHANNELS = (
         (
           'finals',
           'crazy',
+          'quiz',
           'highlights',
+          'slams',
           'figures',
           'camps',
           'gallery',
+          'random',
           'courts',
           'event',
           'paparazzi',
@@ -135,7 +180,7 @@ CHANNELS = (
       Zone(
         21,
         'Πατατική Κυριακή',
-        ('week', 'decider', 'highlights', 'press', 'finals', 'event'),
+        ('week', 'decider', 'quiz', 'highlights', 'press', 'slams', 'finals', 'event'),
         3,
         (SUNDAY,),
         bell='week',
@@ -143,20 +188,41 @@ CHANNELS = (
       Zone(
         22,
         'Μεγάλοι τελικοί',
-        ('classics', 'finals', 'event', 'champion'),
+        ('classics', 'finals', 'slams', 'event', 'quiz', 'champion'),
         needs='classics',
         bell='classics',
       ),
       Zone(
         23,
         'Singles & Mingles',
-        ('mingles', 'gallery', 'music', 'press', 'figures', 'music', 'crazy', 'paparazzi'),
+        (
+          'mingles',
+          'gallery',
+          'music',
+          'random',
+          'press',
+          'figures',
+          'music',
+          'crazy',
+          'paparazzi',
+        ),
         4,
       ),
       Zone(
         23,
         'Πάρτι',
-        ('music', 'mingles', 'crazy', 'music', 'cats', 'figures', 'wild', 'paparazzi'),
+        (
+          'music',
+          'mingles',
+          'quiz',
+          'crazy',
+          'music',
+          'random',
+          'cats',
+          'figures',
+          'wild',
+          'paparazzi',
+        ),
         3,
         WEEKEND,
         bell='music',
@@ -173,14 +239,14 @@ CHANNELS = (
       Zone(
         0,
         'Μεταμεσονύκτια προβολή',
-        ('bagel', 'vhs', 'never', 'comeback', 'chess', 'sequel', 'sale'),
+        ('bagel', 'vhs', 'teletext', 'never', 'comeback', 'random', 'chess', 'sequel', 'sale'),
       ),
-      Zone(3, 'Τηλεαγορά', ('sale', 'vhs', 'bagel', 'never', 'comeback'), 5),
-      Zone(7, 'Τρέξε πρώτα', ('running', 'crazy', 'comeback', 'riding', 'sale', 'ski')),
+      Zone(3, 'Τηλεαγορά', ('sale', 'teletext', 'vhs', 'bagel', 'random', 'never', 'comeback'), 5),
+      Zone(7, 'Τρέξε πρώτα', ('running', 'stars', 'crazy', 'comeback', 'riding', 'sale', 'ski')),
       Zone(
         7,
         'Κυριακάτικη βόλτα',
-        ('riding', 'crazy', 'comeback', 'running', 'sale', 'ski'),
+        ('riding', 'stars', 'crazy', 'comeback', 'running', 'sale', 'ski'),
         3,
         (SUNDAY,),
         bell='riding',
@@ -188,7 +254,18 @@ CHANNELS = (
       Zone(
         12,
         'Χωρίς ιδρώτα',
-        ('chess', 'sale', 'gallery', 'sequel', 'champion', 'off-season', 'riding', 'never'),
+        (
+          'chess',
+          'sale',
+          'quiz',
+          'gallery',
+          'sequel',
+          'champion',
+          'random',
+          'off-season',
+          'riding',
+          'never',
+        ),
       ),
       Zone(
         17,
@@ -196,12 +273,15 @@ CHANNELS = (
         (
           'running',
           'event',
+          'random',
           'chess',
           'sale',
           'crazy',
+          'quiz',
           'bagel',
           'riding',
           'comeback',
+          'teletext',
           'champion',
           'vhs',
           'never',
@@ -210,7 +290,7 @@ CHANNELS = (
       Zone(
         20,
         'Σαββατιάτικη πρεμιέρα',
-        ('event', 'sequel', 'vhs', 'never', 'sale', 'bagel', 'comeback'),
+        ('event', 'slams', 'sequel', 'quiz', 'vhs', 'never', 'random', 'sale', 'bagel', 'comeback'),
         2,
         (SATURDAY,),
         bell='event',
@@ -221,10 +301,12 @@ CHANNELS = (
         (
           'champion',
           'chess',
+          'quiz',
           'never',
           'sale',
           'vhs',
           'riding',
+          'random',
           'event',
           'bagel',
           'running',
