@@ -26,7 +26,7 @@
         {{buttons.half(side, 'right' if side.side else 'left')}}
       # endfor
       # if over and (on or live_db.demo)
-        <button class="pad-save" id="pad-save" form="pad-end"><span class="bi {{'bi-arrow-clockwise' if live_db.demo else 'bi-check-lg'}}" aria-hidden="true"></span> {{_('Νέο demo') if live_db.demo else _('Αποθήκευσε τον αγώνα')}}</button>
+        <button class="pad-save" id="pad-save" form="pad-end"><span class="bi {{'bi-arrow-clockwise' if live_db.demo else 'bi-check-lg'}}" aria-hidden="true"></span> {{_('Νέος εικονικός αγώνας') if live_db.demo else _('Αποθήκευσε τον αγώνα')}}</button>
       # endif
     </div>
     {{buttons.keys()}}

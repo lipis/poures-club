@@ -17,8 +17,8 @@ class LiveMatch(model.Base):
   right the Match follows (live_store.follow()). It can also be the other way round:
   a Match that somebody has written down goes on live (live_store.convert()).
 
-  A demo (for whoever runs Tennis) has a secret link for an address, tells
-  nobody and never counts for anything."""
+  A demo is a virtual match (for whoever runs Tennis): it plays itself (live_demo.py), has a
+  secret link for an address and never counts for anything."""
 
   # Its id too: 1, 2, 3..., so that the address stays short and its QR code easy to
   # scan from the other side of the net. A demo has none.
@@ -48,6 +48,7 @@ class LiveMatch(model.Base):
   match_key = ndb.KeyProperty(kind=model.Match)  # what it became
   told = ndb.BooleanProperty(default=False)  # the members heard that it is on
   demo = ndb.BooleanProperty(default=False)
+  length = ndb.StringProperty(default='')  # of a demo, one of live_demo.LENGTHS
   actions = ndb.JsonProperty(default=[])
   step = ndb.IntegerProperty(default=0)
   touched = ndb.DateTimeProperty()  # the last tap
@@ -63,6 +64,12 @@ class LiveMatch(model.Base):
   def ref(self):
     """What goes in its address."""
     return 'demo-%s' % self.token if self.demo else str(self.key.id())
+
+  @property
+  def sign(self):
+    """What it says wherever it shows, on a page, in a picture and on a phone: nobody takes a
+    virtual one for real."""
+    return 'VIRTUAL' if self.demo else 'LIVE'
 
   @property
   def player_keys(self):

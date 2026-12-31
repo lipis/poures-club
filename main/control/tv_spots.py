@@ -807,19 +807,20 @@ def smash(viewer):
   before anything else, and with nobody on court, when the till opens. The two who play see it
   too, though it's not for them. Never an amount."""
   me_db, live_db = viewer.user_db, viewer.live_db
+  if not _can_bet(viewer):
+    return None
   if not slips.can_see(me_db):
     return _for_chips(live_db)
   url, players, plays = flask.url_for('stoixismash'), [], False
   if live_db and live_db.status == 'on':
     players = former.members(live_db.player_keys)
-    if not live_db.demo:
-      plays = me_db.key in live_db.player_keys
-      if not slips.sides(live_db, players):
-        return None
-      if not plays and slips.problem(slips.everything(), me_db, players, live_db):
-        return None
-      names = {'username%d' % n: db.username for n, db in enumerate(players, 1)}
-      url = flask.url_for('stoixismash', **names)
+    plays = me_db.key in live_db.player_keys
+    if not slips.sides(live_db, players):
+      return None
+    if not plays and slips.problem(slips.everything(live_db.demo), me_db, players, live_db):
+      return None
+    names = {'username%d' % n: db.username for n, db in enumerate(players, 1)}
+    url = flask.url_for('stoixismash', **names)
   if players:
     why = (
       _('Το βλέπεις γιατί ποντάρουν πάνω σου.')
@@ -834,13 +835,19 @@ def smash(viewer):
   return dict(near=near, url=url, why=why, news=news, players=players, plays=plays)
 
 
+def _can_bet(viewer):
+  """On a demo only whoever runs Tennis can, whoever else has its address."""
+  live_db = viewer.live_db
+  return not live_db or not live_db.demo or live_store.runs_club(viewer.user_db)
+
+
 def _for_chips(live_db):
   """The same for a visitor and everybody else who has only the free chips (chips.py)."""
   players = []
   url, why = flask.url_for('stoixismash'), _('Το βλέπεις γιατί εδώ παίζουν όλοι, και δωρεάν.')
   news = _('Stoixismash: ανοίγει με τον επόμενο live αγώνα')
   if live_db and live_db.status == 'on':
-    if not live_db.demo and not slips.sides(live_db):
+    if not slips.sides(live_db):
       return None
     players = former.members(live_db.player_keys)
     news = _('Stoixismash: το ταμείο άνοιξε')
@@ -854,11 +861,11 @@ def coupons(viewer):
   """All that is on the match on court, for everybody who plays tennis, the two included. An
   offer without a yes is between its two, here too."""
   me_db, live_db = viewer.user_db, viewer.live_db
-  if not live_db or live_db.demo or live_db.status != 'on' or not slips.can_see(me_db):
+  if not live_db or live_db.status != 'on' or not slips.can_see(me_db) or not _can_bet(viewer):
     return None
   found = [
     one
-    for one in slips.everything()
+    for one in slips.everything(live_db.demo)
     if one.stage == 'on' and one.live and one.live.key == live_db.key
   ]
   if not found:

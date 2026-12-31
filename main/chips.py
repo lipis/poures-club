@@ -15,6 +15,10 @@ waters", and its owner "has the upper hand"). The euros between two members are 
    (/stoixismash/office/), and so do the admins. Whoever the owner takes off it plays as a
    visitor does, and a member can't put euros on anything either.
 
+A bet on a demo (live_store.py) is a model.DemoChipBet, and only the page of whoever runs Tennis
+asks for those: of(names, demo=True). They count from the start of the roster, so nobody's own
+chips change.
+
 How many chips somebody has isn't saved: purse() counts them from their bets, and the matches
 say how those went. What a visitor has is in their browser's name until they sign the
 contract: then it's theirs, adopt()."""
@@ -52,6 +56,10 @@ class Chip(collections.namedtuple('Chip', 'db stage ends match score players liv
   @property
   def pot(self):
     return self.db.chips + self.db.house
+
+  @property
+  def is_demo(self):
+    return isinstance(self.db, model.DemoChipBet)
 
 
 ###############################################################################
@@ -140,11 +148,12 @@ def shown(bet_dbs):
   return found
 
 
-def of(names):
-  """The bets of somebody, oldest first."""
+def of(names, demo=False):
+  """The bets of somebody, oldest first. demo: the ones on a demo instead."""
   if not names:
     return []
-  bet_dbs = model.ChipBet.query(model.ChipBet.who.IN(names)).fetch()
+  kind = model.DemoChipBet if demo else model.ChipBet
+  bet_dbs = kind.query(kind.who.IN(names)).fetch()
   return shown(sorted(bet_dbs, key=lambda bet_db: bet_db.at))
 
 
@@ -158,7 +167,7 @@ def on_page(all_of_them):
   """The last ones, for as long as they are news."""
   today = slam_store.today()
   fresh = [one for one in all_of_them if not one.ends or one.ends >= today]
-  return fresh[::-1][:SHOWN]
+  return sorted(fresh, key=lambda one: one.db.at, reverse=True)[:SHOWN]
 
 
 def is_on(all_of_them, live_db):
@@ -185,7 +194,8 @@ def problem(all_of_them, user_db, players, live_db):
 def _key(who, live_db):
   # With the moment too: a match that is dropped gives its number to the next one.
   opened = int(live_db.created.timestamp())
-  return ndb.Key(model.ChipBet, '%s-%d-%d' % (who, live_db.key.id(), opened))
+  kind = model.DemoChipBet if live_db.demo else model.ChipBet
+  return ndb.Key(kind, '%s-%d-%d' % (who, live_db.key.id(), opened))
 
 
 @ndb.transactional()
@@ -194,7 +204,8 @@ def put(who, side, chips, live_db):
   key = _key(who, live_db)
   bet_db = key.get()
   if not bet_db:
-    bet_db = model.ChipBet(
+    kind = model.DemoChipBet if live_db.demo else model.ChipBet
+    bet_db = kind(
       key=key,
       who=who,
       live_key=live_db.key,

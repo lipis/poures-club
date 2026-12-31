@@ -12,14 +12,14 @@
 # set letters = live.names|map('length')|max
 # set tight = letters + 3 * live.columns|length > 12
 # set names = live.names|join(' – ')
-# set state = 'On hold' if hold else 'Demo' if live.live_db.demo else 'Live'
+# set state = 'On hold' if hold else live.live_db.sign|capitalize
 # call box(on, ('is-demo' if live.live_db.demo) ~ (' is-hold' if hold), '%s: %s, %s. %s'|format(state, names, sets, word), names, live.live_db.surface, live.live_db.look)
   <span class="tune-in-on" aria-hidden="true">
     <span class="tune-in-roll">
       # if hold
         <span class="tune-in-stake"><b>ON</b> <b>HOLD</b></span>
       # else
-        <span class="tune-in-live"><i></i> {{'DEMO' if live.live_db.demo else 'LIVE'}}</span>
+        <span class="tune-in-live"><i></i> {{live.live_db.sign}}</span>
       # endif
       # if live.stake
         <span class="tune-in-stake is-{{live.stake[0]}}"><b>{{live.stake[1][0]}}</b> <b>{{live.stake[1][1]}}</b></span>

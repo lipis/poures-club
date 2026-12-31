@@ -167,6 +167,11 @@
   }
   .is-demo & {
     background: var(--oc-violet-7);
+    /* VIRTUAL is longer. */
+    &:is(.tune-in-roll > *) {
+      font-size: 10px;
+      letter-spacing: 0;
+    }
   }
 }
 .tune-in-roll > .tune-in-stake {
@@ -190,6 +195,19 @@
   }
   &.is-match {
     background: var(--oc-red-7);
+  }
+}
+
+/* Nobody takes a virtual match for a real one: its set is violet, also while its sign says
+   something else, and where nothing moves the sign says only what it is. */
+.tune-in-box.is-demo {
+  .tune-in-face {
+    border-color: var(--oc-violet-7);
+  }
+  .tune-in-roll {
+    @media (prefers-reduced-motion: reduce) {
+      transform: none;
+    }
   }
 }
 
