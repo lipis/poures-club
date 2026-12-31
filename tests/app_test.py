@@ -30839,6 +30839,13 @@ class AppTest(unittest.TestCase):
           ads = self.ads_for(user_db)
           for kind in self.build_up_ads():
             found.setdefault(kind, []).append(ads[kind])
+    # The last evening of 2026 in the old city, for us and for a visitor, on both sides of midnight.
+    for hour in (21, 22):
+      with self.old_city_at(hour, 30):
+        for user_db in (self.carol, None):
+          ads = self.ads_for(user_db)
+          for kind in self.old_city_ads():
+            found.setdefault(kind, []).extend([ads[kind]] if kind in ads else [])
     self.assertEqual(set(found), {kind.name for kind in tv_spots.KINDS})
     for kind, ads in found.items():
       for one in ads:
@@ -31245,8 +31252,10 @@ class AppTest(unittest.TestCase):
       name for channel in tv_guide.CHANNELS for zone in channel.zones for name in zone.shows
     }
     # The change of the year has a minute, and no hour (tv_new_year.py). The last hours before a
-    # night of the Poker club are on whatever day that is.
+    # night of the Poker club are on whatever day that is, and the paper of the old city is between
+    # all the others.
     in_guide |= {name for names in tv_guide.BUILD_UP[1].values() for name in names}
+    in_guide |= {*tv_guide.PAPER}
     self.assertEqual(in_guide, set(shows) - {'change'})
     # What somebody has written, and the name of a place, which is the same in every language.
     found = set()
@@ -31313,6 +31322,9 @@ class AppTest(unittest.TestCase):
     self.reunion_night()
     for hour in (14, 22):
       with self.tv_at(hour):
+        look()
+    for hour in (21, 22):  # before midnight here and after it
+      with self.old_city_at(hour, 30):
         look()
     self.assertEqual(found, set(shows))
 
@@ -45532,10 +45544,13 @@ class AppTest(unittest.TestCase):
     stack.enter_context(mock.patch.object(slam_store, 'today', return_value=here))
     return stack
 
+  def old_city_ads(self):
+    return importlib.import_module('control.tv_old_city').NAMES
+
   def test_the_old_city_is_on_tv_for_one_evening(self):
     from control import tv_old_city as city
 
-    mine = set(city.NAMES)
+    mine = set(self.old_city_ads())
     for (hour, minute, day), is_on in (
       ((14, 59, 31), False),
       ((15, 0, 31), True),
