@@ -201,12 +201,12 @@ def piece(about, line):
 def ticker(viewer, ready):
   """What runs along the bottom of each channel: {its key: [(what it is about, the line)]}."""
   found = {channel.key: [] for channel in tv_guide.channels_for(viewer.in_crew)}
-  if (viewer.today.month, viewer.today.day) == (12, 31):
-    line = _('Ο χρόνος αλλάζει σε όλα τα clubs μαζί, εδώ')
-    found[tv_guide.TENNIS].append(('23:58', line))
   for point in match_point.points(viewer.sees_bets):
     line = _('{names}: ο επόμενος αγώνας μπορεί να το κρίνει', names=names_of(point))
     found[tv_guide.TENNIS].append(('MATCH POINT', line))
+  if (viewer.today.month, viewer.today.day) == (12, 31):
+    line = _('Ο χρόνος αλλάζει σε όλα τα clubs μαζί, εδώ')
+    found[tv_guide.TENNIS].append(('23:58', line))
   for kind in tv_spots.KINDS:
     if kind.name in NO_NEWS:
       continue
