@@ -239,6 +239,10 @@ The short list. If you want to change something here, talk about it first.
   waits at its door isn't told who decides. A founder who isn't in it has a word on who
   gets in, and can watch what the club puts on for them, with the characters and without a
   name, an amount or a place.
+- **Before a big night the club puts up posters.** On Poures TV all of the crew hears that there
+  is one, at what time and in whose house, by the name that we all call it. Only the characters
+  are in the ads, by lot, so nobody can read out of them who is coming and who isn't. There is no
+  amount and no address, and a visitor still hears nothing.
 - What somebody puts on a bet, wins or owes is for signed-in tennis people, and what they
   put on a live match is for every signed-in member. The bill of
   a dinner is for whoever is at the table, and a guest sees only their own part.

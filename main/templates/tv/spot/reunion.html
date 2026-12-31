@@ -1,0 +1,18 @@
+## The big one (control/tv_reunion.py): two lines in the dark, and then the lights go on.
+# import 'macro/clock24.html' as clocks
+# import 'tv/reunion.html' as reunion
+<div class="pn-lights" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div class="pn-cut is-first" aria-hidden="true"><p>THEY SAID IT WAS OVER.</p></div>
+<div class="pn-cut is-second" aria-hidden="true"><p>THEY SAID A LOT OF THINGS.</p></div>
+<div class="pn-prize pn-late" aria-hidden="true">{{reunion.bracelet()}}</div>
+<div class="ts-say pn-late">
+  <p class="pn-series"><i class="bi bi-suit-spade-fill" aria-hidden="true"></i> POURES SERIES OF POKER</p>
+  <p class="ts-head pn-gold">THE REUNION</p>
+  <p class="pn-clock">{{clocks.clock(until=show.night.until)}}</p>
+  <p class="ts-top">UNTIL SHUFFLE UP AND DEAL</p>
+  # if show.night.opens
+    <p class="ts-line pn-live"><i class="bi bi-broadcast" aria-hidden="true"></i> LIVE ON POURES TV FROM {{show.night.opens}}</p>
+  # else
+    <p class="ts-line">TONIGHT, {{show.night.hour}}. NEW YORK. UNDERGROUND.</p>
+  # endif
+</div>

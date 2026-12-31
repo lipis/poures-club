@@ -1,0 +1,15 @@
+## What three of them post about tonight (control/tv_reunion.py), on Chipper, which is older than
+## any phone that could.
+# import 'macro/persona.html' as cast
+# import 'tv/reunion.html' as reunion
+<div class="pn-chirps">
+  # for persona, handle, text in show.chirps
+    <div class="pn-chirp" style="--n: {{loop.index0}}">
+      <span class="pn-who" aria-hidden="true">{{cast.portrait(persona)}}</span>
+      <p class="pn-name"><b>{{persona.short}}</b> <span>{{handle}}</span></p>
+      <p class="pn-text">{{text}}</p>
+      <svg class="pn-bird" viewBox="0 0 60 50" aria-hidden="true"><path d="M6 30Q2 14 18 8 34 0 46 10L58 8 50 18Q54 38 34 44 14 48 6 30z"/><path d="M40 17h.1"/></svg>
+    </div>
+  # endfor
+</div>
+{{reunion.strip(show.night)}}

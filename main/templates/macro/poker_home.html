@@ -277,11 +277,12 @@
 ## All of it. `people`: who is inside (control/poker.player_view()), and `asked`: the member
 ## who looks, when they have a chair there but haven't said yes. `every`: with the parts that
 ## aren't there too, for the form where they come and go with the taps (site/house.ts).
-## `party`: with fireworks over the roof.
-# macro home(house, people=(), asked=none, every=false, party=false)
+## `party`: with fireworks over the roof. `christmas`: with the lights of the holidays or not,
+## where the page itself doesn't know (seasons.poker_christmas()).
+# macro home(house, people=(), asked=none, every=false, party=false, christmas=none)
   # set look = home_look(house)
   # set kind = look.kind
-  # set christmas = poker_christmas()
+  # set christmas = poker_christmas() if christmas is none else christmas
   # set season = season_now()
   # macro part(when)
     # set there = when is home_part(look.holds)

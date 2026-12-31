@@ -1,0 +1,12 @@
+## The house where it is (control/tv_reunion.py), dark until somebody finds the switch. There is
+## nobody in it yet, only the chairs.
+# import 'macro/poker_home.html' as homes
+# import 'tv/reunion.html' as reunion
+<div class="pn-house" aria-hidden="true">{{homes.home(show.night.house, party=true, christmas=show.christmas)}}</div>
+<div class="ts-say">
+  <p class="ts-top">TONIGHT, IN A HOUSE NEAR YOU</p>
+  <p class="ts-head">IT’S COMING</p>
+  <p class="pn-neon">{{show.night.house.name}}</p>
+  <p class="ts-line"><span>LOCK YOUR DOORS.</span> <span>OR BRING CHIPS.</span></p>
+</div>
+{{reunion.strip(show.night)}}
