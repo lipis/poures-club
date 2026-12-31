@@ -563,7 +563,7 @@ def poker_edit(ref):
       if kind == 'cash' and form.max_buy_in.data != poker_store.max_now(db):
         poker_store.set_max(db, form.max_buy_in.data)
       if form.seats and form.seats.data:
-        poker.deal_seats(db.players)
+        poker.deal_seats(db.players, gone=poker.gone(db.actions))
 
     poker_store.change(night_db, edit)
     return flask.redirect(night_url(night_db))
@@ -653,7 +653,7 @@ def seat_cards(views, tournament):
   Returns the tables to show apart, 0 for who has no seat yet; [None]
   when there is only one."""
   if not tournament:
-    # A cash night's seats count on: seat 10 is the first of table 2.
+    # A cash night's seats count on: seat 11 is the first of table 2.
     for view in views:
       view['table'] = poker.table_of(view['seat'])
       view['seat'] = (view['seat'] - 1) % poker.SEATS + 1 if view['seat'] else None
@@ -663,10 +663,12 @@ def seat_cards(views, tournament):
     view['table'] = (view['table'] if view['seat'] else 0) or 0 if len(found) > 1 else None
   if len(found) < 2:
     return [None]
+  late = False
   for view in views:
     if not view['table']:
-      view['seat'] = None  # came after the seats were dealt
-  return found + ([0] if any(not view['table'] for view in views) else [])
+      view['seat'] = None  # came after the seats were dealt, or has gone home before that
+      late = late or view['line']['playing'] or not view['line'].get('buys')
+  return found + ([0] if late else [])
 
 
 def step_of(night_db, now):
@@ -1975,7 +1977,7 @@ def tap(night_db, user_db, what, form, host, now):
   if what == 'seats':
 
     def deal(db):
-      poker.deal_seats(db.players)
+      poker.deal_seats(db.players, gone=poker.gone(db.actions))
 
     return poker_store.change(night_db, deal)[1]
 

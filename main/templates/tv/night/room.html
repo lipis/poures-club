@@ -97,7 +97,7 @@
 
 ## A plate at the table: who it is, how often they went for more, and what they pay.
 # macro plate(row)
-  <span class="nt-plate" style="--letters: {{row.persona.nick.split()|map('length')|max}}"><b>{{row.persona.nick}}</b>{% if row.state == 'in' and row.odds %}<small>{{row.odds}}</small>{% endif %}</span>
+  <span class="nt-plate" style="--letters: {{row.persona.nick.split()|map('length')|max}}; --name: {{row.persona.nick|length}}"><b>{{row.persona.nick}}</b>{% if row.state == 'in' and row.odds %}<small>{{row.odds}}</small>{% endif %}</span>
 # endmacro
 
 # macro bullets(row)

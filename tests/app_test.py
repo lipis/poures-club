@@ -36983,6 +36983,36 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.post(url + 'delete/').status_code, 302)
     self.assertIsNone(night_db.key.get(use_cache=False))
 
+  def test_poker_ten_fit_at_the_table_of_a_cash_night(self):
+    self.poker_players()
+    night_db = self.new_night()
+    url = '/poker/%d/' % night_db.key.id()
+    self.login(self.alice)
+    for n in range(9):
+      self.act(url, do='guest', name='Guest %d' % n)
+    page = self.act(url, do='seats')
+    self.assertIn('aria-label="Θέση 10"', page)
+    self.assertNotIn('Τραπέζι', page)
+    # One more has no seat until they are dealt again, and then nobody sits alone.
+    page = self.act(url, do='guest', name='Late')
+    self.assertNotIn('Θέση 11', page)
+    self.assertNotIn('Τραπέζι', page)
+    page = self.act(url, do='seats')
+    self.assertIn('Τραπέζι 2', page)
+    self.assertIn('aria-label="Θέση 6"', page)
+    self.assertNotIn('aria-label="Θέση 7"', page)
+    self.assertNotIn('Χωρίς θέση ακόμα', page)
+    # Two tables stay two with somebody gone, and after the next deal it is one again.
+    self.act(url, do='buy', player='g1', amount='20')
+    page = self.act(url, do='out', player='g1', custom='20')
+    self.assertIn('Τραπέζι 2', page)
+    page = self.act(url, do='seats')
+    self.assertNotIn('Τραπέζι', page)
+    self.assertNotIn('Χωρίς θέση ακόμα', page)
+    seats = [player['seat'] for player in night_db.key.get(use_cache=False).players]
+    self.assertIsNone(seats[1])
+    self.assertEqual(sorted(seat for seat in seats if seat), list(range(1, 11)))
+
   def test_poker_demo_night_is_hidden_and_tells_nobody(self):
     sent = self.mock_webpush()
     self.poker_players()
