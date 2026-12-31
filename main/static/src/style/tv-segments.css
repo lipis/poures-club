@@ -1712,9 +1712,13 @@
   .ts-head {
     font-size: 2.2em;
   }
+  .ts-note {
+    font-size: 1.6em;
+    line-height: 1.2;
+  }
 }
 .rd-clock .clock24 {
-  font-size: min(27cqh, 15cqw);
+  font-size: min(25cqh, 15cqw);
 }
 .rd-going {
   display: flex;
@@ -1722,7 +1726,7 @@
   justify-content: center;
   img {
     display: block;
-    width: 5.4em;
+    width: 4.6em;
     border: 0.16em solid var(--oc-lime-4);
     border-radius: 24%;
     aspect-ratio: 1;
@@ -1750,6 +1754,9 @@
     }
     .ts-head {
       font-size: 1.5em;
+    }
+    .ts-note {
+      font-size: 1.1em;
     }
   }
   .rd-clock .clock24 {
