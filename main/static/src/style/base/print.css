@@ -1,8 +1,8 @@
 /* Print: black on white, no backgrounds or shadows. */
 
 @media print {
-  /* What is made to hang on a wall keeps its colours (founders.css). */
-  :where(:root:not(.founders-page)) {
+  /* What is made to hang on a wall keeps its colours (founders.css, guide.css). */
+  :where(:root:not(.founders-page, .book-page)) {
     *,
     *:before,
     *:after {

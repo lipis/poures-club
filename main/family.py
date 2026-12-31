@@ -1,5 +1,5 @@
 """The family, /family/: a private page for the people its keeper picks, and
-for nobody else. The admins are not in it either, so it is not in What's new
+for nobody else. The admins are not in it either, so it is not in the guide
 or in the activity, and in the admin only whoever is in it finds it, with the
 hidden pages (control/hidden_page.py).
 

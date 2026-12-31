@@ -141,7 +141,7 @@ export class ClubsMidnight {
       wish.classList.toggle('is-on', n === turn);
       tiles[n]?.classList.toggle('is-talking', n === turn);
     });
-    if (isNew) this.sparks.play(isHere ? 'party' : '');
+    if (isNew) this.sparks.play(isHere ? 'big' : '');
   }
 }
 

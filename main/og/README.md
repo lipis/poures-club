@@ -59,6 +59,9 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
   are taken in their own SVG.
   `fans.webp` is `cheer()` and two rows of `fan()` of `templates/macro/fans.html`, a 1200x630
   browser screenshot with nothing behind it, as a WebP picture (quality 88).
+  `guide.webp` is the drawing on top of the guide (`drawings/cover.excalidraw`) with its words in
+  Greek, a browser screenshot of `.book-cover` 650px wide with nothing behind it, as a WebP
+  picture without loss. Take it again when that drawing changes.
   `academy.png` is one of `logo(words=false)` in `templates/macro/academy.html`, 640px wide,
   `seal.png` is `static/img/seal.svg` at 220px, and `chips.jpg` is taken by
   `bin/poker_chips_scene.py`.

@@ -21,6 +21,7 @@ from google.appengine.ext import ndb
 
 import auth
 import clubs
+import flow_store
 import garmin_club
 import i18n
 import invites
@@ -202,12 +203,13 @@ def save_need(user_key, **needed):
 
 
 def garmin_step(user_db, club):
-  """The state 'It's public now' was said for, on the page of this club: a new pull or
-  another Garmin brings the button back."""
+  """The state 'It's public now' was said for, on the page of this club or on that of
+  flow_store.py: a new pull or another Garmin brings the button back."""
+  in_flow = club == flow_store.PAGE
   return '%s %s %s' % (
     user_db.garmin,
-    watch.ranks_of(club).missing(user_db.garmin),
-    garmin_club.updated() or '',
+    watch.garmin_missing(user_db, club),
+    (flow_store.pulled().get('until') if in_flow else garmin_club.updated()) or '',
   )
 
 
@@ -224,14 +226,14 @@ def garmin_public():
     flask.abort(400)
   user_db = auth.current_user_db()
   key = next((key for key in clubs.GARMIN if key in user_db.club_tags_keys()), clubs.MARATHON)
-  if flask.request.form.get('club') in clubs.GARMIN:
+  if flask.request.form.get('club') in (*clubs.GARMIN, flow_store.PAGE):
     key = flask.request.form['club']
   if watch.garmin_missing(user_db, key):
     step = garmin_step(user_db, key)
     if memcache.add('garmin-told-%s-%s' % (user_db.key.id(), step), 1, time=push.JOINED_QUIET):
       deferred.defer(push.garmin_opened, user_db.key)
     flask.session['garmin-told'] = step
-  return club_page(key)
+  return flask.redirect(flask.url_for('club_flow')) if key == flow_store.PAGE else club_page(key)
 
 
 def connect_answer(key):

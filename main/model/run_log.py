@@ -13,7 +13,8 @@ class RunLog(model.Base):
   'band' the words of that of band.py, 'champ' those of champ.py, and 'foodie', 'dj' and
   'radio' everything of foodie.py, dj.py and radio.py but their pictures. 'annex' and
   'annex-name' are of annex.py, 'annex-guests' and 'annex-demo' of annex_guests.py.
-  'watch-<member id>' is what a member brought from their watch (control/watch.py)."""
+  'watch-<member id>' is what a member brought from their watch (control/watch.py), and 'flow'
+  the last twelve months of everybody on Garmin (flow_store.py)."""
 
   _use_memcache = False
   data = ndb.JsonProperty(compressed=True, required=True)

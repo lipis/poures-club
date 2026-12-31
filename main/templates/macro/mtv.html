@@ -100,6 +100,41 @@
   </div>
 # endmacro
 
+## The last minute of a year, over a town of french fries. Next to the potato is how far it still
+## has to go, and it lands where the lights are.
+# macro night()
+  <svg class="mtv-night" viewBox="0 0 640 360" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <path class="mtv-stars" d="M44 42h3v3h-3zM120 96h4v4h-4zM196 34h3v3h-3zM268 74h3v3h-3zM322 22h4v4h-4zM582 34h4v4h-4zM74 164h3v3h-3zM20 226h4v4h-4zM232 140h3v3h-3zM530 24h3v3h-3zM158 200h3v3h-3zM290 170h3v3h-3zM466 36h3v3h-3zM618 120h4v4h-4zM12 110h3v3h-3zM610 206h3v3h-3z"/>
+    ## Each of them: where its top is, and how far that is from straight.
+    # for x, y, turn in ((24, 250, -3), (76, 214, 2), (128, 262, -2), (180, 232, 3), (232, 274, -2), (284, 246, 2), (606, 236, -3), (640, 268, 3))
+      {{fry(loop.index0, x, y, turn, 380 - y)}}
+    # endfor
+    ## Where it lands.
+    <path fill="var(--oc-gray-8)" stroke="var(--oc-gray-6)" stroke-width="4" stroke-linejoin="round" d="M330 322H530L548 372H312z"/>
+    <path class="mtv-lamps" d="M344 330h12v8h-12zM376 330h12v8h-12zM408 330h12v8h-12zM440 330h12v8h-12zM472 330h12v8h-12zM504 330h12v8h-12z"/>
+    ## Ten seconds from one mark to the next.
+    <path fill="none" stroke="var(--oc-gray-5)" stroke-width="5" stroke-linecap="round" d="M566 330V-60"/>
+    <g fill="none" stroke="var(--oc-gray-5)" stroke-width="4" stroke-linecap="round">{% for n in range(7) %}<path d="M566 {{236 - n * 48}}h-12"/>{% endfor %}</g>
+    <g class="mtv-marks">{% for n in range(7) %}<text x="576" y="{{241 - n * 48}}">{{n * 10}}</text>{% endfor %}</g>
+    <g class="mtv-giant">
+      <path fill="none" stroke="var(--oc-gray-5)" stroke-width="5" d="M430-420V160"/>
+      <path fill="var(--oc-yellow-4)" d="M548 236l-16-10v20z"/>
+      <g class="mtv-bump">
+        <path fill="var(--oc-gray-6)" stroke="var(--oc-gray-9)" stroke-width="5" stroke-linejoin="round" d="M412 138h36v24h-36z"/>
+        <g transform="translate(302 104) scale(4)">{{body('mtv-giant')}}
+          <path fill="none" stroke="var(--oc-gray-8)" stroke-width="1" d="M13.500 24Q22 14.500 33 16.500T51.500 19.500"/>
+          # for x, y in ((16.5, 21.6), (22, 18), (27.5, 16.4), (33, 16.5), (38.5, 17.7), (44, 18.8), (49.5, 19.2))
+            <path class="mtv-bulb" style="--n: {{loop.index0}}" d="M{{x}} {{y - 0.4}}l1.900 2.400-1.900 2.400-1.900-2.400z"/>
+          # endfor
+        </g>
+      </g>
+    </g>
+    # for n in range(4)
+      <path class="mtv-confetti" style="--n: {{n}}" d="{% for i in range(22) %}M{{(i * 97 + n * 53) % 640}} {{(i * 61 + n * 37) % 350}}l8 3-3 8-8-3z{% endfor %}"/>
+    # endfor
+  </svg>
+# endmacro
+
 ## The band, before anybody listens.
 # macro tuning()
   <svg class="mtv-tuning gig-art" viewBox="-300 -290 600 330" preserveAspectRatio="xMidYMax meet" aria-hidden="true">

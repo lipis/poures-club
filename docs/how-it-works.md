@@ -1,5 +1,7 @@
 # How it works
 
+The same with pictures is on the site: [the guide](https://poures.club/guide/).
+
 ## The clubs
 
 The site is one crew with many clubs. A member can be in as many as they like.
@@ -463,7 +465,9 @@ the last record on it.
     the time runs out in its own way: match point, a flag that is about to fall, the last
     kilometre, a glass that fills up. Then all of them are on the screen together, with one more
     light for every second that is left, and for a minute each club says its wish. It is midnight
-    when it is midnight where you are. A visitor goes round all of them but the closed one.
+    when it is midnight where you are. A visitor goes round all of them but the closed one. On
+    Poures MTV a giant potato comes down instead, as one does in Idaho, and once more when it is
+    midnight over there.
 23. **On the last evening of 2026 its news are from 1862.** A boy on a corner of old Manhattan
     shouts what The Five Potatoes Gazette has on its front page, the old year sends a telegram to
     the new one, and somebody lights a gas lamp for each year since 2002. The 25th waits for
@@ -848,6 +852,9 @@ member can host.
   guinea pig is a black one that never stops eating: on a night there it gets a leaf of
   lettuce with every re-buy, and it is fatter and fatter until the end. The kids have the room
   with the star, and its light goes off where it has to be quiet.
+- Whatever moves in **says so with a sound**: the cat meows, the glasses clink and the taxi
+  honks. It is short and quiet, it comes only from a tap, and an iPhone on silent stays silent.
+  A tap on what lies around the table brings it again.
 - The house is in the New York of the club, before anybody played online: in Manhattan when
   the real one is in the centre of a city, in Brooklyn when it is in a neighbourhood, in New
   Jersey when it is in the suburbs. There it has **a gang of its own**, like the Bowery
@@ -962,6 +969,18 @@ point, the longest trail run, the longest hike, and all the climbing together.
 - **A watch goes by the pressure of the air,** and climbs by itself when the weather changes.
   What went up faster than anybody could is left out.
 
+**The last twelve months are a river**, on a page that Marathon, Cycling and Trails all lead to:
+
+- **Everybody is a stream in it,** with all their sports together: the wider it is, the more
+  hours on the move. It comes from a year ago and stops at today, with no goal ahead.
+- **There is no ranking.** They flow next to each other in another order every day, and a
+  number is always a round one: about 200 hours.
+- **The kilometres are of all of us together,** and they go around the world: from
+  Thessaloniki to the east, through the four cities of the Grand Slams and back home.
+- **From Garmin it is every sport** of whoever shows their last 12 months there to everyone.
+  From a file it is the runs, the rides and the hikes. Whoever isn't in it is under the river,
+  with what is missing.
+
 **Whoever runs or rides is an animal**, and `/athletes/` has all of them:
 
 - **No two are the same.** Which one it is comes out of their records, and the strongest claim
@@ -998,6 +1017,12 @@ glass.
 - **There is a drink with one of us in its name.** It has a poster inside, and whoever runs the
   club writes on it what it's called and, once somebody tells us, what's in it. Whoever has
   their name in it has that on the shelf in the place of a beer.
+- **Every evening takes you up.** There are five levels, on the stairs of the page, and each one
+  is what they say to you when you walk in: from "First time here?" to the local. That one is a
+  graduation: ten evenings, and at least one of them with everybody who comes these days. The
+  page says how many you still need and who you haven't had a beer with, and nobody types any of
+  it. On top of the stairs is the god of the Bulldogs, and the only way there is a drink with
+  your name.
 - **Every evening leaves a beer mat**: when it was, why, who was there, and one line about what
   was said or decided, from anybody who was. Whoever forgot to tap has a week to say that they
   were there too, and an old one that nobody wrote down goes up at any time.
@@ -1151,9 +1176,12 @@ at the bottom of every page.
   that too. They see what is missing from the profile of each one, fill it in or ask for it
   on WhatsApp, and whoever it is about hears what changed.
 - **Whoever is new waits there,** with the day they came. The owner invites them to run or
-  to ride, or leaves them for later, and answers whoever asks to get into Marathon or
-  Cycling. Nobody is put in a club from there: they get in with a yes of their own. A new
-  record waits there too, for a good word.
+  to ride, and answers whoever asks to get into Marathon or Cycling. Nobody is put in a club
+  from there: they get in with a yes of their own. A new record waits there too, for a good
+  word.
+- **Many come for another club,** so "Somewhere else" is an answer too. After it the room
+  never asks about them again, unless they ask to get in. Without an answer it stops asking
+  after a month, and it doesn't ask at all about whoever is at the door of another club.
 - **Somebody who isn't here yet is called on WhatsApp.** The owner says who, by name or out of
   their Google Contacts, and what for, and the message is written for them. They change it as
   they like and send it by hand. The link in it opens for one person, for a month, and whoever
@@ -1175,6 +1203,21 @@ at the bottom of every page.
 - **The page** has the three of them by name, and the rules of the house. Everybody else is a
   number there, or an animal: how many they are, how far they have been, and the best that they
   have done.
+
+## The guide
+
+One page says how all of this works, with a drawing for each thing: the clubs as one house, who
+is who, how a match becomes Elo, what a Slam goes through. It is at `/guide/`, in the menu and at
+the foot of every page, and in the header for whoever may need it.
+
+- **Everybody has it,** with an account or without one, and each reads what is for them. The
+  drawing of who is who shows them where they stand.
+- **The drawings are made in Excalidraw,** in the colours of Open Color, and draw themselves the
+  first time that somebody gets to them. Phones have their own, with the same words bigger.
+- **Whoever wants one takes it home:** a link under it opens it in Excalidraw, in their language.
+  And all of it prints, two drawings to a sheet.
+- **A room of the house opens its chapter** with a tap, and under each chapter are the pages that
+  it is about.
 
 ## The rest
 

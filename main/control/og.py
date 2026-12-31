@@ -52,7 +52,6 @@ PAGES = {
     'Από το {year}',
     'Τένις, σκάκι και ό,τι άλλο παίζουμε μαζί.',
   ),
-  'whats-new': ('Τι νέο', 'Νέα', 'Ό,τι καινούριο έχει το site, σε μία σελίδα.'),
   'stoixismash': (
     'Stoixismash',
     'Τένις',
@@ -149,6 +148,12 @@ def og_tv():
 def og_fans():
   line = 'Μία θύρα για το τένις, μία για το τρέξιμο, το ποδήλατο και το βουνό.'
   return jpg(drawn(og_cards.fans_card, 'Poures Fan Club', line, brand()), 86400)
+
+
+@app.route('/og/guide.jpg')
+def og_guide():
+  title, line = 'Πώς δουλεύει όλο αυτό', 'Ζωγραφισμένο στο χέρι.'
+  return jpg(drawn(og_cards.guide_card, title, 'Ο οδηγός', line, brand()), 86400)
 
 
 @app.route('/og/privacy.jpg')
