@@ -123,6 +123,10 @@
         </section>
       # endif
 
+      # with fan_keys = ['garmin']
+        # include 'bit/fan_strip.html'
+      # endwith
+
       # if ranked
         <div class="garmin-boards">
           # for board in boards if board.rows

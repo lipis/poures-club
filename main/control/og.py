@@ -145,6 +145,12 @@ def og_tv():
   return jpg(drawn(og_cards.tv_card, 'Poures TV', line, brand()), 86400)
 
 
+@app.route('/og/fans.jpg')
+def og_fans():
+  line = 'Μία θύρα για το τένις, μία για το τρέξιμο, το ποδήλατο και το βουνό.'
+  return jpg(drawn(og_cards.fans_card, 'Poures Fan Club', line, brand()), 86400)
+
+
 @app.route('/og/privacy.jpg')
 def og_privacy():
   line = 'Κανένα προϊόν, καμία επιχείρηση. Ένα site για πλάκα, για τη μικρή μας παρέα.'

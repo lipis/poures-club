@@ -390,10 +390,14 @@
 
 # macro chip_rules()
   <ul class="bet-rules">
-    <li><span class="bi bi-gift" aria-hidden="true"></span> {{_('Ξεκινάς με {n} μάρκες δώρο, χωρίς λογαριασμό. Αν ξεμείνεις, παίρνεις κι άλλες.', n=chips.GUEST)}}</li>
+    <li><span class="bi bi-gift" aria-hidden="true"></span> {{_('Ξεκινάς με {n} μάρκες δώρο, χωρίς λογαριασμό. Αν ξεμείνεις, παίρνεις κι άλλες.', n=chips_gift())}}
+      # if chips_gift() != chips.FAN
+        <a href="{{url_for('fan_club')}}#tennis">{{_('Οι fan του τένις ξεκινάνε με {n}.', n=chips.FAN)}}</a>
+      # endif
+    </li>
     <li><span class="bi bi-broadcast" aria-hidden="true"></span> {{_('Μόνο σε αγώνες που παίζονται live.')}} {{slip_until()}}</li>
     <li><span class="bi bi-graph-up-arrow" aria-hidden="true"></span> {{_('Απέναντι είναι το μαγαζί: {a} μάρκες στο 33% είναι απέναντι σε {b}.', a=chips.LEAST, b=stakes.against(chips.LEAST, 33))}}</li>
-    <li><span class="bi bi-pen" aria-hidden="true"></span> {{_('Με συμβόλαιο μπαίνεις στο ρόστερ: {n} μάρκες ακόμα, και το όνομά σου στον πίνακα.', n=chips.ROSTER - chips.GUEST)}}</li>
+    <li><span class="bi bi-pen" aria-hidden="true"></span> {{_('Με συμβόλαιο μπαίνεις στο ρόστερ: {n} μάρκες ακόμα, και το όνομά σου στον πίνακα.', n=chips.ROSTER - chips_gift())}}</li>
     <li><span class="bi bi-emoji-smile" aria-hidden="true"></span> {{_('Οι μάρκες είναι για παιχνίδι: δεν αγοράζονται, δεν πουλιούνται και δεν γίνονται λεφτά.')}}</li>
   </ul>
 # endmacro
