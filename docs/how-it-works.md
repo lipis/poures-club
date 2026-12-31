@@ -463,7 +463,9 @@ the last record on it.
     the time runs out in its own way: match point, a flag that is about to fall, the last
     kilometre, a glass that fills up. Then all of them are on the screen together, with one more
     light for every second that is left, and for a minute each club says its wish. It is midnight
-    when it is midnight where you are. A visitor goes round all of them but the closed one.
+    when it is midnight where you are. A visitor goes round all of them but the closed one. On
+    Poures MTV a giant potato comes down instead, as one does in Idaho, and once more when it is
+    midnight over there.
 23. **On the last evening of 2026 its news are from 1862.** A boy on a corner of old Manhattan
     shouts what The Five Potatoes Gazette has on its front page, the old year sends a telegram to
     the new one, and somebody lights a gas lamp for each year since 2002. The 25th waits for

@@ -2,11 +2,11 @@
 clubs in one segment of 2-3 minutes, 23:58 - 00:01"): two minutes in which the TV goes from one
 club to the next, each with a clock of its own, and one minute of wishes.
 
-It is on every channel at once but the one of the kids, who have their own (tv_kids.py), and
-whatever was on stops for it. The set does that by itself, by the clock of whoever watches
-(site/tv-programme.ts), so it is midnight when it is midnight where they are, and it needs no
-signal by then. The pictures are in macro/clubs_midnight.html, and what is on at which second in
-site/clubs-midnight.ts. A night that has a square of its own goes round the clubs first and is
+It is on every channel at once, and whatever was on stops for it. Only the kids (tv_kids.py) and
+the music (site/mtv-drop.ts) have a midnight of their own. The set does that by itself, by the
+clock of whoever watches (site/tv-programme.ts), so it is midnight when it is midnight where they
+are, and it needs no signal by then. The pictures are in macro/clubs_midnight.html, and what is on
+at which second in site/clubs-midnight.ts. A night that has a square of its own goes round the clubs first and is
 at the square for the last seconds (tv/night/panels.html, site/poker-tv.ts).
 
 Poker is in it for us, and a visitor goes round all the others (clubs.CLOSED)."""
