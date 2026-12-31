@@ -64,6 +64,7 @@ import teams
 import tracks
 
 from . import live
+from . import tv_real
 from . import tv_replay
 from . import tv_spots
 from .bet import bet_url
@@ -239,7 +240,8 @@ def is_between(today, first, last):
 ###############################################################################
 @show('news', 'Οι ειδήσεις', 'NEWS', 'megaphone-fill')
 def news(viewer):
-  """The last match, the ranking, the other clubs and the weather, as every evening."""
+  """The last match, the ranking, the other clubs, what has really happened out there and the
+  weather, as every evening."""
   yield from at_the_table(viewer)
   yield from from_spot('news', viewer)
   matches = match_cache.matches()
@@ -247,6 +249,7 @@ def news(viewer):
     yield story(matches[-1])
   yield from the_ranking()
   yield from in_brief(viewer)
+  yield from map(as_scene, tv_real.on_the_news(viewer))
   yield from from_spot('weather', viewer)
 
 

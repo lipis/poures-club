@@ -1,0 +1,22 @@
+## Something that has really happened (control/tv_real.py), with where we read it. The mark is the
+## same on every one of them, and it is all over the picture as well.
+<div class="rl-water" aria-hidden="true">
+  # for _row in range(7)
+    <span>{{((show.mark ~ ' ') * 5)|trim}}</span>
+  # endfor
+</div>
+<p class="rl-mark"><b><span class="bi bi-patch-check-fill" aria-hidden="true"></span> {{show.mark}}</b> <span>{{show.says}}</span></p>
+<p class="rl-big" style="--letters: {{show.wide}}"><b>{{show.big}}</b> <span>{{show.unit}}</span></p>
+<div class="ts-say">
+  <p class="ts-top">
+    # if show.icon
+      <img src="/p/img/clubs/{{show.icon}}.svg" alt="">
+    # else
+      <span class="bi bi-globe-europe-africa-fill" aria-hidden="true"></span>
+    # endif
+    <span>{{show.place}}, {{show.day|date_text|replace(' ', '\u00a0')}}</span>
+  </p>
+  <p class="ts-head">{{show.head}}</p>
+  <p class="ts-line">{{show.line}}</p>
+  <p class="ts-note">{{show.site}}</p>
+</div>
