@@ -6666,7 +6666,7 @@ ES = {
   'Η θέση μπροστά στο αυτοκίνητο': 'El asiento de delante en el coche',
   'Το τελευταίο κομμάτι πίτσα': 'El último trozo de pizza',
   # The business card of whoever has signed (og_cards.business_card)
-  'Η κάρτα σου': 'Tu tarjeta',
+  'Η επαγγελματική σου κάρτα': 'Tu tarjeta de visita',
   'Υπόλευκο, με σωστό πάχος. Έχει μέχρι και υδατογράφημα.': 'Blanco roto, con el grosor justo. Tiene hasta marca de agua.',
   'Δώσε την κάρτα σου': 'Reparte tu tarjeta',
   'Έδρα: όπου βρούμε γήπεδο. Φαξ: χαλασμένο από το {year}': 'Oficina: donde haya pista libre. Fax: averiado desde {year}',

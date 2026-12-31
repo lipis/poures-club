@@ -6667,7 +6667,7 @@ DA = {
   'Η θέση μπροστά στο αυτοκίνητο': 'Forsædet i bilen',
   'Το τελευταίο κομμάτι πίτσα': 'Det sidste stykke pizza',
   # The business card of whoever has signed (og_cards.business_card)
-  'Η κάρτα σου': 'Dit visitkort',
+  'Η επαγγελματική σου κάρτα': 'Dit visitkort',
   'Υπόλευκο, με σωστό πάχος. Έχει μέχρι και υδατογράφημα.': 'Knækket hvid, i den rette tykkelse. Det har endda vandmærke.',
   'Δώσε την κάρτα σου': 'Del dit visitkort ud',
   'Έδρα: όπου βρούμε γήπεδο. Φαξ: χαλασμένο από το {year}': 'Kontor: hvor der er en ledig bane. Fax: i stykker siden {year}',

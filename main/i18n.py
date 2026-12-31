@@ -7459,7 +7459,7 @@ EN = {
   'Η θέση μπροστά στο αυτοκίνητο': 'The front seat of the car',
   'Το τελευταίο κομμάτι πίτσα': 'The last slice of pizza',
   # The business card of whoever has signed (og_cards.business_card)
-  'Η κάρτα σου': 'Your card',
+  'Η επαγγελματική σου κάρτα': 'Your business card',
   'Υπόλευκο, με σωστό πάχος. Έχει μέχρι και υδατογράφημα.': 'Subtle off-white, tasteful thickness. It even has a watermark.',
   'Δώσε την κάρτα σου': 'Hand out your card',
   'Έδρα: όπου βρούμε γήπεδο. Φαξ: χαλασμένο από το {year}': 'Office: wherever there’s a free court. Fax: out of order since {year}',
