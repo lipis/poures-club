@@ -43,6 +43,8 @@ FONTS = {
   'hand': 'Mansalva-Regular.ttf',
   'news': 'SofiaSansExtraCondensed-Black.ttf',
   'mono': 'JetBrainsMono-Bold.ttf',
+  # The business cards (og_cards.py).
+  'serif': 'EBGaramond-Medium.ttf',
   # The posters of the summits (summit_posters.py) and their T-shirts (summit_shirts.py).
   'peaks': 'BigShoulders-Black.ttf',
   'peaks-small': 'BigShoulders-Bold.ttf',

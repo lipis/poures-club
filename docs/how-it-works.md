@@ -81,6 +81,10 @@ Admin > Departments. While nobody has it, they run it.
   of every page, and each seat leads to the page of its department. Whoever isn't signed in has
   to be first, and the lobby doesn't have it. The admins have the same tree in
   Admin > Departments, with the contract on every seat.
+- **The founders have a wall,** behind the small frame next to their names on the tree. There is a
+  share for each of them, and every one is number 1. It has the potato of their badge and a
+  coupon for every year, and it is worth a laugh. A founder finds their own first, and can print
+  it.
 - **Every club has a back door on its page**, into the room that it is run from, and so has
   Poures TV. Only whoever runs it and the admins have the key. The founders have theirs on the
   page of all the clubs, and so do the clubs without a page of their own.
@@ -112,6 +116,8 @@ Admin > Departments. While nobody has it, they run it.
   has it, it stays one tap away for as long as it is theirs, in the room and in the menu of
   their account. When a rule changes they sign again: what is new in it has a mark, and nothing
   closes in the meantime.
+- **With the signature comes a business card,** next to the contract: their name, the job and the
+  address of their page, on a picture to hand out from the phone.
 - **The admins have it ready to send**, as a link that opens only for that member. A chat
   shows the paper with it, and nothing on it that isn't for everybody.
 - **Open positions** are on `/jobs/`, and the page of the clubs leads there while there is

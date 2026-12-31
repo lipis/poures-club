@@ -1,7 +1,7 @@
 ## The training for a part of the club (training.py): how far they are, the steps one under the
 ## other, and at the end the contract to sign (hiring.py). It goes on top of them once it is signed,
 ## and for whoever runs it already. mine: for whoever has it. An admin sees it as it is for them, and
-## the taps do nothing.
+## the taps do nothing. my_card: the business card of whoever has signed.
 # extends 'base.html'
 # import 'macro/branch.html' as branch with context
 # import 'macro/hiring.html' as hiring with context
@@ -239,6 +239,13 @@
         # if rest
           <div class="training-open">{{others()}}</div>
         # endif
+      # endif
+      # if my_card
+        <figure class="hire-card">
+          <img src="{{my_card}}" alt="{{_('Η κάρτα σου')}}: {{name}}, {{_(one.title)}}" width="1200" height="776">
+          <figcaption>{{_('Υπόλευκο, με σωστό πάχος. Έχει μέχρι και υδατογράφημα.')}}</figcaption>
+          <button type="button" class="btn btn-default" data-picture-share data-url="{{my_card}}" data-file="poures-club.jpg" data-title="{{name}}, {{_(one.title)}}" data-page="{{url_for('player_profile', username=current_user.user_db.username, _external=True)}}" data-copied="{{_('Ο σύνδεσμος αντιγράφηκε')}}"><span class="bi bi-share" aria-hidden="true"></span> <span data-picture-share-label>{{_('Δώσε την κάρτα σου')}}</span></button>
+        </figure>
       # endif
     </div>
     <div>

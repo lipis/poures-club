@@ -203,6 +203,9 @@ The short list. If you want to change something here, talk about it first.
 - **"We are a big organization, the statutes are official."** They are written like the real
   thing and there is no new rule in them. Everybody in the crew sees who runs what, because
   then they know whom to ask.
+- **"It's gonna be a surprise for me as well, so keep adding little things."** A new page may bring
+  something small that nobody asked for, like the shares of the founders and the business cards.
+  It asks for nothing, it is found rather than announced, and nothing depends on it.
 - **"Just a simple thing to talk to me."** Whoever runs something has one box to say what is
   missing or what happened. Nothing else to fill in, and somebody answers.
 - **"As many as you like, and one every two days at the least."** Whoever is asked what they

@@ -3,7 +3,8 @@ line on top of the other pages.
 
 /branches/<key>/ is for whoever has the branch, before they sign and after. The admins see there
 what it is like for them, and change nothing with it. While the room of a branch is locked, its
-address leads whoever has it to this page."""
+address leads whoever has it to this page. Next to a contract that is signed is the business card
+of whoever signed it."""
 
 import collections
 from datetime import datetime
@@ -13,7 +14,11 @@ import flask
 import auth
 import branch_talk
 import branches
+import config
 import hiring
+import i18n
+from i18n import gettext as _
+import og_cards
 import push
 import slam_store
 import training
@@ -23,7 +28,11 @@ from main import app
 from .hiring import no_contract
 from .hiring import WantForm
 from .history import viewer
+from .og import drawn
+from .og import jpg
 from .team import tapped_or_400
+
+CARD = 1  # goes up when the picture of a business card changes
 
 # No line on these, by the first class of the page: somebody is in the middle of something there,
 # the page is a screen of its own, or it is the training itself.
@@ -126,6 +135,7 @@ def branch_training(key):
     one=branch,
     mine=mine,
     name=branch_talk.name_of(me) if mine else '',
+    my_card=card_url(branch, me),
     url=branch.url(),
     boss=None if mine and branches.listens(me) else boss_db,
     paper=hiring.paper(branch, signers(branch, me) if mine else [], boss_db),
@@ -146,6 +156,35 @@ def branch_training(key):
 def signers(branch, me):
   """Whoever has it, me first."""
   return [me, *(db for db in branch.holders() if db.key != me.key)] if branch.top else [me]
+
+
+def card_url(branch, me):
+  """The picture of their business card, '' until they have signed. It is there to be handed out,
+  so it needs a job that everybody may hear of."""
+  if not (branch.known or branch.top) or not branch.has(me) or not training.is_over(branch, me):
+    return ''
+  return flask.url_for('business_card', key=branch.key, lang=i18n.get_lang(), v=CARD)
+
+
+@app.route('/branches/<key>/card.jpg')
+@auth.login_required
+def business_card(key):
+  branch, me = branches.BRANCHES.get(key), auth.current_user_db()
+  if not branch or not card_url(branch, me):
+    flask.abort(404)
+  if flask.request.args.get('lang') in i18n.LANGUAGES:
+    flask.g.lang = flask.request.args['lang']
+  page = flask.url_for('player_profile', username=me.username)
+  card = drawn(
+    og_cards.business_card,
+    branch_talk.name_of(me),
+    _(branch.title),
+    _(branch.name),
+    util.site_root().split('://')[-1] + page.rstrip('/'),
+    _('Έδρα: όπου βρούμε γήπεδο. Φαξ: χαλασμένο από το {year}', year=config.FOUNDED_YEAR),
+    config.BRAND_NAME,
+  )
+  return jpg(card, 3600, private=True)
 
 
 def theirs_or_404(key):

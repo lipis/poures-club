@@ -1,11 +1,11 @@
 """Who runs what, for everybody in the crew (Lipis, 2026-12-31: "show everyone the structure"),
-and the statutes (statutes.py).
+the statutes (statutes.py) and the wall of the founders (shares.py).
 
 /organization/ is the tree of the admins (branch_tree.py) without their part of it: no contract,
 and each seat leads to the page of its department, or to /jobs/ when it is an open position that
 they may have. It has what everybody in the crew may know of (Branch.is_heard_by), and somebody is
 on it from the moment that they run it (training.py). Whoever isn't signed in has to be first, and
-in the lobby there is no such page."""
+in the lobby there are no such pages."""
 
 import collections
 
@@ -16,13 +16,18 @@ import auth
 import branch_tree
 import branches
 import clubs
+import founders
 import hiring
 import model
+import poker_store
+import shares
+import slam_store
 import statutes
 
 from main import app
 from .branch import by_name
 from .club_home import url_of
+from .history import founder_members
 
 # The page of a branch that is for everybody. The clubs have theirs in club_home.py.
 PAGES = {
@@ -38,6 +43,9 @@ PAGES = {
 # A seat on the page. holder: whoever runs it, None while the admins do. url: where it leads, ''
 # for nowhere.
 Row = collections.namedtuple('Row', 'branch holder url')
+
+# A share on the wall. wears: what the potato on it has on. coupons: [(year, text)].
+Share = collections.namedtuple('Share', 'user_db wears coupons is_mine')
 
 
 def page_of(branch):
@@ -80,4 +88,28 @@ def statutes_page():
     articles=statutes.ARTICLES,
     decides=statutes.DECIDES,
     boss=branches.listener(),
+  )
+
+
+@app.route('/organization/founders/')
+@auth.crew_required
+def founders_wall():
+  me, today = auth.current_user_db(), slam_store.today()
+  founder_dbs = founder_members()
+  if not founder_dbs:
+    flask.abort(404)
+  wears = founders.wardrobe(founder_dbs, poker_store.closed_clubs(me))
+  places = sorted(db.key.id() for db in founder_dbs)  # whatever they are called
+
+  def share_of(user_db):
+    user_id = user_db.key.id()
+    coupons = shares.coupons(places.index(user_id), today.year)
+    return Share(user_db, wears.get(user_id, ''), coupons, user_db.key == me.key)
+
+  return flask.render_template(
+    'founders.html',
+    html_class='founders-page',
+    title='Ο τοίχος των ιδρυτών',
+    shares=sorted(map(share_of, by_name(founder_dbs)), key=lambda one: not one.is_mine),
+    last_day=(today.month, today.day) == (12, 31),
   )

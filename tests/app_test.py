@@ -17666,6 +17666,119 @@ class AppTest(unittest.TestCase):
       self.assertTrue(url, name)
       self.assertEqual(self.client.get(url, follow_redirects=True).status_code, 200, name)
 
+  def test_the_founders_have_a_share_each(self):
+    """In a frame on their wall, with the way there next to their names."""
+    from unittest import mock
+
+    import i18n
+    import slam_store
+
+    path = '/organization/founders/'
+    way = 'href="%s"' % path
+    whose = lambda: re.findall(r'(?s)class="share-holder">.*?href="/(\w+)/"', self.page(path))
+    self.login(self.alice)
+    self.assertEqual(self.client.get(path).status_code, 404)
+    self.assertNotIn(way, self.page('/organization/'))
+    zoe = [self.founder(name, 'tennis') for name in ('ann', 'bea', 'zoe')][-1]
+    self.assertIn(way, self.page('/organization/'))
+    self.assertEqual(whose(), ['ann', 'bea', 'zoe'])
+    page = self.page(path)
+    self.assertEqual((page.count('class="is-mine"'), page.count('data-print')), (0, 0))
+    # A founder finds their own first, and can hang it up at home too.
+    self.login(zoe)
+    self.assertEqual(whose(), ['zoe', 'ann', 'bea'])
+    page = self.page(path)
+    self.assertEqual((page.count('class="is-mine"'), page.count('data-print')), (1, 1))
+    # The coupon of a year goes with it.
+    for day, last in ((date(2026, 12, 30), 0), (date(2026, 12, 31), 3), (date(2027, 1, 1), 0)):
+      with mock.patch.object(slam_store, 'today', return_value=day):
+        page = self.page(path)
+      self.assertEqual(page.count('Λήγει τα μεσάνυχτα'), last, day)
+      self.assertEqual(page.count('class="is-now"><b>%d</b>' % day.year), 3, day)
+    for lang in i18n.LANGUAGES[1:]:
+      self.client.get('/lang/%s/' % lang)
+      page = self.page(path)
+      page = page[page.index('<header class="wall-head">') : page.rindex('<footer')]
+      self.assertNotRegex(page, '[α-ωά-ώ]', lang)
+    self.login(self.admin)
+    self.assertRegex(self.page('/admin/branches/'), way + '><img [^>]*> <span>Shares<')
+
+  def test_no_two_founders_have_the_same_coupon(self):
+    """In any year, and what a coupon is good for doesn't change until then."""
+    import i18n
+    import shares
+
+    places = range(len(shares.COUPONS))
+    for year in range(2026, 2040):
+      rows = [shares.coupons(place, year) for place in places]
+      self.assertEqual(sorted(rows[0]), [(one, text) for one, text in rows[0]])
+      for coupons in zip(*rows):
+        self.assertEqual(len(set(coupons)), len(rows), year)
+      for place, row in zip(places, rows):
+        self.assertEqual(row[1:], shares.coupons(place, year + 1)[:-1])
+    self.assertLessEqual(set(shares.COUPONS), set(i18n.EN))
+
+  def test_whoever_signs_gets_a_business_card(self):
+    """It is there to be handed out, so only what everybody may hear of has one."""
+    import html
+    import io
+    from unittest import mock
+
+    from google.appengine.api import memcache
+    from PIL import Image
+
+    import og_cards
+
+    self.a_branch()
+    listener, leo = self.the_listener(), self.member_of('leo', 'chess')
+    card = '/branches/%s/card.jpg'
+    self.login(self.admin)
+    for key in ('chess', 'cafe'):
+      self.give(key, leo, learnt=False)
+    self.login(leo)
+
+    def has_card(key):
+      """On the page of its contract, and by its address."""
+      on_page = 'class="hire-card"' in self.training_page(key)
+      self.assertEqual(self.client.get(card % key).status_code, 200 if on_page else 404, key)
+      return on_page
+
+    self.assertFalse(has_card('chess'))
+    for key in ('chess', 'cafe'):
+      self.learn(key, leo)
+    self.assertFalse(has_card('cafe'))
+    self.assertTrue(has_card('chess'))
+    for lang, said in (('en', ('First board', 'Chess')), ('el', ('Πρώτη σκακιέρα', 'Σκάκι'))):
+      self.client.get('/lang/%s/' % lang)
+      page = self.training_page('chess')
+      url = html.unescape(re.search('data-picture-share data-url="([^"]+)"', page)[1])
+      memcache.flush_all()  # so that it is drawn again
+      with mock.patch.object(
+        og_cards, 'business_card', autospec=True, side_effect=og_cards.business_card
+      ) as draw:
+        response = self.client.get(url)
+      name, *what, address, _line, _brand = draw.call_args[0]
+      self.assertEqual((name, *what), ('Leo', *said))
+      self.assertTrue(address.endswith('/leo'), address)
+      self.assertEqual(Image.open(io.BytesIO(response.data)).size, og_cards.CARD)
+      self.assertLess(len(response.data), 200000)  # WhatsApp takes up to 600 KB
+    # It is nobody else's. An admin sees the page, and there is no card on it.
+    self.login(self.bob)
+    self.assertEqual(self.client.get(card % 'chess').status_code, 404)
+    self.login(self.admin)
+    self.assertFalse(has_card('chess'))
+    self.give('chess', None)
+    self.login(leo)
+    self.assertEqual(self.client.get(card % 'chess').status_code, 404)
+    # The ones on top of the tree have one too.
+    for key, user_db in (('ceo', listener), ('admin', self.admin)):
+      self.learn(key, user_db)
+      self.login(user_db)
+      self.assertTrue(has_card(key))
+    # Whatever they are called, it fits.
+    long = og_cards.business_card('Ő' * 40, 'Щ' * 60, 'Ω' * 60, 'poures.club/' + 'w' * 60, '', '')
+    self.assertEqual(Image.open(io.BytesIO(long)).size, og_cards.CARD)
+
   def test_the_statutes(self):
     """Every article says what the site does already, in all of its languages."""
     import i18n
@@ -17690,7 +17803,8 @@ class AppTest(unittest.TestCase):
 
   def test_the_structure_is_for_the_crew(self):
     """A visitor and whoever is in the lobby don't find a way there either."""
-    paths = ('/organization/', '/statutes/')
+    paths = ('/organization/', '/organization/founders/', '/statutes/')
+    self.founder('dan')
     ways = {
       '/rules/': '</span> Ποιος είναι ποιος</a>',
       '/clubs/': 'Τα τμήματα και το καταστατικό',
@@ -21182,6 +21296,9 @@ class AppTest(unittest.TestCase):
     ):
       self.assertEqual(self.badge(boss, by)[1][1], said)
       self.assertIn(self.potato(dress), self.page('/boss/'))
+      if by:  # and on their share, which is for the crew
+        on_share = self.potato(dress).replace('founder', 'share-%d' % boss.key.id())
+        self.assertIn(on_share, self.page('/organization/founders/'))
 
   def test_a_founder_turns_their_own_badge_off(self):
     from unittest import mock

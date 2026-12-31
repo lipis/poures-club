@@ -41,7 +41,7 @@ Read that first: `branches.py`, `training.py`, `support.py`, `thoughts.py`, `rat
 `chips.py`, `poker.py`, `poker_tour.py`, `poker_persona.py`, `poker_career.py`, `announcer.py`,
 `clubs.py`, `invites.py`, `tennis_profile.py`, `chess_profile.py`, `chess_tour.py`,
 `chess_title.py`, `camps.py`, `teams.py`, `academy.py`, `animals.py`, `bulldogs.py`,
-`instagram.py`, `push.py`, `branch_tree.py` and `statutes.py`.
+`instagram.py`, `push.py`, `branch_tree.py`, `statutes.py` and `shares.py`.
 
 The small TV in the header is `control/tv_header.py`: what is on it, for whom, and where a tap
 leads. `poker_board.py` is what it says of a night of poker, and `site/tune-in.ts` asks again
@@ -139,7 +139,8 @@ anything that needs a manual step in the Google Cloud console.
 - **Icons** only from Bootstrap Icons, flags from `flag-icons`. **No circles**:
   rounded rectangles.
 - **Text** is Inter, headings and big numbers Manrope, handwriting Mansalva, and what
-  belongs to No. 1 is in GFS Didot, like the statutes (`typography.css`).
+  belongs to No. 1 is in GFS Didot, like the statutes and the founders' shares
+  (`typography.css`).
 - **Words**: Greek inside `_()`, with its English in `i18n.py`, Spanish in
   `i18n_es.py`, Danish in `i18n_da.py` and Russian in `i18n_ru.py` in the same
   change. The long texts of the rules and privacy pages are in their templates,
@@ -302,7 +303,8 @@ anything that needs a manual step in the Google Cloud console.
   the one that it is a part of (`under`). A step that they do for real right there has a
   template of its `own`, and no "I did it". With `known` everybody may hear of it: it is on the
   tree of the crew too (`control/organization.py`, where `PAGES` says which page its seat leads
-  to), it can be an open position, and the share image of its contract says which job it is.
+  to), it can be an open position, whoever signs for it has a business card
+  (`og_cards.business_card()`), and the share image of its contract says which job it is.
   When the code lets them do more or less than before, their rules change with it, and they are
   asked to sign again. When the way a seat is given changes, or who decides something, its
   article in `statutes.py` changes too.

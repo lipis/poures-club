@@ -42,11 +42,14 @@
   # endif
 # endmacro
 
-## Whoever can do more than one seat says. row: of the contract that they all sign.
+## Whoever can do more than one seat says. row: of the contract that they all sign. caller: the way to
+## another paper of theirs.
 # macro level(title, text, user_dbs, look, desk, row=none)
   <section class="org-hang org-level is-{{look}}">
     # if row
       <a class="org-level-paper" href="{{url_for('admin_branch', key=row.branch.key)}}">{{sheet(row.paper)}} <span>Contract</span></a>
+    # elif caller
+      {{caller()}}
     # endif
     <h2>{{title}}</h2>
     <p>{{text}}</p>
@@ -145,7 +148,11 @@
       </a>
       {{boss(it, say, desk)}}
       {{level(say('Οι admin'), say('Τρέχουν ό,τι δεν έχει κανείς, και μπορούν ό,τι όλοι οι άλλοι.'), it.admins, 'admins', desk, it.tops.admin if desk)}}
-      {{level(say('Οι ιδρυτές'), say('Ήταν εκεί από την αρχή. Μπορούν ό,τι κι ο αρχηγός ενός club.'), it.founders, 'founders', desk)}}
+      {% call level(say('Οι ιδρυτές'), say('Ήταν εκεί από την αρχή. Μπορούν ό,τι κι ο αρχηγός ενός club.'), it.founders, 'founders', desk) %}
+        # if it.founders
+          <a class="org-level-paper" href="{{url_for('founders_wall')}}"><img class="org-paper" src="/p/img/shares/frame.svg" alt=""> <span>{{say('Μετοχές')}}</span></a>
+        # endif
+      {% endcall %}
     </div>
     <ul class="org-limbs">
       # for limb, seats in it.limbs

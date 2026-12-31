@@ -357,6 +357,29 @@ blockquote.hire-words {
   }
 }
 
+/* The business card of whoever has signed (training.html), on paper as thick as it should be. From
+   there on nothing has to stay in sight next to the contract. */
+.hire-card {
+  max-width: 440px;
+  margin: 26px 0;
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 2px;
+    box-shadow: 0 1px 0 var(--oc-gray-2), 0 2px 0 var(--oc-gray-3), 0 3px 0 var(--oc-gray-4), 0 4px 0 var(--oc-gray-5), 0 20px 26px -14px color-mix(in srgb, var(--oc-gray-9) 55%, transparent);
+  }
+  figcaption {
+    margin: 20px 0 12px;
+    color: var(--oc-gray-7);
+    font-size: 15px;
+    line-height: 1.45;
+  }
+}
+.training-side:has(.hire-card) {
+  position: static;
+}
+
 /* One tap away in the room of whoever has it (macro/branch.html). */
 .branch-contract {
   display: flex;
