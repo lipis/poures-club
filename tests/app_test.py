@@ -3471,6 +3471,7 @@ class AppTest(unittest.TestCase):
     rooms.add('/support/desk/')  # and whoever answers there this one
     rooms.add('/family/days/')  # and the form of a big day is under the years it goes in
     rooms.add('/tv/mtv/studio/')  # and whoever runs the channel with the music finds this one
+    rooms |= {'/big/tv/', '/big/night/'}  # and the frame of a huge screen holds these
     self.assertEqual(forgotten, {'/signin/', '/tv/window/'} | rooms)
 
   # Every run of one member -----------------------------------------------------
@@ -47929,6 +47930,169 @@ class AppTest(unittest.TestCase):
       film = re.search('"film": "/p/(.*?)"', page)[1]
       self.assertTrue(os.path.exists(os.path.join(self.app.root_path, 'static', film)))
 
+  # A huge screen (control/big_screen.py) ---------------------------------------------
+  def big_code(self, client):
+    """What the code next to its button says, once `client` has opened /big/."""
+    page = client.get('/big/').get_data(as_text=True)
+    with client.session_transaction() as session:
+      code = importlib.import_module('control.big_screen').code_of(session['big']['id'])
+      self.assertNotIn(session['big']['id'], page)
+    return code
+
+  def test_tv_a_huge_screen_has_the_picture_and_one_button(self):
+    page, response = self.page('/big/'), self.client.get('/big/')
+    self.assertIn('no-store', response.headers['Cache-Control'])
+    self.assertEqual(len(re.findall('<button', page)), 1)
+    self.assertEqual(re.findall(r'<a |<header|<nav|<form|data-tv-channel', page), [])
+    now = self.client.get('/big/now/').get_json()
+    self.assertEqual((now['kind'], now['url'], now['isIn']), ('tv', '/big/tv/?c=tennis', False))
+    # It is the TV of the small window, and so are the channels that it turns to by itself.
+    picture = self.page(now['url'])
+    self.assertIn('class="tv-window live-cinema is-big"', picture)
+    self.assertIn('href="/big/tv/?c=clubs"', picture)
+    self.assertNotIn('/tv/window/', picture)
+    small = self.page('/tv/window/')
+    self.assertNotIn('is-big', small)
+    self.assertNotIn('/big/tv/', small)
+    # Whoever has a screen like that finds it on the page of the channel.
+    self.assertIn('href="/big/"', self.page('/tv/'))
+    self.assertIn('<b>localhost/big</b>', self.page('/tv/'))
+
+  def test_tv_the_page_of_a_huge_screen_runs_on_an_old_browser(self):
+    for lang in ('el', 'en', 'es', 'da', 'ru'):
+      self.client.set_cookie('lang', lang)
+      page = self.page('/big/')
+      (script,) = re.findall('<script>(.*?)</script>', page, flags=re.S)
+      (style,) = re.findall('<style>(.*?)</style>', page, flags=re.S)
+      code = re.sub(r'//.*', '', script)
+      self.assertEqual(
+        re.findall(r'=>|`|\b(?:let|const|class|async|await)\s|\.\.\.|\?\.|\?\?', code), []
+      )
+      self.assertEqual(
+        re.findall(r'\bgap:|\b(?:min|max|clamp|var)\(|inset:|grid|&|:(?:is|where|has)\(', style), []
+      )
+      self.assertEqual(re.findall('<script [^>]*src|<link rel="stylesheet', page), [])
+      film = re.search('"film": "/p/(.*?)"', page)[1]
+      self.assertTrue(os.path.exists(os.path.join(self.app.root_path, 'static', film)))
+
+  def test_tv_a_phone_is_the_remote_of_a_huge_screen(self):
+    screen, other = self.app.test_client(), self.app.test_client()
+    code, others = self.big_code(screen), self.big_code(other)
+    self.assertNotEqual(code, others)
+    remote = '/big/%s/' % code
+    url = lambda client: client.get('/big/now/').get_json()['url']  # noqa: E731
+    press = lambda on: self.client.post(remote, data={'on': on}).status_code  # noqa: E731
+    lit = lambda: re.findall(r'value="([\w-]+)"[^>]* aria-pressed="true"', self.page(remote))  # noqa: E731
+    # Nobody has to be signed in for it. The channel of the crew isn't on it.
+    keys = re.findall(r'name="on" value="([\w-]+)"', self.page(remote))
+    self.assertEqual(keys, ['zapping', 'tennis', 'clubs', 'kids', 'mtv'])
+    self.assertEqual(lit(), ['zapping'])
+    for on, there in (
+      ('clubs', '/big/tv/?c=clubs&zap=0'),
+      ('mtv', '/big/tv/?c=mtv&zap=0&loud=1'),
+      ('tennis', '/big/tv/?c=tennis&zap=0'),
+      ('zapping', '/big/tv/?c=tennis'),
+    ):
+      self.assertEqual(press(on), 303)
+      self.assertEqual((lit(), url(screen), url(other)), ([on], there, '/big/tv/?c=tennis'))
+    for on in ('new-york', 'room', 'x', ''):
+      self.assertEqual(press(on), 400, on)
+    for wrong in ('x', code + '2', code[:-1] + 'o'):
+      self.assertEqual(self.client.get('/big/%s/' % wrong).status_code, 404)
+    # It opens again with another code, and then the phones of before do nothing.
+    self.big_code(screen)
+    press('clubs')
+    self.assertEqual(url(screen), '/big/tv/?c=tennis')
+
+  def big_at(self, hour, minute=0, day=31):
+    """`with self.big_at(21, 30):` it is that time for a huge screen on the night, in UTC."""
+    from unittest import mock
+
+    names = ('big_screen', 'poker_tv', 'room_screen')
+    when = datetime(2026, 12, 31, hour, minute) + timedelta(days=day - 31)
+    everywhere = contextlib.ExitStack()
+    for name in names:
+      page = importlib.import_module('control.' + name)
+      clock = everywhere.enter_context(mock.patch.object(page, 'datetime', wraps=datetime))
+      clock.utcnow.return_value = when
+    return everywhere
+
+  def test_poker_a_phone_lets_a_huge_screen_in_the_room(self):
+    night_db = self.tv_night('Nikos')
+    self.send_news(night_db)
+    room = '/room/%s/' % self.room_key(night_db)
+    screen, usual = self.app.test_client(), '/big/tv/?c=tennis'
+    remote = '/big/%s/' % self.big_code(screen)
+    now = lambda: screen.get('/big/now/').get_json()  # noqa: E731
+    press = lambda on: self.client.post(remote, data={'on': on}).status_code  # noqa: E731
+    word = re.compile(r'p[oó]ker|πόκερ|psop|value="room"', re.I)
+    with self.big_at(20):
+      # To whoever isn't in it there is nothing of a night, not even on their phone.
+      self.client.get('/signout/')
+      for user_db in (None, self.carol):
+        if user_db:
+          self.login(user_db)
+        page = self.page(remote)
+        self.assertEqual(word.findall(page[page.index('big-remote"') :]), [])
+        self.assertEqual(press('room'), 400)
+      self.assertEqual((now()['url'], now()['isIn']), (usual, False))
+      # Whoever comes has one button more. The channels go on until there is something of it on.
+      self.login(self.bob)
+      self.assertIn('23:00', self.page(remote))
+      self.assertEqual(press('room'), 303)
+      self.assertIn('value="room" aria-pressed="true"', self.page(remote))
+      self.assertEqual((now()['url'], now()['isIn']), (usual, True))
+    with self.big_at(21, 30):
+      self.assertEqual((now()['url'], now()['kind']), (room, 'room'))
+      # What the script of the page needs from the one of the tablets: the channel at once, its
+      # first tap, and what it says after that.
+      tablet = screen.get(room).get_data(as_text=True)
+      for part in ("var KEY = 'room-tv'", 'class="touch layer"', 'class="tools note off"'):
+        self.assertIn(part, tablet)
+      self.assertIn("sessionStorage.setItem('room-tv', '1')", screen.get('/big/').text)
+      remote = '/big/%s/' % self.big_code(screen)
+      # Another phone in the house changes nothing.
+      self.login(self.carol)
+      self.assertEqual(press('mtv'), 303)
+      self.assertEqual(now()['url'], room)
+      # It opens again, as after somebody has turned it off, and it is still in.
+      self.assertNotIn('poker', screen.get('/big/').get_data(as_text=True).lower())
+      self.assertEqual(now()['url'], room)
+      remote = '/big/%s/' % self.big_code(screen)
+      self.login(self.bob)
+      self.assertEqual(press('clubs'), 303)
+      self.assertEqual(now(), {**now(), 'url': '/big/tv/?c=clubs&zap=0', 'isIn': False})
+      self.assertEqual(press('room'), 303)
+      self.assertEqual(now()['url'], room)
+    # Everybody has slept, and it is a TV again.
+    night_db = self.fresh(night_db)
+    night_db.status, night_db.closed = 'closed', datetime(2027, 1, 1, 5)
+    night_db.put()
+    with self.big_at(6, day=32):
+      self.assertEqual(now()['url'], room)
+    with self.big_at(19, 1, day=32):
+      self.assertEqual(now()['url'], usual)
+
+  def test_poker_a_huge_screen_knows_who_is_signed_in_on_it(self):
+    night_db = self.tv_night('Nikos')
+    self.send_news(night_db)
+    room = '/room/%s/' % self.room_key(night_db)
+    now = lambda: self.client.get('/big/now/').get_json()  # noqa: E731
+    for user_db, kind, url in (
+      (self.bob, 'room', room),
+      (self.admin, 'night', '/big/night/'),
+      (self.carol, 'tv', '/big/tv/?c=tennis'),
+    ):
+      self.login(user_db)
+      with self.big_at(20):
+        self.assertEqual(now()['kind'], 'tv')
+      with self.big_at(21, 30):
+        self.assertEqual((now()['kind'], now()['url']), (kind, url), user_db.username)
+        # From home it is the page of the channel, without what goes around the picture.
+        page = self.page('/big/night/')
+        self.assertEqual('data-url="/tv/night/"' in page, kind != 'tv', user_db.username)
+        self.assertEqual(re.findall(r'<header|<nav|nt-side|data-cinema', page), [])
+
   def test_poker_the_picture_of_a_special_night(self):
     from unittest import mock
 
@@ -52245,6 +52409,7 @@ class AppTest(unittest.TestCase):
       'bet_changes',
       'bet_drink',
       'bet_treat',
+      'big_remote',  # what is on the big screen in front of them
       'fan_gate',  # a fan like everybody else who doesn't play
       'outsider_details',
       'google_photos_add',

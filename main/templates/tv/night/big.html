@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+## The channel on the night of a poker game, on a huge screen of whoever watches it from home
+## (control/big_screen.py): tv/night/home.html with nothing around the picture and nothing to press.
+<html class="tv-page nt-page live-cinema is-big" lang="{{get_lang()}}">
+  <head>
+    # include 'bit/meta.html'
+    <meta name="robots" content="noindex, nofollow">
+    <title>{{config.BRAND_NAME}}</title>
+    # include 'bit/style.html'
+    # include 'bit/script.html'
+  </head>
+  <body hx-history="false">
+    # include 'bit/new_script.html'
+    # if show
+      <div class="tv nt" id="tv" data-tv-night="{{settings|tojson|forceescape}}" data-url="{{url_for('tv_night')}}" data-spots="{{url_for('tv_night_spots')}}" data-tag="{{tag}}">
+        {{form.csrf_token(id='nt-csrf') if form.csrf_token}}
+        <section class="tv-screen" aria-label="Poures TV">
+          {% include 'tv/night/stage.html' %}
+          <div class="tv-under"><p class="tv-why" data-tv-why></p></div>
+          {% include 'tv/night/ticker.html' %}
+        </section>
+      </div>
+    # endif
+  </body>
+</html>

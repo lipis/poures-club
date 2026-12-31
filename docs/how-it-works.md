@@ -353,13 +353,21 @@ the last record on it.
    an eye. What they tap in it opens in the browser, and until they bring it back the screen on
    the page is empty, so nobody counts as two. Safari has nothing that stays on top: there it
    is a small window like any other.
-6. **What is on is up to the hour**, and it is the hour of whoever watches: breakfast is at
+6. **A huge screen has an address of its own**, `/big/`, short enough to type with the remote
+   of a TV. Nobody can touch such a screen, so there is nothing on it but the picture, and one
+   button that fills the screen and goes away with the first press. It can stay on for days: it
+   turns to a match by itself, goes on without a signal, takes a new version of the site between
+   two shows, and moves by a few pixels now and then so that nothing stays on the glass. Next to
+   the button is a code, and whoever scans it has the remote on their phone: every channel that
+   is for everybody, and for whoever is at the table of a big night of the poker club, that night.
+   It comes on by itself once there is something of it on, as on every other screen in the room.
+7. **What is on is up to the hour**, and it is the hour of whoever watches: breakfast is at
    breakfast everywhere. After midnight there is the week that was, and more ads than at any
    other hour. What comes back comes back at the same time: a whole match at four, what the next
    one can end at seven, the news at eight, the final of a Slam at ten, and on Sunday evening
    all of the week. Only a big night of the poker club changes that: for the crew the last three
    hours before it belong to it, and they go on until somebody deals.
-7. **It has bells**, and one tap is all there is to them, with an account or without one. The
+8. **It has bells**, and one tap is all there is to them, with an account or without one. The
    one next to the name of a channel rings for the best of it: on the first one, when a match
    starts and on Sunday evening. Every show with an hour of its own has one as well, and so has
    a live match, which rings after every set and at the end. A show rings at its hour, by the
@@ -367,19 +375,19 @@ the last record on it.
    the next match can decide, where the band plays next. Of an old match that is on it says who
    is in it, and not who won. Nobody hears the same thing twice: not whoever is watching, not
    the two on court, and not a member whose own notifications have said it already.
-8. **The shows are news, or jokes that nobody can take for news.** The results, what the two
+9. **The shows are news, or jokes that nobody can take for news.** The results, what the two
    said after the match, where every bet stands and who has paid, where everybody gets ready
    for the Finals and with whom, the last moves of a game of chess. The paparazzi know what
    the site does, and for how long you have been on your sofa. A show with nothing to tell
    isn't on, and the others close the gap.
-9. **When nobody plays, the crazy ones are on**, and the public figures. The first are a face
-   in black and white, as big as the screen, with what they did in lights: two marathons in
-   one go, more climb on a bike than Olympus has, a win that nobody expected, a game of chess
-   that takes months. Whoever has run a marathon under three hours comes first. The clock
-   runs its last seconds, and at the finish line they get their colours back. The others
-   change every day. A public figure is on a billboard over a street at night, with a crowd of
-   potatoes in front of it, and a tap opens their page.
-10. **Every second break ends with a work of art**, for no reason at all, and that is what the
+10. **When nobody plays, the crazy ones are on**, and the public figures. The first are a face
+    in black and white, as big as the screen, with what they did in lights: two marathons in
+    one go, more climb on a bike than Olympus has, a win that nobody expected, a game of chess
+    that takes months. Whoever has run a marathon under three hours comes first. The clock
+    runs its last seconds, and at the finish line they get their colours back. The others
+    change every day. A public figure is on a billboard over a street at night, with a crowd of
+    potatoes in front of it, and a tap opens their page.
+11. **Every second break ends with a work of art**, for no reason at all, and that is what the
     line under it says. It is on from so close that nobody knows what it is, so whoever sits at
     the table can guess, and then the camera goes back until all of it hangs on a wall with its
     label. The first one is ours: a potato whose strokes change places until it looks like
@@ -387,7 +395,7 @@ the last record on it.
     sit around a table. No painting comes twice before all of them have been on, and then the
     ones from longest ago come first. While the TV is on, the screen that it is on doesn't go
     to sleep.
-11. **The other breaks end with something by chance.** A match of long ago, and the score is
+12. **The other breaks end with something by chance.** A match of long ago, and the score is
     covered until somebody has said who won. The ranking as it was on some old day, for whoever
     goes back in time. A board of ours, one move before the mate. A question for a lot of
     potatoes. A face that comes out of six dots, a number that nobody has asked for, a page of
@@ -396,36 +404,36 @@ the last record on it.
     on the same screen before the rest have been on. A few of a kind together are a show: the
     quiz, the teletext for whoever fell asleep in front of it, the stars. Where only one of the
     two has a name, it is the one who won.
-12. **It gets ready for the next Slam.** While a draw is ahead there is a clock over its city, and
+13. **It gets ready for the next Slam.** While a draw is ahead there is a clock over its city, and
     a potato with a turban that knows who will win: somebody else every time, so it can't be
     wrong. On the board of the airport are the Slams of the year, and the ones that aren't on the
     site yet are late, each for a reason of its own. The potato went early, to find a place at the
     front, and it writes postcards. It is all on the page of the Slam as well, and nobody knows
     who plays whom before the draw.
-13. **When there is a Grand Slam out there, it says so.** For as long as one is on, and for some
+14. **When there is a Grand Slam out there, it says so.** For as long as one is on, and for some
     days after somebody wins it, one of the ads is real: how many days are left, or who won. It has
     a mark that nothing else has, REAL LIFE, in the corner and across the whole picture. It says
     where we have read it, and a tap opens that page. It is only an aside, once an hour at most
     and after our own news along the bottom, and it is in no show.
-14. **It is dressed for what is on:** the Finals, or a Slam in the colours of its season. A
+15. **It is dressed for what is on:** the Finals, or a Slam in the colours of its season. A
     red light in its corner says "Match point" for as long as the next match can end a bet, a
     Slam or the Finals.
-15. **A Slam looks like the real one.** On clay it is in Paris and on grass in London, and on
+16. **A Slam looks like the real one.** On clay it is in Paris and on grass in London, and on
     a hard court in Melbourne from the winter on, in New York from the summer on: the ground,
     the walls, the city behind the stand and the hat of the potato in the chair. The Poures
     Finals are in a dark arena with rings of light, and the crown that hangs in them comes
     down on whoever wins. The scoreboard, the homepage, the header and the pictures go with
     it, and so does a match that is played again. Any other one is on a normal court.
-16. **A match can be played again**, from the first point to the last, once somebody has
+17. **A match can be played again**, from the first point to the last, once somebody has
     counted all of them. It takes some minutes, with a fast forward that lets go by itself
     when a set or the match is about to end. The finals of the Slams come first. The list of
     them doesn't say who won. A match without its points is never called a replay: it has a
     score, and that is news.
-17. **The kids' channel** has a potato that dances, counts, hides and goes to bed before
+18. **The kids' channel** has a potato that dances, counts, hides and goes to bed before
     nine. There are no ads on it, no bets and nobody by name, nobody has to know how to read,
     and nothing asks them for anything. On the last day of the year it counts down to midnight
     every time that it is midnight somewhere, so whoever sleeps early has had a new year too.
-18. **Poures MTV has music day and night**, as the music channels did when they still had some: a
+19. **Poures MTV has music day and night**, as the music channels did when they still had some: a
     part of a song, never from its beginning, then five seconds with the sign of the channel, and
     the next one. The sign is an M of four french fries with TV on it in ketchup. It is of another
     material every time, and somebody else plays its five notes. Around the video there is a
@@ -434,7 +442,7 @@ the last record on it.
     video is the one that the band has put on YouTube, and one tap opens all of it there.
     Everybody hears the same, until they go to the next song by themselves. The sound comes with a
     tap. It waits while nobody is there, and in the small window it goes on while they work.
-19. **Whoever has a band can be on it**, for free, once the band has said yes. It gives its MP3s,
+20. **Whoever has a band can be on it**, for free, once the band has said yes. It gives its MP3s,
     or the videos that it has on YouTube. An MP3 has no picture, so the channel draws one: the
     record, the band, words that jump with the music. Whoever runs the channel has a studio, where
     a whole record finds its place by itself, because an MP3 says what it is called, which record
@@ -445,29 +453,29 @@ the last record on it.
     its MP3s and says its yes. A new song can have a **world premiere**: all of it, from the first
     second to the last, for everybody at the same moment. Every channel counts down to that, and
     until then nobody hears it.
-20. **The screen says how many are watching it right now**, to everybody: next to the clock,
+21. **The screen says how many are watching it right now**, to everybody: next to the clock,
     on the page, on a phone and on the whole screen. It is always the real number, so whoever
     is alone with it reads that it is a private screening. Somebody who has the channel and
     the page of the match open is one. The members see who as well, of the ones who have
     signed in, but not on the kids' channel. To everybody else they are a number.
-21. **It has ratings.** The site keeps how many watched on each day, for how long, at what
+22. **It has ratings.** The site keeps how many watched on each day, for how long, at what
     hour, and which channel, show and ad. A viewer is somebody who stayed for five seconds,
     once a day. It is how many and never who: a day is a handful of numbers. The admins have
     them on a page, with how many are watching each channel now.
-22. **It runs by itself, and it has a director,** who decides what goes in and what stays out.
+23. **It runs by itself, and it has a director,** who decides what goes in and what stays out.
     In the control room every show and every ad has a small screen, a switch and how many
     watched it in the last seven days, and all the ratings are there too. A tap on the screen
     opens it big, and from there a show goes on the air at once, for everybody together.
     The director also picks what the first channel is dressed for, and which old match it plays.
     One tap leaves all of it to itself again. What a show says is news, so nobody writes it, and
     a match on court comes before the director too. Only Poures MTV has somebody of its own.
-23. **The year changes in every club.** On New Year's Eve, two minutes before midnight, whatever
+24. **The year changes in every club.** On New Year's Eve, two minutes before midnight, whatever
     is on stops, and the TV goes round the clubs with a few seconds in each, and in each of them
     the time runs out in its own way: match point, a flag that is about to fall, the last
     kilometre, a glass that fills up. Then all of them are on the screen together, with one more
     light for every second that is left, and for a minute each club says its wish. It is midnight
     when it is midnight where you are. A visitor goes round all of them but the closed one.
-23. **On the last evening of 2026 its news are from 1862.** A boy on a corner of old Manhattan
+25. **On the last evening of 2026 its news are from 1862.** A boy on a corner of old Manhattan
     shouts what The Five Potatoes Gazette has on its front page, the old year sends a telegram to
     the new one, and somebody lights a gas lamp for each year since 2002. The 25th waits for
     midnight. The city speaks English, with subtitles in the language of whoever watches. It is on

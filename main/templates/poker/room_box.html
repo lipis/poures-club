@@ -10,6 +10,7 @@
     <button type="button" class="btn btn-default" data-ask-close autofocus>{{_('Κλείσιμο')}}</button>
     <a class="btn btn-primary" href="{{room.url}}" target="_blank" rel="noopener">{{_('Άνοιξέ το εδώ')}}</a>
   </div>
+  <p class="ask-note room-box-huge">{{_('Σε μεγάλη τηλεόραση γράψε {address}, και σκάναρε με το κινητό σου ό,τι βγάλει.', address=big_address())}}</p>
   # if room.demo
     <a class="btn btn-link room-box-demo" href="{{room.demo}}" target="_blank" rel="noopener"><span class="bi bi-play-fill" aria-hidden="true"></span> {{_('Demo: όλη η βραδιά σε δύο λεπτά')}}</a>
   # endif
