@@ -30800,6 +30800,42 @@ class AppTest(unittest.TestCase):
             # The shows count on it: the same dice, and all of them have the same all day long.
             self.assertEqual(page, print_one(viewer, kind, seed), what)
 
+  def test_a_segment_looks_up_nothing_of_its_own(self):
+    """Which one is drawn is luck, so here all of them are, with every question of the quiz:
+    whoever turns the TV on waits for nothing more than without them."""
+    from random import Random
+    from unittest import mock
+    import once
+
+    tv_segments = importlib.import_module('control.tv_segments')
+    self.everything_on_tv()
+    self.make_slam(self.slam_players(4))
+    self.member_of('neo', 'warcraft3', race='orc', founder=True)
+    ways = [tv_segments.old_match, tv_segments.old_game, tv_segments.old_race]
+    asks = [*dict.fromkeys(tv_segments.QUESTIONS), *ways]
+
+    def all_of_them(viewer, dice):
+      found = [ask(viewer, dice) for ask in asks]
+      return found[asks.index(tv_segments.riddle)]
+
+    nothing = dict.fromkeys(tv_segments.SEGMENTS, lambda viewer, dice: None)
+    self.login(self.director())
+    for path in ('/tv/programme/', '/tv/control/'):
+      looked_up = []
+      for questions, segments in (([tv_segments.riddle], nothing), ([all_of_them], {})):
+        with (
+          mock.patch.object(tv_segments, 'QUESTIONS', questions),
+          mock.patch.dict(tv_segments.SEGMENTS, segments),
+          self.nobody_has_asked(),
+          self.questions() as asked,
+        ):
+          self.assertEqual(self.client.get(path).status_code, 200)
+        looked_up.append(set(asked))
+      self.assertEqual(looked_up[1] - looked_up[0], set(), path)
+    with self.app.test_request_context('/'), once.asking_once():
+      text, races, right, _more = tv_segments.which_race(self.tv_viewer(), Random(1))
+    self.assertEqual((text.count('Neo'), len(races), races[right]), (1, 4, 'Orc'))
+
   def test_a_segment_that_breaks_is_only_left_out(self):
     """And so is a whole show: there is always something on."""
     from unittest import mock

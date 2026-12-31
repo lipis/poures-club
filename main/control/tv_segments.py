@@ -42,8 +42,8 @@ import summits
 import tv_desk
 
 from .club_home import url_of
+from .history import founder_members
 from .history import garmin_members
-from .history import warcraft_members
 from .progress import elo_history
 from .records import kept_records
 from .tv_shows import dice_of
@@ -561,8 +561,10 @@ def how_it_ended(viewer, dice):
 
 @once
 def in_warcraft():
-  """[(one of us, their race in the game that we all began with)]."""
-  found = [(db, db.wc3_race) for db in warcraft_members() if has_a_page(db)]
+  """[(one of us, their race in the game that we all began with)], of those that the programme
+  knows anyway: the founders, and whoever has ever played tennis."""
+  known = people() | {db.key: db for db in founder_members() if has_a_page(db)}
+  found = [(db, db.wc3_race) for db in known.values() if db.active]
   return [(db, race) for db, race in found if race and race[0] != 'random']
 
 

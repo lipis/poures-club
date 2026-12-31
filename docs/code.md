@@ -215,8 +215,9 @@ anything that needs a manual step in the Google Cloud console.
   template in `tv/spot/` and its look in `tv-segments.css`. It gets the dice and gives what its
   template asks for, with `draw`, which is what the browser knows it by, so that nobody sees the
   same one twice. The shows of them have the dice of the day, and everybody has to get the same:
-  nothing in there may use `random` by itself, or a link that isn't the same for all. A joke
-  is a line in `segments.py`, in all five languages.
+  nothing in there may use `random` by itself, or a link that isn't the same for all. It is
+  drawn from what the programme has looked up already, and a test says when one asks for more.
+  A joke is a line in `segments.py`, in all five languages.
 - **The real news are written by hand**, in `real_life.py`: what happened, one line of ours, and
   the page where somebody has read it, in all five languages. Each has a last day, and then it
   is off the air by itself. The mark on them (`tv/spot/real.html`, `tv-real.css`) and its blue are
