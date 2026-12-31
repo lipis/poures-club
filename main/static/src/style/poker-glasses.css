@@ -165,29 +165,29 @@ svg:is(.drink, .bar-champagne, .bar-cigar) {
     width: clamp(54px, 16vw, 78px);
   }
 }
+/* Like words on a line, so that ten of them are five and five where they don't fit in one. */
 .table-glasses {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: end;
-  gap: 10px 8px;
   margin: 0;
   padding: 0;
   list-style: none;
+  font-size: 0;
+  text-wrap: balance;
   li {
-    display: grid;
+    display: inline-grid;
     justify-items: center;
     gap: 3px;
     width: 32px;
+    margin: 5px 4px;
+    vertical-align: bottom;
   }
   .drink {
     width: 30px;
   }
   /* Five of them next to each other on a phone. */
   @media (--phone) {
-    gap: 8px 5px;
     li {
       width: 28px;
+      margin: 4px 2.5px;
     }
     .drink {
       width: 26px;
