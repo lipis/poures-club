@@ -52635,7 +52635,7 @@ class AppTest(unittest.TestCase):
     for email, theirs, told in (
       (None, {'Kid', 'Teen'}, 'ούτε εσύ'),
       ('sis', {'Kid', 'Teen'}, 'ούτε εσύ'),
-      ('kid', {'Kid'}, 'Ζωγράφισε μια κάρτα για το 2027'),
+      ('kid', {'Kid'}, 'Ζωγράφισε με το δάχτυλο μια κάρτα για το 2027'),
       ('rena', set(), None),
     ):
       if email:
@@ -52675,6 +52675,51 @@ class AppTest(unittest.TestCase):
       text = page()
       self.assertIn('Για τα παιδιά', text)
       self.assertEqual(re.findall(r'data-envelope="\d+" href="/family/@(\w+)/', text), ['zoe'])
+
+  def test_each_sees_only_what_is_left_for_them_until_midnight(self):
+    self.small_family()
+    kid_db = self.model.FamilyPerson.get_by('username', 'kid')
+
+    def line():
+      """(where it leads or what it starts, what it says), or None."""
+      text = self.client.get('/family/').get_data(as_text=True)
+      found = re.search(r'<(?:a|button)[^>]*class="eve-mine"([^>]*)>.*?<b>(.*?)</b>', text, re.S)
+      if not found:
+        return None
+      way = re.search(r'href="([^"]+)"|data-(eve-kids|summit-play)', found[1])
+      return way[1] or way[2], found[2]
+
+    def draw(username):
+      page = self.client.get('/family/@%s/draw/?card=1' % username).get_data(as_text=True)
+      sheet = re.search(r'name="sheet"[^>]*value="(\d+)"', page)[1]
+      data = {'sheet': sheet, 'card': '2027', 'lines': '[["red", 1, [100, 100, 900, 400]]]'}
+      return self.client.post('/family/@%s/draw/' % username, data=data)
+
+    with self.family_at(2026, 12, 31, 12):
+      way, said = line()
+      self.assertEqual(way, '#eve-secret')
+      self.assertIn('Kid', said)
+      self.assertIn('Teen', said)
+      self.sign_out()
+      self.google('teen@example.com')
+      self.assertEqual(line()[0], '/family/@teen/draw/?card=1')
+      self.assertEqual(draw('teen').status_code, 204)
+      self.assertEqual(line()[0], 'eve-kids')
+      # Their mother has only the other one left, and then the film.
+      self.sign_out()
+      self.google('sis@example.com')
+      way, said = line()
+      self.assertEqual(way, '/family/@kid/draw/?card=1')
+      self.assertNotIn('Teen', said)
+      self.assertEqual(draw('kid').status_code, 204)
+      self.assertEqual(line()[0], 'summit-play')
+      # Whoever helps nobody has only the film.
+      self.sign_out()
+      self.google('rena@example.com')
+      self.assertEqual(line()[0], 'summit-play')
+    self.assertTrue(kid_db.key.get(use_cache=False).card)
+    with self.family_at(2026, 12, 30, 12):
+      self.assertIsNone(line())
 
   def test_on_the_last_evening_the_play_comes_before_the_film(self):
     """With a ticket for whoever watches it, and a pass for whoever is in it."""
