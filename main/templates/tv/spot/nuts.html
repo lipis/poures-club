@@ -1,0 +1,26 @@
+## Somebody big is on top of the Empire State (control/tv_new_york.py). In poker the nuts are the
+## best hand that there is.
+# import 'tv/new_york.html' as ny
+# import 'tv/night/art.html' as art
+# import 'tv/reunion.html' as reunion
+# from 'macro/potato.html' import body
+<svg class="ny-art" viewBox="0 0 400 400" stroke="#212529" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+  <g stroke="none"><rect x="58" y="-32" width="284" height="284" rx="128" fill="#ffec99" opacity=".9"/><path d="M108 40q26-14 40 6M262 176q22 10 34-8M96 150q14 14 30 4" fill="none" stroke="#fcc419" stroke-width="9"/>{{ny.city(420, 3)}}</g>
+  {{ny.ground(420, '#212529')}}
+  <path d="M92 2000V286H122V238H146V206H254V238H278V286H308V2000z" fill="#495057"/><path d="M164 206V2000M200 206V2000M236 206V2000M122 286V2000M278 286V2000" stroke="#343a40" stroke-width="4"/>
+  <g stroke="none">{{art.windows(130, 298, 7, 14, 2, 10, 14, 21, 22)}}</g>
+  <g class="ny-kong">
+    <path d="M118 160Q66 190 104 254" fill="none" stroke-width="37"/><path d="M118 160Q66 190 104 254" fill="none" stroke="#ffa94d" stroke-width="26"/>
+    <svg x="64" y="-26" width="272" height="272" viewBox="0 0 64 64" overflow="visible" stroke="none">{{body('ny-kong')}}</svg>
+    <g class="ny-swat"><path d="M286 150Q350 164 350 106" fill="none" stroke-width="37"/><path d="M286 150Q350 164 350 106" fill="none" stroke="#ffa94d" stroke-width="26"/>{{ny.card(358, 104, 12, 'A', '♠', 1.6)}}{{ny.card(342, 106, -13, 'A', '♥', 1.6)}}</g>
+  </g>
+  <g class="ny-fly"><g class="ny-bob"><g transform="translate(0 26)">{{ny.plane('#e03131')}}</g><path d="M-52 26H-72" stroke-width="3"/><path d="M-72 8H-318L-300 26-318 44H-72z" fill="#fff"/><text x="-186" y="37" font-size="29" text-anchor="middle" fill="#c92a2a" stroke="none">TONIGHT {{show.night.hour}}</text></g></g>
+  <g class="ny-fly is-back"><g class="ny-bob"><g transform="translate(0 352) scale(-1 1)">{{ny.plane('#1c7ed6')}}</g></g></g>
+</svg>
+<div class="ts-say">
+  <p class="ts-top">TONIGHT, NEW YORK</p>
+  <p class="ts-head">GO NUTS.</p>
+  <p class="ts-line">THE BIGGEST POTATO IN POKER IS BACK IN TOWN.</p>
+  <p class="ts-note">THE NUTS: THE BEST HAND THERE IS. GUESS WHO HAS IT.</p>
+</div>
+{{reunion.strip(show.night, 'AT ' ~ show.pub|upper)}}

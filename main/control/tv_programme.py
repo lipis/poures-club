@@ -37,6 +37,7 @@ import tv_guide
 
 from . import tv_gallery
 from . import tv_kids
+from . import tv_new_york
 from . import tv_real
 from . import tv_reunion
 from . import tv_spots
@@ -71,6 +72,8 @@ NO_NEWS = (
   'knock',
   'contender',
   'gratin',
+  'liberty',
+  'towers',
   tv_gallery.NAME,
   *tv_real.NAMES,
   *THINGS,
@@ -87,6 +90,7 @@ AGAIN = (
   'figure',
   *tv_real.NAMES,
   *tv_reunion.NAMES,
+  *tv_new_york.NAMES,
   *THINGS,
 )
 # Things of the shop that run along the bottom of the channel that has it.
@@ -201,6 +205,7 @@ def piece(about, line):
 def ticker(viewer, ready):
   """What runs along the bottom of each channel: {its key: [(what it is about, the line)]}."""
   found = {channel.key: [] for channel in tv_guide.channels_for(viewer.in_crew)}
+  loud = []  # what everybody talks about today: every channel but the kids' begins with it
   for point in match_point.points(viewer.sees_bets):
     line = _('{names}: ο επόμενος αγώνας μπορεί να το κρίνει', names=names_of(point))
     found[tv_guide.TENNIS].append(('MATCH POINT', line))
@@ -210,7 +215,8 @@ def ticker(viewer, ready):
     one = tv_spots.spot_of(kind, viewer)
     if one and one.news:
       where = tv_guide.TENNIS if one.club in (None, clubs.TENNIS) else tv_guide.CLUBS
-      found[where].append(piece(_(CLUB_NAMES[one.club]) if one.club else '', one.news))
+      lines = loud if tv_spots.NIGHT in one.show else found[where]
+      lines.append(piece(_(CLUB_NAMES[one.club]) if one.club else '', one.news))
   for one in ready:
     if one.show.name in WHO:
       first = next(scene for scene in one.scenes if scene.kind == 'spot')
@@ -232,14 +238,17 @@ def ticker(viewer, ready):
   # The two channels of the clubs have each other's news as well, their own first.
   mine, theirs = found[tv_guide.TENNIS], found[tv_guide.CLUBS]
   real = tv_real.along_the_bottom(viewer)
-  found[tv_guide.TENNIS] = mine + real + theirs
-  found[tv_guide.CLUBS] = theirs + real + films + sales + mine
+  found[tv_guide.TENNIS] = loud + mine + real + theirs
+  found[tv_guide.CLUBS] = loud + theirs + real + films + sales + mine
   if tv_guide.NEW_YORK in found:
-    found[tv_guide.NEW_YORK] = [
-      ('Elo', '%s %s' % (player.persona.short, format_number(player.elo)))
-      for player in the_gang()
-      if player.place
-    ][:8]
+    found[tv_guide.NEW_YORK] = (
+      loud
+      + [
+        ('Elo', '%s %s' % (player.persona.short, format_number(player.elo)))
+        for player in the_gang()
+        if player.place
+      ][:8]
+    )
   return found
 
 

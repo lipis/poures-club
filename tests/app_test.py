@@ -43114,7 +43114,10 @@ class AppTest(unittest.TestCase):
     return now == 'night'
 
   def reunion_ads(self):
-    return importlib.import_module('control.tv_reunion').NAMES
+    names = [
+      importlib.import_module('control.%s' % name).NAMES for name in ('tv_reunion', 'tv_new_york')
+    ]
+    return [name for some in names for name in some]
 
   def reunion_night(self, *guests):
     """tv_night() with enough characters in the club to talk about it."""
@@ -43201,13 +43204,14 @@ class AppTest(unittest.TestCase):
       night_db.populate(**was)
       night_db.put()
 
-  def test_every_second_ad_is_about_the_night(self):
+  def test_three_of_every_four_ads_are_about_the_night(self):
     tv_spots = importlib.import_module('control.tv_spots')
     self.reunion_night()
     with self.tv_at(14), self.app.test_request_context('/'):
       found = [one.kind for one in tv_spots.spots(self.tv_viewer(self.carol))]
     kinds = self.reunion_ads()
-    self.assertEqual([kind in kinds for kind in found], [True, False] * (tv_spots.MOST // 2))
+    every = [True] * tv_spots.LOUD + [False]
+    self.assertEqual([kind in kinds for kind in found], every * (tv_spots.MOST // len(every)))
     self.assertEqual(len(found), len(set(found)))
 
   def test_a_poker_night_on_the_channel_is_for_the_club_and_the_founders(self):
