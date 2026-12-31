@@ -338,7 +338,7 @@ def shuffled(keys, *seed):
 
 def programme(night, opens, midnight, starts, ends, tonight=(), order=None):
   """Everything from one moment to another, second by second and the same for every
-  screen, as on any channel. midnight: nothing is on around it but the square itself.
+  screen, as on any channel. midnight: nothing is on around it but the clubs and the square.
   tonight: the characters who are expected, for the last half. order: another round than
   the usual one."""
   found, dealt, at, n = [], dict.fromkeys(KINDS, 0), opens, 0
@@ -347,11 +347,11 @@ def programme(night, opens, midnight, starts, ends, tonight=(), order=None):
   late = shuffled([key for key in tonight if key in GANG], night, 'late')
   late += [key for key in gang if key not in late]
   while at < ends:
-    if midnight - poker_tv.CLOSE <= at < after:
+    if midnight - poker_tv.CLUBS <= at < after:
       at, n = after, 0
       continue
     is_eve = at < midnight
-    if is_eve and midnight - poker_tv.CLOSE - at < timedelta(seconds=25):
+    if is_eve and midnight - poker_tv.CLUBS - at < timedelta(seconds=25):
       kind = SQUARE
     else:
       steps = order or (EVE if is_eve else AFTER)
