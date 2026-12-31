@@ -140,6 +140,9 @@
   &:is([data-channel='kids'], [data-tv-channel='kids']) {
     --chan: var(--oc-pink-3);
   }
+  &:is([data-channel='mtv'], [data-tv-channel='mtv']) {
+    --chan: var(--oc-violet-3);
+  }
   &:is([data-channel='new-york'], [data-tv-channel='new-york']) {
     --chan: var(--oc-yellow-5);
   }
@@ -1510,9 +1513,25 @@
     .live-screen {
       grid-template-rows: minmax(0, 1fr) auto auto;
     }
-    /* There is enough height for the name to have a place of its own. */
+    /* There is enough height for the name to have a place of its own, and for what is on to have
+       a line over whatever there is to press. */
     .tv-screen {
       padding-top: max(56px, 6vh);
+      @media (--tablet-up) {
+        > .tv-under {
+          flex-wrap: wrap;
+          padding-block: 0.6em;
+          font-size: clamp(15px, 2.1vw, 28px);
+          .tv-what {
+            flex: 1 0 100%;
+            order: -2;
+          }
+          .tv-full {
+            margin-left: auto;
+            font-size: 1.1em;
+          }
+        }
+      }
     }
     .tv-half {
       bottom: calc(var(--u) * 10);

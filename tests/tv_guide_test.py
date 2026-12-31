@@ -176,7 +176,16 @@ class TvGuideTest(unittest.TestCase):
     self.assertFalse(rest & {*tv_guide.BY_ADDRESS, *tv_guide.MOVED})
     self.assertFalse({*tv_guide.BY_ADDRESS} & {*tv_guide.MOVED})
     self.assertLessEqual({*tv_guide.MOVED.values()}, {*tv_guide.BY_KEY})
-    self.assertEqual([tv_guide.number_of(one) for one in tv_guide.CHANNELS], [1, 2, 3, 4])
+    self.assertEqual([tv_guide.number_of(one) for one in tv_guide.CHANNELS], [1, 2, 3, 4, 5])
+
+  def test_the_channel_with_the_music_has_one_thing_on(self):
+    channel = tv_guide.BY_KEY[tv_guide.MTV]
+    (zone,) = channel.zones
+    self.assertEqual((zone.start, zone.ads, zone.bell), (0, 0, None))
+    for day in range(7):
+      for hour in range(24):
+        self.assertEqual(zone_at(channel, day, hour), zone)
+    self.assertIn(channel, tv_guide.channels_for(False))
 
   def test_what_the_browser_gets(self):
     on = {'news', 'bed', 'midnight', 'classics'}.__contains__

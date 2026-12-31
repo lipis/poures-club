@@ -265,16 +265,17 @@ thing on the front page for whoever visits.
 1. **A match comes first.** When one starts the channel turns to it by itself, and with
    two on at once, to the one with more people in the stands. The winner stays on for
    three minutes, and then the programme goes on.
-2. **There are four channels**, and no more. Poures TV has tennis before anything else, and
+2. **There are five channels**, and no more. Poures TV has tennis before anything else, and
    Poures TV 2 has everything else: the other clubs, trailers of films that nobody has made,
-   and teleshopping, most of it at three in the morning. One is for small children. The crew
-   has one more for itself.
+   and teleshopping, most of it at three in the morning. One is for small children, and one has
+   only music. The crew has one more for itself.
 3. **It changes channel by itself**, so it can be on in a room for a whole evening and nobody
    has to do anything. Every four minutes or so, when a show ends, it turns to the next channel.
    The shows and the ads that this screen hasn't had for longest come first. It never leaves a
    match, and when one starts it comes back from wherever it is. It doesn't go to the channel of
-   the kids, and it doesn't leave it either. Whoever turns it to a channel stays there, until
-   nobody has touched it for an hour. One button starts it and stops it.
+   the kids or to the one with the music, and it doesn't leave them either. Whoever turns it to a
+   channel stays there, until nobody has touched it for an hour. One button starts it and stops
+   it.
 4. **It has very few buttons.** Skip the ads, ask for more of them, or see it bigger or in a
    small window. For anything else they turn to another channel, and whoever has had too much
    tennis does it with one tap. Their own browser remembers which one they like.
@@ -356,23 +357,32 @@ thing on the front page for whoever visits.
     nine. There are no ads on it, no bets and nobody by name, nobody has to know how to read,
     and nothing asks them for anything. On the last day of the year it counts down to midnight
     every time that it is midnight somewhere, so whoever sleeps early has had a new year too.
-18. **The screen says how many are watching it right now**, to everybody: next to the clock,
+18. **Poures MTV has music day and night**, as the music channels did when they still had some: a
+    part of a song, never from its beginning, then five seconds with the sign of the channel, and
+    the next one. The sign is an M of four french fries with TV on it in ketchup. It is of another
+    material every time, and somebody else plays its five notes. Around the video there is a
+    stage, a sofa with two potatoes who have an opinion, or a few true things about the song, each
+    with whoever says so. Along the bottom run dedications, from vegetables to vegetables. The
+    video is the one that the band has put on YouTube, and one tap opens all of it there.
+    Everybody hears the same, until they go to the next song by themselves. The sound comes with a
+    tap. It waits while nobody is there, and in the small window it goes on while they work.
+19. **The screen says how many are watching it right now**, to everybody: next to the clock,
     on the page, on a phone and on the whole screen. It is always the real number, so whoever
     is alone with it reads that it is a private screening. Somebody who has the channel and
     the page of the match open is one. The members see who as well, of the ones who have
     signed in, but not on the kids' channel. To everybody else they are a number.
-19. **It has ratings.** The site keeps how many watched on each day, for how long, at what
+20. **It has ratings.** The site keeps how many watched on each day, for how long, at what
     hour, and which channel, show and ad. A viewer is somebody who stayed for five seconds,
     once a day. It is how many and never who: a day is a handful of numbers. The admins have
     them on a page, with how many are watching each channel now.
-20. **It runs by itself, and it has a director,** who decides what goes in and what stays out.
+21. **It runs by itself, and it has a director,** who decides what goes in and what stays out.
     In the control room every show and every ad has a small screen, a switch and how many
     watched it in the last seven days, and all the ratings are there too. A tap on the screen
     opens it big, and from there a show goes on the air at once, for everybody together.
     The director also picks what the first channel is dressed for, and which old match it plays.
     One tap leaves all of it to itself again. What a show says is news, so nobody writes it, and
     a match on court comes before the director too.
-21. **The year changes in every club.** On New Year's Eve, two minutes before midnight, whatever
+22. **The year changes in every club.** On New Year's Eve, two minutes before midnight, whatever
     is on stops, and the TV goes round the clubs with a few seconds in each, and in each of them
     the time runs out in its own way: match point, a flag that is about to fall, the last
     kilometre, a glass that fills up. Then all of them are on the screen together, with one more
