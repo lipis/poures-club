@@ -403,7 +403,9 @@ a computer says next to it what the channel has at this hour.
     the time runs out in its own way: match point, a flag that is about to fall, the last
     kilometre, a glass that fills up. Then all of them are on the screen together, with one more
     light for every second that is left, and for a minute each club says its wish. It is midnight
-    when it is midnight where you are. A visitor goes round all of them but the closed one.
+    when it is midnight where you are. A visitor goes round all of them but the closed one. On
+    Poures MTV a giant potato comes down instead, as one does in Idaho, and once more when it is
+    midnight over there.
 
 ### Its ads
 
