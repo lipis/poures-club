@@ -1643,9 +1643,9 @@ def live_restore(live_id):
 # The header, on every page
 ###############################################################################
 def live_now():
-  """The match that is on, for the header of every page and for the homepage: the one
-  with the most people watching. On the page of a match it is another one that is on at
-  the same time, as at a Slam. Never breaks a page."""
+  """The match that is on, for the header of every page and for the homepage: their own, or
+  the one with the most people watching. On the page of a match it is another one that is on
+  at the same time, as at a Slam. Never breaks a page."""
   if 'live_now' not in flask.g:
     try:
       flask.g.live_now = _live_now()
@@ -1665,10 +1665,9 @@ def _live_now():
     live_dbs = [live_db for live_db in on_hold(only_mine=True) if live_db.ref != here]
   if not live_dbs:
     return None
-  live_db = max(live_dbs, key=lambda live_db: len(live_store.here(live_db)))
+  user_db, now = me_db(), datetime.utcnow()
+  live_db = max(live_dbs, key=lambda one: (is_keeper(user_db, one), len(live_store.here(one))))
   viewers = len(audience.of_match(live_db))
-  user_db = me_db()
-  now = datetime.utcnow()
   # It opens the chair for whoever keeps the score, and the stand for the rest.
   is_mine = is_keeper(user_db, live_db)
   url = flask.url_for('live_chair', ref=live_db.ref) if is_mine else live_url(live_db)
@@ -1748,8 +1747,9 @@ def on_court():
 
 
 def seen_here():
-  """The match on the page that is open, or on the one that asks for its header."""
-  if flask.request.endpoint == 'live_header':
+  """The match on the page that is open, or on the one that asks for its header
+  (tv_header.py)."""
+  if flask.request.endpoint == 'tv_header':
     return flask.request.args.get('here', '')
   if flask.request.endpoint == 'live_watch':
     return flask.request.view_args.get('ref', '')
@@ -1800,25 +1800,6 @@ app.jinja_env.globals.update(
   live_now=live_now,
   live_holds=holds,
   live_switch_of=switch_of,
-  live_here=seen_here,
   live_clock=clock_text,
   live_url=live_url,
 )
-
-
-@app.route('/live/header/')
-def live_header():
-  """What the header shows of the match that is on, for a page that stays open: 204 while
-  nothing has changed, and empty when nothing is on. The rest of what the channel may have
-  comes after a match (bit/tune_in_slot.html)."""
-  from . import poker_tv
-
-  seen = live_now()
-  night = None if seen else poker_tv.in_header()
-  if flask.request.args.get('tag', '') == (seen or night or {'tag': ''})['tag']:
-    return no_store(('', 204))
-  if night:
-    return no_store(flask.render_template('bit/tune_in_night.html', night=night))
-  if not seen:
-    return no_store('')
-  return no_store(flask.render_template('bit/tune_in.html', live=seen))

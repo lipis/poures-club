@@ -786,6 +786,17 @@
   }
   .tune-in {
     grid-area: live;
+    z-index: 1;
+  }
+  .tune-in-face {
+    border-color: var(--oc-gray-7);
+  }
+  .tune-in-ways {
+    position: fixed;
+    top: calc(66px + env(safe-area-inset-top));
+    right: calc(10px + env(safe-area-inset-right));
+    left: auto;
+    width: min(384px, 100% - 20px);
   }
 }
 .easel-stand {

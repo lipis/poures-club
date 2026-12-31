@@ -1,13 +1,10 @@
-## Where the match that is on shows (control/live.py), for everybody and on every page: in
-## the header, or with the buttons of the full-screen stories (.tour), which cover it.
-## site/tune-in.ts keeps the score, and puts a match here if one starts while they read.
-## Without a match it may be a poker night, for whoever can watch it (control/poker_tv.py).
-# set live = live_now()
-# set night = none if live else poker_on_tv()
-<div class="tune-in" id="tune-in" data-again="{{url_for('live_header', here=live_here() or none)}}">
-  # if live
-    # include 'bit/tune_in.html'
-  # elif night
-    # include 'bit/tune_in_night.html'
+## The TV in the header of every page (control/tv_header.py), and with the buttons of the
+## full-screen stories (.tour), which cover it: there it is only while something is on.
+## site/tune-in.ts keeps what it shows up to date, and turns it to a match that starts while
+## they read.
+# set on = header_tv()
+<div class="tune-in" id="tune-in" data-again="{{url_for('tv_header', here=on.here or none)}}">
+  # if on.template
+    # include on.template
   # endif
 </div>

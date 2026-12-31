@@ -1,7 +1,0 @@
-## The special night in the header of its host and of whoever is invited
-## (control/poker.header_night()): a pause until the host starts it, with the time
-## left, then a play and how long it has been on. Nothing here says what it is.
-## site/night-chip.ts runs the time and asks for this again every minute. It also puts the
-## mark on it while there is something to say about what they bring, until they have seen it.
-# set units = [counted('1 μέρα', '{n} μέρες'), _('{h}ω {m}λ'), _('{m}λ')]
-<a class="night-chip {{'is-on' if night.on}}" id="night-chip" href="{{night.url}}" title="{{_('Πρόσκληση')}}" data-again="{{url_for('poker_header')}}" data-at="{{night.at}}" {{('data-since="%d"' % night.since)|safe if night.since}} {{('data-asks="%s"' % night.asks)|safe if night.asks}} data-units='{{units|tojson}}'><span class="bi bi-{{'play' if night.on else 'pause'}}-fill" aria-hidden="true"></span> <span class="sr-only">{{_('Πρόσκληση')}}:</span> <time>{{night.text}}</time></a>

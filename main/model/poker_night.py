@@ -104,6 +104,18 @@ class PokerNight(model.Base):
       self.touched = datetime.utcnow()
       self.reminded = False
 
+  def _post_put_hook(self, future):
+    import poker_store
+
+    night_id, status = self.key.id(), self.status
+    ndb.get_context().call_on_commit(lambda: poker_store.saved(night_id, status))
+
+  @classmethod
+  def _post_delete_hook(cls, key, future):
+    import poker_store
+
+    ndb.get_context().call_on_commit(lambda: poker_store.saved(key.id()))
+
   @property
   def year(self):
     """A special night counts as the year before the one it starts in, which

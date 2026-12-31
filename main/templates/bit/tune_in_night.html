@@ -1,13 +1,28 @@
-## A night on Poures TV in the header of every page (control/poker_tv.in_header()), in the
-## place of the match that is on: the clock, and the way in. It says no more than that, but
-## for the words that the game begins with, for a quarter of an hour.
+## A poker night on the TV in the header (control/tv_header.night_on()), for whoever may know of
+## it. Before the first hand there is a clock, and for a quarter of an hour the words that the
+## game begins with. Then its board: two rows with who is still in (poker_board.py), and the
+## clock of the night or of the level. No money, no names, and nothing of where it is.
 # from 'macro/clock24.html' import clock
-<a class="tune-in-box is-night {{'is-demo' if night.demo}}" href="{{url_for('tv_home')}}" data-ref="{{night.ref}}" data-tag="{{night.tag}}" aria-label="Poures TV: Tune in" title="Poures TV">
-  <span class="tune-in-on" aria-hidden="true"><span class="tune-in-roll"><span class="tune-in-live"><i></i> {{'DEMO' if night.demo else 'LIVE'}}</span></span></span>
-  # if night.dealt
+# from 'macro/tune_in.html' import box
+# set board = on.board
+# set word = board.word.split(' ') if board else []
+# set goes = on.ways|length == 1 and on.ways[0].key == 'table'
+# set state = 'Demo' if on.demo else 'Live'
+# call box(on, 'is-night' ~ (' is-demo' if on.demo) ~ (' has-board' if board), '%s: %s'|format(state, board.said) if board else state, _('Τραπέζι') if goes else 'Poures TV')
+  <span class="tune-in-on" aria-hidden="true"><span class="tune-in-roll"><span class="tune-in-live"><i></i> {{'DEMO' if on.demo else 'LIVE'}}</span>{% if word and word[0] %}<span class="tune-in-stake is-rest"><b>{{word[0]}}</b> <b>{{word[1]}}</b></span>{% endif %}</span></span>
+  # if board
+    <span class="tune-in-board" aria-hidden="true">
+      # for icon, name, number in board.rows
+        <span class="tune-in-row"><span class="bi bi-{{icon}}"></span> <span class="tune-in-what">{{name}}</span> <b class="tune-in-number">{{number}}</b></span>
+      # endfor
+    </span>
+    # if board.since or board.until or board.left is not none
+      <span class="tune-in-clock" aria-hidden="true">{{clock(until=(board.until.isoformat() ~ 'Z') if board.until else '', since=(board.since.isoformat() ~ 'Z') if board.since else '', left=board.left, short=true)}}</span>
+    # endif
+  # elif on.is_dealt
     <span class="tune-in-clock is-dealt" aria-hidden="true"><b>SHUFFLE UP</b> <b>AND DEAL!</b></span>
   # else
-    <span class="tune-in-clock" aria-hidden="true">{{clock(until=night.until or '', zone='' if night.until else 'Europe/Athens')}}</span>
+    <span class="tune-in-clock" aria-hidden="true">{{clock(until=(on.until.isoformat() ~ 'Z') if on.until else '', zone='' if on.until else 'Europe/Athens')}}</span>
   # endif
-  <span class="tune-in-go" aria-hidden="true"><span><span class="bi bi-play-fill"></span> <b>Tune in</b></span></span>
-</a>
+  <span class="tune-in-go" aria-hidden="true"><span><span class="bi bi-{{'suit-spade-fill' if goes else 'play-fill'}}"></span> <b>{{_('Τραπέζι') if goes else 'Tune in'}}</b></span></span>
+# endcall
