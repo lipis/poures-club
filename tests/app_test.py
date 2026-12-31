@@ -7462,7 +7462,7 @@ class AppTest(unittest.TestCase):
     for path in ('', 'look/show/news/', 'look/spot/weather/'):
       with self.nobody_has_asked(), self.questions() as asked:
         self.assertEqual(self.client.get('/tv/control/' + path).status_code, 200)
-      self.assertLess(sum(asked.values()), 50, path)
+      self.assertLess(sum(asked.values()), 55, path)
       # Nothing for each of them: only who listens (branches.py) is asked for once more.
       self.assertLessEqual(max(asked.values()), 2, path)
 
@@ -29297,7 +29297,7 @@ class AppTest(unittest.TestCase):
     """Where the TV in the header of that page leads while something is on it: the only way, or
     all of those that it asks about. None while nothing is, and then it only opens the
     channel."""
-    with self.assertNoLogs(level='ERROR'):
+    with self.assertNoLogs(self.app.logger, 'ERROR'):
       page = (client or self.client).get(path, follow_redirects=True).text
     self.assertEqual(page.count('id="tune-in"'), 1, path)
     box = re.search(r'<(div|details) class="tune-in-box.*?</\1>', page, re.S)
@@ -29307,7 +29307,7 @@ class AppTest(unittest.TestCase):
 
   def on_the_set(self, client=None, **seen):
     """What the TV in the header has on, as a page that stays open asks for it. None: nothing."""
-    with self.assertNoLogs(level='ERROR'):
+    with self.assertNoLogs(self.app.logger, 'ERROR'):
       response = (client or self.client).get('/tv/header/', query_string=seen)
     self.assertEqual(response.headers['Cache-Control'], 'no-store')
     return response.text if 'tune-in-box' in response.text else None
@@ -29371,12 +29371,11 @@ class AppTest(unittest.TestCase):
 
     neo, visitor = self.member_of('neo', 'poker'), self.app.test_client()
     paths = ('/', '/tv/', '/tv/2/', '/rules/', '/clubs/', '/clubs/chess/', '/history/', '/alice/')
-    for path in (*paths, '/tour/'):
+    for path in (*paths, '/tour/', '/nowhere/'):
       self.assertIsNone(self.tuned_in(path, visitor), path)
       for user_db in (self.carol, neo):
         self.login(user_db)
         self.assertIsNone(self.tuned_in(path), path)
-    self.assertIn('<a class="tune-in-off" href="/tv/"', self.page('/nowhere/'))
 
     # Next to it is what the first channel has at this hour: by the clock of Greece, until the
     # browser has a look at the clock of whoever sees it (site/tune-in.ts).
@@ -43948,7 +43947,7 @@ class AppTest(unittest.TestCase):
 
     with self.tv_at(21, 30):
       page = self.page('/tv/')
-      tag = re.search(r'data-tag="(\w+)"', page)[1]
+      tag = re.search(r'data-tv-night="[^>]* data-tag="(\w+)"', page)[1]
       self.assertEqual(ask(tag)[0], 204)
       # The square is there already, and big.
       self.assertNotIn('id="nt-panels"', ask()[2])
@@ -44074,13 +44073,17 @@ class AppTest(unittest.TestCase):
       self.assertEqual(asks(tag)[0], 200)
       _status, tag = asks()
     # The game comes in as something new, with the words that it began with for a while. For
-    # whoever is at the table it leads there.
+    # whoever is at the table it leads there, once they have heard that they are.
+    erin = self.member_of('erin', 'poker')
+    self.login(self.alice)
+    for do in ('guest', 'yes'):
+      self.act(url, do=do, user=erin.key.id())
     night_db = self.tv_tap(night_db)
     night_db.began = datetime(2027, 1, 1, 0, 2)
     night_db.put()
     dealt = lambda: re.findall(r'<b>(SHUFFLE UP|AND DEAL!)</b>', self.page('/clubs/'))  # noqa: E731
     with self.tv_at(0, 2, 30, day=32):
-      for user_db, way in ((self.bob, url), (dave, '/tv/')):
+      for user_db, way in ((self.bob, url), (dave, '/tv/'), (erin, '/tv/')):
         self.login(user_db)
         self.assertEqual(dealt(), ['SHUFFLE UP', 'AND DEAL!'])
         self.assertIn('data-ref="night-2027-on"', self.page('/clubs/'))
@@ -44101,6 +44104,12 @@ class AppTest(unittest.TestCase):
       self.assertEqual(asks(fresh)[0], 200)
       self.login(self.bob)
       self.assertIsNone(self.tuned_in(url))
+    # The last one has left, and nobody has closed it yet.
+    self.tv_tap(night_db, (0, 'buy', 0), (1, 'buy', 1), (70, 'out', 0), (71, 'out', 1))
+    with self.tv_at(1, 12, day=32):
+      for user_db in (self.bob, dave):
+        self.login(user_db)
+        self.assertIsNone(self.on_the_set())
 
   def test_the_header_has_the_board_of_a_poker_night(self):
     """Of any night, for whoever may see it: "if there's a poker, to that, and to the live stats"

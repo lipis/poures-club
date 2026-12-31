@@ -157,8 +157,11 @@ def night_on_channel(user_db):
   if not show or show.act == night_show.OVER or here() == poker_tv.HERE:
     return None
   is_on, night_db = show.act == night_show.ROOM, show.night_db
+  if is_on and show.events and not is_anybody_in(show):
+    return None  # the last one has left, whether somebody closes it or not
   is_there = is_on and poker_tv.is_at_table(show, user_db)
-  may_open = bool(night_db) and is_theirs(user_db, night_db)
+  opens = poker_store.can_view if is_there else is_theirs
+  may_open = bool(night_db) and opens(user_db, night_db)
   ways = [] if is_there and may_open else [Way(COUCH, flask.url_for('tv_home'))]
   if may_open and not is_here(night_db):
     ways.insert(0, Way(TABLE if is_on else LETTER, invitation_url(user_db, night_db)))
@@ -179,6 +182,10 @@ def night_on_channel(user_db):
     until=until if until and until > show.now else None,
     board=poker_board.of_cash(show.players, show.actions, show.now) if is_board else None,
   )
+
+
+def is_anybody_in(show):
+  return any(seat.state == 'in' for seat in night_show.seats(show.players, show.actions))
 
 
 def night_of_club(user_db):
