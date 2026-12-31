@@ -314,6 +314,7 @@ def page(scene, user_db, **more):
   )
 
 
+@app.template_global('box_way_in')
 def way_in():
   return SIGNS_IN if diplomas.needed() else COMES_IN
 
