@@ -84,6 +84,16 @@
       display: none;
     }
   }
+  /* The clock of the night is on its right end (poker-tv-page.css). On a phone the rest moves
+     together. */
+  .nt-stage & {
+    @container spot (max-aspect-ratio: 3/2) {
+      gap: 0.5em;
+      b {
+        padding: 0 0.6em;
+      }
+    }
+  }
   @container spot (max-aspect-ratio: 3/2) {
     height: 9cqh;
     font-size: min(3.7cqw, 4.2cqh);
