@@ -1486,6 +1486,8 @@ ES = {
   'Υποψήφιοι παίχτες': 'Posibles jugadores',
   'Τι γράφουν στο Chipper': 'Lo que escriben en Chipper',
   'Από το Instagratin': 'De Instagratin',
+  'Ένα φανάρι για κάθε χρόνο': 'Una farola por cada año',
+  'Κάτω από το φανάρι': 'Bajo la farola',
   'Έκτακτη έκδοση': 'Edición especial',
   'Η επανένωση': 'La reunión',
   'Το βλέπεις γιατί σήμερα όλα είναι πόκερ.': 'Lo ves porque hoy todo es póker.',

@@ -146,6 +146,7 @@ from .tv_build_up import *
 from .tv_bar import *
 from .tv_houses import *
 from .tv_new_york import *
+from .tv_old_city import *
 from .tv_segments import *
 from .tv_slams import *
 from .tv_mtv import *

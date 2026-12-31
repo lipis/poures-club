@@ -100,6 +100,23 @@ class TvGuideTest(unittest.TestCase):
     self.assertEqual(len(before), len(hours))
     self.assertEqual((last['title'], last['from'], last['until']), (tv_guide.BUILD_UP[0], *eve))
 
+  def test_a_paper_goes_round_with_the_others(self):
+    """Of the old city, after every second show (control/tv_old_city.py)."""
+    tennis, kids, mtv = (tv_guide.BY_KEY[key] for key in ('tennis', 'kids', 'mtv'))
+    shows = ('morning', 'news', 'stars', 'archive', 'wild')
+    mix = lambda channel, on: tv_guide.with_the_paper(channel, shows, on)  # noqa: E731
+    self.assertEqual(
+      mix(tennis, bool), ['gazette', 'morning', 'stars', 'gaslight', 'archive', 'wild']
+    )
+    self.assertEqual(mix(kids, bool), [*shows])
+    self.assertEqual(mix(mtv, bool), [*shows])
+    # On every other day nobody knows that there was one.
+    self.assertEqual(mix(tennis, lambda name: name not in tv_guide.PAPER), [*shows])
+    self.assertFalse({*tv_guide.PAPER} & {name for one in tv_guide.CHANNELS for name in names(one)})
+    eve = ('2026-12-26T16:00:00Z', '2026-12-26T19:00:00Z')
+    [page] = tv_guide.for_page([tennis], bool, str, lambda _channel: '', eve)
+    self.assertEqual(page['zones'][-1]['shows'][:4], ['gazette', 'buildup', 'classics', 'gaslight'])
+
   def test_poker_is_for_us_alone(self):
     ours, theirs = tv_guide.channels_for(True), tv_guide.channels_for(False)
     self.assertEqual(ours, list(tv_guide.CHANNELS))
@@ -154,7 +171,7 @@ class TvGuideTest(unittest.TestCase):
     self.assertEqual(rings(-2, 23), ['music'])
 
   def test_the_last_hours_before_a_night_of_poker(self):
-    on = lambda name: name != 'vhs'  # noqa: E731
+    on = lambda name: name not in ('vhs', *tv_guide.PAPER)  # noqa: E731
     page = lambda eve: {  # noqa: E731
       one['key']: one['zones']
       for one in tv_guide.for_page(tv_guide.CHANNELS, on, str.upper, lambda channel: '/', eve)

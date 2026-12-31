@@ -405,6 +405,12 @@ a computer says next to it what the channel has at this hour.
     kilometre, a glass that fills up. Then all of them are on the screen together, with one more
     light for every second that is left, and for a minute each club says its wish. It is midnight
     when it is midnight where you are. A visitor goes round all of them but the closed one.
+23. **On the last evening of 2026 its news are from 1862.** A boy on a corner of old Manhattan
+    shouts what The Five Potatoes Gazette has on its front page, the old year sends a telegram to
+    the new one, and somebody lights a gas lamp for each year since 2002. The 25th waits for
+    midnight. The city speaks English, with subtitles in the language of whoever watches. It is on
+    between all the other shows and first along the bottom, and it goes off the air by itself when
+    the year has changed over there as well.
 
 ### Its ads
 
