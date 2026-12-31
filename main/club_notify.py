@@ -299,7 +299,7 @@ def queue_bill(ref, bill, by_db):
 
 
 def bill_in(ref, bill, by_key):
-  """To everybody else at the table: each hears only what they put."""
+  """To everybody else at the table: what they put, and who pays the waiter."""
   ensure_config()
   shown = bets.by_ref(ref)
   if not shown or shown.stage != 'over' or shown.table.bill != bill:

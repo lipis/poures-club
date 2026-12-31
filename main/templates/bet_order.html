@@ -1,33 +1,46 @@
 <!DOCTYPE html>
 ## The order of a dinner, for the waiter who scans it (control/bet.py): a page of its own,
 ## with nothing else of the site on it and always in Greek. It looks again by itself, and
-## whatever they order later comes on top with the time on it.
+## whatever they order later comes on top with the time on it. Once the bill is in there is
+## nothing on it but what the whole table pays, in one go.
 <html class="bet-order-page" lang="el">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="robots" content="noindex, nofollow">
-    <title>Παραγγελία, {{place.name}}</title>
+    <title>{{'Λογαριασμός' if bill else 'Παραγγελία'}}, {{place.name}}</title>
     # include 'bit/style.html'
   </head>
   <body>
     <main>
-      <h1>Παραγγελία <small>για {{people}} άτομα</small></h1>
-      # if at
-        <p>{{'Σήμερα' if at.date() == today else at.strftime('%-d/%-m')}} στις {{at.strftime('%H:%M')}}</p>
-      # endif
-      # for when, dishes in tickets
-        <section data-ticket="{{when or ''}}">
-          # if tickets|length > 1
-            <h2>{{when or 'Από την αρχή'}}</h2>
-          # endif
-          <ul>
-            # for many, what in dishes
-              <li data-line="{{many}} {{what}}"><b>{{many}}</b> <span>{{what}}</span></li>
-            # endfor
-          </ul>
+      # if bill
+        <h1>Σύνολο <small>μία πληρωμή για όλους</small></h1>
+        <section class="is-bill" data-ticket="bill">
+          <p data-line="{{total}}"><b>{{total|euros}}</b></p>
+          ## The machine may want the two of them apart.
+          <dl>
+            <div><dt>Λογαριασμός</dt><dd>{{bill|euros}}</dd></div>
+            <div><dt>Φιλοδώρημα</dt><dd>{{(total - bill)|euros}}</dd></div>
+          </dl>
         </section>
-      # endfor
+      # else
+        <h1>Παραγγελία <small>για {{people}} άτομα</small></h1>
+        # if at
+          <p>{{'Σήμερα' if at.date() == today else at.strftime('%-d/%-m')}} στις {{at.strftime('%H:%M')}}</p>
+        # endif
+        # for when, dishes in tickets
+          <section data-ticket="{{when or ''}}">
+            # if tickets|length > 1
+              <h2>{{when or 'Από την αρχή'}}</h2>
+            # endif
+            <ul>
+              # for many, what in dishes
+                <li data-line="{{many}} {{what}}"><b>{{many}}</b> <span>{{what}}</span></li>
+              # endfor
+            </ul>
+          </section>
+        # endfor
+      # endif
     </main>
     <script>
       // With no signal in the kitchen the order stays as it was: loading the page again
@@ -48,6 +61,7 @@
           if (main.isEqualNode(old)) return;
           const known = new Set(lines().map(([what]) => what));
           old.replaceWith(main);
+          document.title = page.title;
           for (const [what, line] of lines()) line.classList.toggle('is-new', !known.has(what));
         } catch {}
       };
