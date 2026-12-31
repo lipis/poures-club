@@ -116,7 +116,7 @@ CHANNELS = (
       Zone(
         13,
         'Στο τραπέζι',
-        ('dinner', 'gallery', 'quiz', 'crazy', 'news', 'rivals'),
+        ('dinner', 'gallery', 'big-bets', 'quiz', 'crazy', 'news', 'rivals'),
       ),
       Zone(
         15,
@@ -161,13 +161,13 @@ CHANNELS = (
       Zone(
         19,
         'Match point',
-        ('decider', 'reunion', 'courts', 'slams', 'rivals', 'random', 'event'),
+        ('decider', 'reunion', 'big-bets', 'courts', 'slams', 'rivals', 'random', 'event'),
         bell='decider',
       ),
       Zone(
         20,
         'Το δελτίο των οκτώ',
-        ('news', 'reunion', 'decider', 'slams', 'press', 'quiz', 'dinner', 'champion'),
+        ('news', 'reunion', 'decider', 'big-bets', 'slams', 'press', 'quiz', 'dinner', 'champion'),
         bell='news',
       ),
       Zone(
@@ -176,6 +176,7 @@ CHANNELS = (
         (
           'finals',
           'reunion',
+          'big-bets',
           'crazy',
           'quiz',
           'highlights',

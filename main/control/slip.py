@@ -247,7 +247,7 @@ def stoixismash(username1=None, username2=None):
       return _court(*players, **({CHIPS: 1} if way == CHIPS else {}))
     return flask.url_for('stoixismash', **{way: stakes.START if way == EUROS else 1})
 
-  waiting, on, over, album = _lists(me_db, [*slips.seen_by(all_slips, me_db), *all_bets])
+  waiting, big, on, over, album = _lists(me_db, [*slips.seen_by(all_slips, me_db), *all_bets])
   return flask.render_template(
     'stoixismash.html',
     html_class='stoixismash',
@@ -271,6 +271,7 @@ def stoixismash(username1=None, username2=None):
     on_roster=chips.is_on_roster(me_db),
     table=chips.table() if chips.is_on_roster(me_db) else [],
     waiting=waiting,
+    big=big,
     on=on,
     over=over,
     album=album,
@@ -296,25 +297,29 @@ ON_PAGE = ('on', 'asked', 'no', 'agreed', 'open', 'chicken')
 
 
 def _lists(me_db, every):
-  """The bets for euros and for a dinner together: what waits for whoever is looking, what is on
-  the table, with their own first and the chickens last, then the slips that are over, and the
-  album of the dinners, the last one first."""
-  waiting, on, over, album = [], [], [], []
+  """The bets for euros and for a dinner together: what waits for whoever is looking, the dinners
+  on the table, which are the big ones (Lipis, 2026-12-31), the euros on it, the slips that are
+  over, and the album of the dinners, the last one first. On the table their own come first and
+  the chickens last. The first bet of all is always there, before any other, also when it's
+  over."""
+  waiting, big, on, over, album = [], [], [], [], []
   for one in every:
     if bets.to_do(one, me_db) if is_dinner(one) else slips.waits_for(one, me_db):
       waiting.append(one)
-    elif one.stage in ON_PAGE:
-      on.append(one)
-    else:
+    elif one.stage in ON_PAGE and not (is_dinner(one) and bets.is_first(one)):
+      (big if is_dinner(one) else on).append(one)
+    elif one.stage == 'over' or not is_dinner(one):
       (album if is_dinner(one) else over).append(one)
 
   def place(one):
     mine = me_db and (bets if is_dinner(one) else slips).is_in(one, me_db)
-    return one.stage == 'chicken', not mine, is_dinner(one), ON_PAGE.index(one.stage)
+    return one.stage == 'chicken', not mine, ON_PAGE.index(one.stage)
 
+  big.sort(key=place)
   on.sort(key=place)
+  big[:0] = [one for one in every if is_dinner(one) and bets.is_first(one) and one not in waiting]
   album.sort(key=lambda shown: shown.now['day'], reverse=True)
-  return waiting, on, over, album
+  return waiting, big, on, over, album
 
 
 def _matches_now():
