@@ -124,6 +124,13 @@ The short list. If you want to change something here, talk about it first.
   Somebody has read each piece at its source, which is on the screen too. It is about results,
   records and what is coming, and one line of it is ours. No politics, no money, and nothing about
   anybody but what they did.
+- **What comes by chance on Poures TV is about all of us.** The segments between the shows have
+  the matches of long ago in them, and the TV hangs where everybody sees it. So the score comes
+  after the question, and where only one of the two has a name it is whoever won. The horoscope,
+  the excuses and the pill are obvious jokes. The pill is a potato, it promises nothing, and it
+  is never on the kids' channel.
+- **Before a draw Poures TV knows as much as the page of the Slam**, and no more: when it is and
+  who has said yes. The potato that says who will win says somebody else every time.
 - **The crazy ones are laughed with.** It takes something that nobody in their right mind does,
   with a number that is on the site already. Of a match that nobody expected only the one who
   won has a name.

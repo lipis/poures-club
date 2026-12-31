@@ -1,0 +1,22 @@
+## From the city of one of the next cups: the picture first, and then what the potato wrote behind.
+# import 'live/looks.html' as looks
+# import 'live/potato.html' as traveller
+<div class="rd-post">
+  <div class="rd-post-front">
+    <i class="rd-city" data-place="{{show.place}}" aria-hidden="true"></i>
+    <p class="rd-post-city" style="--letters: {{show.city|length}}">{{show.city}}</p>
+    <svg class="rd-post-potato" viewBox="0 -14 66 74" aria-hidden="true">{{traveller.umpire('post-' ~ show.place, looks.hat(show.hat))}}</svg>
+  </div>
+  <div class="rd-post-back">
+    <div class="rd-post-words">
+      <p class="rd-post-text">{{show.text}}</p>
+      <p class="rd-post-from">{{_('Φιλιά, η πατάτα')}}</p>
+    </div>
+    <div class="rd-post-side">
+      <b class="rd-post-stamp" aria-hidden="true"><img src="/p/img/potato-wink.svg" alt=""></b>
+      <p class="rd-post-to">{{_('Προς: όποιον έχει το τηλεκοντρόλ')}}</p>
+      <p class="rd-post-cup">{{show.name}} · {{show.season}}</p>
+    </div>
+  </div>
+</div>
+# include 'tv/tells.html'

@@ -41,6 +41,7 @@ from . import tv_kids
 from . import tv_new_york
 from . import tv_real
 from . import tv_reunion
+from . import tv_segments
 from . import tv_spots
 from .bet import bet_url
 from .secret_page import open_keys
@@ -86,6 +87,7 @@ NO_NEWS = (
   tv_gallery.NAME,
   *tv_real.NAMES,
   *THINGS,
+  *tv_segments.JOKES,
 )
 # Shows that say on the first of their posters who they are about today.
 WHO = ('crazy', 'figures')
@@ -102,6 +104,7 @@ AGAIN = (
   *tv_new_york.NAMES,
   *tv_build_up.NAMES,
   *THINGS,
+  *tv_segments.JOKES,
 )
 # Things of the shop that run along the bottom of the channel that has it.
 SHOPPING = (*THINGS, 'shoes', 'perfume', 'car', 'gift', 'closet', 'watch', 'bet', 'pub', 'wanted')
@@ -225,7 +228,7 @@ def ticker(viewer, ready):
     line = _('Ο χρόνος αλλάζει σε όλα τα clubs μαζί, εδώ')
     found[tv_guide.TENNIS].append(('23:58', line))
   for kind in tv_spots.KINDS:
-    if kind.name in NO_NEWS:
+    if kind.name in NO_NEWS or kind.name in tv_segments.SEGMENTS:
       continue
     one = tv_spots.spot_of(kind, viewer)
     if one and one.news:
@@ -306,12 +309,25 @@ def keep(key, text):
   return text
 
 
+def printed(template, name, **what):
+  """A part of the programme as HTML. One that breaks is only one that isn't on, and nobody's screen
+  goes dark."""
+  try:
+    return markupsafe.Markup(flask.render_template(template, **what))
+  except Exception:
+    logging.exception('tv.not_printed name=%s', name)
+    return ''
+
+
 def written(viewer, tag):
-  ready, special = shows(viewer), tv_desk.special()
+  pages = [(one, printed('tv/ready.html', one.show.name, item=one)) for one in shows(viewer)]
+  ready = [one for one, page in pages if page]
+  segments = tv_segments.for_breaks(viewer)
   on = {one.show.name for one in ready}
+  special = tv_desk.special()
   return flask.render_template(
     'tv/shows.html',
-    ready=ready,
+    shows=[page for _one, page in pages],
     tag=tag,
     channels=tv_guide.for_page(
       tv_guide.channels_for(viewer.in_crew),
@@ -328,6 +344,7 @@ def written(viewer, tag):
       - {*AGAIN}
     ),
     pictures=(tv_gallery.pictures(viewer) if tv_desk.is_on(tv_desk.SPOT, tv_gallery.NAME) else []),
+    segments=[printed('tv/spots.html', one.kind, spots=[one]) for one in segments],
     special=special and {name: special[name] for name in ('show', 'channel', 'start')},
   )
 

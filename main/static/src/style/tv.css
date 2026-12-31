@@ -243,7 +243,7 @@
   display: none;
 }
 /* Its name, over everything that it shows. In a show only the sign stays, after the first
-   moments: there is somebody's name in that corner now and then. */
+   moments, and on a random segment: there is somebody's name in that corner now and then. */
 .tv-bug {
   position: absolute;
   top: 14px;
@@ -271,13 +271,15 @@
       margin 0.5s,
       opacity 0.3s;
   }
-  .tv:is([data-mode='show'], [data-mode='midnight']) .tv-screen:not(:has(.sh-title.is-on)) & span {
+  .tv:is([data-mode='show'], [data-mode='midnight']) .tv-screen:not(:has(.sh-title.is-on)) & span,
+  .tv-screen:has(.tv-spot[data-draw].is-on) & span {
     max-width: 0;
     margin-inline: 0;
     opacity: 0;
   }
-  /* Not on an old tape, which has its own clock there, nor in the dark of a trailer. */
-  .tv-screen:has(:is(.tv-vhs, .sh-reel, .sh-snap, .sh-sofa).is-on) & {
+  /* Not on an old tape, on teletext or at an airport, which have their own clock there, nor in
+     the dark of a trailer. */
+  .tv-screen:has(:is(.tv-vhs, .tv-teletext, .tv-departures, .sh-reel, .sh-snap, .sh-sofa).is-on) & {
     visibility: hidden;
   }
   /* On a phone it stands right over the screen in the page's title. */

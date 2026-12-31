@@ -318,41 +318,56 @@ thing on the front page for whoever visits.
     sit around a table. No painting comes twice before all of them have been on, and then the
     ones from longest ago come first. While the TV is on, the screen that it is on doesn't go
     to sleep.
-11. **Some of it is real.** Between the jokes, now and then, comes something that has happened out
+11. **The other breaks end with something by chance.** A match of long ago, and the score is
+    covered until somebody has said who won. The ranking as it was on some old day, for whoever
+    goes back in time. A board of ours, one move before the mate. A question for a lot of
+    potatoes. A face that comes out of six dots, a number that nobody has asked for, a page of
+    teletext with what we played on a day that everybody has forgotten, or a slot machine that
+    says who should play whom. There are others every few minutes, and none of them comes twice
+    on the same screen before the rest have been on. A few of a kind together are a show: the
+    quiz, the teletext for whoever fell asleep in front of it, the stars. Where only one of the
+    two has a name, it is the one who won.
+12. **It gets ready for the next Slam.** While a draw is ahead there is a clock over its city, and
+    a potato with a turban that knows who will win: somebody else every time, so it can't be
+    wrong. On the board of the airport are the Slams of the year, and the ones that aren't on the
+    site yet are late, each for a reason of its own. The potato went early, to find a place at the
+    front, and it writes postcards. It is all on the page of the Slam as well, and nobody knows
+    who plays whom before the draw.
+13. **Some of it is real.** Between the jokes, now and then, comes something that has happened out
     there: somebody has won the title again, a record is gone, a cup starts in so many days. It is
     from what our clubs do, and whoever is in one hears of that first, or from the rest of the
     world. All of it has the same mark, REAL LIFE, in the corner and across the whole picture, and
     nothing else has it. Each says where we have read it, and a tap opens that page. None comes
     twice on the same screen before all of them have been on. The news at eight have one of each
     kind, and the latest ones run along the bottom.
-12. **It is dressed for what is on:** the Finals, or a Slam in the colours of its season. A
+14. **It is dressed for what is on:** the Finals, or a Slam in the colours of its season. A
     red light in its corner says "Match point" for as long as the next match can end a bet, a
     Slam or the Finals.
-13. **A Slam looks like the real one.** On clay it is in Paris and on grass in London, and on
+15. **A Slam looks like the real one.** On clay it is in Paris and on grass in London, and on
     a hard court in Melbourne from the winter on, in New York from the summer on: the ground,
     the walls, the city behind the stand and the hat of the potato in the chair. The Poures
     Finals are in a dark arena with rings of light, and the crown that hangs in them comes
     down on whoever wins. The scoreboard, the homepage, the header and the pictures go with
     it, and so does a match that is played again. Any other one is on a normal court.
-14. **A match can be played again**, from the first point to the last, once somebody has
+16. **A match can be played again**, from the first point to the last, once somebody has
     counted all of them. It takes some minutes, with a fast forward that lets go by itself
     when a set or the match is about to end. The finals of the Slams come first. The list of
     them doesn't say who won. A match without its points is never called a replay: it has a
     score, and that is news.
-15. **The kids' channel** has a potato that dances, counts, hides and goes to bed before
+17. **The kids' channel** has a potato that dances, counts, hides and goes to bed before
     nine. There are no ads on it, no bets and nobody by name, nobody has to know how to read,
     and nothing asks them for anything. On the last day of the year it counts down to midnight
     every time that it is midnight somewhere, so whoever sleeps early has had a new year too.
-16. **The screen says how many are watching it right now**, to everybody: next to the clock,
+18. **The screen says how many are watching it right now**, to everybody: next to the clock,
     on the page, on a phone and on the whole screen. It is always the real number, so whoever
     is alone with it reads that it is a private screening. Somebody who has the channel and
     the page of the match open is one. The members see who as well, of the ones who have
     signed in, but not on the kids' channel. To everybody else they are a number.
-17. **It has ratings.** The site keeps how many watched on each day, for how long, at what
+19. **It has ratings.** The site keeps how many watched on each day, for how long, at what
     hour, and which channel, show and ad. A viewer is somebody who stayed for five seconds,
     once a day. It is how many and never who: a day is a handful of numbers. The admins have
     them on a page, with how many are watching each channel now.
-18. **It runs by itself, and it has a director,** who decides what goes in and what stays out.
+20. **It runs by itself, and it has a director,** who decides what goes in and what stays out.
     In the control room every show and every ad has a small screen, a switch and how many
     watched it in the last seven days, and all the ratings are there too. A tap on the screen
     opens it big, and from there a show goes on the air at once, for everybody together.
@@ -424,6 +439,10 @@ thing on the front page for whoever visits.
     One has what everybody else sees of them, their prints on the clay, with the days that they
     have been on top. The last one is the wardrobe, with a pair for every win, and still nothing
     to wear.
+11. **A few have nothing to say.** A company that sells excuses, the stars of the potato, what
+    was left behind in the changing rooms, a picture that goes off by itself, and Fukitol, the
+    pill for whoever lost again. It is half a tennis ball and half a potato, and it says on the
+    screen that it isn't a medicine. They say something else every time.
 
 ## Stoixismash
 

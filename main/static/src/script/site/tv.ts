@@ -10,6 +10,7 @@ import {musicStarts} from '../common/music';
 import {every, later, pageSignal} from '../common/page';
 import {runClubsMidnight} from './clubs-midnight';
 import {openGallery} from './tv-gallery';
+import {openSegment} from './tv-segments';
 import {hush, toggle} from './tv-sound';
 import {tap} from './tv-tally';
 import {Turns} from './tv-turns';
@@ -182,8 +183,10 @@ export const fit = (spot: HTMLElement): void => {
   }
 };
 
-/** The last moves of the game on the board, one by one. */
+/** The last moves of the game on the board, one by one. Some of them wait for somebody to say
+ * them first. */
 const playChess = (board: HTMLElement): void => {
+  const wait = Number(board.dataset.wait) * 1000 || 0;
   const steps: {
     walks: [number, number, number][];
     gone: number | null;
@@ -201,7 +204,8 @@ const playChess = (board: HTMLElement): void => {
       for (const piece of pieces) piece.classList.remove('is-last');
       pieces[step.walks[0][0]].classList.add('is-last');
     };
-    if (isStill()) move();
+    if (wait) later(move, wait + STEP * index);
+    else if (isStill()) move();
     else later(move, STEP * (index + 1));
   });
 };
@@ -242,6 +246,7 @@ const start = (spot: HTMLElement): void => {
   for (const clock of all('[data-finish]', spot)) finish(clock, spot);
   for (const clubs of all('[data-midnight]', spot)) runClubsMidnight(clubs);
   openGallery(spot);
+  openSegment(spot);
 };
 
 /** Some ads are filmed (tv-number-one.css). A film stands still until all of its pictures are here,

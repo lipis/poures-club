@@ -51,7 +51,11 @@ whom is in `site/clubs-midnight.ts`.
 `crazy.py` is what it takes to be one of the crazy ones, and they (`control/tv_crazy.py`) and
 the public figures (`control/tv_figures.py`) are a show and an ad each. So are the works of
 art of `paintings.py` (`control/tv_gallery.py`), and at the end of every second break the
-browser puts one more of them on by itself (`site/tv-programme.ts`). What the shop has is in
+browser puts one more of them on by itself (`site/tv-programme.ts`). The other breaks end with a
+random segment: `segments.py` has the jokes, the riddles and the sums, `control/tv_segments.py`
+draws them from all that we have played, and `control/tv_slams.py` the ones about the next Slams.
+Which one is on is up to a hat in the browser (`site/tv-hat.ts`), and what moves in them by itself
+is in `site/tv-segments.ts`. What the shop has is in
 `control/tv_shop.py`, the blackboard of the pub in `control/tv_board.py` and the real ads in
 `control/tv_friends.py`. What has really happened out there is in `real_life.py`, and
 `control/tv_real.py` puts it between the ads, in the news at eight and along the bottom.
@@ -213,6 +217,13 @@ anything that needs a manual step in the Google Cloud console.
   before all of them are there. An ad has to look
   right in every shape that the TV has: wide, small, almost square on a phone, and very wide on
   a phone on its side.
+- **A random segment is a function with `@segment`**, in `control/tv_segments.py`, with a
+  template in `tv/spot/` and its look in `tv-segments.css`. It gets the dice and gives what its
+  template asks for, with `draw`, which is what the browser knows it by, so that nobody sees the
+  same one twice. The shows of them have the dice of the day, and everybody has to get the same:
+  nothing in there may use `random` by itself, or a link that isn't the same for all. It is
+  drawn from what the programme has looked up already, and a test says when one asks for more.
+  A joke is a line in `segments.py`, in all five languages.
 - **The real news are written by hand**, in `real_life.py`: what happened, one line of ours, and
   the page where somebody has read it, in all five languages. Each has a last day, and then it
   is off the air by itself. The mark on them (`tv/spot/real.html`, `tv-real.css`) and its blue are
