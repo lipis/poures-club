@@ -1249,16 +1249,16 @@ def daily():
   ndb.delete_multi(list(over))
   jobs = _jobs(db for db in contract_dbs if db.key not in over)
   told = sum(tell_records(job) for job in jobs if job.is_on and job.user)
-  if not diplomas.needed():
-    let_everybody_in(contract_dbs, now)
+  let_everybody_in(contract_dbs, now)
   return told, len(over), ask_for_signatures(now)
 
 
 def let_everybody_in(contract_dbs, now):
-  """The Academy has closed, so there is nothing left to wait for."""
+  """Whoever has nothing left to wait for: the Academy has closed, or it has signed and they were
+  left at the door."""
   keys = {db.worker_key for db in contract_dbs if is_agreed(db) and not db.gone}
   for worker_db in ndb.get_multi(list(keys)):
-    if worker_db and worker_db.active:
+    if worker_db and worker_db.active and not diplomas.lacks(worker_db):
       let_in(worker_db, now)
 
 

@@ -93,9 +93,11 @@ def numbers():
 
 
 def _numbers():
+  """One that was taken back still counts until that is out (news), which forgets all this."""
   found = memcache.get(NUMBERS)
   if found is None:
-    found = {user_id: db.number for user_id, db in everybody().items() if state(db) == DONE}
+    papers, now = everybody(), datetime.utcnow()
+    found = {user_id: db.number for user_id, db in papers.items() if known(db, now) == DONE}
     memcache.set(NUMBERS, found, time=KEEP)
   return found
 

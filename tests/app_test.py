@@ -51675,12 +51675,13 @@ class AppTest(unittest.TestCase):
     self.pen(self.alice, kenji)
     self.later(minutes=11)
     days = self.days_of(contract_db)
-    self.pen(self.alice, kenji, 'no')
-    self.assertEqual(self.staff_of_academy(), {'kenji.drop': True})
-    self.pen(self.alice, kenji, 'again')
-    self.assertEqual(self.staff_of_academy(), {'kenji.drop': False})
-    self.pen(self.alice, kenji, 'no')
+    for step in ('no', 'again', 'no'):
+      self.pen(self.alice, kenji, step)
+      # For ten minutes it was a slip, and nobody else sees a difference.
+      self.assertEqual(self.staff_of_academy(), {'kenji.drop': False}, step)
+      self.assertIn('Η Poures Academy βεβαιώνει ότι', self.on_paper(None, kenji))
     self.assertEqual(self.later(minutes=11), [('kenji.drop', 'Academy: όχι αυτή τη φορά')])
+    self.assertEqual(self.staff_of_academy(), {'kenji.drop': True})
     self.assertEqual(self.days_of(contract_db), days)  # the box is his player's to say
     self.assertIsNone(self.on_paper(None, kenji))
     # And the number stays his.
@@ -51766,6 +51767,25 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.staff_of_academy(), {'kenji.drop': True})
     self.pen(self.alice, kenji)
     self.assertEqual(self.staff_of_academy(), {'kenji.drop': False})
+
+  def test_nobody_is_left_at_the_door(self):
+    """The Academy has signed, and something broke before the box could open."""
+    from unittest import mock
+
+    import diplomas
+    import teams
+
+    self.with_diplomas()
+    address = self.hire(self.bob, name='Kenji Drop', country='jp')
+    self.sign(address)
+    kenji = self.outsider_named('Kenji Drop')
+    with mock.patch.object(teams, 'let_in'):
+      self.pen(self.alice, kenji)
+    self.assertEqual(diplomas.state(self.paper_of(kenji)), diplomas.DONE)
+    self.assertEqual(self.days_of(self.contract_at(address)), [])
+    self.morning()
+    self.assertEqual(self.days_of(self.contract_at(address)), [(self.today.isoformat(), '')])
+    self.assertFalse(self.stored(kenji).is_walk_on)
 
   def test_the_owner_waits_for_nobody(self):
     """Whoever gets the Academy signs for themselves too, also what they had signed before."""
