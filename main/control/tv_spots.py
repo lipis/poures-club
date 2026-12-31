@@ -791,6 +791,8 @@ def umpire(viewer):
     return None
   if viewer.key in live_db.player_keys:
     return None
+  if live_db.demo and not live_store.runs_club(viewer.user_db):
+    return None  # it plays itself, and nobody else touches its score
   # The door of the chair says who can sit in it; without an account there is none.
   door = 'live_chair' if viewer.user_db and not live_db.demo else 'live_watch'
   return dict(
@@ -808,9 +810,7 @@ def smash(viewer):
   before anything else, and with nobody on court, when the till opens. The two who play see it
   too, though it's not for them. Never an amount."""
   me_db, live_db = viewer.user_db, viewer.live_db
-  if not _can_bet(viewer):
-    return None
-  if not slips.can_see(me_db):
+  if not slips.can_see(me_db, bool(live_db and live_db.demo)):
     return _for_chips(live_db)
   url, players, plays = flask.url_for('stoixismash'), [], False
   if live_db and live_db.status == 'on':
@@ -836,12 +836,6 @@ def smash(viewer):
   return dict(near=near, url=url, why=why, news=news, players=players, plays=plays)
 
 
-def _can_bet(viewer):
-  """On a demo only whoever runs Tennis can, whoever else has its address."""
-  live_db = viewer.live_db
-  return not live_db or not live_db.demo or live_store.runs_club(viewer.user_db)
-
-
 def _for_chips(live_db):
   """The same for a visitor and everybody else who has only the free chips (chips.py)."""
   players = []
@@ -862,7 +856,7 @@ def coupons(viewer):
   """All that is on the match on court, for everybody who plays tennis, the two included. An
   offer without a yes is between its two, here too."""
   me_db, live_db = viewer.user_db, viewer.live_db
-  if not live_db or live_db.status != 'on' or not slips.can_see(me_db) or not _can_bet(viewer):
+  if not live_db or live_db.status != 'on' or not slips.can_see(me_db, live_db.demo):
     return None
   found = [
     one

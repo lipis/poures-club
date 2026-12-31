@@ -22,6 +22,11 @@
   # endif
 # endmacro
 
+## Of a dealer, on the logo of our poker series too (macro/psop.html).
+# macro visor()
+  <path d="M14 20Q31 4 50 13L58 22Q33 13 7 30z" fill="#37b24d"/><path d="M14 20Q31 4 50 13L51 17.5Q31 9.5 14 24.5z" fill="#2b8a3e"/>
+# endmacro
+
 # macro ball()
   <rect x="45" y="36" width="14" height="14" rx="7" fill="#c0eb75"/><path d="M47.5 38.5q4.5 4.5 1 10M56.5 38.5q-4.5 4.5-1 10" fill="none" stroke="#fff" stroke-width="1.5"/>
 # endmacro
@@ -88,8 +93,7 @@
       # if dress == 'tennis'
         {{headband('#fff', '#1c7ed6')}}{{ball()}}
       # elif dress == 'poker'
-        ## The dealer's visor.
-        <path d="M14 20Q31 4 50 13L58 22Q33 13 7 30z" fill="#37b24d"/><path d="M14 20Q31 4 50 13L51 17.5Q31 9.5 14 24.5z" fill="#2b8a3e"/>
+        {{visor()}}
       # elif dress == 'chess'
         <path d="M20 17L15 1l9 5.5L30 -3l7 8 8.5-7L44 14Q32 11 20 17z" fill="#fcc419"/>
       # elif dress == 'agents'

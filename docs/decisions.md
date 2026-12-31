@@ -45,10 +45,12 @@ The short list. If you want to change something here, talk about it first.
 - **At a dinner the club is the maître.** Everybody says what they drink, and that's it:
   who comes, the order, the bill and the tip are taken care of. The evening is for the
   match and for the next one.
-- **"After the result the winner takes it all."** Money on a match is always one against
-  one, "always between two other people that are not part of the match", and the other one
-  has to say yes. You say one amount, and the site works out the rest from the Elo. How
-  the two settle it doesn't matter, and none of it goes through the site.
+- **"After the result the winner takes it all."** Money on a match is only for the Tennis club.
+  It is always one against one, "always between two other people that are not part of the
+  match", and the other one has to say yes. You say one amount, and the site works out the rest
+  from the Elo. How the two settle it doesn't matter, and none of it goes through the site.
+- **Whoever wants to try it doesn't have to wait for a match.** A virtual one plays itself, for
+  everybody at once and in everything that a real one is in, and it says so wherever it is.
 - **One number at the end of a dinner:** the waiter's. Our prices only say how much of
   it each of them had. And one payment: who puts what is for the table, and the waiter gets
   the total from one of them.
@@ -154,6 +156,10 @@ The short list. If you want to change something here, talk about it first.
 - **No. 1 is the rich one, whoever it is.** The perfume, the car, the cars that they give away and
   the shoes are filmed as if there was money in it. Every make is our own, because the other ones
   belong to somebody. Nobody waits for a car: the ad shows how small it is, next to a tennis ball.
+- **Nobody gets a drink in the hand on a photo of theirs.** Whoever sits at the bar of Poures TV
+  is a drawing, and the browser of whoever watches makes it out of the photo of their profile. So
+  there is no drawing of anybody in the code, a new photo is a new drawing, and without one the
+  chair is empty.
 - **The shoes laugh at whoever lost, and never at one of them.** They count all the matches that
   somebody lost to No. 1, and how many of those are yours is for you alone.
 - **The shop of Poures TV takes no money.** "Buy now" leads to a page of ours that says who has
@@ -275,17 +281,22 @@ The short list. If you want to change something here, talk about it first.
   name, an amount or a place.
 - **Before a big night the club puts up posters.** On Poures TV all of the crew hears that there
   is one, at what time and in whose house, by the name that we all call it. Only the characters
-  are in the ads, by lot, so nobody can read out of them who is coming and who isn't. There is no
+  are in the ads, by lot, so nobody can read out of them who is coming and who isn't. The bottles
+  that somebody brings are on them too, all together and with no name next to any. There is no
   amount and no address, and a visitor still hears nothing.
+- **A place has an ad on any day, and it says no more than its nickname.** All of the crew sees
+  what we call it, the house that we drew for it, and in which part of the New York of the club
+  it stands. Where it really is, its photo and whether there are kids stay in the club. The one
+  that isn't set up yet is abandoned on TV. It is a joke that only its owner can end, so a tap on
+  it takes them to the form.
 - **The last hours before it are numbers, and a number has no name.** How many come, how many
   said no, how many still owe an answer, and how many have never put up a photo of their own. A
   number that would be about one person is asked of the whole club instead. To count who has
   opened an invitation and said nothing the site has to know it, but it tells nobody, the host
   neither. It has known for a short while only, so on the screen it says "at least".
-- What somebody puts on a bet, wins or owes is for signed-in tennis people, and what they
-  put on a live match is for every signed-in member. The bill of
-  a dinner, with who puts what, is for whoever is at the table. The waiter sees only its
-  total, with a link that nobody can guess.
+- What somebody puts on a bet or on a live match, wins or owes is for signed-in tennis people.
+  The bill of a dinner, with who puts what, is for whoever is at the table. The waiter sees only
+  its total, with a link that nobody can guess.
 - Whoever comes to a dinner without being on the site has a link that opens that dinner
   and nothing else. Their phone is for the two who invited them, and goes when it's over.
 - The page of the Academy has nobody by name but whoever runs it and their coach. Whoever
@@ -388,6 +399,9 @@ The short list. If you want to change something here, talk about it first.
 - On Poures TV a Slam looks like the real one of its ground and its season, and the Finals
   have an arena that nothing else has. That is for them only: on any other day clay is just
   clay.
+- The big nights of the poker club have a logo too, PSOP in letters of gold, and its O is the
+  same potato with a visor. It stands where the name has that word. A screen that is too old to
+  draw it has the word.
 - The logo is a potato. It belongs to all the clubs, so it carries nothing of
   any one of them. The one of the Academy has come up, and its branch has the name of the
   place on its leaves.

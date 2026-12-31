@@ -1,0 +1,32 @@
+/* The logo of our poker series (macro/psop.html): as wide as where it stands. The line under the
+   letters has the colour of the words around it. */
+
+.psop {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+/* A heading with the logo next to the rest of its words, or over them. */
+.psop-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.1em 0.4em;
+  .psop {
+    flex: none;
+    width: 4.6em;
+  }
+  &.is-over {
+    flex-direction: column;
+    .psop {
+      width: min(7.6em, 100%);
+    }
+  }
+}
+.psop-under {
+  fill: currentColor;
+  font-family: var(--font-family-display);
+  font-size: 27px;
+  font-weight: 800;
+}

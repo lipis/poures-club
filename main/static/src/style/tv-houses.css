@@ -1,0 +1,760 @@
+/* The places of the Poker club on Poures TV (control/tv_houses.py), each on its own street in New
+   York (macro/poker_home.html) with its name on the roof: the open ones in neon, and the ones that
+   nobody has set up yet with what is left of it. A --unit is one of the drawing of the house, which
+   is 360 wide and 240 high, and over it is the sign. */
+
+.tv-yavka,
+.tv-ruin {
+  background: var(--oc-black);
+  .ts-in {
+    --unit: calc(88cqh / 312);
+    --street: 12cqh;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    padding: 5cqh 64cqw 5cqh 4.5cqw;
+  }
+  .ts-say {
+    gap: 0.8em;
+  }
+  .ts-top {
+    font-size: 1.05em;
+    letter-spacing: 0.12em;
+    white-space: nowrap;
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    .ts-in {
+      padding: 4cqh 61cqw 4cqh 4cqw;
+    }
+    .ts-say {
+      gap: 0.5em;
+    }
+    .ts-top {
+      display: none;
+    }
+  }
+  /* The house, and under it the words in the middle of the street. */
+  @container spot (max-aspect-ratio: 3/2) {
+    .ts-in {
+      --tall: 58cqh;
+      --floor: 3cqh;
+      --unit: min(calc(100cqw / 408), calc(var(--tall) / 312));
+      --street: calc(98cqh - var(--unit) * 312);
+      padding: calc(100cqh - var(--street) + var(--unit) * 22) 5cqw var(--floor);
+      /* A night of poker has a clock of its own in the corner (poker-tv-page.css), and they
+         stand over it. */
+      .nt-stage & {
+        --tall: 50cqh;
+        --floor: max(10cqh, 36px);
+      }
+    }
+    .ts-say {
+      gap: 0.5em;
+    }
+  }
+}
+.yv-town {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: linear-gradient(
+    color-mix(in srgb, var(--oc-indigo-9) 34%, var(--oc-black)),
+    color-mix(in srgb, var(--oc-violet-9) 56%, var(--oc-black)) 62%
+  );
+  /* Behind the words the street is only a shape. */
+  &::after {
+    position: absolute;
+    inset: 0 52cqw 0 0;
+    background: linear-gradient(90deg, var(--oc-black), color-mix(in srgb, var(--oc-black) 78%, transparent) 62%, transparent);
+    content: '';
+    @container spot (max-aspect-ratio: 3/2) {
+      display: none;
+    }
+  }
+}
+.yv-lot {
+  position: absolute;
+  right: 8.5cqw;
+  bottom: var(--street);
+  width: calc(var(--unit) * 360);
+  height: calc(var(--unit) * 240);
+  > svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .home {
+    aspect-ratio: auto;
+    border-radius: 0;
+  }
+  /* There is another one behind it, and it is night, also where they go on until the morning. */
+  .home-sky,
+  [data-home='until-dawn'] {
+    display: none;
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    right: 50%;
+    translate: calc(50% - var(--unit) * 12) 0;
+  }
+}
+/* The street is wet, and everything is there once more. */
+.yv-wet {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--street);
+  background:
+    radial-gradient(26% 78% at 62% 0, color-mix(in srgb, var(--neon) 78%, transparent), transparent),
+    radial-gradient(15% 96% at 83% 0, color-mix(in srgb, var(--second) 78%, transparent), transparent),
+    radial-gradient(12% 70% at 50% 0, color-mix(in srgb, var(--oc-yellow-4) 66%, transparent), transparent),
+    linear-gradient(var(--oc-gray-8), var(--oc-black));
+  @container spot (max-aspect-ratio: 3/2) {
+    background:
+      radial-gradient(44% 40% at 36% 0, color-mix(in srgb, var(--neon) 58%, transparent), transparent),
+      radial-gradient(34% 52% at 82% 0, color-mix(in srgb, var(--second) 58%, transparent), transparent),
+      linear-gradient(var(--oc-gray-9), var(--oc-black) 70%);
+  }
+}
+
+/* Open --------------------------------------------------------------------------------- */
+.tv-yavka {
+  .ts-head {
+    display: grid;
+    justify-items: start;
+    gap: 0.28em;
+    font-size: 2.9em;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .ts-line {
+    font-size: 1.3em;
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    .ts-head {
+      font-size: 1.3em;
+    }
+    .ts-line {
+      font-size: 0.7em;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    .ts-top {
+      display: none;
+    }
+    .ts-head {
+      display: flex;
+      align-items: center;
+      gap: 0.4em;
+      font-size: 2.35em;
+    }
+    .ts-line {
+      font-size: 1.35em;
+    }
+  }
+}
+/* The lamps that look for more people. */
+.yv-beams {
+  position: absolute;
+  inset: 0;
+  > i {
+    position: absolute;
+    bottom: calc(var(--street) + var(--unit) * 40);
+    left: 40%;
+    width: calc(var(--unit) * 130);
+    height: calc(var(--unit) * 460);
+    background: linear-gradient(0deg, color-mix(in srgb, var(--oc-white) 50%, transparent), transparent 94%);
+    clip-path: polygon(47% 100%, 53% 100%, 100% 0, 0 0);
+    transform-origin: 50% 100%;
+    rotate: -24deg;
+    &:nth-child(2) {
+      left: 58%;
+      rotate: 14deg;
+    }
+    &:nth-child(3) {
+      left: 80%;
+      rotate: -6deg;
+    }
+    .tv-spot.is-on & {
+      @media (prefers-reduced-motion: no-preference) {
+        animation: yv-sweep 5.2s ease-in-out infinite alternate;
+        &:nth-child(2) {
+          animation-duration: 6.6s;
+          animation-direction: alternate-reverse;
+        }
+        &:nth-child(3) {
+          animation-duration: 4.4s;
+        }
+      }
+    }
+  }
+}
+@keyframes yv-sweep {
+  from {
+    rotate: -30deg;
+  }
+  to {
+    rotate: 26deg;
+  }
+}
+.yv-sign {
+  position: absolute;
+  bottom: calc(100% + var(--unit) * 12);
+  left: 50%;
+  padding: 0.12em 0.42em 0.06em !important;
+  border-radius: 0.24em;
+  background: color-mix(in srgb, var(--oc-black) 84%, var(--neon));
+  color: var(--neon-light);
+  font-size: calc(var(--unit) * min(45, 560 / var(--n)));
+  line-height: 1.05;
+  white-space: nowrap;
+  translate: -50% 0;
+  b {
+    display: block;
+    font-family: var(--font-family-hand);
+    font-weight: 400;
+    text-shadow:
+      0 0 0.05em var(--neon),
+      0 0 0.18em var(--neon),
+      0 0 0.45em var(--neon);
+  }
+  /* Its bulbs, every second one and then the others. */
+  > svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  rect {
+    fill: none;
+    rx: 0.24em;
+    stroke: var(--second-light);
+    stroke-width: 0.1em;
+    stroke-linecap: round;
+    stroke-dasharray: 0 0.4em;
+    &:last-child {
+      stroke: var(--second);
+      stroke-dashoffset: 0.2em;
+    }
+  }
+}
+/* It comes from behind the sign, and shows whoever is in a taxi where the door is. */
+.yv-arrow path {
+  stroke: var(--second);
+  stroke-width: 11;
+  &:last-child {
+    stroke: var(--oc-yellow-1);
+    stroke-width: 4.5;
+    stroke-dasharray: 0 9;
+  }
+}
+.yv-open {
+  padding: 0.14em 0.24em 0.12em;
+  border: 0.045em solid var(--second-light);
+  border-radius: 0.2em;
+  color: var(--neon-light);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-shadow:
+    0 0 0.06em var(--neon),
+    0 0 0.24em var(--neon),
+    0 0 0.6em var(--neon);
+  box-shadow:
+    0 0 0.14em var(--second),
+    0 0 0.4em var(--second),
+    inset 0 0 0.26em var(--second);
+}
+/* Whose turf it is, as it is written on the stop of the subway. */
+.yv-turf {
+  padding: 0.5em 0.9em 0.42em !important;
+  border-radius: 0.25em;
+  background: linear-gradient(var(--oc-gray-1) 0 0) 0 0.22em / 100% 0.12em no-repeat, var(--oc-gray-9);
+  font-size: 1.15em;
+  line-height: 1.2;
+  text-align: center;
+  > * {
+    display: inline-block;
+  }
+  b {
+    font-weight: 700;
+  }
+  small {
+    color: var(--oc-gray-5);
+    font-size: 0.82em;
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    font-size: 0.68em;
+  }
+}
+.yv-stars {
+  display: flex;
+  gap: 0.3em;
+  color: var(--oc-yellow-4);
+}
+.yv-said {
+  display: grid;
+  gap: 0.3em;
+  blockquote {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  figcaption {
+    color: var(--oc-gray-4);
+    font-size: 0.95em;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    .yv-stars {
+      display: none;
+    }
+    figcaption {
+      font-size: 0.55em;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    justify-items: center;
+  }
+}
+/* The taxi comes out of the dark, so it never drives over the words. */
+.yv-cab {
+  position: absolute;
+  inset: 0 0 1cqh;
+  mask-image: linear-gradient(90deg, transparent 38%, var(--oc-black) 50%);
+  .nt-taxi {
+    bottom: 0;
+    width: calc(var(--unit) * 118);
+    translate: -110% 0;
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    bottom: calc(var(--street) - var(--unit) * 17);
+    mask-image: none;
+  }
+}
+.tv-yavka.is-on {
+  @media (prefers-reduced-motion: no-preference) {
+    .yv-lot .home {
+      animation: yv-switch 2.6s linear both;
+    }
+    .yv-sign > b,
+    .yv-open {
+      animation: yv-neon 1.5s 0.9s steps(1) both;
+    }
+    .yv-open {
+      animation-delay: 1.7s;
+    }
+    .yv-sign rect:nth-child(odd),
+    .yv-arrow path:last-child {
+      animation: yv-bulbs 0.9s steps(1) infinite;
+    }
+    .yv-sign rect:nth-child(even) {
+      animation: yv-bulbs 0.9s -0.45s steps(1) infinite;
+    }
+    .yv-arrow path:last-child {
+      animation: yv-run 0.7s linear infinite;
+    }
+    .ts-top,
+    .ts-head > span,
+    .yv-turf,
+    .yv-said {
+      animation: yv-in 0.6s var(--at) both;
+    }
+    .ts-top {
+      --at: 1.2s;
+    }
+    .ts-head > span {
+      --at: 2.4s;
+    }
+    .yv-turf {
+      --at: 3s;
+    }
+    .yv-said {
+      --at: 4s;
+    }
+    .yv-stars > i {
+      animation: yv-star 0.4s calc(4.4s + var(--s) * 0.16s) both;
+    }
+    .yv-cab .nt-taxi {
+      animation: yv-by 5.4s 6s linear both;
+    }
+  }
+}
+.yv-stars > i {
+  --s: 0;
+  &:nth-child(2) {
+    --s: 1;
+  }
+  &:nth-child(3) {
+    --s: 2;
+  }
+  &:nth-child(4) {
+    --s: 3;
+  }
+  &:nth-child(5) {
+    --s: 4;
+  }
+}
+/* The switch is old. */
+@keyframes yv-switch {
+  0%,
+  44% {
+    filter: brightness(0.16) saturate(0.6);
+  }
+  45%,
+  52% {
+    filter: none;
+  }
+  53%,
+  70% {
+    filter: brightness(0.16) saturate(0.6);
+  }
+  71%,
+  100% {
+    filter: none;
+  }
+}
+@keyframes yv-neon {
+  0%,
+  22% {
+    opacity: 0.14;
+  }
+  26% {
+    opacity: 1;
+  }
+  34% {
+    opacity: 0.14;
+  }
+  48% {
+    opacity: 1;
+  }
+  54% {
+    opacity: 0.4;
+  }
+  62%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes yv-bulbs {
+  50% {
+    opacity: 0.18;
+  }
+}
+@keyframes yv-run {
+  to {
+    stroke-dashoffset: -9;
+  }
+}
+@keyframes yv-in {
+  from {
+    opacity: 0;
+    translate: 0 0.6em;
+  }
+}
+@keyframes yv-star {
+  from {
+    opacity: 0;
+    scale: 2.4;
+  }
+}
+@keyframes yv-by {
+  to {
+    translate: calc(100cqw + 10%) 0;
+  }
+}
+
+/* Lost and abandoned -------------------------------------------------------------------- */
+.tv-ruin {
+  .ts-in {
+    padding-bottom: 24cqh;
+  }
+  .yv-town {
+    background: linear-gradient(var(--oc-black), color-mix(in srgb, var(--oc-indigo-9) 26%, var(--oc-gray-9)) 70%);
+  }
+  .yv-wet {
+    background: linear-gradient(var(--oc-gray-9), var(--oc-black));
+  }
+  /* What is left of its colours. */
+  .home {
+    filter: saturate(0.3) brightness(0.5);
+  }
+  .home-smoke,
+  .home-firework,
+  .home-bulbs {
+    display: none;
+  }
+  .ts-head {
+    font-size: 3em;
+    line-height: 0.98;
+    > span {
+      display: block;
+    }
+  }
+  .ts-line {
+    color: var(--oc-gray-3);
+    font-size: 1.4em;
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    .ts-in {
+      padding-bottom: 22cqh;
+    }
+    .ts-head {
+      font-size: 1.15em;
+    }
+    .ts-line {
+      font-size: 0.66em;
+    }
+    .yv-owner {
+      font-size: 0.6em;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    .ts-in {
+      padding-bottom: var(--floor);
+    }
+    .ts-head {
+      font-size: 2.35em;
+    }
+    .ts-line {
+      font-size: 1.3em;
+    }
+  }
+}
+.yv-ruin {
+  filter: brightness(0.74) saturate(0.8);
+}
+.yv-paint text {
+  font-family: var(--font-family-hand);
+  font-weight: 400;
+}
+.yv-lamp {
+  opacity: 0.34;
+}
+.yv-rat {
+  transform: translate(330px, 214px);
+}
+.yv-weed {
+  transform: translate(28px, 206px);
+}
+/* It hangs from the one screw that is left. */
+.yv-sign.is-dead {
+  background: color-mix(in srgb, var(--oc-gray-9) 66%, var(--oc-black));
+  color: var(--oc-gray-7);
+  rotate: -7deg;
+  transform-origin: 94% 84%;
+  b {
+    text-shadow: none;
+  }
+  span {
+    display: inline-block;
+    white-space: pre;
+  }
+  .is-trying {
+    color: var(--neon-light);
+    text-shadow:
+      0 0 0.05em var(--neon),
+      0 0 0.18em var(--neon),
+      0 0 0.45em var(--neon);
+  }
+  .is-hanging {
+    transform-origin: 82% 12%;
+    rotate: 38deg;
+    translate: 0 0.3em;
+  }
+}
+.yv-fog {
+  position: absolute;
+  inset: 34cqh 0 0;
+  overflow: hidden;
+  > i {
+    position: absolute;
+    inset: 0 -60cqw;
+    background:
+      radial-gradient(16% 26% at 12% 78%, color-mix(in srgb, var(--oc-gray-4) 34%, transparent), transparent),
+      radial-gradient(20% 22% at 34% 90%, color-mix(in srgb, var(--oc-gray-4) 38%, transparent), transparent),
+      radial-gradient(15% 28% at 58% 76%, color-mix(in srgb, var(--oc-gray-4) 30%, transparent), transparent),
+      radial-gradient(18% 20% at 82% 92%, color-mix(in srgb, var(--oc-gray-4) 36%, transparent), transparent);
+    &:last-child {
+      scale: -1 1;
+    }
+  }
+}
+/* Nobody goes in without a chip. From one side of the street to the other. */
+.yv-tape {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  font-size: calc(var(--unit) * 11);
+  p {
+    position: absolute;
+    bottom: calc(var(--street) - var(--unit) * 4);
+    left: -8cqw;
+    padding: 0.34em 0 !important;
+    background: var(--oc-yellow-4);
+    color: var(--oc-gray-9);
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    line-height: 1.1;
+    white-space: nowrap;
+    rotate: 3deg;
+    transform-origin: 68cqw 50%;
+    box-shadow: 0 0.2em 0.6em color-mix(in srgb, var(--oc-black) 60%, transparent);
+    &:last-child {
+      translate: -9em 0;
+      rotate: -3.5deg;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    p {
+      transform-origin: 54cqw 50%;
+      rotate: 4deg;
+      &:last-child {
+        rotate: -5deg;
+      }
+    }
+  }
+}
+.yv-owner {
+  color: var(--oc-yellow-4);
+  font-size: 0.95em;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+/* Far away there is some weather. */
+.yv-storm {
+  position: absolute;
+  inset: 0;
+  background: var(--oc-indigo-1);
+  opacity: 0;
+}
+.tv-ruin.is-on {
+  @media (prefers-reduced-motion: no-preference) {
+    .is-trying {
+      animation: yv-tries 2.3s steps(1) infinite;
+    }
+    .is-hanging {
+      animation: yv-swing 2.6s ease-in-out infinite alternate;
+    }
+    .yv-sign {
+      animation: yv-creak 3.8s ease-in-out infinite alternate;
+    }
+    .yv-lamp {
+      animation: yv-tries 3.1s 0.4s steps(1) infinite;
+    }
+    .yv-fog > i {
+      animation: yv-drift 15s linear infinite alternate;
+      &:last-child {
+        animation-duration: 21s;
+        animation-direction: alternate-reverse;
+      }
+    }
+    .yv-tape > p {
+      animation: yv-tape 0.7s 2.2s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+      &:last-child {
+        animation-delay: 2.6s;
+      }
+    }
+    .yv-rat {
+      animation: yv-rat 3.2s 5.4s linear both;
+    }
+    .yv-weed {
+      animation: yv-weed 6.5s 7.2s linear both;
+    }
+    .yv-storm {
+      animation: yv-storm 9s 1.1s linear both;
+    }
+    .ts-top,
+    .ts-head,
+    .ts-line,
+    .yv-owner {
+      animation: yv-in 0.6s var(--at) both;
+    }
+    .ts-top {
+      --at: 0.5s;
+    }
+    .ts-head {
+      --at: 1.2s;
+    }
+    .ts-line {
+      --at: 3.3s;
+    }
+    .yv-owner {
+      --at: 5.2s;
+    }
+  }
+}
+@keyframes yv-tries {
+  0% {
+    opacity: 1;
+  }
+  8% {
+    opacity: 0.12;
+  }
+  14% {
+    opacity: 1;
+  }
+  46% {
+    opacity: 0.12;
+  }
+  50% {
+    opacity: 0.8;
+  }
+  54% {
+    opacity: 0.12;
+  }
+  78% {
+    opacity: 1;
+  }
+}
+@keyframes yv-swing {
+  to {
+    rotate: 24deg;
+  }
+}
+@keyframes yv-creak {
+  to {
+    rotate: -9deg;
+  }
+}
+@keyframes yv-drift {
+  to {
+    translate: 34cqw 0;
+  }
+}
+@keyframes yv-tape {
+  from {
+    translate: -110cqw 0;
+  }
+}
+@keyframes yv-rat {
+  from {
+    transform: translate(-90px, 214px);
+  }
+}
+@keyframes yv-weed {
+  from {
+    transform: translate(470px, 206px) rotate(0);
+  }
+  to {
+    transform: translate(28px, 206px) rotate(-900deg);
+  }
+}
+@keyframes yv-storm {
+  0%,
+  1.2%,
+  2.6%,
+  62%,
+  63.2%,
+  100% {
+    opacity: 0;
+  }
+  0.6% {
+    opacity: 0.26;
+  }
+  1.8% {
+    opacity: 0.16;
+  }
+  62.6% {
+    opacity: 0.2;
+  }
+}

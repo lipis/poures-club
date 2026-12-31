@@ -67,6 +67,7 @@ MOVING = (
   'champion',
   'title_match',
   'reunion',
+  'bottles',
   *tv_build_up.NAMES,
 )
 DINNER = 'dinner_news'
@@ -88,6 +89,8 @@ NO_NEWS = (
   'gratin',
   'liberty',
   'towers',
+  'yavka',
+  'ruin',
   tv_gallery.NAME,
   *tv_real.NAMES,
   *THINGS,
