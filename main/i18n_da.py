@@ -3580,7 +3580,6 @@ DA = {
   'Οι συμμετοχές έκλεισαν': 'Tilmeldingen er lukket',
   'Χρειάζονται τουλάχιστον {n} παίχτες για κλήρωση. Όποιος τρέχει το Slam θα ορίσει νέα ώρα.': "En lodtrækning kræver mindst {n} spillere. Den, der styrer Slam'en, sætter en ny tid.",
   'Η κλήρωση γίνεται τώρα, εδώ.': 'Lodtrækningen sker nu, lige her.',
-  'Κλήρωση σε': 'Lodtrækning om',
   'ώρα': 'time',
   'ώρες': 'timer',
   'λεπτό': 'minut',

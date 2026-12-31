@@ -2707,7 +2707,6 @@ class AppTest(unittest.TestCase):
     self.assertEqual(card.call_args.kwargs['rank'], 3)
 
   def test_whats_new(self):
-    from datetime import date
     import importlib
 
     whats_new = importlib.import_module('control.whats_new')
@@ -2747,16 +2746,9 @@ class AppTest(unittest.TestCase):
     self.assertEqual(cards.count('wn-linked'), cards.count('class="wn-try"'))
     self.assertEqual(cards.count('wn-linked'), cards.count('<article'))
     self.assertNotIn('href="/courts/"', cards)
-    self.assertTrue(whats_new.show_whats_new(date(2026, 12, 31)))
-    self.assertFalse(whats_new.show_whats_new(date(2027, 1, 1)))
-    original = whats_new.show_whats_new
-    try:
-      self.app.jinja_env.globals['show_whats_new'] = lambda: True
-      self.assertIn('whats-new-chip', self.client.get('/').get_data(as_text=True))
-      self.app.jinja_env.globals['show_whats_new'] = lambda: False
-      self.assertNotIn('whats-new-chip', self.client.get('/').get_data(as_text=True))
-    finally:
-      self.app.jinja_env.globals['show_whats_new'] = original
+    # Nothing leads to it.
+    for path in ('/', '/rules/', '/clubs/', '/profile/', '/sitemap.xml'):
+      self.assertNotRegex(self.client.get(path).text, '(href="|<loc>[^<]*)/whats-new/', path)
     self.client.get('/lang/en/')
     page = self.client.get('/whats-new/').get_data(as_text=True)
     self.assertIn('A page for every match', page)
@@ -46507,6 +46499,18 @@ class AppTest(unittest.TestCase):
     self.admin.put()
     self.assertEqual(door(self.admin), ['Ψήφισε για το επόμενο summit'])
 
+  def countdowns(self, path='/rules/'):
+    """What the header of a page counts down to."""
+    chip = r'<a class="count-chip[^>]* title="([^"]*)"'
+    return re.findall(chip, self.client.get(path).text)
+
+  def however_far(self):
+    """The header counts down to whatever is ahead, also when it is weeks away."""
+    from unittest import mock
+
+    countdown = sys.modules['control.countdown']
+    self.enterContext(mock.patch.object(countdown, 'AHEAD', timedelta(days=99)))
+
   def vote_open_for(self, days):
     from unittest import mock
 
@@ -46676,6 +46680,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('Μπροστά: Zagreb<', page())
 
   def test_an_admin_has_the_last_word_on_the_next_summit(self):
+    self.however_far()
     first, second = self.vote_with_a_guest_star()[:2]
     voting, first_hand = 'Ψηφίζουμε για το επόμενο summit', 'Μέχρι το πρώτο χέρι'
 
@@ -46849,6 +46854,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('Έχουμε ξαναπάει: 2020', self.client.get(url).get_data(as_text=True))
 
   def test_the_founders_vote_for_the_dates(self):
+    self.however_far()
     first, second = self.vote_open_for(-1)[:2]  # with no votes yet it goes on
     self.alice.country = 'gr'
     for user_db in (self.alice, self.bob):
@@ -46917,8 +46923,10 @@ class AppTest(unittest.TestCase):
     self.vote_open_for(0)
     self.assertIn('summit: Σήμερα', home())
     self.vote_open_for(-1)
-    self.assertNotIn('επόμενο summit: ', home())
+    self.assertEqual(self.countdowns(), [])  # the first hand is still weeks away
+    self.however_far()
     self.assertRegex(home(), r'Μέχρι το πρώτο χέρι: \d\d μέρες')
+    self.assertNotIn('επόμενο summit: ', home())
     self.login(self.bob)
     self.vote_open_for(9)
     self.assertNotIn('επόμενο summit: ', home())
@@ -46938,6 +46946,58 @@ class AppTest(unittest.TestCase):
     slam_db.status = 'draw'
     slam_db.put()
     self.assertNotIn(label, self.client.get('/rules/').get_data(as_text=True))
+
+  def test_the_header_counts_down_to_one_thing_at_a_time(self):
+    self.alice.founder = True
+    self.alice.put()
+    self.login(self.alice)
+    slam_db = self.model.Slam(name='Open')
+    vote = 'Δεν ψήφισες ακόμα για το επόμενο summit: %s'
+    draw = 'Μέχρι την κλήρωση του Slam: %s'
+
+    def when(days):
+      slam_db.draw_at = datetime.utcnow() + timedelta(days=days, hours=1)
+      slam_db.put()
+
+    # The nearest of them.
+    when(9)
+    self.vote_open_for(5)
+    self.client.post('/summits/vote/cities/', data={'city': ['vienna', 'zagreb']})
+    self.assertEqual(self.countdowns(), [vote % '5 μέρες'])
+    when(1)
+    self.assertEqual(self.countdowns(), [draw % '1 μέρα'])
+    # Not on the page that it is about, and only when it is near.
+    self.assertEqual(self.countdowns('/slam/%s/' % slam_db.ref), [])
+    when(20)
+    self.assertEqual(self.countdowns('/summits/vote/'), [])
+    self.vote_open_for(20)
+    self.assertEqual(self.countdowns(), [])
+    when(13)
+    self.assertEqual(self.countdowns(), [draw % '13 μέρες'])
+
+  def test_an_invitation_comes_before_any_other_countdown(self):
+    self.special_days()
+    self.poker_players()
+    self.model.Slam(name='Open', draw_at=datetime.utcnow() + timedelta(days=2, hours=1)).put()
+    night_db = self.new_year_night()
+    pages = '/rules/', '/', '/clubs/', '/poker/2026/'
+
+    def seen(user_db):
+      user_db.clubs = ['tennis', 'poker']
+      user_db.put()
+      self.login(user_db)
+      return [self.countdowns(path) for path in pages]
+
+    others = [['Μέχρι την κλήρωση του Slam: 2 μέρες']] * 4
+    self.assertEqual(seen(self.alice), [[]] * 4)
+    self.assertEqual(seen(self.bob)[:3], others[:3])
+    self.login(self.alice)
+    self.act('/poker/2026/', do='guest', user=self.bob.key.id())
+    self.assertEqual(seen(self.bob)[:3], others[:3])  # not before it is out
+    self.send_news(night_db)
+    self.assertEqual(seen(self.bob), [[]] * 4)
+    self.act('/poker/2026/', do='no')
+    self.assertEqual(seen(self.bob)[:3], others[:3])
 
   def test_the_first_votes_for_a_summit_had_one_city(self):
     self.vote_open_for(9)

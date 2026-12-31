@@ -230,13 +230,19 @@ def invitation_url(user_db, night_db):
   return night_url(night_db) + ('#bag' if asks_bag(user_db, night_db) else '')
 
 
-def next_night(user_db):
-  """How long until the special night, for its host and whoever is invited, from their
-  invitation until it ends. It says no more than that, and nothing of what it is (Lipis,
-  2026-12-27: "very subtle"). None for everybody else, after a no, and on the night's own pages.
-  asks: there is something for them to say about it."""
+def waits_for(user_db):
+  """The special night, for its host and whoever is invited, from their invitation until it ends.
+  None for everybody else, and after a no."""
   night_db = poker_store.special_night()
-  if not night_db or is_here(night_db) or not is_theirs(user_db, night_db):
+  return night_db if user_db and night_db and is_theirs(user_db, night_db) else None
+
+
+def next_night(user_db):
+  """How long until the night of waits_for(). It says no more than that, and nothing of what it is
+  (Lipis, 2026-12-27: "very subtle"). None on the night's own pages. asks: there is something for
+  them to say about it."""
+  night_db = waits_for(user_db)
+  if not night_db or is_here(night_db):
     return None
   now, is_on = datetime.utcnow(), night_db.status == 'live'
   timer = night_timer(night_db, now) if is_on else None

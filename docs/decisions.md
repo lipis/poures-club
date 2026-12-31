@@ -101,6 +101,9 @@ The short list. If you want to change something here, talk about it first.
   on. Whatever is live is on its screen, one thing at a time: theirs first, and a match before
   anything else. It asks "on the court, or on the couch?" only whoever can be on both, and never
   what the site knows already.
+- **"Show only one countdown", and only "if it's important".** Everybody has one at most: what
+  they are invited to, else what the page is about, else the nearest thing in the header, in its
+  last two weeks. What is further away than that can wait.
 - **It has five channels:** tennis, everything else, the kids', the music and the crew's. Something
   new is a show on one of them, so nobody has to look for it.
 - **The channel with the music has nothing but music.** No programme, no ads and no end: a part of

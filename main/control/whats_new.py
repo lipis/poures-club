@@ -1,7 +1,5 @@
-"""What's new: a page that walks the club through the latest features, and a
-small link to it in the header that shows until the end of the year."""
-
-from datetime import date
+"""What's new: a page that walks the club through the latest features. Nothing leads to it since
+the end of 2026, when everything was new (Lipis, 2026-12-31: "hide the what's new")."""
 
 import flask
 
@@ -16,18 +14,8 @@ import slam_store
 
 from main import app
 
-# The header link to this page disappears after this day.
-HEADER_UNTIL = date(2026, 12, 31)
-
 # The Year in review page, linked from here once it exists.
 REVIEW_YEAR = 2026
-
-
-def show_whats_new(today=None):
-  return (today or slam_store.today()) <= HEADER_UNTIL
-
-
-app.jinja_env.globals['show_whats_new'] = show_whats_new
 
 
 @app.route('/whats-new/')

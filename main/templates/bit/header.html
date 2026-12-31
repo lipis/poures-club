@@ -49,12 +49,6 @@
   </div>
 # endmacro
 
-## The days left, or once there are less than one the hour (or `today`).
-# macro count_chip(left, href, icon, label, extra_class='', today='')
-  # set text = _('{n} μέρες', n=left.days) if left.days > 1 else (_('1 μέρα') if left.days else today or left.local.strftime('%H:%M'))
-  <a class="count-chip {{extra_class}}" href="{{href}}" title="{{label}}: {{text}}" aria-label="{{label}}: {{text}}"><span class="bi bi-{{icon}}" aria-hidden="true"></span> <span class="count-chip-short">{{left.days or text}}</span><span class="count-chip-long">{{text}}</span></a>
-# endmacro
-
 ## Are the notifications on, on this device? Only the browser knows: site/push.ts
 ## shows the bell while they are off and turns them on with one tap. settings: the page
 ## with the switch. Not for those who are too young to turn anything on (control/family.py).
@@ -103,8 +97,8 @@
     # endif
 
     <div class="topbar-actions">
-      ## What waits for them, what comes and what is new, the most important first: where there
-      ## is no room for all of it, the last ones aren't there (header.css).
+      ## What waits for them and what comes, the most important first: where there is no room for
+      ## all of it, the last ones aren't there (header.css).
       <div class="topbar-signs">
         ## Getting into a club, for whoever has to answer: the two pills for whoever is
         ## invited, and for a captain how many are at the door (control/invite.py). It
@@ -145,31 +139,24 @@
           # set meeting_label = 'Agents Meeting: ' + _('{day} στις {time}', day=coming.at|date_text('weekday'), time=coming.at.strftime('%H:%M')) + ('. ' + question if question else '')
           <a class="meeting-sign {{'meeting-sign-in' if coming.is_in and not coming.by}}" href="{{url_for('club_agents')}}#{{'shaman' if coming.by else 'meetings'}}" title="{{meeting_label}}" aria-label="{{meeting_label}}"><img src="/p/img/clubs/{{'agents' if coming.is_in else 'agents-rain'}}.svg" alt="">{% if coming.by %}<b>1</b>{% endif %}</a>
         # endif
-        ## How long until the next Slam's draw, for the tennis players, and until
-        ## the end of the vote for the next summit and then its first hand, for
-        ## whoever votes. Phones have room for the sooner one, or for the vote of
-        ## whoever hasn't voted.
-        # set draw = next_draw()
-        # set vote_ends = last_vote()
-        # set hand = none if vote_ends else first_hand()
-        # set summit = vote_ends or hand
-        # set summit_first = summit and (not draw or summit.at < draw.at or (vote_ends and not vote_ends.voted))
-        # if draw
-          {{count_chip(draw, url_for('slam_current'), 'trophy-fill', _('Μέχρι την κλήρωση του Slam'), 'count-chip-slam' + (' count-chip-later' if summit_first else ''))}}
-        # endif
-        # if vote_ends
-          {{count_chip(vote_ends, url_for('summit_vote'), 'hourglass-split', _('Ψηφίζουμε για το επόμενο summit') if vote_ends.voted else _('Δεν ψήφισες ακόμα για το επόμενο summit'), ('' if vote_ends.voted else 'count-chip-vote') + ('' if summit_first else ' count-chip-later'), today=_('Σήμερα'))}}
-        # elif hand
-          {{count_chip(hand, url_for('summit_vote'), 'suit-spade-fill', _('Μέχρι το πρώτο χέρι'), '' if summit_first else 'count-chip-later')}}
+        ## The one countdown that they have, if they have one (control/countdown.py): the days
+        ## left, or once there are less than one the hour. A vote is open for the whole day.
+        # set count = one_countdown()
+        # if count
+          # set icon, look, label = {
+            'draw': ('trophy-fill', 'count-chip-slam', _('Μέχρι την κλήρωση του Slam')),
+            'vote': ('hourglass-split', '', _('Ψηφίζουμε για το επόμενο summit')) if count.voted else ('hourglass-split', 'count-chip-vote', _('Δεν ψήφισες ακόμα για το επόμενο summit')),
+            'hand': ('suit-spade-fill', '', _('Μέχρι το πρώτο χέρι')),
+          }[count.what]
+          # set last = _('Σήμερα') if count.what == 'vote' else count.local.strftime('%H:%M')
+          # set text = _('{n} μέρες', n=count.days) if count.days > 1 else _('1 μέρα') if count.days else last
+          <a class="count-chip {{look}} {{'is-last' if not count.days}}" href="{{count.url}}" title="{{label}}: {{text}}" aria-label="{{label}}: {{text}}"><span class="bi bi-{{icon}}" aria-hidden="true"></span> <span class="count-chip-short">{{count.days or text}}</span><span class="count-chip-long">{{text}}</span></a>
         # endif
         ## Admins: who came in with Google these last days, one tap from the list.
         # set sign_ups = new_sign_ups()
         # if sign_ups
           # set sign_ups_label = '%d new sign-up%s in the last 7 days'|format(sign_ups, '' if sign_ups == 1 else 's')
           <a class="sign-ups-badge" href="{{url_for('user_list', view='new', order='-created')}}" title="{{sign_ups_label}}" aria-label="{{sign_ups_label}}"><span class="bi bi-person-plus-fill"></span> {{sign_ups}}</a>
-        # endif
-        # if show_whats_new() and not guest
-          <a class="whats-new-chip {{'active' if page == 'whats-new'}}" href="{{url_for('whats_new')}}" title="{{_('Τι νέο')}}"><span class="whats-new-spark bi bi-stars" aria-hidden="true"></span><span class="whats-new-text">{{_('Τι νέο')}}</span></a>
         # endif
         # if install_state().show
           <a class="install-chip" href="{{url_for('pwa_install_page')}}" data-install-open title="{{_('Εγκατάσταση εφαρμογής')}}"><span class="bi bi-download"></span><span class="install-chip-text">{{_('Εφαρμογή')}}</span></a>
