@@ -29,6 +29,7 @@ import model
 import poker_cast
 import poker_club
 import poker_cookies
+import poker_notify
 import poker_persona
 import poker_press
 import poker_store
@@ -41,6 +42,8 @@ from .club_home import url_of
 from main import app
 
 HERE = 'night'  # what the page of the channel says that it shows (live.seen_here)
+NOW = 'night now'  # and what it tells a TV on any other channel, that it has to turn to it
+FROM_BUTTON = (poker_tv.COUNT, poker_tv.ROOM)  # of its host, up to the last hand
 DEMO = 'poker-tv'  # flask.session: the number of the demo, and when it started
 PRESENT = 40  # seconds since they last asked, and somebody isn't there any more
 KEPT = 14 * 60 * 60  # seconds in memcache
@@ -58,8 +61,13 @@ class Show(
   of their character, their Elo)}. start: when the demo began."""
 
   @property
+  def showtime(self):
+    """The end of the ten minutes after the button of its host, before the first hand."""
+    return self.night_db.showtime if self.night_db else None
+
+  @property
   def act(self):
-    return poker_tv.act_at(self.now, self.times, self.status, self.closed)
+    return poker_tv.act_at(self.now, self.times, self.status, self.closed, bool(self.showtime))
 
   @property
   def events(self):
@@ -92,7 +100,7 @@ class Show(
 ###############################################################################
 def times_of(night_db):
   """The change of the year that this night is about, and when its first hand is."""
-  return poker_tv.Times(poker_store.midnight(night_db), night_db.starts_at)
+  return poker_tv.Times(poker_store.midnight(night_db), night_db.begins_at)
 
 
 def cast_of(night_db):
@@ -277,6 +285,13 @@ def is_at_table(show, user_db):
   return bool(show.night_db and poker_store.at_table(user_db, show.night_db))
 
 
+def is_for_all(show, user_db):
+  """From the button of the host on every TV of the table has this night on it and nothing
+  else, whatever they had put on (tv-programme.ts). Whoever is at home goes on with what they
+  like."""
+  return show.act in FROM_BUTTON and is_at_table(show, user_db)
+
+
 ###############################################################################
 # What the page shows
 ###############################################################################
@@ -424,7 +439,7 @@ def tag_of(show, seen, values, cookie):
   last = show.actions[-1]['n'] if show.actions else 0
   taken_back = sum(1 for action in show.actions if action.get('undone'))
   what = [
-    show.act, show.status, len(show.players), last, taken_back, sorted(seen), heard,
+    show.act, show.status, len(show.players), last, taken_back, sorted(seen), heard, zero_of(show),
     sorted(values['hats'].items()), str(cookie and (cookie['out'], cookie['said'], cookie['score'], cookie['answer'])),
   ]  # fmt: skip
   return '%012x' % int(poker_tv.luck(*what) * 2**48)
@@ -436,6 +451,7 @@ def captions():
   board = _('Πόσα προς ένα δίνει το υπόγειο στον καθένα. Κάποιος πάντα γελάει.')
   door = _('Αυτοί έξω είστε εσείς. Όποιος σφυρίζει, τον ακούτε όλοι.')
   return {
+    'soon': _('Σε λίγο μοιράζουν. Κάντε χώρο στον καναπέ.'),
     'says': _('Και τώρα, κάτω.'),
     'street': _('Η γέφυρα για το Μπρούκλιν. Αν δείτε φώτα πίσω από το ταξί, σφυρίξτε.'),
     'door': door,
@@ -486,6 +502,11 @@ def opened_of(show):
   return epoch(show.opened) if show.opened else None
 
 
+def zero_of(show):
+  """When the ten minutes are over."""
+  return epoch(show.showtime) if show.act == poker_tv.COUNT else None
+
+
 def settings_of(show, whys, deal=None):
   """What the script of the page needs to know (site/poker-tv.ts). deal: the announcer who
   comes before the table (announcer.py), None for a screen that is in the room with it."""
@@ -493,6 +514,7 @@ def settings_of(show, whys, deal=None):
     now=epoch(show.now), midnight=epoch(show.times.midnight), starts=epoch(show.times.starts),
     close=show.close, minute=int(poker_tv.MINUTE.total_seconds()), clock=clock_of(show),
     demo=show.demo, act=show.act, ref=show.ref, whys=whys, deal=deal, opened=opened_of(show),
+    zero=zero_of(show), ten=int(poker_notify.TEN.total_seconds()),
   )  # fmt: skip
 
 
@@ -521,8 +543,10 @@ def page(show, user_db):
 
 def stage_of(act):
   """The change of the year is on the same stage as the square: it is all there already when
-  the clock gets to midnight, and nobody has to ask for it at the same second."""
-  return poker_tv.SQUARE if act == poker_tv.CHANGE else act
+  the clock gets to midnight, and nobody has to ask for it at the same second. The ten minutes
+  before the first hand are in the room."""
+  same = {poker_tv.CHANGE: poker_tv.SQUARE, poker_tv.COUNT: poker_tv.ROOM}
+  return same.get(act, act)
 
 
 def news(show, view, tag, **more):
@@ -530,13 +554,15 @@ def news(show, view, tag, **more):
   its tag, and the act on its stage."""
   if flask.request.args.get('tag') == tag:
     return live.no_store(('', 204))
+  if show.act == poker_tv.COUNT and 'ten' not in flask.request.args:
+    return live.no_store('')  # a script from before there was a countdown: it loads the page again
   is_same = stage_of(flask.request.args.get('act')) == stage_of(show.act)
   return live.no_store(
     flask.render_template(
       'tv/night/part.html', show=view, tag=tag, now=epoch(show.now), clock=clock_of(show),
-      opened=opened_of(show), wishes=wishes(view),
+      opened=opened_of(show), zero=zero_of(show), wishes=wishes(view),
       # The square is big and never changes: once is enough.
-      has_stage=not is_same or show.act in (poker_tv.ROOM, poker_tv.OVER),
+      has_stage=not is_same or show.act in (poker_tv.COUNT, poker_tv.ROOM, poker_tv.OVER),
       **more,
     )
   )  # fmt: skip
@@ -575,19 +601,22 @@ def stars_of(slots, user_db):
 
 def spots(show, links):
   """links: where the ads lead, None for a screen that nobody goes anywhere from."""
+  user_db = live.me_db() if links is not None else None
+  # Where the cards are nobody needs a club: from the button on they laugh in the breaks.
+  is_theirs = show.act in FROM_BUTTON and (links is None or is_at_table(show, user_db))
   if show.demo:
     slots = poker_tv_demo.programme(show.times)
   else:
     tonight = [key for key, _elo in show.cast.values()]
     slots = poker_press.programme(
       show.ref, show.times.midnight - poker_tv.EVE, show.times.midnight, show.times.starts,
-      show.now + WINDOW, tonight,
+      show.now + WINDOW, tonight, order=poker_press.TABLE if is_theirs else None,
     )  # fmt: skip
   slots = [
     slot for slot in slots
     if show.now - timedelta(seconds=slot.seconds) < slot.at < show.now + WINDOW
   ]  # fmt: skip
-  stars = stars_of(slots, live.me_db() if links is not None else None)
+  stars = stars_of(slots, user_db)
   # What stands in for one that isn't there needs nothing but the stage.
   plain = {True: poker_press.SQUARE, False: poker_press.SPLIT}
   slots = [

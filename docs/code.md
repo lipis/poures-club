@@ -43,6 +43,10 @@ Read that first: `branches.py`, `training.py`, `support.py`, `thoughts.py`, `rat
 `chess_title.py`, `camps.py`, `teams.py`, `academy.py`, `animals.py`, `bulldogs.py`,
 `instagram.py` and `push.py`.
 
+From the big button of a poker night to its first cards there are ten minutes, on every screen:
+`count()` in `poker_notify.py` starts them, `poker/night_count.html` and `site/poker.ts` are the
+page of the night, `poker/room.html` a tablet in the room, and `COUNT` in `poker_tv.py` the TV.
+
 The small TV in the header is `control/tv_header.py`: what is on it, for whom, and where a tap
 leads. `poker_board.py` is what it says of a night of poker, and `site/tune-in.ts` asks again
 while a page stays open.
@@ -171,6 +175,11 @@ anything that needs a manual step in the Google Cloud console.
   Sign-in, downloads and live tables need `hx-boost="false"`. What has to go on while
   the page changes is next to the `<body>`, not in it, and never moves from there: an
   `<iframe>` that is moved starts again.
+- **A TV can be on all day, with the script of this morning.** From page to page only the
+  `<body>` changes. A page that can't do without the new one has `bit/new_script.html`, which
+  loads all of it again, once. A question to the server says what its script can do, and an
+  answer that it wouldn't understand sends it to such a page (`stage_for()` in
+  `control/poker.py`, `news()` in `control/poker_tv.py`).
 - **One thing with music at a time.** Whatever starts to play says `musicStarts()`
   (`common/music.ts`), and what was on before it stops.
 - **What floats at the bottom of a phone stands on `--tabbar-height`**, never on a number:

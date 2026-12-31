@@ -142,9 +142,12 @@
   </li>
 # endmacro
 
+# if show_at
+  # include 'poker/night_count.html'
+# endif
 # if waits_start and start_check
   # include 'poker/night_start.html'
-# else
+# elif not show_at
 <div class="poker-table">
   <span class="poker-felt-kind bi bi-{{night_db.kind|poker_icon}}" aria-hidden="true"></span>
   <div class="poker-pot">

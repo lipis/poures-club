@@ -256,7 +256,7 @@ export const tick = (name: string, left: number): void => {
   if (!isOn || !audio || document.hidden || audio.state !== 'running') return;
   if (['split', 'five', 'table-door', 'table-file', 'says'].includes(name))
     beep(audio);
-  else if (name === 'pole') {
+  else if (name === 'pole' || name === 'soon') {
     beep(audio);
     if (left <= 10) slide(880, 880, 0.12, 0.12, 0, 'square', out);
   }

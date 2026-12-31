@@ -2,13 +2,15 @@
 # import 'tv/night/art.html' as art
 <aside class="tv-guide nt-side" id="nt-side">
   <h2>{{_('Το πρόγραμμα')}}</h2>
+  ## The ten minutes before the first hand are in the room already.
+  # set on = 'room' if show.act == 'count' else show.act
   <ol class="nt-acts">
     # for act, when, title in rows
-      <li class="{{'is-now' if act == show.act}}">
+      <li class="{{'is-now' if act == on}}">
         # if show.demo
-          <form method="POST" action="{{url_for('tv_night_demo')}}" data-nt-jump hx-boost="false"><button name="act" value="{{act}}"><time>{{'ON AIR' if act == show.act else loop.index}}</time><span>{{title}}</span></button></form>
+          <form method="POST" action="{{url_for('tv_night_demo')}}" data-nt-jump hx-boost="false"><button name="act" value="{{act}}"><time>{{'ON AIR' if act == on else loop.index}}</time><span>{{title}}</span></button></form>
         # else
-          <p><time>{{'ON AIR' if act == show.act else when}}</time><span>{{title}}</span></p>
+          <p><time>{{'ON AIR' if act == on else when}}</time><span>{{title}}</span></p>
         # endif
       </li>
     # endfor

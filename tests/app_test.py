@@ -43274,34 +43274,38 @@ class AppTest(unittest.TestCase):
     self.act(url, do='no')
 
     with mock.patch.object(import_module('control.poker'), 'datetime', wraps=datetime) as clock:
-      # Nothing opens before the start: no button and no money on the table. In
-      # the last half hour there is only what to check.
+      # Nothing opens before the last hour: no button and no money on the table. In
+      # the half hour before that there is only what to check.
       self.login(self.alice)
       steps = []
-      for hour, minute, checks in ((22, 0, False), (23, 29, False), (23, 30, True), (23, 59, True)):
+      for hour, minute, checks in ((22, 0, False), (22, 29, False), (22, 30, True), (22, 59, True)):
         clock.utcnow.return_value = datetime(2026, 12, 31, hour, minute)
         page = read()
         steps.append(re.search(r'data-poker-step="(\w+)"', page)[1])
-        self.assertIn('Στις 02:00 βγαίνει εδώ το μεγάλο κουμπί', page)
-        self.assertNotIn('value="begin"', page)
+        self.assertIn('Στις 01:00 βγαίνει εδώ το μεγάλο κουμπί', page)
+        self.assertNotIn('value="count"', page)
         self.assertEqual('Δεν έχεις πει γιάφκα' in page, checks)
         self.assertEqual('Δεν απάντησαν: Bob, Carol' in page, checks)
-        self.assertIn('την ώρα που ξεκινάμε', self.act(url, do='begin'))
+        for what in ('count', 'begin'):
+          self.assertIn('μία ώρα πριν ξεκινήσουμε', self.act(url, do=what))
         said = self.act(url, do='buy', player=alice, amount='20')
         self.assertIn('Πρώτα ο οικοδεσπότης πατάει το μεγάλο κουμπί.', said)
-      # At the start time it is there, on a page that was open all along too.
-      clock.utcnow.return_value = datetime(2027, 1, 1)
+      # Then it is there, on a page that was open all along too: they start whenever they like.
+      clock.utcnow.return_value = datetime(2026, 12, 31, 23)
       live = self.client.get(url + 'live/?step=%s' % steps[-1])
-      self.assertIn('value="begin"', live.get_data(as_text=True))
+      self.assertIn('value="count"', live.get_data(as_text=True))
       self.assertEqual(steps, [steps[0]] * 2 + [steps[0] + 'check'] * 2)
       page = read()
-      self.assertIn('value="begin"', page)
+      self.assertIn('value="count"', page)
       self.assertIn('Δεν απάντησαν: Bob, Carol', page)
-      self.assertIn('Χρειάζονται τουλάχιστον δύο.', self.act(url, do='begin'))
+      for what in ('count', 'begin'):
+        self.assertIn('Χρειάζονται τουλάχιστον δύο.', self.act(url, do=what))
       self.login(self.bob)
       self.act(url, do='yes')
-      self.act(url, do='begin')  # not his to press
+      for what in ('count', 'begin'):
+        self.act(url, do=what)  # not his to press
       self.assertEqual((fresh().status, fresh().actions), ('open', []))
+      self.assertIsNone(fresh().showtime)
       self.run_tasks()
       del sent[:]
       # From there on everybody who is coming hears it, once, and sees the table. The host
@@ -43367,7 +43371,7 @@ class AppTest(unittest.TestCase):
 
     with mock.patch.object(import_module('control.poker'), 'datetime', wraps=datetime) as clock:
       # Nobody announces a night that can't start yet, or one of somebody else.
-      clock.utcnow.return_value = datetime(2026, 12, 31, 23, 59)
+      clock.utcnow.return_value = datetime(2026, 12, 31, 22, 59)
       self.act(url, do='curtain', gone='0')
       self.assertIsNone(when())
       now = clock.utcnow.return_value = datetime(2027, 1, 1, 0, 3)
@@ -43408,6 +43412,229 @@ class AppTest(unittest.TestCase):
         self.assertIn(
           'data-began="%d" data-now="%d" data-luck="%s"' % (epoch, epoch, luck), self.page(url)
         )
+
+  def ten_night(self):
+    """A special night with three who come, and what it is like for each of them: (the night,
+    `at(23, 20)` for the time in UTC on every clock, `reads(somebody)` for their page)."""
+    from unittest import mock
+
+    names = ('control.poker', 'control.poker_tv', 'control.room_screen', 'control.tv_header')
+    clocks = [
+      mock.patch.object(importlib.import_module(name), 'datetime', wraps=datetime)
+      for name in (*names, 'poker_notify')
+    ]
+    clocks = [self.enterContext(clock) for clock in clocks]
+    night_db = self.tv_night('Nikos')
+    self.send_news(night_db)
+
+    def at(hour, minute=0, second=0, day=31):
+      now = datetime(2026, 12, 31, hour, minute, second) + timedelta(days=day - 31)
+      for clock in clocks:
+        clock.utcnow.return_value = now
+      return now
+
+    def reads(user_db):
+      self.login(user_db)
+      return self.page('/poker/2026/')
+
+    return night_db, at, reads
+
+  def test_poker_the_big_button_gives_everybody_ten_minutes(self):
+    sent = self.mock_webpush()
+    night_db, at, reads = self.ten_night()
+    self.subscribe(self.alice, self.bob)
+    url, stop = '/poker/2026/', 'value="hold"'
+    fresh = lambda: self.fresh(night_db)  # noqa: E731
+    epoch = lambda when: int(when.replace(tzinfo=UTC).timestamp() * 1000)  # noqa: E731
+    # Whatever the hour is, it is ten minutes from the tap, and a second one changes nothing.
+    now = at(23, 23, 7)
+    self.login(self.alice)
+    self.assertIn('data-mine', self.act(url, do='count'))
+    zero = now + timedelta(minutes=10)
+    self.assertEqual((fresh().showtime, fresh().status), (zero, 'open'))
+    at(23, 25)
+    self.login(self.admin)
+    self.act(url, do='count')
+    self.assertEqual(fresh().showtime, zero)
+    # Everybody has the same clock, and whoever runs it can stop it.
+    count = 'data-show-at="%d"' % epoch(zero)
+    for user_db, can_stop in ((self.alice, True), (self.admin, True), (self.bob, False)):
+      page = reads(user_db)
+      self.assertIn(count, page, user_db.username)
+      self.assertEqual((stop in page, 'value="count"' in page), (can_stop, False), user_db.username)
+    # The announcer is heard from the device of the first tap, and from no other.
+    self.assertIn('data-mine', reads(self.alice))
+    self.client = self.app.test_client()
+    self.assertNotIn('data-mine', reads(self.alice))
+    # Nobody hears of it on their phone, and there is no money before the cards.
+    self.run_tasks()
+    self.assertEqual(sent, [])
+    alice = 'u%d' % self.alice.key.id()
+    said = self.act(url, do='buy', player=alice, amount='20')
+    self.assertIn('Πρώτα ο οικοδεσπότης πατάει το μεγάλο κουμπί.', said)
+    # Not yet after all: it never was, and they press it again whenever they like.
+    self.login(self.bob)
+    self.act(url, do='hold')
+    self.assertEqual(fresh().showtime, zero)
+    self.login(self.alice)
+    self.assertIn('value="count"', self.act(url, do='hold'))
+    self.assertEqual((fresh().showtime, fresh().curtain), (None, None))
+    self.assertNotIn('data-show-at', reads(self.bob))
+    now = at(0, 40, day=32)
+    self.login(self.alice)
+    self.act(url, do='count')
+    self.assertEqual(fresh().showtime, now + timedelta(minutes=10))
+    # On the last words of the announcer it begins, and nothing can stop it.
+    at(0, 50, 40, day=32)
+    self.act(url, do='begin')
+    self.act(url, do='hold')
+    self.assertEqual((fresh().status, fresh().began), ('live', datetime(2027, 1, 1, 0, 50, 40)))
+    self.assertNotIn('data-show-at', reads(self.bob))
+    self.run_tasks()
+    self.assertEqual({data['title'] for _where, data, _more in sent}, {'Shuffle up and deal!'})
+
+  def test_poker_the_night_begins_by_itself_when_the_phone_of_the_host_sleeps(self):
+    import poker_notify
+
+    sent = self.mock_webpush()
+    night_db, at, _reads = self.ten_night()
+    self.subscribe(self.alice, self.bob)
+    url, status = '/poker/2026/', lambda: self.fresh(night_db).status
+    at(23, 20)
+    self.login(self.alice)
+    self.act(url, do='count')
+    zero = self.fresh(night_db).showtime
+    begins, late = zero + poker_notify.SHOW + poker_notify.SPARE, timedelta(seconds=20)
+    # Not a moment before the announcer is through, and not for a countdown that they stopped.
+    for now, of in (
+      (zero, zero),
+      (begins - timedelta(seconds=5), zero),
+      (begins, zero - timedelta(minutes=3)),
+    ):
+      poker_notify.start_by_itself(night_db.key, of, now, last=True)
+      self.assertEqual(status(), 'open', now)
+    # On the screen of the host his video began late, and then that one went to sleep: it waits
+    # for his last words there.
+    at(23, 30, 20)
+    self.act(url, do='curtain', gone='0')
+    poker_notify.start_by_itself(night_db.key, zero, begins)
+    self.assertEqual(status(), 'open')
+    begins += late
+    poker_notify.start_by_itself(night_db.key, zero, begins, last=True)
+    self.assertEqual((status(), self.fresh(night_db).began), ('live', begins))
+    self.run_tasks()
+    rings = [data['title'] for _where, data, _more in sent]
+    self.assertEqual(rings, ['Shuffle up and deal!'] * 2)
+    # It has begun: the page of the host is late, and so is the task.
+    poker_notify.start_by_itself(night_db.key, zero, begins + timedelta(minutes=1))
+    self.act(url, do='begin')
+    self.assertEqual(self.fresh(night_db).began, begins)
+
+  def test_poker_the_countdown_leaves_the_change_of_the_year_alone(self):
+    import poker_store
+    import poker_tv
+
+    night_db, at, _reads = self.ten_night()
+    # Its host has moved it to midnight, so the button is there an hour before that.
+    night_db = self.fresh(night_db)
+    night_db.starts_at = midnight = poker_store.midnight(night_db)
+    night_db.put()
+    self.login(self.alice)
+    at(21, 50)
+    self.act('/poker/2026/', do='count')
+    self.assertEqual(self.fresh(night_db).showtime, midnight + poker_tv.MINUTE)
+    room = '/room/%s/now/' % self.room_key(night_db)
+    acts = []
+    for moment in ((21, 57), (21, 58), (22, 0), (22, 1, 17), (22, 1, 18)):
+      at(*moment)
+      acts += re.findall(r'data-act="(\w+)"', self.page('/tv/'))
+      says = self.client.get(room).get_json()
+      self.assertEqual((says['curtain'] is None), moment != (22, 1, 18), moment)
+    self.assertEqual(acts, ['count', 'square', 'change', 'change', 'count'])
+
+  def test_the_countdown_is_on_every_screen_of_a_poker_night(self):
+    import html
+
+    from control import poker_tv
+
+    night_db, at, _reads = self.ten_night()
+    dave = self.member_of('dave', 'poker')
+    room = '/room/%s/' % self.room_key(night_db)
+    epoch = lambda when: int(when.replace(tzinfo=UTC).timestamp() * 1000)  # noqa: E731
+
+    def programme(path='/tv/night/spots/'):
+      return re.findall(r'data-kind="(\w+)"', self.page(path))
+
+    at(23, 20)
+    self.login(dave)
+    tag = re.search(r'data-tag="(\w+)"', self.page('/tv/'))[1]
+    # What a TV on any other channel hears: there is a night, and it stays where it is.
+    for user_db in (self.bob, dave):
+      self.login(user_db)
+      self.assertEqual(self.client.get('/tv/room/?c=clubs').get_json()['on'], poker_tv.HERE)
+    self.login(self.alice)
+    self.act('/poker/2026/', do='count')
+    zero = epoch(self.fresh(night_db).showtime)
+    at(23, 21)
+    # From the button on it is on every TV of the table. Whoever is at home has what they like.
+    for user_db, on in (
+      (self.alice, poker_tv.NOW),
+      (self.bob, poker_tv.NOW),
+      (dave, poker_tv.HERE),
+    ):
+      self.login(user_db)
+      self.assertEqual(self.client.get('/tv/room/?c=clubs').get_json()['on'], on, user_db.username)
+    # A page of the channel that was open gets a new stage, with its clock.
+    page = self.page('/tv/night/?ten=1&act=spots&tag=%s' % tag)
+    self.assertIn('data-act="count"', page)
+    self.assertIn('data-zero="%d"' % zero, page)
+    # One with a script that knows nothing of a countdown loads all of it again.
+    self.assertEqual(self.page('/tv/night/?act=spots&tag=%s' % tag), '')
+    page = self.page('/tv/')
+    says = json.loads(html.unescape(re.search(r'data-tv-night="([^"]*)"', page)[1]))
+    self.assertEqual((says['act'], says['zero'], says['ten']), ('count', zero, 600))
+    self.assertIn('nt-soon', page)
+    self.assertIn('if (!document.querySelector(\'head script[src="%s"]\'))' % self.script(), page)
+    # The others have a break for their clubs, and the table one to laugh.
+    self.assertIn('club', programme())
+    self.login(self.bob)
+    for path in ('/tv/night/spots/', room + 'tv/spots/'):
+      kinds = programme(path)
+      self.assertIn('fukitol', self.page(path) + ''.join(kinds))
+      self.assertNotIn('club', kinds)
+    # The tablets count to the same moment, and there the announcer is on by himself.
+    says = self.client.get(room + 'now/').get_json()
+    self.assertEqual((says['zero'], says['starts'], says['curtain']), (zero, zero, None))
+    self.assertIn('data-act="count"', self.page(room + 'tv/'))
+    # The header of whoever comes counts to it as well.
+    self.assertIn('data-until="2026-12-31T23:30:00', self.on_the_set())
+    at(23, 30, 1)
+    self.assertEqual(self.client.get(room + 'now/').get_json()['curtain'], zero)
+
+  def test_poker_a_page_from_before_the_countdown_loads_the_new_script(self):
+    night_db, at, _reads = self.ten_night()
+    at(23, 20)
+    for user_db, view in ((self.alice, ''), (self.bob, '&view=invitation')):
+      self.login(user_db)
+      stage = lambda script: re.search(  # noqa: E731
+        r'data-poker-status="([^"]*)"',
+        self.client.get('/poker/2026/live/?step=0' + view, headers={'X-Poker': script}).text,  # noqa: B023
+      )[1]
+      page = self.page('/poker/2026/')
+      was = re.search(r'data-status="([^"]*)"', page)[1]
+      # So that it asks for the whole page, and that one has a look at its script.
+      self.assertIn('if (!document.querySelector(\'head script[src="%s"]\'))' % self.script(), page)
+      self.assertEqual((stage('1'), stage('2')), (was, was))
+      night_db = self.fresh(night_db)
+      night_db.showtime = datetime(2026, 12, 31, 23, 30)
+      night_db.put()
+      self.assertEqual((stage('1') == was, stage('2') == was), (False, True))
+      night_db.showtime = None
+      night_db.put()
+
+  def script(self):
+    """Where the script of every page is."""
+    return re.search(r'<script src="([^"]*)"></script>', self.page('/rules/'))[1]
 
   def test_poker_the_seats_and_the_max_of_a_special_night_are_behind_the_edit_button(self):
     self.poker_players()
@@ -45198,6 +45425,7 @@ class AppTest(unittest.TestCase):
           'starts': epoch(2027, 1, 1),
           'zone': 2 * 60 * 60 * 1000,
           'status': 'open',
+          'zero': None,
           'curtain': None,
           'began': None,
           'tv': False,

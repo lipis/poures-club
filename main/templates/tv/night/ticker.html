@@ -8,7 +8,7 @@
 # endfor
 # set lines = (lines or show.zipper)
 <div class="tv-ticker nt-ticker" id="nt-ticker">
-  <b>{{'AVE P' if show.act in ('room', 'over') else 'NEW YORK'}}</b>
+  <b>{{'AVE P' if show.act in ('count', 'room', 'over') else 'NEW YORK'}}</b>
   # if not show.in_room
     {{screen.watching(show.lookouts|length)}}
   # endif
