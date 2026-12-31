@@ -31,7 +31,7 @@
 ## their side. in_chips: for whoever has only those.
 # macro sides(two, in_chips=false)
   <div class="slip-row">
-    <p>{{sign()}} {{_('Ποιος κερδίζει; Παίξε με μάρκες, δωρεάν.') if in_chips else _('Ποιος κερδίζει;')}}</p>
+    <p>{{sign()}} {{_('Ποιος κερδίζει; Παίξε με μάρκες, δωρεάν.') if in_chips else _('Ποιος κερδίζει;')}} {{virtual() if two[0].is_demo}}</p>
     # for side in two
       <a class="slip-side" href="{{slip_court(side.player, side.other, chips=1) if in_chips else slip_court(side.player, side.other)}}">
         {{small_face(side.player)}}
@@ -167,8 +167,8 @@
   # endif
 # endmacro
 
-# macro dinner_worth(shown)
-  {{bet_food(shown).emoji}}{{' %d €' % bet_places.bill(bet_places.PLACES[shown.place]) if show_slips()}}
+# macro dinner_worth(shown, me)
+  {{bet_food(shown).emoji}}{{' %d €' % bet_places.bill(bet_places.PLACES[shown.place]) if slips.is_member(me)}}
 # endmacro
 
 ## A bet for a dinner is a big one (Lipis, 2026-12-31): a ticket of the night, and all of it opens
@@ -203,7 +203,7 @@
         {{odds(shown)}}
       # endif
       # if stage != 'chicken'
-        <span class="slip-sum"><span>{{_('Ο νικητής κερνάει')}}</span> <strong>{{dinner_worth(shown)|trim}}</strong></span>
+        <span class="slip-sum"><span>{{_('Ο νικητής κερνάει')}}</span> <strong>{{dinner_worth(shown, me)|trim}}</strong></span>
       # else
         <span class="slip-stamp">🐔 {{_('Κότα')}}</span>
       # endif
@@ -345,7 +345,7 @@
     # if to_do
       <span class="btn btn-primary btn-sm">{{_('Σφράγισέ το') if to_do == 'set' else _('Απάντησε')}}</span>
     # else
-      <strong>{{dinner_worth(shown)|trim}}</strong>
+      <strong>{{dinner_worth(shown, me)|trim}}</strong>
     # endif
   </a>
 # endmacro
@@ -375,7 +375,7 @@
 ## all of it in a line each, also what waits for them. dinners, me: as in found().
 # macro on_match(table, in_lines=false, dinners=(), me=none)
   # if table and table.sides
-    {{sides(table.sides)}}
+    {{sides(table.sides, table.in_chips)}}
   # endif
   # if in_lines and (table.asks or table.shown)
     <div class="slip-table is-found">

@@ -45,10 +45,12 @@ The short list. If you want to change something here, talk about it first.
 - **At a dinner the club is the maître.** Everybody says what they drink, and that's it:
   who comes, the order, the bill and the tip are taken care of. The evening is for the
   match and for the next one.
-- **"After the result the winner takes it all."** Money on a match is always one against
-  one, "always between two other people that are not part of the match", and the other one
-  has to say yes. You say one amount, and the site works out the rest from the Elo. How
-  the two settle it doesn't matter, and none of it goes through the site.
+- **"After the result the winner takes it all."** Money on a match is only for the Tennis club.
+  It is always one against one, "always between two other people that are not part of the
+  match", and the other one has to say yes. You say one amount, and the site works out the rest
+  from the Elo. How the two settle it doesn't matter, and none of it goes through the site.
+- **Whoever wants to try it doesn't have to wait for a match.** A virtual one plays itself, for
+  everybody at once and in everything that a real one is in, and it says so wherever it is.
 - **One number at the end of a dinner:** the waiter's. Our prices only say how much of
   it each of them had. And one payment: who puts what is for the table, and the waiter gets
   the total from one of them.
@@ -203,9 +205,9 @@ The short list. If you want to change something here, talk about it first.
 - **"We are a big organization, the statutes are official."** They are written like the real
   thing and there is no new rule in them. Everybody in the crew sees who runs what, because
   then they know whom to ask.
-- **"It's gonna be a surprise for me as well, so keep adding little things."** A new page may bring
-  something small that nobody asked for, like the shares of the founders and the business cards.
-  It asks for nothing, it is found rather than announced, and nothing depends on it.
+- **"Keep adding little things."** A new page may bring something small that nobody asked for,
+  like the shares of the founders and the business cards. It asks for nothing, it is found
+  rather than announced, and nothing depends on it.
 - **"Just a simple thing to talk to me."** Whoever runs something has one box to say what is
   missing or what happened. Nothing else to fill in, and somebody answers.
 - **"As many as you like, and one every two days at the least."** Whoever is asked what they
@@ -295,10 +297,9 @@ The short list. If you want to change something here, talk about it first.
   number that would be about one person is asked of the whole club instead. To count who has
   opened an invitation and said nothing the site has to know it, but it tells nobody, the host
   neither. It has known for a short while only, so on the screen it says "at least".
-- What somebody puts on a bet, wins or owes is for signed-in tennis people, and what they
-  put on a live match is for every signed-in member. The bill of
-  a dinner, with who puts what, is for whoever is at the table. The waiter sees only its
-  total, with a link that nobody can guess.
+- What somebody puts on a bet or on a live match, wins or owes is for signed-in tennis people.
+  The bill of a dinner, with who puts what, is for whoever is at the table. The waiter sees only
+  its total, with a link that nobody can guess.
 - Whoever comes to a dinner without being on the site has a link that opens that dinner
   and nothing else. Their phone is for the two who invited them, and goes when it's over.
 - The page of the Academy has nobody by name but whoever runs it and their coach. Whoever

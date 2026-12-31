@@ -17,8 +17,8 @@ class LiveMatch(model.Base):
   right the Match follows (live_store.follow()). It can also be the other way round:
   a Match that somebody has written down goes on live (live_store.convert()).
 
-  A demo is a virtual match (for whoever runs Tennis): it plays itself (live_demo.py), has a
-  secret link for an address and never counts for anything."""
+  A demo is a virtual match, which whoever runs Tennis can start: it plays itself (live_demo.py),
+  has no number, and never counts for anything."""
 
   # Its id too: 1, 2, 3..., so that the address stays short and its QR code easy to
   # scan from the other side of the net. A demo has none.

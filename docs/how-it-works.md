@@ -277,6 +277,12 @@ with the QR code. In the ranking whoever is on court has a ball on their face.
     or a post, and afterwards the final score with who won in front. It is the front page
     instead when the match was for a bet, or once somebody adds a photo or talks to the
     press. The link has a poster of the two, and the score only once it is final.
+14. **Virtual.** To try all of this together with nobody on court, whoever runs Tennis starts a
+    match that plays itself, from the page that opens a live one: two of the ranking, by chance,
+    in the final of a Slam, for 5, 15 or 40 minutes. Everybody has it where they have any other
+    match, on their phones too, and can bet on it, and everywhere it says VIRTUAL. It counts
+    nowhere, a real match comes before it, and there is one at a time. The next one takes it
+    away with every bet on it, and so do three hours after its end.
 
 ## Poures TV
 
@@ -435,8 +441,8 @@ a computer says next to it what the channel has at this hour.
    score takes its time, so they never stop.
 4. **An ad gives nothing away.** It says what whoever watches can find on the site
    anyway, and never money or an address, because a TV can hang on a wall. There are four
-   exceptions. One is what is on the match on court (Stoixismash): every member who
-   is signed in sees who has put how much on whom, the two who play too. Another is the
+   exceptions. One is what is on the match on court (Stoixismash): whoever is in the
+   Tennis club sees who has put how much on whom, the two who play too. Another is the
    dinner of a bet with paparazzi (Stoixismash too), and only as much of it as they want. Before
    a big night of the poker club all of the crew hears at what time it is and in whose house, and
    only the characters are in the ads, so nobody can tell who is coming. In its last hours they
@@ -503,7 +509,7 @@ on somebody else's live match for euros or free chips.
 | You bet | On | With | Who may |
 | --- | --- | --- | --- |
 | a dinner | yourself, against the other one | a player | players |
-| euros | a live match of two others | a member who says yes | members |
+| euros | a live match of two others | a player who says yes | players |
 | free chips | a live match of two others | the house | everybody |
 
 On top is the one thing to do now. While a match is on that you may put euros on, it is that
@@ -511,8 +517,8 @@ match. Otherwise a player finds the players to bet a dinner with. The other ways
 one tap away. Below is one list with every bet, whatever it is for: first what waits for you,
 then what is on, then what is over, and the pictures of the dinners at the end. The dinners
 are the big bets, so they come before the euros, on bigger tickets. The first bet of all is
-No. 1 and stays at the top, also once it's over. Whoever isn't in tennis doesn't see the
-dinners, and whoever isn't a member sees no euros.
+No. 1 and stays at the top, also once it's over. Whoever isn't in tennis sees neither the
+dinners nor the euros.
 
 **The odds of a dinner.** While it isn't decided, a dinner shows the chances of the two to
 get to their number first. They come from the Elo and the sets that each still needs, so they
@@ -591,8 +597,8 @@ dishes, the drinks and the prices, are in `main/bet_places.py`.
 ### A live match
 
 Who wins a match that is live. Anybody can play with free chips, without an account too, and
-members can also put money on it with each other. Never the two who play that match.
-Whoever isn't a member sees no euros, and can't be asked.
+whoever is in the Tennis club can also put money on it with each other. Never the two who play
+that match. Everybody else sees no euros, and can't be asked.
 
 **Free chips**
 
@@ -611,7 +617,7 @@ Whoever isn't a member sees no euros, and can't be asked.
 The way in is under every live match and on Poures TV. The rules are on top of
 `main/chips.py`.
 
-**Euros, between members**
+**Euros, between players**
 
 1. **The till opens with the match** and closes with the end of its first set. No live match,
    no bets. The owner can make that the middle of the first set, or leave it open for as long
@@ -631,7 +637,11 @@ The way in is under every live match and on Poures TV. The rules are on top of
    the match is never saved.
 6. **One bet, not many:** somebody has one coupon on a match, and two people have one
    with each other at a time.
-7. **It has an owner,** one member that an admin picks in Admin > Departments. Their name is at
+7. **On a virtual match nobody owes anything,** so every member bets euros on it, whatever their
+   club is. A friend who hasn't answered after half a minute is in, so nobody waits, and
+   somebody can try it alone. Nothing of it counts together with the real ones, the chips
+   neither.
+8. **It has an owner,** one member that an admin picks in Admin > Departments. Their name is at
    the end of the page, and they can delete a coupon of a live match that was a mistake, like an admin,
    unless they are on it. The control room is theirs, and nothing else in the admin.
 
