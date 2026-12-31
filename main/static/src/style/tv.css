@@ -985,7 +985,7 @@
   }
   @media (--tablet-down) {
     grid-template: 'key name what' auto / 34px auto minmax(0, 1fr);
-    align-items: baseline;
+    align-items: center;
     gap: 0 9px;
     margin-top: 2px;
     padding-block: 7px;
@@ -994,6 +994,7 @@
       font-size: 15px;
     }
     b {
+      align-self: auto;
       font-size: 15px;
     }
   }
