@@ -844,6 +844,12 @@ member can host.
   after the other, and change what is there, with an Undo for all of it.
 - A place can have one small photo too, from Google Photos. Whoever is invited there
   finds it next to its name on the page of the night, until it's over.
+- And it can have **its real address**, with the bell to ring. Whoever lives there writes it
+  once, and the captain or an admin can do it for them. On the invitation and on the page of a
+  night it is in an envelope with a wax seal, that breaks when you say yes: then there is the
+  street, one tap to Google Maps and another one to copy it for the taxi. Say that you aren't
+  coming after all, and it closes again. While they play, whoever is late still has the way
+  there next to the name of the place.
 - And a place says whether it has a balcony, and **a fireplace**, because everybody likes
   them. Where there is one it burns next to the name, and its light is on the felt.
 - It says whether there are **kids at home**, and no more about them, so that whoever comes
@@ -916,7 +922,8 @@ member can host.
   who has no phone with them. It needs no account: one tap says that they come, and another one
   which sushi to keep for them. They are on a list of their own next to the players, so they
   have no seat, no part in the money and none in the start, and their page has not a word of
-  what is played next door.
+  what is played next door. The street opens with the yes there too, but only from the link
+  that somebody who is written down has for themselves: the one for everybody goes around.
 - The five rules that matter most sit on five cards, on a felt with the two colours of the
   deck of whoever lives there: smoking, shoes, drinks, the quiet hours and until when it goes
   on. Where one of them has no answer, the next one of the form gets its card. **The rest are
