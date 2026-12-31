@@ -1875,6 +1875,8 @@ EN = {
   'Υποψήφιοι παίχτες': 'Potential players',
   'Τι γράφουν στο Chipper': 'What they write on Chipper',
   'Από το Instagratin': 'From Instagratin',
+  'Ένα φανάρι για κάθε χρόνο': 'One lamp for every year',
+  'Κάτω από το φανάρι': 'Under the gas lamp',
   'Έκτακτη έκδοση': 'Extra edition',
   'Η επανένωση': 'The reunion',
   'Το βλέπεις γιατί σήμερα όλα είναι πόκερ.': 'You’re seeing this because today it’s all poker.',

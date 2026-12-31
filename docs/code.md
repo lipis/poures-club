@@ -75,6 +75,8 @@ and `control/tv_new_york.py`, and what the characters say in them in `poker_prom
 hours, in numbers, are in `control/tv_build_up.py`, and their place in the day is `BUILD_UP` in
 `tv_guide.py`. What there is to drink, at the bar and on the table, is in `control/tv_bar.py`,
 and the places of the club, open and abandoned, are in `control/tv_houses.py`.
+The paper of old Manhattan, for the last evening of 2026, is in `old_city.py`, with its subtitles,
+and `control/tv_old_city.py` puts it on; `PAPER` in `tv_guide.py` is where it goes.
 What the big nights are called is in `poker_store.SPECIALS`, and their logo, PSOP, in
 `macro/psop.html`.
 `control/tv_programme.py` puts all of it on a page, `tv_desk.py` is what somebody has changed

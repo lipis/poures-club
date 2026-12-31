@@ -1532,6 +1532,8 @@ DA = {
   'Υποψήφιοι παίχτες': 'Mulige spillere',
   'Τι γράφουν στο Chipper': 'Hvad de skriver på Chipper',
   'Από το Instagratin': 'Fra Instagratin',
+  'Ένα φανάρι για κάθε χρόνο': 'En lygte for hvert år',
+  'Κάτω από το φανάρι': 'Under gaslygten',
   'Έκτακτη έκδοση': 'Ekstraudgave',
   'Η επανένωση': 'Genforeningen',
   'Το βλέπεις γιατί σήμερα όλα είναι πόκερ.': 'Du ser det, fordi alt er poker i dag.',

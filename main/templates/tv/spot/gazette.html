@@ -1,0 +1,18 @@
+## The paper of old Manhattan, and the boy who sells it (control/tv_old_city.py, old_city.py).
+# import 'tv/old_city.html' as city
+{{city.street()}}
+<div class="oc-boy" aria-hidden="true">
+  <span class="oc-pile"></span>
+  {{city.gent('oc-boy-' ~ show.head|length, 'cap', '#8d6748', '#5c3d1e', moustache=false)}}
+  <span class="oc-copy"><b>EXTRA!</b><i></i><i></i><i></i></span>
+</div>
+<p class="oc-shout"><span>EXTRA!</span> <span>EXTRA!</span></p>
+<div class="oc-paper ts-box">
+  <p class="oc-name">{{show.paper}}</p>
+  <p class="oc-date"><span>Manhattan</span> <span>{{show.dateline}}</span> <span>One Cent</span></p>
+  <p class="oc-over">{{show.over}}</p>
+  <p class="oc-head">{{show.head}}</p>
+  <p class="oc-under">{{show.under}}</p>
+  <div class="oc-columns" aria-hidden="true"><i></i><i></i><i></i></div>
+</div>
+{{city.subtitles(show.said)}}

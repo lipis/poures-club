@@ -126,6 +126,13 @@ class AppTest(unittest.TestCase):
     fetching = mock.patch.object(avatars, 'fetch', return_value=b'')
     self.fetch = fetching.start()
     self.addCleanup(fetching.stop)
+    # The paper of the old city is out on one evening (tv_old_city.py), and here only when a test
+    # says so: whatever day it is, a TV has the same on.
+    import old_city
+
+    closed = mock.patch.object(old_city, 'BEGINS', old_city.ENDS)
+    closed.start()
+    self.addCleanup(closed.stop)
     # What happens out there is off the air after a while. Here it is always the same one.
     import real_life
 
@@ -30824,6 +30831,13 @@ class AppTest(unittest.TestCase):
           ads = self.ads_for(user_db)
           for kind in self.build_up_ads():
             found.setdefault(kind, []).append(ads[kind])
+    # The last evening of 2026 in the old city, for us and for a visitor, on both sides of midnight.
+    for hour in (21, 22):
+      with self.old_city_at(hour, 30):
+        for user_db in (self.carol, None):
+          ads = self.ads_for(user_db)
+          for kind in self.old_city_ads():
+            found.setdefault(kind, []).extend([ads[kind]] if kind in ads else [])
     self.assertEqual(set(found), {kind.name for kind in tv_spots.KINDS})
     for kind, ads in found.items():
       for one in ads:
@@ -31230,8 +31244,10 @@ class AppTest(unittest.TestCase):
       name for channel in tv_guide.CHANNELS for zone in channel.zones for name in zone.shows
     }
     # The change of the year has a minute, and no hour (tv_new_year.py). The last hours before a
-    # night of the Poker club are on whatever day that is.
+    # night of the Poker club are on whatever day that is, and the paper of the old city is between
+    # all the others.
     in_guide |= {name for names in tv_guide.BUILD_UP[1].values() for name in names}
+    in_guide |= {*tv_guide.PAPER}
     self.assertEqual(in_guide, set(shows) - {'change'})
     # What somebody has written, and the name of a place, which is the same in every language.
     found = set()
@@ -31298,6 +31314,9 @@ class AppTest(unittest.TestCase):
     self.reunion_night()
     for hour in (14, 22):
       with self.tv_at(hour):
+        look()
+    for hour in (21, 22):  # before midnight here and after it
+      with self.old_city_at(hour, 30):
         look()
     self.assertEqual(found, set(shows))
 
@@ -45143,7 +45162,7 @@ class AppTest(unittest.TestCase):
     """`with self.tv_at(22, 30):` it is that time on Poures TV, in UTC."""
     from unittest import mock
 
-    names = ('poker_tv', 'tv_reunion', 'tv_build_up', 'tv_header')
+    names = ('poker_tv', 'tv_reunion', 'tv_build_up', 'tv_header', 'tv_old_city')
     pages = [importlib.import_module('control.' + name) for name in names]
     clocks = [mock.patch.object(page, 'datetime', wraps=datetime) for page in pages]
     now = datetime(2026, 12, 31, hour, minute, second) + timedelta(days=day - 31)
@@ -45498,6 +45517,134 @@ class AppTest(unittest.TestCase):
         night_db.players = [dict(players[-1], id=n) for n in range(many)]
         night_db.put()
         self.assertEqual(head(), said)
+
+  # The last night of the year in old Manhattan (control/tv_old_city.py) -----------------
+  def old_city_at(self, hour, minute=0, day=31):
+    """tv_at(), with the paper of that evening in print, and the day that it is here by then."""
+    from contextlib import ExitStack
+    from unittest import mock
+
+    import old_city
+    import poker_store
+    import slam_store
+
+    now = datetime(2026, 12, 31, hour, minute) + timedelta(days=day - 31)
+    stack = ExitStack()
+    stack.enter_context(self.tv_at(hour, minute, day=day))
+    stack.enter_context(mock.patch.object(old_city, 'BEGINS', datetime(2026, 12, 31, 15)))
+    here = poker_store.to_local(now).date()
+    stack.enter_context(mock.patch.object(slam_store, 'today', return_value=here))
+    return stack
+
+  def old_city_ads(self):
+    return importlib.import_module('control.tv_old_city').NAMES
+
+  def test_the_old_city_is_on_tv_for_one_evening(self):
+    from control import tv_old_city as city
+
+    mine = set(self.old_city_ads())
+    for (hour, minute, day), is_on in (
+      ((14, 59, 31), False),
+      ((15, 0, 31), True),
+      ((23, 0, 31), True),
+      ((4, 59, 32), True),
+      ((5, 0, 32), False),
+    ):
+      with self.old_city_at(hour, minute, day):
+        self.assertEqual(mine & set(self.ads_for()), mine - {'gang'} if is_on else set())
+        told, rest = self.programme()
+        self.assertEqual({'gazette', 'gaslight'} & set(told) != set(), is_on)
+        for channel in rest['channels']:
+          shows = [name for zone in channel['zones'] for name in zone['shows']]
+          has_it = is_on and channel['key'] in ('tennis', 'clubs')
+          self.assertEqual('gazette' in shows, has_it, channel['key'])
+          if has_it:
+            self.assertNotIn('news', shows)
+            self.assertTrue(all(zone['shows'][0] == 'gazette' for zone in channel['zones']))
+        for key, lines in rest['tickers'].items():
+          shouted = [line for about, line in lines if about == city.SHOUTS]
+          many = city.LINES if is_on and key != 'kids' else 0
+          self.assertEqual(len(set(shouted)), many, key)
+          self.assertEqual([about for about, _line in lines[:many]], [city.SHOUTS] * many)
+
+  def test_a_visitor_gets_a_new_year_in_the_old_city_and_no_word_of_poker(self):
+    self.reunion_night('Nikos')
+    kenji, _contract = self.in_team(self.alice)
+    word = (
+      r'(?i)poker|πόκερ|πόκα|New York|spade|underground|PSOP|main event|gang|συμμορ|καζίνο|άσος'
+    )
+    with self.old_city_at(22, 30):
+      for user_db in (None, self.member_of('neo'), kenji):
+        for lang in ('el', 'en'):
+          self.client.set_cookie('lang', lang)
+          for path in ('programme/', 'spots/', 'room/?c=tennis&v=me', 'watching/'):
+            page = self.tv('/tv/' + path, user_db).text
+            self.assertNotRegex(page, word, path)
+        for _turn in range(12):
+          for kind, one in self.ads_for(user_db).items():
+            if kind in ('gazette', 'lamps', 'telegram'):
+              self.assertNotRegex(self.ad(one) + one.news + one.why, word)
+
+  def test_the_crew_reads_about_the_night_until_somebody_deals(self):
+    import html
+
+    from control import tv_old_city as city
+    import old_city
+
+    night_db = self.reunion_night('Nikos')
+    with self.old_city_at(22, 30):
+      for user_db in (self.carol, self.bob):
+        ads = self.ads_for(user_db)
+        self.assertLessEqual(set(city.NAMES), set(ads))
+        # As many hats as chairs, and nobody's name on any of them.
+        gang = self.ad(ads['gang'])
+        self.assertEqual(gang.count('id="oc-gang-'), 2 * len(self.fresh(night_db).players))
+        self.assertIn('βγαίνουν 3 καπέλα', gang)
+        self.assertIn('PSOP 2026 MAIN EVENT', gang)
+        told, rest = self.programme(user_db)
+        text = html.unescape(told['gazette'] + told['gaslight'] + gang)
+        self.assertEqual(re.findall('€|Alic|Bob|Carol|Nikos|{', text.replace('Alicoσπιτο', '')), [])
+        # Two of every three pages are about it.
+        with self.app.test_request_context('/'):
+          pages = city.front_pages(self.tv_viewer(user_db), 9)
+        self.assertEqual(len({page.key for page in pages}), 9)
+        self.assertEqual(sum(page in old_city.FOR_US for page in pages), 6)
+        for channel in rest['channels']:
+          for zone in channel['zones']:
+            has_it = channel['key'] in ('tennis', 'clubs', 'new-york')
+            self.assertEqual('gazette' in zone['shows'], has_it, zone['title'])
+      # One of them alone would be somebody.
+      players = self.fresh(night_db).players
+      for many, is_there in ((1, False), (2, True), (12, True), (13, False)):
+        night_db = self.fresh(night_db)
+        night_db.players = [dict(players[-1], id=n) for n in range(many)]
+        night_db.put()
+        self.assertEqual('gang' in self.ads_for(self.carol), is_there, many)
+    # From then on it is the same city as for everybody else.
+    night_db = self.fresh(night_db)
+    night_db.players, night_db.began = players, night_db.starts_at
+    night_db.put()
+    with self.old_city_at(23, 5):
+      self.assertNotIn('gang', self.ads_for(self.carol))
+      with self.app.test_request_context('/'):
+        pages = city.front_pages(self.tv_viewer(self.carol), 99)
+      self.assertEqual([page.key for page in pages if page in old_city.FOR_US], [])
+
+  def test_the_last_lamp_waits_for_the_new_year(self):
+    for (hour, minute), is_new in (((21, 59), False), ((22, 0), True)):  # in UTC
+      with self.old_city_at(hour, minute):
+        ads = self.ads_for()
+        page = self.ad(ads['lamps'])
+        self.assertEqual(page.count('class="oc-lamp'), 25)
+        self.assertEqual(page.count('is-last'), 1)
+        self.assertEqual('is-new' in page, is_new)
+        self.assertEqual('Άναψαν και τα 25' in ads['lamps'].news, is_new)
+        self.assertEqual('January 1, 1863' in self.ad(ads['gazette']), is_new)
+        wire = ads['telegram'].show['wire']
+        self.assertEqual((wire.sender, wire.to), ('2027', '2026') if is_new else ('2026', '2027'))
+        # In English there is nothing to translate.
+        self.client.set_cookie('lang', 'en')
+        self.assertIn('EXTRA! EXTRA!', self.tv('/tv/programme/').text)
 
   # What there is to drink (control/tv_bar.py) ------------------------------------------
   def brought(self, bags):

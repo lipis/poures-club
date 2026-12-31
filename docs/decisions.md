@@ -142,6 +142,10 @@ The short list. If you want to change something here, talk about it first.
 - **What is real says so, always with the same mark.** REAL LIFE, in the corner and across the
   whole picture, and nothing else on the channel has it. Somebody has read it at its source, which
   is on the screen too. One line of it is ours, and about anybody it says only what they did.
+- **An evening can have a mood of its own, and then all of the TV has it.** The last one of 2026 is
+  a New Year's Eve by gaslight: "all the news and everything is about that". It is for that evening,
+  and it ends without anybody doing anything. A headline of 1862 is a joke that nobody can take for
+  news of today, nobody of us has a name in one, and what it says about the club is true.
 - **What comes by chance on Poures TV is about all of us.** The segments between the shows have
   the matches of long ago in them, and the TV hangs where everybody sees it. So the score comes
   after the question, and where only one of the two has a name it is whoever won. The horoscope,
