@@ -7,8 +7,11 @@
 2. Nobody is put in a club from here. Whoever has the Academy says yes or no to those who ask for
    running or for riding (academy.CLUBS). Or they call somebody new to one of the two, and the
    new one gets in with a yes of their own. Both are what a captain does (invites.py).
-3. Or they leave them for later: they stay in the lobby, further down on the same page, and
-   nothing calls for them. Whoever came longer than NEW ago is there from the start.
+3. Or they fit somewhere else, as many come for another club. Then the bench never asks about
+   them again (Lipis, 2026-12-31: "just don't make them appear in other things"), and after NEW it
+   stops asking by itself. It is only the bench that forgets them: they are in the lobby as before,
+   they hear nothing, and once they ask for running or for riding they wait here like everybody
+   who does.
 4. Until one of these they are one of the things that wait (branch_desk.py), which also keeps
    who was seen to."""
 
@@ -31,14 +34,18 @@ NEW = timedelta(days=30)
 Row = collections.namedtuple('Row', 'member asks called inside free')
 
 # waits: the Rows of whoever waits: those who ask, the one who has waited longer first, and then
-# those who are new, the last to come first. today: of whoever was called or got in today. later:
-# of the rest of the lobby.
-Desk = collections.namedtuple('Desk', 'waits today later')
+# those who are new, the last to come first. today: of whoever was called or got in today. called:
+# of whoever was called before that and hasn't answered.
+Desk = collections.namedtuple('Desk', 'waits today called')
 
 
 def came_on(user_db):
   """The day in Greece, None for whoever hasn't come yet."""
   return slam_store.local_date(user_db.signed_up) if user_db.signed_up else None
+
+
+def is_new(user_db, today):
+  return bool(user_db.signed_up) and today - came_on(user_db) <= NEW
 
 
 def mark(user_db):
@@ -72,11 +79,11 @@ def desk(me, now=None):
         people[user_db.key] = user_db
         invited[user_db.key][club] = invite
   lobby = sorted(
-    (db for db in model.User.members() if db.in_lobby and db.signed_up),
+    (db for db in model.User.members() if db.in_lobby and is_new(db, today)),
     key=lambda db: db.signed_up,
     reverse=True,
   )
-  asking, new, done, later = [], [], [], []
+  asking, new, done, called = [], [], [], []
   for user_db in {db.key: db for db in (*people.values(), *lobby)}.values():
     row, theirs = _row(user_db, invited[user_db.key]), invited[user_db.key].values()
     moved = any(
@@ -87,11 +94,12 @@ def desk(me, now=None):
       asking.append((min(invite.at for invite in theirs if invite.state == invites.YES), row))
     elif moved:
       done.append(row)
-    elif user_db.in_lobby and user_db.signed_up:
-      is_new = today - came_on(user_db) <= NEW and mark(user_db) not in seen
-      (new if is_new else later).append(row)
+    elif row.called:
+      called.append(row)
+    elif user_db.in_lobby and is_new(user_db, today) and mark(user_db) not in seen:
+      new.append(row)
   asking = [row for _at, row in sorted(asking, key=lambda one: one[0])]
-  return Desk(asking + new, done, later)
+  return Desk(asking + new, done, called)
 
 
 def things(me):
@@ -132,8 +140,8 @@ def call_off(me, user_db, club, now):
     branch_desk.bring_back(BRANCH, [mark(user_db)])
 
 
-def leave(user_db):
-  """For later."""
+def ignore(user_db):
+  """They fit elsewhere."""
   see_to(user_db)
 
 

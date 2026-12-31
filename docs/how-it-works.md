@@ -1015,9 +1015,12 @@ at the bottom of every page.
   that too. They see what is missing from the profile of each one, fill it in or ask for it
   on WhatsApp, and whoever it is about hears what changed.
 - **Whoever is new waits there,** with the day they came. The owner invites them to run or
-  to ride, or leaves them for later, and answers whoever asks to get into Marathon or
-  Cycling. Nobody is put in a club from there: they get in with a yes of their own. A new
-  record waits there too, for a good word.
+  to ride, and answers whoever asks to get into Marathon or Cycling. Nobody is put in a club
+  from there: they get in with a yes of their own. A new record waits there too, for a good
+  word.
+- **Many come for another club,** so "Somewhere else" is an answer too. After it the room
+  never asks about them again, unless they ask to get in. Without an answer it stops asking
+  after a month.
 - **Somebody who isn't here yet is called on WhatsApp.** The owner says who, by name or out of
   their Google Contacts, and what for, and the message is written for them. They change it as
   they like and send it by hand. The link in it opens for one person, for a month, and whoever

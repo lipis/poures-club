@@ -1,5 +1,5 @@
 /* The first card on the bench of the Academy (macro/academy_now.html): whoever waits for somebody
-   to see to them, and further down the page the lobby, folded. */
+   to see to them, and further down the page whoever was called and hasn't answered, folded. */
 .academy-desk .academy-now.story-card {
   container-type: inline-size;
 }
@@ -64,11 +64,11 @@
   .now-asks {
     flex: 1 0 100%;
     font-weight: 600;
-    &:has(~ .now-later) {
+    &:has(~ .now-elsewhere) {
       flex: 1 0 50%;
     }
   }
-  .now-later {
+  .now-elsewhere {
     min-height: 32px;
     padding-block: 0;
   }
@@ -76,9 +76,17 @@
     order: 1;
   }
 }
+/* No room for the way out next to the question: it goes under the answers. */
 @container (max-width: 279px) {
   .now-club > img {
     display: none;
+  }
+  .academy-now .now-asks:has(~ .now-elsewhere),
+  .academy-now .now-elsewhere {
+    flex: 1 0 100%;
+  }
+  .academy-now .now-elsewhere {
+    order: 2;
   }
 }
 @container (min-width: 860px) {
@@ -105,7 +113,7 @@
     .now-asks.now-asks {
       flex: none;
     }
-    .now-later {
+    .now-elsewhere {
       order: 2;
       min-height: 44px;
     }
@@ -118,7 +126,7 @@
   color: var(--oc-white);
   font-size: 15px;
   line-height: 1.5;
-  .academy-lobby & {
+  .academy-called & {
     background: var(--oc-gray-2);
     color: var(--oc-gray-8);
   }
@@ -152,7 +160,7 @@
 .academy-ring .account-push {
   margin: 0;
 }
-.academy-desk .academy-lobby {
+.academy-desk .academy-called {
   > summary {
     display: flex;
     align-items: center;
