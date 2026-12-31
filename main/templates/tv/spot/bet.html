@@ -1,18 +1,36 @@
-## Who pays for the dinner of a bet, as fast food.
-# import 'tv/art.html' as art
-<div class="ts-food" aria-hidden="true">{{art.food(show.pieces, 4)}}</div>
-<div class="ts-say">
-  <p class="ts-top">{{_(show.food.prize)}} · {{show.place.name}}</p>
-  # if show.owed
-    <p class="ts-head">{{_('Χρωστιέται ένα δείπνο')}}</p>
-    <p class="ts-line">{{show.host.nickname}}{% if show.days %}, {{_('μέρα {n}', n=show.days)}}{% endif %}. {{_('Το τραπέζι περιμένει.')}}</p>
+## A big bet that nobody has finished (control/tv_bets.py), as a fight night: the two and their
+## score, the chances of each, and the days that went by. It hangs on a wall, so it has no amount.
+# from 'macro/slip.html' import name, sign with context
+<p class="tb-top">
+  <span>{{sign()}} {{name()}}</span>
+  # if show.is_first
+    <b>No. 1</b> <span>The Bet</span>
   # else
-    <p class="ts-head">{{_('Ποιος κερνάει;')}}</p>
-    <ul class="ts-race">
-      # for user_db, sets, goal in show.rows
-        <li style="--part: {{(100 * sets / goal)|round|int if goal else 0}}%"><img src="{{user_db.avatar_url_size(96)}}" alt=""> <span>{{user_db.nickname}}</span> <b>{{sets}}/{{goal}}</b></li>
-      # endfor
-    </ul>
-    <p class="ts-note">{{_('Σε σετ. Όποιος φτάσει πρώτος στον στόχο του, κερνάει.')}}</p>
+    <span>{{_('Μεγάλο στοίχημα')}}</span>
   # endif
+</p>
+<div class="tb-duel">
+  # for user_db in show.two
+    # set n = loop.index0
+    <figure class="{{'is-winner' if show.now.winner == n}}">
+      <img src="{{user_db.avatar_url_size(320)}}" alt="">
+      <figcaption>{{user_db.nickname}}{% if not show.owed %} <small>{{_('Ακόμα {n} σετ', n=show.now.left[n])}}</small>{% endif %}</figcaption>
+    </figure>
+  # endfor
+  <p class="tb-score {{'is-long' if show.now.sets|join|length > 4}}">{{show.now.sets[0]}}–{{show.now.sets[1]}}</p>
+</div>
+# if show.percents
+  <p class="tb-odds">
+    # for percent in show.percents
+      <b class="{{'is-ahead' if percent >= 50}}" style="flex-grow: {{percent}}">{{percent}}%</b>
+    # endfor
+  </p>
+# else
+  <p class="tb-owes">{{_('Χρωστάει δείπνο: {name}', name=show.host.nickname)}}</p>
+# endif
+<div class="tb-foot is-loud-{{show.loud}}">
+  # if show.days
+    <p class="tb-days"><b>{{show.days}}</b> <span>{{plural(show.days, 'μέρα', 'μέρες')}} <small>{{_('χωρίς τέλος')}}</small></span></p>
+  # endif
+  <p class="tb-words">{{show.words}} <small>{{show.food.emoji}} {{_(show.place.name)}}</small></p>
 </div>

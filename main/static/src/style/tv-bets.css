@@ -1,0 +1,311 @@
+/* The big bets and the ads of Stoixismash on Poures TV (control/tv_bets.py): the night of the
+   tickets on the page (slip.css), at the size of whatever screen it is on. */
+
+.tv-bet {
+  --gold: var(--oc-yellow-3);
+  background:
+    radial-gradient(ellipse 50% 75% at 50% 42%, var(--oc-red-8), transparent),
+    linear-gradient(
+      color-mix(in srgb, var(--oc-indigo-9) 38%, var(--oc-black)),
+      color-mix(in srgb, var(--oc-grape-9) 45%, var(--oc-black))
+    );
+  .ts-in {
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.8em;
+    padding: 4cqh 5cqw;
+    text-align: center;
+  }
+  small {
+    font-size: 0.72em;
+    font-weight: 600;
+  }
+}
+.tb-top {
+  display: flex;
+  gap: 0.6em;
+  align-items: center;
+  justify-content: center;
+  color: var(--gold);
+  font-family: var(--font-family-display);
+  font-size: 1.5em;
+  font-weight: 800;
+  > :first-child {
+    display: flex;
+    gap: 0.35em;
+    align-items: center;
+    margin-right: auto;
+    color: var(--oc-white);
+  }
+  .smash-sign {
+    width: 1.5em;
+    height: 1.5em;
+  }
+  > b {
+    padding: 0 0.45em;
+    border-radius: 0.3em;
+    background: var(--gold);
+    color: var(--oc-gray-9);
+  }
+}
+.tb-duel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 0 1em;
+  align-items: center;
+  figure {
+    display: grid;
+    grid-row: 1;
+    justify-items: center;
+    &:nth-child(2) {
+      grid-column: 3;
+    }
+  }
+  img {
+    width: 6.3em;
+    height: 6.3em;
+    border: 0.22em solid var(--oc-white);
+    border-radius: 1.4em;
+    object-fit: cover;
+  }
+  .is-winner img {
+    border-color: var(--gold);
+    box-shadow: 0 0 2em var(--gold);
+  }
+  figcaption {
+    display: grid;
+    margin-top: 0.3em;
+    font-size: 1.4em;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+}
+.tb-score {
+  grid-row: 1;
+  grid-column: 2;
+  font-family: var(--font-family-display);
+  font-size: 7em;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+  &.is-long {
+    font-size: 5em;
+  }
+}
+/* One bar for the two, with what each has of it. */
+.tb-odds {
+  display: flex;
+  gap: 0.2em;
+  b {
+    flex-basis: 3.2em;
+    border-radius: 0.3em;
+    background: color-mix(in srgb, var(--oc-white) 22%, transparent);
+    font-size: 1.4em;
+    font-weight: 800;
+    line-height: 1.5;
+  }
+  .is-ahead {
+    background: var(--gold);
+    color: var(--oc-gray-9);
+  }
+}
+.tb-owes {
+  color: var(--gold);
+  font-size: 1.7em;
+  font-weight: 800;
+}
+.tb-foot {
+  display: flex;
+  gap: 1.4em;
+  align-items: center;
+  justify-content: center;
+}
+.tb-days {
+  display: flex;
+  flex: none;
+  gap: 0.6em;
+  align-items: center;
+  padding: 0.3em 0.9em;
+  border-radius: 0.8em;
+  background: var(--oc-black);
+  color: var(--oc-white);
+  text-align: left;
+  b {
+    font-family: var(--font-family-display);
+    font-size: 3.6em;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.05;
+  }
+  span {
+    display: grid;
+    font-size: 1.2em;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+}
+.tb-words {
+  display: grid;
+  min-width: 0;
+  font-size: 1.7em;
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: left;
+  text-wrap: balance;
+}
+/* The longer it takes, the louder it gets. */
+.tb-foot:is(.is-loud-1, .is-loud-2, .is-loud-3) .tb-days b {
+  color: var(--oc-orange-4);
+}
+.tb-foot:is(.is-loud-2, .is-loud-3) .tb-days {
+  b {
+    color: var(--oc-red-5);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    animation: tb-hurry 1.2s ease-in-out infinite;
+  }
+}
+.is-loud-3 .tb-words {
+  color: var(--gold);
+}
+@keyframes tb-hurry {
+  50% {
+    box-shadow: 0 0 1.6em var(--oc-red-6);
+    transform: scale(1.05);
+  }
+}
+@container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+  .tv-bet .ts-in {
+    gap: 0.3em;
+    padding: 3cqh 4cqw;
+  }
+  .tb-top {
+    display: none;
+  }
+  .tb-duel {
+    img {
+      width: 3em;
+      height: 3em;
+      border-radius: 0.6em;
+    }
+    figcaption {
+      font-size: 0.85em;
+      small {
+        display: none;
+      }
+    }
+  }
+  .tb-score,
+  .tb-score.is-long {
+    font-size: 2.6em;
+  }
+  .tb-odds b {
+    font-size: 0.8em;
+    line-height: 1.35;
+  }
+  .tb-owes {
+    font-size: 0.95em;
+  }
+  .tb-foot {
+    gap: 0.5em;
+  }
+  .tb-days {
+    gap: 0.3em;
+    padding: 0.1em 0.5em;
+    b {
+      font-size: 1.5em;
+    }
+    span {
+      font-size: 0.7em;
+    }
+  }
+  .tb-words {
+    font-size: 0.85em;
+    line-height: 1.15;
+    small {
+      display: none;
+    }
+  }
+}
+@container spot (max-aspect-ratio: 3/2) {
+  .tb-top {
+    font-size: 1.2em;
+  }
+  .tb-duel {
+    gap: 0 0.4em;
+    img {
+      width: 5.4em;
+      height: 5.4em;
+    }
+  }
+  .tb-score {
+    font-size: 4.4em;
+    &.is-long {
+      font-size: 2.5em;
+    }
+  }
+  .tb-foot {
+    flex-direction: column;
+    gap: 0.6em;
+  }
+  .tb-words {
+    font-size: 1.3em;
+    text-align: center;
+  }
+}
+
+/* The company itself. */
+.tv-company {
+  background:
+    repeating-conic-gradient(from 0deg at 24% 50%, color-mix(in srgb, var(--oc-lime-4) 9%, transparent) 0 9deg, transparent 9deg 18deg),
+    color-mix(in srgb, var(--oc-teal-9) 48%, var(--oc-black));
+  .ts-head {
+    color: var(--oc-lime-4);
+  }
+}
+.tc-sign .smash-sign {
+  display: block;
+  width: min(100%, 62cqh);
+  height: auto;
+  margin: 0 auto;
+}
+.tc-name {
+  font-size: 2em;
+}
+.tc-top {
+  padding: 0.1em 0.6em;
+  border-radius: 0.3em;
+  background: var(--oc-white);
+  color: var(--oc-gray-9);
+  font-size: 1.2em;
+  font-weight: 800;
+}
+@container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+  /* The sign says whose it is. */
+  .tc-name {
+    display: none;
+  }
+  .tc-top {
+    font-size: 0.8em;
+  }
+  .tv-company .ts-head {
+    font-size: 1.6em;
+  }
+  .tv-company .ts-line {
+    font-size: 0.95em;
+  }
+}
+@container spot (max-aspect-ratio: 3/2) {
+  .tc-sign {
+    height: 100%;
+    min-height: 0;
+    .smash-sign {
+      width: auto;
+      height: 100%;
+    }
+  }
+  .tc-name {
+    font-size: 1.5em;
+  }
+}
