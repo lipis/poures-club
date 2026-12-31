@@ -568,6 +568,7 @@ class User(model.Base):
     return {self.username, self.known_as}
 
   @classmethod
+  @once
   def known(cls, name):
     """The member that the code calls by this name (own_pages.NAMES), or None."""
     if not name:  # for the rest code_name says nothing

@@ -31,7 +31,7 @@ import slips
 MATCH_DELAY = 10 * 60
 QUIET = bet_guests.QUIET  # the same, for what the two decide about their dinner
 BILL_DELAY = 10  # they are at the table, and look at the bill together
-DEMO_DELAY = 4  # before somebody who is in a demo without knowing it says yes
+DEMO_WAIT = 30  # that a friend has on a demo, before it counts as a yes
 TREAT_DELAY = 60
 
 
@@ -79,13 +79,10 @@ def tell_settled(ended, match_db=None):
 
 
 def tell_settled_demo():
-  """What the end of a demo decided, only to whoever runs Tennis: nobody else knows that they
-  were in it."""
-  import live_store  # which needs this
-
+  """The same at the end of a demo, for the bets on it."""
   for shown in slips.everything(demo=True):
     if shown.stage in slips.DECIDED:
-      for user_db in filter(live_store.runs_club, shown.people):
+      for user_db in shown.people:
         push.slip_settled(shown, user_db)
 
 
@@ -358,24 +355,29 @@ def dinner_added(ref, by_key):
 def queue_slip(slip_db, news):
   """Call when somebody is asked to be on the other side of a slip ('asked'), and when they say
   'yes' or 'no'."""
-  is_demo = isinstance(slip_db, model.DemoSlip)
-  deferred.defer(slip_news, slip_db.key, news, _countdown=DEMO_DELAY if is_demo else 0)
+  deferred.defer(slip_news, slip_db.key, news)
+  if news == 'asked' and isinstance(slip_db, model.DemoSlip):
+    deferred.defer(say_yes, slip_db.key, _countdown=DEMO_WAIT)
 
 
 def slip_news(slip_key, news):
-  import live_store  # which needs this
-
   ensure_config()
   shown = slips.by_id(slip_key.id())
   if not shown or shown.stage != {'yes': 'on'}.get(news, news):
     return  # taken back, or one step further already
-  if news != 'asked':
-    push.slip_answered(shown)
-  elif not shown.is_demo or live_store.runs_club(shown.friend):
+  if news == 'asked':
     push.slip_asked(shown)
-  elif not shown.is_shut:
-    # Whoever tries a demo is alone, so this one says yes without knowing it.
-    slips.answer(slip_key, shown.friend, shown.percents[0])
+  else:
+    push.slip_answered(shown)
+
+
+def say_yes(slip_key):
+  """On a demo nobody waits for anybody, so that somebody can try it alone too: a friend who hasn't
+  answered yet is in."""
+  ensure_config()
+  shown = slips.by_id(slip_key.id())
+  is_waiting = shown and shown.stage == 'asked' and not shown.is_shut
+  if is_waiting and slips.answer(slip_key, shown.friend, shown.percents[0]):
     slip_news(slip_key, 'yes')
 
 

@@ -287,6 +287,11 @@
       display: none;
     }
   }
+  /* An ad has words down there too, so on an upright screen the clock is no wider than they
+     leave it. */
+  .nt-stage[data-shot='spots'] & {
+    font-size: clamp(17px, min(6.4cqh, 4.6cqw), 72px);
+  }
   /* Nine at the table reach into this corner. Next to the board only the television in the
      room tells the time then. */
   .nt-stage[data-shot='table']:has(.nt-seat:nth-child(9)) & {
@@ -894,6 +899,11 @@
     font-size: 1.9em;
     font-weight: 800;
     line-height: 1.12;
+  }
+  .nt-psop {
+    width: 13em;
+    margin: 0 auto 0.6em;
+    color: var(--oc-yellow-4);
   }
   @media (prefers-reduced-motion: no-preference) {
     top: 46%;

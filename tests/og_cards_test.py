@@ -64,7 +64,7 @@ class CardsTest(unittest.TestCase):
     left, top, right, bottom = self.changed(sealed(), sealed('Έχεις πρόσκληση'))
     self.assertTrue(290 < left < right < 920 and 430 < top < bottom < 530)
     # Any name stays on its card, over the seal.
-    for name in ('Πόκα', 'Η Πρωτοχρονιάτικη Πόκα 2026', LONG):
+    for name in ('Πόκα', 'PSOP 2026 Main Event', LONG):
       left, top, right, bottom = self.changed(night(), night(name))
       self.assertTrue(310 < left < right < 890 and 190 < top < bottom < 360, name)
 

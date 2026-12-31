@@ -1,0 +1,36 @@
+## PSOP, the Poures Series of Poker: the nights of the Poker club with a name of their own
+## (poker_store.SPECIALS). Letters of gold, like on the bracelet of whoever wins one, and the O
+## is the potato of the club with the visor of a dealer. The looks are in psop.css.
+# import 'macro/potato.html' as spud
+
+# set LETTERS = ['M26 96V24H58a24 24 0 0 1 0 48H26', 'M166 34C160 27 153 24 143 24 126 24 117 34 117 46 117 61 132 64 145 67 160 70 175 73 175 88 175 100 163 106 146 106 135 106 126 103 119 97', 'M339 96V24H371a24 24 0 0 1 0 48H339']
+
+## All the letters, once for every layer: from the edge of gold to the shine on top.
+# macro letters(paint, more='')
+  <g {{paint|safe}}>{% for path in LETTERS %}<path d="{{path}}" {{more|safe}}/>{% endfor %}</g>
+# endmacro
+
+## id: another one for every one on the page. under: the line under the letters, or nothing.
+# macro logo(id='psop', under='POURES SERIES OF POKER')
+  <svg class="psop" viewBox="0 0 416 {{162 if under else 130}}" role="img" aria-label="PSOP">
+    <defs><linearGradient id="{{id}}-gold" gradientUnits="userSpaceOnUse" x1="0" y1="12" x2="0" y2="118"><stop offset="0" stop-color="#fff3bf"/><stop offset=".34" stop-color="#ffd43b"/><stop offset=".52" stop-color="#f08c00"/><stop offset=".6" stop-color="#ffe066"/><stop offset="1" stop-color="#fab005"/></linearGradient></defs>
+    <g fill="none" stroke-linejoin="round" stroke-linecap="square">
+      {{letters('stroke="#ffe066" stroke-width="38" transform="translate(0 3)"')}}
+      <path transform="translate(177 -14) scale(2.45) rotate(-12 32 33)" stroke="#ffe066" stroke-width="7" d="M10.5 34c-1.2-9.5 5-18 15-19.5 6-.9 9.5 2.6 14.5 2.3 8.5-.5 14.5 5 14.5 13.2 0 9.5-8 16.5-18 17.5-6.5.7-10-1.3-15.5-1.5-6.3-.3-9.8-5.5-10.5-12z"/>
+      {{letters('stroke="#212529" stroke-width="32" transform="translate(0 3)"')}}
+      {{letters('stroke="#d9480f" stroke-width="21" transform="translate(0 6)"')}}
+      {{letters('stroke="url(#%s-gold)" stroke-width="21"' % id)}}
+      {{letters('stroke="#fff" stroke-width="3" opacity=".85" transform="translate(-4 -4)"', 'pathLength="100" stroke-dasharray="0 5 88 100"')}}
+    </g>
+    <g transform="translate(177 -14) scale(2.45)">{{spud.body(id)}}<g stroke="#343a40" stroke-width="2.4" stroke-linejoin="round">{{spud.visor()}}</g></g>
+    # if under
+      <text class="psop-under" x="208" y="155" textLength="384" text-anchor="middle">{{under}}</text>
+    # endif
+  </svg>
+# endmacro
+
+## The name of one of those nights as the heading of a page: the logo is where it says PSOP, next
+## to the rest of it or over it.
+# macro heading(name, over=false)
+  <h1 class="psop-title {{'is-over' if over}}" aria-label="{{name}}">{{logo('psop-title', '')}} <span>{{name.removeprefix('PSOP ')}}</span></h1>
+# endmacro
