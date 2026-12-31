@@ -12,10 +12,15 @@ bottle or two, and a tablet if they have one (Lipis, 2026-12-30).
 - LAST_HOURS has the days on which the shops close early. Without one the page only says when
   the shop closes on any week.
 
-A night keeps {player id: [keys]} in `bags`, and nobody gets a message about it."""
+- On the table everybody has a glass of it in front of them (Lipis, 2026-12-31: "just put a
+  glass of whatever the drinks they chose on the invitation, and if they haven't, they
+  should"). Whoever brings nothing says with one tap what they drink, and water is a drink.
+
+A night keeps {player id: [keys]} in `bags` and {player id: kind} in `glasses`, and nobody gets a
+message about either."""
 
 import collections
-from datetime import date
+from datetime import date, timedelta
 
 TABLET = 'tablet'
 
@@ -87,6 +92,17 @@ BOTTLES = {
 }
 FAVOURITE = 'chairmans-spiced'  # of the house
 
+# What goes in a glass, and in which colour: that of its kind, or of the bottle that has one of
+# its own.
+DRINKS = KINDS | {'water': 'Νερό'}
+Glass = collections.namedtuple('Glass', 'kind colour name')
+COLOURS = {
+  'rum': 'orange-8', 'whiskey': 'yellow-6', 'vodka': 'blue-1', 'wine': 'red-9', 'water': 'cyan-2',
+  'havana-3': 'yellow-2', 'diplomatico': 'orange-9', 'glenfiddich-15': 'orange-6',
+  'malagousia': 'yellow-3', 'magiko-vouno': 'grape-9',
+}  # fmt: skip
+CIGAR = timedelta(hours=6)  # of poker, and the one on the table is a stub
+
 
 def known(thing):
   return thing == TABLET or thing in BOTTLES
@@ -105,6 +121,23 @@ def in_order(bag):
   """The bottles as they stand on the shelf, and the tablet last. Whatever isn't on the shelf
   any more isn't in the bag either."""
   return [key for key in (*BOTTLES, TABLET) if key in bag]
+
+
+def glass(bag, said=''):
+  """What somebody at the table has in front of them: what they said, or else what comes out of
+  their first bottle. None is an empty one."""
+  if said in DRINKS:
+    return Glass(said, COLOURS[said], DRINKS[said])
+  bottle = next((BOTTLES[key] for key in in_order(bag or ()) if key != TABLET), None)
+  if not bottle:
+    return None
+  kind = bottle.kind
+  return Glass(kind, COLOURS.get(bottle.key) or COLOURS[kind], DRINKS[kind])
+
+
+def burnt(began, now):
+  """How much of the cigar is ash since the cards were dealt: 0 to 1, in eighths."""
+  return min(int((now - began) / CIGAR * 8), 8) / 8 if began and now > began else 0
 
 
 def names(bag):

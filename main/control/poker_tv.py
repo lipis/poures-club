@@ -23,6 +23,7 @@ from google.appengine.api import memcache
 from google.appengine.ext import ndb
 
 import announcer
+import bags
 import clubs
 from i18n import gettext as _
 import model
@@ -324,6 +325,24 @@ def table_of(show):
   return found
 
 
+def pour(show, table):
+  """What everybody at the table drinks (bags.glass()), on a night with their own drinks. In the
+  demo it is all in there."""
+  if show.demo:
+    kinds = sorted(bags.DRINKS)
+    said = {
+      row['who']: kinds[int(poker_tv.luck(row['who'], 'drink') * len(kinds))] for row in table
+    }
+    packed = {}
+  elif poker_store.has_glasses(show.night_db):
+    said, packed = show.night_db.glasses or {}, show.night_db.bags or {}
+  else:
+    return False
+  for row in table:
+    row['glass'] = bags.glass(packed.get(row['who']), said.get(row['who']))
+  return True
+
+
 def told(show, table):
   """What has happened, the last thing first: (n, the word for it, who, when)."""
   nicks = {row['who']: row['persona'].nick for row in table}
@@ -388,7 +407,7 @@ def scene(show, user_db=None, seen=(), values=None):
     line=by_odds(table), heat=poker_tv.heat(show.actions), told=told(show, table),
     champion=next((row for row in table if row['who'] == champion), None), owner=poker_club.OWNER,
     pub=poker_club.PUB, hour=hour_of(show), demo=show.demo, in_room=not user_db, is_theirs=theirs,
-    clubs=clubs_of(show), **home,
+    clubs=clubs_of(show), pours=pour(show, table), burnt=burnt(show), **home,
   )  # fmt: skip
 
 
@@ -437,6 +456,14 @@ def clock_of(show):
   return [[epoch(show.now.replace(microsecond=0)), day]]
 
 
+def burnt(show):
+  return 0.25 if show.demo else bags.burnt(show.night_db.began, show.now)
+
+
+def poured(show):
+  return '' if show.demo else str((show.night_db.bags, show.night_db.glasses, burnt(show)))
+
+
 def tag_of(show, seen, values, cookie):
   """Another one whenever something of what the page shows has changed."""
   heard = sorted(whistles(show).items())
@@ -444,7 +471,7 @@ def tag_of(show, seen, values, cookie):
   taken_back = sum(1 for action in show.actions if action.get('undone'))
   what = [
     show.act, show.status, len(show.players), last, taken_back, sorted(seen), heard, zero_of(show),
-    sorted(values['hats'].items()), str(cookie and (cookie['out'], cookie['said'], cookie['score'], cookie['answer'])),
+    sorted(values['hats'].items()), poured(show), str(cookie and (cookie['out'], cookie['said'], cookie['score'], cookie['answer'])),
   ]  # fmt: skip
   return '%012x' % int(poker_tv.luck(*what) * 2**48)
 
