@@ -128,12 +128,13 @@ The short list. If you want to change something here, talk about it first.
   match is on Poures TV.
 - **A joke on Poures TV can't be taken for news.** What hurts somebody, why they stopped and
   where they are is what they have said themselves, or a rumour that says so.
-- **What is real says so, always with the same mark.** Now and then something is on Poures TV
-  that has really happened out there, in what our clubs do or in the rest of the world. All of it
-  says REAL LIFE, in the corner and across the whole picture, and nothing else on the channel does.
-  Somebody has read each piece at its source, which is on the screen too. It is about results,
-  records and what is coming, and one line of it is ours. No politics, no money, and nothing about
-  anybody but what they did.
+- **Poures TV is about us, and what is real is only an aside.** "We're building our own thing."
+  Of all that happens out there it has the four Grand Slams, while one is on and for a week after
+  somebody wins it, and never anything else. It is one ad, once an hour at most, and the last line
+  along the bottom. No show has it, not even the news at eight.
+- **What is real says so, always with the same mark.** REAL LIFE, in the corner and across the
+  whole picture, and nothing else on the channel has it. Somebody has read it at its source, which
+  is on the screen too. One line of it is ours, and about anybody it says only what they did.
 - **What comes by chance on Poures TV is about all of us.** The segments between the shows have
   the matches of long ago in them, and the TV hangs where everybody sees it. So the score comes
   after the question, and where only one of the two has a name it is whoever won. The horoscope,

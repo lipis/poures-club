@@ -2,8 +2,7 @@
    or a joke, in every colour there is. This is ink on white paper, and the paper has the mark all
    over it, as a photo that is somebody else's: whoever looks up from the table knows at once. The
    blue of the mark is on nothing else here. */
-.tv-real,
-.tv-world {
+.tv-real {
   --ink: var(--oc-gray-9);
   --real: var(--oc-blue-8);
   background: radial-gradient(ellipse at 30% 45%, var(--oc-white) 30%, var(--oc-gray-2));
@@ -25,11 +24,6 @@
     img {
       width: 1.7em;
       height: 1.7em;
-    }
-    .bi {
-      color: var(--real);
-      font-size: 1.35em;
-      line-height: 1;
     }
   }
   .ts-head {
@@ -141,7 +135,7 @@
 }
 
 @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
-  :is(.tv-real, .tv-world) {
+  .tv-real {
     .ts-in {
       grid-template-columns: minmax(0, 0.62fr) minmax(0, 1fr);
       padding: 20cqh 4cqw 5cqh;
@@ -170,7 +164,7 @@
 }
 
 @container spot (max-aspect-ratio: 3/2) {
-  :is(.tv-real, .tv-world) {
+  .tv-real {
     .ts-in {
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: minmax(0, 0.8fr) auto;

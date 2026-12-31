@@ -348,13 +348,11 @@ a computer says next to it what the channel has at this hour.
     site yet are late, each for a reason of its own. The potato went early, to find a place at the
     front, and it writes postcards. It is all on the page of the Slam as well, and nobody knows
     who plays whom before the draw.
-13. **Some of it is real.** Between the jokes, now and then, comes something that has happened out
-    there: somebody has won the title again, a record is gone, a cup starts in so many days. It is
-    from what our clubs do, and whoever is in one hears of that first, or from the rest of the
-    world. All of it has the same mark, REAL LIFE, in the corner and across the whole picture, and
-    nothing else has it. Each says where we have read it, and a tap opens that page. None comes
-    twice on the same screen before all of them have been on. The news at eight have one of each
-    kind, and the latest ones run along the bottom.
+13. **When there is a Grand Slam out there, it says so.** For as long as one is on, and for some
+    days after somebody wins it, one of the ads is real: how many days are left, or who won. It has
+    a mark that nothing else has, REAL LIFE, in the corner and across the whole picture. It says
+    where we have read it, and a tap opens that page. It is only an aside, once an hour at most
+    and after our own news along the bottom, and it is in no show.
 14. **It is dressed for what is on:** the Finals, or a Slam in the colours of its season. A
     red light in its corner says "Match point" for as long as the next match can end a bet, a
     Slam or the Finals.
