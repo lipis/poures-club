@@ -30,6 +30,10 @@
     <p>{{_('Μόνο ο οικοδεσπότης μπορεί να σε ξανακαλέσει.')}}</p>
   </section>
 # else
+  ## Its host has pressed the big button.
+  # if show_at and state == 'in'
+    # include 'poker/night_count.html'
+  # endif
   <article class="invite-card">
     <span class="invite-corner" aria-hidden="true">A<span class="bi bi-suit-spade-fill"></span></span>
     <span class="invite-corner is-last" aria-hidden="true">A<span class="bi bi-suit-heart-fill"></span></span>

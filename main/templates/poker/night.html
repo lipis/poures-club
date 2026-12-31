@@ -11,6 +11,7 @@
 # endmacro
 
 # block content
+  # include 'bit/new_script.html'
   <div class="poker-night" data-poker data-live="{{live_url}}" data-act="{{act_url}}" data-step="{{step}}" data-status="{{stage}}" data-made="{{night_db.made}}" {% if fresh %}data-began="{{fresh.began}}" data-now="{{fresh.now}}" data-luck="{{fresh.luck}}"{% endif %} {{'data-share-link="%s" data-share-text="%s"'|safe|format(invite_link, invitation) if invite_link}}>
     # if night_db.demo or night_db.rehearsal
       <div class="poker-demo-note"><span class="bi bi-cone-striped"></span> {{_('Demo: δεν ειδοποιεί κανέναν, δεν φαίνεται πουθενά και δεν μετράει πουθενά.')}}

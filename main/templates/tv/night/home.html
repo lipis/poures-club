@@ -9,6 +9,7 @@
 # endblock
 
 # block content
+  # include 'bit/new_script.html'
   <div class="tv nt" id="tv" data-tv-night="{{settings|tojson|forceescape}}" data-url="{{url_for('tv_night')}}" data-spots="{{url_for('tv_night_spots')}}" data-tag="{{tag}}">
     {{form.csrf_token(id='nt-csrf') if form.csrf_token}}
     <section class="tv-screen" aria-label="Poures TV">

@@ -791,9 +791,10 @@ member can host.
   support, right under them.
 - Every member's own place has rules too: smoking, shoes, pets and so on, as many as they
   like. What there is to eat isn't one of them, as that is something else every time. Whoever
-  lives there taps them in once and they show on every night there. The captain, the founders
-  who are in the club and the admins can do it for anybody, one place after the other, and
-  change what is there, with an Undo.
+  lives there taps them in once and they show on every night there. There is nothing to save:
+  every tap is kept as it is made, and the sign under the house says so, with an Undo. The
+  captain, the founders who are in the club and the admins can do it for anybody, one place
+  after the other, and change what is there, with an Undo for all of it.
 - A place can have one small photo too, from Google Photos. Whoever is invited there
   finds it next to its name on the page of the night, until it's over.
 - And a place says whether it has a balcony, and **a fireplace**, because everybody likes
@@ -840,12 +841,18 @@ member can host.
   With one more tap it is Poures TV. It needs no account, it stays on by itself, and an old
   one from a drawer does fine. There is no name and no money on it, and a while after the
   night the address opens nothing.
-- **The night starts with a real announcer.** The host's button plays the one of the World
-  Series of Poker, in his own video on YouTube, and every screen in the room writes the words
-  as he says them. With the last one the cards are dealt: the phone of everybody who is coming
-  rings with good luck and their name, and the page of the night fills with confetti. Whoever
-  runs the night can see it all before, and that tells nobody. If the video doesn't play, the
-  night starts without it.
+- **The host starts it whenever everybody is there.** The big button comes out an hour before
+  the time that was said, and from the tap on it's ten minutes, whatever the hour: a countdown
+  on every phone, every tablet and every TV of the table, so that they all find their seat.
+  Whatever else a TV had on makes room for it, and until the last game is over everything there
+  is about this night, with something to laugh about in the breaks. The host can also say that
+  it isn't time yet, and then the countdown never was.
+- **Then comes a real announcer**, the one of the World Series of Poker, in his own video on
+  YouTube. He is heard from the device that the button was pressed on, and every screen in the
+  room writes the words as he says them. With the last one the cards are dealt: the phone of
+  everybody who is coming rings with good luck and their name, and the page of the night fills
+  with confetti. Whoever runs the night can see it all before, and that tells nobody. If the
+  video doesn't play, or that device is asleep by then, the night starts without it.
 - Whoever is coming hears it once on the day, while the shops are still open, with what they
   said that they bring.
 - The five rules that matter most sit on five cards, on a felt with the two colours of the
@@ -860,10 +867,10 @@ member can host.
 **The chips are our own**, the same on the site and, once somebody makes them, on the table:
 red 25, white and blue 100, green 500, black 1000. One side is the potato of the logo, the
 other one is purée. A night shows in piles what everybody starts with, and the free chips of
-Stoixismash lie in the same piles. They have a page for whoever is signed in, with a small link
-at the bottom of the site: each of them in 3D, to toss like a coin, all of them in their case and
-what each stack starts with. Whoever has a place without a deck, chips or a mat finds the shop
-for it there. How they are made is in [chips](chips/README.md).
+Stoixismash lie in the same piles. They have a page for everybody, with a small link at the
+bottom of the site: each of them in 3D, to toss like a coin, all of them in their case and what
+each stack starts with. Whoever has a place without a deck, chips or a mat finds the shop for it
+there. How they are made is in [chips](chips/README.md).
 
 The site only counts. The money is on the table, in real life.
 

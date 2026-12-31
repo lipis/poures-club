@@ -1,14 +1,18 @@
 // A member's own poker place (control/poker_house.py). On its form a rule that is
 // tapped moves into the house and is dealt on a card of the hand, or around the table
-// when it isn't one of the first five, and tapped again it goes. On the page of the
-// swap, what the hand would be with the two cards that are picked. Without scripts
-// both forms work the same, only blind.
+// when it isn't one of the first five, and tapped again it goes. Each tap is saved as
+// it is made, and the last ones can be taken back. On the page of the swap, what the
+// hand would be with the two cards that are picked. Without scripts both forms work the
+// same, only blind.
 import {all} from '../common/dom';
-import {becomePage} from '../common/nav';
+import {later, pageSignal} from '../common/page';
 
 const ON_BALCONY = 'smoke-out';
 // They hang around the table themselves.
 const PETS = ['pets-dog', 'pets-cat', 'pets-guinea'];
+const PATIENCE = 15000; // for one answer
+const AGAIN = 2000; // before what didn't get through is sent again
+const SAID = 5000; // that it is saved, with the way to take it back
 
 const subject = (rule: string): string => rule.split('-')[0];
 
@@ -31,10 +35,88 @@ const build = (form: HTMLFormElement): void => {
   }
 };
 
+interface Keeper {
+  /** Something has been tapped. */
+  save: () => void;
+  /** What is still on its way, if anything: whether all of it got there in the end. */
+  going: () => Promise<boolean> | null;
+}
+
+/** Saves the form as it is by then, one at a time, so that however fast they tap the last
+ * word is theirs. What doesn't get through is sent again until it does, also from the next
+ * page. `says` which of the three it is, and `took` gets each answer. */
+const keeper = (
+  url: string,
+  data: () => FormData,
+  says: (state: 'saving' | 'lost' | 'saved') => void,
+  took: (html: string) => void,
+): Keeper => {
+  const left = pageSignal();
+  let more = false;
+  let going: Promise<boolean> | null = null;
+
+  const send = async (): Promise<{status: number; html: string}> => {
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        body: data(),
+        credentials: 'same-origin',
+        keepalive: true,
+        signal: AbortSignal.timeout(PATIENCE),
+      });
+      // A signed-out session redirects to the sign-in page: not saved.
+      const status = response.redirected ? 401 : response.status;
+      return {status, html: await response.text()};
+    } catch {
+      return {status: 0, html: ''}; // no signal
+    }
+  };
+  const run = async (): Promise<boolean> => {
+    while (more) {
+      more = false;
+      const {status, html} = await send();
+      if (!status || status >= 500) {
+        more = true;
+        says('lost');
+        await new Promise((resolve) => window.setTimeout(resolve, AGAIN));
+      } else if (status >= 400) {
+        // Signed out, or the place has changed from somewhere else: the page as it is now.
+        if (!left.aborted) location.reload();
+        return false;
+      } else {
+        took(html);
+      }
+    }
+    says('saved');
+    return true;
+  };
+  // Whoever closes it right after a tap has that one saved as well.
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      if (document.hidden && more) void send();
+    },
+    {signal: left},
+  );
+
+  return {
+    save: () => {
+      more = true;
+      says('saving');
+      going ??= run().finally(() => {
+        going = null;
+      });
+    },
+    going: () => going,
+  };
+};
+
 const initRules = (form: HTMLFormElement): void => {
-  const rules = all<HTMLInputElement>('[name=rule]', form);
-  const balcony = form.querySelector<HTMLInputElement>('[name=balcony]');
-  const cards = all('.house-card');
+  const boxes = all<HTMLInputElement>('[type=checkbox], [type=radio]', form);
+  const rules = boxes.filter((box) => box.name === 'rule');
+  const balcony = boxes.find((box) => box.name === 'balcony');
+  const left = pageSignal();
+  let cards = all('.house-card');
   const rows = all('.house-around');
 
   // What goes on a card: the button that was tapped has all of it.
@@ -97,25 +179,84 @@ const initRules = (form: HTMLFormElement): void => {
       rows[n % 2].append(there.get(box.value) || small(box));
     });
   };
-  // The photo comes from another page, and then this one loads again. What is
-  // tapped and not saved yet is in the address, so that it is still here.
-  const keepTaps = (): void => {
-    const {hash, href} = window.location;
-    const url = new URL(href);
-    const boxes = all<HTMLInputElement>('[type=checkbox], [type=radio]', form);
-    for (const box of boxes) url.searchParams.delete(box.name);
-    for (const box of boxes) {
-      if (box.checked) url.searchParams.append(box.name, box.value);
-    }
-    const here = url.pathname + url.search;
-    becomePage(here + hash);
-    for (const next of all<HTMLInputElement>('.house-photo-edit [name=next]')) {
-      next.value = here + new URL(next.value, href).hash;
-    }
+  // The first tap on a new place deals its cards, and they go back in the deck with it.
+  const faces = (hand: Element): string =>
+    all('.house-card-mark', hand)
+      .map((mark) => mark.getAttribute('aria-label'))
+      .join();
+  const turnUp = (html: string): void => {
+    const hand = document.querySelector('.house-hand');
+    const dealt = new DOMParser()
+      .parseFromString(html, 'text/html')
+      .querySelector('.house-hand');
+    if (left.aborted || !hand || !dealt || faces(hand) === faces(dealt)) return;
+    dealt.classList.add('is-new');
+    hand.replaceWith(dealt);
+    cards = all('.house-card', dealt);
+    lay();
   };
+
+  // The sign of the subway turns over: it is being saved, and then that it is.
+  const sign = document.querySelector<HTMLElement>('.home-saved');
+  const undo = sign?.querySelector('button');
+  const lost = document.querySelector<HTMLElement>('[data-poker-lost]');
+  const again = lost?.querySelector<HTMLElement>('[data-lost=tap]');
+  if (again) again.hidden = false;
+  let turned = 0;
+  const turnBack = (): void => {
+    window.clearTimeout(turned);
+    turned = later(() => {
+      if (sign) sign.hidden = true;
+    }, SAID);
+  };
+  const says = (state: 'saving' | 'lost' | 'saved'): void => {
+    if (left.aborted || !sign) return;
+    window.clearTimeout(turned);
+    sign.hidden = false;
+    sign.classList.toggle('is-saved', state === 'saved');
+    if (lost && state !== 'saving') lost.hidden = state !== 'lost';
+    if (state === 'saved') turnBack();
+  };
+  // Not under the finger that is about to press it.
+  for (const near of ['pointermove', 'focusin']) {
+    sign?.addEventListener(near, () => {
+      if (sign.classList.contains('is-saved')) turnBack();
+    });
+  }
+
+  // What was tapped before each of the taps, to go back to.
+  const before: Set<HTMLInputElement>[] = [];
+  const tapped = (): Set<HTMLInputElement> =>
+    new Set(boxes.filter((box) => box.checked));
+  let now = tapped();
+  const keep = keeper(
+    form.dataset.house || '',
+    () => {
+      const data = new FormData(form);
+      // Back to a place that nobody had set up.
+      if ('new' in form.dataset && !before.length) data.set('undo', '1');
+      return data;
+    },
+    says,
+    turnUp,
+  );
+  const settle = (): void => {
+    now = tapped();
+    if (undo) undo.hidden = !before.length;
+    lay();
+    build(form);
+    keep.save();
+  };
+  undo?.addEventListener('click', () => {
+    const was = before.pop();
+    if (!was) return;
+    for (const box of boxes) box.checked = was.has(box);
+    settle();
+  });
   form.addEventListener('change', (event) => {
     const box = event.target;
     if (!(box instanceof HTMLInputElement)) return;
+    before.push(now);
     // Two answers to the same question would fight, but for those that go along.
     if (box.name === 'rule' && box.checked && !('along' in box.dataset)) {
       for (const other of rules) {
@@ -131,10 +272,37 @@ const initRules = (form: HTMLFormElement): void => {
         if (rule.value === ON_BALCONY) rule.checked = false;
       }
     }
-    lay();
-    build(form);
-    keepTaps();
+    settle();
   });
+
+  // Whatever leaves the page from here, for the table, the next place or Google Photos, waits
+  // until everything there is to save is saved.
+  let next: (() => void) | null = null;
+  form.closest('.house-edit')?.addEventListener(
+    'submit',
+    (event) => {
+      const going = keep.going();
+      const {submitter, target} = event as SubmitEvent;
+      if (!going || !(target instanceof HTMLFormElement)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const waits = next !== null;
+      next = () => target.requestSubmit(submitter);
+      if (waits) return;
+      void going.then((saved) => {
+        const go = next;
+        next = null;
+        if (saved && !left.aborted) go?.();
+      });
+    },
+    true,
+  );
+  // So the button has nothing to save.
+  const saved = document.createElement('input');
+  saved.type = 'hidden';
+  saved.name = 'saved';
+  saved.value = '1';
+  form.append(saved);
 };
 
 const initSwap = (form: HTMLFormElement): void => {

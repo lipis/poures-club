@@ -10,10 +10,11 @@
 
 ## All of it with taps: every rule there is on one page, as many as they like, and each one
 ## that is tapped moves into the house, which stays in sight, and is dealt on a card of the
-## hand or around the table (site/house.ts).
-## Without scripts the table changes with Save. Whoever runs the club has the same for
+## hand or around the table. It is saved at once, and for a moment the sign of the subway
+## turns over to say so, with the way to take it back (site/house.ts).
+## Without scripts the table changes with the button. Whoever runs the club has the same for
 ## anybody's place, with their face next to its name, and a button that also goes on to
-## the next one that isn't set up. The photo comes and goes by itself, without Save.
+## the next one that isn't set up. The photo comes and goes by itself too.
 # block content
   <div class="poker-night poker-edit">
     <div class="poker-panel house-edit">
@@ -28,10 +29,13 @@
           # for area, gang in turfs
             {{homes.turf(house, area, gang)}}
           # endfor
+          <div class="home-saved" hidden>
+            <span role="status"><span>{{_('Αποθηκεύεται…')}}</span><span><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Αποθηκεύτηκε')}}</span></span>
+            <button type="button"><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> {{_('Αναίρεση')}}</button>
+          </div>
         </div>
         {{cards.table(house, every=True)}}
         # if house.photo or config.CONFIG_DB.has_google
-          # set here = request.full_path.rstrip('?')
           <div class="house-photo-edit">
             # if house.photo
               {{cards.photo(house)}}
@@ -52,8 +56,9 @@
           </div>
         # endif
       </div>
-      <form class="house-edit-main" method="POST" action="." autocomplete="off" hx-swap="innerHTML show:#house-{{house.user.key.id()}}:top" data-house>
+      <form class="house-edit-main" method="POST" action="." autocomplete="off" hx-swap="innerHTML show:#house-{{house.user.key.id()}}:top" data-house="{{auto_url}}" {{'data-new' if not house.gang}}>
         {{form.csrf_token}}
+        <input type="hidden" name="visit" value="{{visit}}">
         # if back
           <input type="hidden" name="next" value="{{back}}">
         # endif
@@ -89,13 +94,13 @@
           </div>
         # endfor
         <div class="poker-form-actions">
-          <button type="submit" class="btn btn-primary btn-lg"><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Αποθήκευση')}}</button>
+          <button type="submit" class="btn btn-primary btn-lg"><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Έτοιμο')}}</button>
           # if on_to
-            <button type="submit" class="btn btn-default btn-lg" name="on" value="1">{{_('Αποθήκευση και πάμε {place}', place=on_to)}} <span class="bi bi-arrow-right" aria-hidden="true"></span></button>
+            <button type="submit" class="btn btn-default btn-lg" name="on" value="1">{{_('Πάμε {place}', place=on_to)}} <span class="bi bi-arrow-right" aria-hidden="true"></span></button>
           # endif
-          <a class="btn btn-link" href="{{back or url_for('club_poker', _anchor='houses')}}">{{_('Άκυρο')}}</a>
         </div>
       </form>
     </div>
+    # include 'poker/lost.html'
   </div>
 # endblock

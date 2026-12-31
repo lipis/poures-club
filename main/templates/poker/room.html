@@ -229,6 +229,7 @@
       var NEAR = 10 * MINUTE; // before something, and the countdown is what is big
       var PARTY = 3 * MINUTE; // of the new year
       var DEAL = 45 * SECOND; // that the first words stay
+      var LATE = 12; // seconds after his video that they do before the night has begun
       var FIRST = 10 * SECOND; // of them, and the channel comes back to a screen that had it
       var LOOK = 9 * SECOND; // that the tools stay after a touch
       var READ = 20 * SECOND; // for the first tap, and for what it says after it
@@ -338,10 +339,12 @@
       }
 
       // Every screen hears of the announcer from the server, a moment after he began, and goes
-      // by the seconds of his video from then on. One who never got to the end is forgotten.
+      // by the seconds of his video from then on. One who never got to the end is forgotten, but
+      // a night that has to begin by itself is a little later than his last words.
       function secondOf(night, at) {
-        var second = night.curtain && night.status === 'open' ? deal.from + (at - night.curtain) / SECOND : 0;
-        return second < deal.until ? second : 0;
+        var curtain = night.curtain || (night.zero && at >= night.zero ? night.zero : 0);
+        var second = curtain && night.status === 'open' ? deal.from + (at - curtain) / SECOND : 0;
+        return second < deal.until + LATE ? second : 0;
       }
       var saying = '';
       function speak(second) {
@@ -383,7 +386,8 @@
         var isNew = at >= night.midnight && at < night.midnight + PARTY && !isOver;
         var spoken = secondOf(night, at);
         var isDeal = spoken >= deal.deal || (night.status === 'live' && night.began && at < night.began + DEAL);
-        // What comes next: the new year, whatever they are doing, and the first hand.
+        // What comes next: the new year, whatever they are doing, and the first hand, at the end
+        // of the countdown once its host has pressed the button.
         var next = 0, word = '';
         if (at < night.midnight && !isOver) { next = night.midnight; word = words.year; }
         if (night.status === 'open' && at < night.starts && (!next || night.starts < next)) { next = night.starts; word = words.cards; }
