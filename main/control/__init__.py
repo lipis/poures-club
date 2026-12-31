@@ -78,6 +78,7 @@ from .annex_guests import *
 from .branch import *
 from .branch_desk import *
 from .training import *
+from .organization import *
 from .support import *
 from .thoughts import *
 from .pact import *

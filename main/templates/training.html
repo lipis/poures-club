@@ -1,6 +1,7 @@
 ## The training for a part of the club (training.py): how far they are, the steps one under the
-## other, and at the end the contract to sign (hiring.py). Once it is signed it goes on top of
-## them. mine: for whoever has it. An admin sees it as it is for them, and the taps do nothing.
+## other, and at the end the contract to sign (hiring.py). It goes on top of them once it is signed,
+## and for whoever runs it already. mine: for whoever has it. An admin sees it as it is for them, and
+## the taps do nothing.
 # extends 'base.html'
 # import 'macro/branch.html' as branch with context
 # import 'macro/hiring.html' as hiring with context
@@ -10,7 +11,9 @@
 # endblock
 
 # set all = seen.rows|length
-# set waits = seen.next and seen.next.key != 'rules'
+# set steps = seen.rows|rejectattr('step.key', 'equalto', 'rules')|list
+# set waits = seen.locked and seen.next and seen.next.key != 'rules'
+# set first = seen.over or not seen.locked
 # set they = (boss.nickname or boss.name) if boss else ''
 
 # macro undo_tap()
@@ -104,7 +107,7 @@
 
 ## The contract, with what they do there in their own words, and their signature under it.
 # macro contract(row)
-  {% call(where) hiring.paper(one, _, boss, name, seen.signed, new) %}
+  {% call(where) hiring.paper(one, _, paper, new) %}
     # if where == 'words'
       # if seen.over and wants
         <blockquote class="hire-words">{{wants}}</blockquote>
@@ -202,8 +205,10 @@
             {{_('Είσαι στην ομάδα')}}
           # elif seen.over
             {{_('Κάτι άλλαξε')}}
-          # else
+          # elif seen.locked
             {{_('Σε θέλουμε στην ομάδα')}}
+          # else
+            {{_('Είσαι ήδη στην ομάδα')}}
           # endif
         </h1>
         <p>
@@ -214,11 +219,11 @@
           # elif seen.locked
             {{_('Λίγα μικρά βήματα και μια υπογραφή στο τέλος. Τότε ανοίγει η πίσω πόρτα, και είναι όλα στα χέρια σου.')}}
           # else
-            {{_('Η πίσω πόρτα σου είναι ήδη ανοιχτή και μένει ανοιχτή. Κάνε τα βήματα όποτε θέλεις, και στο τέλος υπογράφεις.')}}
+            {{_('Τη θέση την έχεις ήδη, και τώρα έχει και συμβόλαιο. Διάβασέ το ως το τέλος και υπόγραψε, όποτε θέλεις. Στο μεταξύ δεν κλείνει τίποτα.')}}
           # endif
         </p>
       </header>
-      # if seen.over
+      # if first
         <div class="training-open">
           # if url
             <a class="btn btn-primary btn-lg" href="{{url}}"><span class="bi bi-door-open-fill" aria-hidden="true"></span> {{_('Πέρνα μέσα')}}</a>
@@ -226,10 +231,10 @@
           {{others()}}
         </div>
       # else
-        <div class="training-far {{'is-open' if not seen.locked}}">
+        <div class="training-far">
           <b>{{_('{n} από {all}', n=seen.did, all=all)}}</b>
           {{branch.bar(seen)}}
-          <span class="bi bi-{{'lock-fill' if seen.locked else 'door-open-fill'}}" aria-hidden="true"></span>
+          <span class="bi bi-lock-fill" aria-hidden="true"></span>
         </div>
         # if rest
           <div class="training-open">{{others()}}</div>
@@ -237,14 +242,17 @@
       # endif
     </div>
     <div>
-      # if seen.over
-        <div id="step-rules">{{contract(seen.rows|last)}}</div>
+      # if first
+        <div class="training-paper" id="step-rules">{{contract(seen.rows|last)}}</div>
+        # if steps and not seen.over
+          <h2 class="training-more">{{_('Και λίγη εξάσκηση, αν θέλεις')}}</h2>
+        # endif
       # endif
       <ol class="training-steps">
-        # for row in seen.rows if row.step.key != 'rules'
+        # for row in steps
           {{card(row, loop.index)}}
         # endfor
-        # if not seen.over
+        # if not first
           # set last = seen.rows|last
           <li class="training-contract" id="step-rules">
             <header>

@@ -41,7 +41,7 @@ Read that first: `branches.py`, `training.py`, `support.py`, `thoughts.py`, `rat
 `chips.py`, `poker.py`, `poker_tour.py`, `poker_persona.py`, `poker_career.py`, `announcer.py`,
 `clubs.py`, `invites.py`, `tennis_profile.py`, `chess_profile.py`, `chess_tour.py`,
 `chess_title.py`, `camps.py`, `teams.py`, `academy.py`, `animals.py`, `bulldogs.py`,
-`instagram.py`, `push.py` and `branch_tree.py`.
+`instagram.py`, `push.py`, `branch_tree.py` and `statutes.py`.
 
 Poures TV is many small files. `tv_guide.py` has the channels and what is on at every hour,
 `control/tv_shows.py` the shows, `control/tv_kids.py` the ones for the kids, `replays.py` and
@@ -132,7 +132,7 @@ anything that needs a manual step in the Google Cloud console.
 - **Icons** only from Bootstrap Icons, flags from `flag-icons`. **No circles**:
   rounded rectangles.
 - **Text** is Inter, headings and big numbers Manrope, handwriting Mansalva, and what
-  belongs to No. 1 is in GFS Didot (`typography.css`).
+  belongs to No. 1 is in GFS Didot, like the statutes (`typography.css`).
 - **Words**: Greek inside `_()`, with its English in `i18n.py`, Spanish in
   `i18n_es.py`, Danish in `i18n_da.py` and Russian in `i18n_ru.py` in the same
   change. The long texts of the rules and privacy pages are in their templates,
@@ -285,13 +285,15 @@ anything that needs a manual step in the Google Cloud console.
 - **Whatever somebody runs without being an admin is a branch**: a class with its rules, the
   `small` print of its contract and the `steps` of its training in `branches.py` or next to its
   pages, `{{branch.card(key)}}` in the room that it is run from and `{{branch.door(key)}}` on
-  its page. The admins give it in Admin > Branches, so it needs no field and no page for that.
+  its page. The admins give it in Admin > Departments, so it needs no field and no page for that.
   On the tree there (`branch_tree.py`) it has a line about `why` it exists, and it hangs from
-  the one that it is a part of (`under`).
-  A step that they do for real right there has a template of its `own`, and no "I did it".
-  With `known` everybody may hear of it: it can be an open position, and the share image of its
-  contract says which job it is. When the code lets them do more or less than before, their
-  rules change with it, and they are asked to sign again.
+  the one that it is a part of (`under`). A step that they do for real right there has a
+  template of its `own`, and no "I did it". With `known` everybody may hear of it: it is on the
+  tree of the crew too (`control/organization.py`, where `PAGES` says which page its seat leads
+  to), it can be an open position, and the share image of its contract says which job it is.
+  When the code lets them do more or less than before, their rules change with it, and they are
+  asked to sign again. When the way a seat is given changes, or who decides something, its
+  article in `statutes.py` changes too.
 - **Who may do something there?** `branches.runs()`, never the field that says whose it is:
   it is theirs before they have signed for it, and they can't do anything with it yet. For the
   clubs that is `clubs.runs()`, for the poker nights `poker_store.runs_club()`. A page that

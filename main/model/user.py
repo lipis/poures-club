@@ -134,8 +134,9 @@ class User(model.Base):
   rules_read = ndb.JsonProperty(default={}, indexed=False)
   # How far they are with the training for it (training.py), by key: {given: when, for whoever
   # got it since there is one, opened: when they first saw their contract, did: [steps], no: when
-  # they said no to it, done: the day that they signed, wants: what they wrote on it}. And the
-  # day that they put its line off.
+  # they said no to it, done: the day that they signed, wants: what they wrote on it, by: [the
+  # admin who signed for the club, the day], where the CEO has it}. And the day that they put its
+  # line off.
   training = ndb.JsonProperty(default={}, indexed=False)
   training_hidden = ndb.DateProperty(indexed=False)
   # The summits (summit_crew.py): 'in' or 'out' by whoever runs them, and '' for the rest, who

@@ -6,7 +6,7 @@ founders and also in charge or active ... And make it smaller").
 1. The first line is of 2002: a founder, with the race that they played at Dec. The last one is
    of this year: what they run, or else the clubs that they are in. Between the two goes a
    marathon under three hours, for whoever has one, with its year ("founder and sub-3").
-2. Nobody types any of it. What they run is in Admin > Branches (branches.py), and when that
+2. Nobody types any of it. What they run is in Admin > Departments (branches.py), and when that
    changes, so does the badge.
 3. The potato says the same two things. Its skin is that of their race, and it wears what they
    run, or else a club of theirs that none of the others has on, or else what their race does.

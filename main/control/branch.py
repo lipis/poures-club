@@ -1,12 +1,13 @@
 """The control room of who runs what (branches.py), and in macro/branch.html the way into each
 room and the taps of the card in there.
 
-/admin/branches/ has every branch with whoever runs it, as one tree (branch_tree.py), and for the
-one who listens what the others said, which no other admin hears of. /admin/branches/<key>/ has
-the contract of one, how far they are with its training and the faces to give it to. One tap
-gives it, with the link of the contract ready to send (control/hiring.py), and the Undo on top of
-the page puts everybody back exactly as they were. A branch that isn't for the eyes of an admin (Branch.shows_to) is on
-neither."""
+/admin/branches/ has every branch with whoever runs it and their contract, as one tree
+(branch_tree.py). It is the same for all the admins, but what the others said to the one who
+listens is between them. /admin/branches/<key>/ has the contract of one, blank while the job is
+free, how far they are with its training and the faces to give it to. One tap gives it, with the
+link of the contract ready to send (control/hiring.py), and the Undo on top of the page puts
+everybody back exactly as they were. A branch that isn't for the eyes of an admin
+(Branch.shows_to) is on neither."""
 
 import collections
 
@@ -48,9 +49,10 @@ Card = collections.namedtuple('Card', 'branch mine seen listener notes longest')
 # The door on the page of a branch. locked: for whoever has it, until its training is over.
 Door = collections.namedtuple('Door', 'url locked')
 
-# A branch in the control room, with whoever has it and how far they are with its training, None
-# when they have none. opened: whether they have seen their contract.
-Row = collections.namedtuple('Row', 'branch holder seen opened')
+# A branch in the control room, with whoever has it. seen: how far they are with its training.
+# opened: whether they have seen their contract. paper: how that is by now (hiring.Paper). alone:
+# whether no other admin sees it.
+Row = collections.namedtuple('Row', 'branch holder seen opened paper alone', defaults=(False,))
 
 
 class LineForm(TeamTapForm):
@@ -79,7 +81,7 @@ def card_of(key):
   return Card(
     branch,
     mine,
-    training.progress(branch, me) if training.takes(branch, me) else None,
+    training.progress(branch, me) if mine else None,
     listener_db,
     branch_talk.last_of(key, me) if listener_db else [],
     branch_talk.LONGEST,
@@ -170,11 +172,13 @@ def everybody():
 
 
 def row_of(branch, user_dbs, phones=None):
-  holder_db = branch.holder(user_dbs)
-  if not holder_db or not training.takes(branch, holder_db):
-    return Row(branch, holder_db, None, False)
-  seen = training.progress(branch, holder_db, phones)
-  return Row(branch, holder_db, seen, bool(training.told(holder_db, branch).get('opened')))
+  holder_dbs = by_name(branch.holders(user_dbs))
+  end = hiring.paper(branch, holder_dbs, branches.listener())
+  if not holder_dbs:
+    return Row(branch, None, None, False, end)
+  seen = training.progress(branch, holder_dbs[0], phones)
+  opened = bool(training.told(holder_dbs[0], branch).get('opened'))
+  return Row(branch, holder_dbs[0], seen, opened, end)
 
 
 def by_name(user_dbs):
@@ -186,41 +190,29 @@ def by_name(user_dbs):
 @auth.admin_required
 def admin_branches():
   me, user_dbs, phones = auth.current_user_db(), everybody(), push.on_keys()
-  shown = [one for one in branches.BRANCHES.values() if one.shows_to(me)]
-  rows = [row_of(one, user_dbs, phones) for one in shown]
-  active = by_name(db for db in user_dbs if db.active and not db.outsider)
-  admins = [db for db in active if db.admin]
-  tree, apart = branch_tree.grow(rows)
+  others = [db for db in user_dbs if db.active and db.admin and db.key != me.key]
+  rows = [
+    row_of(one, user_dbs, phones)._replace(alone=others and not any(map(one.shows_to, others)))
+    for one in branches.BRANCHES.values()
+    if one.shows_to(me)
+  ]
   return flask.render_template(
     'admin/admin_branches.html',
     html_class='admin-branches',
-    title='Branches',
+    title='Departments',
     back_url_for='admin',
-    boss=branches.listener(),
-    admins=admins,
-    founders=[db for db in active if db.founder],
-    tree=tree,
-    apart=apart,
-    only_mine=only_for(me, admins, shown),
+    tree=branch_tree.grow(rows, by_name(user_dbs)),
     notes=branch_talk.everything() if branches.listens(me) else None,
     free=[row.branch for row in rows if not row.holder and hiring.can_open(row.branch)],
-    looks_for=hiring.looks_for() if branches.listens(me) else (),
+    looks_for=hiring.looks_for(),
     longest=branch_talk.LONGEST,
   )
-
-
-def only_for(me, admins, shown):
-  """The branches that the other admins don't hear of, for the one who should know that."""
-  others = [db for db in admins if db.key != me.key]
-  if not others or not branches.listens(me):
-    return []
-  return [one for one in shown if not any(one.shows_to(db) for db in others)]
 
 
 @app.route('/admin/branches/<key>/', methods=['GET', 'POST'])
 @auth.admin_required
 def admin_branch(key):
-  """One of them: whose it is, whose it could be and its contract."""
+  """One of them: its contract, whose it is and whose it could be."""
   me, branch, user_dbs = auth.current_user_db(), shown_or_404(key), everybody()
   row = row_of(branch, user_dbs)
   heirs = by_name(branch.heirs(user_dbs))
@@ -234,22 +226,39 @@ def admin_branch(key):
       flask.abort(400)
     return hand_to(branch, to_db, flask.request.form.get('detail', ''), user_dbs)
   told = training.told(row.holder, branch) if row.holder else {}
+  hears = row.holder and row.holder.key != me.key and not branches.listens(row.holder)
+  sends = hears and not branch.fixed and not row.seen.over
+  for_club = hiring.for_the_club(me)
   return flask.render_template(
     'admin/admin_branch.html',
     html_class='admin-branches',
-    title=in_english(branch.name),
+    title=in_english(branch.title if branch.top else branch.name),
     back_url_for='admin_branches',
     row=row,
-    letter=letter_of(branch, row.holder) if row.seen and not row.seen.over else None,
+    holders=by_name(branch.holders(user_dbs)),
+    letter=letter_of(branch, row.holder) if sends else None,
+    signs=branch.has(me) and not training.signed_on(branch, me),
+    signs_for_club=branch in for_club,
+    rest=[one for one in for_club if one is not branch],
     wants=told.get('wants') if branches.listens(me) else '',
     heirs=[db for db in heirs if db is not row.holder],
     asked=who_asked(branch, heirs) if branches.listens(me) and not row.holder else [],
     detail=branch.detail_of(user_dbs),
     longest=academy.LONGEST,
-    steps=row.seen or training.progress(branch),
-    boss=branches.listener(),
+    steps=(row.seen or training.progress(branch)).rows,
     url=branch.url(),
   )
+
+
+@app.route('/admin/branches/<key>/sign/', methods=['POST'])
+@auth.admin_required
+def admin_branch_sign(key):
+  """An admin signs for the club what the CEO has (hiring.py). A second tap does nothing."""
+  branch, me = shown_or_404(key), auth.current_user_db()
+  tapped_or_400()
+  if branch in hiring.for_the_club(me):
+    hiring.sign_for_club(branch, me, slam_store.today())
+  return flask.redirect(flask.url_for('admin_branch', key=key))
 
 
 def who_asked(branch, heirs):
@@ -272,10 +281,10 @@ def hand_to(branch, to_db, detail, user_dbs):
   flask.session[UNDO] = [branch.key, list(map(list, had.items()))]
   if to_db is was_db:
     text = 'Saved.'
-  elif to_db and training.takes(branch, to_db):
+  elif to_db:
     text = 'the contract of %s is ready.' % branch_talk.name_of(to_db)
   else:
-    text = '%s has it now.' % branch_talk.name_of(to_db) if to_db else branch.nobody
+    text = branch.nobody
   text = '%s: %s' % (in_english(branch.name), text)
   util.flash_undo(text, 'Undo', flask.url_for('admin_branch_undo', key=branch.key))
   return here
