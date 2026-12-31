@@ -33,6 +33,19 @@ class FamilyMidnightTest(unittest.TestCase):
     for now in (opens, datetime(2026, 12, 30, 12), MIDNIGHT - MOMENT):
       self.assertEqual(family_midnight.eve(now), (MIDNIGHT, 2027), now)
 
+  def test_each_has_one_thing_left_to_do(self):
+    morning = datetime(2026, 12, 30, 22)  # the first moment of the last day
+    left = lambda now, small, own, missing: family_midnight.left(
+      family_midnight.eve(now), now, small, own, missing
+    )
+    for now, last in ((morning - MOMENT, False), (morning, True), (MIDNIGHT - MOMENT, True)):
+      with self.subTest(now):
+        # The cards come first, their own or those they give a hand with.
+        self.assertEqual(left(now, True, True, 1), 'card')
+        self.assertEqual(left(now, False, False, 2), 'help')
+        self.assertEqual(left(now, True, False, 0), 'count' if last else None)
+        self.assertEqual(left(now, False, False, 0), 'film' if last else None)
+
   def test_a_card_is_a_secret_until_its_year_is_here(self):
     card = sheet(MIDNIGHT - timedelta(days=2), 2027)
     self.assertEqual(family_room.for_year(card), 2027)
