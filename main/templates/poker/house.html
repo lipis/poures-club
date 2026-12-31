@@ -3,6 +3,7 @@
 # import 'macro/poker_house.html' as cards
 # import 'macro/poker_home.html' as homes
 # from 'macro/founder_note.html' import founder_note with context
+# from 'macro/place_letter.html' import sealed
 
 # block head
   <meta name="robots" content="noindex, nofollow">
@@ -55,6 +56,32 @@
             </div>
           </div>
         # endif
+        ## Where it really is (poker_address.py), in a form of its own: it goes along with
+        ## nothing else that is tapped here. It is saved as it is written too, and its button
+        ## is only for a page without scripts. Whoever runs the club can write it for somebody,
+        ## and then all they see is that it is there.
+        <form class="house-address" id="address" method="POST" action="{{address_url}}" autocomplete="off" {{'data-house-address' if mine or not has_address}}>
+          {{form.csrf_token}}
+          <input type="hidden" name="next" value="{{here}}">
+          # if mine or not has_address
+            <label class="control-label" for="house-street">{{_('Διεύθυνση')}}</label>
+            <input type="text" class="form-control" id="house-street" name="street" maxlength="400" value="{{address[0] if address}}" placeholder="{{_('Οδός, αριθμός, πόλη')}}" autocomplete="{{'street-address' if mine else 'off'}}" autocapitalize="words" spellcheck="false" enterkeyhint="done">
+            <input type="text" class="form-control" name="bell" maxlength="60" value="{{address[1] if address}}" placeholder="{{_('Κουδούνι, όροφος')}}" aria-label="{{_('Κουδούνι, όροφος')}}" autocomplete="off" spellcheck="false" enterkeyhint="done">
+            <div class="house-address-after">
+              <a href="{{address_map}}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-uncounted data-house-map {{'hidden' if not address_map}}><span class="bi bi-geo-alt-fill" aria-hidden="true"></span> {{_('Δες τη στον χάρτη')}}</a>
+              <span role="status"></span>
+              <button type="submit" class="btn btn-default btn-sm">{{_('Έτοιμο')}}</button>
+            </div>
+            <p><span class="bi bi-lock-fill" aria-hidden="true"></span> {{_('Τη βλέπουν μόνο όσοι είπαν ναι σε βραδιά εδώ, ώσπου να τελειώσει.')}} {% if address and address[2] %}{{_('Την έγραψε: {name}', name=address[2].nickname or address[2].name)}}{% endif %}</p>
+            <template data-saving="{{_('Αποθηκεύεται…')}}" data-saved="{{_('Αποθηκεύτηκε')}}"></template>
+          # else
+            <span class="control-label">{{_('Διεύθυνση')}}</span>
+            {{sealed(_('Είναι μέσα, σφραγισμένη. Ούτε εσύ τη βλέπεις, αν δεν έρχεσαι.'))}}
+            <div class="house-address-after">
+              <button type="submit" class="btn btn-link btn-sm btn-confirm" name="delete" value="1" data-message="{{_('Να σβηστεί η διεύθυνση;')}}" data-yes="{{_('Διαγραφή')}}"><span class="bi bi-trash3" aria-hidden="true"></span> {{_('Διαγραφή')}}</button>
+            </div>
+          # endif
+        </form>
       </div>
       <form class="house-edit-main" method="POST" action="." autocomplete="off" hx-swap="innerHTML show:#house-{{house.user.key.id()}}:top" data-house="{{auto_url}}" {{'data-new' if not house.gang}}>
         {{form.csrf_token}}

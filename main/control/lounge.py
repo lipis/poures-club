@@ -8,8 +8,9 @@ account, a phone remembers who it belongs to (flask.session), and a member who c
 sofa has their own name and face.
 
 The page says when it is and what there is to drink. Where, and who else comes, it says after
-a yes. It says nothing of what is played next door, also in its links and in the names of its
-classes: it opens for people who aren't in the club (tests/app_test.py).
+a yes, and the street only to whoever has a link of their own (poker_address.py). It says
+nothing of what is played next door, also in its links and in the names of its classes: it
+opens for people who aren't in the club (tests/app_test.py).
 
 None of the functions here begins with poker_, or the page would wear the lights of the poker
 ones (seasons.py)."""
@@ -17,6 +18,7 @@ ones (seasons.py)."""
 from collections import namedtuple
 from datetime import datetime
 from datetime import timedelta
+import hashlib
 import hmac
 import urllib.parse
 
@@ -24,10 +26,12 @@ import flask
 import flask_wtf
 
 import auth
+import config
 from i18n import gettext as _
 import lounge
 import model
 import poker
+import poker_address
 import poker_store
 import poker_tv as acts
 import util
@@ -127,12 +131,22 @@ def is_live():
 ###############################################################################
 # The page
 ###############################################################################
+def mark_of(night_db, guest_id):
+  """What a phone keeps of who it said it was. Not the id: that makes the link of their own,
+  which only whoever runs the night can give them, and anybody can read what they keep."""
+  told = '%s %s' % (night_db.key.id(), guest_id)
+  return hmac.new(config.SECRET_KEY + b'guest', told.encode(), hashlib.sha256).hexdigest()[:20]
+
+
 def guest_here(night_db, lounge_db, guest_id):
   """Whoever has the page open: the guest of the link, the member who is signed in, or the
   one that this phone said it was."""
   guests, mine = lounge_db.guests, flask.session.get(SESSION) or {}
   guest = lounge.called(guests, guest_id) or lounge.member(guests, me_db())
-  guest = guest or lounge.called(guests, mine.get(str(night_db.key.id())))
+  kept = mine.get(str(night_db.key.id()))
+  if kept and not guest:
+    guest = next((one for one in guests if kept == mark_of(night_db, one['id'])), None)
+    guest = guest or lounge.called(guests, kept)  # from before there were marks
   return guest if guest and not guest['off'] else None
 
 
@@ -154,6 +168,8 @@ def page_context(night_db, guest_id):
   if night_db.status == 'closed':
     state = 'over'
   sees = comes or plays or runs_it
+  # The link for everybody isn't enough for the street (poker_address.py).
+  asked = bool(guest) and guest['id'] == guest_id and state in ('asked', lounge.YES)
   return {
     'url': flask.request.path,
     'state': state,
@@ -162,6 +178,8 @@ def page_context(night_db, guest_id):
     'when': poker_store.when_text(night_db),
     'is_tonight': is_tonight(night_db),
     'place': poker_store.place_name(night_db) if sees else None,
+    'address': poker_address.for_guest(night_db, comes) if asked else None,
+    'ref': night_db.ref,
     'people': people(lounge_db, lounge.coming(lounge_db)) if sees else [],
     'toasts': lounge_db.toasts,
     'back': night_url(night_db) if plays or runs_it else None,
@@ -194,7 +212,7 @@ def tap(night_db, guest_id):
   said_id = lounge.answer(night_db, do, guest['id'] if guest else None, form.get('name'), user_db)
   if said_id and not me_db():  # the code at the door finds them too
     mine = flask.session.get(SESSION) or {}
-    flask.session[SESSION] = {**mine, str(night_db.key.id()): said_id}
+    flask.session[SESSION] = {**mine, str(night_db.key.id()): mark_of(night_db, said_id)}
     flask.session.permanent = True
 
 

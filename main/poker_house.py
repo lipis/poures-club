@@ -300,7 +300,7 @@ def save(user_db, rules=None, has=None, now=None, rng=random, form=None, **more)
     return _deal(house, houses, now or datetime.utcnow(), rng)
 
   dealt = _change(step)
-  _show(user_db)
+  show(user_db)
   return dealt
 
 
@@ -321,7 +321,7 @@ def put_back(user_db, was, form=None):
     return True
 
   _change(step)
-  _show(user_db)
+  show(user_db)
 
 
 def _image_keys(version):
@@ -346,7 +346,7 @@ def save_photo(user_db, images, now=None, rng=random):
 
   dealt = _change(step)
   _delete_images(before)
-  _show(user_db)
+  show(user_db)
   return dealt
 
 
@@ -359,7 +359,7 @@ def delete_photo(user_db):
 
   _change(step)
   _delete_images(before)
-  _show(user_db)
+  show(user_db)
 
 
 def image(version, size):
@@ -372,7 +372,7 @@ def _delete_images(versions):
   ndb.delete_multi([key for version in versions if version for key in _image_keys(version)])
 
 
-def _show(user_db):
+def show(user_db):
   """Whoever has the page of a night there open sees the change."""
   for night_db in poker_store.upcoming():
     if night_db.status == 'open' and lives_there(user_db, night_db):

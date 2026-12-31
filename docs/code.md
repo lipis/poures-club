@@ -192,7 +192,8 @@ anything that needs a manual step in the Google Cloud console.
 - **Ask before you show.** Use the check that exists: `sees_phone_of` for phones,
   `poker_store.is_member` for everything of the poker club, which is a closed one
   (`clubs.CLOSED`: where others see the clubs of a member, `User.public_club_keys`, and
-  where they see who plays, `poker_persona.masked()`). A visitor doesn't even hear of a
+  where they see who plays, `poker_persona.masked()`), and `poker_address.on_night()` for
+  where one of its places is, which is for even fewer. A visitor doesn't even hear of a
   closed one: `poker_store.known_clubs()` for a list of the clubs, `unheard_clubs()` in a
   template. Then `auth.crew_required` for a page of the crew,
   `show_slips()` for the money on a match (the free chips are for everybody), `show_poker_rules()` for the poker rules,
@@ -282,6 +283,11 @@ anything that needs a manual step in the Google Cloud console.
   place is saved by its name, so a changed one in `poker_turf.py` is lost to whoever had it.
   The links to order a deck, chips or a mat go to the page with the endpoint `poures_chips`,
   and without one they aren't there.
+- **Where a place really is** isn't part of it: it has a model and a form of its own, and only
+  `poker_address.py` says who reads it. A page that shows a place gets the address from
+  `poker_address.on_night()` and draws it with `macro/place_letter.html`, never from anywhere
+  else. A link with an address in it is `data-uncounted`, because Google Analytics notes where
+  a link leads. In a test it is always a made-up one.
 - **The bottles that people bring to a poker night, their shop and its hours** are all in
   `bags.py`. A day on which the shops close early goes in its `LAST_HOURS`, and without one
   the page has only the hours of any week. The kinds that somebody can bring from anywhere else
