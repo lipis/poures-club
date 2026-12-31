@@ -24,6 +24,8 @@ What a fan gets for it:
 - Those of the tennis start with more of the free chips (chips.py), have the countdown to the next
   draw, and with an account but no club the site opens on the ranking for them (club_home.py).
 - A scarf, on their card and in the stand.
+- An idol: one of those that they came to see, whoever they pick. The page of that one has the stand
+  with all that came for them (bit/fan_idol.html), and that is also a way in.
 
 Who they are is only for the members, as with whoever watches a match, and everybody else reads how
 many they are."""
@@ -133,6 +135,14 @@ def in_section(user_db, key):
   return fan_db if section_of(key) in sections_of(user_db, fan_db) else None
 
 
+def idol_of(user_db, fan_db):
+  """Whoever this fan came for, as long as both are still where they were: the one in the club, and
+  the other in the section that looks at it. Or None."""
+  idol_db = fan_db.idol.get() if fan_db and fan_db.idol else None
+  mine = sections_of(user_db, fan_db)
+  return idol_db if any(is_inside(idol_db, section) for section in mine) else None
+
+
 def label(user_db, fan_db):
   """'Tennis & Garmin fan No. 7', or '' for whoever is in no section."""
   mine = sections_of(user_db, fan_db)
@@ -163,11 +173,14 @@ def _of(user_db):
   return fan_db
 
 
-def join(user_db, section):
-  """Through its gate. Another tap changes nothing."""
+def join(user_db, section, idol_db=None):
+  """Through its gate, and for one of those behind it if they have picked one. Another tap changes
+  nothing."""
   fan_db = _of(user_db)
   days = days_of(fan_db)
   fan_db.joined = {**days, section.key: days.get(section.key) or _today()}
+  if idol_db:
+    fan_db.idol = idol_db.key
   fan_db.put()
   memcache.delete(COUNTS)
   return fan_db
@@ -180,6 +193,15 @@ def leave(user_db, section):
     fan_db.joined = {**days_of(fan_db), section.key: None}
     fan_db.put()
     memcache.delete(COUNTS)
+  return fan_db
+
+
+def unpick(user_db):
+  """They are here for nobody in particular any more, and stay where they are."""
+  fan_db = find(user_db)
+  if fan_db:
+    fan_db.idol = None
+    fan_db.put()
   return fan_db
 
 
@@ -213,6 +235,7 @@ def keep(user_db):
     came, before = days_of(fan_db), days_of(mine_db)
     days = {key: before.get(key) or came.get(key) for key in {**came, **before}}
     mine_db.joined, fan_db.joined = days, {}
+    mine_db.idol = mine_db.idol or fan_db.idol
     ndb.put_multi([mine_db, fan_db])
   else:
     _give(fan_db, user_db)
@@ -227,12 +250,18 @@ def keep(user_db):
 One = collections.namedtuple('One', 'fan user')
 
 
-def everybody():
+def everybody(*filters):
   """All that have ever had a number, in the order they came."""
-  fan_dbs = model.Fan.query().order(model.Fan.number).fetch()
+  fan_dbs = sorted(model.Fan.query(*filters), key=lambda fan_db: fan_db.number)
   keys = [fan_db.user_key for fan_db in fan_dbs if fan_db.user_key]
   user_dbs = {user_db.key: user_db for user_db in ndb.get_multi(keys) if user_db}
   return [One(fan_db, user_dbs.get(fan_db.user_key)) for fan_db in fan_dbs]
+
+
+def who_came_for(idol_db):
+  """The fans that have picked them, in the order they came."""
+  ones = everybody(model.Fan.idol == idol_db.key)
+  return [one for one in ones if idol_of(one.user, one.fan)]
 
 
 def in_stand(section, ones):

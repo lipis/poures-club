@@ -13,5 +13,6 @@ class Fan(model.Base):
   # {section: the day that they came in, or None once they have left}. Whoever watched a match
   # before there were sections has none of this, and is in the one of the tennis.
   joined = ndb.JsonProperty()
+  idol = ndb.KeyProperty(kind=model.User)  # whoever they came for, one of those behind their gates
   matches = ndb.JsonProperty(default=[])  # the ids of the live matches they watched
   seen = ndb.DateTimeProperty()  # the last time they came

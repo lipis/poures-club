@@ -269,7 +269,7 @@ tap, with an account or without one. A fan is a member of nothing and never on t
    themselves.
 2. **The number.** Everybody gets one, in the order they came, and it is theirs for good, also
    if they leave and come back. Their browser remembers it, and once they sign in they have it
-   on every phone, with a card and a line on their page.
+   on every phone, with a card and a line on their page. No. 1 is in gold.
 3. **The TV in the header is never empty for them.** While nobody plays it has the last result,
    with the games of every set if somebody kept the score live, or the last record, whichever is
    newer. A tap opens it.
@@ -280,7 +280,10 @@ tap, with an account or without one. A fan is a member of nothing and never on t
    draw, and with an account and no club the site opens on the ranking for them.
 6. **A scarf** in the colours of the section: on their card, and on them in the stands of a live
    match.
-7. **Whoever is in one of those clubs isn't a fan of it.** The fans came to see them, and the
+7. **An idol.** They pick one of those that they came to see, and another one whenever they like.
+   The page of that one has the stand with all that came for them. A tap there is also a way in:
+   through the right gate, and for them.
+8. **Whoever is in one of those clubs isn't a fan of it.** The fans came to see them, and the
    page says so. The members see who the fans are, and everybody else how many.
 
 The rules are on top of `main/fans.py`.

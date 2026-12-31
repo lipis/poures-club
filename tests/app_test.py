@@ -33319,6 +33319,93 @@ class AppTest(unittest.TestCase):
       self.assertEqual('href="/trinity/"' in page.split('fan-gates')[1], sees)
       self.assertEqual('Χωρίς λογαριασμό' in page, sees)
 
+  def bench(self, path, client=None):
+    """The stand of those that came for them, as it is on their page, or ''."""
+    page = (client or self.client).get(path).text
+    return ''.join(re.findall(r'<section class="fan-strip fan-bench .*?</section>', page, re.S))
+
+  def test_a_fan_has_an_idol(self):
+    visitor, other = self.app.test_client(), self.app.test_client()
+    self.login(self.alice)
+    # Nobody has come for Carol. Whoever isn't in the club can be the first one, on her page.
+    self.assertEqual(self.bench('/carol/'), '')
+    self.assertIn('Άδεια ακόμα.', self.bench('/carol/', visitor))
+    self.assertIn('action="/fans/tennis/"', self.bench('/carol/', visitor))
+    self.assertNotIn('fan-idols', visitor.get('/fans/').text)
+    back = self.as_fan('tennis', client=visitor, idol='carol', next='/carol/')
+    self.assertEqual((back.location, self.fan(1)), ('http://localhost/carol/', ['tennis']))
+    for client, pressed in ((visitor, True), (other, False), (self.client, False)):
+      bench = self.bench('/carol/', client)
+      self.assertIn('1 fan<', bench)
+      self.assertIn('<small>Carol!</small>', bench)
+      self.assertEqual('aria-pressed="true"' in bench, pressed)
+    # Whoever is one of them has no tap for it, and what opens a page by itself picks nobody.
+    self.assertNotIn('<form', self.bench('/carol/'))
+    self.as_fan('tennis', idol='carol')
+    other.post('/fans/tennis/', data={'idol': 'carol'}, headers={'User-Agent': 'Some-Bot/2'})
+    self.assertEqual(self.model.Fan.query().count(), 1)
+    # On their own page they can pick another one, as they are on the ranking.
+    for place, user_db in enumerate((self.bob, self.carol), 1):
+      user_db.elo, user_db.rank = 1500.0, place
+      user_db.put()
+    page = visitor.get('/fans/').text
+    names = re.findall(r'name="idol" value="(\w*)"', page)
+    self.assertEqual(names, ['bob', '', 'admin', 'alice'])
+    self.assertIn('href="/carol/#fans"', page)
+    # Only one of those behind that gate.
+    self.member_of('neo', 'trails')
+    for key, idol in (('tennis', 'neo'), ('tennis', 'x'), ('garmin', 'carol')):
+      answer = visitor.post('/fans/%s/' % key, data={'idol': idol})
+      self.assertEqual(answer.status_code, 404)
+    self.assertEqual(self.fan(1), ['tennis'])
+    # Another tap and it is for nobody in particular, but they stay in.
+    self.as_fan('tennis', client=visitor, idol='alice')
+    self.assertEqual((self.bench('/carol/'), 'Alice!' in self.bench('/alice/')), ('', True))
+    self.as_fan('tennis', client=visitor, idol='')
+    self.assertEqual((self.bench('/alice/'), self.fan(1)), ('', ['tennis']))
+    # From the page of whoever runs they come in through the other gate, and are in both.
+    self.assertIn('action="/fans/garmin/"', self.bench('/neo/'))
+    self.as_fan('garmin', client=visitor, idol='neo')
+    self.assertEqual(self.fan(1), ['garmin', 'tennis'])
+    self.assertIn('1 fan<', self.bench('/neo/'))
+
+  def test_an_idol_and_their_fans_lose_sight_of_each_other(self):
+    """Once one of the two has left. They find each other again if they come back."""
+    import fans
+
+    visitor, neo = self.app.test_client(), self.member_of('neo')
+    self.as_fan('tennis', client=visitor, idol='carol')
+    self.login(neo)
+    self.as_fan('tennis', idol='carol')
+    fans_of_carol = lambda: re.findall(r'(\d+) fans?<', self.bench('/carol/'))
+    self.assertEqual(fans_of_carol(), ['2'])
+    self.assertIn('<small>Carol! Carol!</small>', self.bench('/carol/'))
+    self.as_fan('tennis', client=visitor, off=1)
+    self.assertEqual(fans_of_carol(), ['1'])
+    self.as_fan('tennis', client=visitor)
+    self.assertEqual(fans_of_carol(), ['2'])
+    # Who they are is for the members, as everywhere.
+    self.assertNotIn('title="Neo"', self.bench('/carol/', visitor))
+    self.login(self.alice)
+    self.assertIn('title="Neo"', self.bench('/carol/'))
+    carol = self.fresh(self.carol)
+    carol.take_off_ranking()
+    carol.put()
+    self.assertEqual(self.bench('/carol/', visitor), '')
+    self.assertNotIn('/carol/#fans', visitor.get('/fans/').text)
+    carol.put_on_ranking()
+    carol.put()
+    self.assertEqual(fans_of_carol(), ['2'])
+    # It goes along with the number when they sign in on another phone.
+    phone = self.app.test_client()
+    self.as_fan('tennis', client=phone, idol='alice')
+    trinity = self.member_of('trinity', fan=None)
+    with self.app.test_request_context(
+      '/', headers={'Cookie': 'fan=' + phone.get_cookie('fan').value}
+    ):
+      fans.keep(trinity)
+      self.assertEqual(fans.idol_of(trinity, fans.find(trinity)).key, self.alice.key)
+
   def test_the_strip_is_on_the_pages_of_what_there_is_to_be_a_fan_of(self):
     visitor, neo = self.app.test_client(), self.member_of('neo')
     pages = {

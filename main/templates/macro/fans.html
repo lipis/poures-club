@@ -56,6 +56,20 @@
   </svg>
 # endmacro
 
+## Somebody in the stand. fan_db: whoever is looking, if they are a fan. is_known: whether they may
+## know who the others are.
+# macro seat(one, key, fan_db, is_known)
+  # set mine = fan_db and one.fan.number == fan_db.number
+  # set who = one.user if one.user and (is_known or mine)
+  # set name = _('Εσύ') if mine else who.nickname if who else 'No. %d'|format(one.fan.number)
+  <span class="fan-seat {{'is-me' if mine}}" title="{{name}}">
+    {{fan('%s-%d'|format(key, one.fan.number), who.avatar_url_size(96) if who else '')}}
+    # if mine
+      <b>{{name}}</b>
+    # endif
+  </span>
+# endmacro
+
 ## In with one tap, and out with another. next: the page that they come back to.
 # macro tap(section, next, off=False)
   <form method="POST" action="{{url_for('fan_gate', key=section.key)}}" hx-swap="innerHTML show:none">

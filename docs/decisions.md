@@ -325,8 +325,8 @@ The short list. If you want to change something here, talk about it first.
   with them.
 - Anybody can watch a live match, and be in the fan club. Only the members see who else is
   watching and who the fans are; to the rest they are a number. About a fan the site keeps
-  nothing but that number, what they are a fan of, what they watched and when they last came,
-  until they sign in. Of an umpire who isn't on the site it keeps only
+  nothing but that number, what they are a fan of, their idol, what they watched and when they
+  last came, until they sign in. Of an umpire who isn't on the site it keeps only
   the name, and not the number that the chair was sent to.
 - The same goes for the channels of Poures TV and for the World Championship of chess: the
   members see who is watching, the rest only how many, and whoever is signed in reads there

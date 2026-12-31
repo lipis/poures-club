@@ -31,6 +31,8 @@ from .watch import rankings
 from main import app
 
 SEATS = 14  # of the stand on the page: the last ones that came
+BENCH = 7  # and of the small one, on the page of somebody's idol
+CHANT = 3  # times that they shout a name, once they are as many
 LATELY = 5  # matches back, for one that is really over
 SETS = 3  # columns that the set in the header has room for
 KEPT = 900  # seconds that the records are in memcache
@@ -82,24 +84,41 @@ def fan_club():
     fan_db=fan_db,
     mine=fans.sections_of(user_db, fan_db),
     days={key: date.fromisoformat(day) for key, day in days.items() if day},
+    idol_db=fans.idol_of(user_db, fan_db),
+    idols=idols_for(fans.sections_of(user_db, fan_db)),
     me_db=user_db,
     # Who they are is for the members, as in the stand of a match (live.stand()).
     is_known=live_store.is_member(user_db),
   )
 
 
+def seated(ones, fan_db):
+  """In the order that they sit: whoever is looking, and then the last ones that came."""
+  me = [one for one in ones if fan_db and one.fan.key == fan_db.key]
+  return me + [one for one in reversed(ones) if one not in me]
+
+
+def idols_for(mine):
+  """[(section, those that they can pick)]: whoever plays as they are on the ranking, and the rest
+  by name. Nobody is in it twice."""
+  order = lambda db: (db.place is None, db.place or 0, (db.nickname or db.name).lower())
+  left, found = sorted(model.User.members(), key=order) if mine else [], []
+  for section in mine:
+    theirs = [db for db in left if fans.is_inside(db, section)]
+    left = [db for db in left if db not in theirs]
+    found.append((section, theirs))
+  return found
+
+
 def gate_of(section, user_db, fan_db, ones):
-  """A gate, as whoever is looking finds it. stand: the last ones that came in, and always they
-  themselves. clubs: the ones that it looks at."""
+  """A gate, as whoever is looking finds it. clubs: the ones that it looks at."""
   there = fans.in_stand(section, ones)
-  me = [one for one in there if fan_db and one.fan.key == fan_db.key]
-  others = [one for one in reversed(there) if one not in me]
   return {
     'section': section,
-    'is_in': bool(me),
+    'is_in': section in fans.sections_of(user_db, fan_db),
     'is_inside': fans.is_inside(user_db, section),
     'count': len(there),
-    'stand': (me + others)[:SEATS],
+    'stand': seated(there, fan_db)[:SEATS],
     'all': there,
     'clubs': [
       (club_home.url_of(key), icon, name) for key, icon, name in clubs.CLUBS if key in section.clubs
@@ -109,7 +128,8 @@ def gate_of(section, user_db, fan_db, ones):
 
 @app.route('/fans/<key>/', methods=['GET', 'POST'])
 def fan_gate(key):
-  """In with one tap, or out (off), and back to the page that they were on."""
+  """In with one tap, or out (off), and back to the page that they were on. idol: the username of
+  whoever they came for, one of those behind this gate, or '' for nobody any more."""
   section, home = fans.section_of(key), flask.url_for('fan_club')
   if not section:
     flask.abort(404)
@@ -119,16 +139,50 @@ def fan_gate(key):
     flask.abort(400)
   user_db, form = live.me_db(), flask.request.form
   response = flask.redirect(util.is_trusted_url(form.get('next')) or home)
+  idol_db = model.User.get_by('username', form['idol']) if form.get('idol') else None
+  if form.get('idol') and not fans.is_inside(idol_db, section):
+    flask.abort(404)
   # What opens a page by itself is no fan.
   if audience.is_robot() or fans.is_inside(user_db, section):
     return response
-  fan_db = (fans.leave if form.get('off') else fans.join)(user_db, section)
+  if form.get('off'):
+    fan_db = fans.leave(user_db, section)
+  elif 'idol' in form and not idol_db:
+    fan_db = fans.unpick(user_db)
+  else:
+    fan_db = fans.join(user_db, section, idol_db)
   if fan_db:
     fans.remember(response, fan_db)
   return response
 
 
 fan_gate.takes_outsiders = True  # see auth.outsiders_only_watch()
+
+
+def bench_of(idol_db):
+  """For the page of whoever somebody can be a fan of (bit/fan_idol.html): those that came for them,
+  and the gate that leads there. None when there is nobody yet and whoever is looking can't be the
+  first one, and for whoever is only in the family."""
+  user_db = live.me_db()
+  theirs = [one for one in fans.SECTIONS if fans.is_inside(idol_db, one)]
+  if not theirs or (not user_db and family_guest()):
+    return None
+  fan_db, ones = fans.find(user_db), fans.who_came_for(idol_db)
+  ways = [one for one in theirs if not fans.is_inside(user_db, one)]
+  if not ones and not ways:
+    return None
+  mine, seats = fans.sections_of(user_db, fan_db), seated(ones, fan_db)
+  return {
+    # Through the gate that they are behind already, if there is one.
+    'section': next((one for one in ways if one in mine), (ways or theirs)[0]),
+    'can': bool(ways),
+    'is_mine': bool(seats and fan_db and seats[0].fan.key == fan_db.key),
+    'fan_db': fan_db,
+    'count': len(ones),
+    'seats': seats[:BENCH],
+    'chant': ' '.join(['%s!' % (idol_db.nickname or idol_db.name)] * min(len(ones), CHANT)),
+    'is_known': live_store.is_member(user_db),
+  }
 
 
 def ways_in(*keys):
@@ -159,6 +213,7 @@ def is_fan(key):
 
 
 app.jinja_env.globals.update(
+  fan_bench=bench_of,
   fan_form=GateForm,
   fan_label=label_of,
   fan_ways=ways_in,

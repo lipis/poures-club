@@ -35,19 +35,6 @@
   </svg>
 # endmacro
 
-## Somebody in the stand. mine: whoever is looking.
-# macro seat(one, key)
-  # set mine = fan_db and one.fan.number == fan_db.number
-  # set who = one.user if one.user and (is_known or mine)
-  # set name = _('Εσύ') if mine else who.nickname if who else 'No. %d'|format(one.fan.number)
-  <span class="fan-seat {{'is-me' if mine}}" title="{{name}}">
-    {{club.fan('%s-%d'|format(key, one.fan.number), who.avatar_url_size(96) if who else '')}}
-    # if mine
-      <b>{{name}}</b>
-    # endif
-  </span>
-# endmacro
-
 # block content
   <div class="history-page fans">
     <header class="history-hero fans-hero fan-tennis">
@@ -59,6 +46,7 @@
 
     # if mine
       # include 'bit/fan_card.html'
+      # include 'bit/fan_idols.html'
     # endif
 
     <div class="fan-gates">
@@ -67,7 +55,7 @@
         <section class="fan-gate fan-{{key}}" id="{{key}}">
           <div class="fan-stand">
             # for one in gate.stand
-              {{seat(one, key)}}
+              {{club.seat(one, key, fan_db, is_known)}}
             # else
               <p>{{_('Άδεια ακόμα. Διάλεξε θέση.')}}</p>
             # endfor
