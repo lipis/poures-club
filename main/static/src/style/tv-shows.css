@@ -2776,7 +2776,7 @@ ul.sh-brief {
   }
 }
 /* A colour. The word for it comes after a while. */
-:is(.sh-colour, .sh-hide, .sh-count, .sh-midnight, .sh-bed) .ts-in {
+:is(.sh-colour, .sh-hide, .sh-count, .sh-midnight, .sh-change, .sh-bed) .ts-in {
   display: block;
   padding: 0;
 }

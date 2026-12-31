@@ -172,10 +172,11 @@ class PressTest(unittest.TestCase):
     for slot, after in zip(slots, slots[1:]):
       ends = slot.at + timedelta(seconds=slot.seconds)
       if after.at != ends:
-        # The only gap: the potato comes down, and the year changes.
+        # The only gap: it goes round the clubs, the potato comes down, and the year changes.
         self.assertEqual(after.at, MIDNIGHT + poker_tv.MINUTE)
-        self.assertGreaterEqual(ends, MIDNIGHT - poker_tv.CLOSE)
-        self.assertLess(ends, MIDNIGHT)
+        self.assertLess(slot.at, MIDNIGHT - poker_tv.CLUBS)
+        self.assertGreaterEqual(ends, MIDNIGHT - poker_tv.CLUBS)
+        self.assertLess(ends, MIDNIGHT - poker_tv.CLOSE)
         self.assertEqual(slot.kind, press.SQUARE)
     # It goes on for as long as they are late.
     self.assertGreaterEqual(slots[-1].at + minutes(1), STARTS + minutes(20))

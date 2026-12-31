@@ -1,0 +1,238 @@
+## The last two minutes of the year, a few seconds in every club, and the first one of the next
+## (control/tv_new_year.py, clubs-midnight.css). Everybody sees the same at the same second:
+## site/clubs-midnight.ts turns it by the clock, and tells it to whatever is in the pictures.
+##
+## data-cm-from: with so many seconds left it comes on. data-cm-clock: what is left, as 1:07, or
+## as a race of four hours has it, or only the seconds of it.
+## data-cm-count: a number that goes with it, as "per second, from, decimals". In the style there
+## are --left, the seconds, and --gone, how much of the two minutes is over, from 0 to 1.
+# from 'macro/potato.html' import dressed
+
+# macro spud(key, x, y, size, move='')
+  <svg x="{{x}}" y="{{y}}" width="{{size}}" height="{{size}}" overflow="visible"><g class="cm-spud {{move}}">{{dressed(key, 'cm-' ~ key)}}</g></svg>
+# endmacro
+
+## A sign with something of the time on it.
+# macro board(x, y, width, height, fill='#212529', line='#212529')
+  <rect x="{{x}}" y="{{y}}" width="{{width}}" height="{{height}}" rx="12" fill="{{fill}}" stroke="{{line}}"/>
+# endmacro
+
+###############################################################################
+## The clubs, each on 640 by 400
+###############################################################################
+## 2026 serves, and it is match point.
+# macro tennis(old, year)
+  <path d="M70 372V60M570 372V60" stroke="#868e96" stroke-width="9"/><path d="M70 78L-60 372H250zM570 78L390 372H700z" fill="#fff3bf" stroke="none" opacity=".13"/>
+  # for x in (26, 526)
+    <rect x="{{x}}" y="28" width="88" height="46" rx="8" fill="#343a40"/><path d="M{{x + 14}} 40h14v8h-14zM{{x + 37}} 40h14v8h-14zM{{x + 60}} 40h14v8h-14zM{{x + 14}} 55h14v8h-14zM{{x + 37}} 55h14v8h-14zM{{x + 60}} 55h14v8h-14z" fill="#fff9db" stroke="#fff3bf" stroke-width="2"/>
+  # endfor
+  {{board(134, 34, 372, 156, line='#868e96')}}<path d="M144 112H496" stroke="#495057" stroke-width="3"/>
+  # for name, sets, points, y in [(old, '645', '0', 92), (year, '466', '40', 168)]
+    <text x="158" y="{{y}}" font-size="46" fill="{{'#c0eb75' if loop.last else '#dee2e6'}}">{{name}}</text>
+    # for one in sets
+      <text x="{{316 + loop.index0 * 42}}" y="{{y}}" font-size="42" text-anchor="middle" fill="#fff">{{one}}</text>
+    # endfor
+    <text x="488" y="{{y}}" font-size="46" text-anchor="end" fill="#ffd43b">{{points}}</text>
+  # endfor
+  <rect class="cm-blink" x="273" y="66" width="18" height="18" rx="9" fill="#c0eb75" stroke="none"/>
+  <g class="cm-blink"><rect x="220" y="202" width="200" height="40" rx="8" fill="#e03131"/><text x="320" y="231" font-size="26" text-anchor="middle" fill="#fff">MATCH POINT</text></g>
+  <path d="M-40 372L60 282H580L680 372z" fill="#1c7ed6" stroke="#fff" stroke-width="4"/><path d="M320 282V372M22 320H618" fill="none" stroke="#fff" stroke-width="4"/>
+  <path d="M30 262V322M610 262V322M30 268H610" stroke="#f1f3f5" stroke-width="6"/><path d="M30 284H610M30 300H610M30 316H610{% for x in range(60, 610, 30) %}M{{x}} 270V320{% endfor %}" fill="none" stroke="#f1f3f5" stroke-width="1.500" opacity=".7"/>
+  <rect class="cm-rally" x="0" y="0" width="26" height="26" rx="13" fill="#c0eb75" stroke-width="3"/>
+  {{spud('tennis', 474, 206, 150, 'is-ready')}}
+# endmacro
+
+## Its flag is about to fall.
+# macro chess(old, year)
+  <path d="{% for x in range(-840, 1480, 160) %}M{{x}} 348h80v26h-80zM{{x + 80}} 374h80v26h-80z{% endfor %}" fill="#fff9db" stroke="none"/>
+  <rect x="172" y="84" width="84" height="34" rx="8" fill="#fcc419"/><rect x="384" y="66" width="84" height="52" rx="8" fill="#fcc419"/>
+  <rect x="96" y="104" width="448" height="238" rx="30" fill="#d9480f"/><rect x="112" y="120" width="416" height="206" rx="20" fill="#e8590c" stroke="none"/>
+  # for x, name in [(214, old), (426, year)]
+    <rect x="{{x - 78}}" y="134" width="156" height="142" rx="58" fill="#fff9db"/>
+    <path d="M{{x}} 144v10M{{x}} 256v10M{{x - 66}} 205h10M{{x + 56}} 205h10" stroke-width="5"/>
+    <text x="{{x}}" y="313" font-size="36" text-anchor="middle" fill="#fff">{{name}}</text>
+  # endfor
+  <path class="cm-flag" d="M214 146L248 156 214 166z" fill="#fa5252"/>
+  <path class="cm-hand is-slow" style="transform-origin: 214px 205px" d="M214 205V164" stroke-width="8"/><path class="cm-hand" style="transform-origin: 214px 205px" d="M214 216V152" stroke="#e03131" stroke-width="4"/><rect x="207" y="198" width="14" height="14" rx="7" fill="#212529"/>
+  <path d="M426 205V160M426 205V172" stroke-width="7"/><rect x="419" y="198" width="14" height="14" rx="7" fill="#212529"/>
+  ## A king that has lain down already.
+  <g transform="translate(26 372) rotate(-90)"><path d="M0 0H62V12H0zM10 12H52L44 64H18zM12 64H50V76H12z" fill="#343a40"/><path d="M31 76V100M20 88H42" stroke-width="9"/></g>
+  {{spud('chess', 500, 226, 146, 'is-nodding')}}
+# endmacro
+
+## The straight before the finish, at six minutes a kilometre.
+# macro marathon(old, year)
+  <path d="M-60 400L236 214H404L700 400z" fill="#495057"/><path class="cm-road" d="M320 214V400" stroke="#ffe066" stroke-width="10"/>
+  <path d="M-60 400L236 214M404 214L700 400" stroke="#fff" stroke-width="7"/>
+  <path d="M112 330V96M528 330V96" stroke="#212529" stroke-width="30"/><path d="M112 330V96M528 330V96" stroke="#1c7ed6" stroke-width="20"/>
+  <rect x="86" y="66" width="468" height="80" rx="10" fill="#1c7ed6"/><path d="{% for n in range(18) %}M{{90 + n * 26}} {{130 if n % 2 else 118}}h13v12h-13z{% endfor %}" fill="#fff" stroke="none"/>
+  <text x="196" y="110" font-size="34" text-anchor="middle" fill="#fff">FINISH</text><text x="430" y="112" font-size="44" text-anchor="middle" fill="#ffe066">{{year}}</text>
+  {{board(196, 4, 248, 66)}}<text x="320" y="56" font-size="54" text-anchor="middle" fill="#ffd43b" data-cm-clock="race">3:58:00</text>
+  <path d="M120 236Q320 252 520 236" fill="none" stroke="#fa5252" stroke-width="9"/>
+  # for x, y, fill in [(40, 236, '#f783ac'), (72, 226, '#ffd43b'), (24, 268, '#66d9e8'), (568, 226, '#69db7c'), (600, 238, '#ffa94d'), (616, 268, '#b197fc')]
+    <g class="cm-hop is-{{loop.index % 3}}"><rect x="{{x - 14}}" y="{{y}}" width="28" height="30" rx="12" fill="#ffc078" stroke-width="4"/><path d="M{{x - 20}} {{y + 60}}V{{y + 40}}q0-10 10-10h20q10 0 10 10v20z" fill="{{fill}}" stroke-width="4"/></g>
+  # endfor
+  <g>{{board(16, 306, 150, 74, '#2f9e44')}}<text x="91" y="342" font-size="32" text-anchor="middle" fill="#fff"><tspan data-cm-count="2.8 0 0">336</tspan> M</text><text x="91" y="368" font-size="19" text-anchor="middle" fill="#d3f9d8">TO GO</text></g>
+  {{spud('marathon', 238, 214, 168, 'is-running')}}
+# endmacro
+
+## Under the red kite there is one kilometre left, at thirty an hour.
+# macro cycling(old, year)
+  <path d="M-900 356H1540V400H-900z" fill="#495057" stroke="none"/><path class="cm-lane" d="M-900 378H1540" stroke="#fff" stroke-width="6"/>
+  <path d="M74 352V142Q74 52 164 52H476Q566 52 566 142V352" fill="none" stroke="#212529" stroke-width="62"/><path d="M74 352V142Q74 52 164 52H476Q566 52 566 142V352" fill="none" stroke="#f03e3e" stroke-width="50"/><path d="M52 240H96M52 160H96M544 160H588M544 240H588M200 28V76M440 28V76" stroke="#c92a2a" stroke-width="4"/>
+  <text x="320" y="68" font-size="44" text-anchor="middle" fill="#fff">LAST KM</text>
+  <g class="cm-kite"><path d="M282 84H358L320 146z" fill="#fa5252"/></g>
+  # for x in (226, 414)
+    <g class="cm-wheel" style="transform-origin: {{x}}px 306px"><rect x="{{x - 58}}" y="248" width="116" height="116" rx="58" fill="none" stroke-width="13"/><path d="M{{x}} 254V358M{{x - 52}} 306H{{x + 52}}M{{x - 37}} 269L{{x + 37}} 343M{{x + 37}} 269L{{x - 37}} 343" stroke="#adb5bd" stroke-width="3"/><rect x="{{x - 9}}" y="297" width="18" height="18" rx="9" fill="#ced4da" stroke-width="4"/></g>
+  # endfor
+  <path d="M226 306L286 232H382L414 306M286 232L322 306H226M322 306L382 232M274 216H304M289 216V234M382 232L374 206H404Q420 206 416 224" fill="none" stroke-width="17"/><path d="M226 306L286 232H382L414 306M286 232L322 306H226M322 306L382 232" fill="none" stroke="#7048e8" stroke-width="8"/>
+  <g class="cm-crank"><path d="M322 306L344 336M334 338H356" fill="none" stroke-width="8"/></g>
+  {{spud('cycling', 246, 84, 150, 'is-pedalling')}}
+  <g>{{board(480, 288, 144, 66, '#fcc419')}}<text x="552" y="334" font-size="36" text-anchor="middle" fill="#212529"><tspan data-cm-count="8.3334 0 0">1000</tspan> M</text></g>
+# endmacro
+
+## A mountain as high as the year, more or less.
+# macro trails(old, year)
+  <path d="M-80 400L110 176 210 280 330 150 470 290 570 190 720 400z" fill="#5c7cfa" stroke="none"/>
+  <path d="M20 400L320 74 620 400z" fill="#364fc7"/><path d="M320 74L246 154 282 146 304 172 330 142 362 170 398 158z" fill="#fff"/>
+  <path d="M130 388L330 352 210 292 390 246 262 194 344 152 320 96" fill="none" stroke="#ffe066" stroke-width="6" stroke-dasharray="2 14" data-cm-path/>
+  <path d="M320 78V8" stroke-width="8"/><g class="cm-wave"><path d="M322 10H410L396 30 410 50H322z" fill="#fa5252"/><text x="361" y="40" font-size="28" text-anchor="middle" fill="#fff">{{year}}</text></g>
+  <g data-cm-along="-46 -84"><svg width="92" height="92" overflow="visible"><g class="cm-spud is-climbing">{{dressed('trails', 'cm-trails')}}</g></svg></g>
+  # for x, y, size in [(40, 366, 1), (86, 384, 0.8), (560, 372, 1.1), (606, 388, 0.8), (512, 390, 0.7)]
+    <path transform="translate({{x}} {{y}}) scale({{size}})" d="M0-64L22-26H12L30 8H-30L-12-26H-22z" fill="#2b8a3e"/>
+  # endfor
+  <g>{{board(430, 292, 194, 62, '#fff9db')}}<text x="527" y="334" font-size="32" text-anchor="middle" fill="#212529"><tspan data-cm-count="-0.0083333 {{year}} 2">{{old}}.00</tspan> M</text></g>
+# endmacro
+
+## They never sleep, and least of all tonight.
+# macro agents(old, year)
+  <rect x="52" y="24" width="536" height="330" rx="18" fill="#212529" stroke="#495057"/><path d="M54 66H586" stroke="#495057" stroke-width="4"/>
+  <rect x="74" y="37" width="17" height="17" rx="7" fill="#fa5252" stroke="none"/><rect x="100" y="37" width="17" height="17" rx="7" fill="#fcc419" stroke="none"/><rect x="126" y="37" width="17" height="17" rx="7" fill="#51cf66" stroke="none"/><text class="cm-mono" x="320" y="53" font-size="20" text-anchor="middle" fill="#adb5bd">new-year.sh</text>
+  # for text, color in [('$ ./build --year ' ~ year, '#fff'), ('wishes ............ ok', '#69db7c'), ('resolutions ....... 1 of 14', '#ffd43b'), ('bugs of ' ~ old ~ ' ...... moved to ' ~ year, '#ff8787')]
+    <text class="cm-mono cm-typed is-{{loop.index}}" x="80" y="{{104 + loop.index0 * 36}}" font-size="25" fill="{{color}}">{{text}}</text>
+  # endfor
+  <rect x="80" y="236" width="370" height="34" rx="8" fill="#343a40" stroke="none"/><rect class="cm-fill" x="80" y="236" width="370" height="34" rx="8" fill="#51cf66" stroke="none"/><text class="cm-mono" x="466" y="262" font-size="26" fill="#fff"><tspan data-cm-count="-0.83334 100 0">0</tspan>%</text>
+  <text class="cm-mono" x="80" y="316" font-size="28" fill="#69db7c">ETA <tspan data-cm-clock>2:00</tspan></text><path class="cm-blink" d="M222 294h15v26h-15z" fill="#69db7c" stroke="none"/>
+  {{spud('agents', 452, 232, 158, 'is-nodding')}}
+# endmacro
+
+## Off the glass, and somebody has written on it.
+# macro padel(old, year)
+  <path d="M96 240H544L664 396H-24z" fill="#1971c2" stroke="#fff" stroke-width="4"/><path d="M320 240V396M58 290H582" fill="none" stroke="#fff" stroke-width="4"/>
+  <path d="M96 40H544V240H96z" fill="#c5f6fa" stroke="none" opacity=".3"/><path d="M-24 0L96 40V240L-24 396zM664 0L544 40V240L664 396z" fill="#c5f6fa" stroke="none" opacity=".16"/>
+  <path d="M96 40H544V240H96zM208 40V240M320 40V240M432 40V240M-24 0L96 40M664 0L544 40" fill="none" stroke="#343a40" stroke-width="8"/>
+  <path d="M116 60L150 60 116 110zM340 60L384 60 340 124zM452 60L476 60 452 96z" fill="#fff" stroke="none" opacity=".5"/>
+  <text x="320" y="186" font-size="124" text-anchor="middle" fill="#fff" stroke="none">{{old}}</text>
+  <rect class="cm-glass" x="0" y="0" width="30" height="30" rx="15" fill="#c0eb75" stroke-width="3.500"/><rect class="cm-thud" x="392" y="78" width="60" height="60" rx="26" fill="none" stroke="#fff" stroke-width="5"/>
+  <path d="M-20 330H660" stroke="#f1f3f5" stroke-width="8"/><path d="M-20 350H660M-20 370H660{% for x in range(-20, 660, 34) %}M{{x}} 332V396{% endfor %}" fill="none" stroke="#f1f3f5" stroke-width="1.800" opacity=".75"/>
+  {{spud('padel', 56, 216, 166, 'is-ready')}}
+# endmacro
+
+## What the sea takes, it keeps.
+# macro beach(old, year)
+  <rect x="478" y="16" width="62" height="62" rx="28" fill="#fff3bf" stroke="none"/><path d="M-900 118H1540V240H-900z" fill="#1864ab" stroke="none"/><path d="M470 132h84M486 150h50M478 168h70M494 186h36" stroke="#ffec99" stroke-width="6" opacity=".7"/>
+  <path d="M-900 208H1540V400H-900z" fill="#ffe066" stroke="none"/><path d="M40 240h30M560 252h34M590 380h26M34 378h28M250 386h20" stroke="#fab005" stroke-width="6"/>
+  <text class="cm-sand is-new" x="292" y="352" font-size="132" text-anchor="middle" fill="#f08c00" stroke="none">{{year}}</text>
+  # for digit in old|string
+    <text class="cm-sand is-{{loop.index}}" x="{{178 + loop.index0 * 76}}" y="352" font-size="132" text-anchor="middle" fill="#f08c00" stroke="none">{{digit}}</text>
+  # endfor
+  <g class="cm-surf"><path d="M-900 60H1540V218{% for n in range(22) %}q-28 {{12 if n % 2 else -12}}-55 0t-55 0{% endfor %}z" fill="#1c7ed6" stroke="none"/><path d="M1540 218{% for n in range(22) %}q-28 {{12 if n % 2 else -12}}-55 0t-55 0{% endfor %}" fill="none" stroke="#fff" stroke-width="15"/></g>
+  <path d="M36 330V104M36 116L-60 92M36 150L-60 132" stroke="#f1f3f5" stroke-width="7"/><path d="M36 330V104" stroke="#e8590c" stroke-width="13"/>
+  {{spud('beach-volley', 478, 206, 160, 'is-ready')}}
+# endmacro
+
+## It left the hand in the old year.
+# macro streetball(old, year)
+  <g stroke="#868e96" stroke-width="2" opacity=".45" fill="none"><path d="{% for x in range(-1200, 1540, 40) %}M{{x}} 0L{{x + 400}} 400M{{x + 400}} 0L{{x}} 400{% endfor %}"/></g>
+  <path d="M-900 366H1540V400H-900z" fill="#d9480f" stroke="none"/>
+  <path d="M320 366V150" stroke-width="30"/><path d="M320 366V150" stroke="#868e96" stroke-width="18"/>
+  <rect x="176" y="70" width="288" height="168" rx="14" fill="#fff"/><path d="M194 88H446V220H194z" fill="none" stroke="#fa5252" stroke-width="7"/><path d="M272 138H368V212H272z" fill="none" stroke="#fa5252" stroke-width="7"/>
+  {{board(256, 0, 128, 66)}}<text x="320" y="52" font-size="56" text-anchor="middle" fill="#ff6b6b" data-cm-clock="seconds">24</text>
+  <path d="M272 238L286 308H354L368 238M290 238L310 308M320 238V308M350 238L330 308M278 266H362M283 288H357" fill="none" stroke="#fff" stroke-width="4"/><rect x="262" y="226" width="116" height="16" rx="8" fill="#fa5252"/>
+  <g class="cm-shot"><rect x="284" y="126" width="72" height="72" rx="36" fill="#ff922b"/><path d="M286 162H354M320 128V196M296 136Q316 162 296 188M344 136Q324 162 344 188" fill="none" stroke-width="4"/></g>
+  <text x="552" y="46" font-size="33" text-anchor="middle" fill="#fff">HOME</text><text x="552" y="88" font-size="40" text-anchor="middle" fill="#ffd43b">{{year}}</text><text x="88" y="46" font-size="33" text-anchor="middle" fill="#fff">AWAY</text><text x="88" y="88" font-size="40" text-anchor="middle" fill="#adb5bd">{{old}}</text>
+  {{spud('3on3', 36, 210, 160, 'is-jumping')}}
+# endmacro
+
+## The glass fills up, and at midnight it is full.
+# macro bulldogs(old, year)
+  <path d="M-900 312H1540V400H-900z" fill="#d9480f" stroke="none"/><path d="M-900 312H1540" stroke="#e8590c" stroke-width="12"/><path d="M-900 344H1540M-900 372H1540" stroke="#c92a2a" stroke-width="3" opacity=".6"/>
+  <defs><clipPath id="cm-pint"><path d="M226 38H414L392 306Q391 316 380 316H260Q249 316 248 306z"/></clipPath></defs>
+  <path d="M226 38H414L392 306Q391 316 380 316H260Q249 316 248 306z" fill="#f1f3f5" stroke="none" opacity=".25"/>
+  <g clip-path="url(#cm-pint)"><g class="cm-beer"><path d="M200 60H440V400H200z" fill="#f59f00" stroke="none"/><path d="M200 60H440V84Q420 96 400 84T360 84 320 84 280 84 240 84 200 84z" fill="#fff9db" stroke="none"/></g>{% for x in (270, 300, 332, 362, 386) %}<rect class="cm-fizz is-{{loop.index}}" x="{{x}}" y="286" width="9" height="9" rx="4" fill="#ffec99" stroke="none"/>{% endfor %}</g>
+  <path d="M226 38H414L392 306Q391 316 380 316H260Q249 316 248 306z" fill="none" stroke-width="8"/><path d="M250 64L266 280" stroke="#fff" stroke-width="9" opacity=".7"/>
+  {{board(20, 54, 172, 176, '#343a40', '#e67700')}}<text x="106" y="104" font-size="38" text-anchor="middle" fill="#fff">LAST</text><text x="106" y="146" font-size="34" text-anchor="middle" fill="#fff">ORDERS</text><text x="106" y="204" font-size="48" text-anchor="middle" fill="#ffd43b">{{old}}</text>
+  <path d="M520 0V34" stroke-width="7"/><g class="cm-bell"><path d="M520 26Q560 30 560 80 562 112 582 124H458Q478 112 480 80 480 30 520 26z" fill="#fcc419"/><path d="M508 126Q520 144 532 126" fill="#e67700"/><path d="M520 138V212" stroke="#fff" stroke-width="6"/><path d="M510 206H530V232H510z" fill="#fff"/></g>
+  {{spud('bulldogs', 430, 174, 170, 'is-nodding')}}
+# endmacro
+
+## It needs more of everything.
+# macro warcraft(old, year)
+  <path d="M-900 268H1540V400H-900z" fill="#2b8a3e" stroke="none"/>
+  # for x, y, size in [(30, 286, 1.3), (92, 300, 1), (560, 290, 1.3), (616, 304, 1), (504, 276, 0.8)]
+    <path transform="translate({{x}} {{y}}) scale({{size}})" d="M0-86L26-42H14L34-4H-34L-14-42H-26z" fill="#37b24d"/>
+  # endfor
+  <path d="M218 300V150H422V300z" fill="#adb5bd"/><path d="M196 156L240 78H400L444 156z" fill="#4263eb"/><path d="M288 300V232a32 32 0 0 1 64 0V300z" fill="#343a40"/><path d="M296 78V34H344V78" fill="#adb5bd"/><path d="M344 36L392 48 344 62" fill="#fcc419"/>
+  <path d="M232 170H274V206H232zM366 170H408V206H366z" fill="#ffe066"/>
+  <g stroke="#212529" stroke-width="11"><path d="M184 312V96M456 312V96M170 214H470M170 130H470M184 300L300 214M456 300L340 214"/></g><g stroke="#fab005" stroke-width="5"><path d="M184 312V96M456 312V96M170 214H470M170 130H470M184 300L300 214M456 300L340 214"/></g>
+  {{board(132, 326, 376, 64, line='#fcc419')}}<rect x="148" y="362" width="344" height="16" rx="5" fill="#495057" stroke="none"/><rect class="cm-fill is-long" x="148" y="362" width="344" height="16" rx="5" fill="#fcc419" stroke="none"/><text x="148" y="352" font-size="20" fill="#fff">BUILDING {{year}}</text><text x="492" y="352" font-size="22" text-anchor="end" fill="#ffe066" data-cm-clock>2:00</text>
+  # for x, name, text in [(20, '#fcc419', old), (478, '#ff8787', '12/12')]
+    {{board(x, 8, 142, 40)}}<rect x="{{x + 14}}" y="18" width="20" height="20" rx="6" fill="{{name}}" stroke="none"/><text x="{{x + 130}}" y="37" font-size="26" text-anchor="end" fill="#fff">{{text}}</text>
+  # endfor
+  <svg x="26" y="150" width="152" height="152" overflow="visible"><g class="cm-spud is-nodding">{{dressed('warcraft3', 'cm-warcraft3')}}</g></svg>
+  <g class="cm-hammer"><path d="M164 250L206 214" stroke-width="13"/><path d="M164 250L206 214" stroke="#e67700" stroke-width="6"/><path d="M190 194L212 178 234 206 212 224z" fill="#868e96"/></g>
+# endmacro
+
+## The two last numbers of the year, as cards.
+# macro poker(old, year)
+  <path d="M-420 400Q320 110 1060 400z" fill="#2b8a3e"/><path d="M-330 400Q320 152 970 400" fill="none" stroke="#fcc419" stroke-width="4" opacity=".7"/>
+  <rect x="122" y="10" width="396" height="224" rx="20" fill="#212529" stroke="#fcc419" stroke-width="7"/>
+  <text x="320" y="54" font-size="30" text-anchor="middle" fill="#ffe066">LEVEL {{old}}</text><text x="320" y="164" font-size="122" text-anchor="middle" fill="#fff" data-cm-clock>2:00</text><path d="M150 180H490" stroke="#495057" stroke-width="3"/><text x="320" y="216" font-size="28" text-anchor="middle" fill="#69db7c">NEXT LEVEL {{year}}</text>
+  # for digit, suit, color, turn, x in [((year|string)[2], '♠', '#212529', -9, 252), ((year|string)[3], '♥', '#e03131', 8, 330)]
+    <g class="cm-card is-{{loop.index}}"><g transform="translate({{x}} 262) rotate({{turn}})"><rect width="78" height="112" rx="10" fill="#fff"/><text x="39" y="56" font-size="56" text-anchor="middle" fill="{{color}}">{{digit}}</text><text x="39" y="100" font-size="44" text-anchor="middle" fill="{{color}}">{{suit}}</text></g></g>
+  # endfor
+  # for x, y, many, fill in [(66, 356, 7, '#fa5252'), (120, 372, 4, '#4dabf7'), (446, 376, 3, '#fcc419')]
+    # for n in range(many)
+      <rect x="{{x - 27}}" y="{{y - n * 12}}" width="54" height="14" rx="6" fill="{{fill}}" stroke-width="3.500"/><path d="M{{x - 14}} {{y + 7 - n * 12}}h7M{{x + 7}} {{y + 7 - n * 12}}h7" stroke="#fff" stroke-width="5"/>
+    # endfor
+  # endfor
+  {{spud('poker', 478, 196, 164, 'is-nodding')}}
+# endmacro
+
+###############################################################################
+## All of it
+###############################################################################
+# set DRAWINGS = {'tennis': tennis, 'chess': chess, 'marathon': marathon, 'cycling': cycling, 'trails': trails, 'agents': agents, 'padel': padel, 'beach-volley': beach, '3on3': streetball, 'bulldogs': bulldogs, 'warcraft3': warcraft, 'poker': poker}
+
+## stops: control/tv_new_year.py. wall: with so many seconds left all of them come together.
+# macro midnight(year, stops, title, label, wall, at='')
+  <div class="cm" data-midnight data-at="{{at}}" data-now="tour" role="img" aria-label="{{label}}">
+    <div class="cm-stop cm-hello" data-cm-from="120" aria-hidden="true">
+      <p class="cm-years"><s>{{year - 1}}</s><b>{{year}}</b></p>
+      <p class="cm-title">{{title}}</p>
+    </div>
+    # for stop in stops
+      <div class="cm-stop is-{{stop.key}}" data-cm-from="{{'%.2f'|format(stop.start)}}" aria-hidden="true">
+        <svg class="cm-art" viewBox="0 0 640 400" stroke="#212529" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">{{DRAWINGS[stop.key](year - 1, year)}}</svg>
+        <div class="cm-words"><p class="cm-club">{{stop.name}}</p><p class="cm-line">{{stop.line}}</p></div>
+      </div>
+    # endfor
+    <div class="cm-stop cm-finale" data-cm-from="{{wall}}" aria-hidden="true">
+      <ul class="cm-wall">
+        # for stop in stops
+          <li class="is-{{stop.key}}" data-cm-tile>{{dressed(stop.key, 'cm-wall-' ~ stop.key)}}<span>{{stop.name}}</span></li>
+        # endfor
+        # if stops|length is odd
+          <li class="is-next" data-cm-tile><b>{{year}}</b></li>
+        # endif
+      </ul>
+      <p class="cm-ten" data-cm-ten></p>
+      <p class="cm-year">{% for digit in year|string %}<b style="--n: {{loop.index0}}">{{digit}}</b>{% endfor %}</p>
+      # for stop in stops
+        <p class="cm-wish is-{{stop.key}}" data-cm-wish><b>{{stop.name}}</b> {{stop.wish}}</p>
+      # endfor
+    </div>
+    <canvas class="cm-sparks" data-cm-sparks aria-hidden="true"></canvas>
+    <p class="cm-clock" data-cm-clock aria-hidden="true">2:00</p>
+  </div>
+# endmacro

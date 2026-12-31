@@ -132,6 +132,10 @@ The short list. If you want to change something here, talk about it first.
   with a number that is on the site already. Of a match that nobody expected only the one who
   won has a name.
 - **The kids' channel asks for nothing.** No ads, no bets, no names, and nobody has to read.
+- **The change of the year is on every channel.** The same three minutes for everybody, a few
+  seconds in each club, tennis first but no longer than the others. The set knows by itself when
+  it is midnight for whoever is watching, so it is on time with no signal too. Only the kids have
+  another one, because theirs is earlier.
 - **The ads on Poures TV are ours.** They are news of the clubs, and nobody has paid for one.
   They are picked for whoever watches, and nobody fills in what they like. The few real ones are
   for the work of somebody from the club. They say so on the screen, and they say what the
