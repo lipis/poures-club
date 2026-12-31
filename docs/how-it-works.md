@@ -773,8 +773,9 @@ member can host.
   same: it is built in one of seven ways, in the colours of its owner's deck, and
   everything they tap has its spot in it. The shoes are at the door, whoever smokes is on
   the balcony, and the cat sleeps by the fire, or sits on the roof where there is none. The
-  guinea pig is a black one that never stops eating. The kids have the room with the star, and
-  its light goes off where it has to be quiet.
+  guinea pig is a black one that never stops eating: on a night there it gets a leaf of
+  lettuce with every re-buy, and it is fatter and fatter until the end. The kids have the room
+  with the star, and its light goes off where it has to be quiet.
 - The house is in the New York of the club, before anybody played online: in Manhattan when
   the real one is in the centre of a city, in Brooklyn when it is in a neighbourhood, in New
   Jersey when it is in the suburbs. There it has **a gang of its own**, like the Bowery
