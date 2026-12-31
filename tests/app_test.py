@@ -30395,8 +30395,12 @@ class AppTest(unittest.TestCase):
     self.bob.put()
     always = {'watch', 'vhs', 'agents', 'regulars', 'winner', 'poures', 'smash', 'painting'}
     always |= {'tonight', 'yacht', 'shine', 'shirt', 'real', 'world'}
+    # Nobody has ever played: there is still a riddle, and a potato with a suitcase.
+    always |= {'quiz', 'teletext', 'useless', 'departures', 'postcard'}
+    always |= {'excuses', 'stars', 'lost', 'interruption', 'fukitol'}
     self.assertEqual(set(self.ads_for()), always)
     self.assertEqual(self.on_the_channel(self.app.test_client()), '')
+    self.assertLessEqual({'random', 'quiz', 'teletext', 'stars', 'slams'}, set(self.programme()[0]))
 
   # The channels of Poures TV and their shows (control/tv_programme.py, tv_shows.py) ---------
   def tv(self, path, user_db=None):

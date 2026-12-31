@@ -78,7 +78,7 @@
 /* Who won? ------------------------------------------------------------------------- */
 .tv-guess {
   --bar: var(--oc-lime-4);
-  --floor: 30cqh;
+  --floor: 33cqh;
   background: linear-gradient(var(--oc-gray-9), var(--oc-black));
   .ts-in {
     display: block;
@@ -198,7 +198,7 @@
   justify-content: center;
   gap: 0.25em;
   height: var(--floor);
-  padding: 0 4cqw 1.5cqh;
+  padding: 1cqh 4cqw 2cqh;
   text-align: center;
   .ts-top {
     color: var(--oc-lime-4);
