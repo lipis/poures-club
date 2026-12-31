@@ -94,6 +94,8 @@ The score of a Slam match that is played again, over the page that somebody is o
 
 The contract at the end of a training is in `hiring.py`, with the jobs that are open.
 
+The pass of `/box/` is drawn for Instagram in `box_story.py`.
+
 How the app gets on an iPhone is in `iphone.py`.
 
 What whoever runs the Academy has in their room is in `branch_desk.py`, `newcomers.py`,

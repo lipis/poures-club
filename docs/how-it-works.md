@@ -989,6 +989,8 @@ member, with a second job, or somebody from outside.
    `/box/`. On it is their pass, as around the neck of whoever works at a tournament, then
    the contracts that wait for them, how their players are doing and who of them is on
    court. With notifications on they hear about their own players, and about nobody else's.
+   The pass is a story for Instagram too, held up in front of the court of the season, with
+   their players on it. A member who is in a box has one as well.
 9. **The small ads** are on the same page: the players who have an empty seat for what they
    do, whoever needs somebody the most first and with the reason. One tap asks for the seat.
    Nobody writes an ad, because an empty seat is one.

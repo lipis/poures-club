@@ -50934,6 +50934,86 @@ class AppTest(unittest.TestCase):
     self.login(self.alice)
     self.assertNotIn('Ψάχνει παίχτη', self.page('/box/') + self.page('/alice/'))
 
+  def story_on(self):
+    """The box with the story of their pass on /box/, '' for whoever has none."""
+    import html
+
+    page = self.page('/box/')
+    box = page.partition('id="box-story"')[2].partition('</dialog>')[0]
+    self.assertEqual('data-ask="box-story"' in page, bool(box))
+    return html.unescape(box)
+
+  def test_the_pass_is_a_story_too(self):
+    import io
+
+    from PIL import Image
+
+    zico = self.joins('Ζήκο Falta')
+    self.assertEqual(self.story_on(), '')  # nothing on their pass is written by them yet
+    self.assertEqual(self.client.get('/box/story.jpg').status_code, 404)
+    data = {'nickname': 'Ζήκο', 'name': 'Ζήκο Falta', 'country': 'br', 'moments': ''}
+    self.client.post('/box/', data=data | {'sport': 'tennis', 'role-tennis': 'agent'})
+    alone = self.story_on()
+    url = re.search(r'src="(/box/story\.jpg\?[^"]+)"', alone).group(1)
+    # The page of somebody that nobody has hired is for the members, so its link is this one.
+    self.assertRegex(alone, r'data-page="[^"]+/box/"')
+    self.assertNotIn('data-story-tags', alone)
+    response = self.client.get(url)
+    self.assertEqual(Image.open(io.BytesIO(response.data)).size, (1080, 1920))
+    self.assertLess(len(response.data), 600_000)
+    self.assertIn('private', response.headers['Cache-Control'])
+    self.assertNotIn('Content-Disposition', response.headers)
+    file = self.client.get(url + '&download=1').headers['Content-Disposition']
+    self.assertIn('filename="box-ziko.jpg"', file)
+
+    # Whoever hires them is on it, ready for a tag, and it leads to their own page.
+    self.bob.instagram = 'bob.volley'
+    self.bob.put()
+    self.tap_on(self.bob, zico)
+    address = self.asked_by(self.bob)
+    self.as_outsider(zico)
+    self.client.post(address + 'yes/')
+    hired = self.story_on()
+    self.assertNotIn(url, hired)
+    self.assertIn('data-story-tags="@bob.volley"', hired)
+    self.assertRegex(hired, r'data-page="[^"]+/%s/"' % self.fresh(zico).username)
+
+    # Nobody else has it, and an admin who writes the page for them doesn't either.
+    self.login(self.admin)
+    self.assertNotIn('box-story', self.page('/box/%d/' % zico.key.id()))
+    self.assertEqual(self.client.get(url).status_code, 404)
+    self.sign_out()
+    self.assertIn('/signin/', self.client.get(url).location)
+
+  def test_the_story_of_a_member_who_is_in_a_box(self):
+    from unittest import mock
+
+    import box_story
+
+    self.login(self.carol)
+    self.assertEqual(self.story_on(), '')
+    self.second_job(self.bob, self.carol)
+    self.assertRegex(self.story_on(), r'data-page="[^"]+/carol/"')
+    told = []
+
+    def held_up(who, **words):
+      told.append((who['name'], words))
+      return b''
+
+    with mock.patch.object(box_story, 'held_up', held_up):
+      self.client.get('/box/story.jpg?lang=en')
+      self.client.get('/box/story.jpg?lang=el')
+    (name, english), (_, greek) = told
+    self.assertEqual((name, english['job']['plays']), (self.carol.name, True))
+    self.assertEqual([name for _photo, name in english['players']], ['Bob'])
+    self.assertEqual(english['below'], ('Team: Bob', 'Duties: You shout from the stands'))
+    self.assertEqual(greek['below'][0], 'Στην ομάδα: Bob')
+    # Whoever has said no to Instagram has no button for it.
+    carol = self.fresh(self.carol)
+    carol.instagram_no = True
+    carol.put()
+    self.assertEqual(self.story_on(), '')
+
   def test_the_site_opens_on_it_for_whoever_comes_from_outside(self):
     import push
 
