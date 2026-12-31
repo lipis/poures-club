@@ -10,7 +10,7 @@ import {refresh} from '../common/nav';
 import {every, later, pageSignal} from '../common/page';
 import {celebrate, showDeal} from './deal-show';
 import {initGus, showGus} from './gus';
-import {seeBag} from './night-chip';
+import {seeBag} from './night-left';
 
 export const initPoker = (): void => {
   const root = document.querySelector<HTMLElement>('[data-poker]');

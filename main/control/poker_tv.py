@@ -48,7 +48,6 @@ CAST_KEPT = 5 * 60  # seconds: a character can change hands
 LOUD = 12  # seconds from one whistle of somebody to their next
 HEARD = 20  # seconds that a whistle is news
 WINDOW = timedelta(minutes=4)  # of the programme, in one go
-DEALT = timedelta(minutes=15)  # that the header says that the game has just begun
 HATS = ('party', 'santa', 'tophat', 'crown', 'beanie', 'fedora', 'cowboy', 'cap')
 
 
@@ -165,25 +164,6 @@ def on_now():
     except Exception:
       app.logger.exception('poker_tv.on_now failed')
   return flask.g.poker_show
-
-
-def in_header():
-  """For the header of every page: what its clock counts, until the last one has left the
-  table. The game itself comes in as something new, with the words that it began with
-  (dealt). Nobody at the table needs it while they play."""
-  show = on_now()
-  if not show or show.act == poker_tv.OVER or live.seen_here() == HERE:
-    return None
-  if show.act == poker_tv.ROOM and is_at_table(show, live.me_db()):
-    return None
-  until = {poker_tv.SQUARE: show.times.midnight, poker_tv.SPOTS: show.times.starts}.get(show.act)
-  until = until if until and until > show.now else None
-  dealt = bool(show.opened) and show.now - show.opened < DEALT
-  ref = 'night-%s%s' % (show.ref, '-on' if show.act == poker_tv.ROOM else '')
-  return dict(
-    ref=ref, tag='%s-%s-%d%d' % (ref, show.act, bool(until), dealt), dealt=dealt,
-    until=until and until.isoformat() + 'Z', demo=show.demo,
-  )  # fmt: skip
 
 
 ###############################################################################
@@ -326,20 +306,13 @@ def table_of(show):
   return found
 
 
-WORDS = {
-  poker_tv.SITS: 'SITS DOWN',
-  poker_tv.AGAIN: 'IS BACK',
-  poker_tv.MORE: 'MORE CHIPS',
-  poker_tv.BUSTED: 'MASHED',
-  poker_tv.LEAVES: 'GOES HOME',
-}
-
-
 def told(show, table):
   """What has happened, the last thing first: (n, the word for it, who, when)."""
   nicks = {row['who']: row['persona'].nick for row in table}
   return [
-    dict(n=event.n, what=event.what, word=WORDS[event.what], who=nicks[event.who], at=event.at)
+    dict(
+      n=event.n, what=event.what, word=poker_tv.WORDS[event.what], who=nicks[event.who], at=event.at
+    )
     for event in reversed(show.events)
     if event.who in nicks
   ]
@@ -738,6 +711,4 @@ def tv_night_demo():
   return flask.redirect(flask.url_for('tv_home'))
 
 
-app.jinja_env.globals.update(
-  poker_on_tv=in_header, can_demo_night=lambda: poker_store.can_demo(live.me_db())
-)
+app.jinja_env.globals['can_demo_night'] = lambda: poker_store.can_demo(live.me_db())

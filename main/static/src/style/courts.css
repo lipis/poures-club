@@ -1,7 +1,7 @@
 /* The courts of Poures TV: the colours of everything that shows a live match, by its surface
    and, in a Slam, by the real one that it looks like (seasons.py, LOOKS). What a Slam has on
    the court besides them is in templates/live/looks.html. */
-:is(.live-screen, .ll-tv, .tune-in-box, .live-share, .lt-pass, .strip-court, .rp, .rs, .tv-again-court, .sh-sets[data-surface]) {
+:is(.live-screen, .ll-tv, .tune-in-box, .tune-in-idle, .live-share, .lt-pass, .strip-court, .demo-court, .rp, .rs, .tv-again-court, .sh-sets[data-surface]) {
   --ct-in: var(--oc-blue-7);
   --ct-out: var(--oc-blue-9);
   --ct-art: url('/p/img/court-hard.svg');

@@ -316,6 +316,9 @@
     color: var(--oc-white);
     font-size: 12px;
     letter-spacing: 0.04em;
+    &.is-demo {
+      background: var(--oc-violet-7);
+    }
   }
   .smash-shut & {
     margin-bottom: 12px;
@@ -1442,6 +1445,22 @@ a.slip-paper:is(:hover, :focus-visible) {
   color: var(--oc-lime-4);
   font-size: 13px;
   font-weight: 700;
+}
+/* Of a virtual match, on whatever is about it. */
+.slip-virtual {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: var(--oc-violet-7);
+  color: var(--oc-white);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  line-height: 18px;
+  vertical-align: 1px;
+  .slip-head > & {
+    margin-left: auto;
+  }
 }
 
 /* What a new bet is for: the sign over the words on a phone, and next to them where there is

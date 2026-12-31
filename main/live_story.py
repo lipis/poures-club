@@ -116,7 +116,7 @@ def live(sides, columns, title, clock, stake, where, people, address, demo=False
   won}], the first one at the far end. stake: (break, set or match, whose, its words) when
   the next point can be one. where: the name of the court and what its boards say. people:
   how many watch."""
-  sign = ('DEMO', VIOLET_7) if demo else ('LIVE', RED_8)
+  sign = ('VIRTUAL', VIOLET_7) if demo else ('LIVE', RED_8)
   court = COURTS[where[0]]
   img = _open(where, people, *sign, blinks=True)
   first = not sides[1]['serving']  # who has just served

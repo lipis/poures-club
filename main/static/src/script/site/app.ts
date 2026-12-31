@@ -78,7 +78,7 @@ import {initLive} from './live';
 import {initMatches} from './matches';
 import {initMyRuns} from './my-runs';
 import {initNandi} from './nandi';
-import {initNightChip} from './night-chip';
+import {initNightLeft} from './night-left';
 import {initOpened} from './opened';
 import {initOneOf} from './one-of';
 import {initPact, initPactOnce} from './pact';
@@ -229,7 +229,7 @@ export const initPage = (): void => {
   initMyRuns();
   initNandi();
   initHundred();
-  initNightChip();
+  initNightLeft();
   initOneOf();
   initImageUpload();
   initInstagram();

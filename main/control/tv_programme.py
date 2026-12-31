@@ -56,6 +56,7 @@ from .tv_shows import the_gang
 from .tv_spots import ranked
 
 KEPT = 300  # seconds
+NEEDED = 'tv:needed'  # in memcache, for a week
 MOMENT = 20  # seconds, for what can't wait
 # Ads that come and go by the hour, or because somebody said so.
 MOVING = (
@@ -319,6 +320,13 @@ def keep(key, text):
   return text
 
 
+def needed():
+  """The shows that a zone is there for (tv_guide.Zone.needs) and that were on the last time that
+  the programme was written: the header of every page says what is on (tv_header.py), and it can't
+  wait for the shows to be looked up."""
+  return memcache.get(NEEDED) or ()
+
+
 def printed(template, name, **what):
   """A part of the programme as HTML. One that breaks is only one that isn't on, and nobody's screen
   goes dark."""
@@ -338,6 +346,8 @@ def written(viewer, tag, plays_music=True):
   ready = [one for one, page in pages if page]
   segments = tv_segments.for_breaks(viewer)
   on = {one.show.name for one in ready}
+  zones = [zone for channel in tv_guide.CHANNELS for zone in channel.zones]
+  memcache.set(NEEDED, [zone.needs for zone in zones if zone.needs in on], time=7 * 24 * 3600)
   special = tv_desk.special()
   return flask.render_template(
     'tv/shows.html',

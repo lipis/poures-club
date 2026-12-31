@@ -124,7 +124,7 @@ def admin_forgotten_do(live_id):
     live_store.unsettle(live_db.key)
   elif what == 'delete' and live_db.demo:
     live_store.erase(live_db)
-    flask.flash('The demo is deleted.', category='success')
+    flask.flash('The virtual match is deleted.', category='success')
   elif what == 'delete':
     deleted_db = live_store.delete(live_db, me)
     said = '%s is deleted.'
@@ -149,7 +149,7 @@ def end(live_db, by):
   if error:
     return None
   if live_db.demo:
-    return 'A demo is never saved.'
+    return 'A virtual match is never saved.'
   if not match_db:
     return 'No set was finished, so nothing is saved.'
   return 'It is saved as %s.' % sets_text(live_store.sets_in(live_db, match_db))
@@ -297,7 +297,7 @@ def words(event, live_db, names, name_of):
     sets = event.get('sets') or [0, 0]
     saved = 'Saved as %s.' % sets_text(sets) if any(sets) else 'No set was finished: nothing saved.'
     if live_db.demo:
-      saved = 'A demo is never saved.'
+      saved = 'A virtual match is never saved.'
   if event.get('next'):
     if what == 'cancelled':
       return 'Cancelled, if nobody taps by then', ''
@@ -336,7 +336,7 @@ def words(event, live_db, names, name_of):
 def rang(event, live_db, name_of):
   """Who knows that it closed."""
   if live_db.demo:
-    return 'A demo tells nobody.'
+    return 'A virtual match asks nobody.'
   if 'rang' not in event:
     return 'They had not started, so no phone rang.'
   heard = [name_of(user_id) for user_id in event['rang']]

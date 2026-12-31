@@ -43,6 +43,10 @@ Read that first: `branches.py`, `training.py`, `support.py`, `thoughts.py`, `rat
 `chess_title.py`, `camps.py`, `teams.py`, `academy.py`, `animals.py`, `bulldogs.py`,
 `instagram.py` and `push.py`.
 
+The small TV in the header is `control/tv_header.py`: what is on it, for whom, and where a tap
+leads. `poker_board.py` is what it says of a night of poker, and `site/tune-in.ts` asks again
+while a page stays open.
+
 Poures TV is many small files. `tv_guide.py` has the channels and what is on at every hour,
 `control/tv_shows.py` the shows, `control/tv_kids.py` the ones for the kids, `replays.py` and
 `control/tv_replay.py` the matches that are played again, and `control/tv_spots.py` the ads.
@@ -196,6 +200,9 @@ anything that needs a manual step in the Google Cloud console.
   one is a line in `headlines.py`, with its translations like any other text.
 - **A page that covers the header**, as the slides of the tour do, includes
   `bit/tune_in_slot.html` itself: a live match shows on every page.
+- **The header has to fit on a phone**, and a live match takes half of it. Anything small and
+  new up there goes into `.topbar-signs` (`bit/header.html`), and what matters more before the
+  rest: the last ones go when there is no room, and nothing ever pushes the page sideways.
 - **Taps can arrive twice.** Every poker button carries `poker.mark()`, and one at the
   dinner of a bet says how many there should be, not one more; keep it.
 - **So can the taps of a live match, and from two phones.** Each says which score it saw

@@ -1,6 +1,8 @@
-## The match that is on, in the header of every page (control/live.live_now()): the scoreboard
+## The match that is on, on the TV in the header (control/tv_header.match_on()): the scoreboard
 ## of the broadcast in two rows, what is at stake on its left, and on its right a piece of the
-## court, the way in. Whoever keeps the score goes to it, the rest to the stand.
+## court, the way in.
+# from 'macro/tune_in.html' import box
+# set live = on.live
 # set over = live.score.winner is not none
 ## It closed by itself (live_store.py), and only its own people still see it here.
 # set hold = not live.on
@@ -9,13 +11,15 @@
 # set sets = live.columns|map(attribute=0)|map('join', '–')|join(', ')
 # set letters = live.names|map('length')|max
 # set tight = letters + 3 * live.columns|length > 12
-<a class="tune-in-box {{'is-demo' if live.live_db.demo}} {{'is-hold' if hold}}" href="{{live.url}}" data-ref="{{live.live_db.ref}}" data-tag="{{live.tag}}" data-playing="{{live.playing|join(' ')}}" data-surface="{{live.live_db.surface}}" data-look="{{live.live_db.look}}" aria-label="{{'On hold' if hold else 'Demo' if live.live_db.demo else 'Live'}}: {{live.names|join(' – ')}}, {{sets}}. {{word}}" title="{{live.names|join(' – ')}}">
+# set names = live.names|join(' – ')
+# set state = 'On hold' if hold else live.live_db.sign|capitalize
+# call box(on, ('is-demo' if live.live_db.demo) ~ (' is-hold' if hold), '%s: %s, %s. %s'|format(state, names, sets, word), names, live.live_db.surface, live.live_db.look)
   <span class="tune-in-on" aria-hidden="true">
     <span class="tune-in-roll">
       # if hold
         <span class="tune-in-stake"><b>ON</b> <b>HOLD</b></span>
       # else
-        <span class="tune-in-live"><i></i> {{'DEMO' if live.live_db.demo else 'LIVE'}}</span>
+        <span class="tune-in-live"><i></i> {{live.live_db.sign}}</span>
       # endif
       # if live.stake
         <span class="tune-in-stake is-{{live.stake[0]}}"><b>{{live.stake[1][0]}}</b> <b>{{live.stake[1][1]}}</b></span>
@@ -45,4 +49,4 @@
       <small><span class="bi bi-eye-fill"></span> {{live.viewers}}</small>
     # endif
   </span>
-</a>
+# endcall
