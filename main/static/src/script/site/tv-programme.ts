@@ -239,11 +239,14 @@ class Programme {
   }
 
   /** The change of the year, while it is on: on every channel at the same time, by the clock of
-   * whoever watches. Only the kids and the music have one of their own (mtv-drop.ts). */
+   * whoever watches. Only the kids and the music have one of their own (mtv-drop.ts), and the
+   * music only while there is any. */
   private change(channel: Channel, at: number): (Slot & {into: number}) | null {
     const show = this.show(CHANGE);
     const ours = this.midnights.find(({flag}) => !flag);
-    if (!show || !ours || [KIDS, MTV].includes(channel.key)) return null;
+    const {key} = channel;
+    const hasOwn = key === KIDS || (key === MTV && this.show(MTV));
+    if (!show || !ours || hasOwn) return null;
     const into = (at - ours.at) / 1000 + ROUND_BEFORE;
     const seconds = ROUND_BEFORE + ROUND_AFTER;
     return into >= 0 && into < seconds ? {show, seconds, into} : null;
