@@ -446,9 +446,20 @@ html {
 }
 
 /* Next to a countdown the chips are only their picture, and so is everything up to a small */
-/* laptop while something waits for them. */
+/* laptop while something waits for them. On a tablet and a phone what a fan has on their TV */
+/* needs the room too. */
 .topbar:has(.count-chip, .tune-in-next) :is(.whats-new-text, .install-chip-text) {
   display: none;
+}
+@media (--tablet-down) {
+  .topbar:has(.tune-in-box.is-past) :is(.whats-new-text, .install-chip-text) {
+    display: none;
+  }
+}
+@media (max-width: 479px) {
+  .topbar:has(.tune-in-box.is-past) .topbar-brand-name {
+    display: none;
+  }
 }
 @media (max-width: 1199px) {
   .topbar-signs:has(.sign-ups-badge, .meeting-sign) {
@@ -485,7 +496,7 @@ html {
 
 /* While a match or a poker night is on it is the news of the day: What's new and the app */
 /* wait, and what is only a name makes room for the score. */
-.topbar:has(.tune-in-box) {
+.topbar:has(.tune-in-box:not(.is-past)) {
   .topbar-nav {
     flex-shrink: 0;
   }

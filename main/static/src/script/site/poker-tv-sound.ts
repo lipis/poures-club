@@ -188,7 +188,7 @@ const rockets = (loud: number): void =>
     () => 700 + Math.random() * 900,
   );
 
-export const play = (what: 'switch' | 'word' | 'whistle'): void => {
+export const play = (what: 'switch' | 'word' | 'whistle' | 'pop'): void => {
   if (!isOn && what !== 'whistle') return;
   if (audio?.state !== 'running') return;
   if (what === 'switch') {
@@ -200,6 +200,10 @@ export const play = (what: 'switch' | 'word' | 'whistle'): void => {
   } else if (what === 'word') {
     slide(120, 36, 0.9, 1.1, 0, 'sine', out);
     puff(240, 0.5, 0.7, 0, 0.8, out);
+  } else if (what === 'pop') {
+    slide(300, 1300, 0.6, 0.06, 0, 'sine', out);
+    puff(900, 0.8, 0.1, 0, 1.2, out);
+    puff(5400, 0.16, 1.8, 0.07, 0.6, out);
   } else {
     slide(1500, 2700, 0.16, 0.22, 0, 'sine', out);
     slide(2600, 1700, 0.16, 0.34, 0.26, 'sine', out);

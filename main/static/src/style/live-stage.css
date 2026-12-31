@@ -120,6 +120,7 @@
   transition: transform 0.7s cubic-bezier(0.4, 0, 0.3, 1);
 }
 .ct-fan image,
+.ct-fan > g,
 .ct-spud path {
   animation: live-sit 0.5s cubic-bezier(0.3, 1.6, 0.6, 1) backwards;
 }
@@ -146,6 +147,16 @@
   }
   &.ct-spud-3 {
     fill: var(--oc-lime-4);
+  }
+}
+.ct-scarf path {
+  fill: var(--scarf);
+  stroke: var(--oc-gray-8);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  &.ct-scarf-2 {
+    fill: var(--scarf-2);
+    stroke: none;
   }
 }
 /* A wave after a set and at the end. */

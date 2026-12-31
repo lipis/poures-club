@@ -1,4 +1,5 @@
 # extends 'base.html'
+# import 'macro/fans.html' as fan_club with context
 
 # block content
   <div class="row history-page clubs-home">
@@ -40,6 +41,14 @@
             <span class="clubs-next-text">
               <b>{{_('Ξενάγηση για ιδρυτές') if current_user.id > 0 and current_user.user_db.founder else _('Ξενάγηση στα club')}}</b>
               <small>{{_('Λίγα λεπτά')}}</small>
+            </span>
+            <span class="bi bi-chevron-right"></span>
+          </a>
+          <a href="{{url_for('fan_club')}}">
+            <span class="fan-mark fan-tennis" aria-hidden="true">{{fan_club.scarf()}}</span>
+            <span class="clubs-next-text">
+              <b>Poures Fan Club</b>
+              <small>{{my_fan_label() or _('Μπαίνεις με ένα πάτημα')}}</small>
             </span>
             <span class="bi bi-chevron-right"></span>
           </a>

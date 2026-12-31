@@ -139,19 +139,7 @@
         <p class="ll-count"><b>{{fan_count|num}}</b> tennis {{'fan' if fan_count == 1 else 'fans'}}</p>
       # endif
       <p>{{_('Όποιος μπει να δει έναν αγώνα παίρνει εισιτήριο με τον δικό του αριθμό. Δεν χρειάζεται λογαριασμός.')}}</p>
-      # if runs
-        # if fans
-          <details>
-            <summary>{{_('Ποιοι είναι')}}</summary>
-            <ol>
-              # for fan_db in fans
-                # set fan_user = fan_users[fan_db.user_key]
-                <li><b>{{fan_db.number}}</b> {% if fan_user %}<a href="{{url_for('player_profile', username=fan_user.username)}}">{{fan_user.nickname}}</a>{% else %}{{_('Χωρίς λογαριασμό')}}{% endif %} <small>{{fan_db.matches|length}} {{plural(fan_db.matches|length, 'αγώνας', 'αγώνες')}}</small></li>
-              # endfor
-            </ol>
-          </details>
-        # endif
-      # endif
+      <a href="{{url_for('fan_club')}}#tennis">Poures Fan Club <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
     </aside>
   </div>
 

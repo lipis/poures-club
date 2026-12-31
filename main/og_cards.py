@@ -206,6 +206,16 @@ def tv_card(title, line, brand):
   return og_image.jpeg(img)
 
 
+def fans_card(title, line, brand):
+  """The stand full of fans (og/pages/fans.webp), one of them with the scarf up."""
+  img = _slope(GREEN_9, GRAY_9)
+  img.alpha_composite(_open('fans.webp'))
+  _words(
+    img, title, '', line, Palette(None, None, WHITE, LIME_3), brand, size=96, width=560, top=150
+  )
+  return og_image.jpeg(img)
+
+
 def privacy_card(title, line, brand):
   img = og_image._background(court=False).copy()
   lock = _open('padlock.png').rotate(-8, Image.BICUBIC, expand=True)

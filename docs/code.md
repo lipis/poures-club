@@ -37,9 +37,9 @@ few members, put them in Tennis and log some matches. Your data is in
 
 Every feature starts with a comment on top of its file that says how it works and why.
 Read that first: `branches.py`, `training.py`, `support.py`, `thoughts.py`, `rating.py`,
-`live_score.py`, `match_story.py`, `press.py`, `slams.py`, `slam_race.py`, `bets.py`, `slips.py`,
-`chips.py`, `poker.py`, `poker_tour.py`, `poker_persona.py`, `poker_career.py`, `announcer.py`,
-`clubs.py`, `invites.py`, `tennis_profile.py`, `chess_profile.py`, `chess_tour.py`,
+`live_score.py`, `fans.py`, `match_story.py`, `press.py`, `slams.py`, `slam_race.py`, `bets.py`,
+`slips.py`, `chips.py`, `poker.py`, `poker_tour.py`, `poker_persona.py`, `poker_career.py`,
+`announcer.py`, `clubs.py`, `invites.py`, `tennis_profile.py`, `chess_profile.py`, `chess_tour.py`,
 `chess_title.py`, `camps.py`, `teams.py`, `academy.py`, `animals.py`, `bulldogs.py`,
 `instagram.py`, `push.py`, `branch_tree.py`, `statutes.py` and `shares.py`.
 
@@ -278,7 +278,9 @@ anything that needs a manual step in the Google Cloud console.
   and without one they aren't there.
 - **The bottles that people bring to a poker night, their shop and its hours** are all in
   `bags.py`. A day on which the shops close early goes in its `LAST_HOURS`, and without one
-  the page has only the hours of any week.
+  the page has only the hours of any week. What goes in a glass on the table and in which colour
+  is in there too, in `DRINKS` and `COLOURS`, and every kind has its own glass in
+  `macro/poker_glasses.html`.
 - **The clock for the tablets of a poker night** (`templates/poker/room.html`) is a page on its
   own, written the way it was in 2015: old tablets have to run it. No arrow functions, no `let`,
   no `gap` in there, and a test looks. It takes nothing from the rest of the site, so a change
@@ -288,6 +290,12 @@ anything that needs a manual step in the Google Cloud console.
   what everybody sees. `User.username` is the address that comes out of it. Only
   `User.rename()` changes them, both at once. A member that the code calls by name, such as
   the mentor, comes from `User.known()`, because they can pick another username too.
+- **A fan isn't a member, and may have no account.** Whether somebody is one goes through
+  `fans.find()` and `fans.sections_of()`, never `User.fan`: that is only their number, which stays
+  after they leave, and also when they join the club that they were a fan of. `Fan.idol` stays too,
+  so ask `fans.idol_of()`. A new section is a line in `fans.SECTIONS`, its colours in `fans.css`,
+  its gate in `fans.html`, and the last thing that happened there in `LATEST` of `control/fan.py`,
+  for the set in the header.
 - **Whoever comes from outside for a team has an account too** (`User.outsider`), but is no
   member. Whatever goes through everybody asks `User.members()`, never all the users, and
   `auth.login_required` doesn't let them in. What is theirs as well asks for
