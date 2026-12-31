@@ -1,0 +1,55 @@
+## Poures MTV: all of it is one scene, and site/mtv.ts plays it. There are two pictures, one above
+## the other: the sign of the channel, and the set with the video. Only one of them is on the
+## screen, and the picture rolls to the other. show.air: everything that there is to play
+## (tv_mtv.air()).
+# import 'macro/mtv.html' as mtv
+<div class="mtv" data-mtv='{{show.air|tojson}}' data-on="sign" data-ident="logo" data-skin="fries" data-frame="stage" data-paint="0" data-side="0" data-sound="off">
+  {{mtv.patterns()}}
+  <div class="mtv-roll">
+    <div class="mtv-sign">
+      <div class="mtv-card is-logo">{{mtv.logo()}}</div>
+      <div class="mtv-card is-moon">{{mtv.moon()}}<p class="mtv-radio">{{_('Ένα μικρό βήμα για μια πατάτα, ένα μεγάλο για τον πουρέ.')}}</p></div>
+      <div class="mtv-card is-wall">{{mtv.wall()}}</div>
+      <div class="mtv-card is-host">
+        {{mtv.host()}}
+        <div class="mtv-speech"><p data-mtv-say></p><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M26 3L4 15 26 22"/></svg></div>
+        <p class="mtv-coming"><span>{{_('Τώρα')}}</span> <b data-mtv-next></b> <small data-mtv-by></small></p>
+      </div>
+      <div class="mtv-card is-words" aria-hidden="true">
+        # for n in range(5)
+          <p class="mtv-row" style="--n: {{n}}">{% for again in range(4) %}<span {{'data-mtv-next' if n % 2 else 'data-mtv-by' if n == 2}}>{{'Poures MTV' if n in (0, 4)}}</span> <i></i> {% endfor %}</p>
+        # endfor
+        <div class="mtv-stamp">{{mtv.logo()}}</div>
+      </div>
+      <div class="mtv-card is-tuning">{{mtv.tuning()}}<p class="mtv-wait">{{_('Χάθηκε το σήμα. Η μπάντα κουρδίζει.')}}</p></div>
+    </div>
+    <div class="mtv-set">
+      <div class="mtv-video" data-mtv-video></div>
+      <div class="mtv-side">
+        <div class="mtv-art is-stage">{{mtv.stage()}}</div>
+        <div class="mtv-art is-popup">{{mtv.deck()}}</div>
+        <div class="mtv-art is-sofa">{{mtv.sofa()}}</div>
+        <div class="mtv-art is-big" aria-hidden="true"><p>{% for again in range(4) %}<span data-mtv-band></span> <i></i> {% endfor %}</p></div>
+        <div class="mtv-talk">
+          <p class="mtv-said is-left" data-mtv-left></p>
+          <p class="mtv-said is-right" data-mtv-right></p>
+          <div class="mtv-fact"><p data-mtv-fact></p><small data-mtv-source></small></div>
+        </div>
+        <div class="mtv-stamp">{{mtv.logo()}}</div>
+      </div>
+      <div class="mtv-foot">
+        {{mtv.crowd()}}
+        <div class="mtv-credits">
+          <p class="mtv-band" data-mtv-band></p>
+          <p class="mtv-title" data-mtv-title></p>
+          <p class="mtv-from"><span data-mtv-record></span> <a class="mtv-whole" href="https://www.youtube.com" target="_blank" rel="noopener" data-mtv-whole><span class="bi bi-youtube" aria-hidden="true"></span> <span>{{_('Όλο το τραγούδι')}}</span></a></p>
+        </div>
+        <p class="mtv-then" aria-hidden="true"><span>{{_('Μετά')}}</span> <b data-mtv-then></b></p>
+        ## A page that opens on it by itself has no sound before somebody asks for it.
+        <button type="button" class="mtv-hear" data-tv-loud><span class="bi bi-volume-up-fill" aria-hidden="true"></span> <span>{{_('Πάτα για ήχο')}}</span></button>
+        <p class="mtv-hear is-tap"><span class="bi bi-play-fill" aria-hidden="true"></span> <span>{{_('Πάτα πάνω στο βίντεο')}}</span></p>
+        <i class="mtv-bar" aria-hidden="true"></i>
+      </div>
+    </div>
+  </div>
+</div>

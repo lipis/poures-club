@@ -1,0 +1,1342 @@
+/* Poures MTV (templates/tv/show/mtv.html, site/mtv.ts). There are two pictures, the sign of the
+   channel above the set with the video, and the screen rolls from one to the other. Nothing ever
+   lies over the video: YouTube wants it that way.
+
+   Everything is measured by the screen that it is on (.tv-spot is the container). What changes from
+   song to song are data-ident and data-skin, for the sign, and data-frame, data-paint and data-side,
+   for the set. */
+
+/* The channel ------------------------------------------------------------------- */
+.sh-mtv,
+.sh-tuning {
+  background: var(--oc-gray-9);
+  color: var(--oc-white);
+  cursor: default;
+  transition: none;
+  > .ts-in {
+    display: block;
+    padding: 0;
+    font-size: 16px;
+  }
+}
+/* Its own sign is on the set. */
+.tv-screen:has(:is(.sh-mtv, .sh-tuning).is-on) .tv-bug {
+  visibility: hidden;
+}
+.tv-loud {
+  .bi-volume-up-fill,
+  &[aria-pressed='true'] .bi-volume-mute-fill {
+    display: none;
+  }
+  &[aria-pressed='true'] .bi-volume-up-fill {
+    display: inline;
+  }
+  /* What is missing. */
+  &[aria-pressed='false'] {
+    background: var(--chan);
+    color: var(--oc-gray-9);
+  }
+}
+
+.mtv {
+  --beat: 0.24s; /* from one note to the next (mtv-sound.ts) */
+  --a: var(--oc-violet-7);
+  --b: var(--oc-violet-9);
+  --c: var(--oc-yellow-4);
+  --k: var(--oc-white);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  &[data-paint='1'] {
+    --a: var(--oc-yellow-4);
+    --b: var(--oc-orange-5);
+    --c: var(--oc-red-7);
+    --k: var(--oc-gray-9);
+  }
+  &[data-paint='2'] {
+    --a: var(--oc-teal-7);
+    --b: var(--oc-teal-9);
+    --c: var(--oc-pink-3);
+    --k: var(--oc-white);
+  }
+  &[data-paint='3'] {
+    --a: var(--oc-red-7);
+    --b: var(--oc-red-9);
+    --c: var(--oc-cyan-3);
+    --k: var(--oc-white);
+  }
+  &[data-paint='4'] {
+    --a: var(--oc-indigo-8);
+    --b: var(--oc-blue-9);
+    --c: var(--oc-lime-4);
+    --k: var(--oc-white);
+  }
+  :where(p, small) {
+    margin: 0;
+  }
+}
+.mtv-patterns {
+  position: absolute;
+}
+/* As on an old TV that can't hold its picture. */
+.mtv-roll {
+  position: absolute;
+  inset: 0;
+  transition: transform 0.52s cubic-bezier(0.6, 0, 0.3, 1.12);
+  .mtv[data-on='set'] & {
+    transform: translateY(-100cqh);
+  }
+}
+:is(.mtv-sign, .mtv-set) {
+  position: absolute;
+  left: 0;
+  width: 100cqw;
+  height: 100cqh;
+  overflow: hidden;
+}
+.mtv-sign {
+  top: 0;
+}
+.mtv-set {
+  top: 100cqh;
+}
+
+/* The sign ---------------------------------------------------------------------- */
+/* What it is made of. In the shop window every sign has a data-skin of its own. */
+:is(.mtv, .mtv-wall i) {
+  --skin: initial;
+  --fry: var(--oc-yellow-4);
+  --lit: var(--oc-yellow-1);
+  --dim: var(--oc-orange-5);
+  --mark: var(--oc-yellow-7);
+  --line: var(--oc-gray-9);
+  --sauce: var(--oc-red-7);
+  --shine: var(--oc-red-3);
+  --glow: none;
+  --salt: visible;
+}
+:is(.mtv, .mtv-wall i)[data-skin='neon'] {
+  --fry: color-mix(in srgb, var(--oc-indigo-9) 60%, var(--oc-black));
+  --lit: color-mix(in srgb, var(--oc-cyan-9) 60%, var(--oc-black));
+  --dim: color-mix(in srgb, var(--oc-grape-9) 60%, var(--oc-black));
+  --mark: var(--oc-cyan-7);
+  --line: var(--oc-cyan-3);
+  --sauce: var(--oc-pink-5);
+  --shine: var(--oc-pink-1);
+  --glow: drop-shadow(0 0 5px var(--oc-cyan-5));
+  --salt: hidden;
+}
+:is(.mtv, .mtv-wall i)[data-skin='checks'] {
+  --skin: url('#mtv-checks');
+  --lit: var(--oc-red-3);
+  --dim: var(--oc-red-7);
+  --mark: transparent;
+  --sauce: var(--oc-green-7);
+  --shine: var(--oc-green-3);
+}
+:is(.mtv, .mtv-wall i)[data-skin='court'] {
+  --skin: url('#mtv-court');
+  --lit: var(--oc-lime-2);
+  --dim: var(--oc-lime-7);
+  --mark: transparent;
+  --sauce: var(--oc-orange-7);
+  --shine: var(--oc-orange-3);
+}
+:is(.mtv, .mtv-wall i)[data-skin='candy'] {
+  --skin: url('#mtv-candy');
+  --lit: var(--oc-white);
+  --dim: var(--oc-red-8);
+  --mark: transparent;
+  --sauce: var(--oc-cyan-6);
+  --shine: var(--oc-cyan-2);
+}
+:is(.mtv, .mtv-wall i)[data-skin='vinyl'] {
+  --skin: url('#mtv-vinyl');
+  --lit: var(--oc-gray-6);
+  --dim: var(--oc-gray-8);
+  --mark: transparent;
+  --line: var(--oc-black);
+  --sauce: var(--oc-white);
+  --shine: var(--oc-gray-4);
+}
+:is(.mtv, .mtv-wall i)[data-skin='disco'] {
+  --skin: url('#mtv-disco');
+  --lit: var(--oc-white);
+  --dim: var(--oc-grape-6);
+  --mark: transparent;
+  --sauce: var(--oc-yellow-4);
+  --shine: var(--oc-yellow-1);
+}
+:is(.mtv, .mtv-wall i)[data-skin='ice'] {
+  --fry: var(--oc-cyan-2);
+  --lit: var(--oc-white);
+  --dim: var(--oc-cyan-5);
+  --mark: var(--oc-white);
+  --line: var(--oc-blue-9);
+  --sauce: var(--oc-blue-7);
+  --shine: var(--oc-blue-3);
+}
+:is(.mtv, .mtv-wall i)[data-skin='gold'] {
+  --fry: var(--oc-yellow-5);
+  --lit: var(--oc-yellow-1);
+  --dim: var(--oc-orange-8);
+  --mark: var(--oc-yellow-2);
+  --sauce: var(--oc-teal-7);
+  --shine: var(--oc-teal-3);
+}
+:is(.mtv, .mtv-wall i)[data-skin='zebra'] {
+  --skin: url('#mtv-zebra');
+  --lit: var(--oc-white);
+  --dim: var(--oc-gray-7);
+  --mark: transparent;
+  --sauce: var(--oc-pink-6);
+  --shine: var(--oc-pink-2);
+}
+.mtv-logo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: var(--glow);
+}
+.mtv-ink {
+  stroke: var(--line);
+  stroke-width: 7;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.mtv-front {
+  fill: var(--skin, var(--fry));
+}
+.mtv-side {
+  fill: var(--dim);
+}
+.mtv-cap {
+  fill: var(--lit);
+}
+.mtv-mark {
+  fill: none;
+  stroke: var(--mark);
+  stroke-width: 5;
+}
+.mtv-sauce {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  path {
+    stroke-dasharray: 1;
+  }
+  .is-line {
+    stroke: var(--line);
+    stroke-width: 34;
+  }
+  .is-red {
+    stroke: var(--sauce);
+    stroke-width: 21;
+  }
+  .is-lit {
+    stroke: var(--shine);
+    stroke-width: 5;
+    transform: translate(-4px, -4px);
+  }
+  .is-drip {
+    stroke: var(--sauce);
+    stroke-width: 9;
+    stroke-dasharray: none;
+  }
+}
+.mtv-salt {
+  fill: var(--oc-white);
+  stroke: var(--line);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  visibility: var(--salt);
+}
+
+/* It falls into its place with the notes, one fry after the other, and then comes the ketchup. */
+.mtv-sign.is-new .is-logo {
+  .mtv-fry {
+    animation: mtv-fall 0.42s calc(0.42s + var(--n) * var(--beat)) cubic-bezier(0.3, 0, 0.6, 1) both;
+  }
+  .mtv-sauce :is(.is-line, .is-red, .is-lit) {
+    animation: mtv-write 0.26s calc(0.42s + (4 + var(--n) * 0.7) * var(--beat)) ease-in-out both;
+  }
+  .is-drip {
+    transform-origin: 0 180px;
+    animation: mtv-drip 1.6s calc(0.42s + 6.4 * var(--beat)) ease-out both;
+  }
+  .mtv-salt {
+    animation: mtv-salt 0.6s calc(0.42s + 5.4 * var(--beat)) cubic-bezier(0.3, 0, 0.7, 1) both;
+  }
+  .mtv-logo {
+    animation: mtv-shake 0.4s calc(0.42s + 4 * var(--beat)) linear;
+  }
+}
+@keyframes mtv-fall {
+  from {
+    opacity: 0;
+    transform: translateY(-420px) rotate(26deg);
+  }
+  1% {
+    opacity: 1;
+  }
+  62% {
+    transform: translateY(0) rotate(0deg);
+  }
+  78% {
+    transform: translateY(-12px) rotate(-2deg);
+  }
+}
+@keyframes mtv-write {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+}
+@keyframes mtv-drip {
+  from {
+    opacity: 0;
+    transform: scaleY(0.2);
+  }
+  20% {
+    opacity: 1;
+  }
+}
+@keyframes mtv-salt {
+  from {
+    opacity: 0;
+    transform: translateY(-300px);
+  }
+  20% {
+    opacity: 1;
+  }
+}
+@keyframes mtv-shake {
+  20% {
+    transform: scale(1.06) rotate(-2deg);
+  }
+  50% {
+    transform: scale(0.98) rotate(1deg);
+  }
+}
+
+/* What comes between two songs --------------------------------------------------- */
+.mtv-card {
+  position: absolute;
+  inset: 0;
+  display: none;
+  overflow: hidden;
+}
+.mtv[data-ident='logo'] .is-logo,
+.mtv[data-ident='moon'] .is-moon,
+.mtv[data-ident='wall'] .is-wall,
+.mtv[data-ident='host'] .is-host,
+.mtv[data-ident='words'] .is-words,
+.mtv[data-ident='tuning'] .mtv-card.is-tuning {
+  display: grid;
+}
+
+/* The sign alone, on whatever goes with it. */
+.mtv-card.is-logo {
+  place-items: center;
+  /* A paper bag, with the rays of a rising sun. */
+  background: repeating-conic-gradient(
+    from 0deg at 50% 62%,
+    var(--oc-red-7) 0 9deg,
+    var(--oc-red-6) 9deg 18deg
+  );
+  .mtv-logo {
+    position: relative;
+    width: min(74cqw, 100cqh);
+    height: 78cqh;
+  }
+  [data-skin='neon'] & {
+    background:
+      linear-gradient(transparent 60%, color-mix(in srgb, var(--oc-grape-7) 70%, transparent)),
+      repeating-linear-gradient(var(--oc-grape-8) 0 2px, transparent 2px 7cqh),
+      repeating-linear-gradient(90deg, var(--oc-grape-8) 0 2px, transparent 2px 7cqh),
+      color-mix(in srgb, var(--oc-indigo-9) 40%, var(--oc-black));
+  }
+  [data-skin='checks'] & {
+    background: repeating-linear-gradient(90deg, var(--oc-blue-6) 0 6cqw, var(--oc-blue-7) 6cqw 12cqw);
+  }
+  [data-skin='court'] & {
+    background:
+      linear-gradient(var(--oc-white), var(--oc-white)) 50% 0 / 1cqw 100% no-repeat,
+      linear-gradient(var(--oc-white), var(--oc-white)) 0 82% / 100% 1cqw no-repeat,
+      linear-gradient(var(--oc-white), var(--oc-white)) 0 18% / 100% 1cqw no-repeat,
+      linear-gradient(var(--oc-blue-7) 82%, var(--oc-blue-9) 82%);
+  }
+  [data-skin='candy'] & {
+    background:
+      conic-gradient(from 45deg, transparent 75%, var(--oc-pink-3) 0) 0 0 / 11cqh 11cqh,
+      var(--oc-pink-2);
+  }
+  [data-skin='vinyl'] & {
+    background: linear-gradient(
+      160deg,
+      var(--oc-orange-2) 30%,
+      var(--oc-yellow-5) 30% 40%,
+      var(--oc-orange-6) 40% 50%,
+      var(--oc-red-7) 50% 60%,
+      var(--oc-teal-8) 60%
+    );
+  }
+  [data-skin='disco'] & {
+    background: repeating-conic-gradient(
+      from 0deg at 50% 0,
+      var(--oc-violet-9) 0 14deg,
+      var(--oc-grape-8) 14deg 28deg
+    );
+  }
+  [data-skin='ice'] & {
+    background: linear-gradient(var(--oc-blue-8), var(--oc-cyan-4) 78%, var(--oc-white) 78%);
+  }
+  [data-skin='gold'] & {
+    background:
+      repeating-linear-gradient(90deg, var(--oc-yellow-5) 0 3cqw, transparent 3cqw 6cqw) 0 0 / 100% 4cqh no-repeat,
+      repeating-linear-gradient(90deg, var(--oc-yellow-5) 0 3cqw, transparent 3cqw 6cqw) 0 100% / 100% 4cqh no-repeat,
+      var(--oc-teal-9);
+  }
+  [data-skin='zebra'] & {
+    background: repeating-linear-gradient(-55deg, var(--oc-yellow-4) 0 7cqw, var(--oc-lime-4) 7cqw 14cqw);
+  }
+}
+
+/* The first one there. */
+.mtv-card.is-moon {
+  background: linear-gradient(var(--oc-black), var(--oc-indigo-9) 120%);
+}
+.mtv-moon {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke-linejoin: round;
+  :is(.mtv-astronaut, .mtv-flag > path) {
+    stroke: var(--oc-gray-9);
+    stroke-width: 5;
+    stroke-linecap: round;
+  }
+}
+/* An arm or a leg is a line with another one on it (macro/gigs.html). */
+:is(.mtv-moon, .mtv-host) .is-limb {
+  stroke: var(--oc-gray-9);
+  &.is-in {
+    stroke: var(--in);
+  }
+}
+.mtv-stars {
+  fill: var(--oc-white);
+}
+.mtv-cloth {
+  fill: var(--c);
+  animation: mtv-cloth 1.8s steps(1) infinite;
+}
+.mtv-flag {
+  transform-origin: 154px -140px;
+  animation: mtv-flag 1.6s ease-in-out infinite alternate;
+}
+@keyframes mtv-flag {
+  from {
+    transform: skewY(2deg);
+  }
+  to {
+    transform: skewY(-3deg) scaleX(0.96);
+  }
+}
+@keyframes mtv-cloth {
+  0% {
+    fill: var(--oc-cyan-4);
+  }
+  20% {
+    fill: var(--oc-pink-5);
+  }
+  40% {
+    fill: var(--oc-lime-4);
+  }
+  60% {
+    fill: var(--oc-violet-5);
+  }
+  80% {
+    fill: var(--oc-orange-5);
+  }
+}
+.is-new .mtv-plant {
+  animation: mtv-land 1.5s 0.3s cubic-bezier(0.3, 0, 0.5, 1) both;
+}
+@keyframes mtv-land {
+  from {
+    transform: translate(236px, 60px);
+  }
+  50% {
+    transform: translate(236px, 266px);
+  }
+  72% {
+    transform: translate(236px, 236px);
+  }
+  to {
+    transform: translate(236px, 262px);
+  }
+}
+.mtv-radio {
+  align-self: end;
+  position: relative;
+  max-width: 34ch;
+  padding: 0 0 5cqh 5cqw;
+  color: var(--oc-white);
+  font-family: var(--font-family-display);
+  font-size: clamp(12px, min(3.4cqw, 5cqh), 40px);
+  font-weight: 800;
+  line-height: 1.15;
+  text-shadow: 0 0.06em 0 var(--oc-gray-9), 0 0 0.6em var(--oc-gray-9);
+  text-wrap: balance;
+}
+
+/* A shop window. */
+.mtv-card.is-wall {
+  background: var(--oc-gray-9);
+}
+.mtv-wall {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 2cqh 1.4cqw;
+  padding: 2.4cqh 1.8cqw;
+  i {
+    display: grid;
+    padding: 12% 20% 12% 14%;
+    border: solid var(--oc-gray-7);
+    border-width: 0.7cqw 2.4cqw 0.7cqw 0.7cqw;
+    border-radius: 1.6cqw;
+    background: var(--oc-red-7);
+    min-height: 0;
+    &[data-skin='zebra'] {
+      background: var(--oc-lime-4);
+    }
+    &[data-skin='neon'] {
+      background: var(--oc-black);
+    }
+    &[data-skin='checks'] {
+      background: var(--oc-blue-6);
+    }
+    &[data-skin='court'] {
+      background: var(--oc-blue-8);
+    }
+    &[data-skin='candy'] {
+      background: var(--oc-pink-2);
+    }
+    &[data-skin='disco'] {
+      background: var(--oc-violet-8);
+    }
+    &[data-skin='vinyl'] {
+      background: var(--oc-orange-4);
+    }
+    &[data-skin='ice'] {
+      background: var(--oc-blue-7);
+    }
+    &[data-skin='gold'] {
+      background: var(--oc-teal-9);
+    }
+  }
+}
+.is-new .mtv-wall i {
+  animation: mtv-turn-on 0.5s calc(0.4s + var(--n) * 0.12s) both;
+}
+@keyframes mtv-turn-on {
+  from {
+    filter: brightness(0);
+  }
+  40% {
+    filter: brightness(2.4) saturate(0.2);
+  }
+  to {
+    filter: none;
+  }
+}
+
+/* Whoever says what comes. */
+.mtv-card.is-host {
+  grid-template: 'host speech' minmax(0, 1fr) 'host coming' auto / 46cqw minmax(0, 1fr);
+  gap: 0 3cqw;
+  padding: 7cqh 5cqw 0 2cqw;
+  background: repeating-linear-gradient(115deg, var(--oc-cyan-4) 0 5cqw, var(--oc-cyan-5) 5cqw 10cqw);
+  color: var(--oc-gray-9);
+}
+.mtv-host {
+  grid-area: host;
+  align-self: end;
+  width: 100%;
+  height: 86cqh;
+}
+.mtv-scratch {
+  animation: mtv-scratch 0.48s ease-in-out infinite alternate;
+}
+@keyframes mtv-scratch {
+  to {
+    transform: translateX(8px);
+  }
+}
+.mtv-speech {
+  grid-area: speech;
+  position: relative;
+  align-self: center;
+  padding: 1.1em 1.4em;
+  border: 0.22em solid var(--oc-gray-9);
+  border-radius: 1.1em;
+  background: var(--oc-white);
+  font-family: var(--font-family-display);
+  font-size: clamp(10px, 2.2cqw, 34px);
+  font-weight: 800;
+  line-height: 1.16;
+  text-align: left;
+  p {
+    font-size: clamp(13px, min(4cqw, 7cqh, 190cqw / var(--letters, 1)), 58px);
+    text-wrap: balance;
+  }
+  /* It points at whoever says it, and it opens the border: 20 of its units are 1em. */
+  svg {
+    position: absolute;
+    top: 50%;
+    right: 100%;
+    width: 1.3em;
+    height: 1.3em;
+    fill: var(--oc-white);
+    stroke: var(--oc-gray-9);
+    stroke-width: 4.4;
+    stroke-linejoin: round;
+  }
+}
+.is-new .mtv-speech {
+  animation: mtv-pop 0.4s 0.9s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+@keyframes mtv-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  30% {
+    opacity: 1;
+  }
+}
+.mtv-coming {
+  grid-area: coming;
+  padding-bottom: 7cqh;
+  font-size: clamp(12px, min(2.4cqw, 4.2cqh), 32px);
+  line-height: 1.2;
+  text-align: left;
+  span {
+    display: inline-block;
+    padding: 0.1em 0.5em;
+    border-radius: 0.3em;
+    background: var(--oc-gray-9);
+    color: var(--oc-cyan-3);
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+  b {
+    display: block;
+    margin-top: 0.15em;
+    font-family: var(--font-family-display);
+    font-size: 1.6em;
+    font-weight: 800;
+    line-height: 1.05;
+  }
+  small {
+    font-size: 1em;
+    font-weight: 600;
+  }
+}
+
+/* The name of the next song, as big as it gets. */
+.mtv-card.is-words {
+  align-content: space-between;
+  gap: 1cqh;
+  padding: 2cqh 0;
+  background: var(--oc-yellow-4);
+  color: var(--oc-gray-9);
+  .mtv-stamp {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 50cqh;
+    height: 40cqh;
+    padding: 3cqh;
+    background: var(--oc-red-7);
+    transform: translate(-50%, -50%) rotate(-7deg);
+  }
+}
+.mtv-row {
+  width: max-content;
+  overflow: hidden;
+  font-family: var(--font-family-display);
+  font-size: 15cqh;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  white-space: nowrap;
+  animation: mtv-run 26s calc(var(--n) * -3s) linear infinite;
+  &:nth-child(even) {
+    color: var(--oc-red-7);
+    animation-direction: reverse;
+  }
+  i {
+    display: inline-block;
+    width: 0.34em;
+    height: 0.34em;
+    margin: 0 0.16em;
+    background: currentcolor;
+    vertical-align: 0.16em;
+    transform: rotate(45deg);
+  }
+}
+@keyframes mtv-run {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* There is nothing to hear. */
+.mtv-card.is-tuning {
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 2cqh;
+  padding: 5cqh 4cqw;
+  background: var(--tv-bars);
+  text-align: center;
+}
+.mtv-tuning {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.mtv-wait {
+  justify-self: center;
+  padding: 0.4em 0.9em;
+  border-radius: 0.5em;
+  background: var(--oc-gray-9);
+  font-family: var(--font-family-display);
+  font-size: clamp(14px, min(3.4cqw, 6cqh), 46px);
+  font-weight: 800;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+/* The set ------------------------------------------------------------------------ */
+/* --side: what is next to the video. --foot: the least there is under it. */
+.mtv-set {
+  --side: 29cqw;
+  --foot: 27cqh;
+  --video: min(100cqw - var(--side), (100cqh - var(--foot)) * 16 / 9);
+  display: grid;
+  grid-template: 'video side' calc(var(--video) * 9 / 16) 'foot side' minmax(0, 1fr) / var(--video) minmax(0, 1fr);
+  background: var(--a);
+  color: var(--k);
+  .mtv[data-frame='stage'] & {
+    --side: 32cqw;
+    --foot: 32cqh;
+  }
+  .mtv[data-frame='big'] & {
+    --side: 16cqw;
+    --foot: 21cqh;
+  }
+  .mtv[data-side='1'] & {
+    grid-template: 'side video' calc(var(--video) * 9 / 16) 'side foot' minmax(0, 1fr) / minmax(0, 1fr) var(--video);
+  }
+}
+.mtv-video {
+  grid-area: video;
+  position: relative;
+  background: var(--oc-black);
+  iframe {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+}
+.mtv-side {
+  grid-area: side;
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+}
+.mtv-art {
+  position: absolute;
+  inset: 0;
+  display: none;
+  > svg {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+}
+.mtv[data-frame='stage'] .mtv-art.is-stage,
+.mtv[data-frame='popup'] .mtv-art.is-popup,
+.mtv[data-frame='sofa'] .mtv-art.is-sofa,
+.mtv[data-frame='big'] .mtv-art.is-big {
+  display: block;
+}
+/* Whatever is under the video. */
+.mtv-foot {
+  grid-area: foot;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2cqw;
+  min-width: 0;
+  padding: 0 2.4cqw;
+  overflow: hidden;
+}
+.mtv-credits {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+.mtv-band {
+  font-size: clamp(12px, min(1.9cqw, 66cqw / var(--letters, 1)), 30px);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.mtv-title {
+  font-family: var(--font-family-display);
+  /* A long one is on two lines before it is any smaller. */
+  font-size: clamp(17px, min(5cqw, 10cqh, 110cqw / var(--letters, 1)), 78px);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.06;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.mtv-from {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1em;
+  margin-top: 0.2em;
+  font-size: clamp(12px, 1.7cqw, 26px);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.mtv-whole {
+  color: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+  span:last-child {
+    text-decoration: underline;
+    text-decoration-thickness: 0.08em;
+    text-underline-offset: 0.2em;
+  }
+  .bi {
+    margin-right: 0.15em;
+  }
+  &:is(:hover, :focus) {
+    color: var(--c);
+  }
+}
+/* For the last seconds of a song. */
+.mtv-then {
+  position: absolute;
+  right: 0;
+  bottom: 0.7cqh;
+  z-index: 2;
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+  max-width: 32cqw;
+  padding: 0.3em 0.8em;
+  background: var(--c);
+  color: var(--oc-gray-9);
+  font-size: clamp(12px, 1.8cqw, 28px);
+  line-height: 1.2;
+  text-align: left;
+  transition: transform 0.4s cubic-bezier(0.3, 0, 0.3, 1);
+  &:has(b:empty) {
+    visibility: hidden;
+    transform: translateX(100%);
+    transition: none;
+  }
+  .mtv[data-paint='1'] & {
+    color: var(--oc-white);
+  }
+  span {
+    font-weight: 600;
+  }
+  b {
+    font-family: var(--font-family-display);
+    font-weight: 800;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+}
+.mtv:not([data-frame='stage']) .mtv-set:has([data-mtv-then]:not(:empty)) .mtv-from {
+  max-width: calc(100% - 31cqw);
+}
+/* How much of its part is over. */
+.mtv-bar {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 3;
+  height: 0.7cqh;
+  min-height: 3px;
+  background: var(--c);
+  transform: scaleX(var(--done, 0));
+  transform-origin: 0 0;
+  transition: transform 0.25s linear;
+}
+/* It is silent, and this is how it stops being silent. */
+.mtv-hear {
+  position: relative;
+  z-index: 1;
+  display: none;
+  flex: none;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.55em 1em;
+  border: 0;
+  border-radius: 0.7em;
+  background: var(--c);
+  color: var(--oc-gray-9);
+  font-family: var(--font-family-display);
+  font-size: clamp(14px, 2.1cqw, 32px);
+  font-weight: 800;
+  line-height: 1.15;
+  animation: mtv-hear 1.4s ease-in-out infinite;
+  .mtv[data-paint='1'] & {
+    color: var(--oc-white);
+  }
+  .mtv[data-sound='off'] &:not(.is-tap),
+  .mtv[data-sound='tap'] &.is-tap {
+    display: flex;
+  }
+}
+@keyframes mtv-hear {
+  50% {
+    transform: scale(1.05);
+  }
+}
+.mtv-side .mtv-stamp {
+  position: absolute;
+  top: 2.4cqh;
+  right: 1.4cqw;
+  left: 1.4cqw;
+  height: 17cqh;
+}
+.mtv-crowd {
+  display: none;
+}
+
+/* What they say, and what they know. */
+.mtv-talk {
+  position: absolute;
+  inset: 22cqh 1.4cqw auto;
+  z-index: 1;
+  display: grid;
+  gap: 1.6cqh;
+  color: var(--oc-gray-9);
+  font-size: clamp(13px, min(2.1cqw, 4.2cqh), 36px);
+  line-height: 1.24;
+  text-align: left;
+}
+:is(.mtv-said, .mtv-fact) {
+  position: relative;
+  padding: 0.6em 0.8em;
+  border: 0.16em solid var(--oc-gray-9);
+  border-radius: 0.8em;
+  background: var(--oc-white);
+  font-weight: 700;
+  text-wrap: pretty;
+  transform-origin: 30% 100%;
+  animation: mtv-pop 0.34s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+.mtv-said:empty,
+.mtv-fact:has(p:empty) {
+  display: none;
+}
+.mtv-said {
+  width: fit-content;
+  max-width: 94%;
+  &::after {
+    position: absolute;
+    top: calc(100% - 0.36em);
+    left: 1.3em;
+    width: 0.76em;
+    height: 0.76em;
+    border: solid var(--oc-gray-9);
+    border-width: 0 0.16em 0.16em 0;
+    background: inherit;
+    content: '';
+    transform: rotate(45deg) skew(8deg, 8deg);
+  }
+  &.is-right {
+    justify-self: end;
+    background: var(--oc-grape-1);
+    transform-origin: 70% 100%;
+    &::after {
+      right: 1.3em;
+      left: auto;
+    }
+  }
+}
+/* The more there is to say, the smaller it gets. */
+.mtv-fact p {
+  font-size: clamp(11px, min(1em, 23cqw / sqrt(var(--letters, 1))), 36px);
+}
+.mtv-fact small {
+  display: block;
+  margin-top: 0.3em;
+  color: var(--oc-gray-7);
+  font-size: 0.8em;
+  font-weight: 600;
+  &:empty {
+    display: none;
+  }
+  &::before {
+    content: '— ';
+  }
+}
+
+/* A concert: the lights, the band next to the big screen, and everybody in front of it. */
+.mtv[data-frame='stage'] {
+  .mtv-set {
+    background: linear-gradient(var(--oc-gray-9), var(--b) 90%);
+    color: var(--oc-white);
+  }
+  .mtv-side .mtv-stamp {
+    display: none;
+  }
+  .mtv-foot {
+    align-items: flex-start;
+    padding-top: 2.4cqh;
+  }
+  .mtv-crowd {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: block;
+    width: 100%;
+    height: 6.6cqh;
+    overflow: visible;
+    fill: var(--oc-black);
+    stroke: var(--oc-black);
+    .is-phone {
+      fill: var(--c);
+      stroke-width: 0;
+    }
+  }
+  /* They hold it up. */
+  .mtv-then {
+    right: 1.6cqw;
+    bottom: 4.6cqh;
+    border-radius: 0.3em;
+    transform: rotate(-1.5deg);
+    &:has(b:empty) {
+      transform: translateY(16cqh);
+    }
+  }
+}
+/* All of its height, and on a narrow one only whoever sings. */
+.mtv-art > .mtv-stage {
+  left: 50%;
+  width: max(100%, 55cqh);
+  transform: translateX(-50%);
+  .is-lamp {
+    stroke-width: 3;
+  }
+}
+
+/* Things that nobody asked to know, and a record that turns. */
+.mtv[data-frame='popup'] {
+  .mtv-side {
+    background: var(--b);
+  }
+  .mtv-art > svg {
+    top: auto;
+    right: 6%;
+    bottom: 3cqh;
+    left: 6%;
+    width: 88%;
+    height: 33cqh;
+  }
+  .mtv-foot {
+    background: repeating-linear-gradient(-45deg, transparent 0 1.6cqw, color-mix(in srgb, var(--b) 40%, transparent) 1.6cqw 3.2cqw);
+  }
+}
+.mtv-deck {
+  .is-box {
+    fill: var(--a);
+  }
+  .is-label {
+    fill: var(--c);
+  }
+}
+.mtv-record {
+  transform-origin: 108px 110px;
+  animation: mtv-record 1.8s linear infinite;
+}
+@keyframes mtv-record {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.mtv-arm {
+  transform-origin: 220px 45px;
+  transform: rotate(calc(var(--done, 0) * 22deg));
+}
+
+/* At home. */
+.mtv[data-frame='sofa'] {
+  .mtv-side {
+    background:
+      linear-gradient(transparent 82%, var(--b) 82%),
+      repeating-linear-gradient(90deg, transparent 0 2.4cqw, color-mix(in srgb, var(--b) 34%, transparent) 2.4cqw 4.8cqw);
+  }
+  .mtv-art > svg {
+    top: auto;
+    right: 2%;
+    bottom: 4cqh;
+    left: 2%;
+    width: 96%;
+    height: 42cqh;
+  }
+  .mtv-foot {
+    background: var(--b);
+    color: var(--oc-white);
+  }
+  /* Somebody has written on the tape what is on it. */
+  .mtv-title {
+    font-family: var(--font-family-hand);
+    font-weight: 400;
+    letter-spacing: 0;
+    line-height: 1.15;
+  }
+}
+.mtv-sofa {
+  .is-back {
+    fill: color-mix(in srgb, var(--c) 78%, var(--oc-gray-9));
+  }
+  :is(.is-seat, .is-arm) {
+    fill: var(--c);
+  }
+}
+
+/* The video as big as it gets, and the name of the band next to it. */
+.mtv[data-frame='big'] {
+  .mtv-title {
+    font-size: clamp(17px, min(4.6cqw, 7.6cqh, 120cqw / var(--letters, 1)), 78px);
+  }
+  .mtv-side .mtv-stamp {
+    display: none;
+  }
+  .mtv-side {
+    background: var(--c);
+    color: var(--oc-gray-9);
+  }
+  &[data-paint='1'] .mtv-side {
+    color: var(--oc-white);
+  }
+  .mtv-art p {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    height: max-content;
+    margin-left: -6.2cqw;
+    font-family: var(--font-family-display);
+    font-size: 9.4cqw;
+    font-weight: 900;
+    line-height: 12.4cqw;
+    white-space: nowrap;
+    writing-mode: vertical-rl;
+    animation: mtv-climb 40s linear infinite;
+    i {
+      display: inline-block;
+      width: 0.26em;
+      height: 0.26em;
+      margin: 0.2em 0;
+      background: currentcolor;
+      transform: rotate(45deg) translate(-0.3em, 0.3em);
+    }
+  }
+}
+@keyframes mtv-climb {
+  to {
+    transform: translateY(-50%);
+  }
+}
+
+/* A phone, however they hold it. The video has all of the width, or all of the height, and what
+   is around it is in one strip: some art, and next to it or under it the title. There is no room
+   for more, so whatever they say takes the place of the title for as long as it is there.
+   --strip: how wide the title's part is. */
+@container spot (max-aspect-ratio: 3/2) or (min-aspect-ratio: 19/10) {
+  .mtv .mtv-side {
+    position: static;
+    .mtv-stamp {
+      display: none;
+    }
+  }
+  .mtv .mtv-art {
+    position: relative;
+    height: 100%;
+    overflow: hidden;
+  }
+  .mtv .mtv-foot.mtv-foot {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: safe center;
+    gap: 6px;
+    padding: 0 max(10px, var(--strip) * 0.05) 4px;
+  }
+  .mtv .mtv-crowd.mtv-crowd {
+    display: none;
+  }
+  /* The stage has no wall. It ends somewhere in the dark, behind the title. */
+  .mtv .mtv-art.is-stage {
+    mask: linear-gradient(var(--to, 90deg), transparent, var(--oc-black) 34%);
+  }
+  .mtv[data-side='1'] .mtv-art.is-stage {
+    --to: -90deg;
+  }
+  .mtv .mtv-credits.mtv-credits {
+    flex: none;
+    width: 100%;
+  }
+  .mtv .mtv-band.mtv-band {
+    font-size: clamp(10.5px, min(max(12px, var(--strip) * 0.05), var(--strip) * 1.75 / var(--letters, 1)), 30px);
+  }
+  /* On one line, as long as that isn't too small, and then on two. */
+  .mtv .mtv-title.mtv-title {
+    font-size: max(
+      clamp(14px, var(--strip) * 3.1 / var(--letters, 1), 17px),
+      min(var(--strip) * 0.13, var(--strip) * 1.55 / var(--letters, 1), 78px)
+    );
+  }
+  .mtv .mtv-from.mtv-from {
+    font-size: clamp(12px, var(--strip) * 0.044, 26px);
+    > span {
+      font-size: clamp(10.5px, var(--strip) * 1.75 / var(--letters, 1), 1em);
+    }
+  }
+  .mtv .mtv-hear.mtv-hear {
+    padding: 0.4em 0.8em;
+    font-size: clamp(14px, var(--strip) * 0.058, 32px);
+  }
+  .mtv .mtv-talk.mtv-talk {
+    align-content: center;
+    gap: 5px;
+    padding: 0 max(10px, var(--strip) * 0.05) 4px;
+    font-size: clamp(12px, var(--strip) * 0.057, 30px);
+    line-height: 1.22;
+  }
+  .mtv :is(.mtv-said, .mtv-fact) {
+    padding: 0.4em 0.65em;
+  }
+  .mtv .mtv-fact p {
+    font-size: clamp(10.5px, var(--strip) * 0.61 / sqrt(var(--letters, 1)), 1.15em);
+  }
+  .mtv-set:has(.mtv-said:not(:empty), [data-mtv-fact]:not(:empty)) .mtv-credits {
+    visibility: hidden;
+  }
+  /* What comes next has the place of the record, and nobody says anything any more. */
+  .mtv .mtv-then.mtv-then {
+    position: static;
+    max-width: 100%;
+    border-radius: 0.3em;
+    &:has(b:empty) {
+      display: none;
+    }
+  }
+  .mtv-set:has([data-mtv-then]:not(:empty)) {
+    .mtv-from.mtv-from,
+    .mtv-talk.mtv-talk {
+      display: none;
+    }
+    .mtv-credits.mtv-credits {
+      visibility: visible;
+    }
+  }
+  /* First the sound, and then what they say. */
+  .mtv:is([data-sound='off'], [data-sound='tap']) {
+    .mtv-from.mtv-from,
+    .mtv-talk.mtv-talk,
+    .mtv-then.mtv-then {
+      display: none;
+    }
+    .mtv-credits.mtv-credits {
+      visibility: visible;
+    }
+  }
+}
+/* About as tall as it is wide: the strip is under it. YouTube wants 200px of its player. */
+@container spot (max-aspect-ratio: 3/2) {
+  .mtv .mtv-set.mtv-set {
+    --side: 38cqw;
+    --strip: 62cqw;
+    --video: max(56.25cqw, 200px);
+    grid-template: 'video video' var(--video) 'foot side' minmax(0, 1fr) / minmax(0, 1fr) var(--side);
+  }
+  .mtv[data-side='1'] .mtv-set.mtv-set {
+    grid-template: 'video video' var(--video) 'side foot' minmax(0, 1fr) / var(--side) minmax(0, 1fr);
+  }
+  .mtv .mtv-talk.mtv-talk {
+    inset: var(--video) var(--side) 0 0;
+  }
+  .mtv[data-side='1'] .mtv-talk.mtv-talk {
+    inset: var(--video) 0 0 var(--side);
+  }
+}
+/* On its side: the strip is next to it. */
+@container spot (min-aspect-ratio: 19/10) {
+  .mtv .mtv-set.mtv-set {
+    --video: min(100cqh * 16 / 9, var(--most, 72cqw));
+    --strip: calc(100cqw - var(--video));
+    --title: max(38cqh, 104px);
+    grid-template: 'video side' minmax(0, 1fr) 'video foot' var(--title) / var(--video) minmax(0, 1fr);
+  }
+  .mtv[data-side='1'] .mtv-set.mtv-set {
+    grid-template: 'side video' minmax(0, 1fr) 'foot video' var(--title) / minmax(0, 1fr) var(--video);
+  }
+  .mtv .mtv-video {
+    align-self: center;
+    height: calc(var(--video) * 9 / 16);
+  }
+  .mtv .mtv-talk.mtv-talk {
+    inset: auto 0 0 var(--video);
+    height: var(--title);
+  }
+  .mtv[data-side='1'] .mtv-talk.mtv-talk {
+    inset: auto var(--video) 0 0;
+  }
+}
+
+/* The whole screen of a big TV has that shape as well, and enough room next to a bigger video. */
+@container spot (min-aspect-ratio: 19/10) and (min-width: 1000px) {
+  .mtv .mtv-set.mtv-set {
+    --most: 77cqw;
+  }
+  .mtv .mtv-talk.mtv-talk {
+    font-size: clamp(16px, var(--strip) * 0.066, 48px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mtv,
+  .mtv * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

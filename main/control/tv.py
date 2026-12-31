@@ -196,8 +196,9 @@ def screen_of(channel, live_db=None, again_db=None, in_window=False):
   (tv/set.html)."""
   user_db, now = live.me_db(), datetime.utcnow()
   place = 'window' if in_window else 'tv'
-  # Not one ad where the kids are, not even waiting in the page.
-  spots = [] if channel.key == tv_guide.KIDS else tv_spots.spots(tv_spots.viewer_now(live_db))
+  # Not one ad where the kids are or where the music is, not even waiting in the page.
+  has_none = channel.key in (tv_guide.KIDS, tv_guide.MTV)
+  spots = [] if has_none else tv_spots.spots(tv_spots.viewer_now(live_db))
   return {
     'live_db': live_db,
     'place': place,
@@ -259,10 +260,6 @@ def channel_page(channel, again_db=None):
     'tv/home.html',
     html_class='tv-page live-page' if live_db else 'tv-page',
     title=title_of(channel, again_db),
-    og_image=flask.url_for('og_tv'),
-    description=_(
-      'Τα κανάλια της παρέας. Αγώνες ζωντανά, εκπομπές όλο το 24ωρο και διαφημίσεις που δεν πουλάνε τίποτα.'
-    ),
     again=again,
     shows=[dict(live.show(db, now), viewers=len(audience.of_match(db))) for db in others],
     # With their score, so not one of those that somebody can still see to the end.
@@ -280,8 +277,27 @@ def channel_page(channel, again_db=None):
     fan_count=len(fan_dbs) if runs else live_store.fan_count(),
     my_fan=live.ticket_of(user_db),
     me_db=user_db,
+    **shared(channel),
     **screen_of(channel, live_db, again_db),
   )
+
+
+def shared(channel):
+  """What a chat says about the link of a channel, and its picture."""
+  if channel.key == tv_guide.MTV:
+    return {
+      'description': _(
+        'Μουσική μέρα νύχτα, χωρίς διαφημίσεις και χωρίς διάλειμμα: ένα κομμάτι από ένα τραγούδι, και αμέσως το επόμενο.'
+      ),
+      'og_image': '/p/img/tv/mtv.jpg?v=1',  # main/og/README.md
+      'og_image_alt': _('Ένα M από τηγανητές πατάτες, και πάνω του TV με κέτσαπ.'),
+    }
+  return {
+    'description': _(
+      'Τα κανάλια της παρέας. Αγώνες ζωντανά, εκπομπές όλο το 24ωρο και διαφημίσεις που δεν πουλάνε τίποτα.'
+    ),
+    'og_image': flask.url_for('og_tv'),
+  }
 
 
 def title_of(channel, again_db):
@@ -314,8 +330,10 @@ def tv_more():
 
 @app.route('/tv/programme/')
 def tv_programme_page():
-  """Every show and what each channel has at every hour, for whoever turns it on."""
-  return live.no_store(tv_programme.programme())
+  """Every show and what each channel has at every hour, for whoever turns it on. music: the page
+  can play Poures MTV. A TV stays on for hours with the script that it came with, and one from
+  before that channel would turn to it by itself and have nothing to play."""
+  return live.no_store(tv_programme.programme(plays_music='music' in flask.request.args))
 
 
 @app.route('/tv/room/')
