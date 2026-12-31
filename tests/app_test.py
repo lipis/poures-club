@@ -17967,6 +17967,34 @@ class AppTest(unittest.TestCase):
     self.assertIn('Θέλει να μπει: ποδήλατο', dict(self.who_waits())['Leo'])
     self.assertEqual(self.sign_of(mia)[0], 3)
 
+  def test_nobody_asks_about_whoever_is_at_another_door(self):
+    """They came for that one, and nobody says which it is."""
+    import branch_desk
+    import invites
+
+    mia = self.runs_the_athletes()
+    self.newcomer('zoe')
+    leo, now = self.newcomer('leo', 1), datetime.utcnow()
+
+    def seen():
+      """(who waits, the number in the bar), for whoever runs the athletes."""
+      branch_desk.count_again('academy')  # it does so by itself every two minutes
+      count = self.sign_of(mia)[0]
+      return [name for name, _say in self.who_waits()], count
+
+    self.assertEqual(seen(), (['Zoe', 'Leo', 'Ann'], 3))
+    invites.knock('tennis', leo, now)
+    self.assertEqual(seen(), (['Zoe', 'Ann'], 2))
+    self.assertNotIn('<b>Leo</b>', self.page(self.BENCH))  # on no card of the whole page
+    # To run as well: then they wait here like everybody who asks.
+    invites.knock('marathon', leo, now)
+    self.assertEqual(seen(), (['Leo', 'Zoe', 'Ann'], 3))
+    invites.walk_away('marathon', leo, now)
+    self.assertEqual(seen(), (['Zoe', 'Ann'], 2))
+    # It was a slip, or it was a no there: they are as new as before.
+    invites.walk_away('tennis', leo, now)
+    self.assertEqual(seen(), (['Zoe', 'Leo', 'Ann'], 3))
+
   def test_whoever_was_called_and_has_not_answered(self):
     from unittest import mock
 
@@ -18063,6 +18091,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(coach.NEW, timedelta(60))
 
   def test_the_general_manager_hears_who_came(self):
+    import invites
     import task
 
     mia = self.runs_the_athletes()
@@ -18099,6 +18128,9 @@ class AppTest(unittest.TestCase):
     # Not of whoever comes for something else, nor while nobody has the Academy.
     with self.app.test_request_context():
       task.new_user_notification(self.newcomer('ran', 0, 'chess'))
+      jim = self.newcomer('jim')
+      task.new_user_notification(jim)
+      invites.knock('tennis', jim, datetime.utcnow())
     self.assertEqual(came(), [])
     self.login(self.admin)
     self.give('academy', None)

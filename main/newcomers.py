@@ -11,7 +11,8 @@
    them again (Lipis, 2026-12-31: "just don't make them appear in other things"), and after NEW it
    stops asking by itself. It is only the bench that forgets them: they are in the lobby as before,
    they hear nothing, and once they ask for running or for riding they wait here like everybody
-   who does.
+   who does. Whoever is at the door of another club has said so themselves, and isn't here for as
+   long as they are there. Nobody says which one it is.
 4. Until one of these they are one of the things that wait (branch_desk.py), which also keeps
    who was seen to."""
 
@@ -48,9 +49,13 @@ def is_new(user_db, today):
   return bool(user_db.signed_up) and today - came_on(user_db) <= NEW
 
 
+def _mark(user_id):
+  return 'new-%s' % user_id
+
+
 def mark(user_db):
   """What is kept of whoever was seen to."""
-  return 'new-%s' % user_db.key.id()
+  return _mark(user_db.key.id())
 
 
 def _row(user_db, invited):
@@ -68,10 +73,16 @@ def _row(user_db, invited):
   return Row(user_db, clubs[invites.YES], clubs[invites.ASKED], clubs[invites.IN], free)
 
 
+def _elsewhere(now):
+  """The marks of whoever has asked to get into a club that isn't one of the two."""
+  asking = invites.asking(now)
+  return {_mark(user_id) for user_id, clubs in asking.items() if set(clubs) - set(academy.CLUBS)}
+
+
 def desk(me, now=None):
   """The Desk of whoever is looking. They never answer for themselves."""
   now, today = now or datetime.utcnow(), slam_store.today()
-  seen = branch_desk.seen_to(BRANCH)
+  settled = {*branch_desk.seen_to(BRANCH), *_elsewhere(now)}
   invited, people = collections.defaultdict(dict), {}
   for club in academy.CLUBS:
     for user_db, invite in invites.everyone(club, now):
@@ -96,7 +107,7 @@ def desk(me, now=None):
       done.append(row)
     elif row.called:
       called.append(row)
-    elif user_db.in_lobby and is_new(user_db, today) and mark(user_db) not in seen:
+    elif user_db.in_lobby and is_new(user_db, today) and mark(user_db) not in settled:
       new.append(row)
   asking = [row for _at, row in sorted(asking, key=lambda one: one[0])]
   return Desk(asking + new, done, called)

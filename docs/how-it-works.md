@@ -1020,7 +1020,7 @@ at the bottom of every page.
   word.
 - **Many come for another club,** so "Somewhere else" is an answer too. After it the room
   never asks about them again, unless they ask to get in. Without an answer it stops asking
-  after a month.
+  after a month, and it doesn't ask at all about whoever is at the door of another club.
 - **Somebody who isn't here yet is called on WhatsApp.** The owner says who, by name or out of
   their Google Contacts, and what for, and the message is written for them. They change it as
   they like and send it by hand. The link in it opens for one person, for a month, and whoever
