@@ -13,6 +13,7 @@
     'heart': 'M4 1c2.21 0 4 1.755 4 3.92C8 2.755 9.79 1 12 1s4 1.755 4 3.92c0 3.263-3.234 4.414-7.608 9.608a.513.513 0 0 1-.784 0C3.234 9.334 0 8.183 0 4.92 0 2.755 1.79 1 4 1',
     'club': 'M11.5 12.5a3.5 3.5 0 0 1-2.684-1.254 20 20 0 0 0 1.582 2.907c.231.35-.02.847-.438.847H6.04c-.419 0-.67-.497-.438-.847a20 20 0 0 0 1.582-2.907 3.5 3.5 0 1 1-2.538-5.743 3.5 3.5 0 1 1 6.708 0A3.5 3.5 0 1 1 11.5 12.5',
     'diamond': 'M2.45 7.4 7.2 1.067a1 1 0 0 1 1.6 0L13.55 7.4a1 1 0 0 1 0 1.2L8.8 14.933a1 1 0 0 1-1.6 0L2.45 8.6a1 1 0 0 1 0-1.2',
+    'full': 'M5.828 10.172a.5.5 0 0 0-.707 0l-4.096 4.096V11.5a.5.5 0 0 0-1 0v3.975a.5.5 0 0 0 .5.5H4.5a.5.5 0 0 0 0-1H1.732l4.096-4.096a.5.5 0 0 0 0-.707m4.344 0a.5.5 0 0 1 .707 0l4.096 4.096V11.5a.5.5 0 1 1 1 0v3.975a.5.5 0 0 1-.5.5H11.5a.5.5 0 0 1 0-1h2.768l-4.096-4.096a.5.5 0 0 1 0-.707m0-4.344a.5.5 0 0 0 .707 0l4.096-4.096V4.5a.5.5 0 1 0 1 0V.525a.5.5 0 0 0-.5-.5H11.5a.5.5 0 0 0 0 1h2.768l-4.096 4.096a.5.5 0 0 0 0 .707m-4.344 0a.5.5 0 0 1-.707 0L1.025 1.732V4.5a.5.5 0 0 1-1 0V.525a.5.5 0 0 1 .5-.5H4.5a.5.5 0 0 1 0 1H1.732l4.096 4.096a.5.5 0 0 1 0 .707',
   }[name]}}"/></svg>
 # endmacro
 <html lang="{{get_lang()}}">
@@ -145,9 +146,16 @@
     }
     .turn svg { width: 1.2em; height: 1.2em; margin-right: .4em; fill: currentColor; }
     .hint {
-      position: absolute; top: .3rem; right: 0; left: 0; width: 100%; box-sizing: border-box; padding: 0 .8rem;
+      position: absolute; top: .3rem; right: 0; left: 0; width: 100%; box-sizing: border-box; padding: 0 1.3rem;
       color: #adb5bd; font-size: .32rem; font-weight: 600; pointer-events: none;
     }
+    .full {
+      -webkit-appearance: none; position: absolute; top: .22rem; right: .22rem; display: flex; align-items: center; justify-content: center;
+      width: .9rem; height: .9rem; min-width: 44px; min-height: 44px; border: 0; border-radius: .2rem; padding: 0;
+      background: #212529; color: #fff; cursor: pointer;
+    }
+    .full svg { width: 50%; height: 50%; fill: currentColor; }
+    .full:not(.off) ~ .lost { right: 1.4rem; }
     .lost { position: absolute; top: .22rem; right: .22rem; width: .4rem; height: .4rem; fill: #868e96; }
     .demo { position: absolute; top: .24rem; left: .28rem; color: #868e96; font-size: .28rem; }
     .film { position: absolute; bottom: 0; left: 0; width: 2px; height: 2px; opacity: .01; pointer-events: none; }
@@ -184,6 +192,7 @@
     </div>
   </section>
   <button type="button" class="touch layer" aria-label="{{_('Άναψέ το')}}"></button>
+  <button type="button" class="full off" title="{{_('Όλη η οθόνη')}}" aria-label="{{_('Όλη η οθόνη')}}">{{icon('full')}}</button>
   <div class="tools next off">
     <div class="card">
       <img src="{{url_for('room_qr', key=key)}}" alt="QR">
@@ -223,6 +232,7 @@
       var small = one('small'), sky = one('sky'), shuffle = one('words'), touch = one('touch'), hint = one('hint');
       var voice = one('voice'), said = one('line'), turns = one('turns'), deal = data.deal;
       var start = one('start'), note = one('note'), tools = one('next'), turn = one('to-tv'), lost = one('lost');
+      var full = one('full');
       var seconds = one('bar').children;
 
       var SECOND = 1000, MINUTE = 60 * SECOND, HOUR = 60 * MINUTE;
@@ -504,7 +514,9 @@
         show(lost, !data.demo && Date.now() - answered > QUIET);
         // Nobody there for the first tap, as after the browser has opened the page again: then
         // it is a clock all the same.
-        show(start, !lit && Date.now() - opened < READ);
+        var isAsking = !lit && Date.now() - opened < READ;
+        show(start, isAsking);
+        show(full, canFill && !isFull() && !isAsking);
         show(note, !!lit && !lock && !isOpen && !isAll && Date.now() - lit < READ);
         write(hint, isTv && !hasTv && state.airs > at && !data.demo ? words.airs.replace('%s', dayTime(state.airs, state)) : '');
       }
@@ -523,9 +535,19 @@
         draw();
       };
 
+      full.onclick = function () {
+        lit = lit || Date.now();
+        fill();
+        keepAwake();
+        draw();
+      };
+
+      // Not on an iPhone, and not inside the page of a huge screen.
+      var canFill = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+      function isFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
       function fill() {
         var go = root.requestFullscreen || root.webkitRequestFullscreen;
-        if (!go || document.fullscreenElement || document.webkitFullscreenElement) return;
+        if (!go || isFull()) return;
         var asked = go.call(root);
         if (asked && asked['catch']) asked['catch'](function () { /* it fills the page anyway */ });
       }
