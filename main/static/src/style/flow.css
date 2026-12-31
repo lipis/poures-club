@@ -635,12 +635,15 @@
     }
   }
   .flow-who {
+    b,
+    small {
+      white-space: normal;
+    }
     b {
       font-size: 14px;
     }
     small {
       font-size: 12px;
-      white-space: normal;
     }
   }
   .flow-order {
