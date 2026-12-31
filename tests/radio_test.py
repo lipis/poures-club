@@ -6,10 +6,12 @@ import os
 import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'main'))
+MAIN = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'main')
+sys.path.insert(0, MAIN)
 
 import dj
 import gigs
+import i18n
 import radio
 
 TODAY = date(2027, 3, 10)
@@ -36,11 +38,39 @@ class RadioTest(unittest.TestCase):
       found = [one['at'] for one in data['sets']]
       self.assertEqual(len(set(found)), dj.SETS)
       self.assertTrue(radio.LOW < min(found) and max(found) < radio.HIGH)
-    # The first one is about the middle, and the next ones on both sides of it.
-    self.assertEqual([radio.free([], chance) for chance in (0, 0.5, 1)], [960, 980, 1000])
-    self.assertEqual(radio.free([980], 0.5), 1030)
-    self.assertEqual(radio.free([1030, 980], 0.5), 930)
+    # The first ones go where the old songs were, and the next one between two of them.
+    found = []
+    for song in radio.SONGS.values():
+      found.append(radio.free(found, 0.5))
+      self.assertEqual(found[-1], song.at)
+    self.assertEqual(sorted(found), [888, 933, 980, 1024, 1066])
+    self.assertEqual([radio.free(found, chance) for chance in (0, 0.5, 1)], [952, 957, 961])
     self.assertEqual([radio.shown(at) for at in (880, 942, 1079)], ['88.0', '94.2', '107.9'])
+
+  def test_it_plays_by_itself_until_there_are_sets(self):
+    playing = lambda data: [name for name, _song in radio.songs(dj.there(data['sets']))]
+    still = ['satie', 'bizet', 'seikilos', 'grieg', 'bach']  # as they are on the dial
+    data = radio.EMPTY
+    self.assertEqual(playing(data), still)
+    # One of them leaves for every set, and the oldest one is the last to go.
+    for name in ('grieg', 'bizet', 'bach', 'satie', 'seikilos'):
+      data = radio.with_set(data, a_set(name), 0.5)
+      still.remove(name)
+      self.assertEqual(playing(data), still)
+    # A set that is taken off has its old song back.
+    data = dj.taken_down(data, 'sets', 'bizet', NOW)
+    self.assertEqual(playing(data), ['bizet'])
+    # Nobody plays over a set that is almost there.
+    self.assertEqual(playing({'sets': [{'at': 942}, {'at': 989}]}), ['satie', 'grieg', 'bach'])
+
+  def test_everything_that_it_says_and_plays_is_there(self):
+    texts = [text for song in radio.SONGS.values() for text in (song.title, song.by, song.says)]
+    for words in i18n.WORDS.values():
+      self.assertLessEqual({*texts, *sum(radio.ANSWERS, ())}, set(words))
+    script = os.path.join(MAIN, 'static', 'src', 'script', 'site', 'radio-songs.ts')
+    with open(script, encoding='utf-8') as source:
+      played = source.read().split('export const SONGS', 1)[1].split('{', 1)[1].split('}', 1)[0]
+    self.assertEqual(set(played.replace(',', ' ').split()), set(radio.SONGS))
 
   def test_a_station_stays_where_it_is(self):
     data = with_sets('early', 'late', 'later')
@@ -57,11 +87,13 @@ class RadioTest(unittest.TestCase):
       radio.with_set(with_sets(*map(str, range(dj.SETS))), a_set('one more'), 0.5)
 
   def test_there_is_room_for_a_title_between_two_stations(self):
-    at = lambda *found: radio.wide([{'at': one} for one in found])
-    self.assertEqual(at(), at(980))
-    self.assertEqual(at(980, 942, 970), radio.TITLE)
-    # Never so much that a thumb gives up.
-    self.assertEqual(at(980, 981), 1700)
+    self.assertEqual(radio.wide([]), radio.wide([980]))
+    mhz, title = radio.wide([980, 942, 970])
+    self.assertEqual((mhz, title), (radio.TITLE, radio.TITLE - 12))
+    # Never so much that a thumb gives up, and then a title is as long as the way to the next.
+    self.assertEqual(radio.wide([980, 981]), (1700, 158))
+    # The longest one of the old songs needs 280 pixels.
+    self.assertEqual(radio.wide([song.at for song in radio.SONGS.values()]), (70, 282))
 
   def test_the_name_and_the_music(self):
     named = lambda **values: [radio.named(radio.EMPTY, values)[key] for key in ('name', 'music')]

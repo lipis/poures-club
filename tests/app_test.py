@@ -7922,12 +7922,21 @@ class AppTest(unittest.TestCase):
     import dj_sets
 
     _maker, url = self.on_the_radio()
-    # The house plays from the first day. The lamp waits for the switch of the page.
+    # It plays from the first day, and answers too. The lamp waits for the switch of the page.
     page = self.page(url)
-    self.assertIn('>ALICE</h1>', page)
-    self.assertIn('data-fm-stop="98.0"', page)
-    self.assertIn('Σείκιλος', page)
-    for word in ('data-dj-set', 'data-dj-bar', 'id="nights"', 'id="top"', 'id="talk"', 'is-on'):
+    by_itself = 'Παίζει από μόνο του, όλη μέρα.'
+    songs = lambda page: dict(re.findall('data-number="(.*?)" data-fm-song="(.*?)"', page))
+    first = {
+      '88.8': 'satie',
+      '93.3': 'bizet',
+      '98.0': 'seikilos',
+      '102.4': 'grieg',
+      '106.6': 'bach',
+    }
+    self.assertEqual(list(songs(page).items()), list(first.items()))
+    for word in ('>ALICE</h1>', 'data-fm-first="98.0"', '<dt>Τι παίζεις;</dt>', by_itself):
+      self.assertIn(word, page)
+    for word in ('data-dj-set', 'data-dj-bar', 'id="nights"', 'id="top"', 'is-on'):
       self.assertNotIn(word, page)
 
     def post(path, **data):
@@ -7939,24 +7948,30 @@ class AppTest(unittest.TestCase):
     page, _studio = post('name/', name=' somebody <b> ', music='Funk, <i>, Funk')
     self.assertIn('>SOMEBODY &lt;B&gt;</h1>', page)
     self.assertIn('og:title" content="somebody &lt;b&gt; |', page)
-    self.assertEqual(re.findall('<li>(.*?)</li>', page), ['Funk', '&lt;i&gt;'])
+    self.assertEqual(re.findall('<li>([^<]*)</li>', page), ['Funk', '&lt;i&gt;'])
 
     said = {'title': 'Early <set>'}
     answer = SimpleNamespace(status_code=200, ok=True, json=lambda: said)
     with mock.patch.object(dj_sets.requests, 'get', return_value=answer):
       page, studio = post('set/', url='Listen: https://www.mixcloud.com/y/early-set/')
       at = self.radio_data()['sets'][0]['at']
+      number = '%d.%d' % divmod(at, 10)
       for word in (
-        'data-fm-stop="%d.%d"' % divmod(at, 10),
+        'data-fm-first="%s"' % number,
+        'data-number="%s"' % number,
         'data-dj-set="https://player-widget.mixcloud.com/',
         'href="%s#radio"' % url,  # the way back from the rest of the site
       ):
         self.assertIn(word, page)
       self.assertEqual(page.count('Early &lt;set&gt;'), 3)  # the glass, and the list twice
       self.assertNotIn('<iframe', page)  # not before somebody wants to listen
-      self.assertNotIn('Σείκιλος', page)
+      # It has the place of an old song, and the others play on.
+      self.assertNotIn(by_itself, page)
+      self.assertEqual(first.pop(number), 'grieg')
+      self.assertEqual(songs(page), first)
       said['title'] = 'Another'
-      post('set/', url='https://youtu.be/abc_EFG-123')
+      page, _studio = post('set/', url='https://youtu.be/abc_EFG-123')
+      self.assertEqual(list(songs(page).values()), ['satie', 'seikilos', 'bach'])
       # What they pasted stays there when it is no set.
       page, studio = post('set/', url='https://example.com/"set"')
       self.assertIn('Θέλει το link ενός set', studio)
@@ -7986,6 +8001,7 @@ class AppTest(unittest.TestCase):
       [('2', ['Another', 'one']), ('1', ['Some', '&lt;band&gt;', 'Their', 'record'])],
     )
     self.assertIn('Some &lt;band&gt; - Their record\nAnother one</textarea>', studio)
+    self.assertIn('<dt>Τι παίζεις;</dt>', page)  # until they say something themselves
     page, studio = post('talk/', talk='Why so <loud>? I didn’t hear that.\nThat is all.')
     self.assertIn('<dt>Why so &lt;loud&gt;?</dt>', page)
     self.assertEqual(re.findall('<dd>(.*?)</dd>', page), ['I didn’t hear that.', 'That is all.'])
@@ -8010,11 +8026,14 @@ class AppTest(unittest.TestCase):
     maker, url = self.on_the_radio()
     self.put_radio(photos=[{'id': 'p1', 'width': 90, 'height': 90}])
     before = self.radio_data()
-    taps = ('name/', 'top/', 'talk/', 'set/', 'set/s1/', 'night/')
+    taps = ('', 'name/', 'top/', 'talk/', 'set/', 'set/s1/', 'night/')
     taps += ('sets/s1/off/', 'nights/n1/off/', 'photos/p1/back/')
     for user_db in (self.alice, maker):
       self.login(user_db)
-      self.assertIn('id="desk"', self.page(url))
+      page = self.page(url)
+      self.assertIn('id="desk"', page)
+      # The files are for whoever made the page. The other one has all of it in front of them.
+      self.assertEqual('type="file"' in page, user_db == maker)
       with mock.patch.dict(self.app.config, WTF_CSRF_ENABLED=True):
         for path in taps:
           self.assertEqual(self.client.post(url + path).status_code, 400, path)
@@ -8030,8 +8049,6 @@ class AppTest(unittest.TestCase):
           self.login(user_db)
         with self.subTest(opened=opened, who=user_db and user_db.username):
           self.assertEqual(self.client.get(url).status_code, 200 if opened else 404)
-          for address in (url, link):  # it takes no form itself, and gives nothing away
-            self.assertEqual(self.client.post(address).status_code, 405 if opened else 404)
           for address in (url, link) if opened else (link,):
             page = self.client.get(address, follow_redirects=True).text
             self.assertIn('Early &lt;set&gt;', page)
@@ -8153,6 +8170,7 @@ class AppTest(unittest.TestCase):
 
   def test_a_radio_comes_in_a_file(self):
     """What they said out loud, for one tap of whoever made the page."""
+    import io
     from types import SimpleNamespace
     from unittest import mock
 
@@ -8202,10 +8220,18 @@ class AppTest(unittest.TestCase):
       # The next one adds to it.
       more = links[0].replace('new-year', 'spring')
       tap({'name': 'Alice Example', 'sets': [more]})
-    after = self.radio_data()
-    self.assertEqual([one['url'] for one in after['sets']], [more, *links])
-    self.assertEqual(after['sets'][1:], data['sets'])
-    self.assertEqual({**after, 'sets': 0}, {**data, 'sets': 0})
+      after = self.radio_data()
+      self.assertEqual([one['url'] for one in after['sets']], [more, *links])
+      self.assertEqual(after['sets'][1:], data['sets'])
+      self.assertEqual({**after, 'sets': 0}, {**data, 'sets': 0})
+      # Or with the form in the studio. What is there stays there, so there is nothing to undo.
+      raw = json.dumps({'name': 'Alice Example', 'talk': ['That is all.']}).encode()
+      for name, said in (('radio', 'The radio is on.'), ('x', 'This is not a file of a radio.')):
+        file = {name: (io.BytesIO(raw), 'radio.json')}
+        page = self.client.post(self.at('radio'), data=file, follow_redirects=True).text
+        self.assertIn(said, page)
+        self.assertNotIn('/undo/', page)
+        self.assertEqual(self.radio_data(), after | {'talk': ['That is all.']})
     for user_db, status in ((self.alice, 200), (maker, 200), (self.bob, 404)):
       self.login(user_db)
       self.assertEqual(self.client.get(self.at('radio')).status_code, status)
@@ -8307,9 +8333,8 @@ class AppTest(unittest.TestCase):
         for rule in self.app.url_map.iter_rules()
       )
     }
-    # These have only the door: the runs on one come from Garmin (control/garmin_pull.py), and
-    # what is on another goes in from its own studio (control/radio.py).
-    self.assertEqual(set(pages), with_a_form | {'road', 'radio', 'annex'})
+    # These have only the door. The runs on one come from Garmin (control/garmin_pull.py).
+    self.assertEqual(set(pages), with_a_form | {'road', 'annex'})
 
   # What a band has on Poures TV (gigs.py, control/backstage.py) ------------------
   def with_a_band(self):

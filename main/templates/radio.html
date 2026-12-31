@@ -33,13 +33,12 @@
     'words': {
       'off': _('Πάτα το κουμπί'),
       'tune': _('Παράσιτα'),
-      'house': _('Κάποιος παίζει λύρα'),
-      'song': _('Όσο ζεις, λάμπε'),
+      'lyre': _('Κάποιος παίζει λύρα'),
       'morse': _('Κάποιος χτυπάει Morse'),
       'rally': _('Κάπου παίζουν τένις'),
     },
   }
-  # set mhz = radio.wide(sets)
+  # set mhz, room = wide_dial
   <div class="fm" data-fm='{{show|tojson}}'>
 
     ## The radio ------------------------------------------------------------------------
@@ -54,20 +53,21 @@
         </div>
         <div class="fm-half fm-front">
           <div class="fm-glass" data-fm-glass>
-            <div class="fm-dial" data-fm-dial="{{mhz}}" tabindex="-1" aria-hidden="true">
-              <div class="fm-scale" style="--mhz: {{mhz}}px{% if sets|length > 1 %}; --title: {{radio.TITLE - 12}}px{% endif %}"><div>
+            <div class="fm-dial" data-fm-dial="{{mhz}}" data-fm-first="{{radio.shown(first)}}" tabindex="-1" aria-hidden="true">
+              <div class="fm-scale" style="--mhz: {{mhz}}px; --title: {{room}}px"><div>
                 # for n in range(88, 109)
                   <b style="--at: {{n - 88}}">{{n}}</b>
                 # endfor
                 # for one in sets
-                  <i data-fm-stop="{{radio.shown(one.at)}}" style="--at: {{(one.at / 10 - 88)|round(1)}}" data-dj-written="{{radio.shown(one.at)}}">{{one.title}}</i>
-                # else
-                  <i data-fm-stop="{{radio.shown(radio.HOUSE)}}" style="--at: {{(radio.HOUSE / 10 - 88)|round(1)}}">{{_('Δοκιμαστική εκπομπή')}}</i>
+                  <i style="--at: {{(one.at / 10 - 88)|round(1)}}" data-dj-written="{{radio.shown(one.at)}}">{{one.title}}</i>
+                # endfor
+                # for _key, song in songs
+                  <i style="--at: {{(song.at / 10 - 88)|round(1)}}">{{_(song.title)}}</i>
                 # endfor
               </div></div>
             </div>
             <span class="fm-needle" aria-hidden="true"></span>
-            <p class="fm-says"><b data-fm-at aria-hidden="true">{{radio.shown(sets[0].at if sets else radio.HOUSE)}}</b> <span data-fm-says aria-live="polite">{{_('Πάτα το κουμπί')}}</span></p>
+            <p class="fm-says"><b data-fm-at aria-hidden="true">{{radio.shown(first)}}</b> <span data-fm-says aria-live="polite">{{_('Πάτα το κουμπί')}}</span></p>
           </div>
           <div class="fm-panel">
             <p class="fm-air {{'is-on' if on_air}}"><span>ON AIR</span></p>
@@ -88,13 +88,20 @@
     <div class="fm-under">
       ## What is on it --------------------------------------------------------------------
       <section class="fm-list" id="stations">
+        <h2>{{_('Οι σταθμοί')}}</h2>
+        # if not sets
+          <p>{{by_itself}}</p>
+        # endif
+        <ul>
+          # for one in sets
+            <li><a href="{{one.url}}" target="_blank" rel="noopener" data-dj-set="{{player(one)}}" data-site="{{one.site}}" data-number="{{radio.shown(one.at)}}" aria-label="{{one.title}}"><b>{{radio.shown(one.at)}}</b> <span data-dj-written="{{radio.shown(one.at)}}">{{one.title}}</span> <em>{{sites[one.site].name}}</em></a></li>
+          # endfor
+          ## What it plays by itself.
+          # for key, song in songs
+            <li><button type="button" data-number="{{radio.shown(song.at)}}" data-fm-song="{{key}}" data-fm-line="{{_(song.says)}}"><b>{{radio.shown(song.at)}}</b> <span>{{_(song.title)}}&ensp;<i>{{song.now}}</i></span> <em>{{_(song.by)}}</em></button></li>
+          # endfor
+        </ul>
         # if sets
-          <h2>{{_('Οι σταθμοί')}}</h2>
-          <ul>
-            # for one in sets
-              <li><a href="{{one.url}}" target="_blank" rel="noopener" data-dj-set="{{player(one)}}" data-site="{{one.site}}" data-number="{{radio.shown(one.at)}}" aria-label="{{one.title}}"><b>{{radio.shown(one.at)}}</b> <span data-dj-written="{{radio.shown(one.at)}}">{{one.title}}</span> <em>{{sites[one.site].name}}</em></a></li>
-            # endfor
-          </ul>
           ## What plays goes along to every other page (site/dj-player.ts).
           <template data-dj-bar>
             <aside class="dj-set fm-bar" aria-label="{{_('Παίζει τώρα')}}">
@@ -106,9 +113,6 @@
               <button type="button" title="{{_('Κλείσε το ραδιόφωνο')}}" aria-label="{{_('Κλείσε το ραδιόφωνο')}}"><span class="bi bi-x-lg" aria-hidden="true"></span></button>
             </aside>
           </template>
-        # else
-          <h2>{{_('Δοκιμαστική εκπομπή')}}</h2>
-          <p>{{_('Το πρόγραμμα αρχίζει σε λίγο. Ως τότε παίζει το πιο παλιό τραγούδι που σώζεται ολόκληρο: ελληνικό, σχεδόν 2.000 ετών, χαραγμένο στη στήλη που έστησε ο Σείκιλος. Λέει: όσο ζεις, λάμπε. Το remix είναι δικό μας.')}}</p>
         # endif
       </section>
 
@@ -147,6 +151,9 @@
     # if talk
       <section class="fm-talk" id="talk">
         <h2>{{tato.potato('tv')}} {{_('Στο μικρόφωνο')}}</h2>
+        # if is_radio
+          <p>{{_('Μέχρι να πιάσει μικρόφωνο ο DJ, απαντάει το ραδιόφωνο.')}}</p>
+        # endif
         <dl>
           # for question, answer in talk
             <div>
@@ -168,6 +175,9 @@
         <div class="dj-cards">
           <div class="dj-card">
             <h3>{{_('Οι σταθμοί')}}</h3>
+            # if songs
+              <p>{{_('Κάθε set παίρνει τη θέση ενός παλιού τραγουδιού.')}}</p>
+            # endif
             {{wrong_with('set')}}
             <form method="POST" action="{{url_for('radio_set')}}" hx-swap="innerHTML show:none" hx-push-url="false">
               {{form.csrf_token}}
@@ -262,6 +272,18 @@
               <button class="btn btn-primary btn-loading">{{_('Αποθήκευση')}}</button>
             </form>
           </div>
+
+          ## All of these at once (control/page_files.py), for whoever has it in a file.
+          # if takes_file
+            <div class="dj-card">
+              <h3 id="fm-file">{{_('Το αρχείο της σελίδας')}}</h3>
+              <form method="POST" action="{{url_for('radio_save')}}" enctype="multipart/form-data">
+                {{form.csrf_token}}
+                <input type="file" name="radio" accept=".json,application/json" required aria-labelledby="fm-file">
+                <button class="btn btn-primary btn-loading"><span class="bi bi-upload" aria-hidden="true"></span> {{_('Βάλ’ το')}}</button>
+              </form>
+            </div>
+          # endif
         </div>
       </section>
     # endif
