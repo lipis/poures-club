@@ -88,6 +88,13 @@
   # endif
 # endmacro
 
+## Under the title of the first of all the bets.
+# macro first_mark(shown)
+  # if bets.is_first(shown)
+    <span class="bet-first"><b>No. 1</b> {{_('Το πρώτο στοίχημα')}}</span>
+  # endif
+# endmacro
+
 ## Who is closer to paying, from the sets that each still needs: it moves with every match.
 # macro odds(shown)
   # set percents = bets.percents(shown)

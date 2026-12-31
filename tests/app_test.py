@@ -23928,7 +23928,7 @@ class AppTest(unittest.TestCase):
     first, second = bets.percents(shown)
     self.assertEqual(first + second, 100)
     for percent in (first, second):
-      self.assertIn('<strong>%d%%</strong>' % percent, page)
+      self.assertIn('%d%%</b>' % percent, page)
       self.assertIn('%d%%</b>' % percent, self.bet_page(self.alice, bet_db))
     # A new match between two others comes first for whoever may bet on it.
     page = page_of(self.admin)
@@ -23948,6 +23948,93 @@ class AppTest(unittest.TestCase):
     self.assertIn(dinner, page)
     self.assertNotIn('€', page)
     self.assertNotIn('smash-ways', page)
+
+  def test_the_big_bets_are_on_tv(self):
+    from unittest import mock
+
+    import bet
+    import slam_store
+
+    tv_bets = importlib.import_module('control.tv_bets')
+    dave = self.make_user('dave')
+    neo = self.member_of('neo', 'agents')
+
+    def on_tv(user_db=None):
+      with self.app.test_request_context('/'), self.assertNoLogs(level='ERROR'):
+        viewer = self.tv_viewer(user_db)
+        return [*tv_bets.big_bets(viewer)]
+
+    # Nothing is on, so there is no show, but the company never closes.
+    self.assertEqual(on_tv(), [])
+    self.assertNotIn('bet', self.ads_for())
+    self.assertIn('company', self.ads_for())
+    # An offer is between the two, and so is one that nobody has set.
+    self.offer(self.alice, dave)
+    self.assertEqual(on_tv(), [])
+
+    # The first of all comes before the ones that were set later, and says who it is.
+    first = [self.make_user(side.username) for side in bet.SIDES]
+    bet_db = self.bet_on(self.alice, self.bob)
+    bet_db.goals = [40, 40]
+    bet_db.put()
+    *scenes, last = on_tv(self.carol)
+    self.assertEqual([scene.show['is_first'] for scene in scenes], [True, False])
+    self.assertEqual([user_db.key for user_db in scenes[0].show['two']], [one.key for one in first])
+    self.assertEqual(last.show['spot'], 'company')
+    self.assertEqual(sum(scenes[1].show['percents']), 100)
+
+    # The more days, the louder, with the same number of days as on its page.
+    started, page = slam_store.local_date(bet_db.put_on), '/bets/%d/' % bet_db.key.id()
+    for days, loud, words in (
+      (1, 0, 'Φρέσκο είναι ακόμα'),
+      (8, 1, 'Το τραπέζι κρυώνει'),
+      (31, 2, 'Ο σεφ ρωτάει'),
+      (91, 3, 'στη σύνταξη'),
+    ):
+      with mock.patch.object(slam_store, 'today', return_value=started + timedelta(days - 1)):
+        show = on_tv()[1].show
+        self.assertEqual((show['days'], show['loud']), (days, loud))
+        self.assertIn(words, show['words'])
+        self.assertIn('Μέρα %d' % days, self.page(page))
+        ad = self.ad(self.ads_for()['bet'])
+        self.assertIn('χωρίς τέλος', ad)
+        self.assertNotIn('€', ad)
+
+    # Whoever has no sign of the bets on the site has none here either.
+    self.assertEqual(on_tv(neo), [])
+    self.assertFalse({'bet', 'company'} & set(self.ads_for(neo)))
+    # And there is none of it on the channel of the kids.
+    import tv_guide
+
+    kids = next(one for one in tv_guide.CHANNELS if one.key == tv_guide.KIDS)
+    self.assertFalse([zone for zone in kids.zones if 'big-bets' in zone.shows or zone.ads])
+
+  def test_the_first_bet_is_number_one(self):
+    from unittest import mock
+
+    import bet
+
+    first, second = (self.make_user(side.username) for side in bet.SIDES)
+    bet_db = self.bet_on(self.alice, self.bob)
+    other = 'id="bet-%d"' % bet_db.key.id()
+
+    def is_first():
+      page = self.page('/stoixismash/')
+      self.assertLess(page.index('id="bet-first"'), page.index(other))
+      self.assertEqual(page.count('id="bet-first"'), 1)
+      self.assertEqual(page.count('<small>No. 1</small>'), 1)
+      self.assertIn('<b>No. 1</b>', self.page('/the-bet/'))
+      self.assertNotIn('<b>No. 1</b>', self.page('/bets/%d/' % bet_db.key.id()))
+
+    self.login(self.alice)
+    is_first()
+    # Also when it's over: then it's in the album too.
+    sides = tuple(side._replace(goal=1) for side in bet.SIDES)
+    with mock.patch.object(bet, 'SIDES', sides):
+      self.submit(first, first, second, 2, 0)
+      self.login(self.alice)
+      is_first()
+      self.assertIn('Χρωστάει δείπνο: %s' % first.nickname, self.page('/stoixismash/'))
 
   # Stoixismash (slips.py) -------------------------------------------------------
   def slip_players(self):
@@ -30122,21 +30209,22 @@ class AppTest(unittest.TestCase):
     everybody |= {'tonight', 'yacht', 'shine', 'shirt', 'car', 'gift', 'real'}
     everybody |= {'guess', 'mate', 'quiz', 'teletext', 'pair', 'useless', 'departures', 'postcard'}
     everybody |= {'excuses', 'stars', 'lost', 'interruption', 'fukitol'}
+    tennis = {'bet', 'company'}
     priced = {'deck', 'mat', 'spare'}
     crew = everybody | {'birthday', 'pub', 'crisps', 'case'} | priced
     for user_db, wanted in (
-      (None, everybody | {'bet'}),
-      (neo, everybody | {'bet'}),
+      (None, everybody | tennis),
+      (neo, everybody | tennis),
       # The bet of the other two is over: they see the dinner that is owed.
-      (self.alice, crew | {'estate', 'debt'}),
-      (self.bob, crew | {'estate', 'debt', 'medicine'}),
-      (self.carol, crew | {'estate', 'bet', 'rust'}),
+      (self.alice, crew | {'estate', 'debt', 'company'}),
+      (self.bob, crew | {'estate', 'debt', 'medicine', 'company'}),
+      (self.carol, crew | tennis | {'estate', 'rust'}),
       # The dinners are for tennis people, and the nights of the Poker club on no TV.
       (poker, crew),
       (runner, crew),
       (founder, crew),
       # From the box of a player: the news of theirs, and nothing of the crew.
-      (kenji, everybody | {'bet', 'estate'}),
+      (kenji, everybody | tennis | {'estate'}),
     ):
       name = user_db.username if user_db else 'visitor'
       ads = self.ads_for(user_db)
@@ -30408,7 +30496,7 @@ class AppTest(unittest.TestCase):
     self.bob.elo = float(self.config.START_ELO)
     self.bob.put()
     always = {'watch', 'vhs', 'agents', 'regulars', 'winner', 'poures', 'smash', 'painting'}
-    always |= {'tonight', 'yacht', 'shine', 'shirt', 'real'}
+    always |= {'tonight', 'yacht', 'shine', 'shirt', 'real', 'company'}
     # Nobody has ever played: there is still a riddle, and a potato with a suitcase.
     always |= {'quiz', 'teletext', 'useless', 'departures', 'postcard'}
     always |= {'excuses', 'stars', 'lost', 'interruption', 'fukitol'}

@@ -372,7 +372,7 @@ thing on the front page for whoever visits.
     The director also picks what the first channel is dressed for, and which old match it plays.
     One tap leaves all of it to itself again. What a show says is news, so nobody writes it, and
     a match on court comes before the director too.
-18. **The year changes in every club.** On New Year's Eve, two minutes before midnight, whatever
+21. **The year changes in every club.** On New Year's Eve, two minutes before midnight, whatever
     is on stops, and the TV goes round the clubs with a few seconds in each, and in each of them
     the time runs out in its own way: match point, a flag that is about to fall, the last
     kilometre, a glass that fills up. Then all of them are on the screen together, with one more
@@ -456,12 +456,19 @@ on somebody else's live match for euros or free chips.
 On top is the one thing to do now. While a match is on that you may put euros on, it is that
 match. Otherwise a player finds the players to bet a dinner with. The other ways to pay are
 one tap away. Below is one list with every bet, whatever it is for: first what waits for you,
-then what is on, then what is over, and the pictures of the dinners at the end. Whoever isn't
-in tennis doesn't see the dinners, and whoever isn't a member sees no euros.
+then what is on, then what is over, and the pictures of the dinners at the end. The dinners
+are the big bets, so they come before the euros, on bigger tickets. The first bet of all is
+No. 1 and stays at the top, also once it's over. Whoever isn't in tennis doesn't see the
+dinners, and whoever isn't a member sees no euros.
 
 **The odds of a dinner.** While it isn't decided, a dinner shows the chances of the two to
 get to their number first. They come from the Elo and the sets that each still needs, so they
 move with every match of theirs.
+
+**On Poures TV** every big bet that isn't finished has an ad of its own, and all of them
+together a show: the two, the score, the odds, the restaurant, and for how many days nobody has
+finished it. The more days, the more the TV pushes them. Stoixismash has ads too, which make
+fun of betting companies. Whoever doesn't see the bets on the site sees none of this.
 
 ### A dinner
 

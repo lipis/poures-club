@@ -76,6 +76,7 @@ NO_NEWS = (
   'poures',
   'crazy',
   'figure',
+  'company',
   # Of a night of poker the ticker says when, where and what they post, and that is enough.
   'felt',
   'hours',
@@ -94,6 +95,8 @@ WHO = ('crazy', 'figures')
 # Ads that are on between the shows as well, though a show has them: they can't be on enough.
 AGAIN = (
   DINNER,
+  'bet',
+  'company',
   'gig',
   'track',
   'flyer',
