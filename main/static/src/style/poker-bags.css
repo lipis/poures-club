@@ -334,6 +334,16 @@
     }
   }
 }
+/* The question that the button under it answers. */
+.bag-try {
+  flex: 1 0 100%;
+  margin: 4px 0 0;
+  font-family: var(--font-family-base);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: balance;
+}
 .bag-count {
   display: inline-flex;
   align-items: center;

@@ -45888,7 +45888,23 @@ class AppTest(unittest.TestCase):
     self.send_news(night_db)
     key = self.room_key(night_db)
     root = '/room/%s/' % key
-    # The host, an admin and whoever comes have the code, only the first two its demo.
+    # The host, an admin and whoever comes have the code, only the first two its demo. Next to
+    # the tablets the first two turn any of them into the clock, and the rest have nothing to
+    # try until they say that they bring one.
+    words = 'Δουλεύει το ρολόι στο τάμπλετ σου; Δοκίμασέ το από τώρα.'
+    self.login(self.bob)
+    html = self.client.get('/poker/2026/').get_data(as_text=True)
+    for what in ('data-ask="room-box"', words, 'Δοκίμασε το ρολόι'):
+      self.assertNotIn(what, html)
+    self.login(self.alice)
+    html = self.client.get('/poker/2026/').get_data(as_text=True)
+    self.assertIn('data-ask="room-box"', html)
+    self.assertNotIn(words, html)
+    for user_db in (self.alice, self.bob):
+      self.login(user_db)
+      html = self.act('/poker/2026/', do='pack', thing='tablet')
+      for what in ('data-ask="room-box"', words, 'Δοκίμασε το ρολόι'):
+        self.assertIn(what, html)
     for user_db, sees, demo in (
       (self.alice, True, True),
       (self.admin, True, True),

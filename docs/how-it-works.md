@@ -808,7 +808,7 @@ member can host.
   bottle of champagne and a cigar are on the felt as well. It is the same table on the page of
   the night, on the invitation and on Poures TV.
 - They can bring **a tablet** too, if they don't mind: one tap, and there is one more for the
-  clock and for Poures TV.
+  clock and for Poures TV. Then they can try right away whether the clock works on it.
 - **Any tablet is a screen of the night.** It scans a code, or somebody types a short address
   on it, and it is the clock of the room: the time as big as it gets, how long until the cards
   are dealt, "Shuffle up and deal!" when the host starts, and how long they have been playing.
