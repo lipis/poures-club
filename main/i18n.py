@@ -1574,7 +1574,7 @@ EN = {
   '{names}. Η κερκίδα άρχισε τα παλαμάκια.': '{names}. The crowd has started a slow clap.',
   'Παίζουν το τελευταίο σετ': "They're playing the last set",
   # Poures TV (control/tv.py, templates/tv/)
-  'Το κανάλι της παρέας έγινε πολλά: ένα με τένις, ένα με όλα τα άλλα κι ένα για τα μικρά. Παίζουν όλη μέρα, και αν δεν πειράξεις τίποτα η τηλεόραση κάνει ζάπινγκ μόνη της. Στις οκτώ έχει ειδήσεις, και ό,τι γράφει REAL LIFE έγινε στ’ αλήθεια. Όσοι αγώνες έχουν όλους τους πόντους τους παίζονται ξανά, με fast forward. Στον υπολογιστή βγαίνει και σε παραθυράκι, που μένει πάνω απ’ όλα όσο δουλεύεις. Πάτα το καμπανάκι και σου λέει πότε αρχίζει κάτι που θες να δεις. Κι όταν παίζετε εσείς, το κινητό δίπλα στο φιλέ και βγαίνετε live, με στατιστικά και κερκίδα: όποιος σκανάρει το QR μπαίνει με δικό του εισιτήριο.': "The crew's own channel is now many: one with tennis, one with everything else and one for the little ones. They are on all day, and if you don't touch anything the TV zaps by itself. The news is at eight, and whatever says REAL LIFE really happened. Every match that has all of its points can be played again, with a fast forward. On a computer it also goes out into a small window, which stays on top of everything while you work. Tap the bell and it tells you when something you want to watch begins. And when it's you who play, put the phone by the net and you're live, with stats and a crowd: whoever scans the QR code comes in with a ticket of their own.",
+  'Το κανάλι της παρέας έγινε πολλά: ένα με τένις, ένα με όλα τα άλλα κι ένα για τα μικρά. Παίζουν όλη μέρα, και αν δεν πειράξεις τίποτα η τηλεόραση κάνει ζάπινγκ μόνη της. Στις οκτώ έχει ειδήσεις, και όσοι αγώνες έχουν όλους τους πόντους τους παίζονται ξανά, με fast forward. Στον υπολογιστή βγαίνει και σε παραθυράκι, που μένει πάνω απ’ όλα όσο δουλεύεις. Πάτα το καμπανάκι και σου λέει πότε αρχίζει κάτι που θες να δεις. Κι όταν παίζετε εσείς, το κινητό δίπλα στο φιλέ και βγαίνετε live, με στατιστικά και κερκίδα: όποιος σκανάρει το QR μπαίνει με δικό του εισιτήριο.': "The crew's own channel is now many: one with tennis, one with everything else and one for the little ones. They are on all day, and if you don't touch anything the TV zaps by itself. The news is at eight, and every match that has all of its points can be played again, with a fast forward. On a computer it also goes out into a small window, which stays on top of everything while you work. Tap the bell and it tells you when something you want to watch begins. And when it's you who play, put the phone by the net and you're live, with stats and a crowd: whoever scans the QR code comes in with a ticket of their own.",
   'Ένα κανάλι για τα μικρά, χωρίς διαφημίσεις και χωρίς τίποτα να διαβάσουν: η πατάτα χορεύει, μετράει, κρύβεται, και πριν από τις εννιά κοιμάται. Στις 31 Δεκεμβρίου, από το μεσημέρι και κάθε ώρα, κάπου αλλάζει ο χρόνος και μετράμε αντίστροφα: για όποιον δεν αντέχει ως τις δώδεκα.': "A channel for the little ones, with no ads and nothing to read: the potato dances, counts, hides, and is asleep before nine. On 31 December, from noon and on every hour, the year changes somewhere and we count down: for whoever can't stay up until twelve.",
   'Βάλε το στα μικρά': 'Put it on for them',
   'Άνοιξε την τηλεόραση': 'Turn on the TV',
@@ -2038,13 +2038,12 @@ EN = {
   'Πάτα το ποτήρι σου και είσαι μέσα.': 'Tap your glass and you’re in.',
   # The real news (control/tv_real.py). What they say is in real_life.py.
   'Στην πραγματική ζωή': 'In real life',
-  'Στον υπόλοιπο κόσμο': 'In the rest of the world',
   'Έγινε στ’ αλήθεια': 'This really happened',
-  'Θα γίνει στ’ αλήθεια': 'This is really going to happen',
+  'Γίνεται στ’ αλήθεια': 'This is really happening',
   'μέρα έμεινε': 'day left',
   'μέρες έμειναν': 'days left',
   'Το βλέπεις γιατί έγινε στ’ αλήθεια. Το διαβάσαμε στο {site}.': 'You’re seeing this because it really happened. We read it on {site}.',
-  'Το βλέπεις γιατί θα γίνει στ’ αλήθεια. Το διαβάσαμε στο {site}.': 'You’re seeing this because it’s really going to happen. We read it on {site}.',
+  'Το βλέπεις γιατί γίνεται στ’ αλήθεια. Το διαβάσαμε στο {site}.': 'You’re seeing this because it’s really happening. We read it on {site}.',
   # The works of art (control/tv_gallery.py)
   'Άσχετο': 'Off topic',
   'Το βλέπεις χωρίς κανέναν λόγο.': 'You’re seeing this for no reason at all.',

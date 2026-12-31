@@ -75,7 +75,7 @@ NO_NEWS = (
   'liberty',
   'towers',
   tv_gallery.NAME,
-  *tv_real.NAMES,
+  tv_real.NAME,
   *THINGS,
 )
 # Shows that say on the first of their posters who they are about today.
@@ -88,7 +88,6 @@ AGAIN = (
   'flyer',
   'crazy',
   'figure',
-  *tv_real.NAMES,
   *tv_reunion.NAMES,
   *tv_new_york.NAMES,
   *THINGS,
@@ -238,11 +237,12 @@ def ticker(viewer, ready):
   ]
   shopping = [tv_spots.spot_of(kind, viewer) for kind in tv_spots.KINDS if kind.name in SHOPPING]
   sales = [piece(one.sign, one.news) for one in shopping if one and one.news]
-  # The two channels of the clubs have each other's news as well, their own first.
+  # The two channels of the clubs have each other's news as well, their own first, and what isn't
+  # about us after all of it.
   mine, theirs = found[tv_guide.TENNIS], found[tv_guide.CLUBS]
   real = tv_real.along_the_bottom(viewer)
-  found[tv_guide.TENNIS] = loud + mine + real + theirs
-  found[tv_guide.CLUBS] = loud + theirs + real + films + sales + mine
+  found[tv_guide.TENNIS] = loud + mine + theirs + real
+  found[tv_guide.CLUBS] = loud + theirs + films + sales + mine + real
   if tv_guide.NEW_YORK in found:
     found[tv_guide.NEW_YORK] = (
       loud
