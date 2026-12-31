@@ -5,8 +5,9 @@ important"). Whoever looks has one at most, wherever they are:
   counts down, in the header or on a page (header.css).
 - A page with a clock of its own, as that of the draw or of the first hand, has only that one.
 - On any other page the header has the nearest of what is ahead for them, in the last two weeks
-  before it: the draw of a Slam for the tennis players, and for whoever votes for the next summit
-  the end of the vote and then the first hand. With nothing so near there is none."""
+  before it: the draw of a Slam for the tennis players and the fans of it, and for whoever votes
+  for the next summit the end of the vote and then the first hand. With nothing so near there is
+  none."""
 
 from datetime import datetime
 

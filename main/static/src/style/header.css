@@ -460,14 +460,14 @@ body:has(.tune-in-next, .tune-in-box.is-night)
   }
 }
 
-/* Next to a countdown the chips are only their picture, and so is everything up to a small */
-/* laptop while something waits for them. On a tablet and a phone what a fan has on their TV */
-/* needs the room too. */
-.topbar:has(.count-chip, .tune-in-next) :is(.whats-new-text, .install-chip-text) {
+/* Next to a countdown the chip of the app is only its picture, and so is everything up to a */
+/* small laptop while something waits for them. On a tablet and a phone what a fan has on their */
+/* TV needs the room too. */
+.topbar:has(.count-chip, .tune-in-next) .install-chip-text {
   display: none;
 }
 @media (--tablet-down) {
-  .topbar:has(.tune-in-box.is-past) :is(.whats-new-text, .install-chip-text) {
+  .topbar:has(.tune-in-box.is-past) .install-chip-text {
     display: none;
   }
 }
@@ -496,8 +496,8 @@ body:has(.tune-in-next, .tune-in-box.is-night)
   }
 }
 
-/* While a match or a poker night is on it is the news of the day: What's new and the app */
-/* wait, and what is only a name makes room for the score. */
+/* While a match or a poker night is on it is the news of the day: the app waits, and what is */
+/* only a name makes room for the score. */
 .topbar:has(.tune-in-box:not(.is-past)) {
   .topbar-nav {
     flex-shrink: 0;
