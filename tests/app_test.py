@@ -3471,6 +3471,7 @@ class AppTest(unittest.TestCase):
     rooms.add('/summits/new/')  # and whoever runs the summits finds this one
     rooms.add('/support/desk/')  # and whoever answers there this one
     rooms.add('/family/days/')  # and the form of a big day is under the years it goes in
+    rooms |= {'/big/tv/', '/big/night/'}  # and the frame of a huge screen holds these
     self.assertEqual(forgotten, {'/signin/', '/tv/window/'} | rooms)
 
   # Every run of one member -----------------------------------------------------
@@ -51065,6 +51066,7 @@ class AppTest(unittest.TestCase):
       'bet_changes',
       'bet_drink',
       'bet_treat',
+      'big_remote',  # what is on the big screen in front of them
       'fan_gate',  # a fan like everybody else who doesn't play
       'outsider_details',
       'google_photos_add',
