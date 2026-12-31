@@ -357,7 +357,7 @@ def user_update(user_id=0):
       if not email_locked and (user_db.active or user_db.email != old_email):
         # The admin's word is enough until they sign in with Google.
         user_db.verified = bool(user_db.email)
-      # Whoever runs a club stays in it: that is changed in Branches.
+      # Whoever runs a club stays in it: that is changed in Departments.
       user_db.clubs = clubs.clean(user_db.clubs, owns=user_db.owns)
       if not set(clubs.GARMIN) & set(user_db.clubs):
         user_db.garmin = ''

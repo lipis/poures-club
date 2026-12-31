@@ -1,21 +1,31 @@
-## On top of the pages for whoever runs a part of the club, until their training is over
-## (control/training.py): which one, how far they are and what is next. "Later" is for today.
+## On top of the pages for whoever runs a part of the club, until they have signed for it
+## (control/training.py): which one it is, and how far they are with the steps before that. For an
+## admin it can be a contract of the CEO, which waits for their signature too. "Later" is for today.
 # set line = training_line(html_class)
 # if line
   # import 'macro/branch.html' as branch with context
+  # set one, seen = line.branch, line.seen
+  # set job = _(one.title) ~ (' · ' ~ _(one.name) if not one.secret else '')
   <div class="training-line">
-    <a href="{{url_for('branch_training', key=line.branch.key)}}#step-{{line.next.key}}">
-      {{branch.icon(line.branch, 'training-line-icon')}}
+    <a href="{{url_for('admin_branch', key=one.key) if not seen else url_for('branch_training', key=one.key, _anchor='step-' ~ seen.next.key if seen.locked else none)}}">
+      {{branch.icon(one, 'training-line-icon')}}
       <span>
-        <b>{{_(line.branch.title)}}{{' · ' ~ _(line.branch.name) if not line.branch.secret}}</b>
-        <small>{{branch.far(line)}}</small>
+        # if seen and seen.locked
+          <b>{{job}}</b>
+          <small>{{branch.far(seen)}}</small>
+        # else
+          <b>{{_('Το συμβόλαιό σου σε περιμένει για υπογραφή.') if seen else _('Το συμβόλαιο του CEO θέλει και τη δική σου υπογραφή.')}}</b>
+          <small>{{job}}</small>
+        # endif
       </span>
-      <span class="btn btn-primary">{{_('Συνέχισε') if line.did else _('Ξεκίνα')}}</span>
+      <span class="btn btn-primary">{{_('Διάβασέ το') if not (seen and seen.locked) else _('Συνέχισε') if seen.did else _('Ξεκίνα')}}</span>
     </a>
     <form method="POST" action="{{url_for('training_later')}}">
       {{branch.back()}}
       <button aria-label="{{_('Αργότερα')}}" title="{{_('Αργότερα')}}"><span class="bi bi-x-lg" aria-hidden="true"></span></button>
     </form>
-    {{branch.bar(line)}}
+    # if seen and seen.locked
+      {{branch.bar(seen)}}
+    # endif
   </div>
 # endif

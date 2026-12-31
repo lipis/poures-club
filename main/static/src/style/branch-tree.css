@@ -1,13 +1,16 @@
-/* The branches as one tree (admin/admin_branches.html, branch_tree.py).
+/* The branches as one tree (macro/organization.html, branch_tree.py).
 
    Whatever hangs from something draws its own line: ::before is the turn that leads to it, and
    ::after goes on to the next one. All of them run under the cards. On a phone everything hangs
-   from one line on the left. From a tablet on the CEO is in the middle, with the admins and the
-   founders on both sides, and the limbs are next to each other. */
-.org {
+   from one line on the left. From a tablet on the statutes and the CEO are in the middle, with the
+   admins and the founders on both sides, and the limbs are next to each other. */
+.org,
+.org-seats.is-apart {
   --line: var(--oc-teal-4);
   --gap: 12px; /* between two seats */
   --drop: 26px; /* from one floor to the next */
+}
+.org {
   isolation: isolate;
   margin: 46px 0 28px; /* room for the sprout */
 }
@@ -66,6 +69,49 @@ li.org-hang:last-child::after {
   }
 }
 
+/* Over everybody: a sheet of paper, and the sprout on it. */
+.org-statutes {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: center;
+  column-gap: 16px;
+  padding: 12px 18px;
+  border: 3px double var(--oc-gray-5);
+  border-radius: 4px;
+  background: linear-gradient(var(--oc-white), var(--oc-gray-0));
+  box-shadow: var(--ui-shadow);
+  color: var(--oc-gray-9);
+  &:hover,
+  &:focus-visible {
+    border-color: var(--oc-teal-6);
+    color: var(--oc-gray-9);
+    text-decoration: none;
+  }
+  img {
+    grid-row: 1 / 3;
+    width: 46px;
+    margin-left: 13px; /* over the face of the CEO */
+  }
+  b {
+    align-self: end;
+    font-family: var(--font-family-didot);
+    font-size: 24px;
+    font-weight: 400;
+    line-height: 1.2;
+  }
+  small {
+    color: var(--oc-gray-7);
+    font-size: 14px;
+    line-height: 1.35;
+  }
+}
+/* A contract, from far away. */
+.org-paper {
+  width: 30px;
+  height: 36px;
+}
+
 /* Who is on top. */
 .org-boss {
   position: relative;
@@ -73,6 +119,7 @@ li.org-hang:last-child::after {
   grid-template-columns: auto 1fr;
   align-content: center;
   column-gap: 16px;
+  margin-top: calc(var(--gap) * 1.5);
   padding: 18px;
   border: 1px solid var(--line);
   border-radius: var(--ui-radius);
@@ -85,11 +132,25 @@ li.org-hang:last-child::after {
     color: var(--ui-text);
     text-decoration: none;
   }
-  img {
+  /* From the statutes. */
+  &::before {
+    content: "";
+    position: absolute;
+    bottom: 100%;
+    left: 53px;
+    height: calc(var(--gap) * 1.5);
+    border-left: 2px solid var(--line);
+  }
+  > img:first-of-type {
     grid-row: 1 / 4;
     width: 72px;
     height: 72px;
     border-radius: 18px;
+  }
+  .org-paper {
+    position: absolute;
+    top: 16px;
+    right: 14px;
   }
   b {
     align-self: end;
@@ -103,6 +164,9 @@ li.org-hang:last-child::after {
   small {
     color: var(--ui-muted);
     font-size: 14px;
+    &.is-new {
+      color: var(--oc-orange-9);
+    }
   }
 }
 .org-sprout {
@@ -131,14 +195,12 @@ li.org-hang:last-child::after {
   background: var(--ui-card);
   box-shadow: var(--ui-shadow);
   h2 {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
     margin: 0 0 4px;
     font-size: 17px;
-    a {
-      font-size: 13px;
-    }
+    text-align: left;
+  }
+  small.is-new {
+    color: var(--oc-orange-9);
   }
   p {
     margin: 0 0 10px;
@@ -149,6 +211,12 @@ li.org-hang:last-child::after {
     flex-wrap: wrap;
     gap: 8px 16px;
   }
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 8px;
+  }
   li a {
     display: flex;
     align-items: center;
@@ -156,11 +224,20 @@ li.org-hang:last-child::after {
     color: var(--ui-text);
     font-weight: 600;
   }
-  img {
+  li img {
     width: 28px;
     height: 28px;
     border-radius: 8px;
   }
+}
+/* The one that all of the admins sign. */
+.org-level-paper {
+  float: right;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  margin: -2px 0 6px 14px;
+  font-size: 13px;
 }
 .org-limb h2 {
   margin: 0;
@@ -176,7 +253,7 @@ li.org-hang:last-child::after {
 .org-seat {
   position: relative;
   display: grid;
-  grid-template-columns: 42px minmax(0, 1fr);
+  grid-template-columns: 42px minmax(0, 1fr) auto;
   gap: 8px 12px;
   padding: 10px 12px;
   border: 1px solid var(--ui-border);
@@ -200,11 +277,15 @@ li.org-hang:last-child::after {
   .is-new > &::before {
     background: var(--oc-yellow-4);
   }
-  &:hover,
+  &:is(a):hover,
   &:focus-visible {
     border-color: var(--oc-teal-5);
     color: var(--ui-text);
     text-decoration: none;
+  }
+  .org-paper {
+    grid-area: 1 / 3 / 3 / 4;
+    align-self: center;
   }
   .is-free > & {
     border-style: dashed;
@@ -214,7 +295,7 @@ li.org-hang:last-child::after {
     &::before {
       content: none;
     }
-    &:hover {
+    &:is(a):hover {
       border-color: var(--oc-teal-5);
     }
   }
@@ -259,6 +340,7 @@ li.org-hang:last-child::after {
   }
 }
 .org-face {
+  grid-column: 1;
   width: 42px;
   height: 42px;
   border-radius: 11px;
@@ -289,7 +371,7 @@ li.org-hang:last-child::after {
   gap: var(--gap);
   margin-bottom: 28px;
   padding: 0;
-  .org-hang {
+  > .org-hang {
     margin: 0;
   }
   .org-hang::before,
@@ -306,7 +388,7 @@ li.org-hang:last-child::after {
     grid-template-columns: minmax(0, 1fr) 236px minmax(0, 1fr);
     align-items: start;
     column-gap: 30px;
-    /* The trunk, from under the CEO to the limbs. */
+    /* The trunk, from under the statutes to the limbs. */
     &::after {
       content: "";
       position: absolute;
@@ -317,13 +399,23 @@ li.org-hang:last-child::after {
       border-left: 2px solid var(--line);
     }
   }
+  .org-statutes,
   .org-boss {
-    grid-area: 1 / 2;
+    grid-column: 2;
     grid-template-columns: 1fr;
     justify-items: center;
     text-align: center;
-    img {
+    > img:first-of-type {
       grid-row: auto;
+      margin: 0 0 4px;
+    }
+  }
+  .org-boss {
+    margin-top: var(--drop);
+    &::before {
+      content: none;
+    }
+    > img:first-of-type {
       margin-bottom: 8px;
     }
   }
@@ -331,8 +423,8 @@ li.org-hang:last-child::after {
     left: 50%;
   }
   .org-level {
-    grid-area: 1 / 1;
-    margin-top: 58px;
+    grid-area: 2 / 1;
+    margin-top: calc(var(--drop) + 58px);
     &::before {
       top: calc(var(--drop) * -1);
       right: -32px;

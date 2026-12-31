@@ -60,6 +60,16 @@
             </span>
             <span class="bi bi-chevron-right"></span>
           </a>
+          # if current_user.id > 0 and current_user.user_db.in_crew
+            <a href="{{url_for('organization')}}">
+              <span class="bi bi-building"></span>
+              <span class="clubs-next-text">
+                <b>{{_('Ποιος είναι ποιος')}}</b>
+                <small>{{_('Τα τμήματα και το καταστατικό')}}</small>
+              </span>
+              <span class="bi bi-chevron-right"></span>
+            </a>
+          # endif
           # set jobs_now = open_jobs()
           # if jobs_now
             <a href="{{url_for('jobs')}}">

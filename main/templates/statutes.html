@@ -1,0 +1,42 @@
+## The statutes (statutes.py), on a big sheet of paper: the articles in columns like in a gazette, who
+## decides what, and the signature of the CEO with the seal.
+# extends 'base.html'
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+# block content
+  <article class="statutes">
+    <header>
+      <img src="{{logo_url()}}" alt="">
+      <h1>{{_('Καταστατικό')}} <small>{{_('του {brand}', brand=config.BRAND_NAME)}}</small></h1>
+      <p>{{_('Σε ισχύ από το {year}. Απλώς δεν το είχαμε γράψει.', year=config.FOUNDED_YEAR)}}</p>
+    </header>
+    <ol>
+      # for article in articles
+        <li>
+          <h2><small>{{_('Άρθρο {n}', n=loop.index)}}</small> {{_(article.title)}}</h2>
+          <p>{{_(article.text, year=config.FOUNDED_YEAR)}}</p>
+        </li>
+      # endfor
+    </ol>
+    <section>
+      <h2>{{_('Ποιος αποφασίζει τι')}}</h2>
+      <dl>
+        # for what, who in decides
+          <div><dt>{{_(what)}}</dt> <dd>{{_(who)}}</dd></div>
+        # endfor
+      </dl>
+    </section>
+    <footer>
+      <div class="hire-line">
+        <small>{{_('Για το club')}}</small>
+        <span class="hire-hand">{{(boss.nickname or boss.name) if boss else config.BRAND_NAME}}</span>
+        <small>{{'CEO' if boss}}</small>
+      </div>
+      <img class="hire-seal" src="/p/img/sealed.svg" alt="{{_('Η σφραγίδα του club')}}">
+      <a class="btn btn-default btn-lg" href="{{url_for('organization')}}"><span class="bi bi-building" aria-hidden="true"></span> {{_('Ποιος είναι ποιος')}}</a>
+    </footer>
+  </article>
+# endblock

@@ -183,10 +183,17 @@ class PressTest(unittest.TestCase):
       said = Counter(one[at] for one in press.GANG.values())
       self.assertEqual([text for text, times in said.items() if times > 1], [])
     # Nobody else is, and the game has no price.
-    papers = str([press.GANG, press.TIMES, press.SEEN, press.BACK, press.VOICES, press.ZIPPER])
+    lines = [press.zipper(False), press.zipper(True)]
+    papers = str([press.GANG, press.TIMES, press.SEEN, press.BACK, press.VOICES, lines])
     for name in poker_cast.COUNTRIES.values():
       self.assertNotRegex(papers, r'(?i)\b%s\b' % name.split()[-1])
     self.assertNotRegex(papers, r'[€$£]|\bbucks?\b')
+
+  def test_what_was_to_come_at_midnight_is_old_news_after_it(self):
+    before, after = press.zipper(False), press.zipper(True)
+    self.assertTrue([line for line in before if 'MIDNIGHT' in line])
+    self.assertFalse([line for line in after if 'MIDNIGHT' in line])
+    self.assertEqual(len(set(before) | set(after)), len(before) + 2)
 
   def test_every_second_has_something_on(self):
     slots = self.programme()

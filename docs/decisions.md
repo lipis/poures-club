@@ -105,6 +105,9 @@ The short list. If you want to change something here, talk about it first.
   on. Whatever is live is on its screen, one thing at a time: theirs first, and a match before
   anything else. It asks "on the court, or on the couch?" only whoever can be on both, and never
   what the site knows already.
+- **"Show only one countdown", and only "if it's important".** Everybody has one at most: what
+  they are invited to, else what the page is about, else the nearest thing in the header, in its
+  last two weeks. What is further away than that can wait.
 - **It has five channels:** tennis, everything else, the kids', the music and the crew's. Something
   new is a show on one of them, so nobody has to look for it.
 - **The channel with the music has nothing but music.** No programme, no ads and no end: a part of
@@ -139,6 +142,10 @@ The short list. If you want to change something here, talk about it first.
 - **What is real says so, always with the same mark.** REAL LIFE, in the corner and across the
   whole picture, and nothing else on the channel has it. Somebody has read it at its source, which
   is on the screen too. One line of it is ours, and about anybody it says only what they did.
+- **An evening can have a mood of its own, and then all of the TV has it.** The last one of 2026 is
+  a New Year's Eve by gaslight: "all the news and everything is about that". It is for that evening,
+  and it ends without anybody doing anything. A headline of 1862 is a joke that nobody can take for
+  news of today, nobody of us has a name in one, and what it says about the club is true.
 - **What comes by chance on Poures TV is about all of us.** The segments between the shows have
   the matches of long ago in them, and the TV hangs where everybody sees it. So the score comes
   after the question, and where only one of the two has a name it is whoever won. The horoscope,
@@ -211,6 +218,15 @@ The short list. If you want to change something here, talk about it first.
   departments and open positions, and it is a game between friends: a joke in the small print,
   and never a word about money or the law. There is one yes, and it is the signature. Until
   then it stays between the two who sign and the admins, so that nobody has to explain a no.
+- **"Contracts even for myself, and the other admin has to sign."** Every seat has one and it
+  stays there, also on top. It is a friendly ask: whoever runs something already loses nothing
+  until they sign, and no phone rings for it.
+- **"We are a big organization, the statutes are official."** They are written like the real
+  thing and there is no new rule in them. Everybody in the crew sees who runs what, because
+  then they know whom to ask.
+- **"Keep adding little things."** A new page may bring something small that nobody asked for,
+  like the shares of the founders and the business cards. It asks for nothing, it is found
+  rather than announced, and nothing depends on it.
 - **"Just a simple thing to talk to me."** Whoever runs something has one box to say what is
   missing or what happened. Nothing else to fill in, and somebody answers.
 - **"As many as you like, and one every two days at the least."** Whoever is asked what they

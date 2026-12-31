@@ -48,6 +48,8 @@
 @import './branch-tree.css';
 @import './training.css';
 @import './hiring.css';
+@import './statutes.css';
+@import './founders.css';
 @import './annex.css';
 @import './support.css';
 @import './thoughts.css';
@@ -110,6 +112,7 @@
 @import './tv-build-up.css';
 @import './tv-bar.css';
 @import './tv-houses.css';
+@import './tv-old-city.css';
 @import './tv-number-one.css';
 @import './tv-shoes.css';
 @import './tv-bets.css';

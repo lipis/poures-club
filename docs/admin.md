@@ -71,7 +71,7 @@ Everything is under **Admin** in the account menu.
 | --- | --- |
 | Admin | what the crew did lately, how many are watching Poures TV, and what waits for you |
 | Members | add, edit, merge or delete a member; admins, founders, and who is in which club |
-| Branches | who is who, as one tree: every club, Poures TV, Poures MTV, Stoixismash, the Academy, whoever has it and what it is for. The contract of each, how far its owner is with the training, and one tap to give it, move it or take it back |
+| Departments | who is who, as one tree: every club, Poures TV, Poures MTV, Stoixismash, the Academy, whoever has it and what it is for. The contract on every seat, blank while it is free, how far its owner is with the training, and one tap to give it, move it or take it back. Under it are the open positions |
 | Notify | a message to the phones of whoever you pick, if they have notifications on |
 | Support | whoever wrote to the support, in the order that they get an answer: what they said, who they are and what else they have asked |
 | Players | who is on the tennis ranking |
@@ -101,16 +101,19 @@ Everything is under **Admin** in the account menu.
   than one at once there is **Many from Google Contacts**. A member with something
   missing has a button on their page too, and it never changes what is there. Google asks
   you first, and nothing else from your contacts is kept.
-- **A club needs a captain.** Open it in Admin > Branches and tap the face of whoever
+- **A club needs a captain.** Open it in Admin > Departments and tap the face of whoever
   gets it, one of its members. That is their contract, ready to go on WhatsApp with one more
   tap, and its link opens for nobody else. Their phone tells them too, ten minutes later, so
   there is time to undo it. Captains can hand over to somebody else themselves, with the same
   ten minutes.
 - **They have it, and it is still locked.** Whoever gets something to run does a few small
   steps first and signs their contract, and that opens it. Until then it stays with you, and
-  the members don't see whose it is going to be. Admin > Branches says how far each of them
+  the members don't see whose it is going to be. Admin > Departments says how far each of them
   is, and "See it as they do" is their page as it is for them. If they would rather not have
   it, it is nobody's again by itself.
+- **You have a contract too,** the same for all the admins. The site asks you to sign it, and
+  nothing waits for that. What the one who runs the site has is signed for the club by another
+  admin: when one of those waits for you, a line on top of the site says so.
 - **Something in a club needs you.** The back door on its page leads to the room that it is
   run from, whoever its captain is. The clubs without a page have theirs on the page of all
   the clubs.
@@ -119,8 +122,8 @@ Everything is under **Admin** in the account menu.
 - **Somebody wrote to the support.** It rings on your phone, and the headset on top of the site
   says how many wait. Answer in simple words, and say that it's solved when it is. They hear it
   on their own phone. What you don't know, ask another admin. Is there somebody who likes to
-  talk? Give them the Support in Admin > Branches, and from then on it rings for them. What is
-  about Poker still comes to you, unless they are in it.
+  talk? Give them the Support in Admin > Departments, and from then on it rings for them. What
+  is about Poker still comes to you, unless they are in it.
 - **Somebody has a band.** The studio is one tap away from Poures MTV, for you and for whoever runs
   that channel. Write what the band is called and send it its pass, from its page there: with that
   it brings its MP3s and says its yes by itself, and whoever runs the channel hears of it on their

@@ -3,7 +3,7 @@
 ## Whoever has an empty one is asked, and a tap on their own glass asks again.
 # import 'macro/poker_glasses.html' as bar
 # macro picks()
-  <form method="POST" action="{{act_url}}" data-poker-form>
+  <form {% if pours|length > 5 %}class="is-many" {% endif %}method="POST" action="{{act_url}}" data-poker-form>
     {{action_form.csrf_token}}
     <input type="hidden" name="do" value="glass">
     # for one in pours
@@ -13,8 +13,26 @@
 # endmacro
 
 <div class="table-bar {{'is-open' if popped}}" id="table-bar" data-pops-at="{{pops_at}}">
+  ## The pie (pie.py): nobody sees anything of it before it is cut.
+  # if not preview and (pie_for or coin_of or pie_had is false)
+    <div class="table-pie {{'is-now' if coin_now}}">
+      # if coin_of
+        <p>{{bar.coin(30)}} {{_('Το φλουρί είναι δικό σου. Όλη η χρονιά δική σου!') if my_seat and coin_of.id == my_seat.id else _('Το φλουρί το βρήκε: {name}', name=coin_of.name)}}</p>
+      # elif pie_had is false
+        <p>{{_('Τίποτα. Το φλουρί είναι ακόμα μέσα.')}}</p>
+      # endif
+      # if pie_for
+        <form method="POST" action="{{act_url}}" data-poker-form>
+          {{action_form.csrf_token}}
+          <input type="hidden" name="do" value="slice">
+          <input type="hidden" name="player" value="{{pie_for.id}}">
+          <button type="submit">{{bar.slice(62)}} <span><b>{{_('Κόπηκε η βασιλόπιτα!')}}</b> {{_('Δάγκωσε το κομμάτι σου. Με προσοχή.') if my_seat and pie_for.id == my_seat.id else _('Δάγκωσε για: {name}', name=pie_for.name)}}</span></button>
+        </form>
+      # endif
+    </div>
+  # endif
   # if my_seat and not my_seat.glass and not preview
-    <div class="table-ask">
+    <div class="table-ask is-dry">
       <p>{{_('Το ποτήρι σου είναι άδειο.')}} {{_('Τι πίνεις;')}}</p>
       {{picks()}}
     </div>
@@ -31,6 +49,9 @@
           </details>
         # else
           {{bar.glass(p.glass)}}
+        # endif
+        # if coin_of and coin_of.id == p.id
+          {{bar.coin(17)}}
         # endif
         # if p.user_db
           <img src="{{p.user_db.avatar_url_size(64)}}" alt="{{p.name}}" width="20" height="20" loading="lazy">

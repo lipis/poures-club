@@ -69,12 +69,22 @@ only calls.
 A branch is a part of the site that somebody runs without being an admin: a club and its
 captain, Poures TV and its director, Stoixismash, the World Championship of chess, the runners
 of the Academy. The admins give each one to one member, move it and take it back, in
-Admin > Branches. While nobody has it, they run it.
+Admin > Departments. While nobody has it, they run it.
 
-- **All of them are one tree,** in Admin > Branches. The club plays a company: whoever runs the
-  site is its CEO, on top, with the admins and the founders next to them, and every branch is a
-  department with one seat. It says who has it, what they are called and what it is for, and the
-  free ones are there too.
+- **The club plays a company,** and all of it is one tree. Whoever runs the site is its CEO, with
+  the admins and the founders next to them, and every branch is a department with one seat. It
+  says who has it, what they are called and what it is for, and the free ones are there too.
+- **Over all of them are the statutes,** one big sheet of paper on `/statutes/`: who we are, how a
+  seat is given and taken back, and who decides what. They are a joke with nothing new in it: an
+  article says what the site does already.
+- **The crew finds who is who** on `/organization/`, from the page of the clubs and from the foot
+  of every page, and each seat leads to the page of its department. Whoever isn't signed in has
+  to be first, and the lobby doesn't have it. The admins have the same tree in
+  Admin > Departments, with the contract on every seat.
+- **The founders have a wall,** behind the small frame next to their names on the tree. There is a
+  share for each of them, and every one is number 1. It has the potato of their badge and a
+  coupon for every year, and it is worth a laugh. A founder finds their own first, and can print
+  it.
 - **Every club has a back door on its page**, into the room that it is run from, and so has
   Poures TV. Only whoever runs it and the admins have the key. The founders have theirs on the
   page of all the clubs, and so do the clubs without a page of their own.
@@ -89,17 +99,25 @@ Admin > Branches. While nobody has it, they run it.
 - **The last step is their contract,** one sheet of paper with the rules of the branch: what
   they can do, what isn't theirs, and what we ask of them. It has a small print of its own,
   room for what they would like to do in the job, and nothing about money. The CEO has signed
-  already.
+  already, and with the second signature the seal of the club goes on.
 - **Their signature opens the back door**, and everything in their hands with it. Until then
   nobody else sees whose it is going to be, whoever runs it while it is nobody's goes on
   running it, and a line on top of the site says how far they are and what comes next. One tap
-  puts it off for the day. Whoever had something to run before there was a training keeps it
-  open, and signs when they like.
+  puts it off for the day.
+- **Whoever had something to run before there were contracts is only asked to sign,** with the
+  same line on top of the site. Everything stays open for them, their phone doesn't ring for it,
+  and the steps are there to try if they like.
+- **The CEO signs too,** for the seat on top and for whatever they run themselves. Nobody makes a
+  deal with themselves, so there it is another admin who signs for the club, whoever is first.
+  The admins have one contract for all of them, with a line for each.
 - **Or they say "No, thanks".** They have ten minutes to change their mind, and then it is
   nobody's again.
-- **The contract stays one tap away** for as long as they have the branch, in the room and in
-  the menu of their account. When a rule changes they sign again: what is new in it has a
-  mark, and nothing closes in the meantime.
+- **There is a contract on every seat, for good.** It is blank while the job is free. For whoever
+  has it, it stays one tap away for as long as it is theirs, in the room and in the menu of
+  their account. When a rule changes they sign again: what is new in it has a mark, and nothing
+  closes in the meantime.
+- **With the signature comes a business card,** next to the contract: their name, the job and the
+  address of their page, on a picture to hand out from the phone.
 - **The admins have it ready to send**, as a link that opens only for that member. A chat
   shows the paper with it, and nothing on it that isn't for everybody.
 - **Open positions** are on `/jobs/`, and the page of the clubs leads there while there is
@@ -449,6 +467,12 @@ the last record on it.
     kilometre, a glass that fills up. Then all of them are on the screen together, with one more
     light for every second that is left, and for a minute each club says its wish. It is midnight
     when it is midnight where you are. A visitor goes round all of them but the closed one.
+23. **On the last evening of 2026 its news are from 1862.** A boy on a corner of old Manhattan
+    shouts what The Five Potatoes Gazette has on its front page, the old year sends a telegram to
+    the new one, and somebody lights a gas lamp for each year since 2002. The 25th waits for
+    midnight. The city speaks English, with subtitles in the language of whoever watches. It is on
+    between all the other shows and first along the bottom, and it goes off the air by itself when
+    the year has changed over there as well.
 
 ### Its ads
 
@@ -665,7 +689,7 @@ The way in is under every live match and on Poures TV. The rules are on top of
    club is. A friend who hasn't answered after half a minute is in, so nobody waits, and
    somebody can try it alone. Nothing of it counts together with the real ones, the chips
    neither.
-8. **It has an owner,** one member that an admin picks in Admin > Branches. Their name is at
+8. **It has an owner,** one member that an admin picks in Admin > Departments. Their name is at
    the end of the page, and they can delete a coupon of a live match that was a mistake, like an admin,
    unless they are on it. The control room is theirs, and nothing else in the admin.
 
@@ -844,15 +868,17 @@ member can host.
   link to order it online, for whoever lives there and for the host, until somebody brings it.
 - **When everybody brings their own drinks**, the page says where to buy them and until when
   that is open on the day. There are rums, whiskeys, vodkas and wines, three bottles of each
-  with the prices of the shop, and two taps say which one somebody brings. The others see it.
-  Nothing is ordered or paid on the site, and whoever says nothing brings whatever they like.
+  with the prices of the shop, and two taps say which one somebody brings. Whoever brings their
+  own, from anywhere, only says what it is: there is gin, tequila, tsipouro and beer for them
+  too. The others see it. Nothing is ordered or paid on the site, and whoever says nothing
+  brings whatever they like.
 - **On that night's table everybody has a glass in front of them** with what they drink: what
   comes out of their bottle, or what they say with one tap, and water is a drink too. Whoever has
   said nothing has an empty one and is asked, before the cards and in the middle of them. A
   bottle of champagne and a cigar are on the felt as well. It is the same table on the page of
   the night, on the invitation and on Poures TV.
 - They can bring **a tablet** too, if they don't mind: one tap, and there is one more for the
-  clock and for Poures TV.
+  clock and for Poures TV. Then they can try right away whether the clock works on it.
 - **Any tablet is a screen of the night.** It scans a code, or somebody types a short address
   on it, and it is the clock of the room: the time as big as it gets, how long until the cards
   are dealt, "Shuffle up and deal!" when the host starts, and how long they have been playing.
@@ -862,9 +888,10 @@ member can host.
 - **The host starts it whenever everybody is there.** The big button comes out an hour before
   the time that was said, and from the tap on it's ten minutes, whatever the hour: the phone of
   everybody who is coming rings, and there is a countdown on all of them and on every tablet and
-  TV of the table, so that they all find their seat. Whatever else a TV had on makes room for it, and until the last game is over everything there
-  is about this night, with something to laugh about in the breaks. The host can also say that
-  it isn't time yet, and then the countdown never was.
+  TV of the table, so that they all find their seat. Whatever else a TV had on makes room for
+  it, and until the last game is over everything there is about this night, with something to
+  laugh about in the breaks. The host can also say that it isn't time yet, and then the
+  countdown never was.
 - **Then comes a real announcer**, the one of the World Series of Poker, in his own video on
   YouTube. He is heard from the device that the button was pressed on, and every screen in the
   room writes the words as he says them. With the last one the cards are dealt: the phone of
@@ -1101,7 +1128,7 @@ Running, cycling and tennis under one roof, with a page at `/academy/` and a sma
 at the bottom of every page.
 
 - **It has branches of its own, and each one is a place.** An admin writes the place when
-  they give it to whoever owns it, in Admin > Branches, and the signature of the owner opens
+  they give it to whoever owns it, in Admin > Departments, and the signature of the owner opens
   it. The logo draws itself: a potato that has come up, with a leaf for every letter. Without
   an owner there is no Academy anywhere.
 - **The owner is the general manager of the runners and the riders,** and has a badge for

@@ -322,7 +322,7 @@ class Arbiter(branches.Branch, key='chess-tour'):
     'Κάνε την κλήρωση μια ώρα που μπορούν να τη δουν όλοι.',
   )
   small = 'Το ρολόι ξεκινάει με την υπογραφή σου.'
-  why = 'Who gets the title.'
+  why = 'Ποιος παίρνει τον τίτλο.'
   under = clubs.CHESS
   steps = (
     branches.Step(

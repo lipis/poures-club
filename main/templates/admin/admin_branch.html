@@ -1,5 +1,6 @@
-## One branch (control/branch.py): whoever has it, their contract ready to send, the faces to give
-## it to, its training and the contract itself.
+## One branch (control/branch.py): its contract, blank while the job is free, with whoever has it, the
+## contract ready to send, the faces to give it to and the training. On a phone whoever has it comes
+## first, with what there is to send, and while nobody does the faces.
 # extends 'admin/admin_base.html'
 # import 'macro/branch.html' as branch with context
 # import 'macro/hiring.html' as hiring with context
@@ -10,7 +11,7 @@
 # set they = (holder.nickname or holder.name) if holder else ''
 
 # block admin_actions
-  # if url
+  # if url and not one.top
     <a class="btn btn-default" href="{{url}}"><span class="bi bi-door-open" aria-hidden="true"></span> Open the room</a>
   # endif
 # endblock
@@ -20,27 +21,41 @@
   <input class="form-control" id="detail" name="detail" value="{{value}}" maxlength="{{longest}}" required autocomplete="off">
 # endmacro
 
-# block admin_content
+## How far they are with it, in a sentence.
+# macro how_far()
+  # if seen.signed
+    Signed on {{seen.signed.strftime('%-d %b')}}{{', and it still waits for another admin.' if row.paper.look != 'signed' else '.'}}
+  # elif seen.over
+    Signed on {{seen.over.strftime('%-d %b')}}, and a rule has changed since. The room stays open.
+  # elif not seen.locked
+    Hasn’t signed yet. The site asks them on top of every page, and the room is open for them all along.
+  # else
+    {{'Has the contract open. %d of %d steps.'|format(seen.did, seen.rows|length) if row.opened else 'Hasn’t opened the contract yet.'}} Until it is signed nobody else hears of it, and the admins run it.
+  # endif
+# endmacro
+
+# macro who()
   <section class="admin-card branch-holder">
     <header><h2>{{in_english(one.title)}}</h2></header>
-    # if holder
+    # if one.top
+      # for db in holders
+        <div class="admin-action">
+          <img class="admin-action-avatar" src="{{db.avatar_url_size(96)}}" alt="">
+          <div class="what">
+            <a href="{{url_for('user_update', user_id=db.key.id())}}"><strong>{{db.nickname or db.name}}</strong></a>
+            # set day = row.paper.theirs[loop.index0].day
+            <small class="text-muted">{{'Signed on %s.'|format(day.strftime('%-d %b')) if day else 'Hasn’t signed yet. The site asks them on top of every page.'}}</small>
+          </div>
+        </div>
+      # else
+        <p class="text-muted empty">{{one.nobody}}</p>
+      # endfor
+    # elif holder
       <div class="admin-action">
         <img class="admin-action-avatar" src="{{holder.avatar_url_size(96)}}" alt="">
         <div class="what">
           <a href="{{url_for('user_update', user_id=holder.key.id())}}"><strong>{{they}}</strong></a>
-          <small class="text-muted">
-            # if not seen
-              The CEO needs no contract.
-            # elif seen.signed
-              Signed on {{seen.signed.strftime('%-d %b')}}.
-            # elif seen.over
-              Signed on {{seen.over.strftime('%-d %b')}}, and a rule has changed since. The room stays open.
-            # elif not seen.locked
-              {{seen.did}} of {{seen.rows|length}} steps. The room is open for them all along.
-            # else
-              {{'Has the contract open. %d of %d steps.'|format(seen.did, seen.rows|length) if row.opened else 'Hasn’t opened the contract yet.'}} Until it is signed nobody else hears of it, and the admins run it.
-            # endif
-          </small>
+          <small class="text-muted">{{how_far()}}</small>
           # if wants
             <blockquote class="hire-words">{{wants}}</blockquote>
           # endif
@@ -64,31 +79,33 @@
       <p class="text-muted empty">{{one.nobody}}</p>
     # endif
   </section>
+# endmacro
 
-  # if letter
-    <section class="admin-card">
-      <header class="branch-head">
-        <h2>{{'Send the contract' if not row.opened else 'Send it again'}}</h2>
-        <small class="text-muted">It is in the language of {{they}} and opens only for them.{% if letter.tells_at %} Their phone tells them too, at {{letter.tells_at.strftime('%H:%M')}}, unless they have opened it by then.{% endif %}</small>
-      </header>
-      <div class="hire-send">
-        ## As the chat shows it.
-        <div class="hire-chat">
-          <img src="{{letter.card}}" alt="" width="1200" height="630">
-          <p><b>{{letter.title}}</b> <span>{{letter.line}}</span> <small>{{letter.link.split('/')[2]}}</small></p>
-          <p>{{letter.text}} <u>{{letter.link}}</u></p>
-        </div>
-        <div>
-          <a class="btn btn-success btn-lg" href="{{letter.chat}}?text={{(letter.text ~ ' ' ~ letter.link)|urlencode}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp" aria-hidden="true"></span> Send it on WhatsApp</a>
-          <button type="button" class="btn btn-default btn-lg" data-contract-send="{{letter.link}}" data-text="{{letter.text}}"><span class="bi bi-share" aria-hidden="true"></span> Share or copy the link</button>
-          # if not one.known
-            <p class="text-muted">Everybody in the chat sees the picture, so it doesn’t say which job it is.</p>
-          # endif
-        </div>
+# macro send()
+  <section class="admin-card">
+    <header class="branch-head">
+      <h2>{{'Send the contract' if not row.opened else 'Send it again'}}</h2>
+      <small class="text-muted">It is in the language of {{they}} and opens only for them.{% if letter.tells_at %} Their phone tells them too, at {{letter.tells_at.strftime('%H:%M')}}, unless they have opened it by then.{% endif %}</small>
+    </header>
+    <div class="hire-send">
+      ## As the chat shows it.
+      <div class="hire-chat">
+        <img src="{{letter.card}}" alt="" width="1200" height="630">
+        <p><b>{{letter.title}}</b> <span>{{letter.line}}</span> <small>{{letter.link.split('/')[2]}}</small></p>
+        <p>{{letter.text}} <u>{{letter.link}}</u></p>
       </div>
-    </section>
-  # endif
+      <div>
+        <a class="btn btn-success btn-lg" href="{{letter.chat}}?text={{(letter.text ~ ' ' ~ letter.link)|urlencode}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp" aria-hidden="true"></span> Send it on WhatsApp</a>
+        <button type="button" class="btn btn-default btn-lg" data-contract-send="{{letter.link}}" data-text="{{letter.text}}"><span class="bi bi-share" aria-hidden="true"></span> Share or copy the link</button>
+        # if not one.known
+          <p class="text-muted">Everybody in the chat sees the picture, so it doesn’t say which job it is.</p>
+        # endif
+      </div>
+    </div>
+  </section>
+# endmacro
 
+# macro give()
   <section class="admin-card">
     <header class="branch-head">
       <h2>{{'Give it to somebody else' if holder else 'Give it to'}}</h2>
@@ -118,18 +135,61 @@
       <p class="text-muted empty">{{one.first}}</p>
     # endif
   </section>
+# endmacro
 
+# macro learn()
   <section class="admin-card">
     <header class="branch-head">
       <h2>The training</h2>
       <a href="{{url_for('branch_training', key=one.key)}}">See it as they do</a>
     </header>
     <ol class="branch-steps">
-      # for step in steps.rows
+      # for step in steps
         <li {{'class="is-done"'|safe if step.done}}><span class="bi bi-{{'check-lg' if step.done else 'dash-lg'}}" {{'aria-label="Done"'|safe if step.done else 'aria-hidden="true"'|safe}}></span> {{in_english(step.step.title)}}</li>
       # endfor
     </ol>
   </section>
+# endmacro
 
-  <div class="hire-copy">{{hiring.paper(one, in_english, boss, they, seen.signed if seen)}}</div>
+## What whoever is looking has to do with it: their own signature, or the one of the club.
+# macro sign(url, text)
+  <form method="POST" action="{{url}}">
+    {{undo_form().csrf_token}}
+    <button class="btn btn-primary btn-lg btn-loading"><span class="bi bi-pen-fill" aria-hidden="true"></span> {{text}}</button>
+  </form>
+# endmacro
+
+# block admin_content
+  <div class="hire-desk {{'is-free' if not holder}}">
+    <div class="hire-desk-who">
+      {{who()}}
+      # if letter
+        {{send()}}
+      # endif
+    </div>
+    <div class="hire-desk-paper">
+      {% call(where) hiring.paper(one, in_english, row.paper) %}
+        # if where == 'taps' and (signs or signs_for_club or rest)
+          <div class="training-taps">
+            # if signs
+              {{sign(url_for('training_sign', key=one.key), 'Sign it')}}
+            # elif signs_for_club
+              {{sign(url_for('admin_branch_sign', key=one.key), 'Sign for the club')}}
+            # endif
+            # for other in rest
+              <a class="btn btn-default btn-lg" href="{{url_for('admin_branch', key=other.key)}}"><span class="bi bi-file-earmark-text" aria-hidden="true"></span> {{in_english(other.title)}} waits for you too</a>
+            # endfor
+          </div>
+        # endif
+      {% endcall %}
+    </div>
+    <div class="hire-desk-rest">
+      # if not one.top
+        {{give()}}
+      # endif
+      # if steps|length > 1
+        {{learn()}}
+      # endif
+    </div>
+  </div>
 # endblock

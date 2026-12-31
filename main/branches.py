@@ -2,9 +2,11 @@
 what they can do ... and have that in their pages as well").
 
 1. A branch is a part of Poures Club that somebody runs without being an admin: a club and its
-   captain, Stoixismash, the runners of the Academy. One person has it. An admin can do whatever
-   its rules let them do, so while nobody has it the admins run it. (The Academy calls the
-   places where it is its branches too: academy.py.)
+   captain, Stoixismash, the runners of the Academy. On the site it is a department. One person
+   has it. An admin can do whatever its rules let them do, so while nobody has it the admins run
+   it. (The Academy calls the places where it is its branches too: academy.py.) Two more are on
+   top of all of them, the CEO and the admins: nobody gives those here, and they have a contract
+   like everybody else.
 2. Every branch has rules: what they can do, what isn't theirs and what we ask of them. They say
    what the code does, so the two of them change together, and nobody has a switch for it.
 3. The admins give a branch to somebody, move it and take it back (control/branch.py). Whoever
@@ -74,6 +76,7 @@ class Branch:
   small = 'Διάβασες ως εδώ κάτω; Τότε έχεις ήδη τα προσόντα.'  # the small print of its contract
   steps = ()  # of its training, besides the ones of every branch
   fields = ('branches',)  # of the User, where it says whose it is
+  why = ''  # what it is for, in a line
   # For the admins, in English like the rest of their pages: how it is without anybody, what
   # comes first when nobody can have it yet, and what they type to give it.
   nobody = 'Nobody. The admins run it.'
@@ -90,11 +93,12 @@ class Branch:
   # Others may be looking at a phone, or at the top of a page. There its name isn't said, only
   # its title.
   secret = False
-  # On the tree of the admins (branch_tree.py): what it is for, in a line and in English too, the
-  # key of the branch that it is a part of, and whether it stands next to the tree.
-  why = ''
+  # Where it is on the tree (branch_tree.py): the key of the branch that it is a part of, whether
+  # it stands next to the tree, and whether it is on top of it. What is on top has nothing to
+  # learn, only a contract to sign.
   under = ''
   apart = False
+  top = False
 
   def __init_subclass__(cls, key=None):
     super().__init_subclass__()
@@ -126,10 +130,15 @@ class Branch:
     """Whoever may have it."""
     return model.User.query(model.User.branches == self.key)
 
-  def holder(self, user_dbs=None):
-    """Whoever has it, None while nobody does. user_dbs: everybody, for whoever has them."""
+  def holders(self, user_dbs=None):
+    """Whoever has it: one, or nobody. Only the admins are more. user_dbs: everybody, for
+    whoever has them."""
     user_dbs = self.query() if user_dbs is None else user_dbs
-    return next((db for db in user_dbs if db.active and self.has(db)), None)
+    return [db for db in user_dbs if db.active and self.has(db)]
+
+  def holder(self, user_dbs=None):
+    """Whoever has it, None while nobody does."""
+    return next(iter(self.holders(user_dbs)), None)
 
   def has_key(self, user_db):
     """Whoever has it, and the admins: they find the door of its room on its page."""
@@ -149,6 +158,11 @@ class Branch:
   def shows_to(self, admin_db):
     """Whether an admin has anything to do with it. For the rest there is no such branch."""
     return True
+
+  def is_heard_by(self, user_db):
+    """Whether somebody of the crew finds it on the page with the structure
+    (control/organization.py)."""
+    return self.known
 
   def may_have(self, user_db):
     return user_db.active and not user_db.outsider
@@ -256,8 +270,10 @@ def runner(key):
 
 
 def of(user_db, admin_db):
-  """The branches that are theirs, for the eyes of an admin."""
-  return [one for one in BRANCHES.values() if one.has(user_db) and one.shows_to(admin_db)]
+  """The branches that somebody gave them, for the eyes of an admin."""
+  return [
+    one for one in BRANCHES.values() if not one.top and one.has(user_db) and one.shows_to(admin_db)
+  ]
 
 
 def listens(user_db):
@@ -268,6 +284,81 @@ def listener():
   """Whoever they all talk to, or None."""
   user_db = model.User.known(LISTENS)
   return user_db if listens(user_db) else None
+
+
+###############################################################################
+# On top of all of them
+###############################################################################
+class Ceo(Branch, key='ceo'):
+  """The one who signs all of the contracts has one too, and there it is another admin who signs
+  for the club (hiring.py)."""
+
+  name = 'Διοίκηση'
+  icon = '/p/img/logo.svg'
+  title = 'CEO'
+  room = 'admin_branches'
+  fixed = True
+  top = True
+  nobody = 'Nobody. The admins run everything.'
+  first = 'It isn’t given from here.'
+  can = (
+    'Δίνεις τις θέσεις και τις παίρνεις πίσω.',
+    'Υπογράφεις κάθε συμβόλαιο από τη μεριά του club.',
+    'Λες ποια θέση ψάχνει άνθρωπο.',
+  )
+  cannot = (
+    'Στα δικά σου συμβόλαια υπογράφει για το club ένας άλλος admin.',
+    'Τα Elo, οι κληρώσεις και τα σκορ βγαίνουν μόνα τους. Και για σένα.',
+    'Το No. 1 δεν πάει μαζί με τη θέση. Κερδίζεται στο γήπεδο.',
+  )
+  asks = (
+    'Διαβάζεις ως το τέλος ό,τι υπογράφεις.',
+    'Το club συνεχίζει και όταν λείπεις. Γι’ αυτό υπάρχει πάντα και δεύτερος admin.',
+    'Στο γήπεδο είσαι παίχτης σαν όλους.',
+  )
+  small = 'Η πατάτα στη σφραγίδα ήταν εδώ πριν από σένα.'
+
+  def is_room(self, endpoint, args):
+    """Nowhere: it is everything."""
+    return False
+
+  def has(self, user_db):
+    return listens(user_db)
+
+  def query(self):
+    return [user_db] if (user_db := listener()) else []
+
+
+class Admins(Ceo, key='admin'):
+  """All of the others, on one sheet of paper with a signature each."""
+
+  icon = 'shield-lock-fill'
+  title = 'Admin'
+  room = 'admin'
+  nobody = 'Nobody but the CEO.'
+  can = (
+    'Ό,τι μπορεί όποιος έχει μια θέση το μπορείς κι εσύ, και ό,τι δεν έχει κανείς το τρέχεις εσύ.',
+    'Δίνεις τις θέσεις και τις παίρνεις πίσω.',
+    'Λες ποια θέση ψάχνει άνθρωπο.',
+    'Διορθώνεις στοιχεία μελών, αγώνες και ό,τι μπήκε λάθος.',
+    'Υπογράφεις για το club στα συμβόλαια του CEO.',
+  )
+  cannot = (
+    'Τα Elo βγαίνουν από τα αποτελέσματα. Δεν τα γράφει κανείς.',
+    'Τέταρτος admin δεν μπαίνει. Είναι πάντα δύο ή τρεις.',
+  )
+  asks = (
+    'Βλέπεις email και τηλέφωνα. Μένουν εκεί που τα είδες.',
+    'Όταν κάτι το έχει κάποιος, ρωτάς πρώτα εκείνον.',
+    'Όταν λείπει ο CEO, το club συνεχίζει μαζί σου.',
+  )
+  small = 'Με μεγάλη δύναμη έρχονται και πολλά μηνύματα.'
+
+  def has(self, user_db):
+    return bool(user_db.active and user_db.admin and not listens(user_db))
+
+  def query(self):
+    return model.User.query(model.User.admin == True)  # noqa: E712
 
 
 ###############################################################################
@@ -377,18 +468,18 @@ SMALL = {
 
 # And for what each is for (Branch.why).
 WHY = {
-  clubs.TENNIS: 'The main event.',
-  clubs.POKER: 'It stays at the table.',
-  clubs.CHESS: 'To sit down and think.',
-  clubs.AGENTS: 'So that the AI works for us.',
-  clubs.MARATHON: '42.195 km, because 42 were not enough.',
-  clubs.CYCLING: 'The same, sitting down.',
-  clubs.TRAILS: 'The same again, but uphill.',
-  clubs.BULLDOGS: 'So that the pub stays open.',
-  clubs.WARCRAFT: 'Where it all started, in 2002.',
-  'padel': 'Tennis, with walls.',
-  'beach-volley': 'A net and a lot of sand.',
-  '3on3': 'Half a court is enough.',
+  clubs.TENNIS: 'Το κυρίως πιάτο.',
+  clubs.POKER: 'Μένει στο τραπέζι.',
+  clubs.CHESS: 'Για να κάτσουμε να σκεφτούμε.',
+  clubs.AGENTS: 'Για να δουλεύει το AI για εμάς.',
+  clubs.MARATHON: '42,195 χλμ., γιατί τα 42 δεν έφταναν.',
+  clubs.CYCLING: 'Το ίδιο, καθιστοί.',
+  clubs.TRAILS: 'Πάλι το ίδιο, αλλά ανηφόρα.',
+  clubs.BULLDOGS: 'Για να μένει ανοιχτή η παμπ.',
+  clubs.WARCRAFT: 'Από εδώ ξεκίνησαν όλα.',
+  'padel': 'Τένις, με τοίχους.',
+  'beach-volley': 'Ένα δίχτυ και πολλή άμμος.',
+  '3on3': 'Μισό γήπεδο μας φτάνει.',
 }
 
 
@@ -487,6 +578,9 @@ class Club(Branch):
       return poker_store.runs_club(user_db)
     return super().is_run_by(user_db) or clubs.runs(user_db, self.key)
 
+  def is_heard_by(self, user_db):
+    return self.key not in poker_store.closed_clubs(user_db)
+
   def may_have(self, user_db):
     return super().may_have(user_db) and self.key in user_db.club_tags_keys()
 
@@ -528,7 +622,7 @@ class Smash(Branch, key='stoixismash'):
     'Σβήνεις ό,τι ήταν λάθος, όχι ό,τι χάθηκε.',
   )
   small = 'Αποδόσεις για το πόσο θα αντέξεις δεν δίνουμε.'
-  why = 'They all knew it all along.'
+  why = 'Όλοι το ήξεραν από πριν.'
   steps = (
     Step(
       'sign',
@@ -593,7 +687,7 @@ class Academy(Branch, key='academy'):
     'Τα τηλέφωνα είναι για το club και για τίποτα άλλο.',
   )
   small = 'Όποιος διάβασε ως εδώ έκανε ήδη ζέσταμα.'
-  why = 'Everybody starts somewhere.'
+  why = 'Όλοι από κάπου ξεκινάνε.'
   steps = (
     Step(
       'sheet',
@@ -679,7 +773,7 @@ class AcademyTennis(Academy, key='academy-tennis'):
   )
   asks = ('Όποιος λείπει καιρό από το γήπεδο θέλει ένα μήνυμα.',)
   small = 'Τα μάτια στην μπάλα. Μετά στην υπογραφή.'
-  why = 'With a racket too.'
+  why = 'Και με ρακέτα.'
   under = 'academy'
   waits, waits_at, told_of = Branch.waits, Branch.waits_at, Branch.told_of
   steps = (

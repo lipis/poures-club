@@ -41,7 +41,7 @@ Read that first: `branches.py`, `training.py`, `support.py`, `thoughts.py`, `rat
 `slips.py`, `chips.py`, `poker.py`, `poker_tour.py`, `poker_persona.py`, `poker_career.py`,
 `announcer.py`, `clubs.py`, `invites.py`, `tennis_profile.py`, `chess_profile.py`, `chess_tour.py`,
 `chess_title.py`, `camps.py`, `teams.py`, `academy.py`, `animals.py`, `bulldogs.py`,
-`instagram.py`, `push.py` and `branch_tree.py`.
+`instagram.py`, `push.py`, `branch_tree.py`, `statutes.py` and `shares.py`.
 
 From the big button of a poker night to its first cards there are ten minutes, on every screen:
 `count()` in `poker_notify.py` starts them, `poker/night_count.html` and `site/poker.ts` are the
@@ -75,6 +75,8 @@ and `control/tv_new_york.py`, and what the characters say in them in `poker_prom
 hours, in numbers, are in `control/tv_build_up.py`, and their place in the day is `BUILD_UP` in
 `tv_guide.py`. What there is to drink, at the bar and on the table, is in `control/tv_bar.py`,
 and the places of the club, open and abandoned, are in `control/tv_houses.py`.
+The paper of old Manhattan, for the last evening of 2026, is in `old_city.py`, with its subtitles,
+and `control/tv_old_city.py` puts it on; `PAPER` in `tv_guide.py` is where it goes.
 What the big nights are called is in `poker_store.SPECIALS`, and their logo, PSOP, in
 `macro/psop.html`.
 `control/tv_programme.py` puts all of it on a page, `tv_desk.py` is what somebody has changed
@@ -159,7 +161,8 @@ anything that needs a manual step in the Google Cloud console.
 - **Icons** only from Bootstrap Icons, flags from `flag-icons`. **No circles**:
   rounded rectangles.
 - **Text** is Inter, headings and big numbers Manrope, handwriting Mansalva, and what
-  belongs to No. 1 is in GFS Didot (`typography.css`).
+  belongs to No. 1 is in GFS Didot, like the statutes and the founders' shares
+  (`typography.css`).
 - **Words**: Greek inside `_()`, with its English in `i18n.py`, Spanish in
   `i18n_es.py`, Danish in `i18n_da.py` and Russian in `i18n_ru.py` in the same
   change. The long texts of the rules and privacy pages are in their templates,
@@ -211,7 +214,7 @@ anything that needs a manual step in the Google Cloud console.
   `has_stories()` for a button to Instagram and `instagram_tags()` for whom to tag in a picture,
   `can_see`, `can_read` or `knows` for private pages. Whoever signed in may still be
   new: `User.in_lobby`, and they see what a visitor does. The others are `User.in_crew`.
-  Then make sure the sitemap, the share pictures and What's new don't give it away.
+  Then make sure the sitemap and the share pictures don't give it away.
 - **What one member says to another isn't news of the club.** Its notification says who it is
   from, `push.send(..., by=...)`, because two people may not want to hear from each other for a
   while.
@@ -228,6 +231,9 @@ anything that needs a manual step in the Google Cloud console.
 - **The header has to fit on a phone**, and a live match takes half of it. Anything small and
   new up there goes into `.topbar-signs` (`bit/header.html`), and what matters more before the
   rest: the last ones go when there is no room, and nothing ever pushes the page sideways.
+- **There is one countdown at a time.** A new one for the header is a line in
+  `control/countdown.py`, which picks. One on a page has `data-countdown`, and `header.css` does
+  the rest: the header keeps quiet there.
 - **Taps can arrive twice.** Every poker button carries `poker.mark()`, and one at the
   dinner of a bet says how many there should be, not one more; keep it.
 - **So can the taps of a live match, and from two phones.** Each says which score it saw
@@ -293,9 +299,9 @@ anything that needs a manual step in the Google Cloud console.
   and without one they aren't there.
 - **The bottles that people bring to a poker night, their shop and its hours** are all in
   `bags.py`. A day on which the shops close early goes in its `LAST_HOURS`, and without one
-  the page has only the hours of any week. What goes in a glass on the table and in which colour
-  is in there too, in `DRINKS` and `COLOURS`, and every kind has its own glass in
-  `macro/poker_glasses.html`.
+  the page has only the hours of any week. The kinds that somebody can bring from anywhere else
+  are in `OTHERS`. What goes in a glass on the table and in which colour is in there too, in
+  `DRINKS` and `COLOURS`, and every kind has its own glass in `macro/poker_glasses.html`.
 - **The clock for the tablets of a poker night** (`templates/poker/room.html`) is a page on its
   own, written the way it was in 2015: old tablets have to run it. No arrow functions, no `let`,
   no `gap` in there, and a test looks. It takes nothing from the rest of the site, so a change
@@ -332,13 +338,16 @@ anything that needs a manual step in the Google Cloud console.
 - **Whatever somebody runs without being an admin is a branch**: a class with its rules, the
   `small` print of its contract and the `steps` of its training in `branches.py` or next to its
   pages, `{{branch.card(key)}}` in the room that it is run from and `{{branch.door(key)}}` on
-  its page. The admins give it in Admin > Branches, so it needs no field and no page for that.
+  its page. The admins give it in Admin > Departments, so it needs no field and no page for that.
   On the tree there (`branch_tree.py`) it has a line about `why` it exists, and it hangs from
-  the one that it is a part of (`under`).
-  A step that they do for real right there has a template of its `own`, and no "I did it".
-  With `known` everybody may hear of it: it can be an open position, and the share image of its
-  contract says which job it is. When the code lets them do more or less than before, their
-  rules change with it, and they are asked to sign again.
+  the one that it is a part of (`under`). A step that they do for real right there has a
+  template of its `own`, and no "I did it". With `known` everybody may hear of it: it is on the
+  tree of the crew too (`control/organization.py`, where `PAGES` says which page its seat leads
+  to), it can be an open position, whoever signs for it has a business card
+  (`og_cards.business_card()`), and the share image of its contract says which job it is.
+  When the code lets them do more or less than before, their rules change with it, and they are
+  asked to sign again. When the way a seat is given changes, or who decides something, its
+  article in `statutes.py` changes too.
 - **Who may do something there?** `branches.runs()`, never the field that says whose it is:
   it is theirs before they have signed for it, and they can't do anything with it yet. For the
   clubs that is `clubs.runs()`, for the poker nights `poker_store.runs_club()`. A page that
@@ -362,5 +371,4 @@ anything that needs a manual step in the Google Cloud console.
   from the form at the bottom of the page or with `bin/page_file.py`. The script only leaves
   it at the door of the site, with a signature, and it goes on the page when whoever may add
   it says so in the admin (`control/page_files.py`).
-- **What's new** is for things members will enjoy, not for admin work.
 - **Python packages**: `uv add`, then the `uv export` line in `pyproject.toml`.

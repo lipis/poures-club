@@ -123,6 +123,16 @@
   position: relative;
   margin: 18px 0 0;
   font-size: 16px;
+  a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--oc-gray-5);
+    text-underline-offset: 3px;
+    &:hover,
+    &:focus-visible {
+      color: var(--oc-teal-9);
+    }
+  }
 }
 .branch-lists .is-new {
   margin: 2px -8px;
@@ -186,24 +196,34 @@ blockquote.hire-words {
   line-height: 1.4;
 }
 
+/* The club on one side and whoever has the job on the other, with the seal between them. On a
+   phone it is under the two. */
 .hire-signatures {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 28px;
+  grid-template-columns: minmax(0, 1fr) 116px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
   margin-top: 16px;
-  > div {
-    position: relative;
-    display: flex;
-    flex-direction: column;
+  > div:nth-child(2) {
+    grid-area: 1 / 3;
   }
   small {
     color: var(--oc-gray-7);
     font-size: 14px;
   }
   @media (--phone) {
-    gap: 16px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 16px;
+    > div:nth-child(2) {
+      grid-column: 2;
+    }
   }
+}
+.hire-line {
+  position: relative;
+  display: flex;
+  flex-direction: column;
 }
 .hire-hand {
   margin-bottom: 5px;
@@ -221,22 +241,54 @@ blockquote.hire-words {
     color: var(--oc-red-8);
   }
 }
-.hire-seal {
-  position: absolute;
-  right: 0;
-  bottom: 2px;
-  width: 66px;
-  height: 66px;
-  rotate: 8deg;
+/* Pressed on once everybody has signed, and until then its place is empty. */
+.hire-seal,
+.hire-seal-place {
+  grid-area: 1 / 2;
+  justify-self: center;
   @media (--phone) {
-    right: -6px;
-    bottom: -6px;
-    width: 54px;
-    height: 54px;
+    grid-area: 2 / 1 / auto / -1;
+  }
+}
+.hire-seal {
+  width: 116px;
+  height: auto;
+  rotate: -5deg;
+  animation: hire-press 0.45s 0.75s cubic-bezier(0.3, 1.4, 0.6, 1) backwards;
+  @media (--phone) {
+    width: 96px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@keyframes hire-press {
+  from {
+    opacity: 0;
+    scale: 2;
+  }
+}
+.hire-seal-place {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 84px;
+  height: 84px;
+  margin-top: 6px;
+  border: 2px dashed var(--oc-gray-4);
+  border-radius: 24px;
+  color: var(--oc-gray-6);
+  font-size: 15px;
+  font-weight: 700;
+  rotate: -5deg;
+  @media (--phone) {
+    width: 72px;
+    height: 72px;
+    border-radius: 20px;
   }
 }
 /* The little flag that says where to sign. */
-.hire-signatures .is-open i {
+.hire-line.is-open i {
   position: absolute;
   right: -2px;
   bottom: 32px;
@@ -250,18 +302,24 @@ blockquote.hire-words {
   line-height: 1.3;
 }
 .hire-signatures > .contract-stamp {
+  top: 14px;
   right: 0;
-  bottom: 30px;
+  bottom: auto;
   /* Not on the name, which takes all of the line there. */
   @media (--phone) {
     top: -10px;
     right: -4px;
-    bottom: auto;
     padding: 3px 9px;
     font-size: 14px;
   }
 }
 
+/* On top of the steps, for whoever runs it already. */
+.training-more {
+  margin: 30px 0 14px;
+  font-size: 20px;
+  text-align: left;
+}
 /* The last step of the training. */
 .training-contract {
   @media (--tablet-down) {
@@ -297,6 +355,29 @@ blockquote.hire-words {
       margin-left: auto;
     }
   }
+}
+
+/* The business card of whoever has signed (training.html), on paper as thick as it should be. From
+   there on nothing has to stay in sight next to the contract. */
+.hire-card {
+  max-width: 440px;
+  margin: 26px 0;
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 2px;
+    box-shadow: 0 1px 0 var(--oc-gray-2), 0 2px 0 var(--oc-gray-3), 0 3px 0 var(--oc-gray-4), 0 4px 0 var(--oc-gray-5), 0 20px 26px -14px color-mix(in srgb, var(--oc-gray-9) 55%, transparent);
+  }
+  figcaption {
+    margin: 20px 0 12px;
+    color: var(--oc-gray-7);
+    font-size: 15px;
+    line-height: 1.45;
+  }
+}
+.training-side:has(.hire-card) {
+  position: static;
 }
 
 /* One tap away in the room of whoever has it (macro/branch.html). */
@@ -352,13 +433,40 @@ blockquote.hire-words {
   }
 }
 
-/* The admin: the contract, ready to send (admin/admin_branch.html). */
+/* The admin (admin/admin_branch.html): the contract, and next to it what there is to do. On a
+   phone whoever has it is on top, and while nobody does the faces to give it to come before the
+   paper. */
+.hire-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px 28px;
+  align-items: start;
+  .hire-paper {
+    margin: 0 0 24px;
+  }
+  @media (--tablet-down) {
+    &.is-free .hire-desk-paper {
+      order: 1;
+    }
+  }
+  @media (--laptop-up) {
+    grid-template: auto 1fr / minmax(0, 860px) minmax(330px, 1fr);
+    justify-content: center;
+    .hire-desk-paper {
+      grid-area: 1 / 1 / 3 / 2;
+    }
+    .hire-desk-rest {
+      grid-column: 2;
+    }
+  }
+}
+/* Ready to send. */
 .hire-send {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   align-items: center;
-  @media (--tablet-up) {
+  @media (--tablet-up) and (--tablet-down) {
     grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
     gap: 32px;
   }
@@ -409,10 +517,6 @@ blockquote.hire-words {
   u {
     color: var(--oc-blue-8);
   }
-}
-.hire-copy {
-  max-width: 860px;
-  margin: 22px auto;
 }
 .hire-asks {
   display: flex;
