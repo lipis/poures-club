@@ -38,6 +38,7 @@ import tv_guide
 from . import tv_gallery
 from . import tv_kids
 from . import tv_new_york
+from . import tv_real
 from . import tv_reunion
 from . import tv_spots
 from .bet import bet_url
@@ -57,7 +58,7 @@ MOMENT = 20  # seconds, for what can't wait
 MOVING = ('dinner_news', 'board', 'halftime', 'champion', 'title_match', 'reunion')
 DINNER = 'dinner_news'
 # Ads that are no news: they are about whoever watches, or about nothing at all, or somebody else
-# is in them every time.
+# is in them every time. The real news run along the bottom with a mark of their own.
 NO_NEWS = (
   'agents',
   'pub',
@@ -74,6 +75,7 @@ NO_NEWS = (
   'liberty',
   'towers',
   tv_gallery.NAME,
+  *tv_real.NAMES,
   *THINGS,
 )
 # Shows that say on the first of their posters who they are about today.
@@ -86,6 +88,7 @@ AGAIN = (
   'flyer',
   'crazy',
   'figure',
+  *tv_real.NAMES,
   *tv_reunion.NAMES,
   *tv_new_york.NAMES,
   *THINGS,
@@ -234,8 +237,9 @@ def ticker(viewer, ready):
   sales = [piece(one.sign, one.news) for one in shopping if one and one.news]
   # The two channels of the clubs have each other's news as well, their own first.
   mine, theirs = found[tv_guide.TENNIS], found[tv_guide.CLUBS]
-  found[tv_guide.TENNIS] = loud + mine + theirs
-  found[tv_guide.CLUBS] = loud + theirs + films + sales + mine
+  real = tv_real.along_the_bottom(viewer)
+  found[tv_guide.TENNIS] = loud + mine + real + theirs
+  found[tv_guide.CLUBS] = loud + theirs + real + films + sales + mine
   if tv_guide.NEW_YORK in found:
     found[tv_guide.NEW_YORK] = (
       loud

@@ -1,0 +1,219 @@
+/* The real news on Poures TV (templates/tv/spot/real.html). Everything else on the channel is ours
+   or a joke, in every colour there is. This is ink on white paper, and the paper has the mark all
+   over it, as a photo that is somebody else's: whoever looks up from the table knows at once. The
+   blue of the mark is on nothing else here. */
+.tv-real,
+.tv-world {
+  --ink: var(--oc-gray-9);
+  --real: var(--oc-blue-8);
+  background: radial-gradient(ellipse at 30% 45%, var(--oc-white) 30%, var(--oc-gray-2));
+  .ts-in {
+    grid-template-columns: minmax(0, 0.78fr) minmax(0, 1fr);
+    gap: 0 4.5cqw;
+    padding: 15cqh 5cqw 6cqh;
+  }
+  .ts-say {
+    z-index: 1;
+    gap: 0.6em;
+  }
+  .ts-top {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    font-size: 1.15em;
+    font-weight: 700;
+    img {
+      width: 1.7em;
+      height: 1.7em;
+    }
+    .bi {
+      color: var(--real);
+      font-size: 1.35em;
+      line-height: 1;
+    }
+  }
+  .ts-head {
+    font-size: 2.55em;
+    line-height: 1.08;
+  }
+  .ts-line {
+    font-size: 1.4em;
+  }
+  .ts-note {
+    color: var(--real);
+    font-weight: 700;
+    opacity: 1;
+  }
+}
+
+.rl-water {
+  position: absolute;
+  inset: -30cqh -30cqw;
+  z-index: 2;
+  display: grid;
+  align-content: space-evenly;
+  color: color-mix(in srgb, var(--real) 9%, transparent);
+  font-family: var(--font-family-display);
+  font-size: 8cqmax;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  transform: rotate(-17deg);
+  pointer-events: none;
+  span {
+    animation: rl-drift 60s linear infinite;
+    /* One row this way and the next one that way. */
+    &:nth-child(even) {
+      animation-direction: reverse;
+    }
+  }
+}
+@keyframes rl-drift {
+  to {
+    transform: translateX(-46cqmax);
+  }
+}
+
+.rl-mark {
+  position: absolute;
+  top: 4.5cqh;
+  left: 3cqw;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  color: var(--real);
+  /* The words get smaller when there are many of them. The mark is the same on all of them. */
+  --size: 1.1em;
+  font-size: calc(var(--size) / var(--fit, 1));
+  font-weight: 700;
+  line-height: 1.2;
+  b {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    padding: 0.3em 0.65em 0.3em 0.5em;
+    border-radius: 0.35em;
+    background: var(--real);
+    color: var(--oc-white);
+    font-family: var(--font-family-display);
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    animation: rl-stamp 0.5s 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+  }
+}
+@keyframes rl-stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.9) rotate(-8deg);
+  }
+}
+
+/* What one reads from the other end of the room, as big as its letters let it. */
+.rl-big {
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 0.4em;
+  font-family: var(--font-family-display);
+  font-weight: 800;
+  text-align: center;
+  b {
+    font-size: min(38cqw / var(--letters) / 0.66, 46cqh);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+    animation: rl-rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  span {
+    color: var(--real);
+    font-size: 1.7em;
+    line-height: 1.15;
+  }
+}
+@keyframes rl-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12cqh);
+  }
+}
+
+@container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+  :is(.tv-real, .tv-world) {
+    .ts-in {
+      grid-template-columns: minmax(0, 0.62fr) minmax(0, 1fr);
+      padding: 20cqh 4cqw 5cqh;
+    }
+    .ts-top {
+      font-size: 0.72em;
+    }
+    .ts-head {
+      font-size: 1.3em;
+    }
+    .ts-line {
+      font-size: 0.95em;
+    }
+  }
+  .rl-mark {
+    --size: 0.68em;
+  }
+  .rl-big {
+    b {
+      font-size: min(33cqw / var(--letters) / 0.66, 38cqh);
+    }
+    span {
+      font-size: 0.9em;
+    }
+  }
+}
+
+@container spot (max-aspect-ratio: 3/2) {
+  :is(.tv-real, .tv-world) {
+    .ts-in {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 0.8fr) auto;
+      padding: 15cqh 6cqw 5cqh;
+    }
+    .ts-top {
+      font-size: 0.95em;
+    }
+    .ts-head {
+      font-size: 1.75em;
+    }
+    .ts-line {
+      font-size: 1.1em;
+    }
+    .ts-note {
+      font-size: 0.85em;
+    }
+  }
+  .rl-mark {
+    --size: 0.85em;
+  }
+  .rl-big b {
+    font-size: calc(min(86cqw / var(--letters) / 0.66, 24cqh) * var(--fit, 1));
+  }
+}
+
+/* The same mark in front of what runs along the bottom. */
+.tv-lines .rl-sign {
+  padding: 0.12em 0.45em 0.14em;
+  border-radius: 0.3em;
+  background: var(--oc-blue-8);
+  color: var(--oc-white);
+  &::before {
+    margin-right: 0.35em;
+    font-family: bootstrap-icons;
+    font-weight: 400;
+    vertical-align: -0.12em;
+    content: '\f4b5';
+  }
+}
+
+/* The numbers of the channels come there with the mouse, in the small window. */
+.tv-window:hover .rl-mark {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
