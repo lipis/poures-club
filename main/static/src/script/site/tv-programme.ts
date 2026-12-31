@@ -1334,11 +1334,13 @@ const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
     void look(was);
   };
 
-  /** What they pressed. A match has the whole page of its channel. */
+  /** What they pressed. A match has the whole page of its channel. The set on another page goes
+   * there as well when that was on before they came: only a set that turns by itself doesn't. */
   const press = (channel?: Channel): void => {
     if (!channel) return;
     zapping.isOn = false;
-    if (channel.key === TENNIS && isElsewhere()) void visit(channel.href);
+    const hasPage = isElsewhere() || (on !== '' && !hasMatch && !isPage);
+    if (channel.key === TENNIS && hasPage) void visit(channel.href);
     else turnTo(channel);
   };
 

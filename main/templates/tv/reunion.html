@@ -1,0 +1,49 @@
+## What the night of the Poker club is announced with on Poures TV (control/tv_reunion.py), like
+## the final table of the World Series: black, gold and the green of the felt. The looks are in
+## tv-reunion.css.
+
+## What runs under most of them: when, and in whose house.
+# macro strip(night)
+  <div class="pn-strip" aria-hidden="true">
+    <b>TONIGHT</b><strong>{{night.hour}}</strong>
+    <span class="pn-what">{{night.house.name if night.house else 'SHUFFLE UP AND DEAL'}}</span>
+    # if night.opens
+      <span class="pn-live"><i class="bi bi-broadcast"></i> LIVE ON POURES TV FROM {{night.opens}}</span>
+    # else
+      <span class="pn-live"><i class="bi bi-suit-spade-fill"></i> POURES SERIES OF POKER</span>
+    # endif
+  </div>
+# endmacro
+
+## What the winner gets around the wrist: links of gold, and a plate with the four suits.
+# macro bracelet()
+  <svg class="pn-bracelet" viewBox="0 0 420 260" aria-hidden="true">
+    <defs>
+      <linearGradient id="pn-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3bf"/><stop offset=".3" stop-color="#ffd43b"/><stop offset=".62" stop-color="#f08c00"/><stop offset="1" stop-color="#ffe066"/></linearGradient>
+    </defs>
+    ## The far side of it, and then the near one.
+    <path d="M46 110V92Q46 30 114 30H306Q374 30 374 92V110" fill="none" stroke="#212529" stroke-width="44"/>
+    <path d="M46 110V92Q46 30 114 30H306Q374 30 374 92V110" fill="none" stroke="#e67700" stroke-width="35"/>
+    <path d="M46 110V92Q46 30 114 30H306Q374 30 374 92V110" fill="none" stroke="#212529" stroke-width="35" stroke-dasharray="4 19" opacity=".6"/>
+    <path d="M42 106V128Q42 198 112 198H308Q378 198 378 128V106" fill="none" stroke="#212529" stroke-width="70"/>
+    <path d="M42 106V128Q42 198 112 198H308Q378 198 378 128V106" fill="none" stroke="#fcc419" stroke-width="60"/>
+    <path d="M42 106V128Q42 198 112 198H308Q378 198 378 128V106" fill="none" stroke="#fff3bf" stroke-width="16" opacity=".75"/>
+    <path d="M42 106V128Q42 198 112 198H308Q378 198 378 128V106" fill="none" stroke="#212529" stroke-width="60" stroke-dasharray="4 25"/>
+    # for x in (2, 338)
+      <rect x="{{x}}" y="92" width="80" height="24" rx="9" fill="#ffe066" stroke="#212529" stroke-width="5"/><path d="M{{x + 14}} 104h52" stroke="#e67700" stroke-width="5" stroke-linecap="round"/>
+    # endfor
+    <rect x="110" y="138" width="200" height="116" rx="20" fill="url(#pn-gold)" stroke="#212529" stroke-width="5"/>
+    <rect x="126" y="154" width="168" height="84" rx="12" fill="#212529" stroke="#e67700" stroke-width="4"/>
+    <g fill="#ffd43b">
+      <path d="M152 172q-14 14-14 23 0 9 8 9 3 0 5-3-1 7-5 11h12q-4-4-5-11 2 3 5 3 8 0 8-9 0-9-14-23z"/>
+      <path d="M267 212q-16-13-16-25 0-9 8-9 6 0 8 7 2-7 8-7 8 0 8 9 0 12-16 25z" fill="#ff6b6b"/>
+    </g>
+    <text x="209" y="192" font-size="19" text-anchor="middle" fill="#ffe066">CHAMP</text>
+    <text x="209" y="219" font-size="26" text-anchor="middle" fill="#ffe066">2027</text>
+  </svg>
+# endmacro
+
+## A card as it lies on the table. card: poker_hands.Face.
+# macro card(card)
+  <span class="pn-card {{'is-red' if card.red}}" role="img" aria-label="{{card.name}}"><b>{{card.rank}}</b><i class="bi bi-suit-{{card.suit}}-fill" aria-hidden="true"></i></span>
+# endmacro

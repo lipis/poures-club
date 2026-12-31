@@ -118,12 +118,22 @@ CHANNELS = (
       Zone(
         15,
         'Απόγευμα με παπαράτσι',
-        ('paparazzi', 'figures', 'camps', 'random', 'press', 'slams', 'off-season', 'beach'),
+        (
+          'paparazzi',
+          'reunion',
+          'figures',
+          'camps',
+          'random',
+          'press',
+          'slams',
+          'off-season',
+          'beach',
+        ),
       ),
       Zone(
         16,
         'Ξανά, από την αρχή',
-        ('replay', 'rivals', 'random', 'press', 'camps'),
+        ('replay', 'reunion', 'rivals', 'random', 'press', 'camps'),
         needs='replay',
         bell='replay',
       ),
@@ -132,6 +142,7 @@ CHANNELS = (
         'Η ώρα του σπορ',
         (
           'finals',
+          'reunion',
           'crazy',
           'slams',
           'ski',
@@ -147,13 +158,13 @@ CHANNELS = (
       Zone(
         19,
         'Match point',
-        ('decider', 'courts', 'slams', 'rivals', 'random', 'event'),
+        ('decider', 'reunion', 'courts', 'slams', 'rivals', 'random', 'event'),
         bell='decider',
       ),
       Zone(
         20,
         'Το δελτίο των οκτώ',
-        ('news', 'decider', 'slams', 'press', 'quiz', 'dinner', 'champion'),
+        ('news', 'reunion', 'decider', 'slams', 'press', 'quiz', 'dinner', 'champion'),
         bell='news',
       ),
       Zone(
@@ -161,6 +172,7 @@ CHANNELS = (
         'Prime time',
         (
           'finals',
+          'reunion',
           'crazy',
           'quiz',
           'highlights',
@@ -180,7 +192,7 @@ CHANNELS = (
       Zone(
         21,
         'Πατατική Κυριακή',
-        ('week', 'decider', 'quiz', 'highlights', 'press', 'slams', 'finals', 'event'),
+        ('week', 'reunion', 'decider', 'quiz', 'highlights', 'press', 'slams', 'finals', 'event'),
         3,
         (SUNDAY,),
         bell='week',
@@ -188,7 +200,7 @@ CHANNELS = (
       Zone(
         22,
         'Μεγάλοι τελικοί',
-        ('classics', 'finals', 'slams', 'event', 'quiz', 'champion'),
+        ('classics', 'reunion', 'finals', 'slams', 'event', 'quiz', 'champion'),
         needs='classics',
         bell='classics',
       ),
@@ -255,6 +267,7 @@ CHANNELS = (
         12,
         'Χωρίς ιδρώτα',
         (
+          'reunion',
           'chess',
           'sale',
           'quiz',
@@ -271,6 +284,7 @@ CHANNELS = (
         17,
         'Λίγο απ’ όλα',
         (
+          'reunion',
           'running',
           'event',
           'random',
@@ -290,7 +304,19 @@ CHANNELS = (
       Zone(
         20,
         'Σαββατιάτικη πρεμιέρα',
-        ('event', 'slams', 'sequel', 'quiz', 'vhs', 'never', 'random', 'sale', 'bagel', 'comeback'),
+        (
+          'event',
+          'reunion',
+          'slams',
+          'sequel',
+          'quiz',
+          'vhs',
+          'never',
+          'random',
+          'sale',
+          'bagel',
+          'comeback',
+        ),
         2,
         (SATURDAY,),
         bell='event',
@@ -300,6 +326,7 @@ CHANNELS = (
         'Βραδιά σκάκι',
         (
           'champion',
+          'reunion',
           'chess',
           'quiz',
           'never',
@@ -344,8 +371,8 @@ CHANNELS = (
     'new-york',
     (
       Zone(0, 'Κάτω από τον δρόμο', ('table', 'faces', 'street')),
-      Zone(7, 'Η πόλη ξυπνάει', ('street', 'faces', 'chips')),
-      Zone(19, 'Νύχτα στη Νέα Υόρκη', ('faces', 'table', 'chips', 'street', 'gang')),
+      Zone(7, 'Η πόλη ξυπνάει', ('reunion', 'street', 'faces', 'chips')),
+      Zone(19, 'Νύχτα στη Νέα Υόρκη', ('reunion', 'faces', 'table', 'chips', 'street', 'gang')),
     ),
     is_closed=True,
   ),

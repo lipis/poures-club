@@ -1,0 +1,18 @@
+## Three who might sit down (control/tv_reunion.py), one after the other: the character, the hand
+## that they like the most, and what somebody has heard.
+# import 'macro/persona.html' as cast
+# import 'tv/reunion.html' as reunion
+# for player, rumour in show.people
+  # set persona = player.persona
+  <div class="pn-one is-{{loop.index}}">
+    <div class="pn-face" aria-hidden="true">{{cast.portrait(persona)}}</div>
+    <div class="ts-say">
+      <p class="pn-stamp">MIGHT SIT DOWN</p>
+      <p class="ts-top">{{persona.first}} “{{persona.nick}}”</p>
+      <p class="ts-head pn-gold">{{persona.last}}</p>
+      <p class="pn-hand">{% for card in persona.cards %}{{reunion.card(card)}}{% endfor %} <span>{{persona.called}}{% if player.elo %} <b>{{player.elo|round|int|num}} Elo{% if player.place %} · No. {{player.place}}{% endif %}</b>{% endif %}</span></p>
+      <p class="ts-line">{{rumour}}</p>
+    </div>
+  </div>
+# endfor
+{{reunion.strip(show.night)}}

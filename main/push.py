@@ -404,22 +404,24 @@ def _bill_tag(shown):
   return 'bill-%s' % bets.ref_of(shown.db)
 
 
-def _puts(shown, user_db):
-  """What they put, as the receipt says it."""
-  cents = bets.puts(shown, bets.id_of(user_db))
-  if not cents:
-    return i18n.gettext('Εσύ δεν βάζεις τίποτα!')
-  return i18n.gettext('Βάζεις {euros}.', euros=i18n.format_euros(cents))
+def _puts(shown, user_db, *more):
+  """What they put, and who pays the waiter with it, as the receipt says it."""
+  _ = i18n.gettext
+  who = bets.id_of(user_db)
+  cents = bets.puts(shown, who)
+  puts = (
+    _('Βάζεις {euros}.', euros=i18n.format_euros(cents)) if cents else _('Εσύ δεν βάζεις τίποτα!')
+  )
+  return ' '.join(text for text in (puts, *more, bets.settles(shown, who)) if text)
 
 
 def dinner_bill(shown, user_db):
-  """To everybody at the table once the bill is in: what they put, and nobody else's."""
+  """To everybody at the table once the bill is in. What the others put is on the page."""
   _ = i18n.gettext
   with in_lang(user_db):
     title = _('Ο λογαριασμός: {euros}', euros=i18n.format_euros(shown.table.bill))
-    body = _puts(shown, user_db)
-    if user_db.key == bets.loser(shown).key:
-      body += ' ' + _('Το φιλοδώρημα είναι δικό σου: 10, 20 ή 30%, εσύ διαλέγεις.')
+    tip = _('Το φιλοδώρημα είναι δικό σου: 10, 20 ή 30%, εσύ διαλέγεις.')
+    body = _puts(shown, user_db, tip if user_db.key == bets.loser(shown).key else '')
     return _dinner(shown, user_db, title, body, _bill_tag(shown))
 
 
