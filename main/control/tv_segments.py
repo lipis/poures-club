@@ -13,9 +13,9 @@ Whoever is at the table gets some seconds to say it out loud, and then the scree
 (data-tells, site/tv.ts). Each takes as long as any other: what is on goes by the clock, and
 everybody has to see the same at the same time.
 
-At the end there are four ads that say something else every time. What is said in them, and in the
+At the end there are five ads that say something else every time. What is said in them, and in the
 questions that are only a joke, is in segments.py. All the rest is true and on the site already, for
-everybody. There is nothing of poker in here."""
+everybody."""
 
 from datetime import date
 import logging
