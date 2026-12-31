@@ -22,7 +22,7 @@ import {hush, playIn} from './tv-sound';
 import {see} from './tv-tally';
 import {seatOf, showWatching} from './tv-watching';
 import {connect, isOut, isWindow, ZAPPING} from './tv-window';
-import {nextOf, Zapping} from './tv-zapping';
+import {Zapping} from './tv-zapping';
 
 const TENNIS = 'tennis';
 const KIDS = 'kids';
@@ -279,10 +279,10 @@ class Programme {
   /** The channel after this one, for a set that turns by itself: any with something on, but the
    * one of the kids. */
   next({key}: Channel, at: Date): Channel | undefined {
-    return nextOf(
-      this.channels,
-      key,
-      (one) => one.key !== KIDS && this.now(one, at).slots.length > 0,
+    return zapping.next(this.channels, key, (one) =>
+      one.key === KIDS
+        ? []
+        : this.now(one, at).slots.map(({show}) => show.name),
     );
   }
 

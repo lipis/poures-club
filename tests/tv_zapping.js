@@ -32,7 +32,7 @@ const play = ({channels, seconds, minutes, touches = [], isPicked = false}) => {
     zapping.wake(at);
     show = zapping.pick(here.shows, (show + 1) % here.shows.length);
     if (!zapping.isTime(at, here.shows[show])) continue;
-    const next = module.nextOf(all, here.key, ({shows}) => shows.length > 0);
+    const next = zapping.next(all, here.key, ({shows}) => shows);
     if (!next) continue;
     here = next;
     zapping.arrive(at);

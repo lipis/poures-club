@@ -173,9 +173,9 @@ CHANNELS = (
       Zone(
         0,
         'Μεταμεσονύκτια προβολή',
-        ('bagel', 'gang', 'vhs', 'never', 'gallery', 'chips', 'comeback', 'chess', 'sequel'),
+        ('bagel', 'vhs', 'never', 'comeback', 'chess', 'sequel', 'sale'),
       ),
-      Zone(3, 'Τηλεαγορά', ('sale', 'vhs', 'bagel', 'gallery', 'never'), 5),
+      Zone(3, 'Τηλεαγορά', ('sale', 'vhs', 'bagel', 'never', 'comeback'), 5),
       Zone(7, 'Τρέξε πρώτα', ('running', 'crazy', 'comeback', 'riding', 'sale', 'ski')),
       Zone(
         7,
@@ -210,7 +210,7 @@ CHANNELS = (
       Zone(
         20,
         'Σαββατιάτικη πρεμιέρα',
-        ('event', 'chips', 'sequel', 'vhs', 'never', 'gang', 'sale', 'bagel', 'comeback'),
+        ('event', 'sequel', 'vhs', 'never', 'sale', 'bagel', 'comeback'),
         2,
         (SATURDAY,),
         bell='event',
@@ -220,15 +220,12 @@ CHANNELS = (
         'Βραδιά σκάκι',
         (
           'champion',
-          'never',
           'chess',
-          'gallery',
-          'gang',
+          'never',
           'sale',
           'vhs',
-          'event',
-          'chips',
           'riding',
+          'event',
           'bagel',
           'running',
           'sequel',
