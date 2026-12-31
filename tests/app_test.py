@@ -43729,7 +43729,8 @@ class AppTest(unittest.TestCase):
     for hour in (14, 22):  # all day long, so that everybody can see when it begins
       with self.tv_at(hour):
         found = zones(self.carol)
-        self.assertEqual(found.pop('kids'), [])
+        # The children and the music go on as on every other day.
+        self.assertEqual([found.pop('kids'), found.pop('mtv')], [[], []])
         self.assertEqual(set(found), set(tv_guide.BUILD_UP[1]))
         for (zone,) in found.values():
           self.assertEqual([zone['from'], zone['until']], hours)
