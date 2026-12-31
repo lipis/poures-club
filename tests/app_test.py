@@ -43764,9 +43764,16 @@ class AppTest(unittest.TestCase):
     self.assertIn('data-mine', reads(self.alice))
     self.client = self.app.test_client()
     self.assertNotIn('data-mine', reads(self.alice))
-    # Nobody hears of it on their phone, and there is no money before the cards.
+    # Every phone of the table rings, once, and says nothing of what it is about. There is no
+    # money before the cards.
+    rings = lambda: sorted(  # noqa: E731
+      (where.split('/')[-1], data['title'], data['body']) for where, data, _more in sent
+    )
     self.run_tasks()
-    self.assertEqual(sent, [])
+    seat = 'Βρες τη θέση σου.'
+    dry = seat + ' Το ποτήρι σου είναι άδειο.'
+    self.assertEqual(rings(), [('alice', 'Δέκα λεπτά', dry), ('bob', 'Δέκα λεπτά', dry)])
+    sent.clear()
     alice = 'u%d' % self.alice.key.id()
     said = self.act(url, do='buy', player=alice, amount='20')
     self.assertIn('Πρώτα ο οικοδεσπότης πατάει το μεγάλο κουμπί.', said)
@@ -43778,10 +43785,22 @@ class AppTest(unittest.TestCase):
     self.assertIn('value="count"', self.act(url, do='hold'))
     self.assertEqual((fresh().showtime, fresh().curtain), (None, None))
     self.assertNotIn('data-show-at', reads(self.bob))
+    # A tap by mistake that they take back at once rings nowhere.
+    self.login(self.alice)
+    self.act(url, do='count')
+    self.act(url, do='hold')
+    self.run_tasks()
+    self.assertEqual(sent, [])
+    # Whoever has something in their glass only has to find their seat.
+    self.login(self.bob)
+    self.act(url, do='pack', thing='jameson')
     now = at(0, 40, day=32)
     self.login(self.alice)
     self.act(url, do='count')
     self.assertEqual(fresh().showtime, now + timedelta(minutes=10))
+    self.run_tasks()
+    self.assertEqual(rings(), [('alice', 'Δέκα λεπτά', dry), ('bob', 'Δέκα λεπτά', seat)])
+    sent.clear()
     # On the last words of the announcer it begins, and nothing can stop it.
     at(0, 50, 40, day=32)
     self.act(url, do='begin')
@@ -43790,6 +43809,96 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('data-show-at', reads(self.bob))
     self.run_tasks()
     self.assertEqual({data['title'] for _where, data, _more in sent}, {'Shuffle up and deal!'})
+
+  def test_poker_everybody_has_a_glass_on_the_table_of_a_special_night(self):
+    night_db, at, reads = self.ten_night()
+    url = '/poker/2026/'
+    fresh = lambda: self.fresh(night_db)  # noqa: E731
+    bob = 'u%d' % self.bob.key.id()
+
+    def table(page):
+      """Who has what, in the order of the page."""
+      glasses = re.search('(?s)<ul class="table-glasses".*?</ul>', page)[0]
+      return re.findall(r'(?s)<li title="([^"]*)">.*?class="drink is-(\w+)"', glasses)
+
+    def asks(page):
+      return 'Το ποτήρι σου είναι άδειο.' in page
+
+    # Nobody has said anything yet, so whoever looks is asked, and only for their own.
+    at(20)
+    empty = [('Alice', 'empty'), ('Bob', 'empty'), ('Nikos', 'empty')]
+    for user_db, is_asked in ((self.alice, True), (self.bob, True), (self.admin, False)):
+      page = reads(user_db)
+      self.assertEqual((table(page), asks(page)), (empty, is_asked), user_db.username)
+      for what in ('bar-champagne', 'bar-cigar'):
+        self.assertEqual(page.count('class="%s"' % what), 1)
+    # What comes out of the bottle they bring, and one tap says something else.
+    self.login(self.bob)
+    page = self.act(url, do='pack', thing='jameson')
+    self.assertEqual((table(page)[1], asks(page)), (('Bob: Ουίσκι', 'whiskey'), False))
+    page = self.act(url, do='glass', thing='wine')
+    self.assertEqual((table(page)[1], fresh().bags), (('Bob: Κρασί', 'wine'), {bob: ['jameson']}))
+    # Nothing that isn't there, and nobody drinks who isn't at the table.
+    self.act(url, do='glass', thing='gin')
+    self.login(self.admin)
+    self.assertFalse(asks(self.act(url, do='glass', thing='rum')))
+    self.assertEqual(fresh().glasses, {bob: 'wine'})
+    self.login(self.alice)
+    page = self.act(url, do='glass', thing='water')
+    drinks = [('Alice: Νερό', 'water'), ('Bob: Κρασί', 'wine'), ('Nikos', 'empty')]
+    self.assertEqual((table(page), asks(page)), (drinks, False))
+    # The host sees it as they do, with nothing to tap.
+    page = self.page('/poker/2026/invitation/?said=in')
+    self.assertEqual(table(page), drinks)
+    self.assertNotIn('value="glass"', page)
+
+    # The same glasses are there from the big button to the last hand, on the TV as well.
+    popped = lambda page: 'class="table-bar is-open"' in page  # noqa: E731
+    self.assertFalse(popped(page))
+    at(23, 20)
+    page = self.act(url, do='count')
+    self.assertEqual((table(page), popped(page)), (drinks, True))
+    at(23, 30, 40)
+    page = self.act(url, do='begin')
+    self.assertEqual((fresh().status, table(page)), ('live', drinks))
+    self.assertEqual(table(self.act(url, do='glass', thing='vodka'))[0], ('Alice: Βότκα', 'vodka'))
+    at(23, 50)
+    for path in ('/tv/night/', '/room/%s/tv/' % self.room_key(night_db)):
+      page = self.page(path)
+      self.assertIn('data-act="room"', page)
+      seats = page[page.index('nt-seats') :]
+      self.assertEqual(
+        sorted(re.findall(r'class="drink is-(\w+)"', seats)), ['empty', 'vodka', 'wine'], path
+      )
+      self.assertIn('class="bar-champagne"', page)
+    # Another drink is another picture there.
+    tag = lambda: re.search(r'data-tag="(\w+)"', self.page('/tv/night/'))[1]  # noqa: E731
+    was = tag()
+    self.assertEqual(tag(), was)
+    self.act(url, do='glass', thing='rum')
+    self.assertNotEqual(tag(), was)
+    # It is closed: they have washed them.
+    night_db = fresh()
+    night_db.status = 'closed'
+    night_db.put()
+    self.assertNotIn('table-bar', reads(self.alice))
+
+  def test_poker_the_glasses_go_with_whoever_had_them(self):
+    import poker_notify
+
+    night_db, at, reads = self.ten_night()
+    url = '/poker/2026/'
+    at(20)
+    for user_db in (self.alice, self.bob):
+      self.login(user_db)
+      self.act(url, do='glass', thing='rum')
+    self.act(url, do='no')
+    self.assertEqual(self.fresh(night_db).glasses, {'u%d' % self.alice.key.id(): 'rum'})
+    # All of it from the beginning, and where the drinks are on the house there are none.
+    self.assertIsNone(poker_notify.go_back(night_db))
+    self.assertEqual(self.fresh(night_db).glasses, {})
+    self.login(self.alice)
+    self.assertNotIn('table-bar', self.page('/poker/%s/' % self.new_night().ref))
 
   def test_poker_the_night_begins_by_itself_when_the_phone_of_the_host_sleeps(self):
     import poker_notify

@@ -1,0 +1,321 @@
+/* What stands on the table of a night with their own drinks: a glass in front of everybody,
+   and in the corners the champagne and a cigar (macro/poker_glasses.html), on the page of the
+   night and on Poures TV. */
+svg:is(.drink, .bar-champagne, .bar-cigar) {
+  display: block;
+  height: auto;
+  overflow: visible;
+}
+.bar-leaf {
+  fill: color-mix(in srgb, var(--oc-orange-9) 52%, var(--oc-gray-9));
+}
+.bar-vein {
+  stroke: color-mix(in srgb, var(--oc-orange-7) 60%, var(--oc-gray-9));
+  stroke-width: 3;
+}
+
+/* From the change of the year on the bottle is open, and whoever had an empty glass has
+   champagne in it. */
+.drink-champagne,
+.bar-foam {
+  display: none;
+}
+:is(.table-bar, .nt-stage).is-open {
+  .drink-none,
+  .bar-cork {
+    display: none;
+  }
+  .drink-champagne {
+    display: inline;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bar-smoke path {
+    stroke-dasharray: 46 60;
+    animation: bar-smoke 5.4s ease-in-out infinite;
+    &:last-child {
+      animation-delay: -2.6s;
+    }
+  }
+  .bar-ember {
+    animation: bar-ember 3.4s ease-in-out infinite alternate;
+  }
+  .drink-bubbles rect {
+    animation: bar-bubble 1.7s linear infinite;
+    &:nth-child(2) {
+      animation-delay: -0.6s;
+    }
+    &:nth-child(3) {
+      animation-delay: -1.1s;
+    }
+  }
+  :is(.table-bar, .nt-stage).is-popping {
+    .bar-cork {
+      display: inline;
+      transform-box: fill-box;
+      transform-origin: 50% 50%;
+      animation: bar-cork 2.1s linear both;
+    }
+    .bar-foam {
+      display: inline;
+      transform-box: fill-box;
+      transform-origin: 50% 100%;
+      animation: bar-foam 3.4s ease-out both;
+    }
+    .drink-champagne {
+      animation: bar-pour 0.9s 0.7s ease-out both;
+    }
+    .bar-champagne {
+      animation: bar-kick 0.5s ease-out;
+    }
+  }
+}
+@keyframes bar-smoke {
+  from {
+    stroke-dashoffset: 46;
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.7;
+  }
+  to {
+    stroke-dashoffset: -46;
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+@keyframes bar-ember {
+  to {
+    stroke: var(--oc-red-7);
+  }
+}
+@keyframes bar-bubble {
+  from {
+    transform: translateY(5px);
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-7px);
+    opacity: 0;
+  }
+}
+/* Up with a bang, and down again on the other side of the glasses. */
+@keyframes bar-cork {
+  from {
+    animation-timing-function: cubic-bezier(0.1, 0.7, 0.5, 1);
+  }
+  45% {
+    transform: translate(150px, -260px) rotate(420deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5);
+  }
+  88% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(330px, 60px) rotate(900deg);
+    opacity: 0;
+  }
+}
+@keyframes bar-foam {
+  from {
+    transform: scale(0.3, 0);
+  }
+  12% {
+    transform: scale(1.5, 2.3);
+  }
+  55% {
+    transform: scale(1.2, 1.3);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1, 0.3);
+    opacity: 0;
+  }
+}
+@keyframes bar-pour {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
+@keyframes bar-kick {
+  30% {
+    transform: translateY(4px) rotate(-3deg);
+  }
+}
+
+/* On the felt of the page ------------------------------------------------------------ */
+.table-bar {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 14px 8px;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 16px;
+  text-align: center;
+  .bar-champagne {
+    width: clamp(42px, 13vw, 58px);
+  }
+  .bar-cigar {
+    width: clamp(54px, 16vw, 78px);
+  }
+}
+.table-glasses {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: end;
+  gap: 10px 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  li {
+    display: grid;
+    justify-items: center;
+    gap: 3px;
+    width: 32px;
+  }
+  .drink {
+    width: 30px;
+  }
+  /* Five of them next to each other on a phone. */
+  @media (--phone) {
+    gap: 8px 5px;
+    li {
+      width: 28px;
+    }
+    .drink {
+      width: 26px;
+    }
+  }
+  li > :is(img, b) {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    background: var(--oc-gray-7);
+    font-size: 11px;
+    line-height: 1;
+  }
+}
+/* What they drink, asked over the glasses of the others. A tap on their own asks again. */
+.table-ask {
+  grid-column: 1 / -1;
+  .poker-table & p {
+    max-width: none;
+    margin: 0 0 8px;
+    color: var(--oc-white);
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .poker-table & form {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+    max-width: 440px;
+    margin: 0 auto;
+  }
+  button {
+    display: grid;
+    justify-items: center;
+    gap: 5px;
+    min-width: 0;
+    padding: 9px 2px 7px;
+    border: 2px solid color-mix(in srgb, var(--oc-white) 34%, transparent);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--oc-gray-9) 34%, transparent);
+    color: var(--oc-white);
+    font-size: clamp(10.5px, 3.3vw, 12px);
+    font-weight: 700;
+    cursor: pointer;
+    @media (hover: hover) {
+      &:hover {
+        border-color: var(--oc-white);
+      }
+    }
+  }
+}
+.table-bar .table-mine {
+  > summary {
+    position: relative;
+    display: block;
+    min-height: 0;
+    border-radius: 8px;
+    list-style: none;
+    cursor: pointer;
+    &::-webkit-details-marker {
+      display: none;
+    }
+    /* As big as a finger. */
+    &::after {
+      position: absolute;
+      inset: -6px -5px -26px;
+      content: '';
+    }
+  }
+  .table-ask {
+    position: absolute;
+    z-index: 5;
+    right: 0;
+    bottom: calc(100% + 8px);
+    left: 0;
+    padding: 10px;
+    border-radius: 16px;
+    border: 2px solid color-mix(in srgb, var(--oc-white) 34%, transparent);
+    background: color-mix(in srgb, var(--oc-green-9) 76%, var(--oc-gray-9));
+    box-shadow: 0 12px 34px color-mix(in srgb, var(--oc-black) 45%, transparent);
+  }
+}
+.poker-table.is-set {
+  padding-bottom: 14px;
+}
+
+/* And on the table of the channel ---------------------------------------------------- */
+.nt-bullets .drink {
+  width: calc(min(58, var(--step) * 0.52) * var(--s));
+  margin: calc(-7 * var(--s)) 0 0 calc(6 * var(--s));
+}
+.nt-bar {
+  position: absolute;
+  bottom: calc(14 * var(--s));
+  /* On an upright screen there is less of the table, and they are still on it. */
+  left: max(calc(250 * var(--s)), calc(800 * var(--s) - 50cqw + 6px));
+  display: flex;
+  align-items: end;
+  gap: calc(16 * var(--s));
+  pointer-events: none;
+  /* With many at the table, on the two sides of the dealer. */
+  &.is-apart {
+    left: calc(466 * var(--s));
+    gap: calc(342 * var(--s));
+  }
+  .bar-champagne {
+    width: calc(92 * var(--s));
+  }
+  .bar-cigar {
+    width: calc(134 * var(--s));
+  }
+}
+/* Once they play, a glass goes down sip by sip, and somebody fills it again. */
+@media (prefers-reduced-motion: no-preference) {
+  .nt-stage[data-act='room'] .is-in .drink-level {
+    --left: scaleY(0.34);
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: drink-sips 1500s steps(6, jump-none) calc(var(--at) * -337s) infinite;
+    &.is-cone {
+      --left: scale(0.4);
+    }
+  }
+}
+@keyframes drink-sips {
+  to {
+    transform: var(--left);
+  }
+}

@@ -7,6 +7,7 @@
 # import 'tv/night/art.html' as art
 # from 'macro/poker_boss.html' import boss
 # import 'macro/psop.html' as psop
+# import 'macro/poker_glasses.html' as bar
 
 # set INK = '#212529'
 # set LINE = 'stroke="#212529" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"'
@@ -101,8 +102,9 @@
   <span class="nt-plate" style="--letters: {{row.persona.nick.split()|map('length')|max}}; --name: {{row.persona.nick|length}}"><b>{{row.persona.nick}}</b>{% if row.state == 'in' and row.odds %}<small>{{row.odds}}</small>{% endif %}</span>
 # endmacro
 
+## And next to it a glass, on a night with their own drinks.
 # macro bullets(row)
-  <span class="nt-bullets" aria-hidden="true">{% for n in range([row.bullets, 7]|min) %}<i class="chip-{{[25, 100, 1000, 500][(row.n + loop.index0) % 4]}}"></i>{% endfor %}</span>
+  <span class="nt-bullets" aria-hidden="true">{% for n in range([row.bullets, 7]|min) %}<i class="chip-{{[25, 100, 1000, 500][(row.n + loop.index0) % 4]}}"></i>{% endfor %}{% if 'glass' in row %}{{bar.glass(row.glass, 24)}}{% endif %}</span>
 # endmacro
 
 ## Everybody at the table. cookie: where the owner is right now, if anywhere.
@@ -125,6 +127,9 @@
       # endfor
     </ol>
     {{felt()}}
+    # if show.pours
+      <span class="nt-bar {{'is-apart' if show.table|length > 7}}" aria-hidden="true">{{bar.champagne()}}{{bar.cigar(burnt=burnt)}}</span>
+    # endif
     <ol class="nt-seats is-front" aria-hidden="true">
       # for row in show.table
         <li class="nt-seat is-{{row.state}}" id="nt-plate-{{row.n}}" style="--at: {{loop.index0}}">{{bullets(row)}}{{plate(row)}}</li>

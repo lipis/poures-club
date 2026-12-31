@@ -890,6 +890,25 @@ def bag_context(night_db, user_db, views):
   }
 
 
+def glass_context(night_db, me, views, now):
+  """A glass in front of everybody at the table (their `views` by id), and the question for the
+  one who looks and has nothing in it. At the change of the year the champagne next to them
+  pops, and the empty ones get some of that (poker/night_glasses.html)."""
+  if not poker_store.has_glasses(night_db):
+    return {}
+  packed, said = night_db.bags or {}, night_db.glasses or {}
+  for key, view in views.items():
+    view['glass'] = bags.glass(packed.get(key), said.get(key))
+  midnight = poker_store.midnight(night_db)
+  return {
+    'pours': [bags.glass((), kind) for kind in bags.DRINKS],
+    'my_seat': views.get(me),
+    'pops_at': epoch(midnight),
+    'popped': now >= midnight,
+    'burnt': bags.burnt(night_db.began, now),
+  }
+
+
 def shop_context(night_db, now):
   """Where to buy them and until when, for as long as there is a shop open for it."""
   if not poker_store.packs_bags(night_db):
@@ -1040,6 +1059,7 @@ def live_context(night_db, user_db, error=None):
     context.update(house_context(night_db, user_db, views, host))
     context.update(bag_context(night_db, user_db, views))
     context.update(shop_context(night_db, now))
+  context.update(glass_context(night_db, me, views, now))
   context['room'] = room_screen.way_in(user_db, night_db)
   if night_db.tournament:
     context.update(tour_context(night_db, context, now))
@@ -1099,6 +1119,7 @@ def invitation_context(night_db, user_db, state, error=None):
     coming = [player_view(player, user_dbs) for player in night_db.players]
     views = dict((view['id'], view) for view in coming)
     inside = house_context(night_db, user_db, views) | bag_context(night_db, user_db, views)
+    inside |= glass_context(night_db, poker_store.me_id(user_db, night_db), views, now)
   if state in ('asked', 'in'):
     inside |= shop_context(night_db, now)
     inside['room'] = room_screen.way_in(user_db, night_db)
@@ -1890,6 +1911,21 @@ def tap(night_db, user_db, what, form, host, now):
       db.bags = bags.pack(db.bags, me, thing or out, bool(thing))
 
     return poker_store.change(night_db, pack)[1]
+
+  if what == 'glass':
+    # What they drink, whatever they bring: before it starts, and in the middle of it.
+    drink = form.get('thing') or ''
+
+    def pour(db):
+      if (
+        not poker_store.has_glasses(db)
+        or not poker.find(db.players, me)
+        or drink not in bags.DRINKS
+      ):
+        return 'not-yours'
+      db.glasses = {**(db.glasses or {}), me: drink}
+
+    return poker_store.change(night_db, pour)[1]
 
   if what == 'leave':
     player = poker.find(night_db.players, player_id)
