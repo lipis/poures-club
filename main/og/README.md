@@ -120,3 +120,7 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
 Agents shows. It is not drawn here: it is a 1200x630 browser screenshot of `offer()` in
 `templates/agents/art.html` over their green rain, saved as JPG. Take it again
 whenever that drawing changes, and raise the `v` in `control/invite.py`.
+
+`static/img/tv/mtv.jpg` is what the link of Poures MTV shows: a 1200x630 browser screenshot of
+`logo()` in `templates/macro/mtv.html`, with the name of the channel next to it, saved as JPG.
+Take it again when the sign changes, and raise the `v` in `control/tv.py`.

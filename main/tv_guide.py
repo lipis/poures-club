@@ -7,13 +7,16 @@ running all the time").
    for more of them or turn to another channel, and that is all there is.
 2. The hours are those of whoever watches. The page of the programme is turned by the browser
    (site/tv-programme.ts), so breakfast is at breakfast in Thessaloniki and in New York.
-3. There are four of them, and no more (Lipis, 2026-12-31: "keep having 4 channels"): one with
-   tennis before anything else, one with everything else in one place, the one of the kids and the
-   one that is only for us. Nobody has to know where something is: a TV that nobody touches goes
-   from one to the other by itself (site/tv-zapping.ts). So a zone has enough shows for whoever
-   has it on for hours. Tennis has the afternoons and the evenings, and before that there is
-   something for the kids, the cats and whoever is hungry. After midnight there is the week that
-   was, and more ads than at any other hour.
+3. Four of them have a programme, and no more (Lipis, 2026-12-31: "keep having 4 channels"): one
+   with tennis before anything else, one with everything else in one place, the one of the kids and
+   the one that is only for us. Nobody has to know where something is: a TV that nobody touches
+   goes from one to the other by itself (site/tv-zapping.ts). So a zone has enough shows for
+   whoever has it on for hours. Tennis has the afternoons and the evenings, and before that there
+   is something for the kids, the cats and whoever is hungry. After midnight there is the week that
+   was, and more ads than at any other hour. The fifth one is Poures MTV, and that has no
+   programme at all (Lipis, the same day: "Poures mtv that plays random segments", "non stop"):
+   music all day and all night, one part of a song after the other (control/tv_mtv.py). No TV
+   turns to it by itself, and none leaves it: whoever has put music on wants the music.
 4. Whatever comes back, comes back at the same time (Lipis, the same day: "have shows like
    specific times"): at four a match from its first point to its last, at seven what the next
    one can end, at eight the news, at ten the final of a Slam, and on Sunday the week from its
@@ -30,8 +33,8 @@ running all the time").
 7. A show with an hour of its own has a bell, for whoever wants to hear when it begins
    (Lipis, 2026-12-30: "depending on the schedule, maybe some people can get notifications,
    subscribe to a channel"). The channel has one as well, for the best of it, and that is one
-   tap. What is always on has none, and neither has the channel of the kids nor New York. How
-   they ring is in tv_follows.py.
+   tap. What is always on has none, and so neither has the music, nor the channel of the kids nor
+   New York. How they ring is in tv_follows.py.
 8. When nobody plays there is somebody to look up to (Lipis, 2026-12-30: "when nothing is
    running": "the crazy ones!" and "especially the poures public figures"). They have no hour
    of their own: they are in between, from the morning to the night.
@@ -70,7 +73,7 @@ Channel = namedtuple('Channel', 'key name address zones is_closed best', default
 FRIDAY, SATURDAY, SUNDAY = 4, 5, 6
 WEEKEND = (FRIDAY, SATURDAY)
 
-TENNIS, CLUBS, KIDS, NEW_YORK = 'tennis', 'clubs', 'kids', 'new-york'
+TENNIS, CLUBS, KIDS, MTV, NEW_YORK = 'tennis', 'clubs', 'kids', 'mtv', 'new-york'
 NEW_YEARS_EVE = (12, 31)
 LIVE = 'live'  # the bell for every match that is played: it comes before any show
 
@@ -269,6 +272,8 @@ CHANNELS = (
       Zone(22, 'Λίγο ακόμα!', ('midnight',), 0, date=NEW_YEARS_EVE),
     ),
   ),
+  # Only one thing is on, all the time. While there is no music they are tuning their guitars.
+  Channel(MTV, 'Poures MTV', 'mtv', (Zone(0, 'Μουσική, μέρα νύχτα', ('mtv', 'tuning'), 0),)),
   Channel(
     NEW_YORK,
     'New York',

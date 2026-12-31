@@ -95,8 +95,12 @@ The short list. If you want to change something here, talk about it first.
 - **The TV is on all day and has no remote.** Skip the ads, see more of them, or turn to
   another channel: that is all there is to press. What is on comes from the hour, from the
   season and from what has happened, so nobody has to fill it in.
-- **It has four channels:** tennis, everything else, the kids' and the crew's. Something new is a
-  show on one of them, so nobody has to look for it.
+- **It has five channels:** tennis, everything else, the kids', the music and the crew's. Something
+  new is a show on one of them, so nobody has to look for it.
+- **The channel with the music has nothing but music.** No programme, no ads and no end: a part of
+  a song, five seconds with the sign of the channel, and the next one. Everybody hears the same at
+  the same time. There are two things to press, the sound and the next song. No TV turns to it by
+  itself, and none leaves it, not even for a match: whoever has put music on wants the music.
 - **A TV that nobody touches changes channel by itself**, from the start and with nothing to set
   up. A match comes before that, and so does whoever has picked a channel.
 - **Poures TV has a director, and runs without one too.** They take a show or an ad off the
@@ -143,9 +147,11 @@ The short list. If you want to change something here, talk about it first.
 - **A work of art on Poures TV needs no reason.** It has nothing to do with us, and it says so.
   All of them belong to everybody: whoever painted them died more than seventy years ago. Of
   Picasso's there is nothing before 2044, only a canvas of ours in his manner.
-- **Music is of whoever made it.** A song is on Poures TV only once they have said yes to that
-  one song, nobody can say it in their place, and they can take it back. The channel plays 30
-  seconds of it, and only for whoever has tapped it.
+- **Music is of whoever made it.** A song that somebody has given us is on Poures TV only once they
+  have said yes to that one song, nobody can say it in their place, and they can take it back. The
+  channel plays 30 seconds of it, and only for whoever has tapped it. On Poures MTV a song is the
+  video that the band itself has put on YouTube, in the player of YouTube, with the way to all of
+  it next to it. Nothing of ours lies over the picture, and we keep no copy.
 - **The T-shirt of the tour is not for sale.** The only way to have a night on it is to have
   been there. Nobody checks: we know each other.
 - **Small and quiet decoration.** Seasons and holidays are a touch, not a

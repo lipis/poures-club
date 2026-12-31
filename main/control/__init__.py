@@ -138,5 +138,6 @@ from .tv_friends import *
 from .tv_shop import *
 from .tv_gallery import *
 from .tv_reunion import *
+from .tv_mtv import *
 from .robots import *
 from . import notify

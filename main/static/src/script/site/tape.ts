@@ -1,25 +1,29 @@
-// A video in the player of YouTube (announcer.py). It is told what to do with messages, so no
-// script of theirs runs on our page. It has rules of its own: nothing of ours lies over it, a
+// A video in the player of YouTube (announcer.py, mtv.ts). It is told what to do with messages, so
+// no script of theirs runs on our page. It has rules of its own: nothing of ours lies over it, a
 // tap on it is for it alone, and its picture and its sound stay together.
 
 const HOST = 'https://www.youtube-nocookie.com';
 const HELLO = 250; // ms from one hello to the next, until it answers
 const QUIET = 1.5; // seconds without a word, and nobody knows where it is any more
 const SOON = 1000; // ms after it was made loud
+const LOUD = 100;
+const OVER = 0;
 const PLAYING = 1;
 const PAUSED = 2;
+const CUED = 5; // it has its picture, and waits
 
 interface Info {
   currentTime?: number;
   playerState?: number;
 }
-type Order = [func: string, ...args: number[]];
+type Order = [func: string, ...args: (number | string)[]];
 
 export class Tape {
   readonly player = document.createElement('iframe');
   isReady = false; // it has answered
   isStuck = false; // the browser lets it play only once somebody has tapped on it
   isBroken = false; // there is no such video any more, or not for us
+  isRefused = false; // the browser gives its sound only to whoever taps on the video itself
   private readonly over = new AbortController();
   private readonly orders: Order[] = []; // until it is ready
   private state = -1;
@@ -27,11 +31,18 @@ export class Tape {
   private heardAt = 0;
   private loudAt = -SOON;
 
-  constructor(video: string, title: string, from: number, isLoud: boolean) {
+  /** isWaiting: it plays only when it is told to, and it never writes what is said in it. */
+  constructor(
+    video: string,
+    title: string,
+    from: number,
+    isLoud: boolean,
+    isWaiting = false,
+  ) {
     const url = new URL(`/embed/${video}`, HOST);
     const wishes = {
-      autoplay: 1,
-      start: from,
+      autoplay: isWaiting ? 0 : 1,
+      start: Math.floor(from),
       controls: 0,
       disablekb: 1,
       fs: 0,
@@ -41,8 +52,9 @@ export class Tape {
       enablejsapi: 1,
       origin: location.origin,
       hl: document.documentElement.lang || 'en',
+      ...(!isLoud && {mute: 1}),
       // Whoever doesn't hear it can read it.
-      ...(!isLoud && {mute: 1, cc_load_policy: 1, cc_lang_pref: 'en'}),
+      ...(!isLoud && !isWaiting && {cc_load_policy: 1, cc_lang_pref: 'en'}),
     };
     for (const [name, value] of Object.entries(wishes))
       url.searchParams.set(name, String(value));
@@ -60,7 +72,7 @@ export class Tape {
       window.clearInterval(hello),
     );
     // As loud as it gets, whatever it was the last time that somebody used it.
-    if (isLoud) this.tell('setVolume', 100);
+    if (isLoud) this.tell('setVolume', LOUD);
   }
 
   /** The second of the video that is on right now, or null while it doesn't play. */
@@ -71,10 +83,53 @@ export class Tape {
   }
 
   loud(isLoud: boolean): void {
+    this.isRefused = false;
     this.tell(isLoud ? 'unMute' : 'mute');
     if (!isLoud) return;
-    this.tell('setVolume', 100);
+    this.tell('setVolume', LOUD);
     this.loudAt = performance.now();
+  }
+
+  /** How loud, from 0 to 100. */
+  volume(much: number): void {
+    this.tell('setVolume', much);
+  }
+
+  get isPlaying(): boolean {
+    return this.state === PLAYING;
+  }
+
+  get isPaused(): boolean {
+    return this.state === PAUSED;
+  }
+
+  get isOver(): boolean {
+    return this.state === OVER;
+  }
+
+  /** It was told to play, and nothing has happened. */
+  get isIdle(): boolean {
+    return this.state === CUED || this.state === -1;
+  }
+
+  /** Another video in its place, in the same player: a browser that lets this one be heard lets
+   * the next one too. It waits for play(). */
+  cue(video: string, from: number): void {
+    this.isBroken = false;
+    this.isStuck = false;
+    this.heardAt = 0;
+    this.state = CUED;
+    this.loudAt = -SOON;
+    this.tell('cueVideoById', video, Math.floor(from));
+  }
+
+  play(): void {
+    this.tell('playVideo');
+  }
+
+  pause(): void {
+    this.loudAt = -SOON; // that is us, and not the browser
+    this.tell('pauseVideo');
   }
 
   /** Without its sound: every browser lets it play then. */
@@ -129,8 +184,10 @@ export class Tape {
 
   private turn(state: number): void {
     // Some browsers stop it when it gets loud without a tap on it: better quiet than still.
-    if (state === PAUSED && performance.now() - this.loudAt < SOON)
+    if (state === PAUSED && performance.now() - this.loudAt < SOON) {
+      this.isRefused = true;
       this.whisper();
+    }
     if (state === PLAYING) this.isStuck = false;
     this.state = state;
   }

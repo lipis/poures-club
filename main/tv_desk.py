@@ -30,8 +30,9 @@ import tv_guide
 
 ID = 'tv'
 SHOW, SPOT = 'show', 'spot'
-# The kids' channel has no ads, so without these there would be nothing on it.
-ALWAYS = ('bed', 'midnight')
+# The channel of the kids and the one with the music have no ads, so without these there would be
+# nothing on them.
+ALWAYS = ('bed', 'midnight', 'tuning')
 PLAIN = 'plain'  # the mood of a day without a cup
 MOODS = (seasons.FINALS, *seasons.LOOKS.values(), PLAIN)
 # A show that somebody puts on begins in so many seconds, when every set has heard of it.

@@ -37,6 +37,7 @@ import tv_guide
 
 from . import tv_gallery
 from . import tv_kids
+from . import tv_mtv
 from . import tv_real
 from . import tv_reunion
 from . import tv_spots
@@ -225,7 +226,7 @@ def ticker(viewer, ready):
       one.scenes[-1].show.get('title') or _(one.show.title),
     )
     for one in ready
-    if one.show.is_film
+    if one.show.is_film and one.scenes[-1].kind not in tv_mtv.KINDS
   ]
   shopping = [tv_spots.spot_of(kind, viewer) for kind in tv_spots.KINDS if kind.name in SHOPPING]
   sales = [piece(one.sign, one.news) for one in shopping if one and one.news]
@@ -234,6 +235,7 @@ def ticker(viewer, ready):
   real = tv_real.along_the_bottom(viewer)
   found[tv_guide.TENNIS] = mine + real + theirs
   found[tv_guide.CLUBS] = theirs + real + films + sales + mine
+  found[tv_guide.MTV] = tv_mtv.along_the_bottom()
   if tv_guide.NEW_YORK in found:
     found[tv_guide.NEW_YORK] = [
       ('Elo', '%s %s' % (player.persona.short, format_number(player.elo)))
