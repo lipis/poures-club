@@ -1,0 +1,32 @@
+## Two of them on Instagratin (control/tv_reunion.py), at home as they say, with something in the
+## picture that says otherwise.
+# import 'macro/persona.html' as cast
+# import 'tv/night/art.html' as art
+# import 'tv/reunion.html' as reunion
+<div class="pn-posts">
+  # for persona, handle, fan, picture, text, likes in show.posts
+    <div class="pn-post" style="--n: {{loop.index0}}">
+      <p class="pn-name"><span class="pn-who" aria-hidden="true">{{cast.portrait(persona)}}</span> <b>{{handle}}</b> <i class="bi bi-three-dots" aria-hidden="true"></i></p>
+      <div class="pn-photo is-{{picture}}" aria-hidden="true">
+        # if picture == 'sofa'
+          <i class="pn-lamp"></i>
+        # elif picture == 'mirror'
+          <i class="pn-mirror"></i>
+        # endif
+        <span class="pn-me">{{cast.face(persona)}}</span>
+        # if picture == 'taxi'
+          {{art.taxi('NOT ON DUTY')}}
+        # elif picture == 'cards'
+          <span class="pn-found">{% for card in persona.cards %}{{reunion.card(card)}}{% endfor %}</span>
+        # elif picture == 'sofa'
+          <i class="pn-couch"></i><span class="pn-chips"><i></i><i></i><i></i></span>
+        # elif picture == 'mirror'
+          <i class="pn-flash"></i>
+        # endif
+      </div>
+      <p class="pn-likes"><i class="bi bi-heart-fill" aria-hidden="true"></i> <span>Liked by <b>{{fan}}</b> and <b>{{likes}} others</b></span></p>
+      <p class="pn-text"><b>{{handle}}</b> {{text}}</p>
+    </div>
+  # endfor
+</div>
+{{reunion.strip(show.night)}}

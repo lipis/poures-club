@@ -129,7 +129,7 @@
         <button type="submit" class="btn btn-default" name="off" value="1" formnovalidate>{{_('Δεν ήρθε ακόμα')}}</button>
       # endif
     </form>
-    <p>{{_('Μόνο το σύνολο που έγραψε ο σερβιτόρος. Ο καθένας βλέπει τι βάζει.')}}</p>
+    <p>{{_('Μόνο το σύνολο που έγραψε ο σερβιτόρος. Όλο το τραπέζι βλέπει τι βάζει ο καθένας.')}}</p>
   </details>
 # endmacro
 
@@ -176,7 +176,7 @@
   # set tasks
     <div class="bet-tasks">
       # if bill
-        {{receipt(shown, shares, who, two)}}
+        {{receipt(shown, shares, who)}}
         # if going
           # set treat = bets.treat_of(shown)
           # if bets.id_of(bets.loser(shown)) == who
@@ -190,6 +190,9 @@
                 # endfor
               </div>
             </form>
+          # endif
+          # if two
+            {{qr_button()}}
           # endif
           # if not treat or treat == who
             <form class="bet-treat" method="POST" action="{{url_for('bet_treat', ref=ref)}}">
@@ -353,8 +356,8 @@
           <div><dt>{{_('Για {n}, περίπου', n=people) if people > 2 else _('Για δύο, περίπου')}}</dt><dd>{{bet_order.total(order) if won else bet_places.bill(place)}} €</dd></div>
         # endif
       </dl>
-      ## Who puts what of it: on the receipt once the bill is in. Every guest is on their own,
-      ## and only the two see what each of them puts.
+      ## Who puts what of it, about: it's on the receipt once the bill is in. Until then only
+      ## the two see it, and every guest their own.
       # if two and people > 2 and not bill
         <dl class="bet-split">
           # for share in shares

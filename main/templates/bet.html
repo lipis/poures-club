@@ -153,15 +153,15 @@
       </form>
     # endif
 
-    ## The waiter scans it, and gets only what to bring (bet_order.html). It stays the same,
-    ## whatever they order later. The two get it as a notification when the dinner starts, and
-    ## that link opens it (dinner.ts).
+    ## The waiter scans it, and gets only what to bring, and in the end what the whole table
+    ## pays (bet_order.html). It stays the same, whatever they order later. The two get it as a
+    ## notification when the dinner starts, and that link opens it (dinner.ts).
     # if order_url
       <dialog class="ask bet-order" id="bet-order" aria-labelledby="bet-order-title" aria-describedby="bet-order-note">
         <p id="bet-order-title">{{_('Για τον σερβιτόρο')}}</p>
-        <p class="ask-note" id="bet-order-note">{{_('Το σκανάρει και βλέπει μόνο την παραγγελία, χωρίς τιμές.')}}</p>
+        <p class="ask-note" id="bet-order-note">{{_('Το σκανάρει και βλέπει την παραγγελία χωρίς τιμές, και στο τέλος ένα ποσό για όλους.')}}</p>
         <div class="bet-order-code" role="img" aria-label="QR code">{{order_code}}</div>
-        <a class="btn btn-link" href="{{order_url}}" target="_blank" rel="noopener">{{_('Ή δείξε την παραγγελία από εδώ')}}</a>
+        <a class="btn btn-link" href="{{order_url}}" target="_blank" rel="noopener">{{_('Ή δείξ’ το από εδώ')}}</a>
         <button type="button" class="btn btn-link picture-close" data-ask-close autofocus>{{_('Κλείσιμο')}}</button>
       </dialog>
     # endif

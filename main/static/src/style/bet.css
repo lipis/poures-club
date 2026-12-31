@@ -1386,6 +1386,14 @@
       line-height: 1.15;
       text-align: center;
     }
+    /* Who gives the waiter what they all put. */
+    > .bet-payer {
+      font-family: var(--font-family-base);
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.4;
+      text-wrap: balance;
+    }
     dl {
       margin: 0;
     }
@@ -1407,6 +1415,7 @@
       color: var(--oc-gray-7);
       font-size: 13px;
       font-weight: 500;
+      text-wrap: balance;
     }
     dd {
       margin: 0;
@@ -1451,8 +1460,11 @@
   .bet-treat {
     margin: 20px 0 8px;
   }
-  .bet-tip + .bet-treat {
-    margin-top: 0;
+  .bet-receipt + .bet-qr {
+    margin-top: 20px;
+  }
+  .bet-party .bet-qr + .bet-drunk {
+    margin-top: 14px;
   }
   .bet-party .bet-drunk + .bet-total {
     margin-top: 4px;
@@ -1951,7 +1963,7 @@
 }
 
 /* What the waiter gets (bet_order.html): the paper of the menu all over the screen, with
-   only what to bring, to be read from far. */
+   only what to bring, or in the end what to get for it, to be read from far. */
 .bet-order-page {
   background: color-mix(in srgb, var(--oc-yellow-0) 55%, var(--oc-white));
   body {
@@ -2024,6 +2036,41 @@
     font-size: clamp(19px, 5.4vw, 27px);
     font-weight: 600;
     text-align: center;
+  }
+  /* The end of it: one number for the whole table, in the middle of the paper. */
+  main:has(.is-bill) {
+    display: grid;
+    align-content: center;
+  }
+  .is-bill {
+    p {
+      margin: 20px 0;
+      font-size: clamp(54px, 17vw, 120px);
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+    b {
+      font-size: inherit;
+      font-variant-numeric: normal;
+    }
+    dl {
+      margin: 0;
+    }
+    div {
+      display: flex;
+      gap: 16px;
+      justify-content: space-between;
+      padding: 0.42em 0;
+      border-top: 1px solid var(--oc-yellow-4);
+      font-size: clamp(19px, 5.4vw, 27px);
+      font-weight: 600;
+      line-height: 1.25;
+    }
+    dd {
+      margin: 0;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
   }
   .is-new {
     border-radius: 10px;

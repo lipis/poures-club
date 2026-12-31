@@ -17,7 +17,9 @@ where your mouth is. We talk on the court"). They took the place of the challeng
    whom they invite, any other member may ask to come, and every guest pays for themselves
    (bet_guests.py).
 6. What the table orders, for the waiter with no prices, and who pays what of the bill is
-   worked out in bet_order.py. Somebody at the table may take all of the bill.
+   worked out in bet_order.py. Somebody at the table may take all of the bill. The waiter
+   gets one payment for everybody (Lipis, 2026-12-31: "it will be one transaction with the
+   waiter"): the names, with what each of them puts, are for the table.
 7. The two also say if they want paparazzi (Lipis, 2026-12-30), and Poures TV is for
    everybody. With a yes of both it says where the dinner is and who is said to come. With
    one no it has nothing but a blurry photo and "no comment" (control/dinner_news.py).
@@ -1053,9 +1055,9 @@ def forget_guests(user_ids):
 ###############################################################################
 BILLS = range(10, 10_000)  # euros: anything else is a typo
 
-# What somebody puts on the table. who: their id. why is 'two' (whoever won pays for both),
-# 'guest', 'over' (what whoever lost pays when the two had more than LIMIT), 'treat' (all of
-# it) or 'tip'.
+# All that somebody puts on the table. who: their id. why has each reason for it: 'two'
+# (whoever won pays for both), 'guest', 'over' (what whoever lost pays when the two had more
+# than LIMIT), 'treat' (all of it) and 'tip'.
 Share = collections.namedtuple('Share', 'who name cents why')
 
 
@@ -1164,8 +1166,8 @@ def tip_of(shown):
 
 
 def shares(shown):
-  """[Share] of everybody at the table, whoever won first and the tip last: of the bill once
-  it's in, and about that much before."""
+  """[Share] of everybody who puts something, once each, whoever won first and whoever leaves
+  the tip last: of the bill once it's in, and about that much before."""
   table, won, lost = order(shown), id_of(winner(shown)), id_of(loser(shown))
   bill = shown.table.bill or bet_order.total(table) * 100
   if shown.table.bill and treat_of(shown):
@@ -1176,12 +1178,40 @@ def shares(shown):
     if over:
       rows.append((lost, over, 'over'))
   rows.append((lost, bet_order.with_tip(bill, tip_of(shown)) - bill, 'tip'))
-  return [Share(who, name_of(shown, who), cents, why) for who, cents, why in rows]
+  found = {}
+  for who, cents, why in rows:
+    had = found.get(who) or Share(who, name_of(shown, who), 0, ())
+    found[who] = had._replace(cents=had.cents + cents, why=(*had.why, why))
+  return list(found.values())
 
 
 def puts(shown, who):
   """How much of it is theirs, in cents."""
   return sum(share.cents for share in shares(shown) if share.who == who)
+
+
+def total(shown):
+  """What the waiter gets in the end, the bill and its tip together, in cents."""
+  return sum(share.cents for share in shares(shown))
+
+
+def payer(shown):
+  """The id of the one who gives the waiter all of it, and gets from the others what is
+  theirs: whoever took the whole bill, or else whoever won, who puts the most anyway."""
+  return treat_of(shown) or id_of(winner(shown))
+
+
+def settles(shown, who):
+  """Where the money of somebody goes, in words, or '' when they have nothing to give to
+  anybody else at the table or to get from them."""
+  mine, pays = puts(shown, who), payer(shown)
+  if who == pays and mine < total(shown):
+    return i18n.gettext('Μαζεύεις τα λεφτά και πληρώνεις τον σερβιτόρο, όλα μαζί.')
+  if who == pays or not mine:
+    return ''
+  return i18n.gettext(
+    'Μαζεύει τα λεφτά και πληρώνει τον σερβιτόρο: {name}.', name=name_of(shown, pays)
+  )
 
 
 def costs(shown, who):
