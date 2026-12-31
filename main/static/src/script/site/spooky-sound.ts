@@ -12,14 +12,15 @@ export const together =
   };
 
 /** A voice that goes through all of these hertz, and is so loud at each of these moments.
- * band: only what is around it is heard, as through a throat or a hinge. */
+ * band: only what is around it is heard, as through a throat or a hinge, and with more than
+ * one it moves like a mouth. */
 export const voice =
   (
     seconds: number,
     pitch: number[],
     loud: number[],
     wave: OscillatorType = 'sine',
-    band = 0,
+    band: number | number[] = 0,
     sharp = 1,
   ): Heard =>
   (context, out, at) => {
@@ -31,7 +32,11 @@ export const voice =
     if (band) {
       const filter = context.createBiquadFilter();
       filter.type = 'bandpass';
-      filter.frequency.value = band;
+      if (typeof band === 'number') filter.frequency.value = band;
+      else {
+        const bands = new Float32Array(band);
+        filter.frequency.setValueCurveAtTime(bands, at, seconds);
+      }
       filter.Q.value = sharp;
       tone.connect(filter).connect(gain).connect(out);
     } else {
@@ -43,21 +48,26 @@ export const voice =
 
 const hisses = new WeakMap<BaseAudioContext, AudioBuffer>();
 
+/** A second of noise. */
+const hissOf = (context: BaseAudioContext): AudioBuffer => {
+  let hiss = hisses.get(context);
+  if (!hiss) {
+    hiss = context.createBuffer(1, context.sampleRate, context.sampleRate);
+    const samples = hiss.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) {
+      samples[i] = Math.random() * 2 - 1;
+    }
+    hisses.set(context, hiss);
+  }
+  return hiss;
+};
+
 /** Something short and dry: fingers, hands, teeth. */
 export const snap =
   (band: number, seconds: number, loud: number, sharp = 2): Heard =>
   (context, out, at) => {
-    let hiss = hisses.get(context);
-    if (!hiss) {
-      hiss = context.createBuffer(1, context.sampleRate, context.sampleRate);
-      const samples = hiss.getChannelData(0);
-      for (let i = 0; i < samples.length; i++) {
-        samples[i] = Math.random() * 2 - 1;
-      }
-      hisses.set(context, hiss);
-    }
     const source = context.createBufferSource();
-    source.buffer = hiss;
+    source.buffer = hissOf(context);
     const filter = context.createBiquadFilter();
     filter.type = 'bandpass';
     filter.frequency.value = band;
@@ -67,6 +77,25 @@ export const snap =
     gain.gain.exponentialRampToValueAtTime(0.0001, at + seconds);
     source.connect(filter).connect(gain).connect(out);
     source.start(at, Math.random() * (1 - seconds), seconds);
+  };
+
+/** Air: a breath, a broom. It goes through all of these bands, and is so loud at each of
+ * these moments. */
+export const air =
+  (seconds: number, bands: number[], loud: number[], sharp = 1): Heard =>
+  (context, out, at) => {
+    const source = context.createBufferSource();
+    source.buffer = hissOf(context);
+    source.loop = true;
+    const filter = context.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueCurveAtTime(new Float32Array(bands), at, seconds);
+    filter.Q.value = sharp;
+    const gain = context.createGain();
+    gain.gain.setValueCurveAtTime(new Float32Array(loud), at, seconds);
+    source.connect(filter).connect(gain).connect(out);
+    source.start(at, Math.random());
+    source.stop(at + seconds);
   };
 
 export const howl = voice(

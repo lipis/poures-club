@@ -41806,6 +41806,31 @@ class AppTest(unittest.TestCase):
     poker_house.save(self.alice, ['pets-cat'])
     self.assertEqual(self.table_on(self.page(night)), ([''] * 5, [['pets-cat']]))
 
+  def test_poker_house_everything_that_moves_in_has_its_sound(self):
+    import house_rules
+    import poker_house
+
+    path = os.path.join(
+      os.path.dirname(house_rules.__file__), 'static/src/script/site/house-sound.ts'
+    )
+    with open(path, encoding='utf-8') as script:
+      sounds = set(re.findall(r"(?m)^  '?([a-z-]+)'?: ", script.read().split('THINGS')[1]))
+    self.poker_players()
+    self.login(self.alice)
+    form = self.page('/poker/house/').split('data-house=')[1].split('</form>')[0]
+    boxes = re.findall(
+      r'<input type="(?:checkbox|radio)" (?:id="(\S+)" )?name="\S+" value="(\S+)"', form
+    )
+    self.assertEqual(len(boxes), len(re.findall(r'type="(?:checkbox|radio)"', form)))
+    # What isn't there has nothing to say.
+    things = {box_id or value for box_id, value in boxes if value != house_rules.NONE}
+    self.assertEqual(things, sounds)
+    # What lies around the table says it again with a tap.
+    pets = ['pets-dog', 'pets-cat', 'pets-guinea', 'pets-feed']
+    poker_house.save(self.alice, ['shoes-off', 'drinks-house', 'drinks-coaster', *pets])
+    around = re.findall(r'data-rule="(\S+)" tabindex="0"', self.page('/clubs/poker/'))
+    self.assertEqual(sorted(around), sorted(['drinks-coaster', *pets]))
+
   def test_poker_house_has_a_guinea_pig(self):
     """The third of the animals is wherever the other two are."""
     self.poker_players()

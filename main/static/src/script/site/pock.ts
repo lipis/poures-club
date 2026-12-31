@@ -14,7 +14,7 @@ let audio: AudioContext | null = null;
 let quiet = 0;
 
 /** What puts a sound together on any audio context, starting at `at`. */
-export type Sound = (context: BaseAudioContext, at: number) => void;
+export type Sound = (context: AudioContext, at: number) => void;
 
 /** The knock, the one of the bell unless it's told otherwise. */
 export const pockOn = (
