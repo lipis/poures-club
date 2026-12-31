@@ -42,4 +42,10 @@
       # include 'poker/room_box.html'
     # endif
   </div>
+  ## Who else comes, only for the evening (control/lounge.py).
+  # with lobby = lounge_box(night_db) if state in ('in', 'again') and not preview
+    # if lobby and lobby.coming
+      # include 'lounge/box.html'
+    # endif
+  # endwith
 # endblock
