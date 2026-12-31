@@ -1,0 +1,108 @@
+## What the lobby says to whoever is in it, and what they tap (site/lounge.ts). state: 'new'
+## without a name yet, 'asked' with a link of their own, 'yes', 'no', 'plays' for whoever has
+## a place on the night itself, 'over' when it is all over.
+# from 'macro/sushi.html' import piece
+
+# macro tap(do, words, icon='', look='btn-default')
+  <button type="submit" name="do" value="{{do}}" class="btn {{look}}">{% if icon %}<span class="bi bi-{{icon}}" aria-hidden="true"></span> {% endif %}{{words}}</button>
+# endmacro
+
+<section class="lounge-card is-{{state}}" id="lounge-card">
+  # if state == 'over'
+    <h1>{{_('Καλή χρονιά!')}}</h1>
+    <p>{{_('Το lobby έκλεισε. Χαρήκαμε που ήρθες.')}}</p>
+  # else
+    # if state == 'yes'
+      <h1>{{_('Σε περιμένουμε!')}}</h1>
+    # elif state == 'no'
+      <h1>{{_('Θα μας λείψεις')}}</h1>
+      <p>{{_('Αν αλλάξει κάτι, η σαμπάνια είναι στον πάγο.')}}</p>
+    # elif state == 'plays'
+      <h1>Lobby</h1>
+      <p>{{_('Για την παρέα που έρχεται μόνο για σαμπάνια και σούσι. Εσύ είσαι ήδη στη λίστα.')}}</p>
+    # else
+      <h1>{{_('Το lobby σε περιμένει')}}</h1>
+      <p>{{_('Καναπές, τζάκι, σαμπάνια και σούσι. Λείπεις μόνο εσύ.')}}</p>
+    # endif
+
+    <dl class="lounge-facts">
+      <div><dt>{{_('Πότε')}}</dt><dd>{{when}}</dd></div>
+      # if place
+        <div><dt>{{_('Πού')}}</dt><dd>{{place}} {% if not back %}<small>{{_('Δεν ξέρεις πού είναι; Ρώτα όποιον σε κάλεσε.')}}</small>{% endif %}</dd></div>
+      # endif
+    </dl>
+
+    # if state in ('new', 'asked')
+      <form method="POST" action="{{url}}" class="lounge-answer" data-lounge-form>
+        {{form.csrf_token}}
+        # if me or my_name
+          <p class="lounge-for">{{_('Στη λίστα ως')}}: <b>{{me.name if me else my_name}}</b></p>
+        # else
+          <input type="text" name="name" class="form-control" maxlength="30" required autocomplete="name" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="{{_('Το όνομά σου')}}" aria-label="{{_('Το όνομά σου')}}">
+        # endif
+        {{tap('yes', _('Έρχομαι!'), 'check-lg', 'btn-primary btn-lg')}}
+      </form>
+      # if me
+        <form method="POST" action="{{url}}" data-lounge-form>
+          {{form.csrf_token}}
+          {{tap('no', _('Δεν μπορώ'), look='btn-link')}}
+        </form>
+      # endif
+    # elif state == 'no'
+      <form method="POST" action="{{url}}" class="lounge-answer" data-lounge-form>
+        {{form.csrf_token}}
+        {{tap('yes', _('Έρχομαι τελικά'), 'check-lg', 'btn-primary btn-lg')}}
+      </form>
+    # elif state == 'yes'
+      ## Their coat is safe until they leave.
+      <p class="lounge-ticket" title="{{_('Γκαρνταρόμπα')}}">
+        <span><small>{{_('Γκαρνταρόμπα')}}</small> <strong>{{me.name}}</strong></span>
+        <b>{{me.number}}</b>
+      </p>
+      <form method="POST" action="{{url}}" class="lounge-sushi" data-lounge-form>
+        {{form.csrf_token}}
+        <input type="hidden" name="do" value="sushi">
+        <p>{{_('Ποιο σούσι είναι το αγαπημένο σου;')}}</p>
+        <div>
+          # for kind, name in sushi.items()
+            <button type="submit" name="piece" value="{{kind}}" class="lounge-piece" aria-pressed="{{'true' if me.sushi == kind else 'false'}}">{{piece(kind)}} <span>{{_(name)}}</span></button>
+          # endfor
+        </div>
+      </form>
+    # endif
+    # if back
+      <p class="lounge-back"><a class="btn btn-default" href="{{back}}"><span class="bi bi-arrow-left" aria-hidden="true"></span> {{_('Πίσω στη βραδιά')}}</a></p>
+    # endif
+  # endif
+</section>
+
+# if people and state != 'over'
+  <section class="lounge-card lounge-people" id="lounge-people">
+    <h2>{{_('Στο lobby')}} <span>{{people|length}}</span></h2>
+    <ul>
+      # for one in people
+        <li id="lounge-{{one.number}}">
+          # if one.user_db
+            <img src="{{one.user_db.avatar_url_size(80)}}" alt="" width="40" height="40">
+          # else
+            <span class="lounge-face" aria-hidden="true">{{one.name[:1]|upper}}</span>
+          # endif
+          <b>{{one.name}}</b>
+          {{piece(one.sushi) if one.sushi}}
+        </li>
+      # endfor
+    </ul>
+    # if state == 'yes'
+      <form method="POST" action="{{url}}" data-lounge-form>
+        {{form.csrf_token}}
+        {{tap('no', _('Τελικά δεν μπορώ'), look='btn-link')}}
+      </form>
+    # endif
+  </section>
+# endif
+
+## Every time that somebody opens the bottle in the room (site/lounge.ts).
+<form method="POST" action="{{url}}" class="lounge-toasts" id="lounge-toasts" data-lounge-toast>
+  {{form.csrf_token}}
+  <button type="submit" name="do" value="toast" class="btn btn-default" {{'disabled' if state == 'over'}}><span class="bi bi-stars" aria-hidden="true"></span> {{_('Άνοιξε σαμπάνια')}} {% if toasts %}<b data-lounge-count>{{toasts}}</b>{% endif %}</button>
+</form>

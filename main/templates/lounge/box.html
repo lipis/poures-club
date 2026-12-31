@@ -1,0 +1,77 @@
+## The lobby on the page of its night (control/lounge.py), under what is played and never a
+## part of it: it asks for itself and only itself changes (site/lounge.ts). Whoever runs the
+## night sends the link, writes names and takes them off again. The players see who comes.
+# import 'macro/google_contacts.html' as contacts
+# from 'macro/sushi.html' import piece
+
+# macro face(one)
+  # if one.user_db
+    <img class="poker-avatar" src="{{one.user_db.avatar_url_size(80)}}" alt="" loading="lazy">
+  # else
+    <span class="lounge-face" aria-hidden="true">{{one.name[:1]|upper}}</span>
+  # endif
+# endmacro
+
+<section class="poker-panel lounge-box" id="lobby" data-lounge-box="{{lobby.url}}" hx-boost="false">
+  <h2><span class="bi bi-stars" aria-hidden="true"></span> Lobby {% if lobby.coming %}<span class="lounge-count">{{lobby.coming|length}}</span>{% endif %}</h2>
+  # if lobby.runs_it
+    <p>{{_('Για όσους έρχονται μόνο για την παρέα, με σαμπάνια και σούσι. Δεν παίζουν και δεν μπαίνουν στον λογαριασμό.')}}</p>
+    <div class="lounge-send">
+      # if lobby.sends
+        <a class="btn btn-whatsapp" href="{{lobby.whatsapp}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp" aria-hidden="true"></span> {{_('Κάλεσε στο lobby')}}</a>
+        <button type="button" class="btn btn-default" data-lounge-copy="{{lobby.link}}" data-done="{{_('Αντιγράφηκε')}}"><span class="bi bi-copy" aria-hidden="true"></span> <span>{{_('Αντιγραφή')}}</span></button>
+      # endif
+      <a class="btn btn-default" href="{{lobby.page}}"><span class="bi bi-door-open" aria-hidden="true"></span> {{_('Δες το lobby')}}</a>
+      <details>
+        <summary class="btn btn-default"><span class="bi bi-qr-code" aria-hidden="true"></span> QR</summary>
+        <img src="{{lobby.qr}}" alt="{{_('QR code του lobby')}}" width="800" height="1120" loading="lazy">
+      </details>
+    </div>
+    <form method="POST" action="{{lobby.url}}" class="lounge-add" data-lounge-form>
+      {{lobby.form.csrf_token}}
+      <div class="input-group">
+        <input type="text" name="name" class="form-control" maxlength="30" required autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="{{_('Όνομα καλεσμένου')}}" aria-label="{{_('Όνομα καλεσμένου')}}">
+        <span class="input-group-btn">{{contacts.pick('lounge', short=True)}}<button type="submit" class="btn btn-default"><span class="bi bi-person-plus" aria-hidden="true"></span> {{_('Στη λίστα')}}</button></span>
+      </div>
+    </form>
+    # if lobby.rows
+      <form method="POST" action="{{lobby.url}}" data-lounge-form>
+        {{lobby.form.csrf_token}}
+        <ul class="poker-rows">
+          # for one, chat in lobby.rows
+            <li class="poker-row {{'is-out' if one.off or one.said == 'no'}}" id="lounge-row-{{one.number}}">
+              {{face(one)}}
+              <span class="poker-row-name">{{one.name}}
+                # if one.off
+                  <small class="poker-said is-off">{{_('Βγήκε από τη λίστα')}}</small>
+                # elif one.said == 'yes'
+                  <small class="poker-said is-in">{{_('Θα έρθει')}}</small>
+                # elif one.said == 'no'
+                  <small class="poker-said is-no">{{_('Δεν θα έρθει')}}</small>
+                # endif
+              </span>
+              # if one.off
+                <button type="submit" name="back" value="{{one.id}}" class="btn btn-default btn-sm"><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> {{_('Αναίρεση')}}</button>
+              # else
+                {{piece(one.sushi) if one.sushi}}
+                # if lobby.sends and not one.said
+                  <a class="btn btn-whatsapp btn-sm" href="{{chat}}" target="_blank" rel="noopener" title="{{_('Η πρόσκλησή του στο WhatsApp')}}" aria-label="{{_('Η πρόσκλησή του στο WhatsApp')}}: {{one.name}}"><span class="bi bi-whatsapp"></span></a>
+                # endif
+                <button type="submit" name="off" value="{{one.id}}" class="btn btn-default btn-sm" title="{{_('Βγάλε από τη λίστα')}}" aria-label="{{_('Βγάλε από τη λίστα')}}: {{one.name}}"><span class="bi bi-x-lg"></span></button>
+              # endif
+            </li>
+          # endfor
+        </ul>
+      </form>
+    # endif
+    # if lobby.board
+      <p class="lounge-board">{{_('Σούσι')}}: {% for name, count in lobby.board %}<b>{{count}}</b> {{_(name)|lower}}{{', ' if not loop.last}}{% endfor %}</p>
+    # endif
+  # else
+    <ul class="lounge-names">
+      # for one in lobby.coming
+        <li>{{face(one)}} {{one.name}}</li>
+      # endfor
+    </ul>
+  # endif
+</section>
