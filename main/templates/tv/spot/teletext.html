@@ -1,0 +1,13 @@
+## A page of teletext (site/tv.ts looks for its number first, as they did).
+<div class="rd-text ts-box">
+  <p class="rd-text-top"><span>P{{show.page}}</span> <b>POURES TEXT</b> <span data-page="{{show.page}}" aria-hidden="true">{{show.page}}</span> <time data-clock></time></p>
+  <p class="rd-text-head">{{show.head}}</p>
+  <p class="rd-text-sub">{{show.sub}}</p>
+  <ul>
+    # for left, right in show.lines
+      <li style="--n: {{loop.index}}"><span>{{left}}</span>{% if right %} <b>{{right}}</b>{% endif %}</li>
+    # endfor
+  </ul>
+  <p class="rd-text-keys">{% for key in (_('Σετ'), _('Σκορ'), _('Πατάτα'), _('Καναπές')) %}<span>{{key}}</span> {% endfor %}</p>
+</div>
+# include 'tv/tells.html'

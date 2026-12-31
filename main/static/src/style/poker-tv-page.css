@@ -23,6 +23,7 @@
 
 /* One picture ------------------------------------------------------------------------ */
 .nt-stage[data-shot='square'] .is-square,
+.nt-stage[data-shot='clubs'] .is-clubs,
 .nt-stage[data-shot='pole'] .is-pole,
 .nt-stage[data-shot='dark'] .is-dark,
 .nt-stage[data-shot='switch'] .is-switch,

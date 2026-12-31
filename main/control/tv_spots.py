@@ -6,9 +6,9 @@ for whoever just lost Elo, the place above yours as a flat for sale, the last ga
 pub that knows nothing about its basement. Everything one of them says is true. What the shop
 has is in tv_shop.py, the blackboard outside the pub in tv_board.py, what No. 1 wears, drives
 and gives away in tv_number_one.py, the big bets and the ads of Stoixismash in tv_bets.py, a
-night of poker that is ahead in tv_reunion.py, and the few that are real ads, for the work of
-somebody from the club, in tv_friends.py. Two of them are no ads at all, but the real news
-(tv_real.py).
+night of poker that is ahead in tv_reunion.py and tv_new_york.py, and the few that are real ads,
+for the work of somebody from the club, in tv_friends.py. Two of them are no ads at all, but the
+real news (tv_real.py).
 
 They are targeted. Each kind has a function here that takes a Viewer and answers with what
 the ad needs, or None when it has nothing to say to them, and each says on the screen why
@@ -88,7 +88,8 @@ MOST = 16  # ads in one go; then the page asks for more
 
 # Whose news it is, in the order that they take turns. LIVE is everybody's: it's happening.
 LIVE, ME, MINE, COURT, SALE, REST = 'live', 'me', 'mine', 'court', 'sale', 'rest'
-NIGHT = 'night'  # what everybody talks about today (tv_reunion.py): every second one
+NIGHT = 'night'  # what everybody talks about today (tv_reunion.py)
+LOUD = 3  # of those for every other one
 
 # sign: what the boards behind the court write, in English as everything on them.
 # title: how the programme calls it. seconds: how long it takes to read.
@@ -969,7 +970,9 @@ def spots(viewer, dice=random):
         at = next((n for n, one in enumerate(pile) if one.club != last), 0)
         found.append(pile.pop(at))
   if night:
-    found = [one for two in itertools.zip_longest(night, found) for one in two if one]
+    turns = [night[at : at + LOUD] for at in range(0, len(night), LOUD)]
+    pairs = itertools.zip_longest(turns, found)
+    found = [one for loud, other in pairs for one in [*(loud or []), other] if one]
   return found[:MOST]
 
 
