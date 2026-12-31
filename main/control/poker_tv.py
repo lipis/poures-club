@@ -406,7 +406,8 @@ def scene(show, user_db=None, seen=(), values=None):
       watched=watched(show, user_db, values), peak=values['peak'],
     )  # fmt: skip
   return dict(
-    show=show, act=show.act, year=year_of(show), zipper=poker_press.ZIPPER, table=table,
+    show=show, act=show.act, year=year_of(show), table=table,
+    zipper=poker_press.zipper(show.now >= show.times.midnight),
     line=by_odds(table), heat=poker_tv.heat(show.actions), told=told(show, table),
     champion=next((row for row in table if row['who'] == champion), None), owner=poker_club.OWNER,
     pub=poker_club.PUB, hour=hour_of(show), demo=show.demo, in_room=not user_db, is_theirs=theirs,
