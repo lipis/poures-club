@@ -46334,6 +46334,10 @@ class AppTest(unittest.TestCase):
     visitor = self.app.test_client()
     self.assertEqual(visitor.get(link).status_code, 200)
     self.assertEqual(visitor.get('/lobby/22222222/').status_code, 404)
+    # Nobody who comes for the champagne is asked to sign something first.
+    self.login(self.admin)
+    self.assertIn('class="training-line"', self.page('/rules/'))
+    self.assertNotIn('class="training-line"', self.page(link))
     # Whoever signed in and is in no club yet comes in like everybody else, with their name.
     zoe = self.newcomer('zoe')
     self.login(zoe)

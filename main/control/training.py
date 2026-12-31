@@ -41,6 +41,7 @@ BUSY = {
   'family-page',
   'live-chair-page',
   'live-page',
+  'lounge-page',
   'poker-big-page',
   'poker-invite-page',
   'poker-night-page',
