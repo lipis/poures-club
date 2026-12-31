@@ -1373,6 +1373,7 @@ ES = {
   'Αλλάζει κανάλι μόνη της': 'Cambia de canal sola',
   'Πλήρης οθόνη': 'Pantalla completa',
   'Το τηλεκοντρόλ είναι το κινητό σου. Σκάναρέ το.': 'El mando es tu móvil. Escanea esto.',
+  'Ο browser αυτής της οθόνης είναι παλιός για το Poures TV, και εδώ μένει ένα ρολόι. Με ένα laptop πάνω της παίζει κανονικά.': 'El navegador de esta pantalla es demasiado viejo para Poures TV, así que aquí queda un reloj. Con un portátil conectado se ve bien.',
   'Συνδέθηκε!': '¡Conectada!',
   'Για τη μεγάλη οθόνη: μόνο η εικόνα, και τίποτα άλλο.': 'Para la pantalla grande: solo la imagen, y nada más.',
   'Τηλεκοντρόλ': 'Mando a distancia',

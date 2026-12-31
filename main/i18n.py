@@ -1716,6 +1716,7 @@ EN = {
   'Αλλάζει κανάλι μόνη της': 'Changes channel by itself',
   'Πλήρης οθόνη': 'Full screen',
   'Το τηλεκοντρόλ είναι το κινητό σου. Σκάναρέ το.': 'Your phone is the remote. Scan this.',
+  'Ο browser αυτής της οθόνης είναι παλιός για το Poures TV, και εδώ μένει ένα ρολόι. Με ένα laptop πάνω της παίζει κανονικά.': 'The browser of this screen is too old for Poures TV, so here it’s a clock. With a laptop plugged in it plays as it should.',
   'Συνδέθηκε!': 'Connected!',
   'Για τη μεγάλη οθόνη: μόνο η εικόνα, και τίποτα άλλο.': 'For the big screen: only the picture, and nothing else.',
   'Τηλεκοντρόλ': 'Remote',

@@ -64,6 +64,7 @@
       margin: 0 0 2rem; padding: 1rem 3rem; border: 0; border-radius: 2.4rem; background: #a9e34b; color: #212529; font: inherit;
       font-size: 4.2rem; font-weight: 800; cursor: pointer;
     }
+    .remote .old { margin-top: 1rem; color: #ffd43b; }
     .go:focus { outline: .7rem solid #fff; }
     .go svg { width: 1em; height: 1em; margin-right: .5em; fill: currentColor; }
 
@@ -97,6 +98,7 @@
       <div>
         <button type="button" class="go" autofocus><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M5.828 10.172a.5.5 0 0 0-.707 0l-4.096 4.096V11.500a.5.5 0 0 0-1 0v3.975a.5.5 0 0 0 .5.5H4.500a.5.5 0 0 0 0-1H1.732l4.096-4.096a.5.5 0 0 0 0-.707m4.344-4.344a.5.5 0 0 0 .707 0l4.096-4.096V4.500a.5.5 0 1 0 1 0V.525a.5.5 0 0 0-.5-.5H11.500a.5.5 0 0 0 0 1h2.768l-4.096 4.096a.5.5 0 0 0 0 .707"/></svg> {{_('Πλήρης οθόνη')}}</button>
         <p>{{_('Το τηλεκοντρόλ είναι το κινητό σου. Σκάναρέ το.')}}</p>
+        <p class="old off">{{_('Ο browser αυτής της οθόνης είναι παλιός για το Poures TV, και εδώ μένει ένα ρολόι. Με ένα laptop πάνω της παίζει κανονικά.')}}</p>
       </div>
     </div>
   </section>
@@ -110,7 +112,7 @@
       var root = document.documentElement;
       function one(name) { return document.querySelector('.' + name); }
       var data = JSON.parse(one('data').textContent), news = data.now;
-      var tube = one('tube'), box = one('picture'), card = one('card'), go = one('go'), says = one('says'), time = document.querySelector('time');
+      var tube = one('tube'), box = one('picture'), card = one('card'), go = one('go'), says = one('says'), old = one('old'), time = document.querySelector('time');
 
       var SECOND = 1000, MINUTE = 60 * SECOND, HOUR = 60 * MINUTE;
       var FIRST = 3 * MINUTE; // that the button waits for somebody
@@ -263,6 +265,7 @@
         var isUp = now < until;
         show(card, isUp);
         show(go, !isFull());
+        show(old, !canTv);
         show(says, now - told < 6 * SECOND);
         root.className = !isUp && now - moved > STILL ? 'is-still' : '';
         if (isUp) near = now;

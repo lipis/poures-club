@@ -1373,6 +1373,7 @@ DA = {
   'Αλλάζει κανάλι μόνη της': 'Skifter kanal af sig selv',
   'Πλήρης οθόνη': 'Fuld skærm',
   'Το τηλεκοντρόλ είναι το κινητό σου. Σκάναρέ το.': 'Din telefon er fjernbetjeningen. Scan den her.',
+  'Ο browser αυτής της οθόνης είναι παλιός για το Poures TV, και εδώ μένει ένα ρολόι. Με ένα laptop πάνω της παίζει κανονικά.': 'Browseren på den her skærm er for gammel til Poures TV, så her er der et ur. Med en bærbar sat til spiller det, som det skal.',
   'Συνδέθηκε!': 'Forbundet!',
   'Για τη μεγάλη οθόνη: μόνο η εικόνα, και τίποτα άλλο.': 'Til den store skærm: kun billedet og ikke andet.',
   'Τηλεκοντρόλ': 'Fjernbetjening',
