@@ -55,6 +55,10 @@ html {
   }
 }
 
+/* It always fits, on any screen and whatever it has to say. Without enough room for all of it
+   the words next to the TV go first (tune-in.css), then on a phone the name of the club, and
+   then the last of the signs. They wrap, and nobody sees a second row. That is what the huge
+   numbers are for: each gives nothing until the one before it has given all that it can. */
 .topbar-brand {
   display: flex;
   flex: none;
@@ -75,6 +79,13 @@ html {
   width: 30px;
   height: 30px;
   flex: none;
+}
+.topbar-brand-name {
+  flex: none;
+  white-space: nowrap;
+  @media (--tablet-up) and (--tablet-down) {
+    display: none;
+  }
 }
 
 /* Sections, desktop and tablet. */
@@ -121,10 +132,37 @@ html {
 
 .topbar-actions {
   display: flex;
-  flex: none;
+  flex: 0 1e6 auto;
   align-items: center;
   gap: 8px;
+  min-width: 0;
   margin-left: auto;
+  > * {
+    flex: none;
+  }
+}
+.topbar-signs {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px 8px;
+  min-width: 0;
+  height: 56px;
+  /* For the marks on their corners. */
+  margin-right: -8px;
+  padding: 8px 8px 8px 0;
+  overflow: hidden;
+  &:not(:has(> *)) {
+    display: none;
+  }
+  /* The first row, which is there even if nothing fits in it. */
+  &::before {
+    content: '';
+    height: 40px;
+    margin-right: -8px;
+  }
 }
 
 /* Something waits for them, and one tap leads to it (bit/header.html). When it is */
@@ -226,59 +264,6 @@ html {
   @media (max-width: 1099px) {
     &.count-chip-later {
       display: none;
-    }
-  }
-}
-
-/* The special night, for its host and whoever is invited: a pale box, quiet next */
-/* to the countdowns of everybody. A pause sign until it starts, then a play one. */
-.night-chip {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 4px;
-  height: 36px;
-  padding: 0 10px 0 8px;
-  border: 1px solid var(--oc-gray-3);
-  border-radius: 9px;
-  background: var(--oc-white);
-  color: var(--oc-gray-7);
-  font-size: 14px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  &:hover,
-  &:focus {
-    border-color: var(--oc-gray-5);
-    color: var(--oc-gray-9);
-    text-decoration: none;
-  }
-  .bi {
-    display: flex;
-    color: var(--oc-gray-6);
-    font-size: 17px;
-  }
-  &.is-near,
-  &.is-on,
-  &.is-on .bi {
-    color: var(--oc-gray-9);
-  }
-  &.is-last {
-    color: var(--oc-red-8);
-  }
-  /* There is something to say about it. */
-  &.has-news {
-    position: relative;
-    &::after {
-      content: '';
-      position: absolute;
-      top: -4px;
-      right: -4px;
-      width: 12px;
-      height: 12px;
-      border: 2px solid var(--oc-white);
-      border-radius: 5px;
-      background: var(--oc-red-7);
     }
   }
 }
@@ -443,8 +428,13 @@ html {
     gap: 8px;
   }
   .topbar-brand {
+    flex: 0 1e18 auto;
+    flex-wrap: wrap;
     gap: 7px;
+    min-width: 30px;
+    height: 30px;
     margin-right: 0;
+    overflow: hidden;
     font-size: 16px;
   }
   .topbar .whats-new-chip {
@@ -455,36 +445,24 @@ html {
   }
 }
 
-/* What's new keeps its label on phones; on narrow ones the brand name steps */
-/* aside (the logo stays). */
-@media (max-width: 379px) {
-  .topbar-brand-name {
-    display: none;
-  }
-}
-
-/* Members have more in the bar. While What's new or the app chip is there the */
-/* name steps aside sooner, and next to a badge or a meeting What's new is only */
-/* its spark. */
-@media (max-width: 479px) {
-  :is(.topbar-member, .topbar-outsider):has(.whats-new-chip, .install-chip, .count-chip, .night-chip) .topbar-brand-name {
-    display: none;
-  }
-  .topbar-actions:has(.push-bell:not([hidden])):has(.sign-ups-badge, .meeting-sign) .whats-new-text {
-    display: none;
-  }
-}
-
-/* A countdown takes the words of the chips next to it, so that the menu fits. */
-.topbar-actions:has(.count-chip, .night-chip) :is(.whats-new-text, .install-chip-text) {
+/* Next to a countdown the chips are only their picture, and so is everything up to a small */
+/* laptop while something waits for them. */
+.topbar:has(.count-chip, .tune-in-next) :is(.whats-new-text, .install-chip-text) {
   display: none;
 }
+@media (max-width: 1199px) {
+  .topbar-signs:has(.sign-ups-badge, .meeting-sign) {
+    :is(.whats-new-text, .install-chip-text),
+    & ~ .account .account-name {
+      display: none;
+    }
+  }
+}
 
-/* For its few days the special night comes first. Up to a small laptop the other */
-/* countdowns wait for it to end, and so does the app, which is in the menu too; */
-/* on a bigger screen they are only their number. */
+/* For its few days the special night comes first (tune-in.css), and the other countdowns are */
+/* only their number. */
 @media (max-width: 1749px) {
-  .topbar-actions:has(.night-chip) {
+  .topbar:has(.tune-in-next) {
     .count-chip-short {
       display: inline;
     }
@@ -493,19 +471,8 @@ html {
     }
   }
 }
-@media (max-width: 1199px) {
-  .topbar-actions:has(.night-chip) :is(.count-chip, .install-chip) {
-    display: none;
-  }
-}
-@media (max-width: 1099px) {
-  .topbar-actions:has(.night-chip):has(.push-bell:not([hidden])):has(.sign-ups-badge, .meeting-sign) .whats-new-chip {
-    display: none;
-  }
-}
 
 @media (--tablet-up) and (--tablet-down) {
-  .topbar-brand-name,
   .topbar .install-chip-text {
     display: none;
   }
@@ -516,8 +483,8 @@ html {
   }
 }
 
-/* While a tennis match is on (tune-in.css) it is the news of the day: What's new and */
-/* the app wait, and what is only a name makes room for the score. */
+/* While a match or a poker night is on it is the news of the day: What's new and the app */
+/* wait, and what is only a name makes room for the score. */
 .topbar:has(.tune-in-box) {
   .topbar-nav {
     flex-shrink: 0;
@@ -525,11 +492,11 @@ html {
   :is(.whats-new-chip, .install-chip, .count-chip) {
     display: none;
   }
-  &:has(.sign-ups-badge, .night-chip, .meeting-sign) :is(.topbar-brand-name, .account-name) {
+  &:has(.sign-ups-badge, .meeting-sign) :is(.topbar-brand-name, .account-name) {
     display: none;
   }
   @media (max-width: 1199px) {
-    :is(.topbar-brand-name, .account-name, .sign-ups-badge, .night-chip time) {
+    :is(.topbar-brand-name, .account-name, .sign-ups-badge) {
       display: none;
     }
   }
@@ -886,8 +853,11 @@ html {
   .sign-ups-badge .bi {
     display: none;
   }
+  .topbar .tune-in-next .bi {
+    display: none;
+  }
   .count-chip,
-  .night-chip {
+  .topbar .tune-in-next {
     gap: 4px;
     padding: 0 7px;
     font-size: 13px;

@@ -1582,6 +1582,12 @@ EN = {
   'Το πρόγραμμα': 'The programme',
   'Μόλις ξεκινήσει ένας αγώνας, το κανάλι γυρίζει εκεί μόνο του.': 'As soon as a match starts, the channel turns to it by itself.',
   'Όλος ο αγώνας': 'The whole match',
+  # The TV in the header (control/tv_header.py, macro/tune_in.html)
+  'Πού είσαι;': 'Where are you?',
+  'Κρατάω το σκορ': 'I keep the score',
+  'Μόνο βλέπω': 'Just watching',
+  'Θα είμαι εκεί': "I'll be there",
+  'Παίζω κι εγώ': "I'm playing too",
   # Poures TV: what is on, and when (tv_guide.py)
   'Πρωινό με πατάτα': 'Breakfast with a potato',
   'Άγρια ζωή': 'Wildlife',

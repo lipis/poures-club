@@ -1241,6 +1241,11 @@ DA = {
   'Το πρόγραμμα': 'Programmet',
   'Μόλις ξεκινήσει ένας αγώνας, το κανάλι γυρίζει εκεί μόνο του.': 'Så snart en kamp begynder, skifter kanalen selv derhen.',
   'Όλος ο αγώνας': 'Hele kampen',
+  'Πού είσαι;': 'Hvor er du?',
+  'Κρατάω το σκορ': 'Jeg tæller',
+  'Μόνο βλέπω': 'Jeg ser bare med',
+  'Θα είμαι εκεί': 'Jeg kommer',
+  'Παίζω κι εγώ': 'Jeg spiller med',
   # Poures TV: what is on, and when (tv_guide.py)
   'Πρωινό με πατάτα': 'Morgenmad med kartoffel',
   'Άγρια ζωή': 'Vilde dyr',

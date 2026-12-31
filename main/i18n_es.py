@@ -1241,6 +1241,11 @@ ES = {
   'Το πρόγραμμα': 'La programación',
   'Μόλις ξεκινήσει ένας αγώνας, το κανάλι γυρίζει εκεί μόνο του.': 'En cuanto empiece un partido, el canal conecta solo.',
   'Όλος ο αγώνας': 'Todo el partido',
+  'Πού είσαι;': '¿Dónde estás?',
+  'Κρατάω το σκορ': 'Llevo el marcador',
+  'Μόνο βλέπω': 'Solo miro',
+  'Θα είμαι εκεί': 'Allí estaré',
+  'Παίζω κι εγώ': 'Yo también juego',
   # Poures TV: what is on, and when (tv_guide.py)
   'Πρωινό με πατάτα': 'Desayuno con patata',
   'Άγρια ζωή': 'Vida salvaje',

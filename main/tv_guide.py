@@ -322,6 +322,35 @@ def ringing(at):
   ]
 
 
+def zones_on(channel, day, on):
+  """The zones of a day in their order, with the shows that are on(name), as the browser picks
+  them (site/tv-guide.ts). Of two that begin together the one that is only for some days wins
+  on them, and on a date of its own nothing else is on."""
+  zones = [zone for zone in channel.zones if not zone.needs or on(zone.needs)]
+  own = [zone for zone in zones if zone.date == (day.month, day.day)]
+  found = {}
+  for zone in own or [zone for zone in zones if not zone.date]:
+    if not zone.days:
+      found.setdefault(zone.start, zone)
+    elif day.weekday() in zone.days:
+      found[zone.start] = zone
+  return [found[start] for start in sorted(found)]
+
+
+def zone_at(channel, at, on):
+  """What a channel has on. at: by the clock of whoever watches."""
+  return [zone for zone in zones_on(channel, at, on) if zone.start <= at.hour][-1]
+
+
+def hours(channel, on, say):
+  """What a channel is called at every hour, and nothing else about it, for the browser to say
+  what is on now."""
+  return [
+    {name: zone[name] for name in ('start', 'title', 'days', 'date')}
+    for zone in for_page([channel], on, say, lambda _channel: '')[0]['zones']
+  ]
+
+
 def for_page(channels, on, say, address_of):
   """The channels as the browser takes them, with the shows that are on(name) today. say:
   what puts a text in the language of the page."""

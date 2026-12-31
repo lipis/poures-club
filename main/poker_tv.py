@@ -65,6 +65,13 @@ def first_spot(times):
 ###############################################################################
 # What a tap of the table looks like from outside.
 SITS, AGAIN, MORE, BUSTED, LEAVES = 'sits', 'again', 'more', 'busted', 'leaves'
+WORDS = {
+  SITS: 'SITS DOWN',
+  AGAIN: 'IS BACK',
+  MORE: 'MORE CHIPS',
+  BUSTED: 'MASHED',
+  LEAVES: 'GOES HOME',
+}
 
 Event = namedtuple('Event', 'n at what who')
 # bullets: how many times they went for more chips. since: when that was, or when they left.
