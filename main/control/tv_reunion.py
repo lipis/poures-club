@@ -11,8 +11,8 @@ heard, and the door for whoever wants to knock. The words are in poker_promo.py.
 3. They begin a day before the first hand, and they are gone when the night itself is on
    (control/poker_tv.py). Only whoever has that on their TV hears what time it begins there.
 
-In between every second ad is one of these (tv_spots.NIGHT), and the two big channels and New
-York have the trailer."""
+Three of every four ads are about it (tv_spots.LOUD), and the two big channels and New York have
+the trailer. What the city around it has to say is in tv_new_york.py."""
 
 import collections
 from datetime import datetime

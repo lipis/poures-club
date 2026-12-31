@@ -1,0 +1,34 @@
+## New York on the day of a night of poker (control/tv_new_york.py). Every picture is 400 by 400
+## and goes on over all of its edges: next to the words on a wide screen, over them on one that
+## stands up. The looks are in tv-new-york.css.
+# import 'tv/night/art.html' as art
+
+## The city far away, with a light on here and there. y: where its feet are.
+# macro city(y=400, seed=1)
+  <g class="ny-far"><path transform="translate(0 {{y}})" d="M-900 0V-110H-820V-160H-760V-90H-690V-200H-620V-130H-540V-180H-500V-240H-440V-150H-370V-100H-300V-190H-240V-270H-210V-300H-180V-190H-120V-120H-60V-170H-10V-230H40V-140H90V-100H300V-150H350V-210H400V-120H460V-180H510V-260H560V-150H640V-110H700V-190H760V-130H840V-230H900V-160H980V-90H1060V-170H1140V-110H1300V0z"/>
+  {{art.windows(-808, y - 146, 3, 6, seed, 7, 10, 15, 20)}}{{art.windows(-680, y - 186, 4, 8, seed + 1, 7, 10, 15, 20)}}{{art.windows(-492, y - 226, 3, 9, seed + 2, 7, 10, 15, 20)}}{{art.windows(-292, y - 176, 7, 7, seed + 3, 7, 10, 15, 20)}}{{art.windows(-52, y - 156, 6, 6, seed + 4, 7, 10, 15, 20)}}{{art.windows(312, y - 196, 6, 8, seed + 5, 7, 10, 15, 20)}}{{art.windows(518, y - 246, 3, 10, seed + 6, 7, 10, 15, 20)}}{{art.windows(712, y - 176, 3, 7, seed + 7, 7, 10, 15, 20)}}{{art.windows(850, y - 216, 3, 9, seed + 8, 7, 10, 15, 20)}}</g>
+# endmacro
+
+## What everybody stands on, as far as there is any screen.
+# macro ground(y, fill)
+  <path d="M-1200 {{y}}H1600V2000H-1200z" fill="{{fill}}" stroke="none"/>
+# endmacro
+
+## A chip as it lies there. x, y: its middle.
+# macro chip(x, y, fill, size=22)
+  <g transform="translate({{x}} {{y}}) scale({{(size / 22)|round(2)}})"><rect x="-11" y="-11" width="22" height="22" rx="10" fill="{{fill}}" stroke-width="3"/><path d="M0-11v5M0 6v5M-11 0h5M6 0h5" stroke="#fff" stroke-width="4"/></g>
+# endmacro
+
+## A card in somebody's hand. x, y: the middle of its foot. side: how far from its middle the
+## number is, for one that is behind another.
+# macro card(x, y, turn, rank, suit='♠', size=1, side=0)
+  <g transform="translate({{x}} {{y}}) rotate({{turn}}) scale({{size}})"><rect x="-19" y="-60" width="38" height="58" rx="6" fill="#fff" stroke-width="{{3 if size > 1 else 4}}"/><g fill="{{'#e03131' if suit in '♥♦' else '#212529'}}" stroke="none" text-anchor="middle"><text x="{{-side}}" y="-36" font-size="{{20 if side else 25}}">{{rank}}</text><text x="{{-side}}" y="{{-18 if side else -11}}" font-size="{{16 if side else 22}}">{{suit}}</text></g></g>
+# endmacro
+
+## Two wings, one over the other, and somebody in it with a scarf.
+# macro plane(fill)
+  <path d="M-34 -2Q-10 -14 26 -10 40 -8 40 2 40 12 24 13 -8 12 -34 6z" fill="{{fill}}"/><path d="M-34 -2L-46 -18H-34L-24 -5z" fill="{{fill}}"/>
+  <path d="M-8 -14V14M18 -14V14" stroke-width="3"/><path d="M-20 -20H30V-13H-20zM-20 13H30V20H-20z" fill="#ffe066"/>
+  <rect x="-3" y="-27" width="15" height="14" rx="6" fill="#ffa94d" stroke-width="3"/><path d="M-3 -16L-22 -21-20 -13z" fill="#fa5252" stroke-width="3"/>
+  <path class="ny-prop" d="M44 -20V24" stroke="#ced4da" stroke-width="5"/>
+# endmacro
