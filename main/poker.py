@@ -25,7 +25,9 @@ who isn't playing), 'at': ISO time, 'undone': True once taken back, 'auto': True
 did it (settle())}.
 """
 
+from collections import Counter
 from datetime import datetime
+import math
 import random
 import re
 
@@ -35,7 +37,7 @@ LATER = 3  # hours into a night with a later max (PokerNight.later_max)
 MAX_BUY_IN = 20  # euros: the max a new cash game opens with, per buy-in or top-up
 MAX_LIMIT = 500  # euros: no max above this (a typo guard)
 UNDO_SECONDS = 60  # a player takes back their own last tap within a minute
-SEATS = 9  # a table
+SEATS = 10  # a table: friends move closer before they leave anybody alone at a second one
 FORGOTTEN = 24  # hours without a tap, and a night closes by itself (Lipis, 2026-12-25)
 REMIND = 12  # hours without a tap, and its host and the admins hear that it will
 BUY_STEP = 10  # euros: buy-ins and top-ups go in tens (Lipis, 2026-12-20)
@@ -206,28 +208,38 @@ def link_guest(players, actions, deal, guest_id, user_id, brings=None):
 # Seats: a suggestion, nothing more
 ###############################################################################
 def free_seat(players):
-  """The next seat once the seats were dealt; None before that."""
-  taken = [player['seat'] for player in players if player.get('seat')]
+  """The next seat once the seats were dealt, at the table with the fewest. None before that,
+  and when every table is full: then it is time to deal them again."""
+  taken = {player['seat'] for player in players if player.get('seat')}
   if not taken:
     return None
-  seat = 1
+  sizes = Counter(table_of(seat) for seat in taken)
+  table = min(sizes, key=lambda table: (sizes[table], table))
+  if sizes[table] >= SEATS:
+    return None
+  seat = (table - 1) * SEATS + 1
   while seat in taken:
     seat += 1
   return seat
 
 
-def deal_seats(players, rng=None):
-  """Everyone gets a random seat, 1 to how many there are."""
+def deal_seats(players, rng=None, gone=()):
+  """Everyone gets a random seat, except for who has `gone` home. More than a table holds are
+  shared out over as many as they need, each as full as the next: nobody sits alone."""
   rng = rng or random.Random()
-  order = list(range(1, len(players) + 1))
+  here = [player for player in players if player['id'] not in gone]
+  tables = max(1, math.ceil(len(here) / SEATS))
+  order = [n % tables * SEATS + n // tables + 1 for n in range(len(here))]
   rng.shuffle(order)
-  for player, seat in zip(players, order, strict=True):
+  for player in players:
+    player['seat'] = None
+  for player, seat in zip(here, order, strict=True):
     player['seat'] = seat
   return players
 
 
 def table_of(seat):
-  """More than nine: seat 10 is the first seat of table 2."""
+  """More than ten: seat 11 is the first seat of table 2."""
   return (seat - 1) // SEATS + 1 if seat else None
 
 
@@ -289,6 +301,11 @@ def pot(actions):
 def playing(actions):
   """Ids of who is still at the table with money in."""
   return [player_id for player_id, line in replay(actions)[1].items() if line['playing']]
+
+
+def gone(actions):
+  """Ids of who was at the table and has left it."""
+  return [player_id for player_id, line in replay(actions)[1].items() if not line['playing']]
 
 
 def money_kind(actions, player_id):
@@ -363,7 +380,8 @@ def tapped(actions, player_id, seen):
 
 def add_money(players, actions, player_id, cents, max_euros, by, now):
   """A buy-in, or a top-up for who is playing. Returns (action, error)."""
-  if not find(players, player_id):
+  player = find(players, player_id)
+  if not player:
     return None, NO_PLAYER
   if not cents or cents <= 0:
     return None, NO_AMOUNT
@@ -380,6 +398,8 @@ def add_money(players, actions, player_id, cents, max_euros, by, now):
     'at': stamp(now),
   }
   actions.append(action)
+  if not player.get('seat'):
+    player['seat'] = free_seat(players)  # back after the seats were dealt without them
   return action, None
 
 

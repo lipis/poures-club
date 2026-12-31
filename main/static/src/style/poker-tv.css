@@ -688,11 +688,20 @@
   }
 }
 .nt-seats.is-front .nt-seat {
-  top: calc((662 + 0.00026 * var(--off) * var(--off) + mod(var(--at), 2) * var(--crowd) * 50) * var(--s));
+  /* In a crowd every other name is a whole plate lower, on a straighter line. */
+  --bend: calc(0.00026 - var(--crowd) * 0.00011);
+  top: calc((662 + var(--bend) * var(--off) * var(--off) + mod(var(--at), 2) * var(--crowd) * 72) * var(--s));
   display: flex;
   flex-direction: column-reverse;
   align-items: center;
   width: calc((var(--step) * (1 + var(--crowd)) - 8) * var(--s));
+  /* And the two at the ends stay inside the picture. */
+  &:first-child {
+    transform: translateX(calc(-50% + var(--crowd) * 24 * var(--s)));
+  }
+  &:last-child:not(:first-child) {
+    transform: translateX(calc(-50% - var(--crowd) * 24 * var(--s)));
+  }
 }
 .nt-plate {
   display: grid;
@@ -702,8 +711,10 @@
   border: calc(2 * var(--s)) solid var(--oc-yellow-5);
   border-radius: 0.3em;
   background: var(--oc-gray-9);
-  /* As big as its longest word lets it be. */
-  font-size: calc(min(21, (var(--step) * (1 + var(--crowd)) - 28) / (0.6 * var(--letters))) * var(--s));
+  /* As big as its longest word lets it be, and in a crowd as the whole name on one line. */
+  --room: calc(var(--step) * (1 + var(--crowd)) - 28);
+  --line: max(17, 21 - var(--crowd) * 21, (var(--room) + 16) / (0.6 * var(--name) + 1));
+  font-size: calc(min(21, var(--room) / (0.6 * var(--letters)), var(--line)) * var(--s));
   line-height: 1.1;
   text-align: center;
   b {

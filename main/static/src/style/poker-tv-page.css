@@ -286,6 +286,17 @@
       display: none;
     }
   }
+  /* Nine at the table reach into this corner. Next to the board only the television in the
+     room tells the time then. */
+  .nt-stage[data-shot='table']:has(.nt-seat:nth-child(9)) & {
+    right: auto;
+    bottom: auto;
+    top: 2.6%;
+    left: 1.6%;
+  }
+  .nt-stage[data-shot='table-board']:has(.nt-seat:nth-child(9)) & {
+    display: none;
+  }
   .nt-stage[data-shot='pole'] & {
     right: auto;
     bottom: auto;

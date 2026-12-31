@@ -4,6 +4,7 @@ tap back, closing):
 python tests/poker_test.py
 """
 
+from collections import Counter
 from datetime import datetime
 from datetime import timedelta
 import os
@@ -96,8 +97,41 @@ class PlayersTest(unittest.TestCase):
     gap = players and [s for s in range(1, 6) if s not in [p['seat'] for p in players]][0]
     self.assertEqual(poker.add_guest(players, 'frank', NOW)['seat'], gap)
 
-  def test_tables_of_nine(self):
-    self.assertEqual([poker.table_of(s) for s in (None, 1, 9, 10, 18, 19)], [None, 1, 1, 2, 2, 3])
+  def test_tables_of_ten(self):
+    self.assertEqual([poker.table_of(s) for s in (None, 1, 10, 11, 20, 21)], [None, 1, 1, 2, 2, 3])
+
+  def test_nobody_sits_alone_at_a_second_table(self):
+    def sizes(count):
+      players = table(*('P%d' % n for n in range(count)))
+      poker.deal_seats(players, random.Random(count))
+      seats = [player['seat'] for player in players]
+      self.assertEqual(len(set(seats)), count)
+      return sorted(Counter(poker.table_of(seat) for seat in seats).items()), players
+
+    self.assertEqual(sizes(10)[0], [(1, 10)])
+    self.assertEqual(sizes(11)[0], [(1, 6), (2, 5)])
+    self.assertEqual(sizes(19)[0], [(1, 10), (2, 9)])
+    self.assertEqual(sizes(21)[0], [(1, 7), (2, 7), (3, 7)])
+    # Whoever comes later sits where there are fewer, and at a full table not at all.
+    self.assertEqual(poker.table_of(poker.add_guest(sizes(11)[1], 'Late', NOW)['seat']), 2)
+    self.assertIsNone(poker.add_guest(sizes(10)[1], 'Late', NOW)['seat'])
+
+  def test_the_seats_are_dealt_without_who_has_gone(self):
+    players = table(*('P%d' % n for n in range(1, 13)))
+    actions = []
+    for player in players:
+      poker.add_money(players, actions, player['id'], 2000, 50, player['id'], NOW)
+    self.assertEqual([player['seat'] for player in players], [None] * 12)
+    for player in players[:4]:
+      self.assertIsNone(poker.cash_out(players, actions, player['id'], 0, 'u1', NOW)[1])
+    self.assertEqual(poker.gone(actions), ['u1', 'u2', 'u3', 'u4'])
+    poker.deal_seats(players, random.Random(7), gone=poker.gone(actions))
+    self.assertEqual([player['seat'] for player in players[:4]], [None] * 4)
+    self.assertEqual(sorted(player['seat'] for player in players[4:]), list(range(1, 9)))
+    # With more chips they are back, and take the next seat. A top-up keeps it.
+    for _tap in range(2):
+      poker.add_money(players, actions, 'u2', 2000, 50, 'u2', NOW)
+      self.assertEqual(players[1]['seat'], 9)
 
 
 class LedgerTest(unittest.TestCase):
