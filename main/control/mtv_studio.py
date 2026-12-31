@@ -105,7 +105,7 @@ class Mtv(branches.Branch, key='mtv'):
     'Για τις μπάντες λέμε μόνο αλήθειες. Τα αστεία τα λένε οι πατάτες.',
   )
   small = 'Το συμβόλαιο έχει και ρεφρέν. Υπογράφεις στο δεύτερο.'
-  why = 'Music television, with music.'
+  why = 'Μουσική τηλεόραση, με μουσική.'
   under = 'tv'
   known = True
   steps = (

@@ -8676,6 +8676,8 @@ class AppTest(unittest.TestCase):
     self.login(self.admin)
     self.give('mtv', self.alice)
     self.login(self.alice)
+    seat = ('/tv/mtv/', ['Μουσική τηλεόραση, με μουσική.', 'Alice', 'Ιδιοκτήτης'])
+    self.assertEqual(self.seats_for_all()['Poures MTV'], seat)
     self.assertIn(studio, self.client.get('/tv/mtv/').text)
     for path in ('/tv/control/', '/tv/backstage/'):
       self.assertIn(self.client.get(path).status_code, (403, 404), path)
