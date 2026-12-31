@@ -1123,6 +1123,10 @@
     background: linear-gradient(var(--oc-gray-9), var(--b) 90%);
     color: var(--oc-white);
   }
+  /* White is lost on a light orange. */
+  &[data-paint='1'] .mtv-set {
+    background: linear-gradient(var(--oc-gray-9), var(--oc-orange-9) 90%);
+  }
   .mtv-side .mtv-stamp {
     display: none;
   }
@@ -1223,10 +1227,10 @@
   }
   .mtv-foot {
     background: var(--b);
-    color: var(--oc-white);
   }
-  /* Somebody has written on the tape what is on it. */
+  /* Somebody has written on the tape what is on it, with long tails. */
   .mtv-title {
+    padding-bottom: 0.14em;
     font-family: var(--font-family-hand);
     font-weight: 400;
     letter-spacing: 0;

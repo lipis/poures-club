@@ -144,6 +144,10 @@
   padding: 12% 16% 6%;
   background: var(--oc-red-7);
   clip-path: polygon(0 0, 12% 14%, 88% 14%, 100% 0, 91% 100%, 9% 100%);
+  /* On a red wall a red one is not there. */
+  .mtv[data-paint='3'] & {
+    background: var(--oc-white);
+  }
 }
 /* From whom it is. */
 .mtv-given {
