@@ -139,6 +139,7 @@ from .tv_friends import *
 from .tv_shop import *
 from .tv_gallery import *
 from .tv_reunion import *
+from .tv_build_up import *
 from .tv_new_york import *
 from .tv_mtv import *
 from .robots import *

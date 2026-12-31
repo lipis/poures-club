@@ -1,0 +1,29 @@
+## Where the hands go that nobody plays (control/tv_build_up.py). An empty one is news too.
+# import 'tv/build_up.html' as bu
+# import 'tv/reunion.html' as reunion
+# set folded = show.count.folded
+<div class="bu-lamp" aria-hidden="true"></div>
+<svg class="ny-art" viewBox="0 0 400 400" stroke="#212529" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+  <rect x="24" y="84" width="352" height="248" rx="84" fill="none" stroke="#8ce99a" stroke-width="4" stroke-dasharray="16 12" opacity=".75"/><text x="200" y="{{374 if folded else 226}}" font-size="{{30 if folded else 58}}" text-anchor="middle" fill="#8ce99a" stroke="none" opacity=".85">THE MUCK</text>
+  # if folded
+    # for n in range([folded, 12]|min)
+      <g class="bu-thrown" style="--n: {{n}}">{{bu.back(200 + [0, -58, 54, -104, 100, -26, 30, -78, 78, -40, 44, 4][n], 208 + [0, 24, 18, -22, -26, -44, -50, 58, 52, 60, -78, 66][n], [-12, 34, -40, 70, 18, -66, 52, 8, -28, 48, -74, 24][n], 1, ['#e03131', '#1971c2'][n % 2])}}</g>
+    # endfor
+  # else
+    <g class="bu-web" fill="none" stroke="#ebfbee" stroke-width="2.5" opacity=".75"><path d="M366 92L222 106M366 92L246 156M366 92L288 206M366 92L340 232M366 92L372 226"/><path d="M322 96Q318 108 330 111 332 124 343 126 346 137 358 137 364 142 368 134M284 100Q278 122 297 129 300 150 319 154 326 172 350 172 362 182 369 172M246 104Q238 136 266 146 272 176 299 184 310 210 344 208 358 220 371 210"/></g>
+    <g class="bu-weed"><g class="bu-roll" fill="none" stroke="#ffc078" stroke-width="5"><path d="M-34 4Q-38 -30 0 -36 38 -34 36 2 34 36 -2 36 -34 34 -34 4zM-26 -14Q8 -40 26 -8 34 22 2 28 -26 24 -20 -2 -8 -24 14 -10 22 10 2 14 -12 10 -6 0M-34 10Q0 30 34 -8M-18 30Q-6 -10 22 -28"/></g></g>
+  # endif
+</svg>
+<div class="ts-say">
+  <p class="ts-top">WHO SAID NO?</p>
+  # if folded
+    <p class="ts-head">{{folded}}&nbsp;FOLDED.</p>
+    <p class="ts-line">NO NAMES. THEY KNOW WHO THEY ARE.</p>
+    <p class="ts-note">SOMEWHERE IN THERE WAS A PAIR OF ACES. THERE ALWAYS IS.</p>
+  # else
+    <p class="ts-head">NOBODY FOLDED.</p>
+    <p class="ts-line">YET. IT IS ALSO VERY QUIET.</p>
+    <p class="ts-note">THE MUCK HAS NEVER BEEN SO CLEAN.</p>
+  # endif
+</div>
+{{reunion.strip(show.night)}}

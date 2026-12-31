@@ -141,6 +141,33 @@ class TvGuideTest(unittest.TestCase):
     self.assertEqual(rings(-1, 7), ['riding'])
     self.assertEqual(rings(-2, 23), ['music'])
 
+  def test_the_last_hours_before_a_night_of_poker(self):
+    on = lambda name: name != 'vhs'  # noqa: E731
+    page = lambda eve: {  # noqa: E731
+      one['key']: one['zones']
+      for one in tv_guide.for_page(tv_guide.CHANNELS, on, str.upper, lambda channel: '/', eve)
+    }
+    plain, there = page(None), page(('2026-12-31T20:00:00Z', '2026-12-31T23:00:00Z'))
+    title, shows = tv_guide.BUILD_UP
+    for channel in tv_guide.CHANNELS:
+      more = there[channel.key][len(plain[channel.key]) :]
+      self.assertEqual(there[channel.key][: len(plain[channel.key])], plain[channel.key])
+      if channel.key not in shows:
+        self.assertEqual(more, [])
+        continue
+      (zone,) = more
+      self.assertEqual(zone['title'], title.upper())
+      self.assertEqual(
+        (zone['from'], zone['until']), ('2026-12-31T20:00:00Z', '2026-12-31T23:00:00Z')
+      )
+      self.assertEqual(zone['shows'], [name for name in shows[channel.key] if on(name)])
+      # It has what every other one has, so the browser knows what to do with it.
+      self.assertEqual({*zone} - {'from', 'until'}, {*plain[channel.key][0]})
+    # The kids are in bed, or wait for midnight. The show with a bell at that hour stays there.
+    self.assertNotIn(tv_guide.KIDS, shows)
+    late = {name for name, (channel, zone) in tv_guide.bells().items() if zone.start == 22}
+    self.assertLessEqual(late, set(shows[tv_guide.TENNIS]))
+
   def test_the_addresses(self):
     self.assertEqual(tv_guide.BY_ADDRESS[''].key, tv_guide.TENNIS)
     self.assertEqual(len(tv_guide.BY_ADDRESS), len(tv_guide.CHANNELS))

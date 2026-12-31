@@ -35,6 +35,7 @@ import slam_store
 import tv_desk
 import tv_guide
 
+from . import tv_build_up
 from . import tv_gallery
 from . import tv_kids
 from . import tv_mtv
@@ -56,7 +57,15 @@ from .tv_spots import ranked
 KEPT = 300  # seconds
 MOMENT = 20  # seconds, for what can't wait
 # Ads that come and go by the hour, or because somebody said so.
-MOVING = ('dinner_news', 'board', 'halftime', 'champion', 'title_match', 'reunion')
+MOVING = (
+  'dinner_news',
+  'board',
+  'halftime',
+  'champion',
+  'title_match',
+  'reunion',
+  *tv_build_up.NAMES,
+)
 DINNER = 'dinner_news'
 # Ads that are no news: they are about whoever watches, or about nothing at all, or somebody else
 # is in them every time. The real news run along the bottom with a mark of their own.
@@ -92,6 +101,7 @@ AGAIN = (
   *tv_real.NAMES,
   *tv_reunion.NAMES,
   *tv_new_york.NAMES,
+  *tv_build_up.NAMES,
   *THINGS,
 )
 # Things of the shop that run along the bottom of the channel that has it.
@@ -206,7 +216,9 @@ def piece(about, line):
 def ticker(viewer, ready):
   """What runs along the bottom of each channel: {its key: [(what it is about, the line)]}."""
   found = {channel.key: [] for channel in tv_guide.channels_for(viewer.in_crew)}
-  loud = []  # what everybody talks about today: every channel but the kids' begins with it
+  # What everybody talks about today: every channel but the kids' begins with it, and in the last
+  # hours it begins with the numbers.
+  loud, numbers = [], []
   for point in match_point.points(viewer.sees_bets):
     line = _('{names}: ο επόμενος αγώνας μπορεί να το κρίνει', names=names_of(point))
     found[tv_guide.TENNIS].append(('MATCH POINT', line))
@@ -220,6 +232,8 @@ def ticker(viewer, ready):
     if one and one.news:
       where = tv_guide.TENNIS if one.club in (None, clubs.TENNIS) else tv_guide.CLUBS
       lines = loud if tv_spots.NIGHT in one.show else found[where]
+      if kind.name in tv_build_up.NAMES:
+        lines = numbers
       lines.append(piece(_(CLUB_NAMES[one.club]) if one.club else '', one.news))
   for one in ready:
     if one.show.name in WHO:
@@ -239,6 +253,7 @@ def ticker(viewer, ready):
   ]
   shopping = [tv_spots.spot_of(kind, viewer) for kind in tv_spots.KINDS if kind.name in SHOPPING]
   sales = [piece(one.sign, one.news) for one in shopping if one and one.news]
+  loud = numbers + loud
   # The two channels of the clubs have each other's news as well, their own first.
   mine, theirs = found[tv_guide.TENNIS], found[tv_guide.CLUBS]
   real = tv_real.along_the_bottom(viewer)
@@ -306,7 +321,7 @@ def written(viewer, tag, plays_music=True):
     'tv/shows.html',
     ready=ready,
     tag=tag,
-    channels=tv_guide.for_page(channels, on.__contains__, _, channel_url),
+    channels=tv_guide.for_page(channels, on.__contains__, _, channel_url, tv_build_up.eve(viewer)),
     tickers=ticker(viewer, ready),
     midnights=tv_kids.midnights(viewer.today),
     # No ad of these between the shows: they have it already.

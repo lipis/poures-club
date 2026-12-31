@@ -11,6 +11,7 @@ A new line is one more line here. Plain module: no App Engine imports."""
 
 from collections import namedtuple
 from datetime import timedelta
+from itertools import zip_longest
 
 from poker_club import PUB
 import poker_tv
@@ -313,10 +314,12 @@ def news(part):
 # some browsers would hide it.
 Slot = namedtuple('Slot', 'at seconds kind key')
 
-SQUARE, SPLIT, AD, CLUB, STAR, PAGE, POST, PAPER, VOICE = KINDS = (
-  'square', 'split', 'sale', 'club', 'star', 'page', 'post', 'paper', 'voice',
+SQUARE, SPLIT, AD, CLUB, STAR, TALLY, PAGE, POST, PAPER, VOICE = KINDS = (
+  'square', 'split', 'sale', 'club', 'star', 'tally', 'page', 'post', 'paper', 'voice',
 )  # fmt: skip
-SECONDS = {SQUARE: 20, SPLIT: 12, AD: 10, CLUB: 11, STAR: 17, PAGE: 9, POST: 8, PAPER: 10, VOICE: 8}
+SECONDS = {
+  SQUARE: 20, SPLIT: 12, AD: 10, CLUB: 11, STAR: 17, TALLY: 14, PAGE: 9, POST: 8, PAPER: 10, VOICE: 8,
+}  # fmt: skip
 
 # What was sold that winter, and what the clubs of the crew would have looked like in it
 # (templates/tv/night/ads.html). There is little of Warcraft, and only once.
@@ -325,10 +328,17 @@ CLUBS = ('tennis', 'chess', 'open', 'live', 'marathon', 'tennis', 'park', 'warcr
 # No. 1 of the tennis has ads of their own (control/tv_number_one.py), and paid for this night
 # too. The shoes come first.
 STARS = ('shoes', 'car', 'closet', 'perfume', 'prints', 'gift')
+# Where it is, and what everybody has said about coming, in numbers (control/tv_build_up.py).
+TALLIES = ('field', 'coming', 'tank', 'muck', 'yearbook')
+DECKS = {AD: ADS, CLUB: CLUBS, STAR: STARS, TALLY: TALLIES}
+# These two are pages of the usual programme (tv_spots.py), and somebody else fills them in.
+BORROWED = (STAR, TALLY)
 
 # The order of things. After a page about somebody comes what they have to say about it.
-EVE = (SQUARE, PAGE, POST, CLUB, SQUARE, STAR, AD, PAPER, SQUARE, PAGE, POST, AD, VOICE)
-AFTER = (SPLIT, AD, PAGE, POST, STAR, CLUB, PAPER, SPLIT, PAGE, POST, AD, VOICE)
+EVE = (
+  SQUARE, PAGE, POST, TALLY, CLUB, SQUARE, STAR, AD, PAPER, TALLY, SQUARE, PAGE, POST, AD, VOICE,
+)  # fmt: skip
+AFTER = (SPLIT, AD, PAGE, POST, TALLY, STAR, CLUB, PAPER, SPLIT, PAGE, POST, TALLY, AD, VOICE)
 
 
 def shuffled(keys, *seed):
@@ -344,8 +354,11 @@ def programme(night, opens, midnight, starts, ends, tonight=(), order=None):
   found, dealt, at, n = [], dict.fromkeys(KINDS, 0), opens, 0
   after = midnight + poker_tv.MINUTE
   gang = shuffled(GANG, night)
-  late = shuffled([key for key in tonight if key in GANG], night, 'late')
-  late += [key for key in gang if key not in late]
+  awaited = shuffled([key for key in tonight if key in GANG], night, 'late')
+  rest = [key for key in gang if key not in awaited]
+  # One of them, one of the others, so they last until the first hand.
+  late = [key for two in zip_longest(awaited, rest) for key in two if key]
+  who, turns = '', {False: 0, True: 0}
   while at < ends:
     if midnight - poker_tv.CLUBS <= at < after:
       at, n = after, 0
@@ -359,16 +372,20 @@ def programme(night, opens, midnight, starts, ends, tonight=(), order=None):
     part = (at - after) / max(starts - after, timedelta(seconds=1))
     count = dealt[kind]
     if kind in (PAGE, POST):
-      people = late if part > 0.5 else gang
-      # Whoever the page was about answers it.
-      key = people[(dealt[PAGE] - (kind == POST)) % len(people)]
+      # Whoever the page was about answers it. The last half begins with its own first one.
+      if kind == PAGE or not who:
+        is_late = part > 0.5
+        people = late if is_late else gang
+        who = people[turns[is_late] % len(people)]
+        turns[is_late] += 1
+      key = who
     elif kind == PAPER:
       papers = news(0 if is_eve else part)
       key = papers[count % len(papers)][2]
     elif kind == VOICE:
       key = shuffled([name for name, _said in VOICES], night)[count % len(VOICES)]
-    elif kind in (AD, CLUB, STAR):
-      deck = shuffled(ADS, night) if kind == AD else CLUBS if kind == CLUB else STARS
+    elif kind in DECKS:
+      deck = shuffled(ADS, night) if kind == AD else DECKS[kind]
       key = deck[count % len(deck)]
     else:
       key = ''
