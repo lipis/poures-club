@@ -41,7 +41,7 @@ Read that first: `branches.py`, `training.py`, `support.py`, `thoughts.py`, `rat
 `chips.py`, `poker.py`, `poker_tour.py`, `poker_persona.py`, `poker_career.py`, `announcer.py`,
 `clubs.py`, `invites.py`, `tennis_profile.py`, `chess_profile.py`, `chess_tour.py`,
 `chess_title.py`, `camps.py`, `teams.py`, `academy.py`, `animals.py`, `bulldogs.py`,
-`instagram.py` and `push.py`.
+`instagram.py`, `push.py` and `branch_tree.py`.
 
 From the big button of a poker night to its first cards there are ten minutes, on every screen:
 `count()` in `poker_notify.py` starts them, `poker/night_count.html` and `site/poker.ts` are the
@@ -319,6 +319,8 @@ anything that needs a manual step in the Google Cloud console.
   `small` print of its contract and the `steps` of its training in `branches.py` or next to its
   pages, `{{branch.card(key)}}` in the room that it is run from and `{{branch.door(key)}}` on
   its page. The admins give it in Admin > Branches, so it needs no field and no page for that.
+  On the tree there (`branch_tree.py`) it has a line about `why` it exists, and it hangs from
+  the one that it is a part of (`under`).
   A step that they do for real right there has a template of its `own`, and no "I did it".
   With `known` everybody may hear of it: it can be an open position, and the share image of its
   contract says which job it is. When the code lets them do more or less than before, their
@@ -333,7 +335,8 @@ anything that needs a manual step in the Google Cloud console.
   is only for its members, on both sides (`support.answers()`). A page that is open isn't read
   yet, as it may have been fetched ahead: the script says when it is.
 - **A new club** needs its line in `clubs.py`, what the support says when somebody presses it
-  (`support.SAYS`), its sign for the back of the cards in `card_shapes.py`, and for the badge
+  (`support.SAYS`), what it is for in `branches.WHY` and its place on the tree in
+  `branch_tree.LIMBS`, its sign for the back of the cards in `card_shapes.py`, and for the badge
   of a founder its line in `founders.py` and an outfit in `macro/potato.html`; one with a page
   also needs its icon in `club_home.py`, a stop in `tour.py`, a world in `worlds.py` and a
   scene in `og_scenes.py`. The tests tell you what is missing.

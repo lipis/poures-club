@@ -17823,8 +17823,21 @@ class AppTest(unittest.TestCase):
           for lang in i18n.LANGUAGES[1:]:
             with self.app.test_request_context(headers={'Cookie': 'lang=%s' % lang}):
               self.assertNotRegex(i18n.gettext(text), greek, (branch.key, lang))
-      for text in (branch.nobody, branch.first, branch.detail):  # for the admins
+      for text in (branch.nobody, branch.first, branch.detail, branch.why):  # for the admins
         self.assertNotRegex(text, greek)
+
+  def test_every_branch_has_its_place_on_the_tree(self):
+    """A new club says which limb it is on (branch_tree.py) and what it is for (branches.WHY)."""
+    import branch_tree
+    import branches
+
+    self.give_word(self.admin)
+    placed = [key for limb in branch_tree.LIMBS for key in limb.of]
+    self.assertEqual(sorted(placed), sorted(set(placed) & set(branches.BRANCHES)))
+    for key, branch in branches.BRANCHES.items():
+      self.assertIn(branch.under, ('', *(set(branches.BRANCHES) - {key})), key)
+      self.assertTrue(key in placed or not isinstance(branch, branches.Club), key)
+      self.assertTrue(branch.why or not branch.shows_to(self.admin), key)
 
   def test_the_contract_is_in_the_room_of_every_branch(self):
     """For whoever has it. Whoever else may do the same has the rules in there."""
@@ -17986,6 +17999,57 @@ class AppTest(unittest.TestCase):
       self.assertEqual(self.client.get(path).status_code, 403, path)
     self.assertEqual(self.give('cafe', self.carol).status_code, 403)
     self.assertEqual(self.client.post('/admin/branches/cafe/undo/').status_code, 403)
+
+  def tree_seats(self, page):
+    """{a limb of the tree: the branches that have a seat on it}, from the page of the admin."""
+    tree = page.split('<ul class="org-limbs">')[1].split('<h2 class="admin-section">')[0]
+    limbs = [part.split('</h2>', 1) for part in tree.split('org-limb">')[1:]]
+    found = lambda part: re.findall(r'"org-seat" href="/admin/branches/([\w-]+)/"', part)
+    return {re.sub(r'\s*<h2>', '', name): found(part) for name, part in limbs}
+
+  def tree_seat(self, page, key):
+    """What is written on one of them, line by line."""
+    seat = re.search('(?s)"org-seat" href="/admin/branches/%s/">(.*?)</a>' % key, page)
+    lines = [line.strip() for line in re.sub('<[^>]*>', '\n', seat[1]).split('\n')]
+    return [line for line in lines if line]
+
+  def test_the_staff_is_one_tree(self):
+    """Who is who, where, what they do and why, with every branch on it once."""
+    import branches
+
+    self.give_word(self.admin)
+    self.login(self.admin)
+    self.give('chess', self.member_of('leo', 'chess'))
+    self.give('padel', self.member_of('danae', 'padel'), learnt=False)
+    page = self.page('/admin/branches/')
+    seats = self.tree_seats(page)
+    self.assertEqual(
+      list(seats), ['On the court', 'On the road', 'At the table', 'Behind the scenes']
+    )
+    self.assertEqual(seats['On the court'], ['tennis', 'padel', 'beach-volley', '3on3'])
+    everybody = sum(seats.values(), [])
+    shown = [key for key, branch in branches.BRANCHES.items() if branch.shows_to(self.admin)]
+    self.assertEqual(sorted(everybody), sorted(shown))
+    self.assertEqual(page.count('"org-seat"'), len(shown))
+    free = ['Captain', 'Nobody. The admins run it.']
+    self.assertEqual(self.tree_seat(page, 'tennis'), ['Tennis', 'The main event.', *free])
+    self.assertEqual(
+      self.tree_seat(page, 'padel')[2:], ['Danae', 'Captain', 'Hasn’t opened it yet']
+    )
+    signed = ['Signed on', day_in_greece().strftime('%-d %b')]
+    self.assertEqual(self.tree_seat(page, 'chess')[2:], ['Leo', 'First board', *signed])
+
+    # In a club without a CEO the club is on top.
+    top = lambda page: page.split('<div class="org-top">')[1].split('<h2>')[0]
+    self.assertIn('<b>%s</b>' % self.config.BRAND_NAME, top(page))
+    self.assertNotIn('CEO', page)
+    listener = self.the_listener()
+    for user_db in (self.admin, listener):
+      self.login(user_db)
+      page = top(self.page('/admin/branches/'))
+      self.assertIn('<b>%s</b>' % listener.nickname, page, user_db.username)
+      self.assertIn('<span>CEO</span>', page, user_db.username)
+      self.assertIn('/admin/user/%d/update/' % listener.key.id(), page, user_db.username)
 
   def test_whoever_gets_a_branch_hears_it_ten_minutes_later(self):
     import branch_talk
@@ -18187,7 +18251,14 @@ class AppTest(unittest.TestCase):
     listener = self.the_listener()
     self.a_branch(shows_to=lambda self, admin_db: branches.listens(admin_db))
     self.login(listener)
-    self.assertIn('/admin/branches/cafe/', self.page('/admin/branches/'))
+    page = self.page('/admin/branches/')
+    self.assertIn('cafe', self.tree_seats(page)['Behind the scenes'])
+    alone = re.findall('<b>([^<]*) <span class="bi bi-eye-slash" title="Only you see this"', page)
+    self.assertIn('Το καφενείο', alone)
+    self.assertNotIn('Tennis', alone)
+    self.login(self.admin)
+    self.assertNotIn('Only you see this', self.page('/admin/branches/'))
+    self.login(listener)
     self.give('cafe', self.alice)
     self.assertTrue(branches.runs(self.stored(self.alice), 'cafe'))
     self.assertTrue(branches.runs(listener, 'cafe'))
@@ -20459,7 +20530,9 @@ class AppTest(unittest.TestCase):
     page = self.page('/admin/branches/')
     self.assertEqual(page.count('aria-pressed="true"'), 3)
     self.client.post(looks % 'poker', data={'on': ''})
-    self.assertEqual(self.page('/admin/branches/').count('aria-pressed="true"'), 2)
+    page = self.page('/admin/branches/')
+    self.assertEqual(page.count('aria-pressed="true"'), 2)
+    self.assertEqual(page.count('Open position</small>'), 2)  # on the tree
 
     # Whoever may have one finds it from the page of the clubs. A captain is one of the club.
     for user_db, jobs in ((self.alice, ['chess-tour', 'padel']), (self.bob, ['chess-tour'])):
@@ -20495,7 +20568,8 @@ class AppTest(unittest.TestCase):
     # An answer in a line, or the job itself.
     self.login(self.admin)
     for path in ('/admin/branches/', '/admin/branches/chess-tour/'):
-      self.assertNotIn('whistle', self.page(path))
+      for text in ('whistle', 'Open position'):
+        self.assertNotIn(text, self.page(path))
     self.login(listener)
     page = self.page('/admin/branches/')
     for text in ('Wants the job.', 'Has an idea for a job.', 'I have a whistle.'):
@@ -53739,7 +53813,10 @@ class AppTest(unittest.TestCase):
       for path in lists:
         page = self.page(path)
         self.assertEqual('The families' in page, sees, path)
-        self.assertEqual('A song for each house' in page, sees and path == lists[0], path)
+        for text in ('A song for each house', 'Apart from the company'):
+          self.assertEqual(text in page, sees and path == lists[0], path)
+        if path == lists[0]:
+          self.assertNotIn('families', sum(self.tree_seats(page).values(), []))
       self.assertEqual(say().status_code, 404)
 
     # It is over with the tick.

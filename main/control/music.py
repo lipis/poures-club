@@ -53,6 +53,8 @@ class Music(branches.Branch, key='music'):
     'Για τους άλλους γράφουμε μόνο ό,τι θα τους λέγαμε και μπροστά τους.',
   )
   small = 'Τα ψιλά γράμματα παίζονται και ανάποδα.'
+  why = 'A TV needs a band.'
+  under = 'tv'
   steps = (
     branches.Step(
       'song',
