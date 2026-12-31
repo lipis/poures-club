@@ -8,7 +8,7 @@
 # endmacro
 
 # if pig and not bubble
-  <span class="felt-pig {{'is-eating' if pig.eats}}" tabindex="0">
+  <span class="felt-pig {{'is-eating' if pig.eats}}" data-rule="pets-guinea" tabindex="0">
     <svg viewBox="{{belly(pig.leaves)|float - 16}} -22 47 25" aria-hidden="true" stroke="#343a40" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
       {{guinea_pig((0, 0), pig.leaves)}}
       # if pig.eats

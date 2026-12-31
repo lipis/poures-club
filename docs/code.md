@@ -279,13 +279,13 @@ anything that needs a manual step in the Google Cloud console.
 - **`:is(b, span)` weighs as much as a class** once it is built, because of the copy for older
   browsers. A rule for `span` alone that comes after it loses.
 - **The rules of a member's own place** for a poker night are in `house_rules.py`. A new one
-  needs its drawing in `img/house/`, and its spot in the house: `macro/poker_home.html`. The
-  ones that matter most come first, as the first five of a place are on its cards. An animal is
-  never on one: it sits on the table itself, so its key goes in `table()` of
-  `macro/poker_house.html` and in `PETS` of `site/house.ts` too. The form sends all of itself
-  with every tap, so whatever else changes a place goes through `poker_house.save()`: a form
-  that was opened before that is old, and loads again. The gang of a
-  place is saved by its name, so a changed one in `poker_turf.py` is lost to whoever had it.
+  needs its drawing in `img/house/`, its sound in `site/house-sound.ts`, and its spot in the
+  house: `macro/poker_home.html`. The ones that matter most come first, as the first five of a
+  place are on its cards. An animal is never on one: it sits on the table itself, so its key
+  goes in `table()` of `macro/poker_house.html` and in `PETS` of `site/house.ts` too. The form
+  sends all of itself with every tap, so whatever else changes a place goes through
+  `poker_house.save()`: a form that was opened before that is old, and loads again. The gang of
+  a place is saved by its name, so a changed one in `poker_turf.py` is lost to whoever had it.
   The links to order a deck, chips or a mat go to the page with the endpoint `poures_chips`,
   and without one they aren't there.
 - **Where a place really is** isn't part of it: it has a model and a form of its own, and only

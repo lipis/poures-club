@@ -850,6 +850,9 @@ member can host.
   guinea pig is a black one that never stops eating: on a night there it gets a leaf of
   lettuce with every re-buy, and it is fatter and fatter until the end. The kids have the room
   with the star, and its light goes off where it has to be quiet.
+- Whatever moves in **says so with a sound**: the cat meows, the glasses clink and the taxi
+  honks. It is short and quiet, it comes only from a tap, and an iPhone on silent stays silent.
+  A tap on what lies around the table brings it again.
 - The house is in the New York of the club, before anybody played online: in Manhattan when
   the real one is in the centre of a city, in Brooklyn when it is in a neighbourhood, in New
   Jersey when it is in the suburbs. There it has **a gang of its own**, like the Bowery
