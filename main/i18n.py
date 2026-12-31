@@ -9571,6 +9571,7 @@ EN = {
   'Φτάνουν για {n} παίχτες.': 'Enough for {n} players.',
   'Έτσι ξεκινάς': 'What you start with',
   'Τι λείπει από τη γιάφκα σου;': 'What is your Yavka missing?',
+  'Τι λείπει από το τραπέζι σου;': 'What is your table missing?',
   'KEM Arrow, φαρδιά, super jumbo': 'KEM Arrow, wide, super jumbo',
   'Με αυτήν παίζουμε πάντα. Δύο στο κουτί, μία μπλε και μία κόκκινη.': 'The one we always play with. Two in the box, one blue and one red.',
   '300 σε βαλίτσα, χωρίς νούμερα': '300 in a case, no numbers on them',

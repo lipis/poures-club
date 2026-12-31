@@ -45,7 +45,8 @@ KEYS = [key for key, _, _ in CLUBS]
 # What goes on in these stays in them (Lipis, 2026-12-30: "very private, only for those
 # who play"). Who is in, what they call them there and how they do is only for whoever is
 # in too, and the rest of us find a door (poker_store.py). A visitor doesn't even hear that
-# there is one ("nothing public"): no page, no list, no picture, no word.
+# there is one ("nothing public"): no page, no list, no picture, no word. What they do have is
+# the page of its chips, which says nothing about it (control/poures_chips.py).
 CLOSED = (POKER,)
 
 

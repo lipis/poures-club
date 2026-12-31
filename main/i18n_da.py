@@ -9137,6 +9137,7 @@ DA = {
   'Φτάνουν για {n} παίχτες.': 'Nok til {n} spillere.',
   'Έτσι ξεκινάς': 'Det starter du med',
   'Τι λείπει από τη γιάφκα σου;': 'Hvad mangler din Yavka?',
+  'Τι λείπει από το τραπέζι σου;': 'Hvad mangler dit bord?',
   'KEM Arrow, φαρδιά, super jumbo': 'KEM Arrow, bredt format, super jumbo',
   'Με αυτήν παίζουμε πάντα. Δύο στο κουτί, μία μπλε και μία κόκκινη.': 'Det er dem, vi altid spiller med. To spil i æsken, et blåt og et rødt.',
   '300 σε βαλίτσα, χωρίς νούμερα': '300 i en kuffert, uden tal',

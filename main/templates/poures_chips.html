@@ -79,7 +79,8 @@
       </section>
 
       <section>
-        <h2 class="chips-title">{{_('Τι λείπει από τη γιάφκα σου;')}}</h2>
+        ## What we call the places where we play is for us alone.
+        <h2 class="chips-title">{{_('Τι λείπει από το τραπέζι σου;') if 'poker' in unheard_clubs() else _('Τι λείπει από τη γιάφκα σου;')}}</h2>
         <div class="chips-missing">
           # for thing in chips.MISSING
             <div class="chips-card chips-thing" id="{{thing.key}}">

@@ -25393,32 +25393,43 @@ class AppTest(unittest.TestCase):
 
   # The club's own chips (poures_chips.py) ---------------------------------------
 
-  def test_the_page_of_our_chips_is_for_the_crew(self):
+  def test_the_page_of_our_chips_is_for_everybody(self):
+    import io
+
+    from PIL import Image
+
     import poures_chips
 
-    self.assertNotIn('href="/chips/"', self.page('/'))
-    self.assertIn('/signin/?next=', self.client.get('/chips/').location)
-    self.assertEqual(self.as_seen_by(self.member_of('neo'), '/').count('href="/chips/"'), 0)
-    self.assertEqual(self.client.get('/chips/').status_code, 404)
-    self.login(self.alice)
-    self.assertIn('href="/chips/"', self.page('/').split('<footer')[1])
-    page = self.page('/chips/')
-    # Every picture of it is there.
-    drawings = set(re.findall(r'/p(/img/chips/[\w.-]+)', page))
-    self.assertEqual(len(drawings), 4 * 3 + 2 + 4)
-    static = os.path.join(os.path.dirname(__file__), '..', 'main', 'static')
-    for path in drawings:
-      self.assertTrue(os.path.exists(static + path), path)
-    # The place that is missing something comes straight to it, and to its shop.
-    for thing in poures_chips.MISSING:
-      card = page.split('id="%s"' % thing.key)[1].split('</div>')[0]
-      for shop in filter(None, (thing.shop, thing.other)):
-        self.assertIn('href="%s" target="_blank" rel="noopener"' % shop.url, card)
-      self.assertIn('περίπου %d\xa0€' % thing.shop.euros, card)
-    # How many of each a stack has is what the poker nights say.
-    self.assertIn('<b>8</b> × 25', page.split('stack-1500.webp')[1].split('</figure>')[0])
-    self.assertNotIn('× 1000', page.split('stack-1500.webp')[1].split('</figure>')[0])
-    self.assert_in_every_language('/chips/')
+    for user_db in (None, self.member_of('neo'), self.alice):
+      self.login(user_db) if user_db else self.sign_out()
+      self.assertIn('href="/chips/"', self.page('/').split('<footer')[1])
+      page = self.page('/chips/')
+      # Every picture of it is there.
+      drawings = set(re.findall(r'/p(/img/chips/[\w.-]+)', page))
+      self.assertEqual(len(drawings), 4 * 3 + 2 + 4)
+      static = os.path.join(os.path.dirname(__file__), '..', 'main', 'static')
+      for path in drawings:
+        self.assertTrue(os.path.exists(static + path), path)
+      # The place that is missing something comes straight to it, and to its shop.
+      for thing in poures_chips.MISSING:
+        card = page.split('id="%s"' % thing.key)[1].split('</div>')[0]
+        for shop in filter(None, (thing.shop, thing.other)):
+          self.assertIn('href="%s" target="_blank" rel="noopener"' % shop.url, card)
+        self.assertIn('περίπου %d\xa0€' % thing.shop.euros, card)
+      # How many of each a stack has is what the poker nights say.
+      self.assertIn('<b>8</b> × 25', page.split('stack-1500.webp')[1].split('</figure>')[0])
+      self.assertNotIn('× 1000', page.split('stack-1500.webp')[1].split('</figure>')[0])
+      # Whoever isn't one of us only has a table (test_a_visitor_never_hears_of_the_poker_club).
+      place = 'τη γιάφκα' if user_db == self.alice else 'το τραπέζι'
+      self.assertIn('Τι λείπει από %s σου;' % place, page)
+      self.assert_in_every_language('/chips/')
+    self.sign_out()
+    self.assertIn('/chips/</loc>', self.page('/sitemap.xml'))
+    address = re.search(r'property="og:image" content="http://localhost([^"]+)"', page)[1]
+    picture = self.client.get(address)
+    self.assertEqual(picture.headers['Content-Type'], 'image/jpeg')
+    self.assertLess(len(picture.data), 600 * 1024)  # WhatsApp
+    self.assertEqual(Image.open(io.BytesIO(picture.data)).size, (1200, 630))
 
   # Phone notifications (push.py) ----------------------------------------------
   SUBSCRIPTION = {
@@ -41769,9 +41780,11 @@ class AppTest(unittest.TestCase):
   def test_a_visitor_never_hears_of_the_poker_club(self):
     """Whoever isn't signed in, or is still in the lobby, finds no page of it, no link to it
     and no word about it, on any page of the site."""
+    import house_rules
     import i18n
     import poker_club
     import poker_news
+    import poures_chips
 
     from control.hidden_page import tributes
 
@@ -41785,11 +41798,29 @@ class AppTest(unittest.TestCase):
     newcomer.populate(clubs=[], elo=0, rank=0)
     newcomer.put()
     self.assertTrue(newcomer.in_lobby)
-    word = re.compile(r'p[oó]ker|πόκερ|%s|%s' % (poker_club.PUB, poker_news.NAME), re.I)
+    # And what we call the places where they play.
+    words = r'p[oó]ker|πόκερ|покер|γιάφκ|yavka|\bявк|%s|%s' % (poker_club.PUB, poker_news.NAME)
+    word = re.compile(words, re.I)
+    # The chips are no secret: their page may say what they are, what else goes on a table and
+    # which shops have it, and nothing more.
+    chips_line = importlib.import_module('control.poures_chips').LINE
+    shops = [shop for one in poures_chips.MISSING for shop in (one.shop, one.other) if shop]
+
+    def rest_of(page, url, lang='el'):
+      if url == '/chips/':
+        ours = [chips_line, *dict(house_rules.SUPPLIES).values()]
+        ours = [i18n.WORDS.get(lang, {}).get(text, text) for text in ours]
+        for text in ours + [shop.url for shop in shops] + [shop.name for shop in shops]:
+          self.assertIn(text, page)
+          page = page.replace(text, '')
+      return page
+
     # The players of the world who have a page of their own are no secret of ours.
     with self.app.test_request_context('/'):
       apart = {page.url for page in tributes()}
     pages = ['/alice/', '/bob/', *(url for url in self.plain_pages() if url not in apart)]
+    self.assertIn('/chips/', pages)
+    everywhere = '/', '/chips/', '/clubs/', '/rules/', '/privacy/', '/tour/', '/tv/', '/whats-new/'
     for user_db in (None, newcomer):
       self.client.get('/signout/')
       if user_db:
@@ -41800,12 +41831,12 @@ class AppTest(unittest.TestCase):
         if response.status_code == 200:
           seen += 1
           self.assertNotIn('poker', url)
-          self.assertIsNone(word.search(response.get_data(as_text=True)), (url, user_db))
+          self.assertIsNone(word.search(rest_of(response.text, url)), (url, user_db))
       self.assertGreater(seen, 30)
       for lang in i18n.LANGUAGES[1:]:
         self.client.get('/lang/%s/' % lang)
-        for url in ('/', '/clubs/', '/rules/', '/privacy/', '/tour/', '/tv/', '/whats-new/'):
-          self.assertIsNone(word.search(self.page(url)), (url, lang, user_db))
+        for url in everywhere:
+          self.assertIsNone(word.search(rest_of(self.page(url), url, lang)), (url, lang, user_db))
       self.client.get('/lang/el/')
       for url in ('/clubs/poker/', '/clubs/poker/news/pub/', persona, '/clubs/poker/office/'):
         response = self.client.get(url)
