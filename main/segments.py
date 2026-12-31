@@ -532,6 +532,31 @@ REASONS = (
   'Δεν χάλασε τίποτα. Θέλαμε λίγη ησυχία.',
 )
 
+# What the pill is for (Lipis, 2026-12-31: "fukitol"). The first three are on every poster of it.
+TROUBLES = (
+  'Έχασες πάλι;',
+  'Έφαγες κουλούρι;',
+  'Πέφτει το Elo σου;',
+  'Οδηγούσες 5–1;',
+  'Διπλό λάθος στο match point;',
+  'Το φιλέ δεν σε συμπαθεί;',
+  'Ήταν μέσα και είπαν άουτ;',
+  'Έβρεξε μόλις έφτασες;',
+  'Πάει η βασίλισσα;',
+  'Σε πέρασαν στην κατάταξη;',
+  'Έγραψες στο group και κανείς;',
+  'Έτρεξες χωρίς ρολόι;',
+  'Έχει γήπεδο από Πέμπτη;',
+)
+# And what it does about it, which is nothing.
+RELIEF = (
+  'Δεν λύνει τίποτα. Απλώς παύει να σε νοιάζει.',
+  'Το σκορ μένει ίδιο. Εσύ όχι.',
+  'Για όταν λες «δεν πειράζει» και θέλεις να το εννοείς.',
+  'Κάθε μέρα, πριν από τη δικαιολογία.',
+  'Έχει κι αύριο ματς.',
+)
+
 # On the last page of Poures Text.
 SMALL_ADS = (
   'Πωλείται ρακέτα. Έχει κάνει μόνο forehand.',
@@ -570,6 +595,6 @@ def all_the_jokes():
   for trip in TRIPS.values():
     yield from (trip.city, *trip.lines)
   yield from (*WAITING, *FORESEEN, *DELAYS.values(), *CALLS, *NEVER)
-  yield from (*EXCUSES, *STARS, *REASONS, *SMALL_ADS)
+  yield from (*EXCUSES, *STARS, *REASONS, *TROUBLES, *RELIEF, *SMALL_ADS)
   yield from (sign.name for sign in SIGNS)
   yield from (part for one in NOTICES for part in (one.what, one.line))

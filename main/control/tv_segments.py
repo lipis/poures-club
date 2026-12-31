@@ -73,11 +73,13 @@ LINES = 6  # on a page of teletext
 SOME = 6  # in a show of everything
 PAGES = 4
 SIGN = 7  # seconds for each of the twelve
+TROUBLES = 5  # on the poster of the pill
+WORST = 3  # of them, that everybody knows
 
 # Everything that can be drawn: {its name: a function that takes a viewer and the dice}.
 SEGMENTS = {}
 # The ads at the end, by their names.
-JOKES = ('excuses', 'stars', 'lost', 'interruption')
+JOKES = ('excuses', 'stars', 'lost', 'interruption', 'fukitol')
 # What the question for the potatoes can be about.
 QUESTIONS = []
 
@@ -844,6 +846,14 @@ def lost(viewer):
 def interruption(viewer):
   """Nothing is wrong. It is an ad for an old TV."""
   return about(dict(text=_(random.choice(segments.REASONS))))
+
+
+@spot('fukitol', None, 'FUKITOL', 'Υγεία και αδιαφορία', SECONDS)
+def fukitol(viewer):
+  """The pill for whatever went wrong. There is a potato in it and nothing else."""
+  worst, rest = segments.TROUBLES[:WORST], segments.TROUBLES[WORST:]
+  troubles = [_(one) for one in (*worst, *random.sample(rest, TROUBLES - WORST))]
+  return about(dict(troubles=troubles, text=_(random.choice(segments.RELIEF))))
 
 
 ###############################################################################
