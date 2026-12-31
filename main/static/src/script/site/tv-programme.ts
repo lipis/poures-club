@@ -1192,9 +1192,8 @@ const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
 
   /** The key of the zapping is lit while it goes. */
   const paint = (): void => {
-    const isOn = String(zapping.isOn);
     for (const one of all('[data-tv-zapping]', root))
-      if (one.ariaPressed !== isOn) one.ariaPressed = isOn;
+      one.setAttribute('aria-pressed', String(zapping.isOn));
   };
 
   /** Everything around the picture that says which channel it is. */
