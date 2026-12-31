@@ -1,8 +1,8 @@
 """The real news on Poures TV (control/tv_real.py): the four Grand Slams, each for as long as it is
 on, and nothing else. Lipis, 2026-12-31: "from time to time say actual news.. always with some
-always the same watermark or indication it's real life", and with a day of them on the air: "put
-less things from the real life stuff", "We're building our own thing", "Only Grand Slams from now
-on, and Magnus because it's the recent one".
+always the same watermark or indication it's real life", and as soon as all kinds of them were on:
+"put less things from the real life stuff", "We're building our own thing", "Only Grand Slams from
+now on, and Magnus because it's the recent one".
 
 Everything else on the channel is about us, or a joke. This is neither, so it has rules of its own:
 
