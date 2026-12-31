@@ -4479,6 +4479,7 @@ DA = {
   'Ζώα': 'Kæledyr',
   'Έχει σκύλο': 'Der er hund',
   'Έχει γάτα': 'Der er kat',
+  'Έχει ινδικό χοιρίδιο': 'Der er marsvin',
   'Μην τα ταΐζεις': 'Fodr dem ikke',
   'Άργησες;': 'Forsinket?',
   'Περιμένουμε 10′': 'Vi venter 10′',
