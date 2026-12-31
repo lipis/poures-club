@@ -75,6 +75,7 @@ import {initKidsCountdown} from './kids-countdown';
 import {initImageUpload, initPhotoNudge} from './photo';
 import {initListSearch} from './list-search';
 import {initLive} from './live';
+import {initLounge} from './lounge';
 import {initMatches} from './matches';
 import {initMtvStudio} from './mtv-studio';
 import {initMyRuns} from './my-runs';
@@ -180,6 +181,7 @@ export const initPage = (): void => {
   initAppGuide();
   initBig3();
   initPokerDoor();
+  initLounge();
   initChessClocks();
   void initChessNow();
   initChessTitle();

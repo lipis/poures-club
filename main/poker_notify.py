@@ -64,6 +64,7 @@ TAGS = {
   'shops': 'shops',
   'hurry': 'start',
   'ready': 'start',
+  'ten': 'start',
   'start': 'start',
 }
 # Seconds these are worth to a phone that was off; the rest, until the start.
@@ -72,6 +73,7 @@ LATE_TTL = {
   'off': push.TTL,
   'answers': push.TTL,
   'shops': 5 * 60 * 60,
+  'ten': int(TEN.total_seconds()),
   'start': 2 * 60 * 60,
 }
 
@@ -90,7 +92,7 @@ def clean(night_db):
     dict(player, seat=None) for player in night_db.players if player['user'] in (None, host_id)
   ]
   night_db.actions = []
-  night_db.brings, night_db.bags = {}, {}
+  night_db.brings, night_db.bags, night_db.glasses = {}, {}, {}
   night_db.answers = night_db.answers_at = None
   night_db.status, night_db.closed = 'open', None
   night_db.showtime = night_db.curtain = night_db.began = None
@@ -318,7 +320,8 @@ def with_place(line, night_db, changed):
 
 def text(what, night_db, changed=(), before=None, name=''):
   """(title, body) of a message, in the language of the moment. changed: what is
-  different, who answered what, or what they have in their bag. name: of who reads it."""
+  different, who answered what, what they have in their bag, or that their glass has nothing in
+  it. name: of who reads it."""
   _ = i18n.gettext
   if what == 'invited':
     return _('Έχεις πρόσκληση'), _(poker_store.INVITATION)
@@ -344,6 +347,9 @@ def text(what, night_db, changed=(), before=None, name=''):
   if what == 'ready':
     title = _('Ξεκινάμε στις {time}', time=time)
     return title, _('Τσέκαρέ τα όλα. Από το μεγάλο κουμπί ως το deal είναι δέκα λεπτά.')
+  if what == 'ten':
+    line = _('Βρες τη θέση σου.')
+    return _('Δέκα λεπτά'), '%s %s' % (line, _('Το ποτήρι σου είναι άδειο.')) if changed else line
   if what == 'start':
     line = _('Καλή τύχη, {name}!', name=name) if name else _('Καλή τύχη!')
     return 'Shuffle up and deal!', with_place(line, night_db, ())
@@ -426,7 +432,8 @@ def script(night_db, somebody):
       *([shopping] if shops_at(night_db) else ()),
       (_('Μισή ώρα πριν'), 'hurry', ()),
       (_('Μισή ώρα πριν, μόνο εσύ'), 'ready', ()),
-      (_('Με το μεγάλο κουμπί'), 'start', ()),
+      (_('Με το μεγάλο κουμπί'), 'ten', ()),
+      (_('10 λεπτά μετά, στο «deal»'), 'start', ()),
       (_('10 λεπτά αφού σβήσεις τη βραδιά'), 'off', ()),
     )
   ]
@@ -740,7 +747,29 @@ def count(night_db, now):
     return error, None
   left = (called[0] + SHOW + SPARE - now).total_seconds()
   deferred.defer(start_by_itself, night_db.key, called[0], _countdown=int(left))
+  deferred.defer(send_ten, night_db.key, called[0], _countdown=SLACK)
   return None, called[0]
+
+
+def send_ten(night_key, showtime, now=None):
+  """Everybody at the table finds their seat, and whoever has an empty glass hears that too
+  (bags.glass()). Nothing for a tap that its host took back in the meantime. Returns how many
+  heard."""
+  club_notify.ensure_config()
+  now = now or datetime.utcnow()
+  night_db = night_key.get(use_cache=False)
+  if not night_db or night_db.rehearsal or not poker_store.waits_start(night_db):
+    return 0
+  if night_db.showtime != showtime:
+    return 0
+  people = [str(night_db.user_key.id()), *coming(night_db)]
+  return sum(_send(night_db, key, 'ten', now, is_dry(night_db, key)) for key in people)
+
+
+def is_dry(night_db, key):
+  """There is a glass in front of this member, and nothing in it."""
+  who, packed, said = 'u%s' % key, night_db.bags or {}, night_db.glasses or {}
+  return poker_store.has_glasses(night_db) and not bags.glass(packed.get(who), said.get(who))
 
 
 def hold(night_db):

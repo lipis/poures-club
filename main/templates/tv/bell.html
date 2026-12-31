@@ -12,7 +12,7 @@
   <button type="button" class="tv-bell" id="tv-bell" data-tv-bell="{{channel.best|join(' ')}}" data-tv-off="{{bells|join(' ')}}" data-label="{{_(channel.name)}}" aria-pressed="false" hidden><span class="bi bi-bell" aria-hidden="true"></span></button>
 # endmacro
 
-## All that they say, once on every page that has one. {when} is one of the next four, or two.
+## All that they say, once on every page that has one. {when} is one of the next six, or two.
 # macro words()
   <div hidden data-tv-words data-url="{{url_for('tv_follow')}}" data-key="{{tv_bell_key()}}" data-app="{{url_for('pwa_install_page')}}"
     data-rings="{{_('Χτυπάει {when}.')}}"
@@ -20,6 +20,8 @@
     data-day="{{_('κάθε μέρα στις {time}, αν έχει κάτι νέο')}}"
     data-week="{{_('κάθε {day} στις {time}, αν έχει κάτι νέο')}}"
     data-match="{{_('σε κάθε σετ που τελειώνει και στο τέλος')}}"
+    data-fan-tennis="{{_('μόλις αρχίσει αγώνας και μόλις βγει αποτέλεσμα')}}"
+    data-fan-garmin="{{_('το πρωί, σε κάθε νέο ρεκόρ')}}"
     data-off="{{_('Τσιμουδιά.')}}"
     data-denied="{{push_denied()}}"
     data-failed="{{_('Δεν έγινε. Δοκίμασε ξανά.')}}"></div>

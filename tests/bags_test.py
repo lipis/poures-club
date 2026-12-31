@@ -2,7 +2,7 @@
 
 python tests/bags_test.py"""
 
-from datetime import date
+from datetime import date, datetime, timedelta
 import os
 import sys
 import unittest
@@ -64,6 +64,35 @@ class BagsTest(unittest.TestCase):
     self.assertEqual(bags.who_brings(None, 'jameson', views), [])
     self.assertEqual(bags.names(packed['u1']), ['Jameson', 'Τάμπλετ'])
     self.assertEqual(bags.names(None), [])
+
+  def test_a_glass_in_front_of_everybody(self):
+    glass = lambda *args: tuple(bags.glass(*args) or ())  # noqa: E731
+    # What comes out of their first bottle, as they stand on the shelf.
+    self.assertEqual(glass(['tablet', 'jameson']), ('whiskey', 'yellow-6', 'Ουίσκι'))
+    self.assertEqual(glass(['paranga', 'havana-3']), ('rum', 'yellow-2', 'Ρούμι'))
+    # What they said that they drink counts more than what they bring.
+    self.assertEqual(glass(['jameson'], 'water'), ('water', 'cyan-2', 'Νερό'))
+    self.assertEqual(glass(None, 'wine'), ('wine', 'red-9', 'Κρασί'))
+    # And an empty one: a tablet is nothing to drink, and neither is what isn't there any more.
+    for bag, said in ((None, ''), ([], None), (['tablet'], ''), (['gone-from-the-shop'], 'gin')):
+      self.assertIsNone(bags.glass(bag, said))
+
+  def test_every_drink_has_its_glass_its_colour_and_its_word(self):
+    for name in ('macro', 'poker_glasses.html'), ('poker', 'night_glasses.html'):
+      with open(os.path.join(MAIN, 'templates', *name)) as page:
+        self.assertNotIn('<circle', page.read())
+    for key in (*bags.DRINKS, *bags.COLOURS):
+      self.assertRegex(bags.COLOURS[key], r'^(orange|yellow|blue|red|grape|cyan)-\d$')
+      self.assertTrue(key in bags.DRINKS or key in bags.BOTTLES, key)
+    for word in bags.DRINKS.values():
+      for texts in i18n.WORDS.values():
+        self.assertIn(word, texts)
+
+  def test_the_cigar_gets_shorter_through_the_night(self):
+    dealt = datetime(2026, 5, 2, 22)
+    burnt = [bags.burnt(dealt, dealt + timedelta(hours=h)) for h in (-1, 0, 0.5, 1, 3, 6, 9)]
+    self.assertEqual(burnt, [0, 0, 0, 0.125, 0.5, 1, 1])
+    self.assertEqual(bags.burnt(None, dealt), 0)
 
   def test_until_when_the_shops_are_open(self):
     self.assertEqual(bags.closing(date(2026, 12, 31)), (22, (18, 20)))

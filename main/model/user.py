@@ -110,7 +110,8 @@ class User(model.Base):
   clubs = ndb.StringProperty(repeated=True, verbose_name='Clubs')
   # The badge on the page of a founder, turned off by nobody but themselves (founders.py).
   founder_badge_off = ndb.BooleanProperty(default=False, indexed=False)
-  # The number on their tennis fan's ticket (model.Fan), None without one.
+  # Their number in the fan club, None without one. What they are a fan of is in model.Fan, and
+  # for some it is nothing any more (fans.py).
   fan = ndb.IntegerProperty(indexed=False)
   # One of a kind: the member who came up with the name "Poures". Admin only,
   # and only one member at a time holds it (control/user.py).
