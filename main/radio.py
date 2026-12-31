@@ -3,12 +3,16 @@ station on the dial, whoever is looking switches it on and looks for them with t
 one that they find goes on playing while they walk around the site (site/dj-player.ts). Between
 two stations there is noise, and somebody who isn't on the dial (site/radio-air.ts).
 
-Everything on it comes from the desk at its end, as on the page of the other one (dj.py), whose
-rules for sets, nights and photos hold here too. Or it comes in a file, for whoever would rather
-say it out loud and have it written down: what is in a file is added to what is there.
+Nobody has to fill it in: until there are sets it plays by itself, and answers the questions of
+the interview too. What it plays are SONGS, and one of them leaves for every set that comes.
 
-A station keeps its frequency for good, so that people remember it: free() gives a new one the
-middle of the widest silence. One that is taken off has it for as long as it can be put back.
+Everything else on it comes from the desk at its end, as on the page of the other one (dj.py),
+whose rules for sets, nights and photos hold here too. Or it comes in a file, for whoever would
+rather say it out loud and have it written down: what is in a file is added to what is there.
+
+A station keeps its frequency for good, so that people remember it: free() gives a new one that
+of the song that leaves, and after them the middle of the widest silence. One that is taken off
+has it for as long as it can be put back.
 
 The holes of the speaker are a picture: the last photo that somebody has put there, or the one
 that they have on the site. All that is kept of it is a dot for each hole (photo.dots()).
@@ -16,6 +20,7 @@ that they have on the site. All that is kept of it is a dot for each hole (photo
 Here are the rules, with plain values in and out. One model.RunLog has all of it, and a
 model.RunPicture each photo."""
 
+import collections
 import re
 
 import dj
@@ -23,14 +28,54 @@ import gigs
 
 # The dial, in tenths: 942 is 94.2.
 LOW, HIGH = 880, 1080
-HOUSE = 980  # what is on for as long as there is no set
+# What the radio plays by itself, in the order in which they leave: only what has turned a
+# hundred, so that it belongs to everybody. The remixes are ours (site/radio-songs.ts, by the
+# same names). at: on the dial. by: whose, and when. now: what we made of it. says: the glass,
+# to whoever finds it.
+Song = collections.namedtuple('Song', 'at title by now says')
+SONGS = {
+  'grieg': Song(
+    1024,
+    'Στο παλάτι του βασιλιά του βουνού',
+    'Έντβαρντ Γκριγκ, 1875',
+    'techno',
+    'Αρχίζει ήσυχα',
+  ),
+  'bizet': Song(
+    933, 'Χαμπανέρα, από την Κάρμεν', 'Ζωρζ Μπιζέ, 1875', 'reggaeton', 'Το reggaeton του 1875'
+  ),
+  'bach': Song(
+    1066,
+    'Τοκάτα και φούγκα σε ρε ελάσσονα',
+    'Γιόχαν Σεμπάστιαν Μπαχ, 18ος αιώνας',
+    'acid',
+    'Η εκκλησία κλείνει αργά',
+  ),
+  'satie': Song(888, 'Γυμνοπαιδία αρ. 1', 'Ερίκ Σατί, 1888', 'chill-out', 'Για μετά το πάρτι'),
+  'seikilos': Song(980, 'Επιτάφιος του Σείκιλου', 'σχεδόν 2.000 ετών', 'house', 'Όσο ζεις, λάμπε'),
+}
+CLOSE = 10  # nearer than this to a set, a song has left
+# What it says for itself, until they do.
+ANSWERS = (
+  (
+    'Τι παίζεις;',
+    'Ό,τι έχει κλείσει τα εκατό. Έτσι δεν μπορεί να πει κανείς ότι το άκουσε πρώτος.',
+  ),
+  ('Παίρνεις παραγγελίες;', 'Φέρε μου κάτι άνω των εκατό και το συζητάμε.'),
+  ('Κι αν δεν χορεύει κανείς;', 'Δεν έχω μάτια. Στο μυαλό μου χορεύουν όλοι.'),
+  ('Αγαπημένος δίσκος;', 'Του Σείκιλου. Βγήκε σε μάρμαρο και δεν κόλλησε ποτέ.'),
+  (
+    'Κι όταν έρθει ο DJ;',
+    'Του δίνω τους σταθμούς έναν έναν. Σε εκατό χρόνια θα παίζω κι αυτόν.',
+  ),
+)
 MUSIC = 6  # kinds of it, on the front of the radio
 KIND = 16  # letters of each
 TOP = 5  # records that they would never sell
 RECORD = 80  # letters of each
 TALK = 10  # questions of the interview
 LINE = 280  # letters of a question and what they said
-TITLE = 176  # pixels of the dial for the title of a set
+TITLE = 176  # pixels of the dial for the title of a station
 DOTS = 96  # on the long side of a photo: more than a speaker has holes
 EMPTY = {'name': '', 'music': [], 'sets': [], 'nights': [], 'photos': [], 'top': [], 'talk': []}
 # With the question mark that Greek has, and the one of everybody else.
@@ -45,17 +90,35 @@ def shown(at):
   return '%d.%d' % divmod(at, 10)
 
 
-def wide(sets):
-  """Pixels of the dial for each whole number of it: enough for a title between any two
-  stations, and a thumb never has to go on for too long."""
-  found = sorted(one['at'] for one in sets)
+def is_quiet(at, taken):
+  """Whether nobody of these is close to it on the dial."""
+  return all(abs(at - other) >= CLOSE for other in taken)
+
+
+def songs(sets):
+  """[(its name, Song)] of what the radio still plays by itself next to these sets, in the
+  order of the dial."""
+  taken = [one['at'] for one in sets]
+  still = [(name, song) for name, song in SONGS.items() if is_quiet(song.at, taken)]
+  return sorted(still, key=lambda row: row[1].at)
+
+
+def wide(found):
+  """(pixels of the dial for each whole number of it, pixels of a title), for stations at these
+  places: enough for a title between any two, and a thumb never has to go on for too long."""
+  found = sorted(found)
   close = min([high - low for low, high in zip(found, found[1:])], default=HIGH - LOW)
-  return min(max(round(TITLE * 10 / close), 64), 1700)
+  mhz = min(max(round(TITLE * 10 / close), 64), 1700)
+  return mhz, mhz * close // 10 - 12
 
 
 def free(taken, chance):
-  """The frequency of a new station: about the middle of the widest gap between the others.
-  chance: from 0 to 1, so that it isn't always the same."""
+  """The frequency of a new station: the one of the next song that leaves, or else about the
+  middle of the widest gap between the others. chance: from 0 to 1, so that it isn't always the
+  same."""
+  for song in SONGS.values():
+    if is_quiet(song.at, taken):
+      return song.at
   edges = [LOW, *sorted(taken), HIGH]
   wide, low = max((high - low, low) for low, high in zip(edges, edges[1:]))
   return low + max(round(wide * (0.4 + 0.2 * chance)), 1)

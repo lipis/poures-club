@@ -4,9 +4,9 @@
 // a page make a sound.
 //
 // Between two stations there is what radio-air.ts makes, and snow in the speaker
-// (radio-speaker.ts). At a station the player of where the set is comes over the speaker, and
-// from then on it plays on every page (dj-player.ts). Whoever comes back finds the radio on, and
-// the needle there.
+// (radio-speaker.ts). At a station with a set its player comes over the speaker, and from then
+// on it plays on every page (dj-player.ts). Whoever comes back finds the radio on, and the needle
+// there. The other stations have the songs that the radio plays by itself (radio-songs.ts).
 import {all} from '../common/dom';
 import {ledDigit} from '../common/led';
 import {later, pageSignal} from '../common/page';
@@ -18,7 +18,7 @@ import {Speaker} from './radio-speaker';
 
 const [LOW, HIGH] = [88, 108];
 const REACH = 46; // pixels from a station, and there is only noise
-const OTHERS: NonNullable<Spot['other']>[] = ['morse', 'rally', 'house'];
+const OTHERS: NonNullable<Spot['other']>[] = ['morse', 'rally', 'lyre'];
 const REST_MS = 140; // without a move, for a browser that doesn't say when it has stopped
 const WARM_MS = 620; // from the click to the station
 const TURN = 2.4; // pixels of the strip for each degree of the knob
@@ -26,13 +26,15 @@ const STILL = 7; // degrees or pixels: less than so many are a tap
 
 type Data = {
   speaker: string; // the picture that is in it, '' for none
-  words: Record<'off' | 'tune' | 'house' | 'morse' | 'rally' | 'song', string>;
+  words: Record<'off' | 'tune' | 'lyre' | 'morse' | 'rally', string>;
 };
 type Stop = {
   at: number;
   x: number; // of the strip, when the needle is there
   title: string;
-  record: HTMLAnchorElement | null;
+  row: HTMLElement; // of the list
+  record: HTMLAnchorElement | null; // the row, when it has a set
+  song: string; // or one of ours
 };
 
 export const initRadio = (): void => {
@@ -44,18 +46,16 @@ export const initRadio = (): void => {
   const [radio, glass, dial] = [part('radio'), part('glass'), part('dial')];
   const [knob, digits, says] = [part('knob'), part('at'), part('says')];
   const mhz = Number(dial.dataset.fmDial);
-  const records = all<HTMLAnchorElement>('[data-dj-set]', root);
-  const stops: Stop[] = all('[data-fm-stop]', dial)
-    .map((mark) => {
-      const at = Number(mark.dataset.fmStop);
-      const record =
-        records.find((one) => one.dataset.number === mark.dataset.fmStop) ??
-        null;
+  const stops: Stop[] = all('[data-number]', root)
+    .map((row) => {
+      const at = Number(row.dataset.number);
       return {
         at,
         x: (at - LOW) * mhz,
-        title: mark.textContent?.trim() || '',
-        record,
+        title: row.dataset.fmLine || row.getAttribute('aria-label') || '',
+        row,
+        record: row instanceof HTMLAnchorElement ? row : null,
+        song: row.dataset.fmSong ?? '',
       };
     })
     .sort((one, other) => one.at - other.at);
@@ -105,7 +105,7 @@ export const initRadio = (): void => {
 
   /** None of the list is on. */
   const unlist = (): void => {
-    for (const record of records) record.removeAttribute('aria-current');
+    for (const {row} of stops) row.removeAttribute('aria-current');
   };
 
   let lit = '';
@@ -142,7 +142,7 @@ export const initRadio = (): void => {
     }
     if (here) return;
     speaker.clear = near ** 2;
-    air.tune({near, far: stop.x - x, other: other?.who ?? null});
+    air.tune({near, far: stop.x - x, song: stop.song, other: other?.who});
     if (near > 0.5) say(stop.title, true);
     else say(other ? data.words[other.who] : data.words.tune);
     paint();
@@ -152,16 +152,14 @@ export const initRadio = (): void => {
   const arrive = (stop: Stop): void => {
     if (!isOn || here === stop) return;
     speaker.clear = 1;
-    // The house has its name on the dial, and what it sings has room here.
-    say(stop.record ? stop.title : data.words.song, true);
-    if (stop.record) {
-      air.hush();
-      unlist();
-      stop.record.setAttribute('aria-current', 'true');
-      if (playing() !== stop.record.href) playSet(stop.record);
+    say(stop.title, true);
+    unlist();
+    stop.row.setAttribute('aria-current', 'true');
+    if (!stop.record) {
+      air.tune({near: 1, far: 0, song: stop.song});
     } else {
-      air.playHouse();
-      air.tune({near: 1, far: 0, other: null});
+      air.hush();
+      if (playing() !== stop.record.href) playSet(stop.record);
     }
     here = stop;
     paint();
@@ -201,7 +199,7 @@ export const initRadio = (): void => {
       look();
     }, WARM_MS);
     show();
-    air.tune({near: 0, far: REACH, other: null});
+    air.tune({near: 0, far: REACH});
     say(data.words.tune);
   };
   const switchOff = (): void => {
@@ -324,7 +322,7 @@ export const initRadio = (): void => {
 
   // The list, for whoever goes by the names. The one that is on stops with a second tap.
   for (const stop of stops) {
-    stop.record?.addEventListener('click', (event) => {
+    stop.row.addEventListener('click', (event) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey) return;
       event.preventDefault();
       if (here === stop) {
@@ -348,9 +346,11 @@ export const initRadio = (): void => {
     },
     {signal},
   );
+  // In another tab of a computer it plays on. Whoever has put their phone away can't stop it.
+  const phone = window.matchMedia('(pointer: coarse)');
   document.addEventListener(
     'visibilitychange',
-    () => document.hidden && !isRunning() && switchOff(),
+    () => document.hidden && phone.matches && !isRunning() && switchOff(),
     {signal},
   );
   const grew = new ResizeObserver(() => {
@@ -366,12 +366,12 @@ export const initRadio = (): void => {
 
   // Whoever comes back finds on it what they are listening to.
   const before = stops.find((stop) => stop.record?.href === playing());
-  const first = before ?? stops.find((stop) => stop.record === records[0]);
-  dial.scrollTo({left: (first ?? stops[0]).x, behavior: 'instant'});
+  const first = nearest((Number(dial.dataset.fmFirst) - LOW) * mhz);
+  dial.scrollTo({left: (before ?? first).x, behavior: 'instant'});
   if (before) {
     isOn = true;
     here = before;
-    before.record?.setAttribute('aria-current', 'true');
+    before.row.setAttribute('aria-current', 'true');
     say(before.title, true);
   }
   look();

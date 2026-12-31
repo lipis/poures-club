@@ -276,7 +276,7 @@
   i {
     bottom: calc(var(--u) * 2);
     overflow: hidden;
-    max-width: var(--title, none);
+    max-width: min(var(--title), var(--u) * 84);
     padding-top: calc(var(--u) * 3);
     color: color-mix(in srgb, var(--oc-white) 62%, transparent);
     font-size: clamp(12px, calc(var(--u) * 3.7), 16px);
@@ -380,23 +380,26 @@
     box-shadow: 0 0 calc(var(--u) * 6) var(--oc-red-6);
   }
 }
+/* Letters that somebody has pressed into a tape, one by one. */
+.fm-labels li,
+.fm-list i {
+  padding: calc(var(--u) * 0.9) calc(var(--u) * 2.4);
+  border-radius: 2px;
+  background: linear-gradient(color-mix(in srgb, var(--oc-white) 24%, transparent), transparent 40%), var(--ink);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--oc-black) 50%, transparent);
+  color: var(--oc-white);
+  font-size: max(calc(var(--u) * 3.3), 11px);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1.35;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
 .fm-labels {
   display: flex;
   flex-wrap: wrap;
   gap: calc(var(--u) * 1.6);
-  /* Letters that somebody has pressed into a tape, one by one. */
   li {
-    padding: calc(var(--u) * 0.9) calc(var(--u) * 2.4);
-    border-radius: 2px;
-    background: linear-gradient(color-mix(in srgb, var(--oc-white) 24%, transparent), transparent 40%), var(--ink);
-    box-shadow: 0 1px 2px color-mix(in srgb, var(--oc-black) 50%, transparent);
-    color: var(--oc-white);
-    font-size: max(calc(var(--u) * 3.3), 11px);
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    line-height: 1.35;
-    text-transform: uppercase;
-    white-space: nowrap;
     &:nth-child(even) {
       background: linear-gradient(color-mix(in srgb, var(--oc-white) 30%, transparent), transparent 40%), var(--dark);
       transform: rotate(-1.2deg);
@@ -542,34 +545,46 @@
     grid-auto-columns: minmax(0, 0.72fr);
   }
 }
+.fm-list > p,
+.fm-talk > p {
+  margin: 0 0 clamp(20px, 2vw, 36px);
+  font-size: clamp(18px, 1.5vw, 26px);
+  line-height: 1.42;
+  text-wrap: pretty;
+}
 .fm-list {
   --number: clamp(27px, 3.2vw, 54px);
-  > p {
-    margin: 0;
-    font-size: clamp(19px, 1.6vw, 28px);
-    line-height: 1.42;
-    text-wrap: pretty;
-  }
   li {
     border-top: 2px solid var(--ink);
     &:last-child {
       border-bottom: 2px solid var(--ink);
     }
   }
-  a {
+  a,
+  button {
     display: grid;
     grid-template-columns: calc(var(--number) * 2.5) minmax(0, 1fr) auto;
     gap: 0 clamp(14px, 1.6vw, 28px);
     align-items: center;
+    width: 100%;
     min-height: 64px;
     padding: 10px 0;
+    border: 0;
+    background: none;
     color: inherit;
+    font: inherit;
+    text-align: left;
     text-decoration: none;
+    cursor: pointer;
     @media (--tablet-up) {
       min-height: clamp(72px, 6vw, 104px);
     }
-    &:hover b {
+    &:hover:not([aria-current]) b {
       color: var(--ink);
+    }
+    /* With a finger or a mouse the row says it. */
+    &:focus:not(:focus-visible) {
+      outline: 0;
     }
   }
   b {
@@ -584,8 +599,19 @@
   span {
     font-size: clamp(16px, 1.4vw, 23px);
     font-weight: 600;
-    line-height: 1.25;
+    line-height: 1.35;
     overflow-wrap: anywhere;
+  }
+  /* What has become of an old song. */
+  i {
+    --u: clamp(3.3px, 0.28vw, 4.6px);
+    display: inline-block;
+    font-style: normal;
+    vertical-align: 0.12em;
+  }
+  li:nth-child(even) i {
+    background-color: var(--dark);
+    transform: rotate(-1.2deg);
   }
   em {
     color: var(--soft);
@@ -596,13 +622,18 @@
     }
   }
   /* The one that is on. */
-  a[aria-current] {
+  [aria-current] {
+    width: calc(100% + var(--edge));
     margin-inline: calc(var(--edge) * -0.5);
     padding-inline: calc(var(--edge) * 0.5);
     background: var(--ink);
+    box-shadow: 0 -2px var(--ink), 0 2px var(--ink);
     color: var(--cream);
     b {
       color: var(--oc-red-6);
+    }
+    i {
+      background-color: var(--dark);
     }
     em {
       color: inherit;
@@ -867,6 +898,10 @@
   }
   .dj-card > ul {
     margin-top: 18px;
+  }
+  input[type='file'] {
+    max-width: 100%;
+    margin: 0 0 14px;
   }
   textarea[name='top'] {
     min-height: 6lh;

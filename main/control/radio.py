@@ -40,6 +40,8 @@ from .secret_page import is_open
 
 KEY = 'radio'
 MOST_BYTES = 100 * 1000  # of a file
+# What it does until there is a set.
+BY_ITSELF = 'Παίζει από μόνο του, όλη μέρα. Μόνο τραγούδια άνω των εκατό ετών, με remix δικά μας.'
 desk = Desk(KEY, radio.EMPTY)
 
 
@@ -102,22 +104,34 @@ def page(wrong=(), typed=None):
   """wrong: (which form of the desk, why). typed: what they had written in it."""
   data = desk.saved()
   name = desk.name(data)
+  sets = dj.there(data['sets'])
+  songs = radio.songs(sets)
+  talk = [radio.asked(line) for line in data['talk']]
+  # The radio talks for itself only while it plays by itself.
+  is_radio = not talk and bool(songs)
   return hidden(
     flask.render_template(
       'radio.html',
       html_class='radio-page',
       title=name,
-      description=_('Κάθε set, ένας σταθμός. Άνοιξε το ραδιόφωνο και ψάξε.'),
+      description=_('Κάθε set, ένας σταθμός. Άνοιξε το ραδιόφωνο και ψάξε.')
+      if sets
+      else _(BY_ITSELF),
+      by_itself=_(BY_ITSELF),
       og_image=radio_share(),
       og_image_alt=name,
       name=name,
       wide=og_image.wide(greek.capitals(name)),
       music=data['music'],
       labels=[('', one) for one in radio.few(data['music'])],
-      sets=dj.there(data['sets']),
+      sets=sets,
+      songs=songs,
+      wide_dial=radio.wide([one['at'] for one in sets] + [song.at for _name, song in songs]),
+      first=sets[0]['at'] if sets else radio.SONGS['seikilos'].at,
       nights=dj.coming(data['nights'], tonight()),
       top=radio.countdown(data['top']),
-      talk=[radio.asked(line) for line in data['talk']],
+      talk=[(_(question), _(answer)) for question, answer in radio.ANSWERS] if is_radio else talk,
+      is_radio=is_radio,
       speaker=speaker_of(data),
       on_air=is_open(KEY),
       sites=dj_sets.SITES,
@@ -126,6 +140,7 @@ def page(wrong=(), typed=None):
       radio=radio,
       dj=dj,
       form=TapForm() if desk.is_at(viewer()) else None,
+      takes_file=secret_pages.picks_member(KEY, viewer()),
       saved=data,
       today=tonight().isoformat(),
       wrong=dict([wrong]) if wrong else {},
@@ -227,7 +242,7 @@ class RadioPhotos(Place, name='radio'):
 ###############################################################################
 # In a file
 ###############################################################################
-@page_files.takes(KEY, desk.is_at, MOST_BYTES, 'This is not a file of a radio.')
+@page_files.takes(KEY, desk.is_at, MOST_BYTES, 'This is not a file of a radio.', adds=True)
 def put_radio(file):
   """Whoever has the whole name that a file says gets the page with it, unless it is
   somebody's already."""
@@ -236,3 +251,11 @@ def put_radio(file):
   desk.change(radio.with_file, file, sets, tonight(), random.random())
   secret_pages.give(KEY, name)
   return 'The radio is on.'
+
+
+@app.route('/@radio/', methods=['POST'])
+def radio_save():
+  """The one that came with the form in the studio."""
+  desk.checked()
+  page_files.from_form(KEY)
+  return back()

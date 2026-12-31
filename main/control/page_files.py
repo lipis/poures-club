@@ -12,7 +12,8 @@ the JSON file and stuff?" (Lipis, 2026-12-30). So a file has one more way in:
    puts it on with one tap. It gets the same check as with the form.
 
 The file before stays aside, for the Undo. A page of this kind has @takes() on the function that
-puts a file on it."""
+puts a file on it. One with a desk of its own only adds what is in a file to what is there, and
+what has to go goes at the desk, so it has no Undo."""
 
 import collections
 import hashlib
@@ -34,15 +35,15 @@ from .history import viewer
 from .secret_page import TapForm
 
 # may_add: who adds its file. most: the bytes of one. wrong: what they hear about a file of
-# something else. take: puts what is in a file on the page and returns what to say, or raises a
-# ValueError and changes nothing.
-Page = collections.namedtuple('Page', 'may_add most wrong take')
+# something else. adds: whether what was on the page stays. take: puts what is in a file on the
+# page and returns what to say, or raises a ValueError and changes nothing.
+Page = collections.namedtuple('Page', 'may_add most wrong adds take')
 PAGES = {}  # by the key of the page (secret_pages.PAGES)
 
 
-def takes(key, may_add, most, wrong):
+def takes(key, may_add, most, wrong, adds=False):
   def decorator(take):
-    PAGES[key] = Page(may_add, most, wrong, take)
+    PAGES[key] = Page(may_add, most, wrong, adds, take)
     return take
 
   return decorator
@@ -94,7 +95,7 @@ def put_on(key, raw, came=None):
   files_db.waits = {} if came else files_db.waits
   files_db.put()
   drop(old)
-  if files_db.before:
+  if files_db.before and not PAGES[key].adds:
     util.flash_undo(said, 'Undo', flask.url_for('page_file_undo', key=key))
   else:
     flask.flash(said, category='success')
