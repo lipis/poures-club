@@ -22565,6 +22565,7 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/', follow_redirects=True).text  # the page of the Poker club
     self.assertIn(invited, page)
     self.assertIn('href="%s"' % url, page)
+    self.assertRegex(self.page('/stoixismash/'), r'<strong>\S+ \d+ €</strong>')  # its worth
 
     # What they drink is all that they are asked, and the price is of the whole dinner. That
     # is the yes too, and the two hear at once.
@@ -23874,6 +23875,7 @@ class AppTest(unittest.TestCase):
     pages = ['/clubs/agents/', '/clubs/tennis/', '/bob/', '/whats-new/', '/profile/', '/rafa/']
     for path in pages + ['/big3/']:
       self.assertIsNone(about_bets(path), path)
+    self.assertIn('Με δωρεάν μάρκες, για όλους.', self.page('/whats-new/'))  # on a live match
     # A link somebody sent them opens the ranking, which says why.
     for path in ('/bets/bob/', '/bets/%d/' % bet_db.key.id()):
       self.assertEqual(self.client.get(path).location, '/clubs/tennis/', path)
@@ -24985,7 +24987,9 @@ class AppTest(unittest.TestCase):
     self.assertIn('data-smash="euros"', page)
     self.assertIn('?chips=1', page)
     for place in ('/clubs/chess/', path):
-      self.assertIn('href="/stoixismash/alice/bob/"', self.page(place), place)
+      page = self.page(place)
+      self.assertIn('href="/stoixismash/alice/bob/"', page, place)
+      self.assertIn('slip-virtual', page, place)
     self.virtual_bet(neo, captain, self.bob, self.alice, 5)
     slip_db = self.virtual_bets()[-1]
     self.login(captain)
@@ -30071,7 +30075,9 @@ class AppTest(unittest.TestCase):
     other = self.app.test_client()
     self.assertEqual(self.tuned_in('/rules/', other), '/tv/')
     self.assertIn('VIRTUAL', self.on_the_set(other))
-    self.assertIn('παίζεται μόνος του και δεν μετράει πουθενά', other.get(path).text)
+    page = other.get(path).text
+    self.assertIn('παίζεται μόνος του και δεν μετράει πουθενά', page)
+    self.assertNotIn('Το σκορ το κρατάνε οι δύο παίχτες', page)
     # Whoever watches counts, the two on the court too, but nobody becomes a fan of it.
     members = {user_db.username: user_db for user_db in (self.admin, *self.players_of_the_demo())}
     for user_db in members.values():

@@ -373,7 +373,7 @@ def for_home(all_slips, user_db):
 # The till
 ###############################################################################
 # One of the two of a match, to put money on, with the chance that they have.
-Side = collections.namedtuple('Side', 'player other percent')
+Side = collections.namedtuple('Side', 'player other percent is_demo')
 
 
 def until():
@@ -402,7 +402,10 @@ def sides(live_db, players=None):
   if not stakes.is_open(percent):
     return None
   first, second = players
-  return [Side(first, second, percent), Side(second, first, 100 - percent)]
+  return [
+    Side(first, second, percent, live_db.demo),
+    Side(second, first, 100 - percent, live_db.demo),
+  ]
 
 
 def live_matches():
