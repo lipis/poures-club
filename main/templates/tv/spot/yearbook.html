@@ -1,0 +1,21 @@
+## The page of the yearbook for whoever wasn't there on the day of the photos
+## (control/tv_build_up.py).
+# import 'tv/build_up.html' as bu
+# import 'tv/reunion.html' as reunion
+# set said = show.count
+# set names = ['CAMERA SHY', 'WAS LATE', 'NEW HAT', 'NO COMMENT', 'WHO, ME?', 'BLINKED', 'ASLEEP', 'BEHIND TEX']
+# set some = [said.faceless, 8]|min
+<div class="bu-page" aria-hidden="true">
+  <p class="bu-class">CLASS OF 2002</p>
+  <ul class="bu-frames {{'is-one-row' if some < 5}}" style="--cols: {{some if some < 5 else (some + 1) // 2}}">
+    # for n in range(some)
+      <li style="--n: {{n}}"><span class="bu-photo">{{bu.sketch(n)}}</span><b>{{names[n]}}</b></li>
+    # endfor
+  </ul>
+</div>
+<div class="ts-say">
+  <p class="ts-top">{{'THE WHOLE CLUB' if said.of_club else 'ON TONIGHT’S LIST'}}</p>
+  <p class="ts-head">{{said.faceless}} NOT PICTURED</p>
+  <p class="ts-line">NEVER UPLOADED A PHOTO. WE DREW THEM FROM MEMORY.</p>
+</div>
+{{reunion.strip(show.night)}}

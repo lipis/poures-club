@@ -59,7 +59,9 @@ Whose turn it is of the ads (`site/tv-turns.ts`) and when the TV changes channel
 (`site/tv-zapping.ts`) is up to the browser, because only the browser knows what has really been
 on. What No. 1 wears, drives and gives away is in `control/tv_number_one.py`, and `pourcedes.py`
 is the car. The ads for a night of the poker club that is ahead are in `control/tv_reunion.py`
-and `control/tv_new_york.py`, and what the characters say in them in `poker_promo.py`.
+and `control/tv_new_york.py`, and what the characters say in them in `poker_promo.py`. Its last
+hours, in numbers, are in `control/tv_build_up.py`, and their place in the day is `BUILD_UP` in
+`tv_guide.py`.
 `control/tv_programme.py` puts all of it on a page, `tv_desk.py` is what somebody has changed
 by hand, and `control/tv_owner.py` the control room that they do it from. `site/tv-window.ts`
 takes the picture out of the browser. `tv_follows.py` is who follows what, and

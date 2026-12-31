@@ -38,7 +38,7 @@
   }
 }
 /* The words next to a picture, and under it where there is no room for that. */
-:is(.tv-nuts, .tv-liberty, .tv-rink, .tv-opening) {
+:is(.tv-nuts, .tv-liberty, .tv-rink, .tv-opening, .tv-muck, .tv-tank) {
   .ts-in {
     grid-template-columns: minmax(0, 1fr);
     padding: 5cqh calc(80cqh - 1cqw) 16cqh 5cqw;

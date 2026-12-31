@@ -8,11 +8,13 @@ heard, and the door for whoever wants to knock. The words are in poker_promo.py.
    the club's. Nobody asks the night who is coming, so none of this can say it. The house is
    there by the name that all of us call it (Lipis, the same day), without anything that says
    where it stands or who else lives in it, and there is no money.
-3. They begin a day before the first hand, and they are gone when the night itself is on
-   (control/poker_tv.py). Only whoever has that on their TV hears what time it begins there.
+3. They begin a day before the first hand and go on until somebody deals it (Lipis, the same day:
+   "for all, until it starts"). Whoever has the night itself on their TV (control/poker_tv.py)
+   has it instead of these, and only they hear what time it begins there.
 
 Three of every four ads are about it (tv_spots.LOUD), and the two big channels and New York have
-the trailer. What the city around it has to say is in tv_new_york.py."""
+the trailer. What the city around it has to say is in tv_new_york.py, and what everybody has
+said about coming, in the last hours, in tv_build_up.py."""
 
 import collections
 from datetime import datetime
@@ -32,6 +34,7 @@ import poker_persona
 import poker_promo
 import poker_store
 from poker_tv import EVE  # the module's name would hide control/poker_tv.py (control/__init__.py)
+from poker_tv import LATE
 
 from .poker import wears_lights
 from .poker_tv import times_of
@@ -48,9 +51,9 @@ GANG_KEPT = 10 * 60  # seconds
 SEATS, RUNNERS, CHIRPS, SELFIES = 10, 3, 3, 2
 
 # hour: of the first hand, as everybody here reads it. until: the same moment for the clock.
-# opens: when it is on TV, for whoever has it there, or ''. hours: its schedule. house: where
-# it is (poker_house.House), or None.
-Night = collections.namedtuple('Night', 'hour until opens hours house')
+# is_late: that has passed. opens: when it is on TV, for whoever has it there and until it is, or
+# ''. hours: its schedule. house: where it is (poker_house.House), or None.
+Night = collections.namedtuple('Night', 'hour until is_late opens hours house')
 
 
 @once
@@ -59,9 +62,10 @@ def tonight(viewer):
   night_db = poker_store.special_night() if viewer.in_crew else None
   if not night_db or not night_db.official or night_db.tournament or night_db.status != 'open':
     return None
-  times = times_of(night_db)
+  times, now = times_of(night_db), datetime.utcnow()
   opens = times.midnight - EVE
-  if not times.starts - AHEAD <= datetime.utcnow() < opens:
+  # A host who is late is still coming, for a while. Once they said the word it has begun.
+  if night_db.began or not times.starts - AHEAD <= now < times.starts + LATE:
     return None
   user_db = viewer.user_db
   at_home = poker_store.can_watch(user_db, night_db) and not poker_store.at_table(user_db, night_db)
@@ -70,7 +74,8 @@ def tonight(viewer):
   return Night(
     clock(times.starts),
     times.starts.isoformat() + 'Z',
-    clock(opens) if at_home else '',
+    now >= times.starts,
+    clock(opens) if at_home and now < opens else '',
     [hour._replace(at=clock(hour.at)) for hour in hours],
     house and house._replace(kids=False, photo=''),
   )

@@ -7576,6 +7576,9 @@ class AppTest(unittest.TestCase):
 
   def test_the_control_room_says_nothing_of_what_is_only_for_some(self):
     import random
+    from unittest import mock
+
+    import poker_store
 
     self.tv_night()
     director = self.director()
@@ -7590,12 +7593,17 @@ class AppTest(unittest.TestCase):
       pages[2] = pages[2].split('data-tv-control')[1]
       return pages
 
-    with self.tv_at(12, day=30):  # before its ads as well, that everybody sees (tv_reunion.py)
-      before = seen()
     with self.tv_at(21, 30):
+      with mock.patch.object(poker_store, 'can_watch', return_value=False):
+        before = seen()  # as if nobody had it
       self.assertTrue(self.watches(self.admin))
       self.assertFalse(self.watches(director))
       self.assertEqual(seen(), before)
+    # The ads of it are for all of us (tv_reunion.py), without the hour that it begins on TV.
+    with self.tv_at(20, 30):
+      for page in seen()[::2]:
+        self.assertIn('THE REUNION', page)
+        self.assertNotIn('LIVE ON POURES TV', page)
 
   # Somebody at the decks (dj.py, control/dj.py) -----------------------------------
   def put_dj(self, **more):
@@ -30058,6 +30066,14 @@ class AppTest(unittest.TestCase):
         ads = self.ads_for(user_db)
         for kind in self.reunion_ads():
           found.setdefault(kind, []).append(ads[kind])
+    # And its last hours, in numbers: before anybody has said no, and when somebody has.
+    for answer in ('asked', 'no'):
+      (erin,) = self.on_the_list(answer)
+      with self.tv_at(22, 30):
+        for user_db in (poker, self.carol, erin):
+          ads = self.ads_for(user_db)
+          for kind in self.build_up_ads():
+            found.setdefault(kind, []).append(ads[kind])
     self.assertEqual(set(found), {kind.name for kind in tv_spots.KINDS})
     for kind, ads in found.items():
       for one in ads:
@@ -30452,7 +30468,9 @@ class AppTest(unittest.TestCase):
     in_guide = {
       name for channel in tv_guide.CHANNELS for zone in channel.zones for name in zone.shows
     }
-    # The change of the year has a minute, and no hour (tv_new_year.py).
+    # The change of the year has a minute, and no hour (tv_new_year.py). The last hours before a
+    # night of the Poker club are on whatever day that is.
+    in_guide |= {name for names in tv_guide.BUILD_UP[1].values() for name in names}
     self.assertEqual(in_guide, set(shows) - {'change'})
     # What somebody has written, and the name of a place, which is the same in every language.
     found = set()
@@ -30515,8 +30533,9 @@ class AppTest(unittest.TestCase):
       look()
     # And one is there only on the day of a night of the Poker club.
     self.reunion_night()
-    with self.tv_at(14):
-      look()
+    for hour in (14, 22):
+      with self.tv_at(hour):
+        look()
     self.assertEqual(found, set(shows))
 
   def test_whoever_asks_for_the_programme_first_leaves_no_trace_in_it(self):
@@ -30934,7 +30953,7 @@ class AppTest(unittest.TestCase):
     # For us it is the last one, so nobody else misses a number. They say who the characters
     # are, and not which of us is one of them.
     told, rest = self.programme(agent)
-    self.assertLessEqual(closed - {'chips', 'reunion'}, set(told))
+    self.assertLessEqual(closed - {'chips', 'reunion', 'buildup'}, set(told))
     last = rest['channels'][-1]
     self.assertEqual((last['key'], last['number']), ('new-york', 4))
     page = self.tv('/tv/new-york/', agent).text
@@ -43091,7 +43110,8 @@ class AppTest(unittest.TestCase):
     """`with self.tv_at(22, 30):` it is that time on Poures TV, in UTC."""
     from unittest import mock
 
-    pages = [importlib.import_module('control.' + name) for name in ('poker_tv', 'tv_reunion')]
+    names = ('poker_tv', 'tv_reunion', 'tv_build_up')
+    pages = [importlib.import_module('control.' + name) for name in names]
     clocks = [mock.patch.object(page, 'datetime', wraps=datetime) for page in pages]
     now = datetime(2026, 12, 31, hour, minute, second) + timedelta(days=day - 31)
 
@@ -43105,6 +43125,10 @@ class AppTest(unittest.TestCase):
           clock.stop()
 
     return At()
+
+  def tv_now(self, now):
+    """tv_at() for a moment."""
+    return self.tv_at(now.hour, now.minute, day=(now.date() - date(2026, 11, 30)).days)
 
   def tv_tap(self, night_db, *taps):
     """What the table has tapped so far: (minutes after midnight in UTC, kind, seat)."""
@@ -43196,17 +43220,32 @@ class AppTest(unittest.TestCase):
       self.assertIn('IT’S COMING', trailer)
       self.assertNotIn('23:00', trailer)
       self.assertNotIn('reunion', self.programme(self.member_of('trinity'))[0])
-    # From the day before until the night itself is on TV.
-    starts = night_db.starts_at - timedelta(days=1)
+    # From the day before until somebody deals, and they wait for a host who is late.
+    first, late = night_db.starts_at, timedelta(hours=3)
     for now, is_on in (
-      (starts - timedelta(minutes=1), False),
-      (starts, True),
-      (datetime(2026, 12, 31, 20, 59), True),
-      (datetime(2026, 12, 31, 21), False),
+      (first - timedelta(days=1, minutes=1), False),
+      (first - timedelta(days=1), True),
+      (datetime(2026, 12, 31, 21, 30), True),
+      (first + late - timedelta(minutes=1), True),
+      (first + late, False),
     ):
-      with self.tv_at(now.hour, now.minute, day=now.day):
+      with self.tv_now(now):
         self.assertEqual(of(self.carol), kinds if is_on else set(), now)
         self.assertEqual('reunion' in self.programme(self.carol)[0], is_on)
+    # The clock of a host who is late has nothing left to count.
+    for minute, says in ((-1, 'UNTIL SHUFFLE UP AND DEAL'), (1, 'ANY MINUTE NOW')):
+      with self.tv_now(first + timedelta(minutes=minute)):
+        self.assertIn(says, self.ad(self.ads_for(self.carol)['reunion']))
+    # The hour that it began on their TV is no news any more.
+    with self.tv_at(21, 30):
+      self.assertNotRegex(self.ad(self.ads_for(dave)['felt']), '23:00|LIVE ON')
+    night_db = self.fresh(night_db)
+    night_db.began = first
+    night_db.put()
+    with self.tv_now(first + timedelta(minutes=1)):
+      self.assertEqual(of(self.carol), set())
+    night_db.began = None
+    night_db.put()
     # The host says where, and it is at theirs until then. Of a place that is nobody's there is no
     # house to show.
     for place, said in (('Boboσπιτο', 'Boboσπιτο'), ('The attic', 'SHUFFLE UP AND DEAL')):
@@ -43228,6 +43267,179 @@ class AppTest(unittest.TestCase):
         self.assertEqual(of(self.carol), set(), values)
       night_db.populate(**was)
       night_db.put()
+
+  # Its last hours, in numbers (control/tv_build_up.py) ---------------------------------
+  def build_up_ads(self):
+    return importlib.import_module('control.tv_build_up').NAMES
+
+  def on_the_list(self, *answers, told=True):
+    """One more on the list of the night for each of these, 'asked' or 'no'. told: whether their
+    invitation is out."""
+    import poker_notify
+
+    night_db = self.model.PokerNight.get_by_id(2027)
+    invited, people = dict(night_db.invited or {}), []
+    heard = {**dict.fromkeys(invited, 'asked'), **((night_db.told or {}).get('people') or {})}
+    for answer in answers:
+      user_db = self.member_of('guest%d' % (len(invited) + len(people)), 'poker')
+      people.append(user_db)
+      night_db.invited = {**(night_db.invited or {}), str(user_db.key.id()): answer}
+      if told:
+        heard[str(user_db.key.id())] = answer if answer == 'no' else 'asked'
+    known = {'facts': poker_notify.facts(night_db), 'at': None}
+    night_db.told = {**known, **(night_db.told or {}), 'people': heard}
+    night_db.put()
+    return people
+
+  def counts(self, user_db=None):
+    """The numbers that the TV says of the night at half past ten in the evening of UTC."""
+    with self.tv_at(22, 30):
+      return self.ads_for(user_db or self.carol)['field'].show['count']
+
+  def test_the_last_hours_before_a_night_are_in_numbers(self):
+    import html
+
+    from control import tv_build_up
+
+    kinds = set(self.build_up_ads())
+    kenji, _contract = self.in_team(self.alice)
+    night_db = self.reunion_night('Nikos')
+    people = self.on_the_list('asked', 'asked', 'no')
+    of = lambda user_db: kinds & set(self.ads_for(user_db))  # noqa: E731
+    first = night_db.starts_at
+    for now, is_on in (
+      (first - tv_build_up.BEFORE - timedelta(minutes=1), False),
+      (first - tv_build_up.BEFORE, True),
+      (first + timedelta(minutes=20), True),  # the host is late
+    ):
+      with self.tv_now(now):
+        self.assertEqual(of(self.carol), kinds if is_on else set(), now)
+    with self.tv_at(22, 30):
+      # All of us, at the table or not, and nobody else.
+      for user_db in (self.carol, self.alice, self.bob, self.admin, *people):
+        ads = self.ads_for(user_db)
+        self.assertLessEqual(kinds, set(ads), user_db.username)
+        for kind in kinds:
+          text = html.unescape(self.ad(ads[kind]) + ads[kind].news + ads[kind].why)
+          text = text.replace('Alicoσπιτο', '')
+          self.assertEqual(re.findall('(?i)€|alic|bob|carol|nikos|guest', text), [], kind)
+      for user_db in (None, self.member_of('neo'), kenji):
+        self.assertEqual(of(user_db), set())
+      # They are the first thing that runs along the bottom, on every channel but the kids'.
+      _shows, rest = self.programme(self.carol)
+      for key, lines in rest['tickers'].items():
+        said = ' '.join(lines[0]) if lines else ''
+        self.assertEqual('Στο τραπέζι 3, πάσο 1, το σκέφτονται 2' in said, key != 'kids', key)
+    # Somebody dealt, so nobody counts any more.
+    night_db = self.fresh(night_db)
+    night_db.began = first
+    night_db.put()
+    with self.tv_now(first):
+      self.assertEqual(of(self.carol), set())
+
+  def test_the_numbers_of_a_night_are_true(self):
+    import poker_store
+
+    self.reunion_night('Nikos')  # so alice, bob and a guest without an account come
+    self.assertEqual(self.counts()[:5], (3, 3, 0, 0, 0))
+    with self.tv_at(22, 30):
+      ads = self.ads_for(self.carol)
+    self.assertNotIn('tank', ads)  # there is nobody in it
+    self.assertIn('NOBODY FOLDED.', self.ad(ads['muck']))
+    dave, erin, _no = self.on_the_list('asked', 'asked', 'no')
+    self.on_the_list('asked', told=False)  # nobody has asked them yet, so they owe no answer
+    self.assertEqual(self.counts()[:5], (6, 3, 1, 2, 0))
+    # Only whoever reads their invitation has opened it, once.
+    night_db = self.model.PokerNight.get_by_id(2027)
+    for user_db in (dave, dave, self.alice, self.bob):
+      self.login(user_db)
+      self.assertEqual(self.client.get('/poker/2026/').status_code, 200, user_db.username)
+    self.assertEqual(poker_store.who_opened(night_db), [str(dave.key.id())])
+    self.assertEqual(self.counts()[3:5], (2, 1))
+    with self.tv_at(22, 30):
+      mine, theirs = self.ads_for(dave)['tank'], self.ads_for(self.carol)['tank']
+    self.assertIn('AT LEAST <b>1</b> OPENED IT', self.ad(theirs))
+    # It leads whoever owes an answer to it, and says so to nobody.
+    self.assertEqual((mine.url, theirs.url), ('/poker/2026/', '/clubs/poker/'))
+    self.assertEqual((mine.why, mine.news), (theirs.why, theirs.news))
+    # With an answer they aren't among them. The last one is no number any more.
+    self.login(erin)
+    self.client.get('/poker/2026/')
+    self.assertEqual(self.counts()[3:5], (2, 2))
+    self.act('/poker/2026/', do='no')
+    self.assertEqual(self.counts()[:5], (6, 3, 2, 1, 0))
+    self.login(dave)
+    self.act('/poker/2026/', do='yes')
+    self.assertEqual(self.counts()[:5], (6, 4, 2, 0, 0))
+
+  def test_an_invitation_opens_whatever_is_wrong_with_the_numbers(self):
+    from unittest import mock
+
+    import poker_notify
+    import poker_store
+
+    night_db = self.reunion_night()
+    (dave,) = self.on_the_list('asked')
+    self.login(dave)
+    with mock.patch.object(poker_store, 'opened', side_effect=ValueError):
+      self.assertEqual(self.client.get('/poker/2026/').status_code, 200)
+    self.assertEqual(poker_store.who_opened(night_db), [])
+    self.client.get('/poker/2026/')
+    self.assertEqual(len(poker_store.who_opened(night_db)), 1)
+    # From the beginning, the next one is another one.
+    self.assertIsNone(poker_notify.go_back(self.fresh(night_db)))
+    self.assertEqual(poker_store.who_opened(night_db), [])
+
+  def test_one_without_a_photo_is_never_pointed_at(self):
+    """Of two or more the TV says how many. Of one it says how many there are in the whole club."""
+    self.reunion_night()
+    dave, erin = self.on_the_list('asked', 'no')
+    everybody = self.model.User.members()
+
+    def with_a_photo(*user_dbs):
+      for user_db in everybody:
+        user_db.photo = 1 if user_db in user_dbs else 0
+        user_db.put()
+      found = self.counts()
+      return found.faceless, found.of_club
+
+    self.assertEqual(with_a_photo(), (4, False))  # alice, bob and the two of them
+    self.assertEqual(with_a_photo(self.alice, self.bob), (2, False))
+    self.assertEqual(with_a_photo(self.alice, self.bob, dave), (len(everybody) - 3, True))
+    with self.tv_at(22, 30):
+      page = self.ad(self.ads_for(erin)['yearbook'])
+      self.assertIn('THE WHOLE CLUB', page)
+      # It leads whoever has none to where they put one.
+      self.assertEqual(self.ads_for(erin)['yearbook'].url, '/profile/')
+      self.assertEqual(self.ads_for(self.alice)['yearbook'].url, '/clubs/poker/')
+    with_a_photo(*everybody)
+    with self.tv_at(22, 30):
+      self.assertNotIn('yearbook', self.ads_for(erin))
+
+  def test_the_last_hours_are_in_the_guide(self):
+    import tv_guide
+
+    from control import tv_build_up
+
+    night_db = self.reunion_night()
+    first = night_db.starts_at
+    hours = [('%sZ' % at.isoformat()) for at in (first - tv_build_up.BEFORE, first)]
+    zones = lambda user_db: {  # noqa: E731
+      channel['key']: [zone for zone in channel['zones'] if zone.get('from')]
+      for channel in self.programme(user_db)[1]['channels']
+    }
+    for hour in (14, 22):  # all day long, so that everybody can see when it begins
+      with self.tv_at(hour):
+        found = zones(self.carol)
+        self.assertEqual(found.pop('kids'), [])
+        self.assertEqual(set(found), set(tv_guide.BUILD_UP[1]))
+        for (zone,) in found.values():
+          self.assertEqual([zone['from'], zone['until']], hours)
+          self.assertEqual(zone['title'], 'Ως την πρώτη μοιρασιά')
+          self.assertEqual(zone['shows'][0], 'buildup')
+        self.assertFalse(any(zones(None).values()))
+    with self.tv_at(12, day=29):
+      self.assertFalse(any(zones(self.carol).values()))
 
   def test_three_of_every_four_ads_are_about_the_night(self):
     tv_spots = importlib.import_module('control.tv_spots')

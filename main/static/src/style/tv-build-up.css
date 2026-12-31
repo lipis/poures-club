@@ -1,0 +1,650 @@
+/* The last hours before a night of the Poker club, in numbers (control/tv_build_up.py). The
+   strip under all of them is the one of tv-reunion.css, and a picture next to its words stands
+   as in tv-new-york.css. */
+.tv-spot:has(.bu-field, .bu-page) {
+  --gold: var(--oc-yellow-4);
+}
+/* The night has a clock of its own in that corner of the screen (poker-tv.css). */
+.nt-stage .pn-live {
+  visibility: hidden;
+}
+
+/* Everybody, as cards --------------------------------------------------------------- */
+.tv-field {
+  background: radial-gradient(90% 90% at 50% 34%, var(--oc-green-8), var(--oc-green-9) 60%, var(--oc-gray-9));
+  .ts-in {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    padding: 4cqh 5cqw 15cqh;
+    text-align: center;
+  }
+  .ts-head {
+    font-size: 4.2em;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    .ts-in {
+      padding: 4cqh 4cqw 17cqh;
+    }
+    .ts-head {
+      font-size: 2em;
+    }
+    .pn-series {
+      display: none;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    .ts-in {
+      grid-template-rows: minmax(0, 1fr);
+      padding: 4cqh 4cqw 12cqh;
+    }
+    .ts-head {
+      font-size: 3em;
+    }
+  }
+}
+/* The line that runs around every table. */
+.bu-felt {
+  position: absolute;
+  inset: -30cqh 2.5cqw 14.5cqh;
+  border: 0.5cqh solid var(--oc-yellow-5);
+  border-radius: 0 0 22cqh 22cqh;
+  opacity: 0.4;
+  @container spot (max-aspect-ratio: 3/2) {
+    bottom: 12cqh;
+    border-radius: 0 0 22cqw 22cqw;
+  }
+}
+.bu-field {
+  display: grid;
+  justify-items: center;
+  gap: 2.4cqh;
+  min-width: 0;
+}
+.bu-cards {
+  --high: min(calc(34cqh / var(--rows) - 1.6cqh), 19cqh, calc(108cqw / var(--cols)));
+  --row: var(--cols);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.6cqh calc(var(--high) * 0.14);
+  max-width: calc(var(--high) * 0.845 * var(--row));
+  @container spot (max-aspect-ratio: 3/2) {
+    --high: min(calc(44cqh / var(--tall) - 1.6cqh), calc(106cqw / var(--side)));
+    --row: var(--side);
+  }
+  li {
+    position: relative;
+    width: calc(var(--high) * 0.7);
+    height: var(--high);
+  }
+}
+.bu-back,
+.bu-front {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  border-radius: calc(var(--high) * 0.1);
+  box-shadow: 0 calc(var(--high) * 0.03) calc(var(--high) * 0.08) color-mix(in srgb, var(--oc-black) 45%, transparent);
+}
+.bu-back {
+  border: calc(var(--high) * 0.05) solid var(--oc-white);
+  background:
+    repeating-linear-gradient(45deg, transparent 0 14%, color-mix(in srgb, var(--oc-white) 40%, transparent) 14% 18%),
+    repeating-linear-gradient(-45deg, var(--oc-red-8) 0 14%, color-mix(in srgb, var(--oc-white) 40%, var(--oc-red-8)) 14% 18%);
+}
+.bu-front {
+  background: var(--oc-white);
+  color: var(--oc-gray-9);
+  font-size: calc(var(--high) * 0.48);
+  line-height: 1;
+  &.is-red {
+    color: var(--oc-red-7);
+  }
+}
+/* How they lie there in the end, which is all of it for whoever wants no movement. */
+.is-called .bu-back,
+:is(.is-tank, .is-folded) .bu-front {
+  scale: 0 1;
+}
+.bu-cards .is-folded {
+  opacity: 0.4;
+  filter: grayscale(1);
+  translate: 0 14%;
+  rotate: calc(12deg + var(--n) * 9deg);
+}
+.tv-spot.is-on {
+  @media (prefers-reduced-motion: no-preference) {
+    .bu-cards li {
+      animation: bu-dealt 0.4s calc(0.5s + var(--n) * 0.09s) cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+    }
+    .is-called .bu-back {
+      animation: bu-shut 0.16s calc(3s + var(--n) * 0.12s) ease-in backwards;
+    }
+    .is-called .bu-front {
+      animation: bu-opens 0.2s calc(3.16s + var(--n) * 0.12s) ease-out backwards;
+    }
+    .bu-cards .is-folded {
+      animation:
+        bu-dealt 0.4s calc(0.5s + var(--n) * 0.09s) cubic-bezier(0.2, 0.8, 0.3, 1) backwards,
+        bu-folds 0.5s calc(5.4s + var(--n) * 0.06s) ease-in both;
+    }
+    .is-tank .bu-back {
+      animation: bu-thinks 1.5s calc(5s + var(--n) * 0.17s) ease-in-out infinite;
+    }
+    .bu-said li {
+      animation: bu-says 0.45s 3s cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+      &.is-tank {
+        animation-delay: 4.6s;
+      }
+      &.is-folded {
+        animation-delay: 5.8s;
+      }
+    }
+  }
+}
+@keyframes bu-dealt {
+  from {
+    opacity: 0;
+    transform: translate(34cqw, -60cqh) rotate(260deg);
+  }
+}
+@keyframes bu-shut {
+  from {
+    scale: 1 1;
+  }
+}
+@keyframes bu-opens {
+  from {
+    scale: 0 1;
+  }
+}
+@keyframes bu-folds {
+  from {
+    opacity: 1;
+    filter: none;
+    translate: none;
+    rotate: none;
+  }
+}
+@keyframes bu-thinks {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  70% {
+    transform: translateY(-7%) rotate(-5deg);
+  }
+  85% {
+    transform: translateY(-7%) rotate(5deg);
+  }
+}
+@keyframes bu-says {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+.bu-said {
+  display: flex;
+  justify-content: center;
+  gap: 1.1em;
+  li {
+    display: flex;
+    align-items: baseline;
+    gap: 0.45em;
+    padding: 0.3em 0.9em 0.35em;
+    border-radius: 0.5em;
+    background: color-mix(in srgb, var(--oc-black) 62%, transparent);
+    font-size: 1.3em;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  b {
+    font-family: var(--font-family-display);
+    font-size: 2.1em;
+    line-height: 1;
+  }
+  .is-called b {
+    color: var(--oc-green-4);
+  }
+  .is-tank b {
+    color: var(--oc-yellow-4);
+  }
+  .is-folded b {
+    color: var(--oc-red-4);
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    gap: 0.5em;
+    li {
+      gap: 0.3em;
+      padding: 0.2em 0.5em 0.25em;
+      font-size: 0.74em;
+    }
+    b {
+      font-size: 1.7em;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    gap: 0.6em;
+    li {
+      flex-direction: column;
+      align-items: center;
+      gap: 0.15em;
+      padding: 0.4em 0.7em 0.45em;
+      font-size: 1em;
+    }
+    b {
+      font-size: 2.3em;
+    }
+  }
+}
+
+/* The muck -------------------------------------------------------------------------- */
+.tv-muck {
+  background: radial-gradient(80% 90% at 74% 44%, var(--oc-green-7), var(--oc-green-9) 56%, var(--oc-gray-9));
+  @container spot (max-aspect-ratio: 3/2) {
+    .bu-lamp {
+      background: radial-gradient(90% 60% at 50% 32%, var(--oc-green-7), var(--oc-green-9) 62%, var(--oc-gray-9));
+    }
+  }
+}
+.tv-muck .ny-art {
+  @container spot (min-aspect-ratio: 3/2) {
+    bottom: 14cqh;
+    width: 79cqh;
+    height: 79cqh;
+  }
+}
+.bu-lamp {
+  position: absolute;
+  inset: 0;
+}
+.bu-thrown {
+  .tv-spot.is-on & {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: bu-thrown 0.5s calc(0.9s + var(--n) * 0.42s) cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+    }
+  }
+}
+@keyframes bu-thrown {
+  from {
+    opacity: 0;
+    transform: translate(-420px, -190px) rotate(-150deg);
+  }
+}
+.bu-weed {
+  transform: translate(118px, 282px);
+  .tv-spot.is-on & {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: bu-weed 7.5s 0.4s linear infinite backwards;
+    }
+  }
+}
+.bu-roll {
+  .tv-spot.is-on & {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: bu-roll 1.5s linear infinite;
+    }
+  }
+}
+@keyframes bu-weed {
+  0% {
+    transform: translate(560px, 296px);
+  }
+  12% {
+    transform: translate(450px, 236px);
+  }
+  24% {
+    transform: translate(350px, 290px);
+  }
+  36% {
+    transform: translate(250px, 232px);
+  }
+  48% {
+    transform: translate(150px, 288px);
+  }
+  60% {
+    transform: translate(50px, 236px);
+  }
+  72% {
+    transform: translate(-60px, 292px);
+  }
+  100% {
+    transform: translate(-420px, 300px);
+  }
+}
+@keyframes bu-roll {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+/* The tank -------------------------------------------------------------------------- */
+.tv-tank {
+  background: linear-gradient(var(--oc-indigo-9), var(--oc-violet-9));
+  .ny-art {
+    @container spot (min-aspect-ratio: 3/2) {
+      bottom: 13cqh;
+      width: 80cqh;
+      height: 80cqh;
+    }
+  }
+  .ts-in {
+    padding-right: calc(76cqh + 2.5cqw);
+  }
+  .ts-head {
+    font-size: 4em;
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    .ts-head {
+      font-size: 1.9em;
+    }
+    &:has(.bu-seen) .ts-top {
+      display: none;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    .ny-art {
+      top: 4cqh;
+      width: min(90cqw, 47cqh);
+      height: min(90cqw, 47cqh);
+    }
+    .ts-in {
+      padding: calc(min(90cqw, 47cqh) + 5cqh) 5cqw 11cqh;
+    }
+    .ts-head {
+      font-size: 2.7em;
+    }
+  }
+}
+.bu-water {
+  .tv-spot.is-on & {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: bu-water 2.6s ease-in-out infinite alternate;
+    }
+  }
+}
+@keyframes bu-water {
+  to {
+    transform: translateY(5px);
+  }
+}
+.bu-float {
+  .tv-spot.is-on & {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: bu-float 2.2s calc(var(--late) * -1) ease-in-out infinite alternate;
+    }
+  }
+}
+@keyframes bu-float {
+  from {
+    transform: translateY(-4px) rotate(-5deg);
+  }
+  to {
+    transform: translateY(5px) rotate(6deg);
+  }
+}
+.bu-dots {
+  .tv-spot.is-on & {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: bu-dots 3.4s calc(0.6s + var(--late)) ease-in-out infinite both;
+    }
+  }
+}
+@keyframes bu-dots {
+  0%,
+  12% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  22%,
+  82% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+.bu-bubble {
+  .tv-spot.is-on & {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: bu-bubble 3.4s var(--late) linear infinite both;
+    }
+  }
+}
+@keyframes bu-bubble {
+  0% {
+    opacity: 0;
+    transform: none;
+  }
+  12% {
+    opacity: 0.8;
+  }
+  50% {
+    transform: translate(7px, -96px);
+  }
+  92% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-3px, -192px);
+  }
+}
+/* What a phone says about a message, and it is always right. */
+.bu-seen {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  margin-top: 0.4em;
+  padding: 0.6em 0.8em 0.65em;
+  border-radius: 0.8em 0.8em 0 0.8em;
+  background: var(--oc-green-8);
+  color: var(--oc-white);
+  font-size: 1.25em;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: left;
+  text-shadow: none;
+  b {
+    color: var(--oc-yellow-3);
+    font-size: 1.3em;
+    line-height: 1;
+  }
+  .bi {
+    color: var(--oc-cyan-3);
+    font-size: 1.6em;
+  }
+  .tv-spot.is-on & {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: bu-says 0.45s 4.2s cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+    }
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    margin-top: 0;
+    padding: 0.35em 0.6em 0.4em;
+    font-size: 0.72em;
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    font-size: 1em;
+  }
+}
+
+/* The yearbook ---------------------------------------------------------------------- */
+.tv-yearbook {
+  background: linear-gradient(120deg, var(--oc-red-9), color-mix(in srgb, var(--oc-red-9) 55%, var(--oc-gray-9)));
+  .ts-in {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 5cqh 60cqw 16cqh 5cqw;
+  }
+  .ts-top {
+    color: var(--gold);
+    letter-spacing: 0.06em;
+  }
+  .ts-head {
+    font-size: 3.1em;
+    letter-spacing: -0.02em;
+    line-height: 0.98;
+  }
+  .ts-line {
+    font-size: 1.3em;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    .ts-in {
+      padding: 4cqh 55cqw 17cqh 4cqw;
+    }
+    .ts-top {
+      font-size: 0.72em;
+      letter-spacing: 0;
+    }
+    .ts-head {
+      font-size: 1.7em;
+    }
+    .ts-line {
+      font-size: 0.78em;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    .ts-in {
+      grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+      align-items: center;
+      padding: 57cqh 5cqw 11cqh;
+    }
+    .ts-say {
+      gap: 0.4em;
+    }
+    .ts-head {
+      font-size: 2.8em;
+    }
+    .ts-line {
+      font-size: 1.1em;
+    }
+  }
+}
+.bu-page {
+  position: absolute;
+  top: 4.5cqh;
+  right: 3cqw;
+  bottom: 16cqh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 1.6cqh;
+  box-sizing: border-box;
+  width: 54cqw;
+  padding: 2cqh 2.4cqw 2.4cqh;
+  border-radius: 1cqh;
+  background: var(--oc-yellow-0);
+  box-shadow: -1cqw 1.4cqh 3cqh color-mix(in srgb, var(--oc-black) 45%, transparent);
+  color: var(--oc-gray-8);
+  text-align: center;
+  rotate: 1.2deg;
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    bottom: 18cqh;
+    width: 50cqw;
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    top: 4cqh;
+    right: 5cqw;
+    bottom: auto;
+    left: 5cqw;
+    width: auto;
+    height: 50cqh;
+  }
+}
+/* On the left, because the sign of the channel is over the other corner. */
+.bu-class {
+  padding-left: 0.4em;
+  font-family: var(--font-family-display);
+  font-size: 1.5em;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-align: left;
+  @container spot (max-width: 420px) {
+    font-size: 0.8em;
+  }
+}
+.bu-frames {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: 1.4cqh 1.6cqw;
+  min-height: 0;
+  li {
+    display: grid;
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+    justify-items: center;
+    gap: 0.4cqh;
+    box-sizing: border-box;
+    width: calc(100% / var(--cols) - 1.2cqw);
+    max-width: 38%;
+    height: calc(50% - 0.7cqh);
+    min-width: 0;
+  }
+  b {
+    font-size: 0.8em;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  &.is-one-row li {
+    height: 76%;
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    b {
+      display: none;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    b {
+      font-size: min(2.2cqw, 0.72em);
+      letter-spacing: 0;
+    }
+  }
+}
+.bu-photo {
+  display: grid;
+  place-items: end center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+  border: 0.35cqh solid var(--oc-gray-5);
+  border-radius: 0.6cqh;
+  background: var(--oc-gray-2);
+  li:nth-child(3n + 2) & {
+    background: var(--oc-cyan-1);
+  }
+  li:nth-child(3n) & {
+    background: var(--oc-pink-1);
+  }
+  svg {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+  }
+  .tv-spot.is-on & {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: bu-photo 0.5s calc(0.7s + var(--n) * 0.45s) steps(4, end) backwards;
+    }
+  }
+}
+/* They are drawn while somebody watches. */
+@keyframes bu-photo {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}

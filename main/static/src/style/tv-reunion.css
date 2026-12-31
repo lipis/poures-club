@@ -754,6 +754,17 @@
 /* Whoever might sit down --------------------------------------------------------------- */
 .tv-contender {
   background: var(--oc-black);
+  /* Wider than the three of them (.pn-one), or fit() in site/tv.ts takes the edge of their own
+     words for the edge of the screen and makes them small. */
+  .ts-in {
+    padding: 2cqh 3cqw 12cqh;
+    @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+      padding-bottom: 14cqh;
+    }
+    @container spot (max-aspect-ratio: 3/2) {
+      padding-bottom: 9cqh;
+    }
+  }
 }
 .pn-one {
   position: absolute;

@@ -55,6 +55,9 @@ type Zone = {
   days: number[] | null;
   date: string | null;
   bell: string | null;
+  // One that is there for a night of its own, whatever that is where whoever watches is.
+  from?: string;
+  until?: string;
 };
 type Channel = {
   key: string;
@@ -196,17 +199,32 @@ class Programme {
   }
 
   /** The zones of a day, in their order. Of two that begin together the one that is only for
-   * some days wins on them, and on a date of its own nothing else is on. */
+   * some days wins on them, and on a date of its own nothing else is on. One with a moment that
+   * it begins and one that it ends takes the place of all that begin in between. */
   zones(channel: Channel, day: Date): Zone[] {
     const date = `${day.getMonth() + 1}-${day.getDate()}`;
     const found = new Map<number, Zone>();
     for (const zone of channel.zones)
       if (zone.date === date) found.set(zone.start, zone);
     for (const zone of found.size ? [] : channel.zones) {
-      if (zone.date) continue;
+      if (zone.date || zone.from) continue;
       const isOurs = zone.days?.includes(day.getDay());
       if (isOurs || (!zone.days && !found.has(zone.start)))
         found.set(zone.start, zone);
+    }
+    const first = new Date(day).setHours(0, 0, 0, 0);
+    const last = new Date(day).setHours(24, 0, 0, 0);
+    for (const zone of channel.zones) {
+      const [from, until] = [zone.from, zone.until].map((at) =>
+        Date.parse(at ?? ''),
+      );
+      if (!(from < last && until > first)) continue;
+      const start = from > first ? new Date(from).getHours() : 0;
+      const end = until < last ? new Date(until).getHours() : 24;
+      for (const other of found.keys())
+        if (other === start || (other > start && other < end))
+          found.delete(other);
+      found.set(start, {...zone, start});
     }
     return [...found.values()].sort((one, other) => one.start - other.start);
   }

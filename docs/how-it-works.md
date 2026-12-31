@@ -288,7 +288,8 @@ thing on the front page for whoever visits.
    breakfast everywhere. After midnight there is the week that was, and more ads than at any
    other hour. What comes back comes back at the same time: a whole match at four, what the next
    one can end at seven, the news at eight, the final of a Slam at ten, and on Sunday evening
-   all of the week.
+   all of the week. Only a big night of the poker club changes that: for the crew the last three
+   hours before it belong to it, and they go on until somebody deals.
 7. **It has bells**, and one tap is all there is to them, with an account or without one. The
    one next to the name of a channel rings for the best of it: on the first one, when a match
    starts and on Sunday evening. Every show with an hour of its own has one as well, and so has
@@ -384,8 +385,9 @@ thing on the front page for whoever visits.
    is signed in sees who has put how much on whom, the two who play too. Another is the
    dinner of a bet with paparazzi (Stoixismash too), and only as much of it as they want. Before
    a big night of the poker club all of the crew hears at what time it is and in whose house, and
-   only the characters are in the ads, so nobody can tell who is coming. And the shop says about
-   how much a thing costs, where somebody sells it.
+   only the characters are in the ads, so nobody can tell who is coming. In its last hours they
+   hear how many are, how many said no and how many haven't said a word, and never who. And the
+   shop says about how much a thing costs, where somebody sells it.
 5. **There is music too.** A band puts its concerts on it, its songs, flyers with what it has
    to say, and sometimes a line on its blackboard, the same for everybody. The strips at the
    foot of a flyer have its Instagram, so you know whom to follow. A song is silent until you
