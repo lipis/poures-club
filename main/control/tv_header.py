@@ -55,7 +55,15 @@ COURT, LETTER, TABLE, COUCH = 'court', 'letter', 'table', 'couch'
 DEALT = timedelta(minutes=15)  # that it says that the game has just begun
 
 Way = namedtuple('Way', 'key url')
-Watcher = namedtuple('Watcher', 'user_db in_crew')  # all that tv_build_up.py asks of a viewer
+
+
+class Watcher:
+  """All that tv_build_up.py asks of a viewer. It is no tuple, as once.py has to know one from
+  another."""
+
+  def __init__(self, user_db):
+    self.user_db = user_db
+    self.in_crew = user_db.in_crew
 
 
 def safely(find, user_db):
@@ -151,8 +159,9 @@ def night_on_channel(user_db):
     return None
   is_on, night_db = show.act == night_show.ROOM, show.night_db
   is_there = is_on and poker_tv.is_at_table(show, user_db)
-  ways = [] if is_there else [Way(COUCH, flask.url_for('tv_home'))]
-  if night_db and not is_here(night_db) and is_theirs(user_db, night_db):
+  may_open = bool(night_db) and is_theirs(user_db, night_db)
+  ways = [] if is_there and may_open else [Way(COUCH, flask.url_for('tv_home'))]
+  if may_open and not is_here(night_db):
     ways.insert(0, Way(TABLE if is_on else LETTER, invitation_url(user_db, night_db)))
   if not ways:
     return None  # it is the page that they are on
@@ -264,7 +273,7 @@ def idle():
     return on
   channel, is_on, now = tv_guide.CHANNELS[0], tv_programme.needed().__contains__, datetime.utcnow()
   eve = safely(eve_on, user_db)
-  if eve and eve[0] <= now.isoformat() < eve[1]:
+  if eve and eve[0] <= '%sZ' % now.isoformat(timespec='seconds') < eve[1]:
     title = tv_guide.BUILD_UP[0]
   else:
     title = tv_guide.zone_at(channel, slam_store.to_local(now), is_on).title
@@ -280,7 +289,7 @@ def idle():
 
 def eve_on(user_db):
   """(from when, until when) the programme is about the night that comes, for one of us."""
-  return tv_build_up.eve(Watcher(user_db, user_db.in_crew))
+  return tv_build_up.eve(Watcher(user_db))
 
 
 app.jinja_env.globals['header_tv'] = on_it
