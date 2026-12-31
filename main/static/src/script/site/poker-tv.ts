@@ -11,6 +11,7 @@ import {refresh} from '../common/nav';
 import {every, pageSignal} from '../common/page';
 import type {Deal} from './announcer';
 import {showClock} from './clock24';
+import {BEFORE, ClubsMidnight, startOf} from './clubs-midnight';
 import {Final} from './poker-tv-final';
 import * as sound from './poker-tv-sound';
 import {Sparks} from './poker-tv-sparks';
@@ -177,6 +178,7 @@ const initNight = (root: HTMLElement): void => {
   let fileAt = 0;
   let isAsking = false;
   let askedAt = Date.now();
+  let clubs: ClubsMidnight | null = null;
   let crumbs = '';
   let crumbsUntil = 0;
   let asking = ''; // which question is open
@@ -269,8 +271,22 @@ const initNight = (root: HTMLElement): void => {
   const panel = (name: string): HTMLElement | null =>
     stage.querySelector(`.nt-panel.is-${name}`);
 
+  /** Before the last seconds, which are for the square, every club has some. In the demo there
+   * is no time for that. */
+  const playClubs = (left: number): boolean => {
+    const root = panel('clubs')?.querySelector<HTMLElement>('.cm');
+    const last = root?.querySelector<HTMLElement>('.cm-finale');
+    if (!root || !last || left > BEFORE || left <= startOf(last)) return false;
+    show('clubs');
+    line('');
+    if (clubs?.root !== root) clubs = new ClubsMidnight(root);
+    clubs.show(left);
+    return true;
+  };
+
   const playSquare = (at: number): void => {
     const left = (settings.midnight - at) / 1000;
+    if (playClubs(left)) return;
     if (left > settings.close) {
       playProgramme(at);
       return;

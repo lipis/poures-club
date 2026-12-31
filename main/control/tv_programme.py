@@ -209,6 +209,9 @@ def ticker(viewer, ready):
   for point in match_point.points(viewer.sees_bets):
     line = _('{names}: ο επόμενος αγώνας μπορεί να το κρίνει', names=names_of(point))
     found[tv_guide.TENNIS].append(('MATCH POINT', line))
+  if (viewer.today.month, viewer.today.day) == (12, 31):
+    line = _('Ο χρόνος αλλάζει σε όλα τα clubs μαζί, εδώ')
+    found[tv_guide.TENNIS].append(('23:58', line))
   for kind in tv_spots.KINDS:
     if kind.name in NO_NEWS:
       continue

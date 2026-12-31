@@ -395,8 +395,18 @@ def scene(show, user_db=None, seen=(), values=None):
     show=show, act=show.act, year=year_of(show), zipper=poker_press.ZIPPER, table=table,
     line=by_odds(table), heat=poker_tv.heat(show.actions), told=told(show, table),
     champion=next((row for row in table if row['who'] == champion), None), owner=poker_club.OWNER,
-    pub=poker_club.PUB, hour=hour_of(show), demo=show.demo, in_room=not user_db, **home,
+    pub=poker_club.PUB, hour=hour_of(show), demo=show.demo, in_room=not user_db,
+    clubs=clubs_of(show), **home,
   )  # fmt: skip
+
+
+def clubs_of(show):
+  """What comes before the last seconds at the square: a few in every club, as on every other
+  channel (tv_new_year.py). The demo has no time for it."""
+  from . import tv_new_year  # it imports the ones that import this module
+
+  is_ahead = show.act in (poker_tv.SQUARE, poker_tv.CHANGE) and not show.demo
+  return tv_new_year.round_of(year_of(show), in_crew=True) if is_ahead else None
 
 
 def year_of(show):
