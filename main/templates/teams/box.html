@@ -3,6 +3,7 @@
 # import 'macro/utils.html' as utils
 # import 'macro/team.html' as box
 # import 'macro/box_pass.html' as passes
+# import 'macro/story.html' as stories
 
 ## Where whoever is in somebody's box from outside lands, and the way in for whoever would like
 ## to be in one (control/box.py). scene: 'home', 'join' or 'member'.
@@ -31,6 +32,9 @@
         # else
           <h1>{{_('Ψάχνεις παίχτη;')}}</h1>
           <p>{{_('Πες τι κάνεις και μπες στη λίστα. Από εκεί προσλαμβάνουν οι παίχτες μας.')}}</p>
+        # endif
+        # if story
+          {{stories.story_button('box-story')}}
         # endif
       </header>
 
@@ -206,4 +210,7 @@
       </div>
     </div>
   </div>
+  # if story
+    {{stories.story_box('box-story', story, story.title, story.page, tags=instagram_tags(person.players))}}
+  # endif
 # endblock
