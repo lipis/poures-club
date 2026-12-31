@@ -40693,6 +40693,63 @@ class AppTest(unittest.TestCase):
     )
     self.assertEqual(self.table_on(page)[1], [['pets-guinea', 'pets-cat'], ['pets-dog !shoes-off']])
 
+  def test_poker_guinea_pig_eats_with_every_rebuy(self):
+    """It sits on the felt of a night at its place, for as long as that is on."""
+    self.poker_players()
+    self.login(self.alice)
+    self.client.post('/poker/house/', data={'rule': 'pets-guinea', 'area': 'brooklyn'})
+    pig, eats, bob = 'class="felt-pig', 'class="felt-leaf"', 'u%d' % self.bob.key.id()
+
+    def bodies(page):
+      return re.findall(r'<path d="(M8 0Q4 [^"]+)"', page)
+
+    night_db = self.new_night(place='')
+    url = '/poker/%d/' % night_db.key.id()
+    self.login(self.bob)
+    page = self.act(url, do='in')
+    self.assertNotIn(pig, page)
+    (thin, _on_the_rail) = bodies(page)
+    page = self.act(url, do='buy', amount='10')
+    self.assertIn(pig, page)
+    self.assertIn('Πεινάει: ένα μαρουλόφυλλο με κάθε rebuy', page)
+    self.assertEqual((bodies(page), eats in page), ([thin], False))
+    page = self.act(url, do='buy', amount='10')
+    self.assertIn('1 μαρουλόφυλλο απόψε', page)
+    self.assertIn(eats, page)
+    # All of it is as fat, the one in the house too.
+    (fatter,) = bodies(page)
+    self.assertNotEqual(fatter, thin)
+    self.assertEqual(bodies(self.page(url)), [fatter] * 3)
+    self.login(self.alice)
+    self.act(url, do='buy', amount='10')
+    page = self.act(url, do='buy', amount='10')
+    self.assertIn('2 μαρουλόφυλλα απόψε', page)
+    # A while later nobody has given it anything.
+    night_db = night_db.key.get(use_cache=False)
+    night_db.actions[-1]['at'] = '2026-12-26T21:00:00'
+    night_db.put()
+    page = self.act(url)
+    self.assertIn('2 μαρουλόφυλλα απόψε', page)
+    self.assertNotIn(eats, page)
+    page = self.act(url, do='undo', n=night_db.actions[-1]['n'])
+    self.assertIn('1 μαρουλόφυλλο απόψε', page)
+
+    # A double one is two, and where there are none it isn't hungry.
+    for kind, there in (('rebuy', True), ('freezeout', False)):
+      url = '/poker/%d/' % self.new_tournament(kind, place='').key.id()
+      self.login(self.bob)
+      self.act(url, do='in')
+      self.login(self.alice)
+      for player in ('u%d' % self.alice.key.id(), bob):
+        page = self.act(url, do='buy', player=player, times='1')
+      self.assertEqual(pig in page, there, kind)
+      self.act(url, do='start')
+      page = self.act(url, do='buy', player=bob, times='2')
+      self.assertEqual('2 μαρουλόφυλλα απόψε' in page, there, kind)
+    # At a place without one there is none.
+    self.client.post('/poker/house/', data={'rule': 'pets-cat', 'area': 'brooklyn'})
+    self.assertNotIn(pig, self.act('/poker/%d/' % night_db.key.id()))
+
   def stops_on(self, page):
     """The stops of the subway under the houses of a page: [(gang, area)], those that are
     there and those of the form that wait for a tap."""
