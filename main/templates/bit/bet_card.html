@@ -2,12 +2,15 @@
 ## middle and what each has left at their side. Once it is over it says who owes the dinner
 ## or when it is, and to every member who isn't at the table that there is a place for them.
 ## For its last day it has the picture of it in the place of the food.
-# from 'macro/bet.html' import days_text, face, left_text, nag, odds, owed, pieces, polaroid, summit with context
+# from 'macro/bet.html' import days_text, face, first_mark, left_text, nag, odds, owed, pieces, polaroid, summit with context
+# from 'macro/slip.html' import name, sign with context
 # set shown = bet_on_top
 # if shown
   <a class="bet bet-home bet-night" href="{{bet_url(shown)}}">
     # include 'bit/bet_sky.html'
+    <span class="bet-brand">{{sign()}} {{name()}}</span>
     <h2>The Bet</h2>
+    {{first_mark(shown)}}
     {{summit(shown)}}
     <span class="bet-score">
       # for player in shown.players
