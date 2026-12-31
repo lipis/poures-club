@@ -224,44 +224,13 @@
     font-weight: 700;
     white-space: nowrap;
   }
-  /* Who is closer to paying: both numbers over a bar that they share. */
-  .bet-odds {
-    display: grid;
-    grid-template-columns: auto 1fr auto;
-    gap: 7px 12px;
-    align-items: baseline;
-    max-width: 560px;
-    margin: 18px auto 0;
-    color: var(--oc-indigo-1);
-    font-size: 14px;
-    > b {
-      font-size: 20px;
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-    }
-    > .is-ahead {
-      color: var(--gold);
-    }
-  }
-  .bet-odds-bar {
-    display: flex;
-    grid-column: 1 / -1;
-    gap: 3px;
-    height: 10px;
-    i {
-      border-radius: 4px;
-      background: color-mix(in srgb, var(--oc-white) 28%, transparent);
-    }
-    .is-ahead {
-      background: var(--gold);
-    }
-  }
   /* The way to all the bets. */
   /* Over the sky, or nobody can tap it. */
   .bet-brand {
     position: relative;
     z-index: 1;
     display: flex;
+    grid-column: 1 / -1;
     gap: 8px;
     align-items: center;
     width: fit-content;
@@ -2106,6 +2075,56 @@
   .is-new {
     border-radius: 10px;
     animation: bet-lit 12s ease-in both;
+  }
+}
+
+/* Who is closer to paying: both numbers over a bar that they share. */
+.bet-odds {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 7px 12px;
+  align-items: baseline;
+  max-width: 560px;
+  margin: 18px auto 0;
+  color: var(--oc-indigo-1);
+  font-size: 14px;
+  > b {
+    font-size: 20px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  > .is-ahead {
+    color: var(--gold);
+  }
+}
+.bet-odds-bar {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 3px;
+  height: 10px;
+  i {
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--oc-white) 28%, transparent);
+  }
+  .is-ahead {
+    background: var(--gold);
+  }
+}
+/* The first of all the bets. */
+.bet-first {
+  display: block;
+  grid-column: 1 / -1;
+  margin-top: 8px;
+  color: var(--oc-white);
+  font-size: 15px;
+  font-weight: 600;
+  b {
+    margin-right: 4px;
+    padding: 1px 8px;
+    border-radius: 6px;
+    background: var(--gold);
+    color: var(--oc-gray-9);
+    font-weight: 800;
   }
 }
 
