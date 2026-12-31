@@ -1,22 +1,30 @@
 """A member's own poker place: its house rules, what it covers of the deck, the chips and
 the mat, whether it has a fireplace, a balcony and kids, and which part of the city it is
-in, all with taps, and its photo (/poker/house/), and the swap of one card of its hand
-(/poker/house/swap/). They are read on the page of a night there (poker/night_house.html)
-and in the table of the places on the Poker page (poker/houses.html), and there is the
-street with all of them too. How it all goes is in poker_house.py. What is said of a place
-is also drawn, as a house of its own (poker_home.py).
+in, all with taps, its photo and where it really is (/poker/house/), and the swap of one
+card of its hand (/poker/house/swap/). They are read on the page of a night there
+(poker/night_house.html) and in the table of the places on the Poker page
+(poker/houses.html), and there is the street with all of them too. How it all goes is in
+poker_house.py. What is said of a place is also drawn, as a house of its own (poker_home.py).
+Where it is stays out of all that: poker_address.py.
+
+Nobody has to save anything: every tap goes by itself as soon as it is made
+(/poker/house/auto/), and the button at the end only says that they are done.
 
 Whoever runs the club has the same page for anybody's place (/poker/house/<id>/), and
 goes from one that isn't set up to the next. The swap of a card is only for whoever won
 it."""
 
+from collections import namedtuple
+
 import flask
+import itsdangerous
 
 import auth
 from i18n import gettext as _
 import house_rules
 import model
 import photo
+import poker_address
 import poker_hands
 import poker_home
 import poker_house
@@ -43,6 +51,24 @@ app.jinja_env.tests['home_part'] = poker_home.shows
 
 
 UNDO = 'house-undo'  # flask.session[UNDO]: [whose place, what was said of it before]
+VISIT = 'house-visit'  # the salt of a Visit
+STAYS = 24 * 60 * 60  # seconds that one goes on for, to Google Photos and back
+
+
+class Visit(namedtuple('Visit', 'user_id was dealt last form')):
+  """What the form of a place carries with it, signed, because by its end every tap is saved
+  already: `was` is what was said of the place when they came, for its housewarming and for
+  the Undo, and `dealt` whether it had its cards. `form` is this one and `last` the one
+  before it (poker_house.form_of())."""
+
+  def is_old(self, user_db):
+    """The place has changed from somewhere else since the form was opened. All of it goes
+    with every tap, so it would put everything back as it shows it."""
+    return poker_house.form_of(user_db) not in (self.last, self.form)
+
+  def has_changed(self, user_db):
+    """The place isn't what it was when they came, and it was this form that changed it."""
+    return poker_house.form_of(user_db) == self.form and poker_house.said(user_db) != self.was
 
 
 def table_url():
@@ -152,6 +178,35 @@ def say_dealt(house):
   flask.flash(_('Τα πρώτα σου φύλλα: {hand}', hand=house.hand), category='success')
 
 
+def _signer():
+  return itsdangerous.URLSafeTimedSerializer(flask.current_app.secret_key, salt=VISIT)
+
+
+def visit_of(user_db):
+  """The Visit that a form comes from, or that goes on after Google Photos, and a new one for
+  whoever has just come."""
+  token, came = flask.request.values.get('visit', ''), flask.request.method == 'GET'
+  try:
+    visit = Visit(*_signer().loads(token, max_age=STAYS if came else None))
+  except itsdangerous.BadData:
+    visit = None
+  if visit and visit.user_id == user_db.key.id():
+    return visit
+  dealt, last = bool(poker_house.of(user_db).cards), poker_house.form_of(user_db)
+  was = poker_house.said(user_db)
+  return Visit(user_db.key.id(), was, dealt, last, poker_house.new_form())
+
+
+def save_form(user_db, visit):
+  """All that is tapped on the form."""
+  data = flask.request.form
+  rules, more = None, {}
+  # The question on the Poker page is only about what the place has, and not where it is.
+  if 'area' in data:
+    rules, more = data.getlist('rule'), about(data)
+  poker_house.save(user_db, rules, house_rules.covered(data), form=visit.form, **more)
+
+
 @app.route('/poker/house/', methods=['GET', 'POST'])
 @app.route('/poker/house/<int:user_id>/', methods=['GET', 'POST'])
 @auth.login_required
@@ -161,44 +216,44 @@ def poker_house_rules(user_id=None):
   mine = user_db.key == me.key
   form = NightActionForm()
   back = flask.request.values.get('next')
-  was = poker_house.said(user_db)
+  visit = visit_of(user_db)
   # Whoever runs the club can go on to the next place that isn't set up.
   rest = poker_house.missing(user_db.key) if poker_store.runs_club(me) and not back else []
   if form.validate_on_submit():
-    data = flask.request.form
-    rules, more = None, {}
-    # The question on the Poker page is only about what the place has, and not where it is.
-    if 'area' in data:
-      rules, more = data.getlist('rule'), about(data)
-    dealt = poker_house.save(user_db, rules, house_rules.covered(data), **more)
+    # With scripts it all is by now, and whoever tapped nothing leaves it as it was.
+    if 'saved' not in flask.request.form:
+      save_form(user_db, visit)
     house = poker_house.of(user_db)
-    new = bool(house.rules) and not (was or {}).get('rules')
-    to = form_url(rest[0]) if rest and 'on' in data else back
-    if mine and dealt:
+    new = bool(house.rules) and not (visit.was or {}).get('rules')
+    to = form_url(rest[0]) if rest and 'on' in flask.request.form else back
+    if mine and house.cards and not visit.dealt:
       say_dealt(house)
-    if not mine:
-      flask.session[UNDO] = [user_db.key.id(), was]
+    if not mine and visit.has_changed(user_db):
+      flask.session[UNDO] = [user_db.key.id(), visit.was]
       say_changed(house, new, to and (back or form_url(user_db)))
     elif not to:
       show_open(house, new)
     return flask.redirect(util.get_next_url(to or table_url()))
   house = poker_house.of(user_db)
-  if 'area' in flask.request.args:
-    # Tapped and not saved yet: it was to Google Photos and back (site/house.ts).
-    args = flask.request.args
-    taps = {**house_rules.covered(args), 'rules': args.getlist('rule')}
-    more = about(args)
-    more['area'] = poker_turf.area_of(user_db.key.id(), more['area'])
-    house = house._replace(
-      rules=house_rules.rules(taps), supplies=house_rules.supplies(taps), **more
-    )
+  visit = visit._replace(dealt=bool(house.cards), last=poker_house.form_of(user_db))
+  token = _signer().dumps(visit)
+  address = poker_address.written(user_db) if mine else None
   return flask.render_template(
     'poker/house.html',
     html_class='poker-form-page',
     title=house.name,
     house=house,
     mine=mine,
-    on_to=poker_store.own_place(rest[0].key) if rest and not was else '',
+    visit=token,
+    # Where every tap goes, and the same page again once a photo is in.
+    auto_url=flask.url_for('poker_house_auto', user_id=user_id),
+    here=flask.url_for('poker_house_rules', user_id=user_id, next=back, visit=token),
+    on_to=poker_store.own_place(rest[0].key) if rest and not visit.was else '',
+    # Where it really is. Of anybody else's they only learn whether it is there.
+    address=address,
+    address_map=poker_address.on_map(address[0]) if mine else '',
+    has_address=poker_address.is_there(user_db),
+    address_url=flask.url_for('poker_house_address', user_id=user_id),
     # Whose turf it would be in each part of the city.
     turfs=[(area, poker_house.gang_in(user_db, area)) for area in poker_turf.AREAS],
     topics=house_rules.TOPICS,
@@ -206,6 +261,27 @@ def poker_house_rules(user_id=None):
     form=form,
     back=back,
   )
+
+
+@app.route('/poker/house/auto/', methods=['POST'])
+@app.route('/poker/house/<int:user_id>/auto/', methods=['POST'])
+@auth.login_required
+def poker_house_auto(user_id=None):
+  """Every tap on the form, as soon as it is made (site/house.ts). It says nothing to anybody,
+  and answers with the hand of the place: the first tap on a new one deals it. With `undo`
+  all of the taps are taken back, and the place wasn't set up before them."""
+  user_db = whose(host_db(), user_id)
+  if not NightActionForm().validate_on_submit():
+    flask.abort(400)
+  visit = visit_of(user_db)
+  if visit.is_old(user_db):
+    flask.abort(409)
+  if 'undo' in flask.request.form and visit.was is None:
+    poker_house.put_back(user_db, None, visit.form)
+  else:
+    save_form(user_db, visit)
+  hand = flask.get_template_attribute('macro/poker_house.html', 'hand')
+  return str(hand(poker_house.of(user_db), all_five=True))
 
 
 @app.route('/poker/house/<int:user_id>/back/', methods=['POST'])
@@ -219,6 +295,28 @@ def poker_house_back(user_id):
   if changed == user_id:
     poker_house.put_back(user_db, was)
   return flask.redirect(util.get_next_url(flask.request.args.get('next') or table_url()))
+
+
+@app.route('/poker/house/address/', methods=['POST'])
+@app.route('/poker/house/<int:user_id>/address/', methods=['POST'])
+@auth.login_required
+def poker_house_address(user_id=None):
+  """Where it really is, for whoever comes (poker_address.py). It is a form of its own, so
+  that the address never goes along with the taps of the other one, nor with their Undo. The
+  script sends it as soon as it is written (`auto`), and gets its link to the map."""
+  me = host_db()
+  user_db = whose(me, user_id)
+  if not NightActionForm().validate_on_submit():
+    flask.abort(400)
+  data = flask.request.form
+  if 'delete' in data:
+    poker_address.delete(user_db)
+  elif not poker_address.save(user_db, data.get('street'), data.get('bell'), me):
+    flask.abort(409)
+  if 'auto' in data:
+    url = poker_address.on_map(poker_address.written(user_db)[0])
+    return url, {'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store'}
+  return flask.redirect(util.get_next_url(data.get('next') or form_url(user_db)))
 
 
 ###############################################################################

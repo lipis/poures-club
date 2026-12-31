@@ -75,8 +75,6 @@
     <span>{{user_db.nickname or user_db.name}}</span>
     # if first
       <small>{{_('έχετε ήδη ένα') if slips.is_in(first, me_db) else _('έχει ήδη ένα')}}</small>
-    # elif live_db.demo
-      <small>{{_('απαντάει στ’ αλήθεια') if answers(user_db) else _('αυτόματο ναι')}}</small>
     # endif
   </label>
 # endmacro
@@ -101,7 +99,7 @@
       </nav>
       <p class="smash-pays">
         <small>{{_('Τρόποι πληρωμής')}}</small>
-        # if is_member
+        # if has_euros
           <span><i class="bi bi-cash" aria-hidden="true"></i> {{_('Μετρητά')}}</span>
           <span><i class="bi bi-cup-straw" aria-hidden="true"></i> {{_('Κέρασμα')}}</span>
         # endif
@@ -198,7 +196,10 @@
         </fieldset>
         <button type="submit" class="btn btn-primary btn-lg btn-block">{{_('Στείλε το κουπόνι')}}</button>
       # endif
-      <p class="smash-until">{{slip_until()}}{% if live_db.demo %} {{_('Εικονικός αγώνας: κανείς δεν χρωστάει τίποτα.')}}{% endif %}</p>
+      # if live_db.demo
+        <p class="smash-until">{{_('Εικονικός αγώνας: κανείς δεν χρωστάει τίποτα.')}}{% if not in_chips %} {{_('Χωρίς απάντηση σε {n} δευτερόλεπτα, μετράει για ναι.', n=answers_in)}}{% endif %}</p>
+      # endif
+      <p class="smash-until">{{slip_until()}}</p>
     </form>
   # else
     <div class="smash-shut">
@@ -298,7 +299,7 @@
           <small>{{_('Οι δωρεάν μάρκες παίζουν κανονικά.')}}</small>
         # else
           <b>{{_('Μπες στο ρόστερ')}}</b>
-          <small>{{_('Υπογράφεις συμβόλαιο, και παίρνεις {n} μάρκες ακόμα.', n=chips.ROSTER - chips.GUEST)}}</small>
+          <small>{{_('Υπογράφεις συμβόλαιο, και παίρνεις {n} μάρκες ακόμα.', n=chips.ROSTER - chips_gift())}}</small>
         # endif
       </span>
       <span class="bi bi-chevron-right" aria-hidden="true"></span>
@@ -329,7 +330,7 @@
     <header class="smash-top">
       {{sign()}}
       <h1>{{name()}}</h1>
-      # if is_member
+      # if has_euros
         ## His own words (Lipis, 2026-12-27), the same in every language.
         <p lang="en">Put your money where your mouth is. We talk on the court.</p>
       # else

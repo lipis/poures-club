@@ -54,6 +54,7 @@ from google.appengine.ext import ndb
 import clubs
 import i18n
 import model
+from once import once
 import poker
 import poker_stats
 import poker_tour
@@ -62,9 +63,11 @@ import util
 
 LIST = 50  # how many nights the lists look at
 KEEP_DAYS = 30  # how long a deleted night can come back
-# Nights with a name, back every year.
+# Nights with a name, back every year. Together they are PSOP, the Poures Series of Poker, like
+# the WSOP (Lipis, 2026-12-31: "the big ones", "tied to the year"), with a logo of its own
+# (macro/psop.html). The names are the same in every language.
 NEW_YEAR = 'new-year'
-SPECIALS = {NEW_YEAR: 'Η Πρωτοχρονιάτικη Πόκα {year}'}
+SPECIALS = {NEW_YEAR: 'PSOP {year} Main Event'}
 NEW_YEAR_OPENS = 20  # December: from then on it can be opened
 NEW_YEAR_HOUR = 1  # 1 January, 01:00 Greek time
 NEW_YEAR_LAST = 7  # January: the last day it can still be opened
@@ -334,6 +337,7 @@ def said_no(user_db, night_db):
   return (night_db.invited or {}).get(str(user_db.key.id())) == 'no'
 
 
+@once
 def members():
   return [db for db in model.User.query(model.User.clubs == clubs.POKER) if db.active]
 
@@ -555,6 +559,8 @@ def save_change(night_key, fn):
     return night_db, error
   night_db.brings = poker.still_brought(night_db.brings, night_db.players)
   night_db.bags = poker.still_packed(night_db.bags, night_db.players)
+  night_db.glasses = poker.still_packed(night_db.glasses, night_db.players)
+  night_db.slices = poker.still_packed(night_db.slices, night_db.players)
   night_db.step = (night_db.step or 0) + 1
   night_db.put()
   return night_db, None
@@ -629,6 +635,11 @@ def waits_start(night_db):
 def packs_bags(night_db):
   """Until it starts they say what they bring to it, with their own drinks (bags.py)."""
   return waits_start(night_db) and own_drinks(night_db) > 0
+
+
+def has_glasses(night_db):
+  """With their own drinks there is a glass in front of everybody, up to the end."""
+  return night_db.status != 'closed' and own_drinks(night_db) > 0
 
 
 def shopping_day(night_db):
@@ -950,7 +961,7 @@ def fill_demo(players, regular_ids, now):
 
 
 ###############################################################################
-# Η Πρωτοχρονιάτικη Πόκα (Lipis, 2026-12-23): a cash game every 1 January at
+# The Main Event of the PSOP (Lipis, 2026-12-23): a cash game every 1 January at
 # 01:00 (Lipis, 2026-12-29), its place confirmed by two days before. It counts
 # as the year that is ending, one a year, and can still be opened until the end
 # of 7 January (Lipis, 2026-12-25)
@@ -976,6 +987,11 @@ def new_year_start(user_db, now=None):
 def new_year_closes(year):
   """The end of 7 January of the year it starts in (UTC)."""
   return to_utc(datetime(year, 1, NEW_YEAR_LAST + 1))
+
+
+def new_year_name(start):
+  """What the one that would start then is called."""
+  return SPECIALS[NEW_YEAR].format(year=to_local(start).year - 1)
 
 
 def open_new_year(user_db, start):
@@ -1034,11 +1050,9 @@ def places_due(today):
 
 
 def name_text(night_db):
-  """The name of a special night, in the reader's language, or ''. It carries
-  the year that is ending (Lipis, 2026-12-25)."""
-  if night_db.special not in SPECIALS:
-    return ''
-  return i18n.gettext(SPECIALS[night_db.special], year=night_db.year)
+  """The name of a special night, or ''. It carries the year that is ending
+  (Lipis, 2026-12-25)."""
+  return SPECIALS.get(night_db.special, '').format(year=night_db.year)
 
 
 def own_place(user_key):

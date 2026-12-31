@@ -28,7 +28,8 @@
       padding: 4cqh 4cqw 17cqh;
     }
     .ts-head {
-      font-size: 2em;
+      font-size: 1.75em;
+      white-space: nowrap;
     }
     .pn-series {
       display: none;

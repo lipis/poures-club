@@ -1,0 +1,36 @@
+## A place of the Poker club on its street in New York (control/tv_houses.py), with its name on
+## the roof: in neon, or what is left of that. The looks are in tv-houses.css.
+# import 'macro/poker_home.html' as homes
+
+## What its sign is lit in, and how long the name on it is.
+# macro colours(show)
+--n: {{[show.house.name|length, 8]|max}}; --neon: var(--oc-{{show.neon}}-5); --neon-light: var(--oc-{{show.neon}}-1); --second: var(--oc-{{show.second}}-5); --second-light: var(--oc-{{show.second}}-1)
+# endmacro
+
+## What the sign stands on: the feet of it are where the roof is there.
+# macro scaffold(house)
+  # set feet = {'cottage': 32, 'chalet': 32, 'townhouse': 20, 'flats': 57, 'temple': 34, 'island': 43, 'castle': 45}[home_look(house).kind]
+  <svg class="yv-iron" viewBox="0 0 360 240" fill="none" stroke-linecap="round">
+    # for colour, width in (('#212529', 4.6), ('#868e96', 1.6))
+      <path d="M126 -12V{{feet}}M234 -12V{{feet}}M154 -12V{{feet - 8}}M206 -12V{{feet - 8}}M118 -6H242M126 -4L154 {{feet - 12}}M154 -4L126 {{feet - 6}}M206 -4L234 {{feet - 6}}M234 -4L206 {{feet - 12}}" stroke="{{colour}}" stroke-width="{{width}}"/>
+    # endfor
+  </svg>
+# endmacro
+
+## show: as tv_houses.seen() has it. party: with fireworks over it, and lamps that look for more
+## people. In the block goes the sign.
+# macro street(show, party=false, christmas=false)
+  <div class="yv-town" aria-hidden="true" style="{{colours(show)|trim}}">
+    # if party
+      <div class="yv-beams"><i></i><i></i><i></i></div>
+    # endif
+    <div class="yv-street">
+      <div class="yv-lot">
+        {{homes.home(show.house, party=party, christmas=christmas)}}
+        {{scaffold(show.house)}}
+        {{caller()}}
+      </div>
+    </div>
+    <div class="yv-wet"></div>
+  </div>
+# endmacro

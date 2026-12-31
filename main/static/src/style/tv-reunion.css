@@ -2,7 +2,7 @@
    final table of the World Series: black, gold and the green of the felt. Three sizes, as for
    every other ad (tv-spots.css). */
 
-.tv-spot:has(.pn-strip, .pn-series) {
+.tv-spot:has(.pn-strip, .pn-series, .pn-psop) {
   --gold: var(--oc-yellow-4);
 }
 /* Letters out of a mould. */
@@ -26,6 +26,14 @@
   font-size: 1.25em;
   font-weight: 800;
   letter-spacing: 0.08em;
+}
+/* The logo of the series, among the words. */
+.pn-psop {
+  width: 13em;
+  color: var(--gold);
+  &.is-big {
+    width: 21em;
+  }
 }
 
 /* What runs under most of them: when, and under what name. */
@@ -74,6 +82,16 @@
     font-size: 4.2cqw;
     .pn-live {
       display: none;
+    }
+  }
+  /* The clock of the night is on its right end (poker-tv-page.css). On a phone the rest moves
+     together. */
+  .nt-stage & {
+    @container spot (max-aspect-ratio: 3/2) {
+      gap: 0.5em;
+      b {
+        padding: 0 0.6em;
+      }
     }
   }
   @container spot (max-aspect-ratio: 3/2) {
@@ -132,9 +150,10 @@
     gap: 0 4cqw;
   }
   .ts-head {
-    font-size: 5.6em;
+    font-size: 2.9em;
     letter-spacing: -0.02em;
     line-height: 0.96;
+    white-space: nowrap;
   }
   .ts-top {
     letter-spacing: 0.06em;
@@ -150,7 +169,7 @@
     }
   }
   .pn-clock {
-    font-size: 3.9em;
+    font-size: 3.5em;
     line-height: 1;
     .clock24 {
       padding-inline: 0;
@@ -162,11 +181,10 @@
       grid-template-columns: minmax(0, 0.5fr) minmax(0, 1fr);
     }
     .ts-head {
-      font-size: 2.6em;
+      font-size: 1.6em;
     }
-    .pn-series {
-      font-size: 0.72em;
-      letter-spacing: 0.02em;
+    .pn-psop.is-big {
+      width: 11.5em;
     }
     .pn-clock {
       font-size: 2.1em;
@@ -185,11 +203,10 @@
       gap: 2cqh 0;
     }
     .ts-head {
-      font-size: 3.7em;
+      font-size: 2.4em;
     }
-    .pn-series {
-      font-size: 0.95em;
-      letter-spacing: 0.04em;
+    .pn-psop.is-big {
+      width: 17em;
     }
     .pn-clock {
       font-size: 3em;
@@ -212,6 +229,10 @@
   place-items: center;
   align-self: stretch;
   min-height: 0;
+  /* Next to nothing is left for it over the words where the screen is almost square. */
+  @container spot (min-aspect-ratio: 1/1) and (max-aspect-ratio: 3/2) {
+    display: none;
+  }
 }
 .pn-bracelet {
   width: 100%;

@@ -11,7 +11,7 @@ from .match_photo import MatchPhoto
 from .match_quote import MatchQuote
 from .live_match import LiveMatch
 from .live_match import LiveCrowd
-from .live_match import Fan
+from .fan import Fan
 from .deleted_live import DeletedLive
 from .day import Day
 from .elo import Elo
@@ -40,9 +40,11 @@ from .poker_night import PokerNight
 from .deleted_night import DeletedNight
 from .poker_houses import PokerHouseImage
 from .poker_houses import PokerHouses
+from .poker_address import PokerAddress
 from .poker_personas import PokerPersonas
 from .poker_portrait import PokerPortrait
 from .poker_show import PokerShow
+from .lounge import Lounge
 from .meeting import Meeting
 from .evening import Evening
 from .outing import Outing

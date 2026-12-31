@@ -14,6 +14,8 @@ last days of a year (eve()):
   not even whoever runs their card and gave them the phone. Then it draws itself at the end
   of the film, in front of everybody, and from that moment on it is a drawing on the fridge
   like all the others.
+- Over all of it each of them has the one thing that is left for them to do (left()), and
+  when it is done there is the next one, or nothing.
 
 It is midnight in Greece, wherever somebody watches from: all of them see the same second.
 It goes by the date and by the family, so it comes back every year, for each of them. The
@@ -26,6 +28,7 @@ tests/family_midnight_test.py.
 
 from collections import namedtuple
 from datetime import date
+from datetime import timedelta
 
 import family_room
 import panta_rhei
@@ -47,6 +50,17 @@ def eve(now):
   if (today.month, today.day) < OPENS:
     return None
   return Eve(begins(today.year + 1), today.year + 1)
+
+
+def left(eve, now, is_small, is_own, missing):
+  """What is left for somebody to do until then. missing: how many of the cards that they draw
+  or give a hand with aren't in their envelopes yet, and is_own: it is their own.
+  'card', 'help', and on the last day 'count' for the small ones and 'film' for the rest."""
+  if missing:
+    return 'card' if is_own else 'help'
+  if eve.at - now > timedelta(days=1):
+    return None
+  return 'count' if is_small else 'film'
 
 
 def is_secret(sheet, now):

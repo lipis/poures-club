@@ -132,8 +132,9 @@ def record():
 def seen(today=None):
   """The viewers of each show and of each ad in the last week, for whoever decides what goes in:
   {('show', name): how many, ('spot', name): how many}, by the names of the desk (tv_desk.py). What
-  nobody has watched isn't in it."""
-  day_dbs = [day_db for _date, day_db in days(WEEK, today)]
+  nobody has watched isn't in it. The week before comes along, for the numbers of the same page
+  (control/tv_ratings.py)."""
+  day_dbs = [day_db for _date, day_db in days(2 * WEEK, today)[-WEEK:]]
   return {
     (kind, row.name): row.people
     for kind in (SHOW, SPOT)

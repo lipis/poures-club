@@ -1,9 +1,11 @@
 ## The drinks on the invitation and on the night (control/poker.bag_context): one of three
 ## kinds, then one of three bottles, which goes in the bag with a tap and out of it with
-## another. Which kind is open stays as it was left when the page is swapped (site/poker.ts).
+## another. Or something of their own, and then only what it is, for their glass. Which kind is
+## open stays as it was left when the page is swapped (site/poker.ts).
 ## The faces are of those who bring it. In a preview there is nothing to tap, nor for whoever
 ## isn't at the table.
 # import 'macro/poker_bags.html' as cards
+# import 'macro/poker_glasses.html' as bar
 
 # macro row(it, taps)
   # set bottle = it.bottle
@@ -20,6 +22,15 @@
   # endif
 # endmacro
 
+# macro own(it, taps)
+  {{bar.glass(it.glass, 30)}}
+  <b>{{_(it.bottle.name)}}</b>
+  {{cards.faces(it.by)}}
+  # if taps and it.mine
+    <span class="bag-mark bi bi-check-lg" aria-hidden="true"></span>
+  # endif
+# endmacro
+
 # set taps = packs and not preview
 <div class="bag-shelf" role="group" aria-label="{{_('Ποτά')}}">
   # for kind in shelf
@@ -30,6 +41,12 @@
       # endif
     </label>
   # endfor
+  <input type="radio" name="bag-kind" id="bag-own" value="own" {{'checked' if own_open}}>
+  <label for="bag-own" class="bag-own-label">{{_('Φέρνω δικό μου')}}
+    # if own_shelf|selectattr('mine')|list
+      <span class="bi bi-check-lg" aria-hidden="true"></span>
+    # endif
+  </label>
   # for kind in shelf
     # if taps
       <form class="bag-row bag-row-{{kind.kind}}" method="POST" action="{{act_url}}" data-poker-form>
@@ -47,4 +64,20 @@
       </div>
     # endif
   # endfor
+  # if taps
+    <form class="bag-row bag-row-own" method="POST" action="{{act_url}}" data-poker-form>
+      {{action_form.csrf_token}}
+      <input type="hidden" name="do" value="pack">
+      <p>{{_('Τι θα έχει το ποτήρι σου;')}}</p>
+      # for it in own_shelf
+        <button type="submit" class="bag-own {{'is-mine' if it.mine}}" name="{{'out' if it.mine else 'thing'}}" value="{{it.bottle.key}}" aria-pressed="{{'true' if it.mine else 'false'}}">{{own(it, true)}}</button>
+      # endfor
+    </form>
+  # else
+    <div class="bag-row bag-row-own">
+      # for it in own_shelf
+        <div class="bag-own">{{own(it, false)}}</div>
+      # endfor
+    </div>
+  # endif
 </div>

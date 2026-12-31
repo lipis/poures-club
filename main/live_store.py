@@ -1,5 +1,5 @@
 """Live matches in the datastore: finding them, who may keep the score, who is
-watching, the fans, and how one ends up as a normal match. The rules of the score
+watching, and how one ends up as a normal match. The rules of the score
 are in live_score.py, the pages in control/live.py.
 
 Who does what:
@@ -66,20 +66,19 @@ two players their own, for as long as they can fix it, and whoever runs Tennis a
 whenever it was. One that was only written down has never been live, and goes on in the
 same way (convert()): its players can do it, and the admins.
 
-Whoever watches and isn't in the Tennis club becomes a tennis fan (Lipis,
-2026-12-27: "we're gonna start collecting fans"): a number, in the order they
-came, and a ticket with it. Their browser remembers it in a signed cookie, and
-their account once they sign in. Being a fan makes nobody a member of anything.
+Whoever watches and isn't in the Tennis club becomes a tennis fan (fans.py), with a
+number and a ticket. Being a fan makes nobody a member of anything.
 
-A demo (LiveMatch.demo) is a virtual match, for whoever runs Tennis to try all of this alone
-(Lipis, 2026-12-31: "virtual matches using the real crew ... one match at the time", "enable the
-virtual bets as well"). Two real players play the final of a Slam by themselves (live_demo.py),
-for as many minutes as somebody has picked. It goes through the same code as any other, and these
-keep it away from what is real:
-- Only whoever runs Tennis sees it, demo_for(), and a real match comes first. It says what it is
-  wherever it shows (LiveMatch.sign), and only the phone of whoever started it rings.
-- It never becomes a saved match, so there is no Elo, ranking, record or Slam in it. The bets on
-  it have a kind of their own (model.DemoSlip, model.DemoChipBet), and nobody owes anything.
+A demo (LiveMatch.demo) is a virtual match, that whoever runs Tennis starts to try all of this
+(Lipis, 2026-12-31: "virtual matches using the real crew ... one match at the time", and then
+"bets and everything for everyone"). Two real players play the final of a Slam by themselves
+(live_demo.py), for as many minutes as somebody has picked. Everybody sees it and bets on it, as
+it goes through the same code as any other, and these keep it away from what is real:
+- A real match comes first, and nobody but whoever runs Tennis touches its score. It says what it
+  is wherever it shows, and on the phones too (LiveMatch.sign).
+- It never becomes a saved match, so there is no Elo, ranking, record or Slam in it, and it makes
+  nobody a fan. The bets on it have a kind of their own (model.DemoSlip, model.DemoChipBet), and
+  nobody owes anything.
 - There is one at a time, and erase() takes all of it away: with the next one, when somebody
   deletes it, or by itself some hours later (close_forgotten()).
 """
@@ -95,7 +94,6 @@ import flask
 from google.appengine.api import memcache
 from google.appengine.ext import deferred
 from google.appengine.ext import ndb
-import itsdangerous
 
 import club_notify
 import clubs
@@ -141,8 +139,6 @@ CLAPS_KEY = 'live:claps:%s:%d'  # the claps since that step
 LAST_KEY = 'live:last'
 SESSION = 'live'  # flask.session[SESSION]: the chair links this browser has opened
 SEAT = 'live-seat'  # and the one it sat down with: an umpire without an account
-FAN_COOKIE = 'fan'
-FAN_DAYS = 400  # as long as browsers keep a cookie
 
 
 ###############################################################################
@@ -169,10 +165,8 @@ def open_ones():
   return [live_db for live_db in _opened() if not live_db.demo]
 
 
-def demo_for(user_db):
-  """The demo that isn't over, for whoever runs Tennis, or None. Nobody else hears of one."""
-  if not runs_club(user_db):
-    return None
+def demo_open():
+  """The demo that isn't over, or None."""
   return next((live_db for live_db in _opened() if live_db.demo), None)
 
 
@@ -235,8 +229,8 @@ def by_themselves(now):
 
 
 def by_ref(ref):
-  """The match of an address: its number, or the secret link of the demo. One that was
-  cancelled has none."""
+  """The match of an address: its number, or the token of the demo. One that was cancelled has
+  none."""
   if ref.startswith('demo-'):
     live_db = demo()
     return live_db if live_db and live_db.ref == ref else None
@@ -1346,7 +1340,7 @@ def delete(live_db, by_db=None, with_match=False):
   match_db, live_id = live_db.match_key and live_db.match_key.get(), live_db.key.id()
   stays = bool(match_db) and not with_match and outlives(match_db, live_db)
   slam_db = slam_store.safely(slam_store.home_of, match_db.key.id()) if match_db else None
-  fan_dbs = [fan_db for fan_db in fans() if live_id in fan_db.matches]
+  fan_dbs = [fan_db for fan_db in model.Fan.query() if live_id in fan_db.matches]
   deleted_db = _delete(
     live_db.key,
     match_db and match_db.key,
@@ -1507,7 +1501,7 @@ def set_goes_on(live_db, number):
 
 def tell_ahead(live_db, now):
   """The same in a demo. It has no taps to wait for: whatever happens in it is known by now. And
-  whoever started it hears that it is on, once they have played a game, and that one set is left
+  everybody hears that it is on, once they have played a game, and that one set is left
   (tell_if_on())."""
   score, games, sets = live_score.Score(), 0, 0
   for action in live_score.live_actions(live_db.actions):
@@ -1603,71 +1597,3 @@ def watched(match_db, user_db):
     return True
   people = crowd(live_db).people
   return 'u%d' % user_db.key.id() in people or bool(user_db.fan and 'f%d' % user_db.fan in people)
-
-
-###############################################################################
-# The fans
-###############################################################################
-def fans():
-  """All of them, by number."""
-  return model.Fan.query().order(model.Fan.number).fetch()
-
-
-def fan_count():
-  return model.Fan.query().count()
-
-
-def _signer():
-  return itsdangerous.URLSafeSerializer(flask.current_app.secret_key, salt=FAN_COOKIE)
-
-
-def cookie_fan():
-  """The fan this browser remembers."""
-  try:
-    number = _signer().loads(flask.request.cookies.get(FAN_COOKIE) or '')
-  except itsdangerous.BadData:
-    return None
-  return model.Fan.get_by_id(number) if isinstance(number, int) else None
-
-
-def set_fan_cookie(response, fan_db):
-  response.set_cookie(
-    FAN_COOKIE,
-    _signer().dumps(fan_db.number),
-    max_age=FAN_DAYS * 24 * 3600,
-    httponly=True,
-    samesite='Lax',
-    secure=flask.request.is_secure,
-  )
-
-
-def my_fan(user_db):
-  """The fan on this side of the screen: by account, then by what the browser
-  remembers, unless that one is somebody else's by now."""
-  if user_db and user_db.fan:
-    return model.Fan.get_by_id(user_db.fan)
-  fan_db = cookie_fan()
-  if user_db and fan_db and fan_db.user_key not in (None, user_db.key):
-    return None
-  return fan_db
-
-
-def fan_for(user_db, live_db):
-  """The fan who watches this match, a new one if it is their first time. None for
-  the Tennis club's own people and in a demo. A match that is over makes no new
-  fans: the ticket is for whoever was there."""
-  if live_db.demo or (user_db and user_db.is_player):
-    return None
-  is_on = live_db.status == 'on'
-  fan_db = my_fan(user_db) or (put_next(model.Fan) if is_on else None)
-  if not fan_db:
-    return None
-  if user_db and not fan_db.user_key:
-    fan_db.user_key = user_db.key
-    user_db.fan = fan_db.number
-    user_db.put()
-  if is_on and live_db.key.id() not in fan_db.matches:
-    fan_db.matches = fan_db.matches + [live_db.key.id()]
-  fan_db.seen = datetime.utcnow()
-  fan_db.put()
-  return fan_db

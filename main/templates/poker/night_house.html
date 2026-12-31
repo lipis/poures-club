@@ -6,11 +6,14 @@
 ## Whoever lives there says so right here, once. They get the way to the form, and so
 ## does whoever runs the club. Its photo is in front, or else the face of whoever's it is.
 ## A place with a fireplace says so next to its name, and its light is on the cards.
+## First of all, where it really is, for those that it is for (poker_address.py).
 # import 'macro/poker_house.html' as cards
 # import 'macro/poker_home.html' as homes
+# from 'macro/place_letter.html' import letter
 # set mine = current_user.user_db and current_user.user_db.key == house.user.key
 # set form_url = house_form_url(house.user, night_db)
 # set coming = night_db.status == 'open'
+# set fed = pig.leaves if pig else 0
 
 # if coming or house.rules or house.photo or house.fire
   <section class="poker-panel night-house {{'is-open' if coming}}">
@@ -33,15 +36,21 @@
     # else
       <b class="night-house-name">{{house.name}} {{cards.fire(house)}}</b>
     # endif
+    # if coming and address
+      {{letter(address, night_db.ref)}}
+    # endif
+    # if coming and asks_address and form_url
+      <p class="night-letter-ask"><a class="btn btn-default btn-sm" href="{{form_url}}#address"><span class="bi bi-envelope" aria-hidden="true"></span> {{_('Γράψε τη διεύθυνση')}}</a> {{_('Τη βλέπουν μόνο όσοι έρχονται.')}}</p>
+    # endif
     # if asks_supplies
       {{cards.ask_kit(house, act_url, action_form.csrf_token ~ '<input type="hidden" name="do" value="has">'|safe, live=True)}}
     # elif supplies or (coming and house.kids)
       # include 'poker/night_supplies.html'
     # endif
     <div class="night-house-in">
-      <div class="home-view">{{homes.home(house, players, asked=current_user.user_db if coming and can_sit, party=night_db.special)}}{{homes.turf(house)}}</div>
+      <div class="home-view">{{homes.home(house, players, asked=current_user.user_db if coming and can_sit, party=night_db.special, fed=fed)}}{{homes.turf(house)}}</div>
       # if house.rules
-        {{cards.table(house)}}
+        {{cards.table(house, fed=fed)}}
       # endif
     </div>
     # if form_url

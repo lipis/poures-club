@@ -1,0 +1,20 @@
+## The old gang steps out of the fog (control/tv_old_city.py): as many of them as there are chairs
+## taken, and nobody can tell who is who.
+# import 'tv/old_city.html' as city
+# import 'tv/reunion.html' as reunion
+# set LOOKS = [('bowler', '#343a40', '#c92a2a'), ('topper', '#212529', '#5f3dc4'), ('cap', '#8d6748', '#5c3d1e'), ('bowler', '#5c3d1e', '#e67700'), ('bowler', '#495057', '#2b8a3e'), ('cap', '#5c677d', '#343a40'), ('topper', '#343a40', '#c92a2a')]
+{{city.street()}}
+<div class="oc-gang" style="--hats: {{show.hats}}" aria-hidden="true">
+  # for n in range(show.hats)
+    # set look, fill, band = LOOKS[(n * 3) % LOOKS|length]
+    # set from = (n - (show.hats - 1) / 2)|abs
+    <span style="--from: {{from}}; --near: {{(1.4 - from / show.hats)|round(2)}}">{{city.gent('oc-gang-%d' % n, look, fill, band, moustache=n % 4 != 2)}}</span>
+  # endfor
+</div>
+<i class="oc-fog is-front" aria-hidden="true"></i>
+<div class="ts-say oc-over-street">
+  <p class="ts-top">Together again, after all these years</p>
+  <p class="ts-head">The old gang is back</p>
+</div>
+{{city.subtitles(show.said)}}
+{{reunion.strip(show.night)}}

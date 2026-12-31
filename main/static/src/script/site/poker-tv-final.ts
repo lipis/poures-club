@@ -28,7 +28,8 @@ export class Final {
     );
   }
 
-  start(isLoud: boolean): void {
+  /** gone: how many seconds of him they have missed already. */
+  start(isLoud: boolean, gone = 0): void {
     this.stop();
     this.hasPlayed = false;
     this.isLoud = isLoud;
@@ -36,7 +37,8 @@ export class Final {
     this.stillFrom = this.startedAt;
     this.sign.write('');
     const {video, title, from} = this.deal;
-    this.tape = new Tape(video, title, from, isLoud);
+    const second = from + Math.max(0, Math.floor(gone));
+    this.tape = new Tape(video, title, second, isLoud);
     this.box
       .querySelector('[data-nt-final-screen]')
       ?.replaceChildren(this.tape.player);

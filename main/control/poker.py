@@ -33,7 +33,9 @@ import i18n
 from i18n import gettext as _
 import model
 import og_cards
+import pie
 import poker
+import poker_address
 import poker_gus
 import poker_house
 import poker_news
@@ -58,9 +60,15 @@ from .og import og_page_url
 
 KIND_LABELS = {'cash': 'Cash game', 'freezeout': 'Freezeout', 'rebuy': 'Rebuy'}
 
+DEALER = 'dealer'  # flask.session: the countdown that began with a tap on this device
+
 # Each kind has its own icon wherever it shows, so they are learned (Lipis,
 # 2026-12-23): ice and fire for the two tournaments. Don't use these for anything else on the poker pages.
 KIND_ICONS = {'cash': 'cash-coin', 'freezeout': 'snow', 'rebuy': 'fire'}
+
+# For so long after a re-buy the guinea pig of the place eats its leaf in front of whoever has
+# the page open: every phone has asked for the live part by then.
+BITE = timedelta(seconds=20)
 
 ERRORS = {
   poker.NO_PLAYER: 'Δεν είναι στο τραπέζι.',
@@ -83,7 +91,7 @@ ERRORS = {
   'said-no': 'Είπες όχι. Μόνο ο οικοδεσπότης μπορεί να σε καλέσει ξανά.',
   'started-already': 'Ξεκίνησε ήδη: δεν γυρίζει σε demo.',
   'no-start': 'Πρώτα ο οικοδεσπότης πατάει το μεγάλο κουμπί.',
-  'too-early': 'Το μεγάλο κουμπί βγαίνει την ώρα που ξεκινάμε.',
+  'too-early': 'Το μεγάλο κουμπί βγαίνει μία ώρα πριν ξεκινήσουμε.',
   'edit-only': 'Αυτό αλλάζει μόνο από τις «Αλλαγές».',
   'too-few': 'Χρειάζονται τουλάχιστον δύο.',
   poker_tour.LATE: 'Το late registration έκλεισε.',
@@ -718,6 +726,7 @@ def start_check(night_db, rows, on_keys):
   members = [view for view in coming if view['user_db']]
   return {
     'time': local.strftime('%H:%M'),
+    'opens': poker_store.to_local(poker_notify.opens_at(night_db)).strftime('%H:%M'),
     'day': '%s %d' % (i18n.format_date(local.date(), 'weekday'), local.year),
     'late': poker_store.small_hours(local)[0],
     'place': poker_store.place_name(night_db),
@@ -775,6 +784,20 @@ def night_house(night_db, user_db):
     and (not night_db.demo or poker_store.runs_club(user_db))
   )
   return house if shows_photo or not house else house._replace(photo='')
+
+
+def pig_of(night_db, user_db, now):
+  """The guinea pig of the place of a night that is on (poker/night_pig.html): how many leaves
+  of lettuce it has had, one for each re-buy, and whether it has only now got the last one.
+  None where there isn't any, and on a freezeout."""
+  if night_db.status != 'live' or night_db.kind == 'freezeout':
+    return None
+  house = night_house(night_db, user_db)
+  if not house or 'pets-guinea' not in [rule.key for rule in house.rules]:
+    return None
+  leaves = poker_stats.rebuys(night_db)
+  eats = bool(leaves) and now - poker.parse_time(leaves[-1]) < BITE
+  return {'leaves': len(leaves), 'eats': eats}
 
 
 def house_context(night_db, user_db, views, host=False):
@@ -860,30 +883,61 @@ def bag_context(night_db, user_db, views):
   me = poker_store.me_id(user_db, night_db)
   mine = bags.in_order(packed.get(me, ()))
   drinks = [key for key in mine if key != bags.TABLET]
-  first = bags.BOTTLES[drinks[0] if drinks else bags.FAVOURITE].kind
+  # Their own come after those of the shop.
+  own_open = bool(drinks) and drinks[0] in bags.OWN_BOTTLES
+  first = None if own_open else bags.BOTTLES[drinks[0] if drinks else bags.FAVOURITE].kind
+
+  def brought(bottle):
+    return {
+      'bottle': bottle,
+      # The others: their own is the one with the tick.
+      'by': [view for view in bags.who_brings(packed, bottle.key, views) if view['id'] != me],
+      'mine': bottle.key in mine,
+      'favourite': bottle.key == bags.FAVOURITE,
+    }
+
   shelf = []
   for kind, name in bags.KINDS.items():
-    bottles = [
-      {
-        'bottle': bottle,
-        # The others: their own is the one with the tick.
-        'by': [view for view in bags.who_brings(packed, bottle.key, views) if view['id'] != me],
-        'mine': bottle.key in mine,
-        'favourite': bottle.key == bags.FAVOURITE,
-      }
-      for bottle in bags.BOTTLES.values()
-      if bottle.kind == kind
-    ]
+    bottles = [brought(bottle) for bottle in bags.BOTTLES.values() if bottle.kind == kind]
     shelf.append({'kind': kind, 'name': name, 'open': kind == first, 'bottles': bottles})
   for key, view in views.items():
     view['bag'] = ', '.join(_(name) for name in bags.names(packed.get(key)))
   return {
     'shelf': shelf,
+    # And whatever they have, from anywhere: they only say what goes in their glass.
+    'own_shelf': [
+      dict(brought(bottle), glass=bags.glass((key,))) for key, bottle in bags.OWN_BOTTLES.items()
+    ],
+    'own_open': own_open,
     'packs': me in views,
     'tablets': bags.who_brings(packed, bags.TABLET, views),
     'my_tablet': bags.TABLET in mine,
     # Whoever lives there has one, and brings it nowhere.
     'at_home': poker_house.lives_there(user_db, night_db),
+  }
+
+
+def glass_context(night_db, me, views, now, host=False):
+  """A glass in front of everybody at the table (their `views` by id), and the question for the
+  one who looks and has nothing in it. At the change of the year the champagne next to them
+  pops, and the empty ones get some of that (poker/night_glasses.html)."""
+  if not poker_store.has_glasses(night_db):
+    return {}
+  packed, said = night_db.bags or {}, night_db.glasses or {}
+  for key, view in views.items():
+    view['glass'] = bags.glass(packed.get(key), said.get(key))
+  midnight, slices = poker_store.midnight(night_db), night_db.slices
+  return {
+    'pours': [bags.glass((), kind) for kind in bags.pours(packed)],
+    'my_seat': views.get(me),
+    'pops_at': epoch(midnight),
+    'popped': now >= midnight,
+    'burnt': bags.burnt(night_db.began, now),
+    # And there is a pie then.
+    'pie_for': views.get(pie.next_slice(slices, night_db.players, me, host)),
+    'pie_had': (slices or {}).get(me),
+    'coin_of': views.get(pie.lucky(slices)),
+    'coin_now': flask.g.get('bite'),
   }
 
 
@@ -991,13 +1045,18 @@ def live_context(night_db, user_db, error=None):
     'can_reopen': not open_night and poker_store.can_reopen(user_db, night_db),
     'forgotten_hours': poker.FORGOTTEN,
     'timer': night_timer(night_db, now),
+    'pig': pig_of(night_db, user_db, now),
     'seconds': None if open_night else poker_stats.seconds(night_db),
     'can_delete': host and not has_money(night_db),
     'waits_start': poker_store.waits_start(night_db),
+    'show_at': show_at(night_db),
+    'show_mine': is_mine(night_db),
     'announcer': announcer,
     'drinks': poker_store.own_drinks(night_db),
     'ready': poker_notify.ready(night_db, now),
     'place_open': bool(poker_store.place_by(night_db)),
+    'address': poker_address.on_night(user_db, night_db),
+    'asks_address': poker_address.is_missing(night_db),
     'max_now': max_now,
     'later_max': night_db.later_max if (night_db.later_max or 0) > max_now else 0,
     'later_hours': poker.LATER,
@@ -1016,11 +1075,14 @@ def live_context(night_db, user_db, error=None):
     'kind_name': KIND_LABELS[night_db.kind],
     'gus': gus_hand.panel(night_db, user_db, now, views),
     # When this changes, so does the page around the live part (poker.ts).
-    'stage': '%s%s %d'
-    % (
-      night_db.status,
-      ' rehearsal' if night_db.rehearsal else '',
-      night_db.user_key.id() if night_db.user_key else 0,
+    'stage': stage_for(
+      '%s%s %d'
+      % (
+        night_db.status,
+        ' rehearsal' if night_db.rehearsal else '',
+        night_db.user_key.id() if night_db.user_key else 0,
+      ),
+      night_db,
     ),
     'live_url': flask.url_for('poker_live', ref=night_db.ref),
     # A tap says which demo it was meant for: the next one has the same address.
@@ -1032,6 +1094,7 @@ def live_context(night_db, user_db, error=None):
     context.update(house_context(night_db, user_db, views, host))
     context.update(bag_context(night_db, user_db, views))
     context.update(shop_context(night_db, now))
+  context.update(glass_context(night_db, me, views, now, host))
   context['room'] = room_screen.way_in(user_db, night_db)
   if night_db.tournament:
     context.update(tour_context(night_db, context, now))
@@ -1091,6 +1154,7 @@ def invitation_context(night_db, user_db, state, error=None):
     coming = [player_view(player, user_dbs) for player in night_db.players]
     views = dict((view['id'], view) for view in coming)
     inside = house_context(night_db, user_db, views) | bag_context(night_db, user_db, views)
+    inside |= glass_context(night_db, poker_store.me_id(user_db, night_db), views, now)
   if state in ('asked', 'in'):
     inside |= shop_context(night_db, now)
     inside['room'] = room_screen.way_in(user_db, night_db)
@@ -1106,6 +1170,9 @@ def invitation_context(night_db, user_db, state, error=None):
     'late': poker_store.small_hours(local),
     'place': poker_store.place_name(night_db),
     'place_text': poker_store.place_text(night_db),
+    'address': poker_address.on_night(user_db, night_db, asked=state == 'asked')
+    if state != 'no'
+    else None,
     'home': night_house(night_db, user_db),  # as it is drawn, its photo and its fireplace
     'max_now': max_now,
     'later_max': night_db.later_max if (night_db.later_max or 0) > max_now else 0,
@@ -1117,7 +1184,9 @@ def invitation_context(night_db, user_db, state, error=None):
     'error': _(ERRORS[error]) if error in ERRORS else None,
     'action_form': NightActionForm(),
     'step': step_of(night_db, now),
-    'stage': state,  # an answer changes the whole page, the start only for those in
+    'show_at': show_at(night_db),
+    # An answer changes the whole page, the start only for those in.
+    'stage': stage_for(state, night_db),
     'runs_it': poker_store.is_host(user_db, night_db),
     'live_url': flask.url_for('poker_live', ref=night_db.ref, view='invitation'),
     'act_url': flask.url_for('poker_act', ref=night_db.ref, view='invitation'),
@@ -1319,15 +1388,39 @@ def sealed_invitation_card(token):
   return jpg(drawn(og_cards.sealed_card, *words, wears_lights()), 3600, private=True)
 
 
+def show_at(night_db):
+  """When the countdown after the big button gets to zero, in milliseconds (site/poker.ts).
+  None before the button, and once the night has begun."""
+  if not night_db.showtime or not poker_store.waits_start(night_db):
+    return None
+  return epoch(night_db.showtime)
+
+
+def epoch(when):
+  return int(when.replace(tzinfo=UTC).timestamp() * 1000)
+
+
+def is_mine(night_db):
+  """The big button was pressed on this device, so the announcer is heard from it."""
+  at = show_at(night_db)
+  return bool(at) and flask.session.get(DEALER) == at
+
+
+def stage_for(stage, night_db):
+  """What the page around the live part goes by (site/poker.ts). While the countdown runs, a
+  script from before there was one gets something else: it asks for the whole page then, and
+  that one loads the new script (bit/new_script.html)."""
+  is_old = flask.request.headers.get('X-Poker') == '1'
+  return '%s ten' % stage if is_old and show_at(night_db) else stage
+
+
 def just_began(night_db, me):
   """For the confetti on every page of a special night that is open when it begins, or
   opens right after (site/deal-show.ts): when that was and what time it is, in milliseconds,
   and good luck to whoever plays."""
   if night_db.status != 'live' or not night_db.began:
     return None
-  began, now = (
-    int(at.replace(tzinfo=UTC).timestamp() * 1000) for at in (night_db.began, datetime.utcnow())
-  )
+  began, now = epoch(night_db.began), epoch(datetime.utcnow())
   luck = _('Καλή τύχη, {name}!', name=me['name']) if me else _('Καλή τύχη σε όλους!')
   return {'began': began, 'now': now, 'luck': luck}
 
@@ -1418,7 +1511,7 @@ def og_night(ref):
     flask.abort(404)
   card = drawn(
     og_cards.night_card,
-    poker_store.SPECIALS[night_db.special].format(year=night_db.year),
+    poker_store.name_text(night_db),
     'Μόνο με πρόσκληση',
     'Μην το πεις σε κανέναν.',
     wears_lights(),
@@ -1733,10 +1826,10 @@ def tap(night_db, user_db, what, form, host, now):
     said = 'in' if what == 'yes' else what
     return poker_store.answer(night_db, member_id, said, now, by_host=host, own=own)
 
-  if what in ('official', 'rehearsal', 'over', 'curtain', 'begin'):
+  if what in ('official', 'rehearsal', 'over', 'count', 'hold', 'curtain', 'begin'):
     # A special night: its host's switch between the rehearsal and the real one,
-    # the rehearsal from its beginning, and the big start button: first the announcer
-    # begins, then the night.
+    # the rehearsal from its beginning, and the big start button: ten minutes on every
+    # screen, that they can stop, then the announcer begins, and then the night.
     if not host or not night_db.special:
       return 'not-host'
     if what == 'official':
@@ -1745,6 +1838,13 @@ def tap(night_db, user_db, what, form, host, now):
       return poker_notify.go_back(night_db)
     if what == 'over':
       return poker_notify.start_over(night_db)
+    if what == 'count':
+      error, showtime = poker_notify.count(night_db, now)
+      if showtime:
+        flask.session[DEALER] = epoch(showtime)
+      return error
+    if what == 'hold':
+      return poker_notify.hold(night_db)
     if what == 'curtain':
       return poker_notify.curtain(night_db, now, form.get('gone', type=float))
     return poker_notify.start(night_db, now)
@@ -1847,8 +1947,38 @@ def tap(night_db, user_db, what, form, host, now):
       if not poker.find(db.players, me) or not bags.known(thing or out):
         return 'not-yours'
       db.bags = bags.pack(db.bags, me, thing or out, bool(thing))
+      db.glasses = bags.poured(db.glasses, me, thing or out, bool(thing))
 
     return poker_store.change(night_db, pack)[1]
+
+  if what == 'glass':
+    # What they drink, whatever they bring: before it starts, and in the middle of it.
+    drink = form.get('thing') or ''
+
+    def pour(db):
+      if (
+        not poker_store.has_glasses(db)
+        or not poker.find(db.players, me)
+        or drink not in bags.pours(db.bags)
+      ):
+        return 'not-yours'
+      db.glasses = {**(db.glasses or {}), me: drink}
+
+    return poker_store.change(night_db, pour)[1]
+
+  if what == 'slice':
+    flask.g.bite = player_id
+
+    def bite(db):
+      if not poker_store.has_glasses(db) or now < poker_store.midnight(db):
+        return 'not-yours'
+      if pie.next_slice(db.slices, db.players, player_id, False) != player_id:
+        return None  # a second tap, or somebody was faster
+      if player_id != me and not (host and not poker.find(db.players, player_id)['user']):
+        return 'not-yours'
+      db.slices = pie.bite(db.slices, player_id, db.players)
+
+    return poker_store.change(night_db, bite)[1]
 
   if what == 'leave':
     player = poker.find(night_db.players, player_id)

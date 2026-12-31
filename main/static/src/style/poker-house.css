@@ -199,10 +199,25 @@
 }
 
 /* Dealt on the card as its button is tapped. */
-:is(.house-card.is-dealt .house-card-rule, .house-mini.is-dealt) {
-  animation: poker-deal 0.35s ease-out;
+:is(.house-card.is-dealt .house-card-rule, .house-mini.is-dealt, .house-hand.is-new > li) {
+  animation: poker-deal 0.35s ease-out backwards;
   @media (prefers-reduced-motion: reduce) {
     animation: none;
+  }
+}
+/* The first hand of a new place comes one card after the other. */
+.house-hand.is-new > li {
+  &:nth-child(2) {
+    animation-delay: 0.08s;
+  }
+  &:nth-child(3) {
+    animation-delay: 0.16s;
+  }
+  &:nth-child(4) {
+    animation-delay: 0.24s;
+  }
+  &:nth-child(5) {
+    animation-delay: 0.32s;
   }
 }
 
@@ -275,7 +290,8 @@
     width: 78%;
   }
 }
-/* The pets have an end of the table each: the cat is up on the rail, and the dog in front. */
+/* The pets have an end of the table each: the guinea pig and the cat are up on the rail, and
+   the dog in front. */
 .house-pet {
   order: 1;
   width: 48px;
@@ -288,9 +304,11 @@
   &.is-off {
     display: none;
   }
-  .house-around + .house-around > & {
+  &.is-first {
     order: -1;
     width: 58px;
+  }
+  .house-around + .house-around > & {
     margin: 0;
   }
   @media (prefers-reduced-motion: reduce) {
@@ -1302,7 +1320,7 @@ details.house-supply.has-picks {
   margin: 0 0 12px;
   padding: 0;
   list-style: none;
-  li {
+  > li {
     border-bottom: 1px solid var(--ui-border);
     &:last-child {
       border-bottom: 0;

@@ -35,7 +35,7 @@
 # endmacro
 
 ## Each has an id of their own: whoever comes and goes, the others keep their face and glide
-## to their new seat (live-stage.css).
+## to their new seat (live-stage.css). A fan has the scarf of the tennis on (fans.py).
 # macro seat(place, person, look)
   # set x, y, size = place
   # set wide = 100 if person.db else 64
@@ -55,6 +55,9 @@
         <g><use class="ct-hat" href="#ct-hat" transform="translate(0 -4)"/></g>
       # endif
     # endif
+    # if person.fan
+      <g><use href="#ct-scarf" {{'transform="scale(1.56)"'|safe if person.db}}/></g>
+    # endif
   </g>
 # endmacro
 
@@ -70,6 +73,11 @@
       <clipPath id="ct-face"><rect x="-49" y="-111" width="98" height="98" rx="21"/></clipPath>
       <clipPath id="ct-seat-face"><rect width="100" height="100" rx="24"/></clipPath>
       <clipPath id="ct-umpire"><rect x="4" y="3" width="58" height="58" rx="14"/></clipPath>
+      <g id="ct-scarf" class="ct-scarf fan-tennis">
+        <path d="M43 56l10-3 5 15-10 3z"/><path class="ct-scarf-2" d="M45.500 62l9.500-2.900 1.600 4.600-9.500 2.900z"/>
+        <path d="M8.500 48Q32 63 57 46 60 51 57 56 32 73 10 58 6 53 8.500 48z"/>
+        <path class="ct-scarf-2" d="M16.500 52.500l6.500 2.600-1 8.600-6.500-2.800zM30 56.300l7-.4.600 8.700-7.200.5zM44.500 53l6.200-3.400 2.300 8.400-6.300 3.600z"/>
+      </g>
       <pattern id="ct-mesh" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M0 0H7M0 0V7" class="ct-mesh"/></pattern>
       <linearGradient id="ct-night" x1="0" x2="0" y1="0" y2="1"><stop offset=".22" class="ct-night-top"/><stop offset=".6" class="ct-night-low"/></linearGradient>
       <radialGradient id="ct-light" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate({{stage.WIDTH / 2}} {{stage.HEIGHT / 2}}) scale({{stage.WIDTH / 2 + stage.ROUND}} {{stage.HEIGHT / 2 + stage.ROUND}})"><stop offset="0" class="ct-light-on"/><stop offset="1" class="ct-light-off"/></radialGradient>

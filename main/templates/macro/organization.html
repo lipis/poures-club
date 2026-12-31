@@ -1,0 +1,166 @@
+## The club as one tree (branch_tree.py): the statutes over all of it, the CEO between the admins and
+## the founders, and a seat for every department. desk: for the admins, in English, and whatever is
+## tapped leads to its contract. For everybody else it leads to the page of it.
+# import 'macro/branch.html' as branch with context
+
+## How a contract looks from far away: blank, waiting for somebody, or signed.
+# macro sheet(paper)
+  <img class="org-paper" src="/p/img/contract/{{paper.look}}.svg" alt="{{{'blank': 'Blank contract', 'waits': 'Not signed yet', 'signed': 'Signed'}[paper.look]}}">
+# endmacro
+
+## It grows on top of the tree.
+# macro sprout()
+  <svg class="org-sprout" viewBox="7 3 50 37" aria-hidden="true"><path d="M31.5 40C31 31 31.5 26 32.5 19"/><path d="M31.5 27C20 28 11.5 21 9 8.5 22 6.5 31 14 31.5 27z"/><path d="M32.5 21C33 10.5 42 3.5 55 5.5 54.5 17 45 23.5 32.5 21z"/></svg>
+# endmacro
+
+# macro page_of(db, desk)
+  {{- url_for('user_update', user_id=db.key.id()) if desk else url_for('player_profile', username=db.username) -}}
+# endmacro
+
+## The CEO, and in a club without one the club.
+# macro boss(it, say, desk)
+  # if it.boss
+    # set row = it.tops.ceo
+    <a class="org-boss" href="{{url_for('admin_branch', key='ceo') if desk else page_of(it.boss, desk)}}">
+      <img src="{{it.boss.avatar_url_size(160)}}" alt="">
+      <b>{{it.boss.nickname or it.boss.name}}</b>
+      <span>CEO</span>
+      # if not desk
+        <small>{{say('Υπογράφει κάθε συμβόλαιο.')}}</small>
+      # elif row.paper.look == 'signed'
+        <small>Signs every contract, and has one too.</small>
+      # else
+        <small class="is-new">{{'Hasn’t signed yet' if not row.seen.signed else 'Another admin has to sign it too'}}</small>
+      # endif
+      {{sheet(row.paper) if desk}}
+    </a>
+  # else
+    <div class="org-boss">
+      <img src="/p/img/logo.svg?{{config.CURRENT_VERSION_ID}}" alt="">
+      <b>{{config.BRAND_NAME}}</b>
+    </div>
+  # endif
+# endmacro
+
+## Whoever can do more than one seat says. row: of the contract that they all sign. caller: the way to
+## another paper of theirs.
+# macro level(title, text, user_dbs, look, desk, row=none)
+  <section class="org-hang org-level is-{{look}}">
+    # if row
+      <a class="org-level-paper" href="{{url_for('admin_branch', key=row.branch.key)}}">{{sheet(row.paper)}} <span>Contract</span></a>
+    # elif caller
+      {{caller()}}
+    # endif
+    <h2>{{title}}</h2>
+    <p>{{text}}</p>
+    <ul>
+      # for db in user_dbs
+        <li>
+          <a href="{{page_of(db, desk)}}"><img src="{{db.avatar_url_size(64)}}" alt=""> {{db.nickname or db.name}}</a>
+          # if row and not row.paper.theirs[loop.index0].day
+            <small class="is-new">Hasn’t signed yet</small>
+          # endif
+        </li>
+      # endfor
+    </ul>
+  </section>
+# endmacro
+
+## How far whoever has a seat is with their contract, for the admins.
+# macro contract(row)
+  # set seen = row.seen
+  # if row.paper.look == 'signed'
+    <small><span class="sr-only">Signed on</span> {{seen.signed.strftime('%-d %b')}}</small>
+  # elif seen.signed
+    <small class="is-new">Waits for another admin</small>
+  # elif seen.over
+    <small class="is-new">Has to sign again</small>
+  # elif not seen.locked
+    <small class="is-new">Hasn’t signed yet</small>
+  # elif not row.opened
+    <small class="is-new"><span class="bi bi-lock-fill" aria-hidden="true"></span> Hasn’t opened it yet</small>
+  # else
+    <small class="is-new"><span class="bi bi-lock-fill" aria-hidden="true" title="Locked until they sign"></span> {{seen.did}} of {{seen.rows|length}} steps</small>
+    {{branch.bar(seen)}}
+  # endif
+# endmacro
+
+## Where it is and what it is for, then who has it and what they are called. Its own parts hang
+## from it. looks_for: the keys of the open positions.
+# macro seat(one, say, desk, looks_for)
+  # set row, what = one.row, one.row.branch
+  # set url = url_for('admin_branch', key=what.key) if desk else row.url
+  <li class="org-hang {{'is-free' if not row.holder else 'is-new' if desk and row.paper.look != 'signed'}}">
+    <{{'a' if url else 'div'}} class="org-seat" {{'href="%s"'|format(url)|safe if url}}>
+      {{branch.icon(what, 'org-icon')}}
+      <span>
+        <b>{{say(what.name)}}{% if desk and row.alone %} <span class="bi bi-eye-slash" role="img" title="Only you see this" aria-label="Only you see this"></span>{% endif %}</b>
+        # if what.why
+          <small>{{say(what.why)}}</small>
+        # endif
+      </span>
+      # if row.holder
+        <img class="org-face" src="{{row.holder.avatar_url_size(96)}}" alt="">
+        <span class="org-who">
+          <b>{{row.holder.nickname or row.holder.name}}</b>
+          <span>{{say(what.title)}}</span>
+          {{contract(row) if desk}}
+        </span>
+      # else
+        <span class="org-face bi bi-plus-lg" aria-hidden="true"></span>
+        <span class="org-who">
+          <span>{{say(what.title)}}</span>
+          # if desk
+            <small>{{what.nobody}}</small>
+          # endif
+          # if what.key in looks_for
+            <small class="org-open"><span class="bi bi-megaphone" aria-hidden="true"></span> {{say('Ανοιχτή θέση')}}</small>
+          # elif not desk
+            <small>{{say('Ελεύθερη θέση')}}</small>
+          # endif
+        </span>
+      # endif
+      {{sheet(row.paper) if desk}}
+    </{{'a' if url else 'div'}}>
+    # if one.seats
+      {{seats_of(one.seats, say, desk, looks_for)}}
+    # endif
+  </li>
+# endmacro
+
+# macro seats_of(seats, say, desk, looks_for, look='')
+  <ul class="org-seats {{look}}">
+    # for one in seats
+      {{seat(one, say, desk, looks_for)}}
+    # endfor
+  </ul>
+# endmacro
+
+## it: a branch_tree.Tree. say: the language of whoever looks.
+# macro tree(it, say, desk=false, looks_for=())
+  <div class="org">
+    <div class="org-top">
+      <a class="org-statutes" href="{{url_for('statutes')}}">
+        {{sprout()}}
+        <img src="/p/img/sealed.svg" alt="">
+        <b>{{say('Καταστατικό')}}</b>
+        <small>{{say('Πάνω από όλους, και από τον CEO.')}}</small>
+      </a>
+      {{boss(it, say, desk)}}
+      {{level(say('Οι admin'), say('Τρέχουν ό,τι δεν έχει κανείς, και μπορούν ό,τι όλοι οι άλλοι.'), it.admins, 'admins', desk, it.tops.admin if desk)}}
+      {% call level(say('Οι ιδρυτές'), say('Ήταν εκεί από την αρχή. Μπορούν ό,τι κι ο αρχηγός ενός club.'), it.founders, 'founders', desk) %}
+        # if it.founders
+          <a class="org-level-paper" href="{{url_for('founders_wall')}}"><img class="org-paper" src="/p/img/shares/frame.svg" alt=""> <span>{{say('Μετοχές')}}</span></a>
+        # endif
+      {% endcall %}
+    </div>
+    <ul class="org-limbs">
+      # for limb, seats in it.limbs
+        <li class="org-hang org-limb">
+          <h2>{{say(limb.name)}}</h2>
+          {{seats_of(seats, say, desk, looks_for)}}
+        </li>
+      # endfor
+    </ul>
+  </div>
+# endmacro

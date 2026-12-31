@@ -16,6 +16,7 @@ import match_photos
 import model
 import outings
 import pacts
+import poker_address
 import poker_house
 import poker_persona
 import press
@@ -106,8 +107,9 @@ def delete_user_dbs(user_db_keys):
     leftover_keys += model.Watch.keys_of(user_key.id())
     leftover_keys.append(ndb.Key(model.PokerPortrait, user_key.id()))
   ndb.delete_multi(leftover_keys)
-  # And their poker place, whose cards go back in the deck, and their persona.
+  # And their poker place, whose cards go back in the deck, where that is, and their persona.
   poker_house.forget([user_key.id() for user_key in user_db_keys])
+  poker_address.forget([user_key.id() for user_key in user_db_keys])
   poker_persona.forget([user_key.id() for user_key in user_db_keys])
   invites.forget([user_key.id() for user_key in user_db_keys])
   teams.forget(user_db_keys)

@@ -173,13 +173,34 @@
   </g>
 # endmacro
 
-## The same two around the table with the cards (macro/poker_house.html), if they are there.
-## `every`: as in home().
-# macro pet(house, when, words, box, every)
+## How much longer a guinea pig gets with the leaves it has had, each a little less than the
+## one before.
+# macro belly(fed)
+  {{(15 * (1 - 0.9 ** fed))|round(1)}}
+# endmacro
+
+## A guinea pig is a potato with ears. It is black, so its face is drawn in light colours, and
+## there is always something green in its mouth. `fed`: how many leaves of lettuce it has had
+## tonight (poker/night_pig.html). All of it shows them but its face.
+# macro guinea_pig(at, fed=0)
+  # set more = belly(fed)|float
+  # set right, top = 29.5 + more, (-13.5 - more * 0.47)|round(1)
+  # set hip = (top * 0.37)|round(1)
+  <g transform="translate({{at[0]}} {{at[1]}})"><g class="home-popcorn" stroke="#212529" stroke-width="1.700">
+    <path d="M14.500 .2h2M{{right}} .2m-5.500 0h3" stroke-width="3.200"/><path d="M8 0Q4 {{top}} {{(right * 0.54)|round(1)}} {{top}} {{right}} {{top}} {{right}} {{hip}}q0 {{hip|abs}}-4.500 {{hip|abs}}z" fill="#343a40"/><path d="M{{right}}-1.800m-9 0q-1 {{(top * 0.39)|round(1)}} 4.500 {{(top * 0.46)|round(1)}}" fill="none" stroke="#868e96" stroke-width="1.200"/>
+    <path d="M3.200-11.200Q-.5-13.500-1.600-10.200-2-6.500.3-4.600 2-7 2.600-9zM11.800-11.200Q15.500-13.500 16.600-10.200 17-6.500 14.700-4.600 13-7 12.400-9z" fill="#f783ac"/><path d="M7.500-13.200Q11-13.200 12.700-9.600 15-7 15-4.400 15 0 7.500 0T0-4.400Q0-7 2.300-9.600 4-13.200 7.500-13.200z" fill="#343a40"/><path d="M5.600-13Q5.300-14.800 4-15.600M7.500-13.200Q7.600-15.300 9-16.200M9.200-13Q9.800-14.300 11.300-14.500" fill="none"/>
+    <path d="M3.900-7.600v.1M11.100-7.600v.1" stroke="#fff" stroke-width="3.500"/><path d="M4.200-7.500v.1M10.800-7.500v.1" stroke-width="2.100"/><path d="M3.800-7.900v.1M10.400-7.900v.1" stroke="#fff" stroke-width=".8"/><path d="M6.800-5h1.400L7.500-4.300z" fill="#f783ac" stroke="#f783ac" stroke-width=".8"/>
+    <g class="home-chew"><path d="M5.300-2.900q1.100 1.100 2.200 0 1.100 1.100 2.200 0" fill="none" stroke="#ced4da" stroke-width="1"/><path d="M11-2.200q.6-3.400 4.500-2.500 1.200.4 2.300 0-.3 4.700-3.800 4.700-2.700-.2-3-2.200z" fill="#94d82d" stroke-width="1.200"/></g>
+  </g></g>
+# endmacro
+
+## The same three around the table with the cards (macro/poker_house.html), if they are there.
+## `every`: as in home(). `first`: whether it is before the cards of its row and not after.
+# macro pet(house, when, words, box, every, first=false)
   # set look = home_look(house)
   # set there = when is home_part(look.holds)
   # if there or every
-    <li class="house-pet {{'is-off' if not there}}" data-home="{{when}}" tabindex="0"><svg viewBox="{{box}}" aria-hidden="true" stroke="#343a40" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">{{caller(look.coat)}}</svg><b class="house-words">{{words}}</b></li>
+    <li class="house-pet{{' is-first' if first}}{{' is-off' if not there}}" data-home="{{when}}" tabindex="0"><svg viewBox="{{box}}" aria-hidden="true" stroke="#343a40" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">{{caller(look.coat)}}</svg><b class="house-words">{{words}}</b></li>
   # endif
 # endmacro
 
@@ -189,9 +210,15 @@
   # endcall
 # endmacro
 
+# macro guinea_pig_around(house, every, fed=0)
+  # call(coat) pet(house, 'pets-guinea', _('Έχει ινδικό χοιρίδιο'), '-3 -17 34 19', every, first=true)
+    {{guinea_pig((0, 0), fed)}}
+  # endcall
+# endmacro
+
 # macro dog_around(house, every)
   # for shoe in (false, true)
-    # call(coat) pet(house, 'pets-dog ' ~ ('shoes-off' if shoe else '!shoes-off'), _('Έχει σκύλο'), '138 183 36 32', every)
+    # call(coat) pet(house, 'pets-dog ' ~ ('shoes-off' if shoe else '!shoes-off'), _('Έχει σκύλο'), '138 183 36 32', every, first=true)
       {{dog(coat, shoe)}}
     # endcall
   # endfor
@@ -278,8 +305,8 @@
 ## who looks, when they have a chair there but haven't said yes. `every`: with the parts that
 ## aren't there too, for the form where they come and go with the taps (site/house.ts).
 ## `party`: with fireworks over the roof. `christmas`: with the lights of the holidays or not,
-## where the page itself doesn't know (seasons.poker_christmas()).
-# macro home(house, people=(), asked=none, every=false, party=false, christmas=none)
+## where the page itself doesn't know (seasons.poker_christmas()). `fed`: as in guinea_pig().
+# macro home(house, people=(), asked=none, every=false, party=false, christmas=none, fed=0)
   # set look = home_look(house)
   # set kind = look.kind
   # set christmas = poker_christmas() if christmas is none else christmas
@@ -507,6 +534,9 @@
     # endcall
     # call part('pets-dog shoes-off')
       {{dog(look.coat, true)}}
+    # endcall
+    # call part('pets-guinea')
+      {{guinea_pig((209, 212), fed)}}
     # endcall
     # call part('pets-feed')
       <path d="M138 206h20l3 7h-26z" fill="#339af0"/><path d="M138 206q10-3 20 0" fill="#fff"/>

@@ -174,6 +174,7 @@ class Annex(branches.Branch, key=KEY):
   icon = 'door-closed-fill'
   quiet = True
   secret = True
+  apart = True
   nobody = 'Nobody yet. The first thing they do is find it a name.'
   can = ('Του βρίσκεις όνομα, και μετά το τρέχεις.',)
   cannot = ('Το OK στο όνομα δεν το δίνεις εσύ.',)
@@ -233,6 +234,7 @@ class Annex(branches.Branch, key=KEY):
 
 
 class Adviser(Annex, key=ADVISER):
+  under = KEY
   nobody = 'Nobody yet. They are in from the beginning.'
   can = ('Λες τη γνώμη σου, όποτε θέλεις.',)
   cannot = ('Δεν αποφασίζεις.',)

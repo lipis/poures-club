@@ -6,7 +6,8 @@
 ## The one they have just changed, open and with its Undo (control/poker_house.say_changed()).
 # set changed = get_flashed_messages(category_filter=['house'])|last
 <section class="story-card poker-houses" id="houses">
-  <h2>{{_('Οι γιάφκες')}}</h2>
+  ## Every place has its spot, for whoever comes back from its form: also one with no line yet.
+  <h2 {{'id=house-%s' % my_id if not my_house.gang}}>{{_('Οι γιάφκες')}}</h2>
   # if my_house.waiting and my_house.cards
     <a class="btn btn-primary btn-lg btn-block house-swap-link" href="{{url_for('poker_house_swap')}}"><span class="bi bi-arrow-left-right" aria-hidden="true"></span> {{_('Άλλαξε ένα φύλλο')}}</a>
   # endif
@@ -80,7 +81,7 @@
       <b>{{_('Στήσε εσύ όποια λείπει')}}</b>
       <ul>
         # for user_db in houses_missing
-          <li><a href="{{house_form_url(user_db)}}"><img src="{{user_db.avatar_url_size(64)}}" alt="" loading="lazy"> <span>{{poker_own_place(user_db.key)}}</span></a></li>
+          <li id="house-{{user_db.key.id()}}"><a href="{{house_form_url(user_db)}}"><img src="{{user_db.avatar_url_size(64)}}" alt="" loading="lazy"> <span>{{poker_own_place(user_db.key)}}</span></a></li>
         # endfor
       </ul>
     </div>

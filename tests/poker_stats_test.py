@@ -193,6 +193,19 @@ class StoryTest(unittest.TestCase):
       },
     )
 
+  def test_rebuys(self):
+    """What the guinea pig of a place gets a leaf for: a double one is two, the add-on none,
+    and on a cash night the first buy-in of each is none either."""
+    again = money(tour.REBUY, 'u2', 2000, times=2)
+    actions = [money(tour.IN, 'u1', 2000, times=2), money(tour.IN, 'u2', 1000, times=1)]
+    actions += [again, dict(again, undone=True), money(tour.ADDON, 'u1', 1000)]
+    self.assertEqual(len(stats.rebuys(night(1, 'rebuy', ['u1', 'u2'], actions))), 2)
+    night_db = cash(2, {'u1': (2000, 0), 'u2': (1000, 5000)})
+    self.assertEqual(stats.rebuys(night_db), [])
+    more = [money('in', 'u1', 1000), money('top', 'u1', 1000), money('in', 'g1', 1000)]
+    night_db.actions += [dict(action, at=str(n)) for n, action in enumerate(more)]
+    self.assertEqual(stats.rebuys(night_db), ['0', '1'])
+
   def test_a_deal_ends_the_heads_up(self):
     night_db = self.rebuy(self.BUSTS[:2], deal={'u1': 5000, 'u2': 2000})
     night_db.clock['dealt'] = '2026-01-10T22:30:00'

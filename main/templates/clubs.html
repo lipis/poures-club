@@ -1,4 +1,5 @@
 # extends 'base.html'
+# import 'macro/fans.html' as fan_club with context
 
 # block content
   <div class="row history-page clubs-home">
@@ -43,6 +44,14 @@
             </span>
             <span class="bi bi-chevron-right"></span>
           </a>
+          <a href="{{url_for('fan_club')}}">
+            <span class="fan-mark fan-tennis" aria-hidden="true">{{fan_club.scarf()}}</span>
+            <span class="clubs-next-text">
+              <b>Poures Fan Club</b>
+              <small>{{my_fan_label() or _('Μπαίνεις με ένα πάτημα')}}</small>
+            </span>
+            <span class="bi bi-chevron-right"></span>
+          </a>
           <a href="{{url_for('team_list')}}">
             <span class="bi bi-people"></span>
             <span class="clubs-next-text">
@@ -51,6 +60,16 @@
             </span>
             <span class="bi bi-chevron-right"></span>
           </a>
+          # if current_user.id > 0 and current_user.user_db.in_crew
+            <a href="{{url_for('organization')}}">
+              <span class="bi bi-building"></span>
+              <span class="clubs-next-text">
+                <b>{{_('Ποιος είναι ποιος')}}</b>
+                <small>{{_('Τα τμήματα και το καταστατικό')}}</small>
+              </span>
+              <span class="bi bi-chevron-right"></span>
+            </a>
+          # endif
           # set jobs_now = open_jobs()
           # if jobs_now
             <a href="{{url_for('jobs')}}">

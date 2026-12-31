@@ -206,6 +206,16 @@ def tv_card(title, line, brand):
   return og_image.jpeg(img)
 
 
+def fans_card(title, line, brand):
+  """The stand full of fans (og/pages/fans.webp), one of them with the scarf up."""
+  img = _slope(GREEN_9, GRAY_9)
+  img.alpha_composite(_open('fans.webp'))
+  _words(
+    img, title, '', line, Palette(None, None, WHITE, LIME_3), brand, size=96, width=560, top=150
+  )
+  return og_image.jpeg(img)
+
+
 def privacy_card(title, line, brand):
   img = og_image._background(court=False).copy()
   lock = _open('padlock.png').rotate(-8, Image.BICUBIC, expand=True)
@@ -636,6 +646,54 @@ def hired_card(title, line, heading, here, job, boss, brand):
   _put(img, sheet, 672, (HEIGHT - sheet.height) // 2 + 8, shade=120)
   palette = Palette(YELLOW_4, GRAY_9, WHITE, BLUE_1)
   _words(img, title, '', line, palette, brand, size=92, width=560, top=200, most=3)
+  return og_image.jpeg(img)
+
+
+###############################################################################
+# The business card of whoever has signed one: on its page (training.html), and to pass around
+###############################################################################
+CARD = 1200, 776  # 85 x 55 mm, from edge to edge
+BONE = mix(mix(WHITE, YELLOW_0, 0.6), GRAY_1, 0.45)
+EDGE = 64  # what stays empty around the words
+
+
+def _engraved(draw, x, y, text, size, room, gap=0, anchor='ls', least=30):
+  """One line in the serif of a real one, as big as it goes in so much room, with some air
+  between its letters and a light edge under each of them. The y is that of its baseline."""
+  text = og_image.said('serif', text)
+  while True:
+    font = og_image._font('serif', size)
+    steps = [font.getlength(letter) + gap * size for letter in text]
+    long = sum(steps) - gap * size
+    if long <= room:
+      break
+    if size > least:
+      size -= 2
+    else:
+      text = text[:-2] + '…'
+  x -= {'l': 0, 'm': long / 2, 'r': long}[anchor[0]]
+  for letter, step in zip(text, steps):
+    draw.text((x + 1, y + 2), letter, WHITE, font, 'ls')
+    draw.text((x, y), letter, GRAY_9, font, 'ls')
+    x += step
+
+
+def business_card(name, title, place, address, line, brand):
+  """title, place: what they are, and of which department."""
+  wide, tall = CARD
+  img = Image.new('RGBA', CARD, BONE)
+  # The potato is in the paper: hardly there, and only if somebody holds it against the light.
+  mark = _open('watermark.png')
+  faint = mark.copy()
+  faint.putalpha(mark.getchannel('A').point(lambda v: v * 7 // 100))
+  img.alpha_composite(faint, ((wide - mark.width) // 2, (tall - mark.height) // 2 + 6))
+  draw, room, caps = ImageDraw.Draw(img), wide - 2 * EDGE, og_image._caps
+  _engraved(draw, EDGE, 108, address, 44, room * 0.56, 0.01)
+  _engraved(draw, wide - EDGE, 108, caps(brand), 44, room * 0.4, 0.06, 'rs')
+  _engraved(draw, wide - EDGE, 160, caps(place), 34, room * 0.5, 0.06, 'rs', 24)
+  _engraved(draw, wide / 2, 412, caps(name), 100, room, 0.05, 'ms', 40)
+  _engraved(draw, wide / 2, 482, caps(title), 46, room, 0.08, 'ms')
+  _engraved(draw, wide / 2, tall - EDGE - 8, line, 43, room, 0.01, 'ms')
   return og_image.jpeg(img)
 
 

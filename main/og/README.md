@@ -14,6 +14,9 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
   (https://github.com/JetBrains/JetBrainsMono), for what a machine has printed
   (`road_story.py`). It has only the Latin, the Greek and the Cyrillic letters, the
   punctuation and the euro, cut out of the whole font with `fonttools`.
+- `EBGaramond-Medium.ttf`: EB Garamond by Georg Duffner and Octavio Pardo, SIL Open Font
+  License 1.1 (https://github.com/octaviopardo/EBGaramond12), for the business cards
+  (`business_card()` in `og_cards.py`). It is cut down to the same letters as JetBrains Mono.
 - `logo.png`: `static/img/logo.svg` rendered at 512px. Static files are not
   readable by the app on App Engine, so the copy lives here.
 - `clubs/*.png`: the club icons in `static/img/clubs/*.svg` rendered at
@@ -52,9 +55,13 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
 - `pages/*`: the drawings on the share images of `og_cards.py`, which says where
   each comes from. An SVG next to a PNG is its source: 660px wide for the teapot,
   500 for the TV, 400 for the egg and the padlock, 104 for the small eggs, 440 for the clipboard of
-  the teams. The envelope and the lights say how they are taken in their own SVG.
-  `academy.png` is one of `logo(words=false)` in `templates/macro/academy.html`, 640px wide, and
-  `seal.png` is `static/img/seal.svg` at 220px.
+  the teams, 640 for the watermark of the business cards. The envelope and the lights say how they
+  are taken in their own SVG.
+  `fans.webp` is `cheer()` and two rows of `fan()` of `templates/macro/fans.html`, a 1200x630
+  browser screenshot with nothing behind it, as a WebP picture (quality 88).
+  `academy.png` is one of `logo(words=false)` in `templates/macro/academy.html`, 640px wide,
+  `seal.png` is `static/img/seal.svg` at 220px, and `chips.jpg` is taken by
+  `bin/poker_chips_scene.py`.
   `box-icons.png` has the Bootstrap Icons (MIT) of a pass, for its story (`box_story.py`, `ICONS`):
   96px each, one next to the other, with only how much of every pixel they cover.
 - `road/*.png`: the potato and its things on the stories of `road_story.py`. Each SVG is next

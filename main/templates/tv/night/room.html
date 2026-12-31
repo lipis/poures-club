@@ -6,6 +6,8 @@
 # import 'macro/persona.html' as cast
 # import 'tv/night/art.html' as art
 # from 'macro/poker_boss.html' import boss
+# import 'macro/psop.html' as psop
+# import 'macro/poker_glasses.html' as bar
 
 # set INK = '#212529'
 # set LINE = 'stroke="#212529" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"'
@@ -100,8 +102,9 @@
   <span class="nt-plate" style="--letters: {{row.persona.nick.split()|map('length')|max}}; --name: {{row.persona.nick|length}}"><b>{{row.persona.nick}}</b>{% if row.state == 'in' and row.odds %}<small>{{row.odds}}</small>{% endif %}</span>
 # endmacro
 
+## And next to it a glass, on a night with their own drinks.
 # macro bullets(row)
-  <span class="nt-bullets" aria-hidden="true">{% for n in range([row.bullets, 7]|min) %}<i class="chip-{{[25, 100, 1000, 500][(row.n + loop.index0) % 4]}}"></i>{% endfor %}</span>
+  <span class="nt-bullets" aria-hidden="true">{% for n in range([row.bullets, 7]|min) %}<i class="chip-{{[25, 100, 1000, 500][(row.n + loop.index0) % 4]}}"></i>{% endfor %}{% if 'glass' in row %}{{bar.glass(row.glass, 24)}}{% if row.coin %}{{bar.coin(20)}}{% endif %}{% endif %}</span>
 # endmacro
 
 ## Everybody at the table. cookie: where the owner is right now, if anywhere.
@@ -124,6 +127,9 @@
       # endfor
     </ol>
     {{felt()}}
+    # if show.pours
+      <span class="nt-bar {{'is-apart' if show.table|length > 7}}" aria-hidden="true">{{bar.champagne()}}{{bar.cigar(burnt=show.burnt)}}</span>
+    # endif
     <ol class="nt-seats is-front" aria-hidden="true">
       # for row in show.table
         <li class="nt-seat is-{{row.state}}" id="nt-plate-{{row.n}}" style="--at: {{loop.index0}}">{{bullets(row)}}{{plate(row)}}</li>
@@ -222,7 +228,7 @@
     <p class="nt-title">THE LINE</p>
     <ol>
       # for row in show.line
-        <li class="is-{{row.state}}"><b>{{row.persona.nick}}</b><i></i><span>{{row.odds if row.state == 'in' else '–' if row.state == 'due' else 'MASHED' if row.mashed else 'HOME'}}</span></li>
+        <li class="is-{{row.state}}"><b>{{row.persona.nick}}</b><i></i><span>{{row.odds if row.state == 'in' or show.act == 'count' else '–' if row.state == 'due' else 'MASHED' if row.mashed else 'HOME'}}</span></li>
       # endfor
     </ol>
     <p class="nt-heat" role="img" aria-label="{{show.heat}}/5">{% for n in range(5) %}<svg viewBox="0 0 40 40" class="{{'is-lit' if n < show.heat}}" aria-hidden="true"><path d="M20 3l5 12 13 1-10 8 3 13-11-7-11 7 3-13L2 16l13-1z"/></svg>{% endfor %}</p>
@@ -246,7 +252,8 @@
 ## The end. Everybody plays themselves.
 # macro credits(show)
   <div class="nt-roll" style="--long: {{28 + 2 * show.table|length + show.watched|length}}s">
-    <p class="nt-champ">THE REUNION</p>
+    <div class="nt-psop">{{psop.logo('psop-roll')}}</div>
+    <p class="nt-champ">{{show.year - 1}} MAIN EVENT</p>
     <h3>{{'LAST SEEN IN A TAXI, WITH ALL THE CHIPS'}}</h3>
     <p class="nt-champ">{{'%s “%s” %s'|format(show.champion.persona.first, show.champion.persona.nick, show.champion.persona.last) if show.champion else 'NOBODY'}}</p>
     # if not show.champion
@@ -256,7 +263,7 @@
     # for row in show.table if row.state != 'due'
       <p>{{row.persona.nick}} <b>as {{'themselves' if loop.index is odd else 'usual'}}</b></p>
     # endfor
-    # if not show.in_room
+    # if not show.is_theirs
       <h3>LOOKOUTS</h3>
       # for name in show.watched
         <p>{{name}}</p>
