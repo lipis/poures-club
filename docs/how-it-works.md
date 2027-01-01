@@ -902,9 +902,9 @@ member can host.
 - **On that night's table everybody has a glass in front of them** with what they drink: what
   comes out of their bottle, or what they say with one tap, and water is a drink too. Whoever has
   said nothing has an empty one and is asked, before the cards and in the middle of them. A
-  bottle of champagne and a cigar are on the felt as well. It is the same table on the page of
-  the night, on the invitation and on Poures TV. In the list of who is at the table the glass is
-  next to their face.
+  bottle of champagne is on the felt as well. It is the same table on the page of the night, on
+  the invitation and on Poures TV. In the list of who is at the table the glass is next to their
+  face.
 - They can bring **a tablet** too, if they don't mind: one tap, and there is one more for the
   clock and for Poures TV. Then they can try right away whether the clock works on it.
 - **Any tablet is a screen of the night.** It scans a code, or somebody types a short address
