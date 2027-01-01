@@ -566,6 +566,16 @@ class User(model.Base):
       free = '%s %d' % (name, n)
     return free
 
+  @classmethod
+  def name_for_new(cls, name, first):
+    """The username that somebody signs up with: their first name, or Νίκος Π. when there is
+    a Νίκος already, or all of their name."""
+    last = [word for word in name.split() if word != first][-1:]
+    for one in [first] + ['%s %s.' % (first, word[0]) for word in last] + [name]:
+      if cls.link_of(one) and cls.is_username_available(cls.link_of(one)):
+        return one
+    return cls.free_name(name)
+
   def rename(self, name):
     """Their username, with the address of their page. Whoever calls it has asked
     name_problem() or free_name(), and saves."""
