@@ -14,7 +14,7 @@ Tennis always comes first; the rest are the undercard.
 | Chess | games between members on chess.com, refreshed every week |
 | Marathon, Cycling | rankings of the members' personal records, from their watches |
 | Trails | trail runs, hikes and mountains, from the same watches: who climbed the most, and how high each of us has been |
-| Snow | skis and snowboards in one club: who is on the lift, and when we go |
+| Snow | skis and snowboards in one club: who is on the lift, when we go, and the mountains |
 | Agents | a page for the ones who play with AI, by invitation only |
 | Bulldogs | the regulars of a pub: who is in tonight, who eats or has a coffee next door, and a beer mat from every evening. Which pub it is, only they know |
 | Warcraft III | where it all started, in 2002 |
@@ -1098,6 +1098,15 @@ One club for skis and for snowboards, and nobody is asked which. It is snowing o
 - **No watch counts anything there,** so it has no records and no ranking.
 - **When we go** is up to the owner of the Academy, like every other time that we go out, and the
   next one is on the page for the crew.
+- **Every mountain has a page,** and the first one is the 3-5 Pigadia: how high it is, the weather
+  now and for a week, what a day costs, what there is, and where to sleep. Nothing is booked or
+  paid here. A place to sleep has its own page and its phone.
+- **Its map is in 3D,** with the real ground and every run and lift on it. It turns with a finger,
+  and a tap on a run or a lift, there or in the list, shows only that one and what there is to know
+  of it. OpenStreetMap has no names for the runs, so we matched them ourselves, and the page says so.
+- **The captain has the last word.** From their room they say whether it is open today, with a line,
+  and change every price, what there is and the places to sleep. What they say of today is gone at
+  midnight.
 
 ## The Bulldogs
 
@@ -1343,6 +1352,15 @@ it at the bottom of every page.
 - **Its page has a blackboard.** The owner writes on it, right there on the page, or puts up one
   of our ideas, and it wipes itself in two weeks. It has room for one photo of the crew too, from
   Google Photos, and only the crew sees that one.
+- **It has friends.** The owner writes on its page which other clubs we are good friends with, with
+  a line and a link for each, and who our external consultants are there: one of us who is in both,
+  or somebody of theirs. It is a title and opens no door here. Everybody sees the clubs, and so does
+  whoever is invited to Tennis, Marathon, Cycling or Snow, or called on WhatsApp. Only the crew sees
+  the names of the people.
+- **A friend can become a partner club.** The owner signs a partnership agreement and sends its link
+  on WhatsApp. Somebody of the other club signs there with their name and no account, or says "not
+  this time". With both signatures the page says that they are a partner, and since when. Without an
+  answer the link closes in a month, and either of the two can end it at any time.
 - **Something good gets a page.** The owner picks an athlete with one tap, for a record that is
   on the site anyway, and the page makes itself: them with a medal, what they did once more from
   the start, and everything that came before it. A word on its blackboard is up to the owner, who

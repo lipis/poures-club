@@ -3,6 +3,7 @@
 # extends 'base.html'
 # import 'macro/academy_crew.html' as crew
 # import 'macro/academy_desk.html' as desk with context
+# import 'macro/academy_friends.html' as friendly with context
 # import 'macro/athlete_animal.html' as zoo
 # import 'macro/outing.html' as out with context
 # import 'macro/utils.html' as utils
@@ -68,6 +69,7 @@
             <li><span class="bi bi-smartwatch" aria-hidden="true"></span> {{_('Με Garmin, Apple Watch ή Strava βλέπεις τα ρεκόρ σου δίπλα στα δικά μας. Και χωρίς ρολόι, έρχεσαι κανονικά.')}}</li>
             <li><span class="bi bi-phone" aria-hidden="true"></span> {{_('Το κινητό μένει στην τσέπη.')}}</li>
           </ul>
+          {{friendly.line(academy_friends())}}
           <a class="btn btn-link btn-block" href="{{url_for('academy_welcome')}}"><span class="bi bi-play-fill" aria-hidden="true"></span> {{_('Η Academy σε ένα λεπτό')}}</a>
         </div>
         ## The first one to come to.
