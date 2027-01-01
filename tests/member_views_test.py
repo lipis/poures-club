@@ -10,7 +10,7 @@ import member_views  # noqa: E402
 
 class U:
   def __init__(self, nickname, **kw):
-    self.nickname = nickname
+    self.nickname = self.key = nickname
     self.name = nickname
     self.email = kw.get('email', nickname + '@x.com')
     self.active = kw.get('active', True)
@@ -62,6 +62,25 @@ class MemberViewsTest(unittest.TestCase):
     users = [*self.users, U('Eve', in_lobby=True), U('Gus', in_lobby=True, active=False)]
     self.assertEqual(self.counts(member_views.chips(users)[0])['lobby'], 1)
     self.assertEqual([u.nickname for u in member_views.apply(users, 'lobby', 'name')], ['Eve'])
+
+  def test_whoever_sits_in_a_box_is_under_the_academy(self):
+    users = [*self.users, U('Kenji', outsider=True)]
+
+    def view(staff):
+      chip = member_views.chips(users, staff)[0][-1]
+      listed = member_views.apply(users, 'teams', 'smart', staff)
+      label = member_views.labels('teams', staff)
+      self.assertEqual((chip['key'], chip['count']), ('teams', len(listed)))
+      return chip['label'], [(u.nickname, label(u)) for u in listed]
+
+    # While it is closed nobody from here is in there.
+    self.assertEqual(view(None), ('Teams', [('Kenji', 'Teams')]))
+    self.assertEqual(view(set()), ('Academy', [('Kenji', 'Academy')]))
+    both = [('Carol', 'Academy'), ('Kenji', 'Academy')]
+    self.assertEqual(view({'Carol', 'Kenji'}), ('Academy', both))
+    # The rest of the views are as they were.
+    self.assertEqual(self.counts(member_views.chips(users, {'Carol'})[0])['all'], 4)
+    self.assertEqual(member_views.labels('all', {'Carol'})(users[2]), 'Members')
 
   def test_never_signed_in_view(self):
     users = self.users + [U('Eve', auth_ids=[]), U('Gus', auth_ids=[], active=False)]
