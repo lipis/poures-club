@@ -821,6 +821,9 @@ member can host.
 - Friends without an account join as guests, from a link or a QR code. It opens that one
   night, and once the night is over nothing any more. Whoever sat at the table can still
   see how it ended, without the money.
+- **A cash game is one table on the page too**: the pot, and around it on the same felt everybody
+  who plays. Whoever looks comes first, with all that they can tap in their own place, and after
+  them the others as they sit, all the way round.
 - **When somebody buys in again, tops up or leaves, the phones of the table say so**, with the
   amount, the pot and how many still play. It is for whoever still has money in the game, in a
   tournament too, and never for whoever tapped it. It rings a minute later, when that tap can't be
@@ -907,8 +910,8 @@ member can host.
   comes out of their bottle, or what they say with one tap, and water is a drink too. Whoever has
   said nothing has an empty one and is asked, before the cards and in the middle of them. A
   bottle of champagne is on the felt as well. It is the same table on the page of the night, on
-  the invitation and on Poures TV. In the list of who is at the table the glass is next to their
-  face.
+  the invitation and on Poures TV. Once the cards are dealt it is next to their face, and a tap
+  on their own says that there is something else in it now.
 - They can bring **a tablet** too, if they don't mind: one tap, and there is one more for the
   clock and for Poures TV. Then they can try right away whether the clock works on it.
 - **Any tablet is a screen of the night.** It scans a code, or somebody types a short address

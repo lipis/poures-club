@@ -1,0 +1,245 @@
+/* A cash night is one table (poker/night_cash.html): the pot and everybody who sits around it are
+   on the same felt. I come first, with my own buttons in my place, and the rest as they sit from
+   there on. On wide screens the pot is on the left and the people on the right. */
+.poker-one-table {
+  padding: 0;
+  @media (--laptop-up) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    /* Two tables are next to each other, so they get more of it. */
+    &:has(.poker-seat-tables.is-split) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    }
+  }
+}
+.poker-felt {
+  position: relative;
+  padding: 18px 16px 14px;
+  @media (--laptop-up) {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 24px;
+    .poker-pot-value {
+      font-size: 72px;
+    }
+  }
+}
+.poker-around {
+  /* What is quiet on a white card is quiet on the felt too. */
+  --ui-subtle: color-mix(in srgb, var(--oc-white) 78%, transparent);
+  --on-card: var(--oc-gray-6);
+  padding: 2px 10px 12px;
+  text-align: left;
+  @media (--laptop-up) {
+    padding: 18px 18px 18px 0;
+  }
+  h2 {
+    margin-inline: 6px;
+    color: inherit;
+  }
+  .help-block {
+    color: var(--ui-subtle);
+  }
+  /* Everybody has a place of their own at the edge of the felt. */
+  .poker-rows {
+    display: grid;
+    gap: 6px;
+  }
+  .poker-row {
+    padding-block: 8px;
+    padding-left: 10px;
+    border: 0;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--oc-gray-9) 32%, transparent);
+  }
+  .poker-net {
+    &.up {
+      color: var(--oc-green-2);
+    }
+    &.down {
+      color: var(--oc-red-2);
+    }
+  }
+  /* The line of an empty glass is white here, as on the rest of the felt. */
+  .drink-none path {
+    stroke: color-mix(in srgb, var(--oc-white) 70%, transparent);
+  }
+  .poker-out-list {
+    margin-top: 2px;
+    border: 0;
+    > summary {
+      padding-inline: 10px 4px;
+    }
+  }
+  .poker-seat-tables.is-split > div {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .poker-seat-table {
+    margin: 4px 6px 6px;
+    color: inherit;
+    &.is-red .bi {
+      color: var(--oc-red-3);
+    }
+  }
+  .poker-add {
+    margin-inline: 6px;
+  }
+  /* What was a card of its own is a part of this one. */
+  > .poker-results {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    .poker-row {
+      padding-right: 12px;
+    }
+    .poker-host-row {
+      margin: 12px 0 0;
+    }
+  }
+}
+/* What there is to tap is on white: my own place, and that of somebody I open. */
+.poker-around .poker-mine > .poker-row,
+.poker-around .poker-row-act[open] {
+  --ui-subtle: var(--on-card);
+  background: var(--ui-card);
+  color: var(--ui-text);
+}
+.poker-around .poker-row > .poker-row-act {
+  right: 4px;
+  &[open] {
+    flex-basis: calc(100% + 26px);
+    margin: 0 -22px 0 -4px;
+  }
+}
+.poker-around .poker-mine {
+  margin-bottom: 6px;
+  .poker-row-name small {
+    font-weight: 400;
+  }
+  > .poker-row {
+    padding: 10px;
+    box-shadow: 0 3px 12px color-mix(in srgb, var(--oc-black) 28%, transparent);
+    /* In one line with the money of the others, which has the chevron after it. */
+    > .poker-row-money {
+      margin-right: 18px;
+    }
+    > :is(.poker-money, .poker-me-links) {
+      flex: 0 0 100%;
+      order: 9;
+    }
+  }
+  .poker-net {
+    &.up {
+      color: var(--oc-green-8);
+    }
+    &.down {
+      color: var(--oc-red-7);
+    }
+  }
+  .drink-none path {
+    stroke: var(--oc-gray-5);
+  }
+}
+.poker-around .poker-chips {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  @media (max-width: 359px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .poker-chip {
+    min-width: 0;
+    padding-inline: 0;
+  }
+}
+.poker-me-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  .btn-link {
+    padding-inline: 0;
+    color: var(--ui-subtle);
+  }
+}
+/* A tap on my own glass asks again what is in it, over my buttons. */
+.poker-mine {
+  .table-mine {
+    > summary {
+      position: relative;
+      display: block;
+      min-height: 0;
+      border-radius: 8px;
+      list-style: none;
+      cursor: pointer;
+      &::-webkit-details-marker {
+        display: none;
+      }
+      /* As big as a finger. */
+      &::after {
+        position: absolute;
+        inset: -10px -8px;
+        content: '';
+      }
+    }
+    .table-ask {
+      position: absolute;
+      z-index: 5;
+      top: 62px;
+      right: 8px;
+      left: 8px;
+      padding: 10px;
+      border-radius: 16px;
+      background: color-mix(in srgb, var(--oc-green-9) 76%, var(--oc-gray-9));
+      box-shadow: 0 12px 34px color-mix(in srgb, var(--oc-black) 45%, transparent);
+    }
+  }
+}
+/* Whoever found the coin of the pie has it next to their glass. */
+.poker-drink {
+  display: grid;
+  > * {
+    grid-area: 1 / 1;
+  }
+  > .bar-coin {
+    align-self: end;
+    justify-self: end;
+    margin: 0 -5px -4px 0;
+    pointer-events: none;
+  }
+}
+/* The champagne stands next to the pot, and in the corner where there is room. */
+.poker-one-table .table-bar {
+  position: static;
+  display: block;
+  margin-top: 0;
+  > :is(.table-pie, .table-ask) {
+    margin-top: 16px;
+  }
+  > .table-corner {
+    position: absolute;
+    top: 46px;
+    left: 14px;
+    @media (--laptop-up) {
+      top: auto;
+      bottom: 14px;
+      left: 18px;
+    }
+  }
+}
+/* On wide screens it takes both columns, and under it are the moves and the host's tools. */
+@media (--laptop-up) {
+  .poker-night > .poker-live:has(> .poker-one-table) {
+    grid-template-rows: none;
+    > * {
+      grid-row: auto;
+      grid-column: 1 / -1;
+    }
+    &:has(> .poker-host) > :is(.poker-side, .poker-host) {
+      grid-column: auto;
+    }
+  }
+}
