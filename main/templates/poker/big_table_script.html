@@ -87,8 +87,8 @@
 
       var drawn = {}, isMany = false;
       function put(seat, spot, size) {
-        var li = drawn[seat.who], isNew = !li;
-        if (isNew) {
+        var li = drawn[seat.who];
+        if (!li) {
           li = drawn[seat.who] = document.createElement('li');
           list.appendChild(li);
         }
@@ -246,11 +246,7 @@
           small = state.began ? length(at - state.began) : '';
         }
 
-        if (middle.className !== 'middle ' + look) {
-          var hadLast = / is-ten/.test(middle.className);
-          middle.className = 'middle ' + look;
-          if (hadLast) void big.offsetWidth;
-        }
+        if (middle.className !== 'middle ' + look) middle.className = 'middle ' + look;
         write(title, head);
         show(title, !!head);
         write(blinds, stakes);
@@ -314,7 +310,7 @@
       function next() {
         if (isUp) return;
         var one = queue.shift();
-        if (!one) { place(); return; }
+        if (!one) { finish(); place(); return; }
         isUp = true;
         picture.apply(null, one);
         setTimeout(function () {
@@ -385,7 +381,6 @@
           try { state = JSON.parse(call.responseText); } catch (error) { return; }
           ahead = state.now + (Date.now() - sent) / 2 - Date.now();
           tell(old);
-          finish();
           next();
         };
         call.send();
