@@ -1,0 +1,697 @@
+/* The last twelve months of everybody as one river (/clubs/flow/, flow.html), and the strip that
+   leads to it from Marathon, Cycling and Trails (bit/flow_strip.html). The rest of the page is as
+   in those (garmin.css). */
+
+/* The water. Two of these that flow next to each other never look the same, whatever eyes
+   somebody has, and everybody's own stream is in the colour of none. */
+.flow-tone0 {
+  --tone: var(--oc-blue-6);
+}
+.flow-tone1 {
+  --tone: var(--oc-teal-7);
+}
+.flow-tone2 {
+  --tone: var(--oc-indigo-7);
+}
+.flow-tone3 {
+  --tone: var(--oc-cyan-6);
+}
+.flow-tone4 {
+  --tone: var(--oc-blue-9);
+}
+.flow-tone5 {
+  --tone: var(--oc-teal-5);
+}
+.flow-stream.is-mine,
+.flow-faces .is-mine,
+.flow-people .is-mine,
+.flow-strip .is-mine {
+  --tone: var(--oc-orange-6);
+}
+
+.flow-page {
+  /* The picture in the corner needs its room. */
+  @media (--tablet-up) and (--tablet-down) {
+    .history-hero h1 {
+      font-size: 48px;
+    }
+  }
+  .garmin-hero {
+    background: linear-gradient(135deg, var(--oc-blue-7) 0%, var(--oc-teal-8) 100%);
+    .history-kicker {
+      background: var(--oc-orange-6);
+      color: var(--oc-white);
+    }
+  }
+  .club-invite-icon {
+    color: var(--oc-blue-6);
+  }
+}
+.flow-doors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* The river. --on is how far along something is, from a year ago to now, and --at how far
+   across. On the right are the mouths, each with whose it is. */
+.history-page .flow-card {
+  --land: var(--oc-green-0);
+  overflow: hidden;
+  padding: 0;
+  background: linear-gradient(var(--land), var(--oc-lime-0));
+}
+.flow-head {
+  padding: 18px 22px 12px;
+  p {
+    margin: 0;
+    color: var(--oc-gray-7);
+  }
+}
+.flow-yours {
+  color: var(--oc-orange-9);
+  font-weight: 600;
+}
+.flow {
+  --side: 212px; /* for the names */
+  --foot: 30px; /* for the months */
+  --tall: max(440px, calc(var(--many) * 42px));
+  position: relative;
+  padding-bottom: var(--foot);
+  @media (--desktop-up) {
+    --side: 250px;
+  }
+}
+.flow-land {
+  position: relative;
+  height: var(--tall);
+  margin-right: var(--side);
+}
+.flow-water {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.flow-stream {
+  transition: opacity 0.2s;
+  path {
+    fill: var(--tone);
+    stroke: var(--land);
+    stroke-width: 2px;
+    vector-effect: non-scaling-stroke;
+  }
+  .flow-glint {
+    fill: none;
+    stroke: color-mix(in srgb, var(--oc-white) 42%, transparent);
+    stroke-dasharray: 3 41 10 58;
+    stroke-linecap: round;
+    pointer-events: none;
+    @media (prefers-reduced-motion: no-preference) {
+      animation: flow-by 7s linear infinite;
+    }
+  }
+  &:nth-child(2n) .flow-glint {
+    animation-duration: 9s;
+  }
+}
+@keyframes flow-by {
+  to {
+    stroke-dashoffset: -224;
+  }
+}
+.flow-tree {
+  position: absolute;
+  top: var(--at);
+  left: var(--on);
+  transform: translate(-50%, -80%);
+}
+.flow-leaves {
+  fill: color-mix(in srgb, var(--oc-green-7) 62%, var(--oc-green-0));
+}
+.flow-trunk {
+  fill: color-mix(in srgb, var(--oc-orange-9) 45%, var(--oc-green-0));
+}
+.flow-month {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: var(--on);
+  transform: translateX(-50%);
+  color: var(--oc-gray-7);
+  font-size: 13px;
+}
+.flow-now {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--on);
+  border-left: 2px dashed color-mix(in srgb, var(--oc-gray-9) 45%, transparent);
+  pointer-events: none;
+  b {
+    position: absolute;
+    top: 0;
+    left: -1px;
+    padding: 2px 8px;
+    border-radius: 7px;
+    background: var(--oc-gray-9);
+    color: var(--oc-white);
+    font-size: 12px;
+    transform: translateX(-50%);
+  }
+}
+/* Only for a phone: on a bigger screen a face has its name next to it. */
+.flow-faces {
+  display: none;
+}
+.flow-people {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--side);
+  height: var(--tall);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  li {
+    position: absolute;
+    top: var(--at);
+    right: 12px;
+    left: -4px;
+    transform: translateY(-50%);
+    transition: opacity 0.2s;
+  }
+  a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    color: var(--oc-gray-9);
+    &:hover,
+    &:focus {
+      text-decoration: none;
+      b {
+        text-decoration: underline;
+      }
+    }
+  }
+  .garmin-avatar {
+    width: 36px;
+    height: 36px;
+    box-shadow: 0 0 0 3px var(--tone);
+  }
+}
+.flow-who {
+  min-width: 0;
+  line-height: 1.25;
+  b,
+  small {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  b {
+    font-size: 15px;
+  }
+  small {
+    color: var(--oc-gray-7);
+    font-size: 13px;
+  }
+}
+/* Somebody points at one of them. */
+.flow.is-asked {
+  .flow-stream:not(.is-on),
+  .flow-people li:not(.is-on),
+  .flow-faces span:not(.is-on) {
+    opacity: 0.28;
+  }
+}
+.flow-tip {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  margin: 0;
+  padding: 6px 11px;
+  border-radius: 9px;
+  background: var(--oc-gray-9);
+  color: var(--oc-white);
+  font-size: 13px;
+  line-height: 1.35;
+  white-space: nowrap;
+  pointer-events: none;
+  b {
+    display: block;
+    font-size: 14px;
+  }
+}
+.flow-order {
+  margin: 0;
+  padding: 2px 22px 16px;
+  color: var(--oc-gray-7);
+  font-size: 14px;
+}
+
+.flow-dry {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  img {
+    flex: none;
+    width: 64px;
+    filter: grayscale(1);
+    opacity: 0.6;
+  }
+}
+
+/* What all of us did, in three words. */
+.flow-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+  gap: 16px;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+  .history-page & .story-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+    align-items: center;
+    column-gap: 14px;
+    margin: 0;
+    padding: 16px 18px;
+  }
+  .bi {
+    grid-row: span 2;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 13px;
+    background: var(--oc-blue-0);
+    color: var(--oc-blue-7);
+    font-size: 22px;
+  }
+  b {
+    font-family: var(--font-family-display);
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    &:first-letter {
+      text-transform: uppercase;
+    }
+  }
+  span:last-child {
+    color: var(--oc-gray-7);
+    font-size: 14px;
+    line-height: 1.35;
+  }
+}
+
+/* The way around the world. A place on the map is --x and --y. */
+.history-page .flow-world {
+  overflow: hidden;
+  padding: 0 0 16px;
+}
+.flow-map {
+  position: relative;
+  > img:first-child {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  > svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  path {
+    vector-effect: non-scaling-stroke;
+  }
+}
+.flow-ahead {
+  stroke: color-mix(in srgb, var(--oc-blue-9) 60%, transparent);
+  stroke-dasharray: 1 7;
+  stroke-width: 3px;
+}
+.flow-done {
+  stroke: var(--oc-orange-6);
+  stroke-width: 4px;
+}
+.flow-stop {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: 11px;
+  height: 11px;
+  margin: -5.5px;
+  border-radius: 4px;
+  background: var(--oc-white);
+  box-shadow: 0 0 0 2px var(--oc-gray-7);
+  &.is-done {
+    background: var(--oc-orange-6);
+    box-shadow: 0 0 0 2px var(--oc-white);
+  }
+  /* A tennis ball, as far as a square can be one. */
+  &.is-slam {
+    background: var(--oc-lime-4);
+    box-shadow: 0 0 0 2px var(--oc-gray-9);
+  }
+  b {
+    position: absolute;
+    color: var(--oc-gray-9);
+    font-size: 12px;
+    line-height: 1;
+    text-shadow: 0 0 3px var(--oc-white), 0 0 3px var(--oc-white);
+    white-space: nowrap;
+  }
+  &.is-right b {
+    top: 0;
+    left: 17px;
+  }
+  &.is-left b {
+    top: 0;
+    right: 17px;
+  }
+  &.is-top b {
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  &.is-bottom b {
+    top: 17px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  /* Next to another one, and at the two ends of the map. */
+  &.is-over b {
+    right: 14px;
+    bottom: 10px;
+  }
+  &.is-start b {
+    top: 17px;
+    left: -8px;
+  }
+  &.is-end b {
+    right: -1px;
+    bottom: 17px;
+    font-size: 14px;
+  }
+}
+/* That is us. */
+.flow-us {
+  position: absolute;
+  z-index: 1;
+  top: var(--y);
+  left: var(--x);
+  width: clamp(30px, 4vw, 54px);
+  height: auto;
+  filter: drop-shadow(0 3px 3px color-mix(in srgb, var(--oc-gray-9) 45%, transparent));
+  transform: translate(-50%, -92%);
+}
+.flow-legs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 14px 22px 0;
+  > div {
+    padding: 8px 14px 9px;
+    border-radius: 12px;
+    background: var(--oc-blue-0);
+  }
+  dt {
+    color: var(--oc-gray-7);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  dd {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 800;
+  }
+  small {
+    color: var(--oc-gray-7);
+    font-size: 14px;
+    font-weight: 500;
+  }
+}
+.flow-swim {
+  margin: 0;
+  padding: 12px 22px 0;
+  color: var(--oc-gray-7);
+  font-size: 14px;
+}
+
+/* One step, for as many as we are. */
+.history-page .flow-podium {
+  padding-bottom: 0;
+  background: linear-gradient(var(--oc-white) 40%, var(--oc-yellow-0));
+  text-align: center;
+  h2 {
+    text-align: center;
+  }
+  p {
+    margin: 0;
+    color: var(--oc-gray-7);
+  }
+}
+.flow-step {
+  width: min(100%, calc(var(--many) * 54px + 70px));
+  margin: 18px auto 0;
+  > b {
+    display: block;
+    border-radius: 16px 16px 0 0;
+    background: linear-gradient(var(--oc-yellow-4), var(--oc-yellow-5));
+    color: var(--oc-gray-9);
+    font-family: var(--font-family-display);
+    font-size: 48px;
+    font-weight: 800;
+    line-height: 84px;
+  }
+}
+.flow-winners {
+  display: grid;
+  grid-template-columns: repeat(var(--many), minmax(0, 48px));
+  justify-content: center;
+  gap: 6px;
+  padding: 0 8px;
+  .garmin-avatar {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: 20% 20% 0 0;
+  }
+}
+
+/* The way in, over the records of a club: the same river, with nobody's name on it. */
+.history-page .flow-strip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 92px;
+  margin-bottom: 18px;
+  padding: 14px 20px;
+  overflow: hidden;
+  border: 1px solid var(--oc-gray-2);
+  border-radius: 18px;
+  background: linear-gradient(90deg, var(--oc-green-0), var(--oc-lime-0));
+  color: var(--oc-gray-9);
+  isolation: isolate;
+  &:hover,
+  &:focus {
+    border-color: var(--oc-blue-3);
+    text-decoration: none;
+  }
+  svg {
+    position: absolute;
+    z-index: -1;
+    top: 6%;
+    right: 52px;
+    width: calc(100% - 440px);
+    height: 88%;
+    mask-image: linear-gradient(90deg, transparent, var(--oc-black) 22%);
+  }
+  path {
+    fill: var(--tone);
+    stroke: var(--oc-lime-0);
+    stroke-width: 1px;
+    vector-effect: non-scaling-stroke;
+  }
+  .bi {
+    color: var(--oc-blue-8);
+  }
+}
+.flow-strip-text {
+  b,
+  small {
+    display: block;
+  }
+  b {
+    font-family: var(--font-family-display);
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  small {
+    max-width: 380px;
+    color: var(--oc-gray-7);
+    font-size: 14px;
+    line-height: 1.35;
+  }
+}
+
+/* On a phone the river comes down from the top, with the months on its left, the faces where it
+   ends and the names under them. */
+@media (--phone) {
+  .flow-head {
+    padding: 14px 16px 10px;
+  }
+  .flow {
+    --foot: 0px;
+    --tall: 520px;
+    --month: 50px;
+  }
+  .flow-land {
+    margin: 0 12px 0 var(--month);
+  }
+  .flow-water {
+    mask-image: linear-gradient(transparent, var(--oc-black) 28px);
+    > g {
+      transform: matrix(0, 1, 1, 0, 0, 0);
+    }
+  }
+  .flow-tree {
+    top: var(--on);
+    left: var(--at);
+  }
+  .flow-month {
+    top: var(--on);
+    right: calc(100% + 10px);
+    left: auto;
+    transform: translateY(-50%);
+  }
+  .flow-now {
+    top: var(--on);
+    right: 0;
+    bottom: auto;
+    left: 0;
+    border-top: 2px dashed color-mix(in srgb, var(--oc-gray-9) 45%, transparent);
+    border-left: 0;
+    b {
+      top: -1px;
+      right: 100%;
+      left: auto;
+      padding: 2px 5px;
+      font-size: 11px;
+      transform: translateY(-50%);
+    }
+  }
+  .flow-faces {
+    display: block;
+    span {
+      position: absolute;
+      top: 100%;
+      left: var(--at);
+      width: min(32px, 100% / var(--many) - 4px);
+      transform: translate(-50%, -20%);
+      transition: opacity 0.2s;
+    }
+    .garmin-avatar {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1;
+      border-radius: 24%;
+      box-shadow: 0 0 0 2px var(--tone);
+    }
+  }
+  .flow-people {
+    position: static;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(122px, 100%), 1fr));
+    gap: 8px 10px;
+    width: auto;
+    height: auto;
+    padding: 44px 14px 10px;
+    li {
+      position: static;
+      transform: none;
+    }
+    a {
+      gap: 9px;
+    }
+    .garmin-avatar {
+      width: 32px;
+      height: 32px;
+    }
+  }
+  .flow-who {
+    b,
+    small {
+      white-space: normal;
+    }
+    b {
+      font-size: 14px;
+    }
+    small {
+      font-size: 12px;
+    }
+  }
+  .flow-order {
+    padding: 4px 16px 14px;
+  }
+  .flow-facts {
+    gap: 10px;
+  }
+  .flow-stop {
+    width: 7px;
+    height: 7px;
+    margin: -3.5px;
+    border-radius: 2px;
+    box-shadow: 0 0 0 1px var(--oc-gray-7);
+    /* The ones around us are under the map. */
+    b {
+      display: none;
+    }
+  }
+  .flow-done {
+    stroke-width: 3px;
+  }
+  .flow-ahead {
+    stroke-dasharray: 1 5;
+    stroke-width: 2px;
+  }
+  .flow-legs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 12px 16px 0;
+    > :last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
+  .flow-swim {
+    padding: 10px 16px 0;
+  }
+  /* It flows under the words, out at the right. */
+  .history-page .flow-strip {
+    padding: 12px 14px 66px 16px;
+    svg {
+      top: auto;
+      right: auto;
+      bottom: 8px;
+      left: 0;
+      width: 118%;
+      height: 52px;
+      mask-image: none;
+    }
+  }
+}

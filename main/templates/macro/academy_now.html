@@ -40,23 +40,22 @@
   # endif
 # endmacro
 
-## Whoever was left for later, or came long ago. Nothing calls for them.
-# macro lobby(front)
-  # if front.lobby
-    <details class="story-card academy-now academy-lobby" id="lobby">
-      <summary><h2>{{_('Στο lobby')}} <span class="now-count">{{front.lobby|length}}</span> <small>{{_('Όποτε βρεις χρόνο')}}</small></h2> <span class="bi bi-chevron-down" aria-hidden="true"></span></summary>
+## Whoever was called before today and hasn't answered. There is nothing to do about them.
+# macro called(front)
+  # if front.called
+    <details class="story-card academy-now academy-called" id="called">
+      <summary><h2>{{_('Περιμένουμε απάντηση')}} <span class="now-count">{{front.called|length}}</span></h2> <span class="bi bi-chevron-down" aria-hidden="true"></span></summary>
       <ul>
-        # for row in front.lobby
-          {{person(row, front.tap, later=false)}}
+        # for row in front.called
+          {{person(row, front.tap)}}
         # endfor
       </ul>
     </details>
   # endif
 # endmacro
 
-## Somebody who is new or asks for a club, with what to do with them. later: whether they can be
-## put off.
-# macro person(row, tap, later=true)
+## Somebody who is new or asks for a club, with what to do with them.
+# macro person(row, tap)
   # set name = row.member.name
   # set done = row.inside or row.called
   <li class="{{'is-done' if done}}">
@@ -94,9 +93,7 @@
         # for club, what in row.free
           <button class="btn btn-default now-club" name="do" value="call-{{club}}" aria-label="{{_('Πρόσκληση')}}: {{name}}, {{_(what)}}"><img src="/p/img/clubs/{{club}}.svg" alt=""> {{_(what)}}</button>
         # endfor
-        # if later
-          <button class="btn btn-link now-quiet now-later" name="do" value="later" aria-label="{{_('Αργότερα')}}: {{name}}">{{_('Αργότερα')}}</button>
-        # endif
+        <button class="btn btn-link now-quiet now-elsewhere" name="do" value="elsewhere" aria-label="{{_('Κάπου αλλού')}}: {{name}}">{{_('Κάπου αλλού')}}</button>
       # endif
     </form>
   </li>

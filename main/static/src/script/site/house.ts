@@ -1,11 +1,13 @@
 // A member's own poker place (control/poker_house.py). On its form a rule that is
 // tapped moves into the house and is dealt on a card of the hand, or around the table
 // when it isn't one of the first five, and tapped again it goes. Each tap is saved as
-// it is made, and the last ones can be taken back. On the page of the swap, what the
+// it is made, and the last ones can be taken back. So is where it is, when it is written,
+// in a form of its own. Whatever moves in says hello. On the page of the swap, what the
 // hand would be with the two cards that are picked. Without scripts both forms work the
 // same, only blind.
 import {all} from '../common/dom';
 import {later, pageSignal} from '../common/page';
+import {hello} from './house-sound';
 
 const ON_BALCONY = 'smoke-out';
 // They hang around the table themselves.
@@ -305,6 +307,63 @@ const initRules = (form: HTMLFormElement): void => {
   form.append(saved);
 };
 
+// Where it really is. The answer to each save is its link to the map, to see that it is the
+// right door.
+const initAddress = (form: HTMLFormElement): void => {
+  const fields = all<HTMLInputElement>('.form-control', form);
+  const map = form.querySelector<HTMLAnchorElement>('[data-house-map]');
+  const sign = form.querySelector('[role=status]');
+  const words = form.querySelector('template')?.dataset || {};
+  const lost = document.querySelector<HTMLElement>('[data-poker-lost]');
+  const left = pageSignal();
+  const written = (): string => fields.map((field) => field.value).join('\n');
+  let last = written();
+  const keep = keeper(
+    form.getAttribute('action') || '',
+    () => {
+      const data = new FormData(form);
+      data.set('auto', '1');
+      return data;
+    },
+    (state) => {
+      if (left.aborted) return;
+      if (sign)
+        sign.textContent = words[state === 'saved' ? 'saved' : 'saving'] || '';
+      if (lost && state !== 'saving') lost.hidden = state !== 'lost';
+    },
+    (url) => {
+      if (!map) return;
+      map.href = url;
+      map.hidden = !url;
+    },
+  );
+  const save = (): void => {
+    if (written() === last) return;
+    last = written();
+    keep.save();
+  };
+  form.addEventListener('change', save);
+  // Whoever closes it without leaving the box has it saved as well.
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      if (document.hidden) save();
+    },
+    {signal: left},
+  );
+  form.addEventListener(
+    'submit',
+    (event) => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      save();
+    },
+    true,
+  );
+  const button = form.querySelector<HTMLElement>('[type=submit]');
+  if (button) button.hidden = true;
+};
+
 const initSwap = (form: HTMLFormElement): void => {
   const text = form.querySelector<HTMLElement>('[data-house-makes]');
   if (!text) return;
@@ -341,11 +400,40 @@ const initStreet = (view: HTMLElement): void => {
   });
 };
 
+// Each thing of a place has its sound, for when it moves in and for a tap on it around the
+// table. A night's page brings its place again by itself, so all of the page is listened to.
+const initHellos = (): void => {
+  const signal = pageSignal();
+  document.addEventListener(
+    'change',
+    ({target: box}) => {
+      if (!(box instanceof HTMLInputElement) || !box.checked) return;
+      if (box.closest('[data-house], .house-ask')) hello(box.id || box.value);
+    },
+    {signal},
+  );
+  document.addEventListener(
+    'click',
+    ({target}) => {
+      const thing = (target as Element).closest<HTMLElement>(
+        '[tabindex][data-rule]',
+      );
+      if (thing) hello(thing.dataset.rule || '');
+    },
+    {signal},
+  );
+};
+
 export const initHouse = (): void => {
+  initHellos();
   const street = document.querySelector<HTMLElement>('[data-street]');
   if (street) initStreet(street);
   const rules = document.querySelector<HTMLFormElement>('[data-house]');
   if (rules) initRules(rules);
+  const address = document.querySelector<HTMLFormElement>(
+    '[data-house-address]',
+  );
+  if (address) initAddress(address);
   const swap = document.querySelector<HTMLFormElement>('[data-house-swap]');
   if (swap) initSwap(swap);
 };

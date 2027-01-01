@@ -23,9 +23,11 @@ from google.appengine.api import memcache
 from google.appengine.ext import ndb
 
 import announcer
+import bags
 import clubs
 from i18n import gettext as _
 import model
+import pie
 import poker_cast
 import poker_club
 import poker_cookies
@@ -324,6 +326,26 @@ def table_of(show):
   return found
 
 
+def pour(show, table):
+  """What everybody at the table drinks (bags.glass()), on a night with their own drinks. In the
+  demo it is all in there."""
+  if show.demo:
+    kinds = sorted(bags.DRINKS)
+    said = {
+      row['who']: kinds[int(poker_tv.luck(row['who'], 'drink') * len(kinds))] for row in table
+    }
+    packed = {}
+  elif poker_store.has_glasses(show.night_db):
+    said, packed = show.night_db.glasses or {}, show.night_db.bags or {}
+  else:
+    return False
+  coin = None if show.demo else pie.lucky(show.night_db.slices)
+  for row in table:
+    row['glass'] = bags.glass(packed.get(row['who']), said.get(row['who']))
+    row['coin'] = row['who'] == coin
+  return True
+
+
 def told(show, table):
   """What has happened, the last thing first: (n, the word for it, who, when)."""
   nicks = {row['who']: row['persona'].nick for row in table}
@@ -384,11 +406,12 @@ def scene(show, user_db=None, seen=(), values=None):
       watched=watched(show, user_db, values), peak=values['peak'],
     )  # fmt: skip
   return dict(
-    show=show, act=show.act, year=year_of(show), zipper=poker_press.ZIPPER, table=table,
+    show=show, act=show.act, year=year_of(show), table=table,
+    zipper=poker_press.zipper(show.now >= show.times.midnight),
     line=by_odds(table), heat=poker_tv.heat(show.actions), told=told(show, table),
     champion=next((row for row in table if row['who'] == champion), None), owner=poker_club.OWNER,
     pub=poker_club.PUB, hour=hour_of(show), demo=show.demo, in_room=not user_db, is_theirs=theirs,
-    clubs=clubs_of(show), **home,
+    clubs=clubs_of(show), place=place_of(show), pours=pour(show, table), burnt=burnt(show), **home,
   )  # fmt: skip
 
 
@@ -399,6 +422,15 @@ def clubs_of(show):
 
   is_ahead = show.act in (poker_tv.SQUARE, poker_tv.CHANGE) and not show.demo
   return tv_new_year.round_of(year_of(show), in_crew=True) if is_ahead else None
+
+
+def place_of(show):
+  """Where the fireworks of midnight are: over the place that the night is at, when it is
+  somebody's. The demo has no time for them."""
+  from . import tv_new_year  # it imports the ones that import this module
+
+  is_ahead = show.act in (poker_tv.SQUARE, poker_tv.CHANGE) and not show.demo
+  return tv_new_year.place_of(show.night_db) if is_ahead else None
 
 
 def year_of(show):
@@ -437,6 +469,18 @@ def clock_of(show):
   return [[epoch(show.now.replace(microsecond=0)), day]]
 
 
+def burnt(show):
+  return 0.25 if show.demo else bags.burnt(show.night_db.began, show.now)
+
+
+def poured(show):
+  return (
+    ''
+    if show.demo
+    else str((show.night_db.bags, show.night_db.glasses, show.night_db.slices, burnt(show)))
+  )
+
+
 def tag_of(show, seen, values, cookie):
   """Another one whenever something of what the page shows has changed."""
   heard = sorted(whistles(show).items())
@@ -444,7 +488,7 @@ def tag_of(show, seen, values, cookie):
   taken_back = sum(1 for action in show.actions if action.get('undone'))
   what = [
     show.act, show.status, len(show.players), last, taken_back, sorted(seen), heard, zero_of(show),
-    sorted(values['hats'].items()), str(cookie and (cookie['out'], cookie['said'], cookie['score'], cookie['answer'])),
+    sorted(values['hats'].items()), poured(show), str(cookie and (cookie['out'], cookie['said'], cookie['score'], cookie['answer'])),
   ]  # fmt: skip
   return '%012x' % int(poker_tv.luck(*what) * 2**48)
 
@@ -608,9 +652,12 @@ def stars_of(slots, user_db):
 
 def spots(show, links):
   """links: where the ads lead, None for a screen that nobody goes anywhere from."""
+  from . import tv_photos  # it imports the ones that import this module
+
   user_db = live.me_db() if links is not None else None
   # Where the cards are nobody needs a club: from the button on they laugh in the breaks.
   is_theirs = show.act in FROM_BUTTON and (links is None or is_at_table(show, user_db))
+  photos = {} if show.demo else {one['version']: one for one in tv_photos.on_air()}
   if show.demo:
     slots = poker_tv_demo.programme(show.times)
   else:
@@ -619,6 +666,7 @@ def spots(show, links):
       show.ref, show.times.midnight - poker_tv.EVE, show.times.midnight, show.times.starts,
       show.now + WINDOW, tonight, order=poker_press.TABLE if is_theirs else None,
     )  # fmt: skip
+    slots = poker_press.with_photos(slots, list(photos), every=1 if is_theirs else 2)
   slots = [
     slot for slot in slots
     if show.now - timedelta(seconds=slot.seconds) < slot.at < show.now + WINDOW
@@ -636,7 +684,7 @@ def spots(show, links):
     flask.render_template(
       'tv/night/spots.html', slots=slots, epoch=epoch, press=poker_press, cast=poker_cast.BY_KEY,
       whys=whys() | {name: one.why for name, one in stars.items()}, urls=links, stars=stars,
-      pub=poker_club.PUB,
+      pub=poker_club.PUB, photos=photos,
     )
   )  # fmt: skip
 

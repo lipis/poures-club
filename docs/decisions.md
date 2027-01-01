@@ -9,6 +9,10 @@ The short list. If you want to change something here, talk about it first.
 - **Tennis first.** The other clubs never push it off the front page. A member
   who doesn't play tennis lands on their own clubs instead, and whoever is new in the
   lobby, with tennis on top.
+- **Every club has a door, and the fan club has gates.** Nobody gets into a club without a yes
+  from whoever has it. To be a fan takes one tap and nobody's yes, and it changes nothing for the
+  clubs: a fan never counts as a member. What they get for it is more of what everybody can see
+  already, and nothing that is only for the crew.
 - **As few options as possible.** The site works out what it can (the date, who,
   the usual values) and asks only the rest. No settings pages; a number that
   rarely changes is a constant in the code.
@@ -19,6 +23,9 @@ The short list. If you want to change something here, talk about it first.
   a court or a table.
 - **Photos come from Google Photos, or not at all.** Nobody uploads them. The
   one exception is a profile picture taken with the phone there and then.
+- **One guide, and it has pictures.** Whoever is lost gets one page for everything, with more
+  drawings than words. It says how things work today, not what is new: by now that would be all
+  of it. It has the basics, and the rest is on the pages themselves.
 - **One small question a day, and "later" is an answer.** What somebody could still add to
   a page of theirs, a photo or a word, is asked for one thing at a time. Nobody counts what
   is left, nothing waits for it, and whatever they give finds its own place.
@@ -101,6 +108,9 @@ The short list. If you want to change something here, talk about it first.
   on. Whatever is live is on its screen, one thing at a time: theirs first, and a match before
   anything else. It asks "on the court, or on the couch?" only whoever can be on both, and never
   what the site knows already.
+- **"Show only one countdown", and only "if it's important".** Everybody has one at most: what
+  they are invited to, else what the page is about, else the nearest thing in the header, in its
+  last two weeks. What is further away than that can wait.
 - **It has five channels:** tennis, everything else, the kids', the music and the crew's. Something
   new is a show on one of them, so nobody has to look for it.
 - **The channel with the music has nothing but music.** No programme, no ads and no end: a part of
@@ -116,6 +126,10 @@ The short list. If you want to change something here, talk about it first.
 - **It is on while they do something else.** On a computer one tap takes it out of the
   browser, on top of whatever they work on. In there is the picture and nothing else, and what
   one can press shows only with the mouse.
+- **On a huge screen there is one button, and it fills the screen.** Nobody can touch one, so
+  whatever else there is to choose is on the phone of whoever scans its code. A short address
+  can be typed by anybody: what isn't for everybody never shows there by itself, and neither
+  does that there is something.
 - **A bell of the TV is one tap, and it only rings with news.** There is nothing to set up and
   nothing to choose, and nobody has one on without having tapped it. A show with nothing new
   stays silent, however often it is on.
@@ -135,6 +149,10 @@ The short list. If you want to change something here, talk about it first.
 - **What is real says so, always with the same mark.** REAL LIFE, in the corner and across the
   whole picture, and nothing else on the channel has it. Somebody has read it at its source, which
   is on the screen too. One line of it is ours, and about anybody it says only what they did.
+- **An evening can have a mood of its own, and then all of the TV has it.** The last one of 2026 is
+  a New Year's Eve by gaslight: "all the news and everything is about that". It is for that evening,
+  and it ends without anybody doing anything. A headline of 1862 is a joke that nobody can take for
+  news of today, nobody of us has a name in one, and what it says about the club is true.
 - **What comes by chance on Poures TV is about all of us.** The segments between the shows have
   the matches of long ago in them, and the TV hangs where everybody sees it. So the score comes
   after the question, and where only one of the two has a name it is whoever won. The horoscope,
@@ -148,8 +166,9 @@ The short list. If you want to change something here, talk about it first.
 - **The kids' channel asks for nothing.** No ads, no bets, no names, and nobody has to read.
 - **The change of the year is on every channel.** The same three minutes for everybody, a few
   seconds in each club, tennis first but no longer than the others. The set knows by itself when
-  it is midnight for whoever is watching, so it is on time with no signal too. Only the kids have
-  another one, because theirs is earlier.
+  it is midnight for whoever is watching, so it is on time with no signal too. The kids have
+  another one, because theirs is earlier, and so does Poures MTV, because nothing else stops its
+  music: a giant potato, as in Idaho.
 - **The ads on Poures TV are ours.** They are news of the clubs, and nobody has paid for one.
   They are picked for whoever watches, and nobody fills in what they like. The few real ones are
   for the work of somebody from the club. They say so on the screen, and they say what the
@@ -200,6 +219,15 @@ The short list. If you want to change something here, talk about it first.
   departments and open positions, and it is a game between friends: a joke in the small print,
   and never a word about money or the law. There is one yes, and it is the signature. Until
   then it stays between the two who sign and the admins, so that nobody has to explain a no.
+- **"Contracts even for myself, and the other admin has to sign."** Every seat has one and it
+  stays there, also on top. It is a friendly ask: whoever runs something already loses nothing
+  until they sign, and no phone rings for it.
+- **"We are a big organization, the statutes are official."** They are written like the real
+  thing and there is no new rule in them. Everybody in the crew sees who runs what, because
+  then they know whom to ask.
+- **"Keep adding little things."** A new page may bring something small that nobody asked for,
+  like the shares of the founders and the business cards. It asks for nothing, it is found
+  rather than announced, and nothing depends on it.
 - **"Just a simple thing to talk to me."** Whoever runs something has one box to say what is
   missing or what happened. Nothing else to fill in, and somebody answers.
 - **"As many as you like, and one every two days at the least."** Whoever is asked what they
@@ -297,9 +325,15 @@ The short list. If you want to change something here, talk about it first.
   amount and no address, and a visitor still hears nothing.
 - **A place has an ad on any day, and it says no more than its nickname.** All of the crew sees
   what we call it, the house that we drew for it, and in which part of the New York of the club
-  it stands. Where it really is, its photo and whether there are kids stay in the club. The one
-  that isn't set up yet is abandoned on TV. It is a joke that only its owner can end, so a tap on
-  it takes them to the form.
+  it stands. Its photo and whether there are kids stay in the club, and where it really is not
+  even the club knows. The one that isn't set up yet is abandoned on TV. It is a joke that only
+  its owner can end, so a tap on it takes them to the form.
+- **The address of a place is a sealed envelope, and only a yes opens it.** It is somebody's
+  home. So it is for the host of a night there and for whoever is asked and says yes, until they
+  change their mind or the night is over. Nobody gets it for being a captain, a founder or an
+  admin: whoever runs the club can write one for somebody, and then sees only that it is there.
+  A night at somebody's place opens nothing before they are in it themselves, a link that goes
+  around is never enough, and no notification, picture or screen says a word of it.
 - **The last hours before it are numbers, and a number has no name.** How many come, how many
   said no, how many still owe an answer, and how many have never put up a photo of their own. A
   number that would be about one person is asked of the whole club instead. To count who has
@@ -325,11 +359,11 @@ The short list. If you want to change something here, talk about it first.
   finds a door that says nothing about it. Who came is forgotten in a month.
 - What the blackboard of the Academy says is for everybody. The photo on it is of the crew and
   for the crew, and nobody else hears that there is one.
-- Garmin records count only if they are public there. No public, no data. The file
-  of an Apple Watch or of Strava is read on the member's own device: only their runs,
-  their rides, their hikes and the total of the rest leave it, never a route or a heart rate.
-  Of an outing in the mountains there is never the name either, which often says where
-  somebody lives.
+- Garmin records count only if they are public there, and so do the last twelve months. No
+  public, no data. The file of an Apple Watch or of Strava is read on the member's own
+  device: only their runs, their rides, their hikes and the total of the rest leave it, never
+  a route or a heart rate. Of an outing in the mountains there is never the name either,
+  which often says where somebody lives.
 - No map says where somebody lives: a route on it begins and ends a little way from the
   door (`doors.py`).
 - Which pub the Bulldogs go to, when, and who is in there is for them alone. Its name and its
@@ -347,9 +381,10 @@ The short list. If you want to change something here, talk about it first.
 - The photos of a match are for everybody, and so is what the two said after it. Whoever
   added one can take it down, and so can an admin. A deleted member's photos and words go
   with them.
-- Anybody can watch a live match. Only the members see who else is watching; to the rest
-  they are fans with a number, and about a fan the site keeps nothing but that number and
-  what they watched, until they sign in. Of an umpire who isn't on the site it keeps only
+- Anybody can watch a live match, and be in the fan club. Only the members see who else is
+  watching and who the fans are; to the rest they are a number. About a fan the site keeps
+  nothing but that number, what they are a fan of, their idol, what they watched and when they
+  last came, until they sign in. Of an umpire who isn't on the site it keeps only
   the name, and not the number that the chair was sent to.
 - The same goes for the channels of Poures TV and for the World Championship of chess: the
   members see who is watching, the rest only how many, and whoever is signed in reads there
@@ -391,6 +426,9 @@ The short list. If you want to change something here, talk about it first.
   numbers to the others, so there the members bring their own file.
 - On the trails it's how much and how high, never how fast, and a hike is worth as much as a
   run.
+- The last twelve months have no ranking, "because everybody are a winner anyway". All the
+  sports count in one thing, the hours on the move, and how many somebody has shows in how wide
+  they are drawn. In words it's about so many, and the page never says the number itself.
 
 ## The look
 
@@ -413,6 +451,8 @@ The short list. If you want to change something here, talk about it first.
 - The big nights of the poker club have a logo too, PSOP in letters of gold, and its O is the
   same potato with a visor. It stands where the name has that word. A screen that is too old to
   draw it has the word.
+- The guide is drawn by hand, in Excalidraw, and everybody in it is a potato. Nobody in there is
+  one of us.
 - The logo is a potato. It belongs to all the clubs, so it carries nothing of
   any one of them. The one of the Academy has come up, and its branch has the name of the
   place on its leaves.

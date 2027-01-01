@@ -1,0 +1,33 @@
+## Whoever came for them, on the page of somebody that there are fans of (bench_of() in
+## control/fan.py), and one tap to be one of those.
+# import 'macro/fans.html' as fan_club with context
+# set bench = fan_bench(user_db)
+# if bench
+  # set key = bench.section.key
+  <section class="fan-strip fan-bench fan-{{key}}" id="fans">
+    # if bench.count
+      <div class="fan-bench-seats">
+        # for one in bench.seats
+          {{fan_club.seat(one, 'bench', bench.fan_db, bench.is_known)}}
+        # endfor
+      </div>
+    # endif
+    <p>
+      # if bench.count
+        <a href="{{url_for('fan_club')}}#{{key}}"><b>{{bench.count|num}} {{'fan' if bench.count == 1 else 'fans'}}</b></a>
+        <small>{{bench.chant}}</small>
+      # else
+        <b>{{_('Άδεια ακόμα. Διάλεξε θέση.')}}</b>
+      # endif
+    </p>
+    # if bench.can
+      {% call fan_club.tap(bench.section, request.path) %}
+        # if bench.is_mine
+          <button class="btn btn-default btn-loading" name="idol" value="" aria-pressed="true"><span class="bi bi-check-square-fill" aria-hidden="true"></span> Fan</button>
+        # else
+          <button class="btn btn-primary btn-loading fan-{{key}}" name="idol" value="{{user_db.username}}">{{_('Γίνε fan')}}</button>
+        # endif
+      {% endcall %}
+    # endif
+  </section>
+# endif

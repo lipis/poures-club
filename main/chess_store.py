@@ -303,7 +303,7 @@ class Arbiter(branches.Branch, key='chess-tour'):
   title = 'Διαιτητής στο σκάκι'
   room = 'chess_arbiter'
   known = True
-  nobody = 'Nobody. Whoever runs the Chess club does it, and the admins.'
+  nobody = 'Nobody. Whoever runs Chess runs it too.'
   can = (
     'Λες πότε γίνεται η κλήρωση για τον τίτλο, και την κάνεις από την αρχή αν χρειαστεί.',
     'Βάζεις και βγάζεις Candidates, και λες ποιος υπερασπίζεται τον τίτλο.',
@@ -322,6 +322,8 @@ class Arbiter(branches.Branch, key='chess-tour'):
     'Κάνε την κλήρωση μια ώρα που μπορούν να τη δουν όλοι.',
   )
   small = 'Το ρολόι ξεκινάει με την υπογραφή σου.'
+  why = 'Ποιος παίρνει τον τίτλο.'
+  under = clubs.CHESS
   steps = (
     branches.Step(
       'result',

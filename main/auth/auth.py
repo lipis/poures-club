@@ -12,6 +12,7 @@ import academy_calls
 import config
 import diplomas
 import family
+import fans
 import i18n
 import model
 import task
@@ -717,6 +718,7 @@ def signin_user_db(user_db):
     # Picked before they signed in: theirs from now on, unless they have one.
     if not user_db.picked_lang and i18n.cookie_lang():
       user_db.pick_lang(i18n.cookie_lang())
+    fans.keep(user_db)
     saved = user_db.put_async()
     task.sign_in_notification(user_db)
     if secret:

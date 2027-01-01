@@ -28,23 +28,32 @@ looking to hire", "some times maybe a coach would like to work with someone").
    the list, and into the lobby.
 9. A member finds the ads there too, as they can have a second job, and a button that sends the
    page to somebody they know. An admin opens the one of anybody from outside from Admin >
-   Members, to write it for them."""
+   Members, to write it for them.
+10. The pass is a story for their Instagram too (box_story.py), once they have saved the form. A
+   member has one for as long as they are in a box."""
 
 import collections
 from datetime import datetime
+import functools
+import zlib
 
 import flask
 import flask_wtf
 import wtforms
 
 import auth
+import avatars
+import box_story
 import clubs
 import diplomas
 import flags
+import greek
 import i18n
 from i18n import gettext as _
 import model
 import og_cards
+import seasons
+import slam_store
 from slam_store import local_date
 import teams
 import util
@@ -52,8 +61,10 @@ import util
 from main import app
 from .google_photos import picking
 from .instagram import valid_name
+from .my_runs import story_lang
 from .og import brand
 from .og import drawn
+from .og import face
 from .og import jpg
 from .team import HOME
 from .team import can_ask
@@ -61,6 +72,7 @@ from .team import can_join
 from .team import choices
 from .team import how_it_goes
 from .team import ideas_of
+from .team import is_for_all
 from .team import is_me
 from .team import of_them
 from .team import tapped_or_400
@@ -81,6 +93,7 @@ COMES_IN = 'Πες τι κάνεις και μπες στη λίστα. Από �
 
 MOST_WORDS = 500  # in their best moments, in letters
 ADS = 6  # as many as there are seats in a box
+STORY = 1  # goes up when the story of a pass changes, so that nobody gets the one from before
 
 # A player with an empty seat. why: a scout.Idea, for whoever can ask for it. pay: the small
 # print, another one every day.
@@ -193,6 +206,7 @@ def box_home():
       flag=teams.flag_of(user_db),
       sport=person.sport,
       role=person.role,
+      story=story_of(user_db, person),
       **ads_of(can_ask(), jobs),
     )
   ads, empty = ads_for_all(jobs)
@@ -272,6 +286,7 @@ def desk(outsider_db):
     person=person,
     offers=waiting_for(outsider_db) if mine else [],
     applications=teams.applications(outsider_db, datetime.utcnow()) if mine else [],
+    story=story_of(outsider_db, person) if mine else None,
     **how_it_goes(theirs),
     **(ads_of(can_ask(), jobs) if mine else {}),
   )
@@ -370,6 +385,80 @@ def box_leave():
     flask.session[OFF] = [flag, asked]
     util.flash_undo(text, _('Αναίρεση'), flask.url_for('box_join'))
   return flask.redirect(teams.BOX)
+
+
+###############################################################################
+# Their pass as a story
+###############################################################################
+def on_story(user_db, person):
+  """What is on it but for the faces, as box_story.held_up() has it."""
+  names, role = ', '.join(db.nickname for db in person.players), person.role
+  if names:
+    below = _('Στην ομάδα: {name}', name=names), '%s: %s' % (_('Καθήκοντα'), _(role.duty))
+  else:
+    below = _('Ψάχνει παίχτη'), _(teams.of_today(teams.WANTED, user_db.username))
+  return {
+    'job': {
+      'icon': role.icon,
+      'role': _(role.name),
+      'sport': _(person.sport_name),
+      'key': person.sport,
+      'zones': [_('Κερκίδα'), _('Καντίνα'), _('Γήπεδο')],
+      'plays': not user_db.outsider,
+    },
+    'court': seasons.slam_look(slam_store.today()),
+    'year': slam_store.today().year,
+    'below': below,
+    'brand': brand(),
+    'address': util.site_root().split('://')[-1],
+  }
+
+
+def story_of(user_db, person):
+  """What its button and its box need (macro/story.html), or None for whoever has none: a member
+  who is in no box, and somebody from outside before they have saved what is on their pass."""
+  career = user_db.career or model.Career()
+  has_one = career.moments is not None if user_db.outsider else bool(person.players)
+  if not has_one:
+    return None
+  faces = [avatars.version(db) for db in (user_db, *person.players)]
+  told = repr((STORY, user_db.name, teams.flag_of(user_db), faces, on_story(user_db, person)))
+  url = functools.partial(
+    flask.url_for, 'box_story_picture', lang=i18n.get_lang(), v='%08x' % zlib.crc32(told.encode())
+  )
+  page = teams.BOX  # nobody else opens theirs yet
+  if not user_db.outsider or is_for_all(user_db):
+    page = flask.url_for('player_profile', username=user_db.username)
+  return {
+    'url': url(),
+    'download': url(download=1),
+    'file': 'box-%s.jpg' % util.slugify(greek.latin(user_db.nickname)),
+    'title': '%s · %s' % (user_db.name, _(person.role.name)),
+    'page': util.site_root() + page,
+  }
+
+
+@app.route('/box/story.jpg')
+@auth.account_required
+def box_story_picture():
+  """Of whoever is signed in. lang: the language that it is in, download: as a file to keep."""
+  story_lang()
+  user_db = auth.account_db()
+  person = teams.person_of(user_db, of_them(user_db, teams.everyone()), diplomas.of(user_db))
+  story = story_of(user_db, person)
+  if not story:
+    flask.abort(404)
+  photos = avatars.many([user_db, *person.players])
+  data = drawn(
+    box_story.held_up,
+    {'name': user_db.name, 'photo': face(photos, user_db), 'flag': teams.flag_of(user_db)},
+    players=[(face(photos, db), db.nickname) for db in person.players],
+    **on_story(user_db, person),
+  )
+  response = jpg(data, 86400, private=True)
+  if flask.request.args.get('download'):
+    response.headers['Content-Disposition'] = 'attachment; filename="%s"' % story['file']
+  return response
 
 
 ###############################################################################

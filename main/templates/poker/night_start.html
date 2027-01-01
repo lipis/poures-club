@@ -41,6 +41,9 @@
   # endif
   ## Whoever runs it can see before the night what the button does (Lipis, 2026-12-30).
   <button type="button" class="btn btn-default poker-start-try" data-deal-try><span class="bi bi-play-fill" aria-hidden="true"></span> {{_('Δες πώς θα ξεκινήσει')}}</button>
+  # if pours
+    # include 'poker/night_glasses.html'
+  # endif
 </div>
 # endif
 

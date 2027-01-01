@@ -1,0 +1,524 @@
+/* The branches as one tree (macro/organization.html, branch_tree.py).
+
+   Whatever hangs from something draws its own line: ::before is the turn that leads to it, and
+   ::after goes on to the next one. All of them run under the cards. On a phone everything hangs
+   from one line on the left. From a tablet on the statutes and the CEO are in the middle, with the
+   admins and the founders on both sides, and the limbs are next to each other. */
+.org,
+.org-seats.is-apart {
+  --line: var(--oc-teal-4);
+  --gap: 12px; /* between two seats */
+  --drop: 26px; /* from one floor to the next */
+}
+.org {
+  isolation: isolate;
+  margin: 46px 0 28px; /* room for the sprout */
+}
+.org-limbs,
+.org-seats,
+.org-level ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.org-seats {
+  padding-left: 28px;
+  .org-seats {
+    padding-left: 24px;
+  }
+}
+.org-hang {
+  position: relative;
+  margin-top: var(--gap);
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    left: -15px;
+    border: solid var(--line);
+  }
+  &::before {
+    top: calc(var(--gap) * -2);
+    width: 16px;
+    height: calc(var(--gap) * 2 + 28px);
+    border-width: 0 0 2px 2px;
+    border-bottom-left-radius: 12px;
+  }
+  &::after {
+    top: 0;
+    bottom: calc(var(--gap) * -2);
+    border-width: 0 0 0 2px;
+  }
+}
+li.org-hang:last-child::after {
+  content: none;
+}
+@media (--phone) {
+  .org-level,
+  .org-limb {
+    margin-left: 24px;
+  }
+  /* A card is inside its own border, and a limb has none. */
+  .org-level::before,
+  .org-level::after {
+    left: -16px;
+  }
+  .org-limb::before {
+    height: calc(var(--gap) * 2 + 18px);
+  }
+}
+
+/* Over everybody: a sheet of paper, and the sprout on it. */
+.org-statutes {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: center;
+  column-gap: 16px;
+  padding: 12px 18px;
+  border: 3px double var(--oc-gray-5);
+  border-radius: 4px;
+  background: linear-gradient(var(--oc-white), var(--oc-gray-0));
+  box-shadow: var(--ui-shadow);
+  color: var(--oc-gray-9);
+  &:hover,
+  &:focus-visible {
+    border-color: var(--oc-teal-6);
+    color: var(--oc-gray-9);
+    text-decoration: none;
+  }
+  img {
+    grid-row: 1 / 3;
+    width: 46px;
+    margin-left: 13px; /* over the face of the CEO */
+  }
+  b {
+    align-self: end;
+    font-family: var(--font-family-didot);
+    font-size: 24px;
+    font-weight: 400;
+    line-height: 1.2;
+  }
+  small {
+    color: var(--oc-gray-7);
+    font-size: 14px;
+    line-height: 1.35;
+  }
+}
+/* A contract, from far away. */
+.org-paper {
+  width: 30px;
+  height: 36px;
+}
+
+/* Who is on top. */
+.org-boss {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: center;
+  column-gap: 16px;
+  margin-top: calc(var(--gap) * 1.5);
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--ui-radius);
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow-lg);
+  color: var(--ui-text);
+  &:is(a):hover,
+  &:focus-visible {
+    border-color: var(--oc-teal-6);
+    color: var(--ui-text);
+    text-decoration: none;
+  }
+  /* From the statutes. */
+  &::before {
+    content: "";
+    position: absolute;
+    bottom: 100%;
+    left: 53px;
+    height: calc(var(--gap) * 1.5);
+    border-left: 2px solid var(--line);
+  }
+  > img:first-of-type {
+    grid-row: 1 / 4;
+    width: 72px;
+    height: 72px;
+    border-radius: 18px;
+  }
+  .org-paper {
+    position: absolute;
+    top: 16px;
+    right: 14px;
+  }
+  b {
+    align-self: end;
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  span {
+    font-weight: 700;
+  }
+  small {
+    color: var(--ui-muted);
+    font-size: 14px;
+    &.is-new {
+      color: var(--oc-orange-9);
+    }
+  }
+}
+.org-sprout {
+  position: absolute;
+  bottom: calc(100% - 1px);
+  left: 54px; /* over the face */
+  width: 42px;
+  translate: -50%;
+  fill: var(--oc-lime-4);
+  stroke: var(--oc-gray-8);
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+  :first-child {
+    fill: none;
+    stroke: var(--oc-green-7);
+    stroke-width: 4;
+  }
+  :last-child {
+    fill: var(--oc-green-4);
+  }
+}
+.org-level {
+  padding: 14px 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow);
+  h2 {
+    margin: 0 0 4px;
+    font-size: 17px;
+    text-align: left;
+  }
+  small.is-new {
+    color: var(--oc-orange-9);
+  }
+  p {
+    margin: 0 0 10px;
+    color: var(--ui-muted);
+  }
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 8px;
+  }
+  li a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ui-text);
+    font-weight: 600;
+  }
+  li img {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+  }
+}
+/* The one that all of the admins sign. */
+.org-level-paper {
+  float: right;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  margin: -2px 0 6px 14px;
+  font-size: 13px;
+}
+.org-limb h2 {
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: var(--oc-teal-8);
+  color: var(--oc-white);
+  font-size: 16px;
+  text-align: left;
+}
+
+/* A seat. */
+.org-seat {
+  position: relative;
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow);
+  color: var(--ui-text);
+  font-size: 14px;
+  line-height: 1.3;
+  /* The leaf of whoever has it. It is still yellow until they sign. */
+  &::before {
+    content: "";
+    position: absolute;
+    top: 15px;
+    left: -13px;
+    width: 11px;
+    height: 11px;
+    border-radius: 100% 0;
+    background: var(--oc-lime-5);
+  }
+  .is-new > &::before {
+    background: var(--oc-yellow-4);
+  }
+  &:is(a):hover,
+  &:focus-visible {
+    border-color: var(--oc-teal-5);
+    color: var(--ui-text);
+    text-decoration: none;
+  }
+  .org-paper {
+    grid-area: 1 / 3 / 3 / 4;
+    align-self: center;
+  }
+  .is-free > & {
+    border-style: dashed;
+    border-color: var(--ui-border-strong);
+    background: var(--ui-bg);
+    box-shadow: none;
+    &::before {
+      content: none;
+    }
+    &:is(a):hover {
+      border-color: var(--oc-teal-5);
+    }
+  }
+  b {
+    display: block;
+    font-size: 15px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+    .bi {
+      color: var(--ui-subtle);
+      font-size: 13px;
+    }
+  }
+  small {
+    color: var(--ui-muted);
+    font-size: 13px;
+    .bi {
+      color: var(--oc-teal-7);
+    }
+    &.is-new,
+    &.is-new .bi {
+      color: var(--oc-orange-9);
+    }
+  }
+  .training-bar {
+    margin-top: 5px;
+    i {
+      height: 6px;
+    }
+  }
+}
+.org-icon {
+  justify-self: center;
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  &.bi {
+    color: var(--oc-blue-7);
+    font-size: 24px;
+    line-height: 34px;
+    text-align: center;
+  }
+}
+.org-face {
+  grid-column: 1;
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  &.bi {
+    border: 2px dashed var(--ui-border-strong);
+    color: var(--ui-subtle);
+    line-height: 38px;
+    text-align: center;
+  }
+}
+.org-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: baseline;
+  column-gap: 8px;
+  b,
+  .training-bar,
+  .is-free > .org-seat > & > * {
+    flex: 1 0 100%;
+  }
+}
+
+/* What isn't a part of the company has no lines. */
+.org-seats.is-apart {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: var(--gap);
+  margin-bottom: 28px;
+  padding: 0;
+  > .org-hang {
+    margin: 0;
+  }
+  .org-hang::before,
+  .org-hang::after,
+  .org-seat::before {
+    content: none;
+  }
+}
+
+@media (--tablet-up) {
+  .org-top {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 236px minmax(0, 1fr);
+    align-items: start;
+    column-gap: 30px;
+    /* The trunk, from under the statutes to the limbs. */
+    &::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      top: 60px;
+      bottom: calc(var(--drop) * -1);
+      left: calc(50% - 1px);
+      border-left: 2px solid var(--line);
+    }
+  }
+  .org-statutes,
+  .org-boss {
+    grid-column: 2;
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+    > img:first-of-type {
+      grid-row: auto;
+      margin: 0 0 4px;
+    }
+  }
+  .org-boss {
+    margin-top: var(--drop);
+    &::before {
+      content: none;
+    }
+    > img:first-of-type {
+      margin-bottom: 8px;
+    }
+  }
+  .org-sprout {
+    left: 50%;
+  }
+  .org-level {
+    grid-area: 2 / 1;
+    margin-top: calc(var(--drop) + 58px);
+    &::before {
+      top: calc(var(--drop) * -1);
+      right: -32px;
+      left: 50%;
+      width: auto;
+      height: var(--drop);
+      border-width: 2px 0 0 2px;
+      border-radius: 12px 0 0;
+    }
+    &::after {
+      content: none;
+    }
+    &.is-founders {
+      grid-column: 3;
+      &::before {
+        right: 50%;
+        left: -32px;
+        border-width: 2px 2px 0 0;
+        border-radius: 0 12px 0 0;
+      }
+    }
+  }
+  /* Two of them, on both sides of the trunk, which goes on to the next two. */
+  .org-limbs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+    padding-top: var(--drop);
+  }
+  .org-limb {
+    margin-top: var(--drop);
+    padding-bottom: var(--gap);
+    &::before {
+      top: calc(var(--drop) * -1);
+      right: -13px;
+      left: 50%;
+      width: auto;
+      height: var(--drop);
+      border-width: 2px 0 0 2px;
+      border-radius: 12px 0 0;
+    }
+    &:nth-child(even)::before {
+      right: 50%;
+      left: -13px;
+      border-width: 2px 2px 0 0;
+      border-radius: 0 12px 0 0;
+    }
+    &::after {
+      top: calc(var(--drop) * -1);
+      right: -13px;
+      bottom: 0;
+      left: auto;
+    }
+    &:nth-child(even)::after,
+    &:nth-last-child(-n + 2)::after {
+      content: none;
+    }
+  }
+}
+
+@media (--desktop-up) {
+  .org-top {
+    grid-template-columns: minmax(0, 1fr) 300px minmax(0, 1fr);
+    column-gap: 40px;
+  }
+  .org-level {
+    &::before {
+      right: -42px;
+    }
+    &.is-founders::before {
+      left: -42px;
+    }
+  }
+  /* All of them in one row, on a line from the first to the last. */
+  .org-limbs {
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+  .org-limb:not(:first-child, :last-child) {
+    &::before {
+      right: -13px;
+      left: -13px;
+      border-width: 2px 0 0;
+      border-radius: 0;
+    }
+    &::after {
+      content: "";
+      right: auto;
+      bottom: 100%;
+      left: calc(50% - 1px);
+    }
+  }
+  .org-limb:first-child::after {
+    content: none;
+  }
+}

@@ -33,7 +33,9 @@ import i18n
 from i18n import gettext as _
 import model
 import og_cards
+import pie
 import poker
+import poker_address
 import poker_gus
 import poker_house
 import poker_news
@@ -881,30 +883,61 @@ def bag_context(night_db, user_db, views):
   me = poker_store.me_id(user_db, night_db)
   mine = bags.in_order(packed.get(me, ()))
   drinks = [key for key in mine if key != bags.TABLET]
-  first = bags.BOTTLES[drinks[0] if drinks else bags.FAVOURITE].kind
+  # Their own come after those of the shop.
+  own_open = bool(drinks) and drinks[0] in bags.OWN_BOTTLES
+  first = None if own_open else bags.BOTTLES[drinks[0] if drinks else bags.FAVOURITE].kind
+
+  def brought(bottle):
+    return {
+      'bottle': bottle,
+      # The others: their own is the one with the tick.
+      'by': [view for view in bags.who_brings(packed, bottle.key, views) if view['id'] != me],
+      'mine': bottle.key in mine,
+      'favourite': bottle.key == bags.FAVOURITE,
+    }
+
   shelf = []
   for kind, name in bags.KINDS.items():
-    bottles = [
-      {
-        'bottle': bottle,
-        # The others: their own is the one with the tick.
-        'by': [view for view in bags.who_brings(packed, bottle.key, views) if view['id'] != me],
-        'mine': bottle.key in mine,
-        'favourite': bottle.key == bags.FAVOURITE,
-      }
-      for bottle in bags.BOTTLES.values()
-      if bottle.kind == kind
-    ]
+    bottles = [brought(bottle) for bottle in bags.BOTTLES.values() if bottle.kind == kind]
     shelf.append({'kind': kind, 'name': name, 'open': kind == first, 'bottles': bottles})
   for key, view in views.items():
     view['bag'] = ', '.join(_(name) for name in bags.names(packed.get(key)))
   return {
     'shelf': shelf,
+    # And whatever they have, from anywhere: they only say what goes in their glass.
+    'own_shelf': [
+      dict(brought(bottle), glass=bags.glass((key,))) for key, bottle in bags.OWN_BOTTLES.items()
+    ],
+    'own_open': own_open,
     'packs': me in views,
     'tablets': bags.who_brings(packed, bags.TABLET, views),
     'my_tablet': bags.TABLET in mine,
     # Whoever lives there has one, and brings it nowhere.
     'at_home': poker_house.lives_there(user_db, night_db),
+  }
+
+
+def glass_context(night_db, me, views, now, host=False):
+  """A glass in front of everybody at the table (their `views` by id), and the question for the
+  one who looks and has nothing in it. At the change of the year the champagne next to them
+  pops, and the empty ones get some of that (poker/night_glasses.html)."""
+  if not poker_store.has_glasses(night_db):
+    return {}
+  packed, said = night_db.bags or {}, night_db.glasses or {}
+  for key, view in views.items():
+    view['glass'] = bags.glass(packed.get(key), said.get(key))
+  midnight, slices = poker_store.midnight(night_db), night_db.slices
+  return {
+    'pours': [bags.glass((), kind) for kind in bags.pours(packed)],
+    'my_seat': views.get(me),
+    'pops_at': epoch(midnight),
+    'popped': now >= midnight,
+    'burnt': bags.burnt(night_db.began, now),
+    # And there is a pie then.
+    'pie_for': views.get(pie.next_slice(slices, night_db.players, me, host)),
+    'pie_had': (slices or {}).get(me),
+    'coin_of': views.get(pie.lucky(slices)),
+    'coin_now': flask.g.get('bite'),
   }
 
 
@@ -1022,6 +1055,8 @@ def live_context(night_db, user_db, error=None):
     'drinks': poker_store.own_drinks(night_db),
     'ready': poker_notify.ready(night_db, now),
     'place_open': bool(poker_store.place_by(night_db)),
+    'address': poker_address.on_night(user_db, night_db),
+    'asks_address': poker_address.is_missing(night_db),
     'max_now': max_now,
     'later_max': night_db.later_max if (night_db.later_max or 0) > max_now else 0,
     'later_hours': poker.LATER,
@@ -1059,6 +1094,7 @@ def live_context(night_db, user_db, error=None):
     context.update(house_context(night_db, user_db, views, host))
     context.update(bag_context(night_db, user_db, views))
     context.update(shop_context(night_db, now))
+  context.update(glass_context(night_db, me, views, now, host))
   context['room'] = room_screen.way_in(user_db, night_db)
   if night_db.tournament:
     context.update(tour_context(night_db, context, now))
@@ -1118,6 +1154,7 @@ def invitation_context(night_db, user_db, state, error=None):
     coming = [player_view(player, user_dbs) for player in night_db.players]
     views = dict((view['id'], view) for view in coming)
     inside = house_context(night_db, user_db, views) | bag_context(night_db, user_db, views)
+    inside |= glass_context(night_db, poker_store.me_id(user_db, night_db), views, now)
   if state in ('asked', 'in'):
     inside |= shop_context(night_db, now)
     inside['room'] = room_screen.way_in(user_db, night_db)
@@ -1133,6 +1170,9 @@ def invitation_context(night_db, user_db, state, error=None):
     'late': poker_store.small_hours(local),
     'place': poker_store.place_name(night_db),
     'place_text': poker_store.place_text(night_db),
+    'address': poker_address.on_night(user_db, night_db, asked=state == 'asked')
+    if state != 'no'
+    else None,
     'home': night_house(night_db, user_db),  # as it is drawn, its photo and its fireplace
     'max_now': max_now,
     'later_max': night_db.later_max if (night_db.later_max or 0) > max_now else 0,
@@ -1907,8 +1947,38 @@ def tap(night_db, user_db, what, form, host, now):
       if not poker.find(db.players, me) or not bags.known(thing or out):
         return 'not-yours'
       db.bags = bags.pack(db.bags, me, thing or out, bool(thing))
+      db.glasses = bags.poured(db.glasses, me, thing or out, bool(thing))
 
     return poker_store.change(night_db, pack)[1]
+
+  if what == 'glass':
+    # What they drink, whatever they bring: before it starts, and in the middle of it.
+    drink = form.get('thing') or ''
+
+    def pour(db):
+      if (
+        not poker_store.has_glasses(db)
+        or not poker.find(db.players, me)
+        or drink not in bags.pours(db.bags)
+      ):
+        return 'not-yours'
+      db.glasses = {**(db.glasses or {}), me: drink}
+
+    return poker_store.change(night_db, pour)[1]
+
+  if what == 'slice':
+    flask.g.bite = player_id
+
+    def bite(db):
+      if not poker_store.has_glasses(db) or now < poker_store.midnight(db):
+        return 'not-yours'
+      if pie.next_slice(db.slices, db.players, player_id, False) != player_id:
+        return None  # a second tap, or somebody was faster
+      if player_id != me and not (host and not poker.find(db.players, player_id)['user']):
+        return 'not-yours'
+      db.slices = pie.bite(db.slices, player_id, db.players)
+
+    return poker_store.change(night_db, bite)[1]
 
   if what == 'leave':
     player = poker.find(night_db.players, player_id)

@@ -657,6 +657,224 @@
   }
 }
 
+/* How far each of us has come: wooden stairs, each with its bulldog and whoever stands there. The
+   last one is of gold, and its bulldog is on a cloud. On a phone they are read from the top, and
+   whatever is under somebody sticks out a little ----------------------------------------------- */
+.dogs-levels {
+  margin-bottom: 28px;
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  background: radial-gradient(70% 60% at 100% 0, var(--oc-yellow-1), transparent), var(--ui-card);
+  box-shadow: var(--ui-shadow);
+  @media (--laptop-up) {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+.dogs-climb {
+  padding: 20px 18px 6px;
+  @media (--tablet-up) {
+    padding: 24px 26px 10px;
+  }
+  @media (--laptop-up) {
+    grid-area: 1 / 1 / 2 / 4;
+  }
+}
+
+.dogs-mine {
+  margin-top: 14px;
+  b {
+    display: block;
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+  p {
+    margin: 4px 0 0;
+    font-size: 15.5px;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Ten of them, and as many in colour as the evenings so far. */
+.dogs-paws {
+  display: block;
+  width: 240px;
+  max-width: 100%;
+  aspect-ratio: 240 / 30;
+  margin-top: 10px;
+  background: linear-gradient(to right, var(--oc-yellow-7) calc(var(--done) * 100%), var(--oc-gray-3) 0);
+  mask: url('/p/img/bulldogs/paws.svg') 0 0 / 20% 100%;
+}
+
+.dogs-stairs {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  @media (--laptop-up) {
+    display: contents;
+  }
+  > li {
+    --plank: linear-gradient(var(--oc-orange-3), var(--oc-orange-4) 6px, color-mix(in srgb, var(--oc-gray-9) 60%, var(--wood)) 0 10px, transparent 0);
+    --boards: repeating-linear-gradient(to right, transparent 0 63px, color-mix(in srgb, var(--oc-gray-9) 34%, var(--wood)) 0 65px);
+    --painted: color-mix(in srgb, var(--oc-gray-9) 34%, transparent);
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    align-items: center;
+    column-gap: 12px;
+    margin-left: calc((var(--n) - 1) * 9px);
+    padding: 16px 14px 10px 10px;
+    background: var(--plank), var(--boards), var(--wood);
+    color: var(--oc-white);
+    &.is-6 {
+      --painted: color-mix(in srgb, var(--oc-white) 46%, transparent);
+      --plank: linear-gradient(var(--oc-yellow-1), var(--oc-yellow-2) 6px, var(--oc-yellow-7) 0 10px, transparent 0);
+      --boards: linear-gradient(170deg, var(--oc-yellow-4), var(--oc-yellow-6));
+      color: var(--oc-gray-9);
+    }
+    @media (--tablet-up) {
+      grid-template-columns: 72px minmax(0, 1fr) fit-content(55%);
+      margin-left: calc((var(--n) - 1) * 26px);
+      padding: 18px 24px 10px 16px;
+    }
+  }
+  @media (--laptop-up) {
+    > li {
+      display: flex;
+      grid-row: 1 / 3;
+      grid-column: var(--n);
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: flex-end;
+      margin: 0;
+      padding: 20px 0 0;
+      background: none;
+    }
+    > :is(.is-1, .is-2, .is-3) {
+      grid-row: 2;
+    }
+  }
+}
+
+.dogs-breed {
+  width: 100%;
+  height: auto;
+  /* On a phone the faces are under the words, and it stands next to both. */
+  @media (--phone) {
+    &:has(~ .dogs-crowd) {
+      grid-row: 1 / span 2;
+    }
+  }
+  @media (--laptop-up) {
+    width: 104px;
+    margin: 0 auto;
+  }
+}
+
+.dogs-step {
+  min-width: 0;
+  @media (--laptop-up) {
+    position: relative;
+    order: 1;
+    min-height: calc(104px + var(--n) * 30px);
+    padding: 22px 14px 14px;
+    overflow: hidden;
+    background: var(--plank), var(--boards), var(--wood);
+    /* Its number is painted on it. */
+    &::after {
+      position: absolute;
+      right: 10px;
+      bottom: -14px;
+      color: var(--painted);
+      font-family: var(--font-family-display);
+      font-size: 84px;
+      font-weight: 800;
+      line-height: 1;
+      content: attr(data-n);
+    }
+  }
+  @media (--desktop-up) {
+    min-height: calc(84px + var(--n) * 30px);
+  }
+  h3 {
+    margin: 0 0 2px;
+    color: inherit;
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  p {
+    position: relative;
+    z-index: 1;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  b {
+    margin-right: 4px;
+    color: var(--oc-yellow-4);
+    font-weight: 800;
+    .is-6 & {
+      color: inherit;
+    }
+    @media (--laptop-up) {
+      display: block;
+    }
+  }
+}
+
+.dogs-crowd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  grid-column: 2;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  @media (--tablet-up) {
+    grid-area: 1 / 3;
+    margin: 0;
+  }
+  @media (--laptop-up) {
+    justify-content: center;
+    margin: 2px 8px 0;
+  }
+}
+
+.dogs-climber {
+  display: block;
+  .dogs-face {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    @media (--laptop-up) {
+      width: 33px;
+      height: 33px;
+    }
+    @media (--desktop-up) {
+      width: 40px;
+      height: 40px;
+    }
+    .is-6 & {
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
+      box-shadow: 0 0 0 3px var(--oc-white);
+    }
+  }
+  &.is-me .dogs-face {
+    box-shadow: 0 0 0 3px var(--oc-yellow-4);
+    .is-6 & {
+      box-shadow: 0 0 0 3px var(--oc-gray-9);
+    }
+  }
+}
+
 /* Our own drink, as on the poster of a film: rays behind it, its name in big letters and whoever
    made it famous. What's in it is on a piece of paper, torn off at the bottom ----------------- */
 .dogs-drink {
@@ -957,6 +1175,11 @@
     font-family: var(--font-family-hand);
     font-size: 16px;
     line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+  .dogs-diploma {
+    margin-top: 5px;
+    font-weight: 700;
     overflow-wrap: anywhere;
   }
   .dogs-pencil {

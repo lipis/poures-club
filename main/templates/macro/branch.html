@@ -7,7 +7,7 @@
   # if it
     <section class="branch-card" id="branch">
       # if it.seen
-        <a class="branch-contract {{'is-waiting' if not it.seen.signed}}" href="{{url_for('branch_training', key=key)}}{{'#step-%s'|format(it.seen.next.key) if it.seen.next}}">
+        <a class="branch-contract {{'is-waiting' if not it.seen.signed}}" href="{{url_for('branch_training', key=key)}}{{'#step-%s'|format(it.seen.next.key) if it.seen.next and it.seen.locked}}">
           <span class="bi bi-{{'file-earmark-check' if it.seen.signed else 'file-earmark-text'}}" aria-hidden="true"></span>
           <span>
             <b>{{_('Το συμβόλαιό σου')}}</b>
@@ -68,9 +68,10 @@
   # endif
 # endmacro
 
-## How far somebody is with a training (training.Progress), and what is next.
+## How far somebody is with a training (training.Progress), and what is next. Whoever runs it
+## already has only to sign.
 # macro far(seen)
-  {{_('{n} από {all}. Μετά: {step}', n=seen.did, all=seen.rows|length, step=_(seen.next.title)) if seen.did else _('{n} βήματα. Πρώτα: {step}', n=seen.rows|length, step=_(seen.next.title))}}
+  {{_('Περιμένει την υπογραφή σου.') if not seen.locked else _('{n} από {all}. Μετά: {step}', n=seen.did, all=seen.rows|length, step=_(seen.next.title)) if seen.did else _('{n} βήματα. Πρώτα: {step}', n=seen.rows|length, step=_(seen.next.title))}}
 # endmacro
 
 ## The same as a bar, with a piece for each step.

@@ -109,7 +109,7 @@ def told_of(things):
     if signs:
       return _('{name} θέλει δίπλωμα', name=signs[0]), _('Λείπει μόνο η υπογραφή σου.')
     if new:
-      return _('{name} ήρθε στους Πουρέδες', name=new[0]), _('Τρέξιμο, ποδήλατο ή αργότερα;')
+      return _('{name} ήρθε στους Πουρέδες', name=new[0]), _('Τρέξιμο, ποδήλατο ή κάπου αλλού;')
     return _('Νέο ρεκόρ: {name}', name=best[0]), _('Περιμένει ένα μπράβο.')
   lines = [_('Ήρθαν: {names}.', names=', '.join(new))] if new else []
   lines += [_('Νέα ρεκόρ: {names}.', names=', '.join(dict.fromkeys(best)))] if best else []
@@ -181,7 +181,7 @@ def card_of(me, entries, today):
     'papers': papers,
     'people': [shown(me, row, today) for row in desk.waits],
     'done': [shown(me, row, today) for row in desk.today],
-    'lobby': [shown(me, row, today) for row in desk.later],
+    'called': [shown(me, row, today) for row in desk.called],
     'bravos': good_words,
     'push_key': push.public_key() if is_owner and not push.has_devices(me) else '',
     'tap': TeamTapForm(),
@@ -202,14 +202,16 @@ def back():
 
 @app.route('/academy/bench/new/<int:user_id>/', methods=['POST'])
 def newcomer_tap(user_id):
-  """What to do with somebody: yes-<club> or no-<club> to what they ask, call-<club>, later."""
+  """What to do with somebody: yes-<club> or no-<club> to what they ask, call-<club>, or
+  elsewhere for whoever isn't for these two."""
   me = may_or_404(academy.runs_garmin)
   tapped_or_400()
   user_db, do = somebody_or_404(user_id), flask.request.form.get('do', '')
   (what, _dash, club), name, now = do.partition('-'), name_of(user_db), datetime.utcnow()
-  if what == 'later':
-    newcomers.leave(user_db)
-    done, text = True, _('{name}: για αργότερα.', name=name)
+  if what == 'elsewhere':
+    newcomers.ignore(user_db)
+    done = True
+    text = _('{name}: δεν θα ξαναρωτήσουμε, εκτός αν ζητήσει να μπει.', name=name)
   elif club not in academy.CLUBS or what not in ('yes', 'no', 'call'):
     flask.abort(400)
   elif what == 'call':
@@ -232,7 +234,7 @@ def newcomer_undo(user_id, do):
   me = may_or_404(academy.runs_garmin)
   tapped_or_400()
   user_db, (what, _dash, club) = somebody_or_404(user_id), do.partition('-')
-  if what == 'later':
+  if what == 'elsewhere':
     newcomers.bring_back(user_db)
   elif club in academy.CLUBS and what == 'call':
     newcomers.call_off(me, user_db, club, datetime.utcnow())

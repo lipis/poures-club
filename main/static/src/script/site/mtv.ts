@@ -10,10 +10,13 @@
 //
 // Whoever has turned the channel on with a tap hears it. A page that opens on it by itself has to
 // keep quiet, as every browser wants it, and says so with one big button.
+//
+// Only one thing stops the music, once a year: a giant potato (mtv-drop.ts).
 import {all} from '../common/dom';
 import {musicStarts, onMusic} from '../common/music';
 import {later} from '../common/page';
-import {jingle} from './mtv-sound';
+import {type Drop, dropAt, LONG} from './mtv-drop';
+import {jingle, landing, tick} from './mtv-sound';
 import {IDENT, type Turn, turnAt} from './mtv-order';
 import {Tape} from './tape';
 
@@ -76,6 +79,7 @@ type Air = {
   songs: Song[];
   says: string[];
   sofa: string[][];
+  midnight: string; // what the guide calls the potato
 };
 type Line = {title: string; done: number; next: string; at: number};
 
@@ -99,9 +103,19 @@ const airOf = (root: HTMLElement): Air => {
 
 const of = <One>(list: One[], count: number): One => list[count % list.length];
 
+/** The same of the potato. */
+const lineOfDrop = ({songs, midnight}: Air, drop: Drop, at: number): Line => ({
+  title: midnight,
+  done: (at - drop.starts) / (drop.ends - drop.starts),
+  next: songs[turnAt(songs, drop.ends).song].title,
+  at: drop.ends,
+});
+
 /** What the guide says of the channel, for whoever has another one on. */
 export const lineOf = (root: HTMLElement, at = Date.now()): Line => {
   const {songs} = airOf(root);
+  const drop = dropAt(at);
+  if (at >= drop.starts) return lineOfDrop(airOf(root), drop, at);
   const {song, starts, ends} = turnAt(songs, at);
   return {
     title: songs[song].title,
@@ -115,8 +129,9 @@ export const lineOf = (root: HTMLElement, at = Date.now()): Line => {
 let current: Mtv | null = null;
 onMusic(() => current?.hush());
 
-/** sign: the one of the channel. set: a song is on. tuning: there is no signal. */
-type Phase = 'sign' | 'set' | 'tuning';
+/** sign: the one of the channel. set: a song is on. tuning: there is no signal. drop: the year is
+ * about to change, or it has just done it. */
+type Phase = 'sign' | 'set' | 'tuning' | 'drop';
 
 export class Mtv {
   isLoud = wantsSound();
@@ -139,6 +154,7 @@ export class Mtv {
   private isGone = false;
   private fails = 0;
   private much = 100; // how loud it is now
+  private left = 0; // seconds until the potato is down
   private isOurs = false; // the music that has just started is this one
 
   constructor(root: HTMLElement, tell: () => void) {
@@ -169,17 +185,20 @@ export class Mtv {
   }
 
   get title(): string {
-    return this.song.title;
+    return this.phase === 'drop' ? this.air.midnight : this.song.title;
   }
 
   /** Whose it is. The record that it is on is in the picture. */
   get about(): string {
+    if (this.phase === 'drop') return 'Poures MTV';
     const {band, year} = this.song;
     return `${this.air.bands[band].name}, ${year}`;
   }
 
   get line(): Line {
     const {title, turn, next, now, ahead} = this;
+    if (this.phase === 'drop')
+      return lineOfDrop(this.air, dropAt(Date.now()), Date.now());
     const {starts, ends} = turn;
     const done = Math.max(0, (now - starts) / (ends - starts));
     return {title, done, next: next.title, at: ends - ahead};
@@ -188,8 +207,9 @@ export class Mtv {
   /////////////////////////////////////////////////////////////////////////////
   // What they press
   /////////////////////////////////////////////////////////////////////////////
-  /** Another song, now. */
+  /** Another song, now. Nobody gets past the end of a year. */
   skip(): void {
+    if (this.phase === 'drop') return;
     this.ahead += this.turn.ends - this.now;
     this.show(turnAt(this.air.songs, this.turn.ends));
   }
@@ -306,7 +326,8 @@ export class Mtv {
     const {tape, turn, phase, hasPlayed} = this;
     if (!tape || !this.isLoud || phase !== 'set' || !hasPlayed) return;
     const up = (Date.now() - this.opened) / RISE;
-    const down = (turn.ends - this.now) / FALL;
+    const midnight = dropAt(Date.now()).starts - Date.now();
+    const down = Math.min(turn.ends - this.now, midnight) / FALL;
     const much = Math.round(Math.max(0, Math.min(1, up, down)) * 25) * 4;
     if (much === this.much) return;
     this.much = much;
@@ -319,6 +340,11 @@ export class Mtv {
     const gone = now - this.last;
     this.last = now;
     if (this.isAway) return;
+    const drop = dropAt(now);
+    if (now >= drop.starts) {
+      this.fall(drop, now);
+      return;
+    }
     if (this.phase !== 'set') {
       if (now < this.opens) return;
       if (this.phase === 'sign') this.open();
@@ -330,6 +356,33 @@ export class Mtv {
     if (this.now >= this.turn.ends)
       this.show(turnAt(this.air.songs, this.turn.ends));
     else this.talk((now - this.opened) / 1000);
+  }
+
+  /** The potato comes down, and then the music goes on from where it would be. */
+  private fall(drop: Drop, now: number): void {
+    const {root, phase, isLoud, needsTap} = this;
+    const {starts, lands, ends, year, isThere} = drop;
+    const left = Math.ceil((lands - now) / 1000);
+    if (phase !== 'drop') {
+      this.phase = 'drop';
+      this.opens = ends;
+      this.tape?.pause();
+      root.dataset.on = 'sign';
+      root.dataset.ident = 'drop';
+      root.dataset.skin = 'neon';
+      this.tell();
+    }
+    root.dataset.drop = left <= 0 ? 'down' : isThere ? 'there' : 'here';
+    root.style.setProperty(
+      '--fall',
+      Math.min(1, (now - starts) / LONG).toFixed(4),
+    );
+    this.write('count', String(left > 0 ? left : year));
+    if (left === this.left) return;
+    this.left = left;
+    if (!isLoud || needsTap) return;
+    if (left > 0) tick(left);
+    else if (left === 0) landing();
   }
 
   /** How the video is. gone: ms since the last time. */
@@ -428,7 +481,7 @@ export class Mtv {
     const {tape, turn, phase} = this;
     const isSame = this.now < turn.ends - FALL;
     if (phase !== 'set' || !isSame || !tape) {
-      if (phase !== 'tuning') this.start();
+      if (phase !== 'tuning' && phase !== 'drop') this.start();
       return;
     }
     this.get(this.now);

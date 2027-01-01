@@ -10,6 +10,7 @@ from google.appengine.ext import ndb
 
 import auth
 import clubs
+import flow_store
 import garmin_club
 import i18n
 import model
@@ -106,21 +107,23 @@ def page_of(user_db):
 
 
 def garmin_missing(user_db, club=None):
-  """garmin_club.missing(), or that of trails.py on its page, for those whose records come
-  from there."""
+  """garmin_club.missing(), or that of trails.py or flow_store.py on their pages, for those whose
+  records come from there."""
   if not user_db or user_db.watch != watches.GARMIN:
     return ''
-  return ranks_of(club).missing(user_db.garmin)
+  return (flow_store if club == flow_store.PAGE else ranks_of(club)).missing(user_db.garmin)
 
 
 def garmin_notice(user_db):
   """(what is missing, the club that misses it) for their profile, which has one place for all
-  of them: the first of their clubs that needs something."""
+  of them: the first of their clubs that needs something, and then their last twelve months."""
   theirs = [key for key in clubs.GARMIN if key in user_db.club_tags_keys()]
   for club in theirs or [None]:
     missing = garmin_missing(user_db, club)
     if missing:
       return missing, club or ''
+  if theirs and garmin_missing(user_db, flow_store.PAGE) == flow_store.MONTHS:
+    return flow_store.MONTHS, flow_store.PAGE
   return '', theirs[0] if theirs else ''
 
 

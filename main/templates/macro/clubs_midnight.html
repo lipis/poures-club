@@ -6,6 +6,7 @@
 ## as a race of four hours has it, or only the seconds of it.
 ## data-cm-count: a number that goes with it, as "per second, from, decimals". In the style there
 ## are --left, the seconds, and --gone, how much of the two minutes is over, from 0 to 1.
+# from 'macro/live_from.html' import live_from
 # from 'macro/potato.html' import dressed
 
 # macro spud(key, x, y, size, move='')
@@ -204,8 +205,9 @@
 ###############################################################################
 # set DRAWINGS = {'tennis': tennis, 'chess': chess, 'marathon': marathon, 'cycling': cycling, 'trails': trails, 'agents': agents, 'padel': padel, 'beach-volley': beach, '3on3': streetball, 'bulldogs': bulldogs, 'warcraft3': warcraft, 'poker': poker}
 
-## stops: control/tv_new_year.py. wall: with so many seconds left all of them come together.
-# macro midnight(year, stops, title, label, wall, at='')
+## stops: control/tv_new_year.py. wall: with so many seconds left all of them come together. place:
+## where the TV goes at midnight, or nothing.
+# macro midnight(year, stops, title, label, wall, at='', place=none)
   <div class="cm" data-midnight data-at="{{at}}" data-now="tour" role="img" aria-label="{{label}}">
     <div class="cm-stop cm-hello" data-cm-from="120" aria-hidden="true">
       <p class="cm-years"><s>{{year - 1}}</s><b>{{year}}</b></p>
@@ -232,6 +234,9 @@
         <p class="cm-wish is-{{stop.key}}" data-cm-wish><b>{{stop.name}}</b> {{stop.wish}}</p>
       # endfor
     </div>
+    # if place
+      {{live_from(place, year)}}
+    # endif
     <canvas class="cm-sparks" data-cm-sparks aria-hidden="true"></canvas>
     <p class="cm-clock" data-cm-clock aria-hidden="true">2:00</p>
   </div>

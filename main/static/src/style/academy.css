@@ -582,7 +582,7 @@
   }
 }
 /* Who misses what: a row of faces that goes on to the next line. */
-:is(.academy-gaps, .academy-lobby) h2 > small {
+.academy-gaps h2 > small {
   color: var(--oc-gray-6);
   font-size: 14px;
   font-weight: 600;

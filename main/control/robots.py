@@ -26,7 +26,8 @@ def robots():
 @app.route('/sitemap.xml')
 def sitemap():
   player_dbs = model.User.by_rank()
-  more = [flask.url_for('athletes')] + [page.url for page in tributes()] + search_urls()
+  more = [flask.url_for('athletes'), flask.url_for('club_flow')]
+  more += [page.url for page in tributes()] + search_urls()
   more += [chess_url(one.user) for one in roster() if chess_url(one.user)]
   if academy_store.branch():
     more.insert(0, flask.url_for('academy_home'))

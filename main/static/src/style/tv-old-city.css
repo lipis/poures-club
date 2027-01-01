@@ -1,0 +1,775 @@
+/* The last night of the year in old Manhattan (templates/tv/old_city.html,
+   control/tv_old_city.py): gaslight, fog and a paper of 1862. The street fills any screen. What
+   the city says is in English, and the subtitles under it are in the language of the page. */
+:is(.tv-gazette, .tv-lamps, .tv-telegram, .tv-gang) {
+  --didot: 'GFS Didot', 'Times New Roman', serif;
+  --paper: color-mix(in srgb, var(--oc-yellow-1) 45%, var(--oc-gray-2));
+  background: linear-gradient(
+    color-mix(in srgb, var(--oc-indigo-9) 26%, var(--oc-gray-9)),
+    color-mix(in srgb, var(--oc-orange-9) 42%, var(--oc-gray-9))
+  );
+  .ts-in {
+    display: block;
+    padding: 0;
+  }
+}
+.oc-street {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.oc-halo,
+.oc-flame {
+  .tv-spot.is-on & {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: oc-flicker 2.3s steps(5, jump-none) infinite alternate;
+    }
+  }
+}
+.oc-smoke {
+  .tv-spot.is-on & {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: oc-smoke 5s ease-in-out infinite alternate;
+    }
+  }
+}
+.oc-fog {
+  position: absolute;
+  inset: 40% -40% 0;
+  background:
+    radial-gradient(50% 42% at 25% 70%, rgb(222 226 230 / 0.2), transparent),
+    radial-gradient(46% 36% at 72% 60%, rgb(222 226 230 / 0.16), transparent);
+  &.is-near {
+    inset: 62% -30% -8%;
+    scale: -1 1;
+  }
+  &.is-front {
+    inset: 46% -30% -6%;
+    background: radial-gradient(
+      60% 60% at 50% 74%,
+      rgb(206 212 218 / 0.5),
+      transparent
+    );
+  }
+  .tv-spot.is-on & {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: oc-drift 16s linear infinite alternate;
+      &.is-near {
+        animation-duration: 11s;
+        animation-direction: alternate-reverse;
+      }
+      &.is-front {
+        animation: oc-lift 5s ease-out both;
+      }
+    }
+  }
+}
+.oc-snow {
+  position: absolute;
+  inset: 0;
+  background: url('/p/img/christmas/snow.svg') 0 0 / max(240px, 26cqw);
+  opacity: 0.75;
+  .tv-spot.is-on & {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: oc-snow 9s linear infinite;
+    }
+  }
+}
+.oc-said {
+  position: absolute;
+  z-index: 2;
+  right: 6cqw;
+  bottom: 3.4cqh;
+  left: 6cqw;
+  color: var(--oc-yellow-1);
+  font-size: 1.42em;
+  font-weight: 600;
+  line-height: 1.24;
+  text-align: center;
+  text-wrap: balance;
+  text-shadow:
+    0 0 0.16em var(--oc-gray-9),
+    0 0.05em 0.3em var(--oc-gray-9),
+    0 0 0.6em var(--oc-gray-9);
+}
+/* The words over a street with nothing else on it. */
+.oc-over-street {
+  position: absolute;
+  top: 6cqh;
+  right: 5cqw;
+  left: 5cqw;
+  align-items: center;
+  gap: 0.2em;
+  text-align: center;
+  text-shadow: 0 0.05em 0.4em var(--oc-gray-9);
+  .ts-top {
+    color: var(--oc-yellow-4);
+    letter-spacing: 0.04em;
+  }
+  .ts-head {
+    color: var(--paper);
+    font-family: var(--didot);
+    font-size: 3.2em;
+    font-weight: 400;
+    -webkit-text-stroke: 0.014em;
+    span {
+      display: inline-block;
+    }
+  }
+}
+
+/* The paper --------------------------------------------------------------------------- */
+.oc-paper,
+.oc-wire {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(
+      120% 120% at 50% 40%,
+      transparent 60%,
+      rgb(133 77 14 / 0.28)
+    ),
+    var(--paper);
+  box-shadow: 0 1.4cqh 5cqh rgb(0 0 0 / 0.6);
+  color: var(--oc-gray-9);
+  font-family: var(--didot);
+  text-align: center;
+}
+.oc-paper {
+  top: 4.5cqh;
+  right: 3.5cqw;
+  bottom: 18cqh;
+  width: 58cqw;
+  gap: 0.36em;
+  padding: 2cqh 2.6cqw;
+  rotate: 1.4deg;
+  .tv-spot.is-on & {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: oc-press 0.9s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+    }
+  }
+}
+.oc-name {
+  font-size: 1.8em;
+  line-height: 1.05;
+  white-space: nowrap;
+  -webkit-text-stroke: 0.01em;
+}
+.oc-date {
+  display: flex;
+  align-self: stretch;
+  justify-content: space-between;
+  gap: 0 1em;
+  padding: 0.25em 0.2em 0.2em;
+  border-block: 1px solid currentcolor;
+  font-size: 1em;
+  line-height: 1.2;
+}
+.oc-over {
+  font-size: 1.15em;
+  font-style: italic;
+  line-height: 1.1;
+}
+.oc-head {
+  font-size: 2.95em;
+  line-height: 1;
+  text-wrap: balance;
+  -webkit-text-stroke: 0.018em;
+}
+.oc-under {
+  font-size: 1.25em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.oc-columns {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  flex: 1 1 0;
+  align-self: stretch;
+  gap: 1.4em;
+  max-height: 5em;
+  min-height: 0;
+  margin-top: 0.3em;
+  i {
+    background: repeating-linear-gradient(
+      var(--oc-gray-6) 0 1px,
+      transparent 1px 0.52em
+    );
+    opacity: 0.7;
+  }
+}
+/* The boy on the corner, with one of them in the air. */
+.oc-boy {
+  position: absolute;
+  bottom: 13cqh;
+  left: 5cqw;
+  width: 46cqh;
+  svg {
+    position: relative;
+    display: block;
+    width: 100%;
+    overflow: visible;
+  }
+  .tv-spot.is-on & {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: oc-hop 0.7s ease-in-out infinite alternate;
+    }
+  }
+}
+.oc-copy,
+.oc-pile {
+  position: absolute;
+  background: var(--paper);
+  box-shadow: 0 0 0 0.5cqh var(--oc-gray-9);
+}
+.oc-copy {
+  top: 4%;
+  right: -17%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7cqh;
+  width: 15cqh;
+  padding: 1cqh;
+  rotate: 12deg;
+  transform-origin: 0 100%;
+  b {
+    color: var(--oc-gray-9);
+    font-family: var(--didot);
+    font-size: 3.5cqh;
+    font-weight: 400;
+    line-height: 1;
+    text-align: center;
+  }
+  i {
+    height: 0.7cqh;
+    background: var(--oc-gray-6);
+  }
+  .tv-spot.is-on & {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: oc-wave 0.5s ease-in-out infinite alternate;
+    }
+  }
+}
+.oc-pile {
+  bottom: -2%;
+  left: -8%;
+  width: 40%;
+  height: 11cqh;
+  background: repeating-linear-gradient(
+    var(--paper) 0 1.3cqh,
+    var(--oc-gray-6) 1.3cqh 1.6cqh
+  );
+}
+.oc-shout {
+  position: absolute;
+  top: 7cqh;
+  left: 4cqw;
+  width: 35cqw;
+  color: var(--oc-yellow-4);
+  font-family: var(--didot);
+  font-size: 3.6em;
+  line-height: 0.95;
+  text-align: center;
+  rotate: -5deg;
+  text-shadow: 0 0.05em 0.3em var(--oc-gray-9);
+  -webkit-text-stroke: 0.02em;
+  span {
+    display: inline-block;
+  }
+  .tv-spot.is-on & span {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: oc-shout 1.4s ease-in-out infinite;
+      &:nth-child(2) {
+        animation-delay: 0.35s;
+      }
+    }
+  }
+}
+
+/* A lamp for every year --------------------------------------------------------------- */
+.tv-lamps .oc-said {
+  right: 12cqw;
+  left: 12cqw;
+  font-size: 1.35em;
+}
+.oc-row {
+  position: absolute;
+  right: 4cqw;
+  bottom: 14cqh;
+  left: 4cqw;
+  display: grid;
+  grid-template-columns: repeat(var(--lamps), minmax(0, 1fr));
+  align-items: end;
+  b {
+    position: absolute;
+    top: 100%;
+    color: var(--oc-yellow-4);
+    font-family: var(--didot);
+    font-size: 1.7em;
+    font-weight: 400;
+    line-height: 1.1;
+  }
+}
+.oc-first {
+  left: 0;
+}
+.oc-last {
+  right: 0;
+}
+svg.oc-lamp {
+  width: 128%;
+  margin-inline: -14%;
+  overflow: visible;
+  .oc-glass {
+    fill: var(--oc-yellow-3);
+  }
+  &.is-last .oc-halo,
+  &.is-last .oc-flame {
+    opacity: 0;
+  }
+  &.is-last .oc-glass {
+    fill: var(--oc-gray-7);
+  }
+  .is-new & {
+    &.is-last .oc-halo,
+    &.is-last .oc-flame {
+      opacity: 1;
+    }
+    &.is-last .oc-glass {
+      fill: var(--oc-yellow-1);
+    }
+    &.is-last g {
+      transform-origin: 0 -352px;
+    }
+  }
+  .tv-spot.is-on &:not(.is-last) .oc-glass,
+  .tv-spot.is-on .is-new & .oc-glass {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: oc-glass 0.4s ease-out calc(var(--n) * 0.27s) both;
+    }
+  }
+  .tv-spot.is-on &:not(.is-last) :is(.oc-halo, .oc-flame),
+  .tv-spot.is-on .is-new & :is(.oc-halo, .oc-flame) {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: oc-light 0.7s ease-out calc(var(--n) * 0.27s) both;
+    }
+  }
+}
+.oc-lighter {
+  position: absolute;
+  bottom: -1.5cqh;
+  left: calc(96% - 11cqw);
+  width: 9cqw;
+  svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+  }
+  i {
+    position: absolute;
+    right: -6%;
+    bottom: 22%;
+    width: 0.5cqw;
+    height: 20cqh;
+    border-radius: 1cqw;
+    background: var(--oc-orange-9);
+    rotate: 9deg;
+    transform-origin: 50% 100%;
+  }
+  .tv-spot.is-on & {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: oc-walk 6.5s linear both;
+    }
+  }
+}
+
+/* The telegram ------------------------------------------------------------------------ */
+.oc-wire {
+  top: 6cqh;
+  bottom: 19cqh;
+  left: 50%;
+  width: 68cqw;
+  gap: 0.5em;
+  padding: 2cqh 4cqw;
+  translate: -50% 0;
+  rotate: -1.2deg;
+}
+.oc-office {
+  font-size: 2.1em;
+  line-height: 1.05;
+  -webkit-text-stroke: 0.01em;
+}
+.oc-to {
+  align-self: stretch;
+  border-bottom: 1px dotted currentcolor;
+  font-size: 1.5em;
+  line-height: 1.25;
+  text-align: left;
+  b {
+    display: inline-block;
+    min-width: 3em;
+    font-size: 0.8em;
+    font-style: italic;
+    font-weight: 400;
+  }
+}
+.oc-strip {
+  padding: 0.12em 0.5em;
+  background: var(--oc-white);
+  box-shadow: 0 0.06em 0.16em rgb(0 0 0 / 0.35);
+  font-family: ui-monospace, 'Courier New', monospace;
+  font-size: 2em;
+  font-weight: 700;
+  line-height: 1.15;
+  text-transform: uppercase;
+  rotate: calc((var(--n) - 1) * 0.7deg);
+  em {
+    color: var(--oc-red-8);
+    font-style: normal;
+  }
+  .tv-spot.is-on & {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: oc-paste 0.35s ease-out calc(0.8s + var(--n) * 1.5s) both;
+    }
+  }
+}
+.oc-stamp {
+  position: absolute;
+  right: 3%;
+  bottom: 5%;
+  display: grid;
+  place-content: center;
+  width: 5.4em;
+  height: 5.4em;
+  border: 0.24em double var(--oc-red-8);
+  border-radius: 50%;
+  color: var(--oc-red-8);
+  font-style: normal;
+  line-height: 1.1;
+  opacity: 0.75;
+  rotate: 16deg;
+}
+
+/* The gang ---------------------------------------------------------------------------- */
+.tv-gang .oc-said {
+  bottom: 14cqh;
+}
+.oc-gang {
+  --wide: min(32cqh, 94cqw / var(--hats));
+  position: absolute;
+  right: 0;
+  bottom: 30cqh;
+  left: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  span {
+    flex: none;
+    width: calc(var(--wide) * var(--near));
+    margin-inline: calc(var(--wide) * -0.09);
+    translate: 0 calc((1 - var(--near)) * -9cqh);
+  }
+  svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+  }
+  .tv-spot.is-on & span {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: oc-appear 3.6s ease-out calc(0.4s + var(--from) * 0.22s) both;
+    }
+  }
+}
+
+/* In English there is nothing under it. */
+@container spot (min-aspect-ratio: 3/2) {
+  .ts-in:not(:has(.oc-said)) :is(.oc-paper, .oc-wire) {
+    bottom: 8cqh;
+  }
+}
+
+/* A small window ---------------------------------------------------------------------- */
+@container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+  .oc-said {
+    right: 3cqw;
+    bottom: 3cqh;
+    left: 3cqw;
+    font-size: 0.82em;
+    line-height: 1.2;
+  }
+  .oc-over-street {
+    top: 4cqh;
+    right: 2cqw;
+    left: 2cqw;
+    .ts-top {
+      display: none;
+    }
+    .ts-head {
+      font-size: 1.5em;
+    }
+  }
+  .tv-lamps .oc-said {
+    right: 3cqw;
+    left: 3cqw;
+    font-size: 0.82em;
+  }
+  .oc-paper {
+    top: 4cqh;
+    right: 3cqw;
+    bottom: 25cqh;
+    width: 66cqw;
+    gap: 0.25em;
+    padding: 2cqh 2.5cqw;
+  }
+  .oc-name {
+    font-size: 0.94em;
+  }
+  .oc-date {
+    padding-block: 0;
+    font-size: 0.56em;
+    white-space: nowrap;
+  }
+  .oc-over,
+  .oc-under,
+  .oc-columns {
+    display: none;
+  }
+  .oc-head {
+    font-size: 1.6em;
+  }
+  .oc-boy {
+    bottom: 24cqh;
+    left: 3cqw;
+    width: 40cqh;
+  }
+  .oc-shout {
+    top: 5cqh;
+    left: 1cqw;
+    width: 30cqw;
+    font-size: 1.2em;
+  }
+  .oc-row {
+    bottom: 30cqh;
+    b {
+      font-size: 0.86em;
+    }
+  }
+  .oc-wire {
+    top: 4cqh;
+    bottom: 25cqh;
+    width: 84cqw;
+    gap: 0.3em;
+    padding: 1cqh 3cqw;
+  }
+  .oc-office,
+  .oc-stamp {
+    display: none;
+  }
+  .oc-to {
+    font-size: 0.72em;
+  }
+  .oc-strip {
+    font-size: 0.92em;
+  }
+  .tv-gang .oc-said {
+    bottom: 15.5cqh;
+  }
+  .oc-gang {
+    bottom: 34cqh;
+  }
+}
+
+/* One that stands up ------------------------------------------------------------------ */
+@container spot (max-aspect-ratio: 3/2) {
+  .oc-said {
+    bottom: 3cqh;
+    font-size: 1.15em;
+  }
+  .oc-over-street .ts-head {
+    font-size: 2.45em;
+  }
+  .tv-lamps .oc-said {
+    right: 6cqw;
+    left: 6cqw;
+    font-size: 1.15em;
+  }
+  .oc-paper {
+    top: 4cqh;
+    right: 5cqw;
+    bottom: 44cqh;
+    left: 5cqw;
+    width: auto;
+    padding: 2cqh 4cqw;
+  }
+  .oc-name {
+    font-size: 1.9em;
+    white-space: normal;
+  }
+  .oc-date {
+    font-size: 0.8em;
+  }
+  .oc-head {
+    font-size: 2.5em;
+  }
+  .oc-under {
+    font-size: 1.1em;
+  }
+  .oc-boy {
+    bottom: 17cqh;
+    left: 7cqw;
+    width: min(23cqh, 42cqw);
+  }
+  .oc-copy {
+    width: min(9cqh, 16cqw);
+    b {
+      font-size: min(1.8cqh, 3.3cqw);
+    }
+  }
+  .oc-shout {
+    top: auto;
+    right: 4cqw;
+    bottom: 25cqh;
+    left: auto;
+    width: 44cqw;
+    font-size: 2.2em;
+  }
+  .oc-row {
+    grid-template-columns: repeat(13, minmax(0, 1fr));
+    bottom: 17cqh;
+    gap: 1.6cqh 0;
+    b {
+      font-size: 1.4em;
+    }
+  }
+  .oc-row .oc-first {
+    top: auto;
+    bottom: 100%;
+  }
+  .oc-row .oc-last {
+    right: 7cqw;
+  }
+  .oc-lighter {
+    left: calc(89% - 16cqw);
+    width: 14cqw;
+  }
+  .oc-wire {
+    top: 8cqh;
+    bottom: 30cqh;
+    width: 90cqw;
+    gap: 0.7em;
+  }
+  .oc-office {
+    font-size: 1.5em;
+  }
+  .oc-to {
+    font-size: 1.2em;
+  }
+  .oc-strip {
+    font-size: 1.3em;
+  }
+  .oc-stamp {
+    display: none;
+  }
+  .oc-gang {
+    --wide: 23cqw;
+    flex-wrap: wrap;
+    right: 6cqw;
+    bottom: 26cqh;
+    left: 6cqw;
+    span {
+      margin-bottom: -1cqh;
+      translate: none;
+    }
+  }
+}
+
+@keyframes oc-flicker {
+  to {
+    opacity: 0.72;
+  }
+}
+@keyframes oc-smoke {
+  to {
+    transform: translate(10px, -12px);
+  }
+}
+@keyframes oc-drift {
+  to {
+    transform: translateX(16%);
+  }
+}
+@keyframes oc-lift {
+  from {
+    opacity: 1;
+    transform: scaleY(1.9);
+  }
+}
+@keyframes oc-snow {
+  to {
+    background-position: max(60px, 6.5cqw) max(240px, 26cqw);
+  }
+}
+@keyframes oc-press {
+  from {
+    opacity: 0;
+    transform: rotate(-200deg) scale(0.1);
+  }
+}
+@keyframes oc-hop {
+  to {
+    transform: translateY(-1.6cqh);
+  }
+}
+@keyframes oc-wave {
+  to {
+    transform: rotate(14deg);
+  }
+}
+@keyframes oc-shout {
+  20% {
+    transform: scale(1.12);
+  }
+  45% {
+    transform: none;
+  }
+}
+@keyframes oc-glass {
+  from {
+    fill: var(--oc-gray-7);
+  }
+}
+@keyframes oc-light {
+  from {
+    opacity: 0;
+  }
+  40% {
+    opacity: 1.6;
+  }
+}
+@keyframes oc-walk {
+  from {
+    left: -9cqw;
+  }
+}
+@keyframes oc-paste {
+  from {
+    opacity: 0;
+    transform: translateY(-0.4em) scale(1.06);
+  }
+}
+@keyframes oc-appear {
+  from {
+    opacity: 0;
+    transform: translateY(-3cqh) scale(0.72);
+    filter: brightness(0) blur(0.6cqh);
+  }
+  55% {
+    opacity: 1;
+    filter: brightness(0.12) blur(0.1cqh);
+  }
+}

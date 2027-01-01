@@ -1,5 +1,7 @@
 ## Who has a tablet for the clock and for Poures TV, and one tap to say so (bags.py). Nobody
-## has to say no. The other button is how it becomes that clock (poker/room_box.html).
+## has to say no. Whoever brings one tries whether the clock works on it, days before if they
+## like (Lipis, 2026-12-31), and whoever runs the night can turn any of them into that clock
+## (poker/room_box.html).
 # import 'macro/poker_bags.html' as cards
 <div class="bag-tablet">
   # if packs and not preview
@@ -12,7 +14,10 @@
   # if tablets
     <span class="bag-count">{{_('Ως τώρα')}} <b>{{tablets|length}}</b> {{cards.faces(tablets)}}</span>
   # endif
-  # if room and not preview
-    <button type="button" class="btn btn-default" data-ask="room-box" aria-haspopup="dialog"><span class="bi bi-qr-code" aria-hidden="true"></span> {{_('Ρολόι σε τάμπλετ')}}</button>
+  # if room and not preview and (my_tablet or room.demo)
+    # if my_tablet
+      <p class="bag-try">{{_('Δουλεύει το ρολόι στο τάμπλετ σου; Δοκίμασέ το από τώρα.')}}</p>
+    # endif
+    <button type="button" class="btn btn-default" data-ask="room-box" aria-haspopup="dialog"><span class="bi bi-qr-code" aria-hidden="true"></span> {{_('Δοκίμασε το ρολόι') if my_tablet else _('Κάνε ένα τάμπλετ ρολόι')}}</button>
   # endif
 </div>

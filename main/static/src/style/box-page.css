@@ -26,6 +26,27 @@
     margin: 0;
     text-wrap: pretty;
   }
+  /* Their pass, as a story. */
+  .run-share {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    margin-top: 18px;
+    padding: 0 18px 0 15px;
+    border: 0;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--oc-white) 15%, transparent);
+    color: var(--oc-white);
+    font-size: 16px;
+    font-weight: 700;
+    &:is(:hover, :focus) {
+      background: color-mix(in srgb, var(--oc-white) 25%, transparent);
+    }
+    .bi {
+      font-size: 20px;
+    }
+  }
   @media (--laptop-up) {
     display: flex;
     flex-direction: column;

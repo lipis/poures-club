@@ -117,7 +117,7 @@ def contract_link(ref):
       title, line = words()
     return signed_out(title, line, card_url(ref))
   is_mine = hiring.is_for(ref, branch, me)
-  if (is_mine and training.takes(branch, me)) or (me.admin and branch.shows_to(me)):
+  if (is_mine and branch.has(me)) or (me.admin and branch.shows_to(me)):
     return flask.redirect(flask.url_for('branch_training', key=branch.key))
   return no_contract('gone' if is_mine else 'other')
 
@@ -221,10 +221,9 @@ def job_want(key):
 @app.route('/admin/branches/<key>/job/', methods=['POST'])
 @auth.admin_required
 def admin_job(key):
-  """The CEO looks for somebody for it, or not any more. For the other admins there is no such
-  thing."""
+  """They look for somebody for it, or not any more."""
   branch = branches.BRANCHES.get(key)
-  if not branch or not branches.listens(auth.current_user_db()):
+  if not branch or not branch.shows_to(auth.current_user_db()):
     flask.abort(404)
   tapped_or_400()
   if hiring.can_open(branch):

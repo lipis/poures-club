@@ -1,9 +1,10 @@
 """The pull from Garmin for the pages that have every run of somebody: /42195/ (my_runs.py)
-and the one of road.py. Nobody carries a file to them (Lipis, 2026-12-30).
+and the one of road.py. Nobody carries a file to them (Lipis, 2026-12-30). And for the river of
+everybody's last twelve months (flow.py).
 
 1. The one who made them opens /clubs/garmin/pull.json, signed in. It says whose runs to get
-   and since when, and has a pass: for a quarter of an hour it opens the door below to
-   whoever shows it.
+   and since when, and whose months. It has a pass: for a quarter of an hour it opens the door
+   below to whoever shows it.
 2. With that in its hands bin/garmin_pages.js reads what is public in a tab of Garmin Connect
    and brings it straight here. It never goes through the repository, as that is public too
    and a route starts at somebody's door (doors.py).
@@ -14,16 +15,20 @@ and the one of road.py. Nobody carries a file to them (Lipis, 2026-12-30).
 A pull with nothing in it changes nothing: more likely somebody closed their profile than
 sat down for a month. The words and the photos of the page of road.py are in a whole file, and
 that one has a door of its own (control/page_files.py).
+
+Of the months there is only the last pull: Garmin has all thirteen of them every time.
 """
 
 import collections
 from datetime import date
 from datetime import timedelta
+import functools
 import json
 
 import flask
 import itsdangerous
 
+import flow_store
 import model
 import my_runs
 import road
@@ -93,6 +98,7 @@ def garmin_pull_pass():
       'pass': _signer().dumps(viewer().key.id()),
       'to': util.site_root() + flask.url_for('garmin_pull_in'),
       'pages': pages,
+      flow_store.PAGE: flow_store.garmin_ids(),
     }
   )
   response.headers['Cache-Control'] = 'private, no-store'
@@ -104,32 +110,37 @@ def read_file():
   raw = upload.read(MOST_BYTES + 1) if upload else b''
   if not raw or len(raw) > MOST_BYTES:
     raise ValueError('No file, or too big')
-  file = json.loads(raw)
+  return json.loads(raw)
+
+
+def runs_in(page, member_db, file):
+  """Puts the runs of a file on the page of somebody: (what it had, what it has now)."""
   if not isinstance(file, dict) or 'since' not in file:
     raise ValueError('Not a pull')
   if file['since']:
     date.fromisoformat(file['since'])
-  return file
-
-
-def bring(page, member_db):
-  """Puts the file of this request on the page, and says how many are new there or gone."""
-  file = read_file()
   if not any(file.get(sport) for sport in page.sports):
-    return {'new': 0, 'gone': 0}
-  old, now = page.take_in(member_db, file)
-  return {'new': len(now - old), 'gone': len(old - now)}
+    return set(), set()
+  return page.take_in(member_db, file)
+
+
+def door_of(key):
+  """What takes in a file for this page, or None if there is no such page."""
+  if key == flow_store.PAGE:
+    return flow_store.save
+  member_db = member_of(key) if key in PAGES else None
+  return functools.partial(runs_in, PAGES[key], member_db) if member_db else None
 
 
 @app.route('/clubs/garmin/pull/', methods=['POST'])
 def garmin_pull_in():
-  key = flask.request.form.get('page')
-  member_db = member_of(key) if key in PAGES and has_pass() else None
-  if not member_db:
+  take_in = door_of(flask.request.form.get('page')) if has_pass() else None
+  if not take_in:
     told, status = {'error': 'No such page, or a pass that is over.'}, 403
   else:
     try:
-      told, status = bring(PAGES[key], member_db), 200
+      old, now = take_in(read_file())
+      told, status = {'new': len(now - old), 'gone': len(old - now)}, 200
     except (TypeError, ValueError) as error:
       told, status = {'error': str(error)}, 400
   response = flask.jsonify(told)

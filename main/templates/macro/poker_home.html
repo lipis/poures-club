@@ -200,7 +200,7 @@
   # set look = home_look(house)
   # set there = when is home_part(look.holds)
   # if there or every
-    <li class="house-pet{{' is-first' if first}}{{' is-off' if not there}}" data-home="{{when}}" tabindex="0"><svg viewBox="{{box}}" aria-hidden="true" stroke="#343a40" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">{{caller(look.coat)}}</svg><b class="house-words">{{words}}</b></li>
+    <li class="house-pet{{' is-first' if first}}{{' is-off' if not there}}" data-home="{{when}}" data-rule="{{when.split()[0]}}" tabindex="0"><svg viewBox="{{box}}" aria-hidden="true" stroke="#343a40" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">{{caller(look.coat)}}</svg><b class="house-words">{{words}}</b></li>
   # endif
 # endmacro
 

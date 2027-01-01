@@ -104,7 +104,7 @@
                   # if missing
                     <p class="garmin-missing"><b>{{joining.garmin_missing_title(missing)|trim}}.</b> {{joining.garmin_missing_text(missing, misses)}}</p>
                   # endif
-                  {{joining.garmin_steps(linked=missing != '', open=missing in ('records', 'outings'), club=misses)}}
+                  {{joining.garmin_steps(linked=missing != '', open=missing in ('records', 'outings', 'months'), club=misses)}}
                   # for club in user_db.club_tags_keys()|select('in', garmin_clubs|map(attribute=0)|list)|map('replace', 'cycling', 'marathon')|unique|list or ['']
                     {{joining.garmin_public(club)}}
                   # endfor
