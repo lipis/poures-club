@@ -116,7 +116,7 @@ A band with its pass has the same page of the studio (`control/mtv_pass.py`). Th
 the ref of the band in every address on it, and `way(ref)` puts it there. A view that the band may
 use as well has `@band_too` instead of `@runner_only`, and asks `is_band()` for what is only for
 whoever runs the channel. How the pass looks is in `macro/mtv_pass.html`, and once more in
-`pass_card()` of `og_cards.py`, for the chat.
+`band_pass_card()` of `og_cards.py`, for the chat.
 
 Who comes to its concerts is in `control/band_tour.py`, and the T-shirt of whoever was there in
 `tour_shirt.py`.
@@ -125,6 +125,8 @@ The score of a Slam match that is played again, over the page that somebody is o
 `control/score_replay.py`, and `site/score-replay.ts` plays it.
 
 The contract at the end of a training is in `hiring.py`, with the jobs that are open.
+
+The pass of `/box/` is drawn for Instagram in `box_story.py`.
 
 How the app gets on an iPhone is in `iphone.py`.
 
@@ -343,6 +345,10 @@ anything that needs a manual step in the Google Cloud console.
   `auth.login_required` doesn't let them in. What is theirs as well asks for
   `auth.account_required`. A member in a team is a member like any other: only the
   contract knows (`Contract.worker_key`).
+- **`/box/` is the homepage of whoever comes from outside** (`control/box.py`), and where
+  people put themselves on the list. Until somebody hires those (`User.is_walk_on`) they are
+  for the members alone: whatever shows somebody from outside asks `hears_of()` in
+  `control/team.py`.
 - **A contract may have no member on it**, when it is only for the list that everybody
   hires from. Whatever is about somebody's team asks `teams.everyone()`, never all the
   contracts. It may also be no contract yet, when somebody has only asked for the seat

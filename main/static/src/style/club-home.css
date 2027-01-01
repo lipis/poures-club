@@ -93,6 +93,24 @@ a.my-club {
   color: var(--oc-gray-7);
   text-wrap: pretty;
 }
+/* Under the clubs: the way in for whoever would sit in a box, and not play. */
+.lobby-box {
+  margin-top: 26px;
+  > .lobby-box-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 13px;
+    background: var(--oc-lime-3);
+    color: var(--oc-gray-9);
+    font-size: 23px;
+  }
+  + .support-ask {
+    margin-top: 0;
+  }
+}
 /* The ones under Tennis: two by two, or three in a row. */
 .lobby-clubs {
   grid-template-columns: minmax(0, 1fr);

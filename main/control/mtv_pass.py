@@ -138,4 +138,4 @@ def mtv_pass_picture(ref):
   row = mtv_acts.row_of(ref)
   if not is_band() or not row:
     flask.abort(404)
-  return jpg(drawn(og_cards.pass_card, row.name), 3600, private=True)
+  return jpg(drawn(og_cards.band_pass_card, row.name), 3600, private=True)

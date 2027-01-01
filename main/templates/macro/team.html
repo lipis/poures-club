@@ -264,6 +264,26 @@
 # endmacro
 
 
+## The same, with what the board has to say about it (control.team.how_it_goes).
+# macro athlete_of(job, tap, supported, farewells)
+  # set said
+    # if job in supported
+      {{statement(job, alone=True)}}
+    # elif job in farewells
+      {{statement(job, is_farewell=True, alone=True)}}
+    # endif
+  # endset
+  {{athlete(job, tap, said)}}
+# endmacro
+
+
+## On whoever comes from outside and has no player (teams.Person.looks). It goes up and
+## comes down by itself.
+# macro looks_sign()
+  <span class="looks-sign"><span>{{_('Ψάχνει παίχτη')}}</span></span>
+# endmacro
+
+
 ## The way the tour writes a player: the last name big.
 # macro full_name(text)
   # set words = text.split()
@@ -325,6 +345,8 @@
           # endfor
           <span>{{person.players|map(attribute='nickname')|join(', ')}}</span>
         </span>
+      # elif person.looks
+        {{looks_sign()}}
       # else
         <span class="staff-players"><span>{{_('Χωρίς ομάδα')}}</span></span>
       # endif

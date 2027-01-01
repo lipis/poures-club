@@ -68,6 +68,8 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
   name on it, 860px wide and turned by 3 degrees to the left around the middle of the name, which is
   where `PASS` in `og_cards.py` says, over rays of `--oc-cyan-4` and `--oc-cyan-5` (WebP, quality
   90). Take it again when the pass changes.
+  `box-icons.png` has the Bootstrap Icons (MIT) of a pass, for its story (`box_story.py`, `ICONS`):
+  96px each, one next to the other, with only how much of every pixel they cover.
 - `road/*.png`: the potato and its things on the stories of `road_story.py`. Each SVG is next
   to its PNG but for `fans`, `top` and `rider`, which are on the page too and so in
   `static/img/road/`. `bicycle` is the one of Bootstrap Icons (MIT) in white at 160px, the
