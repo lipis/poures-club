@@ -110,6 +110,8 @@ The score of a Slam match that is played again, over the page that somebody is o
 
 The contract at the end of a training is in `hiring.py`, with the jobs that are open.
 
+The pass of `/box/` is drawn for Instagram in `box_story.py`.
+
 How the app gets on an iPhone is in `iphone.py`.
 
 What whoever runs the Academy has in their room is in `branch_desk.py`, `newcomers.py`,
@@ -328,6 +330,10 @@ anything that needs a manual step in the Google Cloud console.
   `auth.login_required` doesn't let them in. What is theirs as well asks for
   `auth.account_required`. A member in a team is a member like any other: only the
   contract knows (`Contract.worker_key`).
+- **`/box/` is the homepage of whoever comes from outside** (`control/box.py`), and where
+  people put themselves on the list. Until somebody hires those (`User.is_walk_on`) they are
+  for the members alone: whatever shows somebody from outside asks `hears_of()` in
+  `control/team.py`.
 - **A contract may have no member on it**, when it is only for the list that everybody
   hires from. Whatever is about somebody's team asks `teams.everyone()`, never all the
   contracts. It may also be no contract yet, when somebody has only asked for the seat

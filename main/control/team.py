@@ -14,12 +14,16 @@
    with one tap and anybody else with Google (auth.outsider_sign_in), and then hears what
    the notifications are for. A member who has one to read sees it in the header too.
 4. Whoever works for somebody asks for a player with one tap: on an empty seat of the
-   player's page, or among the players in bit/take.html, also with one suggestion on top.
-   There is no contract to read, only a yes or a no from the player, on their own page.
+   player's page, among the players in bit/take.html, also with one suggestion on top, or
+   from the ads of /box/ (control/box.py). There is no contract to read, only a yes or a no
+   from the player, on their own page.
 5. The page of somebody from outside has the same kind of address as a member's
-   (control/player.py). They build it on /teams/details/, where an admin can do it for
-   them. A member keeps the page they have, with the second job on it (bit/second_job.html).
-   On both there is how their players are doing, and who of them plays right now."""
+   (control/player.py), and it is what the others see. They build it on /box/, where they
+   land, and all that waits for them is there. A member keeps the page they have, with the
+   second job on it (bit/second_job.html). On both there is how their players are doing, and
+   who of them plays right now.
+6. Whoever put themselves in the list (teams.py, 13) is in it for the members alone, and so
+   are their page and its picture. For anybody else there is no such page (is_for_all)."""
 
 import collections
 from datetime import date
@@ -54,7 +58,6 @@ import util
 from main import app
 from .contact_pick import Picker
 from .contact_pick import Row
-from .instagram import valid_name
 from .og import brand
 from .og import drawn
 from .og import jpg
@@ -67,7 +70,6 @@ SAID_NO = 'contract-no'  # the contract this browser said no to
 WENT = 'team-went'  # [the job they left by themselves, when]
 
 MOST_PERIODS = 12
-MOST_WORDS = 500  # in their best moments, in letters
 FACES = 8  # of the members to hire, before a tap shows the rest
 LAST = 5  # results of a player, next to whoever is there
 HOME = 'gr'  # the flag for whoever comes from nowhere we know
@@ -257,14 +259,37 @@ def sees_names():
   return bool(me) and not me.in_lobby
 
 
+def is_for_all(worker_db):
+  """Whether everybody hears of whoever is in the list: once they have signed something."""
+  return bool(worker_db) and not worker_db.is_walk_on
+
+
+def is_me(outsider_db):
+  me = auth.current_outsider_db()
+  return bool(me and outsider_db) and me.key == outsider_db.key
+
+
+def can_join():
+  """Whether whoever is looking could put themselves in the list (control/box.py): everybody
+  but the members, who are in it anyway, and whoever is there already."""
+  me = auth.current_user_db()
+  return not auth.current_outsider_db() and (not me or teams.looks_around(me))
+
+
+def hears_of(worker_db):
+  """Whether whoever is looking may know that somebody from outside is in the list."""
+  return is_for_all(worker_db) or is_me(worker_db) or sees_names()
+
+
 @app.template_global('worker_on')
 def worker_on(job):
   """The account of whoever has the job, for their photo and their page, or None. That a
   member is wanted is for the members only, like the name of anybody who hasn't signed;
-  whoever is in the list already is there for everybody."""
-  if job.is_open and job.worker and not job.worker.outsider and not sees_names():
-    return None
-  return job.worker
+  whoever is in the list already is there for whoever hears of them."""
+  if not job.worker or not job.is_open:
+    return job.worker
+  knows = hears_of(job.worker) if job.worker.outsider else sees_names()
+  return job.worker if knows else None
 
 
 @app.template_global('name_on')
@@ -388,9 +413,9 @@ def record_of(job):
 
 def staff(jobs):
   """The list as the pages have it: [(title, people)]. The coaches go by their ranking, the
-  members before the rest where there is none, and whoever hasn't signed is there for the
-  members alone."""
-  people = [person for person in teams.staff(jobs) if person.worker or sees_names()]
+  members before the rest where there is none, and whoever hasn't signed anything yet is there
+  for the members alone, and for themselves."""
+  people = [person for person in teams.staff(jobs) if hears_of(person.worker)]
   places = teams.ranking(people, record_of)
   for person in people:
     key = person.worker.key if person.worker else None
@@ -492,6 +517,8 @@ def team_list():
     boxes=boxes(job for job in jobs if job not in mine),  # theirs is on top
     past=[job for job in jobs if job.is_over and job not in mine],
     stand_of=(lambda person: stand_of(person, owner_db, mine)) if box['can_hire'] else None,
+    can_join=can_join(),
+    link=util.site_root() + teams.BOX,
     takes=to_take(jobs),
     **box,
   )
@@ -766,19 +793,36 @@ def works_for(user_db, jobs):
   return not job, job
 
 
+def can_ask():
+  """Whoever is signed in and could sit in somebody's box, or None."""
+  me = auth.account_db()
+  return me if me and (me.outsider or teams.can_hire(me)) else None
+
+
+def of_them(worker_db, jobs):
+  """Those that somebody has or had, out of everybody's."""
+  return [job for job in jobs if job.worker and job.worker.key == worker_db.key and not job.is_open]
+
+
 def to_take(jobs):
   """[scout.Idea] of the players that whoever is signed in can ask for, the ones who need
   them the most first. jobs: everybody's."""
-  me = auth.account_db()
-  if not me or not (me.outsider or teams.can_hire(me)):
+  me = can_ask()
+  if not me:
     return []
+  does = teams.person_of(me, of_them(me, jobs)).role.key
   jobs = [job for job in jobs if job.sport == clubs.TENNIS and not job.is_over]
-  _finals, ids = camps.field()
   theirs = [job for job in jobs if job.worker and job.worker.key == me.key]
   taken = {job.user.key for job in theirs + teams.applications(me, datetime.utcnow())}
   free = [db for db in model.User.players() if db.key not in taken and teams.can_work(me, db)]
+  return ideas_of(free, jobs, for_coach=does in teams.COACHES)
+
+
+def ideas_of(player_dbs, jobs, **how):
+  """The same, of these players for anybody. jobs: everybody's in tennis."""
+  _finals, ids = camps.field()
   on = [job for job in jobs if job.is_on]
-  return scout.for_worker(free, on, local_date(datetime.utcnow()), ids)
+  return scout.for_worker(player_dbs, on, local_date(datetime.utcnow()), ids, **how)
 
 
 def way_back():
@@ -788,14 +832,17 @@ def way_back():
 
 def back_to_work(user_db):
   """The page that whoever works for a player was on (?next=, or ?at=): their own ('me'),
-  the teams ('teams'), or else that of the player."""
+  the teams ('teams'), the ads ('box', control/box.py), or else that of the player."""
   if flask.request.args.get('next'):
     return util.get_next_url()
   at = flask.request.args.get('at')
   if at == 'teams':
     return flask.url_for('team_list', _anchor='take')
-  username = auth.account_db().username if at == 'me' else user_db.username
-  return flask.url_for('player_profile', username=username, _anchor=None if at else 'box')
+  if at == 'box':
+    return teams.BOX
+  if at == 'me':
+    return teams.home_of(auth.account_db())
+  return flask.url_for('player_profile', username=user_db.username, _anchor='box')
 
 
 @app.route('/teams/apply/', methods=['POST'])
@@ -998,6 +1045,13 @@ def signs_as():
   return None if not account_db or teams.looks_around(account_db) else account_db
 
 
+def to_google(here):
+  """For somebody with no account, who has said yes to something on this page and comes back
+  to it."""
+  signin = 'signin_google' if config.CONFIG_DB.has_google else 'signin_gae'
+  return flask.redirect(flask.url_for(signin, next=here, remember='true'))
+
+
 def for_visitor(ref):
   """The contract somebody answers, or None when it can't be answered from here any more:
   its page says why."""
@@ -1027,8 +1081,7 @@ def contract_yes(ref):
     auth.sign_contract(ref, signer, flag, i18n.get_lang())
     return flask.redirect(here)
   flask.session[auth.SIGNS] = [ref, flag, i18n.get_lang()]
-  signin = 'signin_google' if config.CONFIG_DB.has_google else 'signin_gae'
-  return flask.redirect(flask.url_for(signin, next=here, remember='true'))
+  return to_google(here)
 
 
 @app.route('/teams/contract/<ref>/<any(no, again):said>/', methods=['POST'])
@@ -1082,17 +1135,32 @@ def last_results(job):
   return [one.result for one in days[:LAST]]
 
 
+def how_it_goes(jobs):
+  """What the board says about these jobs of somebody (macro/team.html)."""
+  return {
+    'farewells': teams.farewells(jobs, local_date(datetime.utcnow())),
+    'supported': [job for job in jobs if teams.supported([job], played_matches(job.user))],
+  }
+
+
+def found_or_404(outsider_db):
+  """There is nobody there for whoever may not know of them."""
+  if not outsider_db or not outsider_db.outsider or not outsider_db.active:
+    flask.abort(404)
+  if not hears_of(outsider_db):
+    flask.abort(404)
+  return outsider_db
+
+
 def outsider_page(outsider_db):
   """The profile of somebody of the staff: what they do, for whom, and how it goes."""
-  if not outsider_db.active:
-    flask.abort(404)
+  found_or_404(outsider_db)
   everything = teams.everything()
   people = teams.staff(everything)
   person = next(one for one in people if one.worker and one.worker.key == outsider_db.key)
   jobs = person.on + person.over
   place, record = teams.ranking(people, record_of).get(outsider_db.key, (None, None))
-  me, member_db = auth.current_outsider_db(), auth.current_user_db()
-  is_me = bool(me) and me.key == outsider_db.key
+  member_db = auth.current_user_db()
   names = ', '.join(user_db.nickname for user_db in person.players)
   return flask.render_template(
     'teams/outsider.html',
@@ -1109,7 +1177,7 @@ def outsider_page(outsider_db):
     ),
     og_type='profile',
     user_db=outsider_db,
-    is_me=is_me,
+    is_me=is_me(outsider_db),
     person=person,
     career=outsider_db.career or model.Career(),
     nation=flags.NAMES.get(outsider_db.country),
@@ -1120,11 +1188,7 @@ def outsider_page(outsider_db):
     if teams.can_hire(member_db)
     else None,
     tap=TeamTapForm(),
-    offers=waiting_for(outsider_db) if is_me else [],
-    applications=teams.applications(outsider_db, datetime.utcnow()) if is_me else [],
-    takes=to_take([job for job in everything if job.user]) if is_me else [],
-    farewells=teams.farewells(jobs, local_date(datetime.utcnow())),
-    supported=[job for job in jobs if teams.supported([job], played_matches(job.user))],
+    **how_it_goes(jobs),
   )
 
 
@@ -1139,90 +1203,6 @@ def works_there(job):
   """Whether whoever is signed in is the one who has this job."""
   me = auth.account_db()
   return bool(me and job.worker) and me.key == job.worker.key
-
-
-class OutsiderForm(flask_wtf.FlaskForm):
-  whose = None  # the key of whoever it is about
-
-  nickname = wtforms.StringField(
-    'Username',
-    [wtforms.validators.DataRequired(), wtforms.validators.Length(max=teams.LONGEST)],
-    filters=[util.strip_filter],
-  )
-  name = wtforms.StringField(
-    model.User.name._verbose_name,
-    [wtforms.validators.DataRequired(), wtforms.validators.Length(max=80)],
-    filters=[util.strip_filter],
-  )
-  country = wtforms.SelectField('Εθνικότητα', choices=flags.choices())
-  instagram = wtforms.StringField(
-    model.User.instagram._verbose_name,
-    [wtforms.validators.Optional(), valid_name],
-    filters=[util.strip_filter],
-    description='Αν το βάλεις, το βλέπουν όλοι στη σελίδα σου.',
-  )
-  since = wtforms.IntegerField('Στη δουλειά από', [wtforms.validators.Optional()])
-  moments = wtforms.TextAreaField(
-    'Αθλητές και μεγάλες στιγμές',
-    [wtforms.validators.Length(max=MOST_WORDS)],
-    description='Ένα σε κάθε γραμμή. Κανείς δεν το ελέγχει.',
-  )
-
-  def validate_nickname(self, field):
-    problem = model.User.name_problem(field.data, self.whose)
-    if problem:
-      raise wtforms.ValidationError(problem)
-
-  def validate_since(self, field):
-    if not teams.FIRST_YEAR <= field.data <= local_date(datetime.utcnow()).year:
-      raise wtforms.ValidationError('Έλεγξε τη χρονιά.')
-
-
-@app.route('/teams/details/', methods=['GET', 'POST'])
-@app.route('/teams/details/<int:user_id>/', methods=['GET', 'POST'])
-@auth.account_required
-def outsider_details(user_id=0):
-  """Their profile, for them to build: all that somebody from outside can change."""
-  outsider_db, me = auth.current_outsider_db(), auth.current_user_db()
-  if me and me.admin:
-    outsider_db = model.User.get_by_id(user_id) if user_id else None
-  if not outsider_db or not outsider_db.outsider or (user_id and user_id != outsider_db.key.id()):
-    flask.abort(404)
-  person = teams.person_of(outsider_db, teams.of_worker(outsider_db))
-  career = outsider_db.career or model.Career()
-  form = OutsiderForm(obj=outsider_db, since=career.since, moments=career.moments)
-  form.whose = outsider_db.key
-  sport, role = typed_work() if form.is_submitted() else (person.sport, person.role.key)
-  if form.validate_on_submit():
-    lines = [line.strip() for line in (form.moments.data or '').splitlines()]
-    outsider_db.rename(form.nickname.data)
-    outsider_db.populate(
-      name=form.name.data,
-      country=form.country.data,
-      instagram=form.instagram.data,
-      career=model.Career(
-        sport=sport,
-        role=role,
-        since=form.since.data,
-        moments='\n'.join(filter(None, lines)),
-      ),
-    )
-    outsider_db.put()
-    if me:
-      return flask.redirect(flask.url_for('user_list', view='teams'))
-    return flask.redirect(flask.url_for('player_profile', username=outsider_db.username))
-  return flask.render_template(
-    'teams/details.html',
-    title='Φτιάξε το προφίλ σου' if not me else outsider_db.name,
-    html_class='outsider-details',
-    form=form,
-    user_db=outsider_db,
-    is_me=not me,
-    sport=sport,
-    role=role,
-    most_words=MOST_WORDS,
-    **choices(),
-  )
 
 
 ###############################################################################
@@ -1246,9 +1226,7 @@ def og_teams():
 
 @app.route('/og/outsider/<username>.jpg')
 def og_outsider(username):
-  outsider_db = model.User.get_by('username', username)
-  if not outsider_db or not outsider_db.outsider or not outsider_db.active:
-    flask.abort(404)
+  outsider_db = found_or_404(model.User.get_by('username', username))
   person = teams.person_of(outsider_db, teams.of_worker(outsider_db))
   names = ', '.join(user_db.nickname for user_db in person.players)
   card = drawn(
@@ -1261,7 +1239,7 @@ def og_outsider(username):
     outsider_db.name,
     brand(),
   )
-  return jpg(card, 3600)
+  return jpg(card, 3600, private=not is_for_all(outsider_db))
 
 
 @app.route('/og/teams/<ref>.jpg')

@@ -1117,6 +1117,34 @@
   margin-top: 12px;
 }
 
+/* An hour and a half on the same seats: new ones, if they like. */
+.poker-reseat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  border-color: var(--oc-teal-3);
+  background: var(--oc-teal-0);
+  color: var(--oc-gray-9);
+  > .bi {
+    color: var(--oc-teal-8);
+    font-size: 24px;
+  }
+  p {
+    flex: 1 1 200px;
+    margin: 0;
+  }
+  b {
+    display: block;
+    font-weight: 800;
+  }
+}
+.poker-reseat-taps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 /* The host's tools. */
 .poker-host-row {
   display: flex;

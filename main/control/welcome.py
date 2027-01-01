@@ -114,6 +114,8 @@ def rank_moves(player_dbs, history, since=None):
 @app.route('/')
 def welcome():
   user_db = auth.current_user_db()
+  if auth.current_outsider_db():
+    return club_home.go('box_home')
   # Whoever is in no club and lives in a house of a family is at home there.
   if family_guest() or (user_db and user_db.in_lobby and family_person()):
     return flask.redirect(flask.url_for('family'))
@@ -125,9 +127,10 @@ def welcome():
 @app.route('/clubs/tennis/')
 def club_tennis():
   """The same ranking and matches, for the members whose homepage is another
-  club's. For everybody else that is the homepage."""
+  club's, and for whoever is in a box from outside. For everybody else that is the
+  homepage."""
   user_db = auth.current_user_db()
-  if club_home.is_theirs(user_db):
+  if club_home.is_theirs(user_db) or auth.current_outsider_db():
     return tennis_home(user_db, own_home=False)
   return club_home.go('welcome')
 

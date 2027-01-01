@@ -191,8 +191,9 @@ def _kept(club_db, now):
 
 def _standing(invite, user_db, club):
   """The invitation, or None when it says nothing about them any more: they got
-  in some other way, or were let in and have left since."""
-  if not invite or not user_db or not user_db.active:
+  in some other way, or were let in and have left since, or work for somebody from
+  outside by now (teams.py), which is no way into a club."""
+  if not invite or not user_db or not user_db.active or user_db.outsider:
     return None
   return invite if (invite.state == IN) == is_member(user_db, club) else None
 

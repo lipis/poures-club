@@ -483,6 +483,8 @@ def night_card(name, kicker, line, lights):
 PAPER = 16, 74, 424, 566  # left, top, right and bottom of the paper in og/pages/clipboard.png
 INK = (24, 100, 171)  # oc-blue-9
 GRAY_1 = (241, 243, 245)  # oc-gray-1
+GRAY_5 = (173, 181, 189)  # oc-gray-5
+LIME_5 = (148, 216, 45)  # oc-lime-5
 
 
 def _flag(key, wide):
@@ -544,6 +546,41 @@ def contract_card(title, kicker, line, people, name, signed, brand):
   _put(img, paper.rotate(-4, Image.BICUBIC, expand=True), 690, 0, shade=110)
   most = 3 if people else 2
   _words(img, title, kicker, line, og_image.COURT, brand, size=80, width=540, most=most)
+  return og_image.jpeg(img)
+
+
+def pass_card(title, kicker, line, name, role, brand):
+  """The pass of /box/ (macro/box_pass.html), for whoever will hang it around their neck. Drawn
+  twice as big, so that its corners are smooth once it leans."""
+  img = _slope(TEAL_8, GRAY_9)
+  wide, tall = 660, 1040
+  paper = Image.new('RGBA', (wide + 160, tall + 340))
+  draw = ImageDraw.Draw(paper)
+  mid, top = paper.width // 2, 260
+  left, right, bottom = mid - wide // 2, mid + wide // 2, top + tall
+  for lean, colour in ((-92, LIME_5), (92, LIME_4)):  # the two ends of the strap
+    ends = [(mid + lean, 0), (mid + lean + 52, 0), (mid + 26, top), (mid - 26, top)]
+    draw.polygon(ends, colour)
+  draw.rounded_rectangle([left, top, right, bottom], 52, WHITE)
+  draw.rounded_rectangle([mid - 68, top + 28, mid + 68, top + 56], 14, GRAY_9)
+  draw.rounded_rectangle([mid - 26, top - 16, mid + 26, top + 40], 12, GRAY_5)
+  paper.alpha_composite(og_image._logo(68), (left + 48, top + 88))
+  draw.text((left + 136, top + 124), brand, GRAY_9, og_image._font('bold', 44), 'lm')
+  side = 472
+  photo = [mid - side // 2, top + 188, mid + side // 2, top + 188 + side]
+  draw.rounded_rectangle(photo, 44, GRAY_1)
+  draw.text((mid, top + 188 + side // 2), '?', GRAY_5, og_image._font('bold', 300), 'mm')
+  text, font = og_image._fit(draw, name, 'bold', 64, wide - 80, 36)
+  draw.text((mid, top + 732), text, GRAY_9, font, 'mm')
+  text, font = og_image._fit(draw, role, 'medium', 44, wide - 80, 28)
+  draw.text((mid, top + 804), text, GRAY_6, font, 'mm')
+  draw.rectangle([left, bottom - 176, right, bottom - 52], LIME_4)
+  draw.rounded_rectangle([left, bottom - 120, right, bottom], 52, LIME_4)
+  draw.text((mid, bottom - 92), 'B O X', GRAY_9, og_image._font('bold', 104), 'mm')
+  paper = paper.rotate(-4, Image.BICUBIC, expand=True)
+  paper = paper.resize((paper.width // 2, paper.height // 2), Image.LANCZOS)
+  _put(img, paper, 736, -60, shade=110)
+  _words(img, title, kicker, line, og_image.COURT, brand, size=80, width=540, most=2)
   return og_image.jpeg(img)
 
 

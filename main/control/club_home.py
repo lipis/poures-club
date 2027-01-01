@@ -7,7 +7,9 @@ top of theirs.
 A member of one club lands on that club's page. With more of them, or none
 with a page yet, the homepage lists their clubs and what is on in each. Whoever is in no
 club, so every new user, lands on the lobby (lobby.py), unless they are a fan of the tennis
-(fans.py): they came for that. User.tennis_first says who else opens on the ranking."""
+(fans.py): they came for that. User.tennis_first says who else opens on the ranking. Whoever is
+no member, and in somebody's box from outside, lands on a page of their own too (box.py), with
+the ranking next to it in the menu."""
 
 import collections
 from datetime import date, datetime
@@ -90,8 +92,9 @@ def tab():
 
 def ranking_url():
   """The ranking and the matches: the homepage, or their own page for the
-  members whose homepage is another club's."""
-  return flask.url_for('club_tennis' if tab() else 'welcome')
+  members whose homepage is another club's, and for whoever is from outside."""
+  is_elsewhere = tab() or auth.current_outsider_db()
+  return flask.url_for('club_tennis' if is_elsewhere else 'welcome')
 
 
 def url_of(key):

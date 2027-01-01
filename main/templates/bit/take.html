@@ -1,11 +1,12 @@
 ## The other way round (teams.py, 7): whoever works for a player finds another one here, or a
-## member their first. One suggestion with the reason, and then everybody who plays.
-## takes: [scout.Idea]. take_at: where they come back to (control/team.py, back_to_work).
+## member their first. One suggestion with the reason, and then everybody who plays. Whoever
+## comes from outside has the small ads as well, on their own page (teams/box.html).
+## takes: [scout.Idea].
 # import 'macro/team.html' as box
 # if takes
   <details class="take" id="take">
-    <summary class="btn btn-default"><span class="bi bi-person-plus" aria-hidden="true"></span> {{_('Νέος παίχτης') if take_at == 'me' else _('Ζήτα θέση σε box')}}</summary>
-    <form class="story-card box-panel" method="POST" action="{{url_for('team_apply', at=take_at)}}">
+    <summary class="btn btn-default"><span class="bi bi-person-plus" aria-hidden="true"></span> {{_('Ζήτα θέση σε box')}}</summary>
+    <form class="story-card box-panel" method="POST" action="{{url_for('team_apply', at='teams')}}">
       {{tap.csrf_token}}
       # for idea in takes[:5]
         {% call box.idea(idea, idea.who, idea.who.nickname, idea.who, loop.first, takes|length > 1) %}

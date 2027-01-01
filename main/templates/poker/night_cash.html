@@ -193,6 +193,32 @@
   <div class="alert alert-danger poker-error" role="alert"><span class="bi bi-exclamation-triangle"></span> {{error}}</div>
 # endif
 
+## An hour and a half on the same seats (poker.RESEAT), and whoever runs the night is offered
+## new ones. On a special night they are dealt behind the edit button, so it leads there.
+# if new_seats
+  # set deal_them = _('Ξαναμοίρασε θέσεις') if dealt else _('Μοίρασε θέσεις')
+  <section class="poker-panel poker-reseat" role="status">
+    <span class="bi bi-shuffle" aria-hidden="true"></span>
+    <p><b>{{_('Μιάμιση ώρα στις ίδιες θέσεις')}}</b> {{_('Να τις αλλάξουμε; Το pot μένει όπως είναι.')}}</p>
+    <div class="poker-reseat-taps">
+      # if night_db.special
+        <a class="btn btn-primary" href="{{url_for('poker_edit', ref=night_db.ref, seats=1)}}">{{deal_them}}</a>
+      # else
+        <form method="POST" action="{{act_url}}" data-poker-form>
+          {{hidden('seats')}}
+          <input type="hidden" name="offer" value="{{new_seats}}">
+          <button type="submit" class="btn btn-primary">{{deal_them}}</button>
+        </form>
+      # endif
+      <form method="POST" action="{{act_url}}" data-poker-form>
+        {{hidden('stay')}}
+        <input type="hidden" name="offer" value="{{new_seats}}">
+        <button type="submit" class="btn btn-default">{{_('Όχι τώρα')}}</button>
+      </form>
+    </div>
+  </section>
+# endif
+
 # if closed
   <section class="poker-panel poker-results">
     <h2>{{_('Αποτελέσματα')}}</h2>

@@ -5,7 +5,8 @@ from outside, or is a member with a second job.
 
 1. Any member hires another one, and the members are the first ones to pick from (Lipis,
    2026-12-28). Everybody else who can be hired is in one list, the staff. Any member
-   puts somebody in it: what they do and who they are, a name, a country and an email.
+   puts somebody in it: what they do and who they are, a name, a country and an email. And
+   whoever wants to be in it puts themselves there (13).
 2. Any member hires from it, or puts somebody new straight into a seat. The roles are
    there to tap, and nobody types one.
 3. Whoever is wanted is on the pages at once, as somebody who hasn't signed yet. Who it
@@ -23,11 +24,12 @@ from outside, or is a member with a second job.
    are in is not. They only watch. They sign in apart from the members
    (auth.outsider_sign_in), so all that is for members is closed to them without asking
    anywhere, and only what is about themselves is theirs to change. They hear about their
-   own players alone.
+   own players alone. The site opens for them on a page of their own, /box/.
 7. In tennis it works the other way round too (Lipis, 2026-12-28: "like they could control
    which players"). Whoever can be hired asks for a seat in the box of a player, and the
    player says yes or no (Contract.applied, "an application"). Only the two of them know
    of it until then. When both have asked, that is a yes: ask() and apply() see to it.
+   Nobody has to say that they are hiring: an empty seat is an ad already.
 8. Whoever comes from outside has a flag next to their name, wherever that is. A member
    has the one of their tennis nationality (tennis_profile.py), in the teams and in tennis
    alone, and the club's own until they pick one (flag_of).
@@ -41,9 +43,17 @@ from outside, or is a member with a second job.
 11. After LOSSES in a row, counted as in the player's form, the member's page says who
     has the full support of the board, which is what boards say.
 12. When somebody leaves, a statement stays up for FAREWELL: "We part as friends."
+13. Anybody with a Google account puts themselves in the list (Lipis, 2026-12-31), with what
+    they do and their flag. Nobody from the crew has said a word for them yet, so they are
+    there for the members alone, until somebody hires them (User.is_walk_on). For as long as
+    nobody has, they can take themselves off it as well.
+14. Whoever comes from outside and has no player has a sign up, "Looking for a player"
+    (Person.looks). A contract takes it down, and it is up again when they part: there is
+    nothing to turn on or off.
 
 As with every invitation (invites.py), what is taken back within QUIET nobody hears of.
-A yes goes out at once. The pages are in control/team.py."""
+A yes goes out at once. The pages are in control/team.py, and the one of whoever comes from
+outside in control/box.py."""
 
 import collections
 from datetime import date
@@ -58,6 +68,8 @@ from google.appengine.ext import ndb
 
 import club_notify
 import clubs
+import config
+import countries
 import flags
 import garmin_club
 import i18n
@@ -134,6 +146,7 @@ ASKED, NO, ON, LEFT = 'asked', 'no', 'on', 'left'
 SIGNED = 'u'  # what the Person.id of whoever has an account starts with, and no ref can
 
 CONTRACTS = '/teams/contract/'  # what the address of each one starts with
+BOX = '/box/'  # where whoever comes from outside lands (control/box.py)
 WAITS = 'teams:waits'  # in memcache: waits()
 
 
@@ -371,6 +384,11 @@ class Person:
     """Whoever they work for now."""
     return list({job.user.key: job.user for job in self.on}.values())
 
+  @property
+  def looks(self):
+    """Whether they look for a player. A member who isn't in a box has something to do."""
+    return bool(self.worker and self.worker.outsider) and not self.on
+
 
 def person_of(worker_db, jobs):
   """jobs: all of theirs. Somebody who never said what they do does what they were first
@@ -464,11 +482,12 @@ def can_sign(user_db, contract_db):
 
 
 def newcomer(user_db, name, country, lang):
-  """The account of somebody who signs from outside for the first time, not saved yet: a
+  """The account of somebody who comes from outside for the first time, not saved yet: a
   new one, or that of somebody who was in the lobby and isn't any more."""
   user_db = user_db or model.User()
-  short = name[: LONGEST - 4].strip()  # with room for a number
-  user_db.rename(model.User.free_name(short, self_key=user_db.key))
+  if name != user_db.name:  # or else they have a username already
+    short = name[: LONGEST - 4].strip()  # with room for a number
+    user_db.rename(model.User.free_name(short, self_key=user_db.key))
   user_db.populate(
     name=name,
     outsider=True,
@@ -480,6 +499,36 @@ def newcomer(user_db, name, country, lang):
   )
   user_db.pick_lang(lang)
   return user_db
+
+
+def walk_on(user_db, name, country, lang, sport, role):
+  """The same for whoever puts themselves in the list, without a contract. What they had
+  written the last time that they were in it is there again."""
+  user_db = newcomer(user_db, name, country, lang)
+  user_db.career = user_db.career or model.Career()
+  user_db.career.populate(sport=sport, role=role, walk_on=True)
+  return user_db
+
+
+def walk_off(worker_db):
+  """They take themselves off it, for as long as nobody has hired them, and nobody hears.
+  Their account is one like any other in the lobby from then on, and the seats that they had
+  asked for are off too. Returns the refs of those, for the undo."""
+  query = model.Contract.query(model.Contract.worker_key == worker_db.key)
+  theirs = [db for db in query if not db.gone and is_application(db)]
+  asked = [db.key.id() for db in theirs if state(db) == ASKED]
+  for ref in asked:
+    take_off(ref)
+  worker_db.populate(outsider=False, country=countries.DEFAULT, elo=float(config.START_ELO))
+  worker_db.put()
+  return asked
+
+
+def home_of(worker_db):
+  """The page where whoever is in a box finds all that is about their work."""
+  if worker_db.outsider:
+    return BOX
+  return flask.url_for('player_profile', username=worker_db.username)
 
 
 ###############################################################################
@@ -727,9 +776,10 @@ def _sign(asked, worker_db, now, role=None):
   ]
   periods = sorted((one for db in before for one in db.periods), key=lambda one: one.since)
   if worker_db.outsider:
-    # What they do, until they say otherwise.
+    # What they do, until they say otherwise. From now on everybody sees them.
     career = asked.career or model.Career(sport=asked.sport, role=role)
     worker_db.career = worker_db.career or career
+    worker_db.career.walk_on = False
 
   def step(contract_db):
     if known(contract_db, now) != ASKED:
@@ -958,7 +1008,7 @@ def text(job, to_member, is_new=False):
     return _('{name} υπέγραψε', name=with_flag(job.worker)), what, url
   if job.is_open:
     return _('{name} σε θέλει στην ομάδα', name=job.user.nickname), what, address(job.ref)
-  url = flask.url_for('player_profile', username=job.worker.username)
+  url = home_of(job.worker)
   if job.state == NO:
     return _('{name}: όχι αυτή τη φορά', name=job.user.nickname), what, url
   if job.is_on and job.db.applied and is_new:

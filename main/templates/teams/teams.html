@@ -27,20 +27,23 @@
 
       # set again = typed if typed.ref == 'staff' else {}
       # set count = groups|map(attribute=1)|map('length')|sum
-      # if count or can_hire
+      # if count or can_hire or can_join
         <section class="staff" id="staff">
           <header class="staff-head">
             <div>
               <h2>{{_('Το επιτελείο')}}</h2>
-              # if not can_hire
-                <p>{{_('Όλοι, με τις σημαίες τους')}}</p>
-              # elif count
+              # if not count
+                <p>{{_('Η λίστα είναι άδεια. Ξέρεις κανέναν καλό;')}}</p>
+              # elif can_hire
                 <p>{{_('Προσθέτει όποιος ξέρει κάποιον, προσλαμβάνει όποιος θέλει.')}}</p>
               # else
-                <p>{{_('Η λίστα είναι άδεια. Ξέρεις κανέναν καλό;')}}</p>
+                <p>{{_('Όλοι, με τις σημαίες τους')}}</p>
               # endif
             </div>
           </header>
+          # if can_join
+            <div class="staff-add"><a class="btn btn-default" href="{{url_for('box_home')}}"><span class="bi bi-person-badge" aria-hidden="true"></span> {{_('Μπες στη λίστα')}}</a></div>
+          # endif
           # if can_hire
             <details class="staff-add" {{'open' if again}}>
               <summary class="btn btn-default"><span class="bi bi-person-plus" aria-hidden="true"></span> {{_('Πρόσθεσε κάποιον')}}</summary>
@@ -58,6 +61,10 @@
                       <p class="team-wrong" role="alert">{{_(again.error)}}</p>
                     # endif
                     <button type="submit" class="btn btn-primary btn-block">{{_('Στη λίστα')}}</button>
+                    <p class="staff-send">
+                      <span>{{_('Ή στείλε τη σελίδα, και τα γράφει όποιος την ανοίξει.')}}</span>
+                      <button type="button" class="btn btn-default btn-sm" data-contract-send="{{link}}" data-text="{{_('Ψάχνουμε κόσμο για το box. Μπες στη λίστα:')}}"><span class="bi bi-share" aria-hidden="true"></span> <span>{{_('Στείλε')}}</span></button>
+                    </p>
                   </div>
                 </div>
               </form>
@@ -79,7 +86,6 @@
       # if boxes or takes
         <section class="boxes">
           <h2>{{_('Τα box')}}</h2>
-          # set take_at = 'teams'
           # include 'bit/take.html'
           # for member_db, club, theirs in boxes
             <article class="story-card boxes-row">
