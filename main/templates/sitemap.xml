@@ -16,6 +16,11 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>{{root}}{{url_for('fan_club')}}</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
     <loc>{{root}}{{url_for('rules')}}</loc>
     <lastmod>{{lastmod}}</lastmod>
     <changefreq>monthly</changefreq>
@@ -35,6 +40,12 @@
   </url>
   <url>
     <loc>{{root}}{{url_for('club_tour')}}</loc>
+    <lastmod>{{lastmod}}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>{{root}}{{url_for('poures_chips')}}</loc>
     <lastmod>{{lastmod}}</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
@@ -104,10 +115,10 @@
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>{{root}}{{url_for('whats_new')}}</loc>
+    <loc>{{root}}{{url_for('guide_page')}}</loc>
     <lastmod>{{lastmod}}</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.4</priority>
+    <priority>0.8</priority>
   </url>
   # for player_db in player_dbs
   <url>

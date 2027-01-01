@@ -2,7 +2,7 @@
 page of its own and somebody who runs it.
 
 1. It has branches, and a branch is a place. An admin types the place when they give it to its
-   owner (Admin > Branches, branches.py), and it opens once the owner has signed for it: the
+   owner (Admin > Departments, branches.py), and it opens once the owner has signed for it: the
    logo draws itself from its name (macro/academy.html). It is one spelling for all the
    languages, and it is nowhere in the code.
 2. The owner has everybody who runs and rides: they are the general manager of all that, with a

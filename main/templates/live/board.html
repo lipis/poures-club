@@ -33,7 +33,7 @@
     ## It ended, or closed by itself, before anybody won it.
   # elif not show.score.started
     <span class="lb-tag">WARM-UP</span>
-    <time class="lb-count" data-until="{{show.warm_until}}">5:00</time>
+    <time class="lb-count" data-until="{{show.warm_until}}">{{live_clock(show.warm_until - show.now)}}</time>
   # elif show.pause
     <span class="lb-tag is-rest">{{'SET BREAK' if show.pause.kind == 'set' else 'CHANGE OF ENDS'}}</span>
     <time class="lb-count" data-until="{{show.pause.until}}" data-length="{{show.pause.seconds}}"></time>
@@ -80,7 +80,7 @@
   </div>
 # endmacro
 
-## The sign of a match that is on. One that plays itself says so.
+## The sign of a match that is on. A virtual one says so.
 # macro on_air(live_db)
-  <span class="live-on {{'is-demo' if live_db.demo}}"><i></i> {{'DEMO' if live_db.demo else 'LIVE'}}</span>
+  <span class="live-on {{'is-demo' if live_db.demo}}"><i></i> {{live_db.sign}}</span>
 # endmacro

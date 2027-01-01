@@ -8,6 +8,7 @@
 import {all} from '../common/dom';
 import {refresh} from '../common/nav';
 import {every, later, pageSignal} from '../common/page';
+import {showClock} from './clock24';
 import {celebrate, showDeal} from './deal-show';
 import {initGus, showGus} from './gus';
 import {seeBag} from './night-left';
@@ -26,7 +27,11 @@ export const initPoker = (): void => {
   const GIVE_UP = 60000; // on a lost tap
   const STAYS = 15000; // the news that it never went, once there is signal
   const HEADER = 72; // pixels at the top that the page's own header takes
+  const SURE = 1000; // ms that two clocks may differ
+  const LOADS = 2; // seconds before the announcer, for his video
+  const MISSED = 30; // and after him: too late to begin with him
   let step = root.dataset.step || '0';
+  let ahead = 0; // ms, the clock of the server of that of this device
   let polling = false;
   let waiting = 0; // taps on their way
 
@@ -240,6 +245,7 @@ export const initPoker = (): void => {
       ),
     ].filter((box) => box.checked !== box.defaultChecked);
     live.innerHTML = html;
+    live.dataset.swapped = '';
     for (const face of inside()) {
       face.classList.toggle('is-new', !were.has(face.dataset.homeFace));
     }
@@ -255,6 +261,7 @@ export const initPoker = (): void => {
     if (mark) step = mark.dataset.pokerStep || '';
     shownAt = Date.now();
     tick();
+    count();
     showFace();
     showGus(live);
     seeBag(live, root.dataset.made || '');
@@ -278,12 +285,21 @@ export const initPoker = (): void => {
       : `${minutes}:${two(gone % 60)}`;
   };
 
+  // The champagne at the edge of the felt (poker/night_glasses.html) waits for the change of
+  // the year.
+  const pop = (): void => {
+    const bar = live.querySelector<HTMLElement>('[data-pops-at]:not(.is-open)');
+    if (bar && Date.now() + ahead >= Number(bar.dataset.popsAt))
+      bar.classList.add('is-open', 'is-popping');
+  };
+
   // A tournament's clock counts down here between answers; the server
   // keeps the real one. Past the end of a level, ask at once.
   let shownAt = Date.now();
   let asked = false;
   const tick = (): void => {
     tickTimer();
+    pop();
     const clock = live.querySelector<HTMLElement>('[data-poker-clock]');
     if (clock?.dataset.running !== '1') return;
     const left = Math.max(
@@ -322,6 +338,7 @@ export const initPoker = (): void => {
     body?: FormData,
   ): Promise<{status: number; html: string}> => {
     const stop = new AbortController();
+    const sent = Date.now();
     const timer = window.setTimeout(
       () => stop.abort(),
       body ? TAP_PATIENCE : PATIENCE,
@@ -330,10 +347,19 @@ export const initPoker = (): void => {
       const response = await fetch(url, {
         method: body ? 'POST' : 'GET',
         body,
-        headers: {'X-Poker': '1'},
+        headers: {'X-Poker': '2'}, // it knows what to do with a countdown
         credentials: 'same-origin',
         signal: stop.signal,
       });
+      // A device can have any time at all. It has the right one when the answer was written
+      // between the question and now.
+      const date = Date.parse(response.headers.get('Date') || '');
+      const got = Date.now();
+      if (date)
+        ahead =
+          date + 1000 > sent - SURE && date < got + SURE
+            ? 0
+            : date + 500 - (sent + got) / 2;
       const html = response.status === 200 ? await response.text() : '';
       return {status: response.status, html};
     } catch {
@@ -467,7 +493,11 @@ export const initPoker = (): void => {
   // The big start of a special night (deal-show.ts), with whoever plays as they are at this
   // moment. The night begins in the middle of it, and until then one tap stops it all. The
   // screens in the room hear of the announcer apart from it: nothing waits for their answer.
-  const deal = async (form: HTMLFormElement | null): Promise<void> => {
+  // late: it should have begun so many seconds ago.
+  const deal = async (
+    form: HTMLFormElement | null,
+    late = 0,
+  ): Promise<void> => {
     const box = root.querySelector<HTMLDialogElement>('[data-deal]');
     if (!box) {
       if (form) tap(form);
@@ -488,7 +518,12 @@ export const initPoker = (): void => {
           void ask(form.action, data);
         },
         begin: () => tap(form),
+        hold: () => {
+          const stop = live.querySelector<HTMLFormElement>('[data-poker-hold]');
+          if (stop) tap(stop);
+        },
       },
+      late,
     );
     if (form) {
       // The felt first, and right under it the buy-in of whoever pressed the button.
@@ -498,13 +533,37 @@ export const initPoker = (): void => {
     catchUp();
   };
 
+  // The countdown after the big button (poker/night_count.html): the same on every page of the
+  // night, by the clock of the server. At zero the announcer comes on, from the device that it
+  // was started on. One that wakes up a little later finds him in the middle of it.
+  let played = '';
+  let isAwake = false;
+  const counting = (): HTMLElement | null =>
+    live.querySelector<HTMLElement>('[data-show-at]');
+  const count = (): void => {
+    const box = counting();
+    if (!box) return;
+    const {showAt = ''} = box.dataset;
+    const left = (Number(showAt) - Date.now() - ahead) / 1000;
+    for (const face of all('.clock24', box)) showClock(face, Math.ceil(left));
+    box.classList.toggle('is-zero', left <= 0);
+    if (!box.hasAttribute('data-mine') || document.hidden) return;
+    if (!isAwake) stayAwake();
+    isAwake = true;
+    const form = box.querySelector<HTMLFormElement>('[data-poker-begin]');
+    if (!form || left > LOADS || played === showAt) return;
+    played = showAt;
+    if (-left < MISSED) void deal(form, Math.max(0, -left));
+  };
+  count();
+  every(count, 200);
+
   live.addEventListener('submit', (event: SubmitEvent) => {
     const target = event.target as Element | null;
     const form = target?.closest<HTMLFormElement>('[data-poker-form]');
     if (!form) return;
     event.preventDefault();
-    if (form.hasAttribute('data-poker-count')) void deal(form);
-    else tap(form, event.submitter);
+    tap(form, event.submitter);
   });
   live.addEventListener('click', (event: MouseEvent) => {
     if ((event.target as Element | null)?.closest('[data-deal-try]'))
@@ -693,6 +752,11 @@ const initBig = (root: HTMLElement): void => {
     if (document.fullscreenElement) void document.exitFullscreen();
     else void root.requestFullscreen?.();
   });
+  stayAwake();
+};
+
+/** The screen doesn't go to sleep on this page. */
+const stayAwake = (): void => {
   const keepAwake = async (): Promise<void> => {
     try {
       await navigator.wakeLock?.request('screen');

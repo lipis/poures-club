@@ -11,13 +11,17 @@ completed ... you have to read the rules and say accept").
    is written under that step (branch_talk.py).
 3. Whoever is given a branch from now on finds it locked until they sign, and everything of it
    opens together. Until then it is run by whoever runs it while it is nobody's, no page says
-   whose it is going to be, and they can also say no to it. Whoever had one before there was a
-   training keeps it open while they do the steps, however long that takes.
-4. Until they sign, a line on top of the pages says how far they are and what comes next. It
+   whose it is going to be, and they can also say no to it.
+4. Whoever runs one already, because it was theirs before there was a contract or because they are
+   an admin, is only asked to sign (Lipis, 2026-12-31: "ask them to sign if they didn't"). It
+   stays open for them, however long that takes, the contract comes first on their page and the
+   steps are there to try, if they like. What LISTENS has is the same without any steps, being
+   the one who wrote the rules, and so are the two contracts on top (Branch.top).
+5. Until they sign, a line on top of the pages says how far they are and what comes next. It
    waits as long as the notification does, since what was a slip is never said, and they can put
-   it off for the day.
-5. LISTENS has none, being the one who wrote the rules. The admins see how far each of them is,
-   and the page as it is for them (control/training.py)."""
+   it off for the day. No phone rings for it.
+6. The admins see how far each of them is, and the page as it is for them
+   (control/training.py)."""
 
 import collections
 from datetime import datetime
@@ -54,7 +58,10 @@ Progress = collections.namedtuple('Progress', 'branch rows did next locked over 
 Row = collections.namedtuple('Row', 'step done')
 
 
-def steps_of(branch):
+def steps_of(branch, user_db=None):
+  """user_db: whose steps they are, None for whoever gets it next."""
+  if branch.top or branches.listens(user_db):
+    return (LAST,)
   return (*FIRST, *branch.steps, LAST)
 
 
@@ -79,7 +86,7 @@ def progress(branch, user_db=None, phones=None):
       return bool(user_db) and user_db.key in phones
     return bool(user_db and step.seen and step.seen(user_db))
 
-  rows = [Row(step, is_done(step)) for step in steps_of(branch)]
+  rows = [Row(step, is_done(step)) for step in steps_of(branch, user_db)]
   return Progress(
     branch,
     rows,
@@ -87,7 +94,7 @@ def progress(branch, user_db=None, phones=None):
     next((row.step for row in rows if not row.done), None),
     branch.is_locked(user_db) if user_db else True,
     datetime.fromisoformat(over).date() if over else None,
-    branch.read_on(user_db) if over else None,
+    signed_on(branch, user_db) if over else None,
   )
 
 
@@ -95,14 +102,10 @@ def is_over(branch, user_db):
   return bool(told(user_db, branch).get('done'))
 
 
-def takes(branch, user_db):
-  """Whether somebody has a training to do, or done, for a branch."""
-  return branch.has(user_db) and not branches.listens(user_db)
-
-
-def waits(branch, user_db):
-  """Whether somebody has one for a branch that isn't over."""
-  return takes(branch, user_db) and not is_over(branch, user_db)
+def signed_on(branch, user_db):
+  """The day that they signed what the contract says now, None before that and once a rule has
+  changed."""
+  return branch.read_on(user_db) if is_over(branch, user_db) else None
 
 
 def is_news(branch, user_db, now):
@@ -121,7 +124,7 @@ def of(user_db, now):
     branch
     for branch in branches.BRANCHES.values()
     if not branch.quiet
-    and takes(branch, user_db)
+    and branch.has(user_db)
     and not is_news(branch, user_db, now)
     and not told(user_db, branch).get('no')
     and (branch.url() or branch.is_locked(user_db))  # some open with the signature
@@ -129,10 +132,8 @@ def of(user_db, now):
   return sorted(found, key=lambda branch: not branch.is_locked(user_db))
 
 
-def line(user_db, now, today):
-  """The Progress of the one that is on top of the pages, None when nothing is."""
-  if user_db.training_hidden == today:
-    return None
+def waiting(user_db, now):
+  """The Progress of the first that waits for their signature, None when nothing does."""
   first = next((one for one in of(user_db, now) if not is_over(one, user_db)), None)
   return progress(first, user_db) if first else None
 
@@ -181,6 +182,16 @@ def sign(user_key, branch, day, wants=''):
   user_db.training = {**user_db.training, branch.key: entry}
   branch.read(user_db, day)
   user_db.put()
+
+
+@ndb.transactional()
+def sign_for_club(user_key, branch, admin_db, day):
+  """The other signature, on a contract of LISTENS (hiring.club_line). Returns whether it is: only
+  the first one counts."""
+  if told(user_key.get(), branch).get('by'):
+    return False
+  change(user_key, branch, by=[admin_db.key.id(), day.isoformat()])
+  return True
 
 
 def merge(user_db, other_db):

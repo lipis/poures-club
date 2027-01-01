@@ -8,6 +8,9 @@ that they tap on (model.TvFollower). They can follow:
   and only when there is something that they haven't heard.
 - tv_guide.LIVE, every match that is played, when it starts and when one set is left.
 - one match, MATCH: the same, and after every set, and at the end. Then it is forgotten.
+- what a section of the fan club has. RESULTS is the tennis: every match when it starts, when one
+  set is left, and what came of it. RECORDS are those of the watches, the new ones, once in the
+  morning. They ring for as long as somebody is a fan (fans.py).
 
 Nobody hears the same thing twice, and nobody hears anything that they didn't ask for:
 - The members have notifications of their own (push.py), and those say that a match is on. A
@@ -25,6 +28,7 @@ from google.appengine.ext import ndb
 import requests
 
 import audience
+import fans
 import live_store
 import model
 import push
@@ -32,6 +36,8 @@ import slam_store
 import tv_guide
 
 MATCH = 'match:%s'  # with its ref
+RESULTS, RECORDS = 'fan:tennis', 'fan:garmin'
+FANS = {RESULTS: fans.TENNIS, RECORDS: fans.GARMIN}  # the section that has it
 MOST = 1000  # devices. There is no account in front of this door, so somebody may send robots.
 MARKS = 60  # of each thing, the last ones that a device has heard
 LASTS = 1800  # seconds that the news of a match are worth waiting for
@@ -68,8 +74,13 @@ def match_of(name):
   return live_db if live_db and live_db.is_open else None
 
 
+def always():
+  """The names that are there for good. The rest are matches."""
+  return {tv_guide.LIVE, *FANS, *tv_guide.bells()}
+
+
 def can_follow(name):
-  return name == tv_guide.LIVE or name in tv_guide.bells() or bool(match_of(name))
+  return name in always() or bool(match_of(name))
 
 
 def is_full():
@@ -121,7 +132,7 @@ def sub_of(follower_db):
 def sweep(follower_dbs, now):
   """Every hour: the matches that are gone without an end, because nobody had played a set."""
   names = {name for follower_db in follower_dbs for name in follower_db.follows}
-  for name in names - {tv_guide.LIVE} - {*tv_guide.bells()}:
+  for name in names - always():
     live_db = live_store.by_ref(name.partition(':')[2])
     is_new = live_db and live_db.ended and now - live_db.ended < ENDED
     if not live_db or not (live_db.is_open or is_new):
@@ -132,7 +143,24 @@ def sweep(follower_dbs, now):
 # Who hears it
 ###############################################################################
 def followers(*names):
-  return model.TvFollower.query(model.TvFollower.follows.IN(names)).fetch()
+  """The devices that ring for one of these."""
+  follower_dbs = model.TvFollower.query(model.TvFollower.follows.IN(names)).fetch()
+  return [one for one in follower_dbs if any(rings_for(one, name) for name in names)]
+
+
+def fan_of(follower_db):
+  """Whoever has this device: (their account, what they are in the fan club), each of them or
+  None."""
+  user_db = follower_db.user_key.get() if follower_db.user_key else None
+  return user_db, fans.of_seat(user_db, follower_db.seat)
+
+
+def rings_for(follower_db, name):
+  """What the fans have asked for is for the fans: not once they have left, or are in the club
+  themselves."""
+  if name not in follower_db.follows:
+    return False
+  return name not in FANS or fans.section_of(FANS[name]) in fans.sections_of(*fan_of(follower_db))
 
 
 def clock_of(follower_db, now):
@@ -161,20 +189,26 @@ def ring(follower_db, says, tag, ttl=LASTS, session=None):
   return push.deliver([follower_db], who, title, body, url, tag, ttl, again=True, session=session)
 
 
+def of_members(follower_dbs, members):
+  """Which of these devices, by their ids, hear it from the club. members: the keys of everybody
+  that it tells."""
+  keys = [ndb.Key(model.PushSubscription, db.key.id()) for db in follower_dbs if members]
+  return {db.key.id() for db in ndb.get_multi(keys) if db and db.user_key in members}
+
+
 def in_it(live_db):
   """The keys of the two who play, whoever opened the match and the umpire: they are there."""
   return {*live_db.player_keys, live_db.user_key, live_db.umpire_key} - {None}
 
 
-def tell_of_match(live_db, says, *names, members=()):
+def tell_of_match(live_db, says, *names, members=(), of_idol=None):
   """Whoever follows one of these hears something about a match, unless they watch it. members:
-  the keys of those who hear it from the club, on every device that they have there. Returns the
-  ids of the devices that took it."""
+  the keys of those who hear it from the club, on every device that they have there. of_idol(): how
+  to say it to whoever is a fan of one of the two. Returns the ids of the devices that took it."""
   follower_dbs = followers(*names)
   if not follower_dbs:
     return []
-  keys = [ndb.Key(model.PushSubscription, db.key.id()) for db in follower_dbs if members]
-  told = {db.key.id() for db in ndb.get_multi(keys) if db and db.user_key in members}
+  told = of_members(follower_dbs, members)
   here, asked, heard = audience.of_match(live_db), MATCH % live_db.ref, []
   with requests.Session() as session:
     for follower_db in follower_dbs:
@@ -182,7 +216,9 @@ def tell_of_match(live_db, says, *names, members=()):
       knows = follower_db.user_key in in_it(live_db) and asked not in follower_db.follows
       if follower_db.key.id() in told or follower_db.seat in here or knows:
         continue
-      if ring(follower_db, says, 'live-%s' % live_db.ref, session=session):
+      idol_db = fans.idol_of(*fan_of(follower_db)) if of_idol else None
+      mine = of_idol if idol_db and idol_db.key in live_db.player_keys else says
+      if ring(follower_db, mine, 'live-%s' % live_db.ref, session=session):
         heard.append(follower_db.key.id())
   return heard
 
@@ -198,3 +234,14 @@ def heard_the_end(live_db, phones):
 
 def who_heard_the_end(match_db):
   return memcache.get('tv:end:%s' % match_db.live_key.id()) or [] if match_db.live_key else []
+
+
+def tell_the_result(match_db, says, members=()):
+  """The fans of the tennis hear what came of a match, live or not, and the club has told those
+  of its members."""
+  follower_dbs = followers(RESULTS)
+  told = {*who_heard_the_end(match_db), *of_members(follower_dbs, members)}
+  with requests.Session() as session:
+    for follower_db in follower_dbs:
+      if follower_db.key.id() not in told:
+        ring(follower_db, says, 'club-match-%s' % match_db.key.id(), push.TTL, session)

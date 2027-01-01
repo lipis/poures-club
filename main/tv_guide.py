@@ -53,6 +53,9 @@ running all the time").
    while a Slam is on its way it has one of its own (the same day: "special segments for the
    upcoming slams!"). A screen that has had one gets another of its kind, so none of these shows is
    the same twice in a night (site/tv-hat.ts).
+12. On the last night of 2026 the news are those of another year (Lipis, the same day: "all the news
+   and everything is about that"): a paper of 1862 is on after every second show, and the news at
+   eight aren't (PAPER, control/tv_old_city.py). It is over in the morning, by itself.
 
 What is in a show is in control/tv_shows.py and control/tv_kids.py. One with nothing to tell
 isn't on, and nobody notices: the programme closes the gap by itself. So a show that is only
@@ -396,6 +399,10 @@ BUILD_UP = (
     NEW_YORK: ('buildup', 'faces', 'reunion', 'buildup', 'table', 'gang', 'street'),
   },
 )
+# The shows of the old city, for as long as they have something to tell, and where they are on. They
+# go round between the others, and nobody has to write them in every zone.
+PAPER = ('gazette', 'gaslight')
+PAPER_ON = (TENNIS, CLUBS, NEW_YORK)
 # What says when a zone is on, and what it is called.
 HOURS = ('start', 'title', 'days', 'date', 'from', 'until')
 # Two of them had an address before they went into another one, and somebody may have kept it.
@@ -481,7 +488,7 @@ def for_page(channels, on, say, address_of, eve=None):
         {
           'start': zone.start,
           'title': say(zone.title),
-          'shows': [name for name in zone.shows if on(name)],
+          'shows': with_the_paper(channel, zone.shows, on),
           'ads': zone.ads,
           # The browser's Sunday is 0.
           'days': [(day + 1) % 7 for day in zone.days] if zone.days else None,
@@ -497,6 +504,18 @@ def for_page(channels, on, say, address_of, eve=None):
   ]
 
 
+def with_the_paper(channel, shows, on):
+  """The shows of a zone that are on(name). While the paper of the old city is out it is there
+  after every second one of them, and before the first, in the place of the news."""
+  shows, paper = [name for name in shows if on(name)], [name for name in PAPER if on(name)]
+  if not paper or channel.key not in PAPER_ON:
+    return shows
+  shows, found = [name for name in shows if name != 'news'], []
+  for at in range(0, len(shows), 2):
+    found += [paper[at // 2 % len(paper)], *shows[at : at + 2]]
+  return found
+
+
 def before_the_night(channel, eve, on, say):
   title, shows = BUILD_UP
   if channel.key not in shows:
@@ -505,7 +524,7 @@ def before_the_night(channel, eve, on, say):
     {
       'start': 0,  # the browser knows better, from the moment that it begins
       'title': say(title),
-      'shows': [name for name in shows[channel.key] if on(name)],
+      'shows': with_the_paper(channel, shows[channel.key], on),
       'ads': Zone._field_defaults['ads'],
       'days': None,
       'date': None,

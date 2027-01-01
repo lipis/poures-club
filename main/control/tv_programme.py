@@ -40,6 +40,7 @@ from . import tv_gallery
 from . import tv_kids
 from . import tv_mtv
 from . import tv_new_york
+from . import tv_old_city
 from . import tv_real
 from . import tv_reunion
 from . import tv_segments
@@ -66,11 +67,13 @@ MOVING = (
   'champion',
   'title_match',
   'reunion',
+  'bottles',
   *tv_build_up.NAMES,
 )
 DINNER = 'dinner_news'
 # Ads that are no news: they are about whoever watches, or about nothing at all, or somebody else
-# is in them every time. The real news run along the bottom with a mark of their own.
+# is in them every time. The real news run along the bottom with a mark of their own, and so do
+# those of the old city.
 NO_NEWS = (
   'agents',
   'pub',
@@ -87,8 +90,11 @@ NO_NEWS = (
   'gratin',
   'liberty',
   'towers',
+  'yavka',
+  'ruin',
   tv_gallery.NAME,
-  *tv_real.NAMES,
+  tv_real.NAME,
+  *tv_old_city.NAMES,
   *THINGS,
   *tv_segments.JOKES,
 )
@@ -104,10 +110,10 @@ AGAIN = (
   'flyer',
   'crazy',
   'figure',
-  *tv_real.NAMES,
   *tv_reunion.NAMES,
   *tv_new_york.NAMES,
   *tv_build_up.NAMES,
+  *tv_old_city.NAMES,
   *THINGS,
   *tv_segments.JOKES,
 )
@@ -224,7 +230,7 @@ def ticker(viewer, ready):
   """What runs along the bottom of each channel: {its key: [(what it is about, the line)]}."""
   found = {channel.key: [] for channel in tv_guide.channels_for(viewer.in_crew)}
   # What everybody talks about today: every channel but the kids' begins with it, and in the last
-  # hours it begins with the numbers.
+  # hours it begins with the numbers. Only the boy with the papers is louder (tv_old_city.py).
   loud, numbers = [], []
   for point in match_point.points(viewer.sees_bets):
     line = _('{names}: ο επόμενος αγώνας μπορεί να το κρίνει', names=names_of(point))
@@ -260,12 +266,13 @@ def ticker(viewer, ready):
   ]
   shopping = [tv_spots.spot_of(kind, viewer) for kind in tv_spots.KINDS if kind.name in SHOPPING]
   sales = [piece(one.sign, one.news) for one in shopping if one and one.news]
-  loud = numbers + loud
-  # The two channels of the clubs have each other's news as well, their own first.
+  loud = tv_old_city.along_the_bottom(viewer) + numbers + loud
+  # The two channels of the clubs have each other's news as well, their own first, and what isn't
+  # about us after all of it.
   mine, theirs = found[tv_guide.TENNIS], found[tv_guide.CLUBS]
   real = tv_real.along_the_bottom(viewer)
-  found[tv_guide.TENNIS] = loud + mine + real + theirs
-  found[tv_guide.CLUBS] = loud + theirs + real + films + sales + mine
+  found[tv_guide.TENNIS] = loud + mine + theirs + real
+  found[tv_guide.CLUBS] = loud + theirs + films + sales + mine + real
   found[tv_guide.MTV] = loud + tv_mtv.along_the_bottom()
   if tv_guide.NEW_YORK in found:
     found[tv_guide.NEW_YORK] = (

@@ -1,0 +1,31 @@
+## A piece of sushi of the lobby (lounge.SUSHI): on its board, where one is picked and next
+## to whoever wants it. at: where it is in another drawing.
+# macro piece(kind, at='')
+  <svg class="sushi" viewBox="0 0 60 44" {{(at or 'width="42" height="31"')|safe}} aria-hidden="true">
+    <g stroke="var(--oc-gray-8)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+      # if kind in ('salmon', 'prawn')
+        <rect x="6" y="20" width="48" height="19" rx="9" fill="var(--oc-gray-0)"/>
+        <path d="M14 33h3M24 35h3M35 33.500h3M45 34h2" fill="none" stroke="var(--oc-gray-4)"/>
+        # if kind == 'salmon'
+          <path d="M3 21Q4 8 19 6L45 7Q57 10 57 22 56 28 49 27 30 23 11 27 3 28 3 21z" fill="var(--oc-orange-5)"/>
+          <path d="M14 9.500Q18 15 14 23M26 8Q31 14 27 22M39 8.500Q44 14 40 22.500" fill="none" stroke="var(--oc-orange-1)" stroke-width="2.600"/>
+        # else
+          <path d="M44 13L55 3 58 11 53 18z" fill="var(--oc-red-6)"/>
+          <path d="M3 21Q5 8 19 6L44 8Q54 11 54 21 54 28 47 27 30 23 11 27 3 28 3 21z" fill="var(--oc-orange-1)"/>
+          <path d="M13 9Q17 16 13 25M23 7.500Q28 15 24 23M34 8Q39 15 36 23.500M45 9.500Q49 16 46 25" fill="none" stroke="var(--oc-red-4)" stroke-width="3"/>
+        # endif
+      # else
+        <rect x="11" y="3" width="38" height="38" rx="19" fill="var(--oc-gray-9)"/>
+        <rect x="16" y="8" width="28" height="28" rx="14" fill="var(--oc-gray-0)" stroke="none"/>
+        <path d="M20 17h1M38 14h1M22 31h1M39 28h1M30 11h1M31 33h1" fill="none" stroke="var(--oc-gray-4)"/>
+        # if kind == 'tuna'
+          <rect x="22.500" y="15" width="15" height="14" rx="5" fill="var(--oc-red-7)"/>
+          <path d="M26 19h7M26 24h5" fill="none" stroke="var(--oc-red-3)" stroke-width="1.600"/>
+        # else
+          <rect x="22" y="14.500" width="16" height="15" rx="7" fill="var(--oc-lime-6)"/>
+          <rect x="26" y="18.500" width="8" height="7" rx="3.500" fill="var(--oc-lime-2)" stroke="none"/>
+        # endif
+      # endif
+    </g>
+  </svg>
+# endmacro

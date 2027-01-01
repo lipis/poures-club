@@ -1,6 +1,7 @@
 # extends 'base.html'
 ## Opening a live match (control/live.py): the two players, and off to the court. Two
 ## are picked already, whoever opens it and whoever they played last.
+# import 'live/demo.html' as demos with context
 
 # block content
   <form class="live-open" method="POST" action="{{url_for('live_new')}}" data-live-pick="{{picked[0] if picked else ''}}">
@@ -28,4 +29,12 @@
       <button class="btn btn-primary btn-lg"><span class="bi bi-broadcast" aria-hidden="true"></span> {{_('Ξεκίνα τον αγώνα')}}</button>
     </div>
   </form>
+
+  # set demo = live_demo_form()
+  # if demo
+    <section class="live-open is-demo" id="virtual">
+      <h2>{{_('Εικονικός αγώνας')}}</h2>
+      {{demos.start(demo)}}
+    </section>
+  # endif
 # endblock

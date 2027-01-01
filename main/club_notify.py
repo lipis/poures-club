@@ -31,6 +31,7 @@ import slips
 MATCH_DELAY = 10 * 60
 QUIET = bet_guests.QUIET  # the same, for what the two decide about their dinner
 BILL_DELAY = 10  # they are at the table, and look at the bill together
+DEMO_WAIT = 30  # that a friend has on a demo, before it counts as a yes
 TREAT_DELAY = 60
 
 
@@ -75,6 +76,14 @@ def tell_settled(ended, match_db=None):
   for shown in slips.settled_by(ended, match_db):
     for user_db in shown.people:
       push.slip_settled(shown, user_db)
+
+
+def tell_settled_demo():
+  """The same at the end of a demo, for the bets on it."""
+  for shown in slips.everything(demo=True):
+    if shown.stage in slips.DECIDED:
+      for user_db in shown.people:
+        push.slip_settled(shown, user_db)
 
 
 ###############################################################################
@@ -347,6 +356,8 @@ def queue_slip(slip_db, news):
   """Call when somebody is asked to be on the other side of a slip ('asked'), and when they say
   'yes' or 'no'."""
   deferred.defer(slip_news, slip_db.key, news)
+  if news == 'asked' and isinstance(slip_db, model.DemoSlip):
+    deferred.defer(say_yes, slip_db.key, _countdown=DEMO_WAIT)
 
 
 def slip_news(slip_key, news):
@@ -358,6 +369,16 @@ def slip_news(slip_key, news):
     push.slip_asked(shown)
   else:
     push.slip_answered(shown)
+
+
+def say_yes(slip_key):
+  """On a demo nobody waits for anybody, so that somebody can try it alone too: a friend who hasn't
+  answered yet is in."""
+  ensure_config()
+  shown = slips.by_id(slip_key.id())
+  is_waiting = shown and shown.stage == 'asked' and not shown.is_shut
+  if is_waiting and slips.answer(slip_key, shown.friend, shown.percents[0]):
+    slip_news(slip_key, 'yes')
 
 
 def queue_smash(user_db, news):

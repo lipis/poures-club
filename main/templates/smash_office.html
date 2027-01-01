@@ -29,7 +29,7 @@
         # if is_asking
           {{_('Υπέγραψε {date}', date=user_db.smash_signed|date_text('tiny'))}}
         # else
-          {{_('Μέλος club') if slips.can_see(user_db) else _('Με συμβόλαιο')}}
+          {{_('Μέλος club') if slips.is_member(user_db) else _('Με συμβόλαιο')}}
         # endif
         {{'· %s' % _('{won} στα {over} σωστά', won=row.won, over=row.over) if row.over}}
       </small>

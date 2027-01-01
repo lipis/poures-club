@@ -3,9 +3,10 @@
 ## (site/poker-tv-final.ts). While he is on nothing else of the channel is on the screen, and
 ## nothing lies over him: YouTube wants it like that.
 # import 'macro/deal_frame.html' as bulbs
+# import 'macro/psop.html' as psop
 <div class="nt-panel is-final" data-nt-final>
   <div class="nt-final">
-    <p class="nt-final-sign" aria-hidden="true"><span class="bi bi-suit-spade-fill"></span> <b>Poures TV</b> <span>presents the final table</span> <span class="bi bi-suit-heart-fill"></span></p>
+    <p class="nt-final-sign" aria-hidden="true"><span class="bi bi-suit-spade-fill"></span> <b>PSOP {{show.year - 1}}</b> <span>presents its final table</span> <span class="bi bi-suit-heart-fill"></span></p>
     # call bulbs.frame()
       <div class="deal-screen" data-nt-final-screen></div>
     # endcall

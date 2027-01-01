@@ -1,0 +1,16 @@
+## A photo of the evening (control/tv_photos.py), as somebody took it. The paper around it is ours,
+## and so is the tape, the sign and what is written under it.
+# import 'macro/psop.html' as psop
+# set photo = show.photo
+<img class="sn-far" src="{{photo.url}}" alt="" aria-hidden="true">
+<figure class="sn-print" style="--ratio: {{(photo.wide / photo.high)|round(4)}}">
+  <img src="{{photo.url}}" width="{{photo.wide}}" height="{{photo.high}}" alt="">
+  # if photo.line
+    <figcaption>{{photo.line}}</figcaption>
+  # endif
+  <i aria-hidden="true"></i>
+</figure>
+# if photo.sign
+  <p class="sn-sign">{{photo.sign}}</p>
+# endif
+<div class="sn-psop" aria-hidden="true">{{psop.logo('sn-' ~ photo.version[:6], '')}}</div>

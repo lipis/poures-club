@@ -34,6 +34,7 @@ import auth
 import avatars
 import bet_places
 import bets
+import fans
 import former
 import gigs
 import greek
@@ -55,6 +56,7 @@ import replays
 import seasons
 import slam_notify
 import slam_store
+import slips
 import teams
 import tv_follows
 import util
@@ -67,7 +69,7 @@ from .contact_pick import Row
 
 SURFACES = ('hard', 'clay', 'grass')
 NAME_MAX = 24  # letters of an umpire without an account
-DEMO = 'live-demo'  # flask.session[DEMO]: the demo this browser has started
+ANY = 'any'  # a demo on any court
 NAMES = 6  # of the ones who watch, under the eye
 BIG = {'match': 'MATCH POINT', 'set': 'SET POINT', 'break': 'BREAK POINT'}
 
@@ -244,13 +246,20 @@ def show(live_db, now=None, as_chair=False):
     'started': epoch(score.started) if score.timed else None,
     'played': live_score.seconds_played(score, now, ended or score.at if not is_on else None),
     'pause': pause_of(score) if is_on else None,
-    'warm_until': epoch(live_db.created) + live_score.WARM_UP,
+    'warm_until': warm_until(live_db),
     'slam': slam_text(live_db),
     'sign': sign_of(live_db),
     'now': epoch(now),
     'pace': pace_of(taps),
     'silent_at': epoch(silent_at),
   }
+
+
+def warm_until(live_db):
+  """When they serve. A demo knows it already."""
+  if live_db.demo and live_db.actions:
+    return epoch(live_score.parse(live_db.actions[0]['at']))
+  return epoch(live_db.created) + live_score.WARM_UP
 
 
 def pace_of(taps, last=6):
@@ -430,15 +439,16 @@ def before(live_db):
 ###############################################################################
 def viewer_of(user_db, live_db):
   """Who is asking, as audience.py counts them. The two players are on the court, not in the
-  stand."""
-  if user_db and user_db.key in live_db.player_keys:
+  stand, but for the ones of a demo."""
+  if user_db and user_db.key in live_db.player_keys and not live_db.demo:
     return None
   return audience.who_asks(user_db)
 
 
 def stand(here, user_db):
   """The people of the stand: whoever has an account with their face, for the members
-  only, and the rest by the number on their ticket. [{'id': one of their own, 'number': for the shade of a potato, 'db', 'fan'}]"""
+  only, and the rest by the number on their ticket. [{'id': one of their own, 'number': for the
+  shade of a potato, 'db', 'fan': the number of a fan, who has a scarf on}]"""
   ids = sorted(int(who[1:]) for who in here if who[0] == 'u')
   is_known = live_store.is_member(user_db)
   found = []
@@ -448,10 +458,10 @@ def stand(here, user_db):
       # Nobody else learns who is who from an address.
       name = 'u%d' % member_db.key.id() if is_known else 'm%d' % number
       db = member_db if is_known else None
-      fan = member_db.fan
+      fan = None if member_db.is_player else member_db.fan
       found.append({'id': name, 'number': fan or number, 'db': db, 'fan': fan})
-  fans = sorted(int(who[1:]) for who in here if who[0] == 'f')
-  found += [{'id': 'f%d' % fan, 'number': fan, 'db': None, 'fan': fan} for fan in fans]
+  numbers = sorted(int(who[1:]) for who in here if who[0] == 'f')
+  found += [{'id': 'f%d' % fan, 'number': fan, 'db': None, 'fan': fan} for fan in numbers]
   others = len([who for who in here if who[0] == 'v'])
   found += [{'id': 'v%d' % n, 'number': n, 'db': None, 'fan': None} for n in range(others)]
   return found
@@ -681,23 +691,23 @@ def pad_of(live_db, user_db, seen, now):
     'can_undo': bool(seen['number']),
     'can_redo': bool(live_score.undone(taps)),
     'plays_itself': len(taps) < len(live_db.actions),
-    'courts': demo_courts(live_db) if live_db.demo else [],
+    'courts': demo_courts(live_db.surface) if live_db.demo else [],
     'fix_sets': fix_sets(score),
     'fix_points': fix_points(score),
     'has_points': by == live_score.POINT,
   }
 
 
-def demo_courts(live_db):
-  """Where a demo can go: [{look, surface, name}]."""
+def demo_courts(surface=None):
+  """Where a demo can be: [{look, surface, name}]. surface: what it has on the normal court."""
   names = {'': _('Κανονικό'), seasons.FINALS: 'Finals'}
   return [
     {
       'look': look,
-      'surface': surface or live_db.surface,
+      'surface': its_own or surface,
       'name': names[look] if look in names else seasons.name_of(look),
     }
-    for look, surface in live_demo.COURTS.items()
+    for look, its_own in live_demo.COURTS.items()
   ]
 
 
@@ -818,7 +828,7 @@ def fix_points(score):
 
 def ticket_of(user_db):
   """The ticket of somebody who has one already. The Tennis club needs none."""
-  return None if user_db and user_db.is_player else live_store.my_fan(user_db)
+  return fans.in_section(user_db, fans.TENNIS)
 
 
 ###############################################################################
@@ -939,19 +949,42 @@ def never_stored():
 @app.route('/live/demo/', methods=['POST'])
 @auth.login_required
 def live_start_demo():
-  """A match that plays itself, for whoever runs Tennis: two of the best players, on any
-  court (live_demo.COURTS). It counts for nothing, and nobody finds it but whoever started it
-  (my_demo) and whoever they give its link to."""
-  user_db = me_db()
+  """Whoever runs Tennis starts a virtual match, which is on for everybody: two of the crew play a
+  final by themselves. look: whose final it is (live_demo.COURTS), ANY of them if they don't say,
+  and length: one of live_demo.LENGTHS. It counts for nothing."""
+  user_db, form = me_db(), flask.request.form
   if not live_store.runs_club(user_db):
     flask.abort(403)
-  player_dbs = model.User.by_rank(8)
-  if not LiveForm().validate_on_submit() or len(player_dbs) < 2:
+  look, length = form.get('look', ANY), form.get('length') or live_demo.FAST
+  if look == ANY:
+    look = random.choice([look for look in live_demo.COURTS if look])
+  keys = two_of_the_crew(user_db)
+  is_known = look in live_demo.COURTS and length in live_demo.LENGTHS
+  if not LiveForm().validate_on_submit() or not keys or not is_known:
     flask.abort(400)
-  keys = [db.key for db in random.sample(player_dbs, 2)]
-  live_db = live_store.create_demo(user_db, keys)
-  flask.session[DEMO] = live_db.ref
-  return flask.redirect(live_url(live_db))
+  return flask.redirect(live_url(live_store.create_demo(user_db, keys, look, length)))
+
+
+def two_of_the_crew(user_db):
+  """Any two of the ranking that one can bet on (slips.py). Not whoever asks: they want to put
+  something on it, and nobody does on a match of their own."""
+  player_dbs = model.User.by_rank()
+  found = [db for db in player_dbs if slips.can_be_picked(db) and db.key != user_db.key]
+  found = found if len(found) > 1 else player_dbs
+  return [db.key for db in random.sample(found, 2)] if len(found) > 1 else None
+
+
+def demo_form():
+  """What the form of a new one has to pick from (live/demo.html), for whoever runs Tennis, or
+  None: the finals as demo_courts() has them, and [(length, its name, minutes)]."""
+  if not live_store.runs_club(me_db()):
+    return None
+  names = {'fast': _('Γρήγορος'), 'short': _('Σύντομος'), 'long': _('Μεγάλος')}
+  return {
+    'courts': [court for court in demo_courts() if court['look']],
+    'lengths': [(key, names[key], one.minutes) for key, one in live_demo.LENGTHS.items()],
+    'form': LiveForm(),
+  }
 
 
 def likely_pair(user_db, known):
@@ -1101,19 +1134,19 @@ def live_tv(ref):
 def live_seen(ref):
   """Somebody has really opened the page: that is one more view and, while the match
   is on, a fan's ticket for whoever isn't in the Tennis club. Answers with the
-  ticket."""
+  ticket. Nobody becomes a fan of a demo."""
   live_db = get_live(ref)
   if not LiveForm().validate_on_submit():
     flask.abort(400)
   user_db = me_db()
-  is_player = bool(user_db) and user_db.key in live_db.player_keys
+  is_player = bool(user_db) and user_db.key in live_db.player_keys and not live_db.demo
   # What opens a page by itself is no fan, and nobody's view.
-  if live_db.demo or audience.is_robot() or is_player:
+  if audience.is_robot() or is_player:
     return no_store(('', 204))
-  fan_db = live_store.fan_for(user_db, live_db)
+  fan_db = fans.watches(user_db, live_db)
   viewer, at_once = None, 0
   if live_db.status == 'on':
-    viewer = 'u%d' % user_db.key.id() if user_db else 'f%d' % fan_db.number
+    viewer = 'f%d' % fan_db.number if fan_db and not user_db else viewer_of(user_db, live_db)
     at_once = len(audience.of_match(live_db, viewer))
   try:
     live_store.count_view(live_db.key, viewer, at_once)
@@ -1125,7 +1158,7 @@ def live_seen(ref):
   response = no_store(
     flask.render_template('live/ticket.html', ticket_db=fan_db, user_db=user_db, live_db=live_db)
   )
-  live_store.set_fan_cookie(response, fan_db)
+  fans.remember(response, fan_db)
   return response
 
 
@@ -1182,7 +1215,8 @@ def picture_title(live_db, seen):
 
 
 def short_link(live_db):
-  """The address as somebody types it. The one of a demo is nobody else's."""
+  """The address as somebody types it. The one of a demo is too long for that, and it is on the
+  channel."""
   url = flask.url_for('tv_home') if live_db.demo else live_url(live_db)
   return util.site_root().split('://')[-1] + url.rstrip('/')
 
@@ -1519,8 +1553,6 @@ def act(live_db, user_db, what, side, form):
   if what == 'surface':
     return live_store.set_surface(live_db, side, by)[1] if side in SURFACES else 'not-yours'
   if what == 'still':
-    if live_db.demo:
-      flask.session[DEMO] = live_db.ref
     return live_store.restart(live_db, by)[1]
   if what == 'alone' and live_db.demo:
     return live_store.play_on(live_db, by)[1]
@@ -1657,9 +1689,8 @@ def live_now():
 
 def _live_now():
   here = seen_here()
-  live_dbs = [live_db for live_db in live_store.on() if live_db.ref != here]
-  if not live_dbs:
-    live_dbs = [live_db for live_db in [my_demo()] if live_db and live_db.ref != here]
+  on_dbs = live_store.on() or [demo_now()]
+  live_dbs = [live_db for live_db in on_dbs if live_db and live_db.ref != here]
   if not live_dbs:
     # Theirs, that everybody forgot: it is one tap away from going on.
     live_dbs = [live_db for live_db in on_hold(only_mine=True) if live_db.ref != here]
@@ -1672,7 +1703,7 @@ def _live_now():
   is_mine = is_keeper(user_db, live_db)
   url = flask.url_for('live_chair', ref=live_db.ref) if is_mine else live_url(live_db)
   seen = show(live_db, now)
-  playing = playing_in(live_dbs, now)
+  playing = playing_in([db for db in live_dbs if not db.demo], now)
   parts = [live_db.ref, live_store.version(live_db, now), str(viewers), *playing]
   return dict(
     seen,
@@ -1756,23 +1787,22 @@ def seen_here():
   return flask.g.get('on_air', '')  # the page of the channel (tv.py)
 
 
-def my_demo(encore=False):
-  """The demo that this browser has started, for as long as it plays: so its header shows
-  what everybody's does in a real match. Nobody else's does (Lipis, 2026-12-27: "it's
-  always the demo for the captains and for the admins"). encore: and its winner for a
-  while, on the channel."""
-  ref = flask.session.get(DEMO)
-  if not ref:
+def demo_now(encore=False):
+  """The demo, for as long as it plays: the header and the channel have it for everybody, as they
+  have a real match. It never takes the place of a poker night, but for whoever started it. Once
+  it is on hold it is only for whoever can put it on again. encore: and its winner for a while,
+  on the channel."""
+  from .tv_header import has_night
+
+  user_db, now = me_db(), datetime.utcnow()
+  live_db = live_store.demo_open()
+  if not live_db or not (user_db and live_db.user_key == user_db.key) and has_night(user_db):
     return None
-  live_db, now = live_store.by_ref(ref), datetime.utcnow()
-  if live_db and live_db.is_open and live_store.runs_club(me_db()):
-    score = live_store.score_of(live_db, now)
-    if score.winner is None:
-      return live_db if live_db.status == 'on' or not encore else None
-    if now - score.at < live_store.ENCORE:
-      return live_db if encore else None
-  flask.session.pop(DEMO)
-  return None
+  score = live_store.score_of(live_db, now)
+  if score.winner is not None:
+    return live_db if encore and now - score.at < live_store.ENCORE else None
+  is_there = live_db.status == 'on' or not encore and live_store.runs_club(user_db)
+  return live_db if is_there else None
 
 
 def stake(score, pause):
@@ -1802,4 +1832,5 @@ app.jinja_env.globals.update(
   live_switch_of=switch_of,
   live_clock=clock_text,
   live_url=live_url,
+  live_demo_form=demo_form,
 )

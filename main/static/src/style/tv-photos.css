@@ -1,0 +1,92 @@
+/* A photo of the evening on Poures TV (templates/tv/spot/snapshot.html): a print with a piece of
+   tape on it, and behind it the same photo, big and out of focus. Nothing here touches the photo. */
+.tv-snapshot {
+  background: var(--oc-black);
+  .ts-in {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    place-items: center;
+    padding: 0;
+  }
+}
+.sn-far {
+  position: absolute;
+  inset: -6cqh -6cqw;
+  width: 112cqw;
+  height: 112cqh;
+  object-fit: cover;
+  filter: blur(3.5cqmin) brightness(0.45) saturate(1.2);
+}
+.sn-print {
+  --tall: 70cqh;
+  position: relative;
+  box-sizing: border-box;
+  width: min(84cqw, calc(var(--tall) * var(--ratio)));
+  padding: 1.7cqmin 1.7cqmin 2.2cqmin !important;
+  background: var(--oc-gray-0);
+  box-shadow: 0 1.4cqmin 5cqmin color-mix(in srgb, var(--oc-black) 62%, transparent);
+  color: var(--oc-gray-9);
+  rotate: -1.6deg;
+  > img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  figcaption {
+    padding-top: 1.5cqmin;
+    font-family: var(--font-family-hand);
+    font-size: 6cqmin;
+    line-height: 1.12;
+    text-align: center;
+    text-wrap: balance;
+  }
+  /* The tape that holds it. */
+  > i {
+    position: absolute;
+    top: -2.6cqmin;
+    left: 50%;
+    width: 20cqmin;
+    height: 5.4cqmin;
+    background: color-mix(in srgb, var(--oc-yellow-1) 72%, transparent);
+    translate: -50% 0;
+    rotate: 2.5deg;
+  }
+  /* Whoever took it comes a little closer. */
+  .tv-spot.is-on & {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: sn-closer 14s ease-out both;
+    }
+  }
+}
+@keyframes sn-closer {
+  from {
+    scale: 0.94;
+  }
+  to {
+    scale: 1.03;
+  }
+}
+.sn-sign {
+  position: absolute;
+  top: 5cqh;
+  left: 3.5cqw;
+  padding: 0.2em 0.6em 0.16em !important;
+  border-radius: 0.2em;
+  background: var(--oc-red-8);
+  color: var(--oc-white);
+  font-family: var(--font-family-display);
+  font-size: 5.4cqmin;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1.2;
+}
+.sn-psop {
+  position: absolute;
+  bottom: 4cqh;
+  left: 3.5cqw;
+  width: 26cqmin;
+  .psop {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+}

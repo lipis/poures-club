@@ -31,7 +31,7 @@
 ## their side. in_chips: for whoever has only those.
 # macro sides(two, in_chips=false)
   <div class="slip-row">
-    <p>{{sign()}} {{_('Ποιος κερδίζει; Παίξε με μάρκες, δωρεάν.') if in_chips else _('Ποιος κερδίζει;')}}</p>
+    <p>{{sign()}} {{_('Ποιος κερδίζει; Παίξε με μάρκες, δωρεάν.') if in_chips else _('Ποιος κερδίζει;')}} {{virtual() if two[0].is_demo}}</p>
     # for side in two
       <a class="slip-side" href="{{slip_court(side.player, side.other, chips=1) if in_chips else slip_court(side.player, side.other)}}">
         {{small_face(side.player)}}
@@ -56,13 +56,15 @@
 # endmacro
 
 # macro match_url(shown)
-  {{bet_url(shown.bet) if shown.bet and show_bets() else live_url(shown.live) if shown.live and shown.stage in ('asked', 'on', 'no') else url_for('match_view', match_id=shown.match.key.id()) if shown.match else url_for('h2h', username1=shown.players[0].username, username2=shown.players[1].username)}}
+  {{bet_url(shown.bet) if shown.bet and show_bets() else live_url(shown.live) if shown.live and (shown.stage in ('asked', 'on', 'no') or shown.is_demo) else url_for('match_view', match_id=shown.match.key.id()) if shown.match else url_for('h2h', username1=shown.players[0].username, username2=shown.players[1].username)}}
 # endmacro
 
 ## Where it is, in a few words.
 # macro when(shown)
   # if shown.match
     {{shown.match.date|date_text('day')}}
+  # elif shown.is_demo and shown.stage in slips.DECIDED
+    {{shown.db.goes[-1].at|date_text('day')}}
   # elif shown.stage == 'won'
     {{shown.bet.now.day|date_text('day')}}
   # elif shown.bet
@@ -93,13 +95,18 @@
   <span class="slip-code" aria-hidden="true"><i style="--seed: {{number % 89 + 7}}"></i><small>{{'%016d' % number}}</small></span>
 # endmacro
 
+## On whatever is about a virtual match (live_store.py), so that nobody takes it for real.
+# macro virtual()
+  <span class="slip-virtual" lang="en">VIRTUAL</span>
+# endmacro
+
 ## A slip as the coupon of a till.
 # macro coupon(shown, me)
   # set stage, slip_id = shown.stage, shown.db.key.id()
   # set mine = slips.is_in(shown, me)
   <article class="slip is-{{stage}} {{'is-mine' if mine}} {{'is-surprise' if shown.is_surprise}}" id="slip-{{slip_id}}">
     <div class="slip-paper">
-      <p class="slip-head">{{sign()}} {{name()}}</p>
+      <p class="slip-head">{{sign()}} {{name()}} {{virtual() if shown.is_demo}}</p>
       <a class="slip-match" href="{{match_url(shown)|trim}}">
         <b>{{match(shown)|trim}}</b>
         <small>{{when(shown)|trim}}</small>
@@ -160,8 +167,8 @@
   # endif
 # endmacro
 
-# macro dinner_worth(shown)
-  {{bet_food(shown).emoji}}{{' %d €' % bet_places.bill(bet_places.PLACES[shown.place]) if show_slips()}}
+# macro dinner_worth(shown, me)
+  {{bet_food(shown).emoji}}{{' %d €' % bet_places.bill(bet_places.PLACES[shown.place]) if slips.is_member(me)}}
 # endmacro
 
 ## A bet for a dinner is a big one (Lipis, 2026-12-31): a ticket of the night, and all of it opens
@@ -196,7 +203,7 @@
         {{odds(shown)}}
       # endif
       # if stage != 'chicken'
-        <span class="slip-sum"><span>{{_('Ο νικητής κερνάει')}}</span> <strong>{{dinner_worth(shown)|trim}}</strong></span>
+        <span class="slip-sum"><span>{{_('Ο νικητής κερνάει')}}</span> <strong>{{dinner_worth(shown, me)|trim}}</strong></span>
       # else
         <span class="slip-stamp">🐔 {{_('Κότα')}}</span>
       # endif
@@ -212,8 +219,8 @@
   # set mine, theirs = one.players
   <article class="slip is-chips is-{{one.stage}}">
     <div class="slip-paper">
-      <p class="slip-head">{{sign()}} {{name()}} <small>{{_('Με μάρκες')}}</small></p>
-      <a class="slip-match" href="{{live_url(one.live) if one.stage == 'on' else url_for('match_view', match_id=one.match.key.id()) if one.match else url_for('h2h', username1=mine.username, username2=theirs.username)}}">
+      <p class="slip-head">{{sign()}} {{name()}} {% if one.is_demo %}{{virtual()}}{% else %}<small>{{_('Με μάρκες')}}</small>{% endif %}</p>
+      <a class="slip-match" href="{{live_url(one.live) if one.live and (one.stage == 'on' or one.is_demo) else url_for('match_view', match_id=one.match.key.id()) if one.match else url_for('h2h', username1=mine.username, username2=theirs.username)}}">
         <b>{{mine.nickname}} {{'%d–%d' % (one.score[0], one.score[1]) if one.score else '–'}} {{theirs.nickname}}</b>
         <small>{{_('Παίζουν τώρα') if one.stage == 'on' else one.db.at|date_text('day')}}</small>
       </a>
@@ -288,7 +295,9 @@
         <button type="submit" class="btn btn-link btn-sm">{{_('Πάρ’ το πίσω')}}</button>
       </form>
     </div>
-    <a class="btn btn-whatsapp btn-block" href="{{slip_whatsapp(shown)}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp" aria-hidden="true"></span> {{_('Στείλ’ το και στο WhatsApp')}}</a>
+    # if not shown.is_demo
+      <a class="btn btn-whatsapp btn-block" href="{{slip_whatsapp(shown)}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp" aria-hidden="true"></span> {{_('Στείλ’ το και στο WhatsApp')}}</a>
+    # endif
   # elif shown.stage == 'no' and starter
     <a class="btn btn-default btn-block" href="{{slip_court(*shown.players, euros=shown.euros[0])}}">{{_('Ρώτα κάποιον άλλον')}}</a>
   # endif
@@ -303,6 +312,7 @@
     <span class="slip-who">
       <b>{{match(shown)|trim}}</b>
       <small>
+        {{virtual() if shown.is_demo}}
         # if shown.stage == 'asked'
           {{_('Περιμένει ένα ναι: {name}', name=shown.friend.nickname)}}
         # elif shown.stage == 'on'
@@ -335,7 +345,7 @@
     # if to_do
       <span class="btn btn-primary btn-sm">{{_('Σφράγισέ το') if to_do == 'set' else _('Απάντησε')}}</span>
     # else
-      <strong>{{dinner_worth(shown)|trim}}</strong>
+      <strong>{{dinner_worth(shown, me)|trim}}</strong>
     # endif
   </a>
 # endmacro
@@ -365,7 +375,7 @@
 ## all of it in a line each, also what waits for them. dinners, me: as in found().
 # macro on_match(table, in_lines=false, dinners=(), me=none)
   # if table and table.sides
-    {{sides(table.sides)}}
+    {{sides(table.sides, table.in_chips)}}
   # endif
   # if in_lines and (table.asks or table.shown)
     <div class="slip-table is-found">
@@ -380,10 +390,14 @@
 
 # macro chip_rules()
   <ul class="bet-rules">
-    <li><span class="bi bi-gift" aria-hidden="true"></span> {{_('Ξεκινάς με {n} μάρκες δώρο, χωρίς λογαριασμό. Αν ξεμείνεις, παίρνεις κι άλλες.', n=chips.GUEST)}}</li>
+    <li><span class="bi bi-gift" aria-hidden="true"></span> {{_('Ξεκινάς με {n} μάρκες δώρο, χωρίς λογαριασμό. Αν ξεμείνεις, παίρνεις κι άλλες.', n=chips_gift())}}
+      # if chips_gift() != chips.FAN
+        <a href="{{url_for('fan_club')}}#tennis">{{_('Οι fan του τένις ξεκινάνε με {n}.', n=chips.FAN)}}</a>
+      # endif
+    </li>
     <li><span class="bi bi-broadcast" aria-hidden="true"></span> {{_('Μόνο σε αγώνες που παίζονται live.')}} {{slip_until()}}</li>
     <li><span class="bi bi-graph-up-arrow" aria-hidden="true"></span> {{_('Απέναντι είναι το μαγαζί: {a} μάρκες στο 33% είναι απέναντι σε {b}.', a=chips.LEAST, b=stakes.against(chips.LEAST, 33))}}</li>
-    <li><span class="bi bi-pen" aria-hidden="true"></span> {{_('Με συμβόλαιο μπαίνεις στο ρόστερ: {n} μάρκες ακόμα, και το όνομά σου στον πίνακα.', n=chips.ROSTER - chips.GUEST)}}</li>
+    <li><span class="bi bi-pen" aria-hidden="true"></span> {{_('Με συμβόλαιο μπαίνεις στο ρόστερ: {n} μάρκες ακόμα, και το όνομά σου στον πίνακα.', n=chips.ROSTER - chips_gift())}}</li>
     <li><span class="bi bi-emoji-smile" aria-hidden="true"></span> {{_('Οι μάρκες είναι για παιχνίδι: δεν αγοράζονται, δεν πουλιούνται και δεν γίνονται λεφτά.')}}</li>
   </ul>
 # endmacro

@@ -30,6 +30,9 @@
     # if one.note
       <p class="dogs-note">{{one.note}}</p>
     # endif
+    # if one.locals
+      <p class="dogs-diploma"><span class="bi bi-mortarboard-fill" aria-hidden="true"></span> {{_('Πτυχίο: {names}', names=dogs.names(one.locals))}}</p>
+    # endif
     <div class="dogs-mat-who" title="{{dogs.names(one.going)}}">
       # for who in one.going[:most_faces]
         {{dogs.face(who, 64)}}
@@ -217,6 +220,104 @@
       </ul>
     </section>
   # endif
+# endmacro
+
+## How far each of us has come, as stairs. A level is what they say to you when you walk in. Above
+## the last one is the god, on a cloud. On a phone they are read from the top.
+# set LEVELS = [
+  _('Πρώτη φορά εδώ;'), _('Κάπου σε ξέρω'), _('Τα συνηθισμένα;'), _('Πού χάθηκες;'),
+  _('Του μαγαζιού'), _('Θεός των Bulldogs'),
+]
+
+# macro stairs()
+  <section class="dogs-levels" id="levels">
+    <div class="dogs-climb">
+      <h2>{{_('Πόσο Bulldog είσαι;')}}</h2>
+      <p class="dogs-says">
+        {{_('Κάθε βραδιά στο μαγαζί σε ανεβάζει.')}}
+        # if is_member
+          <a href="{{room.url('bulldogs_new', old=1)}}">{{_('Μετράνε και οι παλιές.')}}</a>
+        # endif
+      </p>
+      # if mine
+        {{my_level(mine)}}
+      # endif
+    </div>
+    <ol class="dogs-stairs" reversed>
+      # for name in LEVELS|reverse
+        # set n = loop.revindex
+        # set there = standings|selectattr('level', 'equalto', n)|list
+        <li class="is-{{n}}" style="--n: {{n}}">
+          <img class="dogs-breed" src="/p/img/bulldogs/level-{{n}}.svg" alt="" width="80" height="80" loading="lazy">
+          <div class="dogs-step" data-n="{{number(n)}}">
+            <h3>{{name}}</h3>
+            <p>
+              <b>{{_('Level {n}', n=number(n))}}</b>
+              # if n > takes|length
+                {{_('Ένα ποτό με το όνομά σου')}}
+              # elif n == takes|length
+                {{_('{n} βραδιές, και τους ξέρεις όλους', n=takes[-1])}}
+              # elif n == 1
+                {{_('Από εδώ ξεκινάμε όλοι')}}
+              # else
+                {{plural(takes[n - 1], '1 βραδιά', '{n} βραδιές').format(n=takes[n - 1])}}
+              # endif
+            </p>
+          </div>
+          # if there
+            <ul class="dogs-crowd">
+              # for one in there
+                {{on_step(one)}}
+              # endfor
+            </ul>
+          # endif
+        </li>
+      # endfor
+    </ol>
+  </section>
+# endmacro
+
+# macro number(n)
+{{- '∞' if n > takes|length else n -}}
+# endmacro
+
+# macro on_step(one)
+  # set link = one.user.username
+  # set says = (one.user.nickname or one.user.name) ~ ', ' ~ plural(one.came, '1 βραδιά', '{n} βραδιές').format(n=one.came)
+  <li>
+    <{{'a' if link else 'span'}} class="dogs-climber{{' is-me' if mine and one.user.key == mine.user.key}}"{% if link %} href="{{url_for('player_profile', username=link)}}"{% endif %} title="{{says}}">{{dogs.face(one.user)}}<span class="sr-only">{{says}}</span></{{'a' if link else 'span'}}>
+  </li>
+# endmacro
+
+## Mine, and what I still need. A paw for each evening on the way to the diploma.
+# macro my_level(mine)
+  # set last = takes|length
+  <div class="dogs-mine">
+    <b>{{_('Level {n}', n=number(mine.level))}}</b>
+    # if mine.level > last
+      <p>{{_('Πιο πάνω δεν έχει.')}}</p>
+    # else
+      <p>
+        # if mine.since
+          {{_('Πτυχίο από {date}.', date=mine.since|date_text)}}
+        # elif mine.level == last - 1
+          # set more = [takes[-1] - mine.came, 1]|max
+          {{plural(more, 'Άλλη μία βραδιά για το πτυχίο.', 'Άλλες {n} βραδιές για το πτυχίο.').format(n=more)}}
+        # else
+          # set more = takes[mine.level] - mine.came
+          {{plural(more, 'Άλλη μία βραδιά και σου λένε «{name}»', 'Άλλες {n} βραδιές και σου λένε «{name}»').format(n=more, name=LEVELS[mine.level])}}
+        # endif
+        # if mine.level >= last - 1
+          # if mine.strangers
+            {{_('Σου λείπει μια μπίρα με: {names}.', names=dogs.names(mine.strangers))}}
+          # else
+            {{_('Τους ξέρεις όλους.')}}
+          # endif
+        # endif
+      </p>
+      <span class="dogs-paws" style="--done: {{([mine.came / takes[-1], 1]|min)|round(2)}}" aria-hidden="true"></span>
+    # endif
+  </div>
 # endmacro
 
 ## Our own drink there, on a poster. What's in it is on the piece of paper, and whoever runs the
@@ -429,6 +530,7 @@
       # else
         {{board()}}
         {{the_shelf()}}
+        {{stairs()}}
         # if room.drink or runs and not room.demo
           {{our_drink(room.drink)}}
         # endif

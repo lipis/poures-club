@@ -111,33 +111,6 @@
   .lt-stub::after {
     background-image: radial-gradient(var(--oc-white) 2px, transparent 2.5px);
   }
-  summary {
-    margin-bottom: 8px;
-    color: var(--ui-accent);
-    font-weight: 700;
-    cursor: pointer;
-  }
-  ol {
-    max-height: 340px;
-    margin: 0 0 14px;
-    padding: 0;
-    overflow: auto;
-    list-style: none;
-  }
-  li {
-    display: flex;
-    gap: 10px;
-    padding: 6px 0;
-    border-top: 1px solid var(--ui-border);
-    b {
-      min-width: 2.2em;
-      font-variant-numeric: tabular-nums;
-    }
-    small {
-      margin-left: auto;
-      color: var(--ui-muted);
-    }
-  }
   .btn {
     border-radius: 10px;
     font-weight: 700;
@@ -156,17 +129,109 @@
       > p:not(.ll-count) {
         flex: 1;
       }
-      > details {
-        flex-basis: 100%;
-        order: 1;
-      }
     }
   }
 }
 .ll-demo {
-  display: flex;
-  flex-wrap: wrap;
+  max-width: 760px;
+  margin-top: 26px;
+  h2 {
+    text-align: left;
+  }
+  > p {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+/* A virtual match (live/demo.html): whose final it is, each with a small court of its own, and the
+   lengths, which start it. */
+.demo-new {
+  container-type: inline-size;
+  > p {
+    margin: 0 0 12px;
+    color: var(--ui-muted);
+    text-wrap: pretty;
+  }
+}
+.demo-courts,
+.demo-lengths {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
+}
+.demo-courts {
+  margin-bottom: 18px;
+  @container (max-width: 480px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.demo-court {
+  position: relative;
+  margin: 0;
+  cursor: pointer;
+  input {
+    position: absolute;
+    opacity: 0;
+  }
+  > span {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    height: 100%;
+    min-height: 48px;
+    padding: 6px 12px;
+    border-radius: 13px;
+    background: var(--ui-card);
+    box-shadow: inset 0 0 0 1px var(--ui-border);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .bi {
+    width: 30px;
+    font-size: 20px;
+    text-align: center;
+  }
+  i {
+    flex: none;
+    width: 30px;
+    height: 22px;
+    border: 4px solid var(--ct-rim, var(--ct-out));
+    border-radius: 5px;
+    background: linear-gradient(var(--oc-white), var(--oc-white)) center / 1px 100% no-repeat, var(--ct-in);
+    box-shadow: inset 0 0 0 1px var(--oc-white);
+  }
+  :checked + span {
+    background: var(--oc-violet-0);
+    box-shadow: inset 0 0 0 3px var(--oc-violet-7);
+  }
+  :focus-visible + span {
+    outline: 2px solid var(--ui-accent);
+    outline-offset: 2px;
+  }
+}
+.demo-lengths .btn {
+  display: grid;
+  gap: 1px;
+  min-height: 60px;
+  padding: 8px 4px;
+  border: 0;
+  border-radius: 13px;
+  background: var(--oc-violet-7);
+  color: var(--oc-white);
+  font-size: 17px;
+  line-height: 1.25;
+  &:is(:hover, :focus-visible) {
+    background: var(--oc-violet-8);
+  }
+  b {
+    font-weight: 800;
+  }
+  small {
+    font-size: 14px;
+    font-weight: 600;
+  }
 }
 .ll-count {
   color: var(--ui-muted);
@@ -271,6 +336,14 @@
   margin: 20px auto 40px;
   h1 {
     margin: 0 0 6px;
+  }
+}
+.live-open.is-demo {
+  padding-top: 24px;
+  border-top: 1px solid var(--ui-border);
+  h2 {
+    margin: 0 0 6px;
+    text-align: left;
   }
 }
 .lo-how {

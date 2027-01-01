@@ -1,0 +1,53 @@
+## A drawing of the guide (guide.py): the picture that Excalidraw made of it, and its words over
+## it, in the language of whoever reads. Phones have a drawing of their own. site/guide.ts draws it
+## stroke by stroke, the first time that somebody gets to it.
+
+# macro size(value)
+  {{- '%g' % value -}}
+# endmacro
+
+# macro at(place)
+  left:{{size(place.left)}}%;top:{{size(place.top)}}%;width:{{size(place.width)}}%;height:{{size(place.height)}}%
+# endmacro
+
+## What is written over it. you: where whoever is looking stands, if it says so.
+# macro words(art, layout='', you='')
+  <div class="book-words {{'book-' ~ layout if layout}}">
+    # for way in art.ways
+      <a class="book-go" href="#{{way.key}}" style="{{at(way)|trim}}" tabindex="-1" aria-hidden="true"></a>
+    # endfor
+    # for one in art.words
+      <div class="book-say is-{{one.align}} is-{{one.valign}}" style="{{at(one)|trim}};--at:{{one.at}}{% if one.turn %};transform:rotate({{one.turn}}rad){% endif %}">
+        # for row in one.rows
+          # set look = 'font-size:' ~ size(row.size) ~ 'cqw;color:' ~ row.color ~ (';margin-top:' ~ size(row.gap) ~ 'cqw' if row.gap and not loop.first else '')
+          {% if row.link %}<a href="{{row.link}}" style="{{look}}">{{_(row.said)}}</a>{% else %}<span style="{{look}}">{{_(row.said)}}</span>{% endif %}
+
+        # endfor
+      </div>
+    # endfor
+    # if you and you in art.spots
+      # set spot = art.spots[you]
+      <div class="book-you{{' is-left' if spot.left > 30}}" style="left:{{size(spot.left + spot.width / 2)}}%;top:{{size(spot.top + spot.height / 2)}}%">
+        {{pointer()}}
+        <b>{% if me %}<img src="{{me.avatar_url_size(48)}}" alt=""> {% endif %}{{_('Εσύ')}}</b>
+      </div>
+    # endif
+  </div>
+# endmacro
+
+## The pointer that somebody has in a drawing of many, with their name on it. The name is on the
+## left of it (is-left), unless there is no room for it there.
+# macro pointer()
+  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 2l5.5 15.5 3-6.5 6.5-3z" fill="currentColor" stroke="var(--oc-white)" stroke-width="1.5" stroke-linejoin="round"/></svg>
+# endmacro
+
+# macro picture(name, art, you='')
+  <div class="book-art" data-book-art data-pen="{{_('Πατάτα')}}">
+    <picture>
+      <source media="screen and (max-width: 767px)" srcset="/p/img/guide/{{name}}.tall.svg?{{config.CURRENT_VERSION_ID}}" width="{{art.tall.width}}" height="{{art.tall.height}}">
+      <img src="/p/img/guide/{{name}}.wide.svg?{{config.CURRENT_VERSION_ID}}" width="{{art.wide.width}}" height="{{art.wide.height}}" alt="" loading="lazy" decoding="async">
+    </picture>
+    {{words(art.wide, 'wide', you)}}
+    {{words(art.tall, 'tall', you)}}
+  </div>
+# endmacro

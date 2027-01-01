@@ -319,7 +319,7 @@
       {{admin_link('Members', 'people', url_for('user_list'), '%d members' % stats.users)}}
       {{admin_link('Players', 'person-check', url_for('user_list', clubs='tennis'), '%d on the ranking' % stats.players)}}
       {{admin_link('New member', 'person-plus', url_for('user_update'), 'Add someone by hand')}}
-      {{admin_link('Branches', 'signpost-split', url_for('admin_branches'), 'Who runs what, and the rules')}}
+      {{admin_link('Departments', 'building', url_for('admin_branches'), 'Who is who, and every contract')}}
       {{admin_link('Send a notification', 'bell', url_for('admin_notify'), 'To the members you pick')}}
       # if thoughts is not none
         {{admin_link('Ten thoughts', 'chat-quote', url_for('admin_thoughts'), 'What somebody thinks, in a week')}}
@@ -330,6 +330,7 @@
       {{admin_link('Poker', 'suit-spade', url_for('admin_poker'), 'Every night and the demo')}}
       {{admin_link('Summits', 'flag', url_for('admin_summit_list'), 'And who was there')}}
       {{admin_link('Poures TV', 'tv', url_for('admin_tv'), 'How many watch, now and every day')}}
+      {{admin_link('Virtual match', 'controller', url_for('live_new', _anchor='virtual'), 'A Slam final that plays itself, with bets')}}
       {{admin_link('Sign-in', 'key', url_for('admin_auth'), 'Google')}}
     </section>
     <section class="admin-group">

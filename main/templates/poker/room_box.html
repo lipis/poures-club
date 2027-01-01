@@ -5,11 +5,12 @@
   <p class="ask-note" id="room-box-note">{{_('Σκάναρε αυτό με το τάμπλετ, ή γράψε εκεί τη διεύθυνση. Δεν θέλει λογαριασμό.')}}</p>
   <img class="poker-qr" src="{{room.qr}}" alt="QR" width="280" height="280" loading="lazy">
   <p class="room-box-address">{{room.text}}</p>
-  <p class="ask-note">{{_('Ένα άγγιγμα πάνω του και γίνεται Poures TV. Εκεί έχει και τον κωδικό για το επόμενο τάμπλετ.')}}</p>
+  <p class="ask-note">{{_('Αν δεις το ρολόι, δουλεύει.')}} {{_('Ένα άγγιγμα πάνω του και γίνεται Poures TV. Εκεί έχει και τον κωδικό για το επόμενο τάμπλετ.')}}</p>
   <div class="ask-actions">
     <button type="button" class="btn btn-default" data-ask-close autofocus>{{_('Κλείσιμο')}}</button>
     <a class="btn btn-primary" href="{{room.url}}" target="_blank" rel="noopener">{{_('Άνοιξέ το εδώ')}}</a>
   </div>
+  <p class="ask-note room-box-huge">{{_('Σε μεγάλη τηλεόραση γράψε {address}, και σκάναρε με το κινητό σου ό,τι βγάλει.', address=big_address())}}</p>
   # if room.demo
     <a class="btn btn-link room-box-demo" href="{{room.demo}}" target="_blank" rel="noopener"><span class="bi bi-play-fill" aria-hidden="true"></span> {{_('Demo: όλη η βραδιά σε δύο λεπτά')}}</a>
   # endif

@@ -48,7 +48,7 @@ class HouseRulesTest(unittest.TestCase):
   def test_the_answers_that_go_along_with_another(self):
     self.assertEqual(set(house_rules.ALONG) - set(house_rules.RULES), set())
     along = [
-      *('drinks-bring', 'drinks-coaster', 'pets-dog', 'pets-cat', 'pets-feed'),
+      *('drinks-bring', 'drinks-coaster', 'pets-dog', 'pets-cat', 'pets-guinea', 'pets-feed'),
       *('late-start', 'late-round', 'drunk-sofa', 'drunk-taxi'),
     ]
     self.assertEqual(house_rules.clean(along), along)
@@ -71,7 +71,7 @@ class HouseRulesTest(unittest.TestCase):
     self.assertEqual(laid(*rest, *best, 'drinks-coaster'), (best, ['drinks-coaster', *rest]))
     self.assertEqual(laid(*rest, *best[1:]), ([*best[1:], rest[0]], rest[1:]))
     # The animals are never on a card, however few the rules are.
-    pets = ['pets-dog', 'pets-cat', 'pets-feed']
+    pets = ['pets-dog', 'pets-cat', 'pets-guinea', 'pets-feed']
     self.assertEqual(laid(*pets), ([], pets))
     self.assertEqual(laid(*pets, 'late-wait'), (['late-wait'], pets))
 

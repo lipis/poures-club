@@ -508,7 +508,7 @@ def poster(sides, title, name, address, demo=False):
   the court."""
   img = _full_house(name)
   put(img, og_image._logo(72), EDGES, 36, shade=60, drop=6, blur=10)
-  what = ('DEMO', VIOLET_7) if demo else ('LIVE', RED_8)
+  what = ('VIRTUAL', VIOLET_7) if demo else ('LIVE', RED_8)
   sign(img, *what, WIDTH - EDGES, 36, 72, blinks=True)
   if title:
     draw = ImageDraw.Draw(img)

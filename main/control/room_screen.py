@@ -43,9 +43,10 @@ LONG = 8  # of them
 ###############################################################################
 # Which night
 ###############################################################################
-def key_of(night_db):
-  """What the address of its screens ends in. Nobody can work it out from anything else."""
-  secret = config.SECRET_KEY + b'room_screen'
+def key_of(night_db, what=b'room_screen'):
+  """What the address of its screens ends in. Nobody can work it out from anything else.
+  what: the lobby of the night has another one (control/lounge.py)."""
+  secret = config.SECRET_KEY + what
   told = '%s %s' % (night_db.key.id(), night_db.token)
   number = int.from_bytes(hmac.new(secret, told.encode(), hashlib.sha256).digest())
   letters = ''
@@ -96,17 +97,21 @@ def address(key):
 def state_of(night_db, now):
   """What a screen goes by, that it asks for every few seconds. Every time is in
   milliseconds, as a browser counts."""
-  times = channel.times_of(night_db)
+  times, zero = channel.times_of(night_db), night_db.showtime
   is_real = bool(night_db.official)
-  act = acts.act_at(now, times, night_db.status, night_db.closed) if is_real else None
+  act = acts.act_at(now, times, night_db.status, night_db.closed, bool(zero)) if is_real else None
+  # He comes on at zero, whatever the screen of the host does.
+  curtain = night_db.curtain or (zero if zero and zero <= now else None)
   return {
     'now': channel.epoch(now),
     'midnight': channel.epoch(times.midnight),
     'starts': channel.epoch(times.starts),
     'zone': int(poker_store.to_local(now).utcoffset().total_seconds() * 1000),
     'status': night_db.status,
-    # The announcer on the screen of the host (announcer.py), and the game itself.
-    'curtain': channel.epoch(night_db.curtain) if night_db.curtain else None,
+    # The end of the countdown after the big button, the announcer on the screen of the host
+    # (announcer.py), and the game itself.
+    'zero': channel.epoch(zero) if zero else None,
+    'curtain': channel.epoch(curtain) if curtain else None,
     'began': channel.epoch(night_db.began) if night_db.began else None,
     # Whether there is something on the channel right now, and from when on there is.
     'tv': bool(act),
@@ -133,6 +138,7 @@ def room_clock(key):
       state=state_of(night_db, datetime.utcnow()),
       deal=announcer.settings(),
       year=night_db.key.id(),
+      name=poker_store.name_text(night_db),
       is_demo='demo' in flask.request.args,
     )
   )

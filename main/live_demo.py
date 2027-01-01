@@ -6,6 +6,7 @@ needs nothing that runs in the background: whoever opens the page sees the
 match as far as it has got. Plain module: no App Engine imports.
 """
 
+import collections
 from datetime import timedelta
 import itertools
 import random
@@ -31,8 +32,22 @@ RALLY = (2, 9)
 BETWEEN = (4, 8)
 REST = {'ends': 14, 'set': 24}
 
+CLOSE = 2  # games at least for whoever loses a set: a final with a bagel shows little
 
-def play(start, chance=0.5, seed=1, actions=()):
+# How long one takes: the minutes from the moment that it starts to its last point, the seconds
+# of its warm-up, when nobody has served yet and everybody can still bet, its sets and its points
+# at most. pace: how quick its points go, 1 as above, for the rest of one that somebody has
+# played a part of.
+Length = collections.namedtuple('Length', 'minutes warm_up sets points pace')
+FAST, SHORT, LONG = 'fast', 'short', 'long'
+LENGTHS = {
+  FAST: Length(5, 60, 2, 105, 0.2),
+  SHORT: Length(15, 60, 3, 190, 0.4),
+  LONG: Length(40, 90, 3, 400, 1),
+}
+
+
+def play(start, chance=0.5, seed=1, actions=(), pace=1):
   """The taps of a whole match, point by point, from `start`. With `actions`, the rest of
   the match that has these already. `chance` is side 0's chance to win a set."""
   dice = random.Random(seed)
@@ -47,23 +62,29 @@ def play(start, chance=0.5, seed=1, actions=()):
   if score.server is None:
     tap(live_score.SERVE, side=dice.randrange(2), left=score.left)
   while score.winner is None:
-    now += timedelta(seconds=dice.randint(*BETWEEN) + dice.randint(*RALLY))
-    if score.pause:
-      now += timedelta(seconds=REST[score.pause['kind']])
+    rest = REST[score.pause['kind']] if score.pause else 0
+    now += timedelta(seconds=pace * (dice.randint(*BETWEEN) + dice.randint(*RALLY) + rest))
     mine = point + (SERVE_EDGE if score.serving == 0 else -SERVE_EDGE)
     tap(live_score.POINT, side=0 if dice.random() < mine else 1)
   return actions
 
 
-def good_match(start, chance=0.5, seed=1):
-  """The first match from this seed on that is worth watching: three sets, a
-  tie-break and a match point saved."""
+def good_match(start, chance=0.5, seed=1, length=LONG):
+  """The first match from this seed on that is worth watching, and it takes exactly as long as it
+  should. A long one has a tie-break and a match point saved."""
+  wanted = LENGTHS[length]
+  serve_at = start + timedelta(seconds=wanted.warm_up)
   for number in itertools.count(seed):
-    actions = play(start, chance, number)
+    actions = play(serve_at, chance, number)
     score = live_score.replay(actions)
+    is_close = all(min(one['games']) >= CLOSE for one in score.sets)
+    if len(score.sets) != wanted.sets or len(actions) > wanted.points or not is_close:
+      continue
     saved = sum(score.count['match_chances']) - sum(score.count['match_taken'])
-    if len(score.sets) == 3 and saved and any(one['tiebreak'] for one in score.sets):
-      return actions
+    if length == LONG and not (saved and any(one['tiebreak'] for one in score.sets)):
+      continue
+    left = timedelta(minutes=wanted.minutes, seconds=-wanted.warm_up)
+    return play(serve_at, chance, number, pace=left / (score.at - serve_at))
 
 
 def match_of(sets, start, seed=1):

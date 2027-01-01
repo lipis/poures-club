@@ -12,6 +12,10 @@ Those who watch have no buttons that do anything to the game, and nothing here h
 of money in it: only who sits down, who takes more chips, who is out. Everybody at the table
 is one of the characters (poker_cast.py), for every viewer: a TV can hang on a wall.
 
+Their host starts it. From that button on there are ten minutes on every screen (COUNT): a big
+clock, everybody who is expected and what the odds are on each of them, and at zero the
+announcer (announcer.py).
+
 The clock is the only thing that moves it on. So whoever opens the page finds what everybody
 else sees at that moment, and nothing runs in the background."""
 
@@ -23,6 +27,9 @@ import poker
 
 # What is on, in the order of the night.
 SQUARE, CHANGE, SPOTS, ROOM, OVER = ACTS = ('square', 'change', 'spots', 'room', 'over')
+# The ten minutes from the button of the host to the first hand, whenever they press it. They
+# are a part of the room: from there on it is all about this night.
+COUNT = 'count'
 
 EVE = timedelta(hours=1)  # the square, before midnight
 CLOSE = timedelta(seconds=60)  # and from here on the potato comes down its pole
@@ -43,17 +50,27 @@ STARS = 5
 Times = namedtuple('Times', 'midnight starts')
 
 
-def act_at(now, times, status, closed=None):
-  """What is on at this moment, None when nothing of it is. status: of the night."""
+def act_at(now, times, status, closed=None, is_called=False):
+  """What is on at this moment, None when nothing of it is. status: of the night. is_called:
+  its host has pressed the button, and times.starts is the end of the countdown."""
   if times.midnight <= now < times.midnight + MINUTE:
     return CHANGE
   if status == 'live':
     return ROOM
   if status == 'closed':
     return OVER if closed and closed <= now < closed + AFTER else None
+  if is_called and not times.midnight - CLUBS <= now < times.midnight:
+    return COUNT  # the old year has its own last minutes
   if times.midnight - EVE <= now < times.midnight:
     return SQUARE
   return SPOTS if first_spot(times) <= now < times.starts + LATE else None
+
+
+def showtime(now, midnight, wait, show):
+  """When the announcer comes on, for a host who presses the button now: after `wait`, unless he
+  would talk over the change of the year. show: how long he does."""
+  at, over = now + wait, midnight + MINUTE
+  return over if midnight - CLUBS - show < at < over else at
 
 
 def first_spot(times):

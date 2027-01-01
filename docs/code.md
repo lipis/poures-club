@@ -27,6 +27,7 @@ few members, put them in Tennis and log some matches. Your data is in
       control/       the pages, one file per area
       templates/     HTML (Jinja)
       static/src/    CSS (style/) and TypeScript (script/)
+      drawings/      the Excalidraw files of the guide
       config.py      the club's name and numbers
       i18n.py        the English for every Greek text
       i18n_es.py     the Spanish, i18n_da.py the Danish and i18n_ru.py the Russian
@@ -36,12 +37,16 @@ few members, put them in Tennis and log some matches. Your data is in
     bin/             scripts you run by hand
 
 Every feature starts with a comment on top of its file that says how it works and why.
-Read that first: `branches.py`, `training.py`, `support.py`, `thoughts.py`, `rating.py`,
-`live_score.py`, `match_story.py`, `press.py`, `slams.py`, `slam_race.py`, `bets.py`, `slips.py`,
-`chips.py`, `poker.py`, `poker_tour.py`, `poker_persona.py`, `poker_career.py`, `announcer.py`,
-`clubs.py`, `invites.py`, `tennis_profile.py`, `chess_profile.py`, `chess_tour.py`,
-`chess_title.py`, `camps.py`, `teams.py`, `academy.py`, `animals.py`, `bulldogs.py`,
-`instagram.py` and `push.py`.
+Read that first: `guide.py`, `branches.py`, `training.py`, `support.py`, `thoughts.py`, `rating.py`,
+`live_score.py`, `fans.py`, `match_story.py`, `press.py`, `slams.py`, `slam_race.py`, `bets.py`,
+`slips.py`, `chips.py`, `poker.py`, `poker_tour.py`, `poker_persona.py`, `poker_career.py`,
+`announcer.py`, `clubs.py`, `invites.py`, `tennis_profile.py`, `chess_profile.py`, `chess_tour.py`,
+`chess_title.py`, `camps.py`, `teams.py`, `academy.py`, `animals.py`, `flow.py`, `bulldogs.py`,
+`instagram.py`, `push.py`, `branch_tree.py`, `statutes.py` and `shares.py`.
+
+From the big button of a poker night to its first cards there are ten minutes, on every screen:
+`count()` in `poker_notify.py` starts them, `poker/night_count.html` and `site/poker.ts` are the
+page of the night, `poker/room.html` a tablet in the room, and `COUNT` in `poker_tv.py` the TV.
 
 The small TV in the header is `control/tv_header.py`: what is on it, for whom, and where a tap
 leads. `poker_board.py` is what it says of a night of poker, and `site/tune-in.ts` asks again
@@ -51,7 +56,7 @@ Poures TV is many small files. `tv_guide.py` has the channels and what is on at 
 `control/tv_shows.py` the shows, `control/tv_kids.py` the ones for the kids, `replays.py` and
 `control/tv_replay.py` the matches that are played again, and `control/tv_spots.py` the ads.
 `control/tv_new_year.py` is the change of the year in every club, and which second belongs to
-whom is in `site/clubs-midnight.ts`.
+whom is in `site/clubs-midnight.ts`. The one of Poures MTV is `site/mtv-drop.ts`.
 `crazy.py` is what it takes to be one of the crazy ones, and they (`control/tv_crazy.py`) and
 the public figures (`control/tv_figures.py`) are a show and an ad each. So are the works of
 art of `paintings.py` (`control/tv_gallery.py`), and at the end of every second break the
@@ -61,18 +66,29 @@ draws them from all that we have played, and `control/tv_slams.py` the ones abou
 Which one is on is up to a hat in the browser (`site/tv-hat.ts`), and what moves in them by itself
 is in `site/tv-segments.ts`. What the shop has is in
 `control/tv_shop.py`, the blackboard of the pub in `control/tv_board.py` and the real ads in
-`control/tv_friends.py`. What has really happened out there is in `real_life.py`, and
-`control/tv_real.py` puts it between the ads, in the news at eight and along the bottom.
-Whose turn it is of the ads (`site/tv-turns.ts`) and when the TV changes channel by itself
+`control/tv_friends.py`. The Grand Slams out there are in `real_life.py`, and `control/tv_real.py`
+puts the one that is on between the ads. Whose turn it is of the ads (`site/tv-turns.ts`), how
+often one of them is real (`site/tv-real.ts`) and when the TV changes channel by itself
 (`site/tv-zapping.ts`) is up to the browser, because only the browser knows what has really been
 on. What No. 1 wears, drives and gives away is in `control/tv_number_one.py`, and `pourcedes.py`
 is the car. The ads for a night of the poker club that is ahead are in `control/tv_reunion.py`
 and `control/tv_new_york.py`, and what the characters say in them in `poker_promo.py`. Its last
 hours, in numbers, are in `control/tv_build_up.py`, and their place in the day is `BUILD_UP` in
-`tv_guide.py`.
+`tv_guide.py`. What there is to drink, at the bar and on the table, is in `control/tv_bar.py`,
+and the places of the club, open and abandoned, are in `control/tv_houses.py`.
+The paper of old Manhattan, for the last evening of 2026, is in `old_city.py`, with its subtitles,
+and `control/tv_old_city.py` puts it on; `PAPER` in `tv_guide.py` is where it goes.
+Photos of an evening, each in the place of an ad, are in `control/tv_photos.py`, and the file with
+them comes in by the door of `control/page_files.py`. On the last evening of a year a clock in the
+corner of the whole screen counts down (`waitForYear` in `site/tv-programme.ts`), and at midnight
+the TV goes live to the place of a big night (`macro/live_from.html`), with the big fireworks of
+`site/poker-tv-sparks.ts` over it.
+What the big nights are called is in `poker_store.SPECIALS`, and their logo, PSOP, in
+`macro/psop.html`.
 `control/tv_programme.py` puts all of it on a page, `tv_desk.py` is what somebody has changed
 by hand, and `control/tv_owner.py` the control room that they do it from. `site/tv-window.ts`
-takes the picture out of the browser. A TV stays on for hours, so `site/tv-dress.ts` puts the
+takes the picture out of the browser, and `control/big_screen.py` puts it on a huge screen, with
+a phone for its remote. A TV stays on for hours, so `site/tv-dress.ts` puts the
 styles of a new version on it while it plays. Its script is the old one until somebody loads
 the page again. `tv_follows.py` is who follows what, and `control/tv_bells.py` is what their
 phones say. `audience.py` counts who is watching now, and `tv_ratings.py` keeps how many they
@@ -98,6 +114,10 @@ How the app gets on an iPhone is in `iphone.py`.
 
 What whoever runs the Academy has in their room is in `branch_desk.py`, `newcomers.py`,
 `academy_calls.py`, `outings.py` and `blackboard.py`.
+
+The guide, one page with a drawing for everything, is in `guide.py` and `control/guide.py`. Its
+drawings are files of Excalidraw in `drawings/`, and `bin/guide_drawings.mjs` makes the pictures
+out of them. `site/guide.ts` draws them again, stroke by stroke.
 
 ## The data model
 
@@ -136,7 +156,8 @@ anything that needs a manual step in the Google Cloud console.
 - **Icons** only from Bootstrap Icons, flags from `flag-icons`. **No circles**:
   rounded rectangles.
 - **Text** is Inter, headings and big numbers Manrope, handwriting Mansalva, and what
-  belongs to No. 1 is in GFS Didot (`typography.css`).
+  belongs to No. 1 is in GFS Didot, like the statutes and the founders' shares. The words on
+  the drawings of the guide are in Excalifont (`typography.css`).
 - **Words**: Greek inside `_()`, with its English in `i18n.py`, Spanish in
   `i18n_es.py`, Danish in `i18n_da.py` and Russian in `i18n_ru.py` in the same
   change. The long texts of the rules and privacy pages are in their templates,
@@ -168,6 +189,11 @@ anything that needs a manual step in the Google Cloud console.
   Sign-in, downloads and live tables need `hx-boost="false"`. What has to go on while
   the page changes is next to the `<body>`, not in it, and never moves from there: an
   `<iframe>` that is moved starts again.
+- **A TV can be on all day, with the script of this morning.** From page to page only the
+  `<body>` changes. A page that can't do without the new one has `bit/new_script.html`, which
+  loads all of it again, once. A question to the server says what its script can do, and an
+  answer that it wouldn't understand sends it to such a page (`stage_for()` in
+  `control/poker.py`, `news()` in `control/poker_tv.py`).
 - **One thing with music at a time.** Whatever starts to play says `musicStarts()`
   (`common/music.ts`), and what was on before it stops.
 - **What floats at the bottom of a phone stands on `--tabbar-height`**, never on a number:
@@ -176,14 +202,15 @@ anything that needs a manual step in the Google Cloud console.
 - **Ask before you show.** Use the check that exists: `sees_phone_of` for phones,
   `poker_store.is_member` for everything of the poker club, which is a closed one
   (`clubs.CLOSED`: where others see the clubs of a member, `User.public_club_keys`, and
-  where they see who plays, `poker_persona.masked()`). A visitor doesn't even hear of a
+  where they see who plays, `poker_persona.masked()`), and `poker_address.on_night()` for
+  where one of its places is, which is for even fewer. A visitor doesn't even hear of a
   closed one: `poker_store.known_clubs()` for a list of the clubs, `unheard_clubs()` in a
   template. Then `auth.crew_required` for a page of the crew,
   `show_slips()` for the money on a match (the free chips are for everybody), `show_poker_rules()` for the poker rules,
   `has_stories()` for a button to Instagram and `instagram_tags()` for whom to tag in a picture,
   `can_see`, `can_read` or `knows` for private pages. Whoever signed in may still be
   new: `User.in_lobby`, and they see what a visitor does. The others are `User.in_crew`.
-  Then make sure the sitemap, the share pictures and What's new don't give it away.
+  Then make sure the sitemap and the share pictures don't give it away.
 - **What one member says to another isn't news of the club.** Its notification says who it is
   from, `push.send(..., by=...)`, because two people may not want to hear from each other for a
   while.
@@ -200,6 +227,9 @@ anything that needs a manual step in the Google Cloud console.
 - **The header has to fit on a phone**, and a live match takes half of it. Anything small and
   new up there goes into `.topbar-signs` (`bit/header.html`), and what matters more before the
   rest: the last ones go when there is no room, and nothing ever pushes the page sideways.
+- **There is one countdown at a time.** A new one for the header is a line in
+  `control/countdown.py`, which picks. One on a page has `data-countdown`, and `header.css` does
+  the rest: the header keeps quiet there.
 - **Taps can arrive twice.** Every poker button carries `poker.mark()`, and one at the
   dinner of a bet says how many there should be, not one more; keep it.
 - **So can the taps of a live match, and from two phones.** Each says which score it saw
@@ -238,10 +268,10 @@ anything that needs a manual step in the Google Cloud console.
   nothing in there may use `random` by itself, or a link that isn't the same for all. It is
   drawn from what the programme has looked up already, and a test says when one asks for more.
   A joke is a line in `segments.py`, in all five languages.
-- **The real news are written by hand**, in `real_life.py`: what happened, one line of ours, and
-  the page where somebody has read it, in all five languages. Each has a last day, and then it
-  is off the air by itself. The mark on them (`tv/spot/real.html`, `tv-real.css`) and its blue are
-  for them alone.
+- **The real news are written by hand**, in `real_life.py`: a Grand Slam or who has just won it,
+  one line of ours, and the page where somebody has read it, in all five languages. Each comes on
+  and goes off the air by itself, on its first and its last day. The mark on them
+  (`tv/spot/real.html`, `tv-real.css`) and its blue are for them alone.
 - **Whatever is on the screen of Poures TV is also in a window of 432 by 270**, that somebody
   sees from the corner of an eye. It is the same template, so look at it there too:
   `/tv/window/`. A match in it is `live/part.html` with `alone`, and what is under the
@@ -254,23 +284,44 @@ anything that needs a manual step in the Google Cloud console.
 - **`:is(b, span)` weighs as much as a class** once it is built, because of the copy for older
   browsers. A rule for `span` alone that comes after it loses.
 - **The rules of a member's own place** for a poker night are in `house_rules.py`. A new one
-  needs its drawing in `img/house/`, and its spot in the house: `macro/poker_home.html`. The
-  ones that matter most come first, as the first five of a place are on its cards. The gang of a
-  place is saved by its name, so a changed one in `poker_turf.py` is lost to whoever had it.
+  needs its drawing in `img/house/`, its sound in `site/house-sound.ts`, and its spot in the
+  house: `macro/poker_home.html`. The ones that matter most come first, as the first five of a
+  place are on its cards. An animal is never on one: it sits on the table itself, so its key
+  goes in `table()` of `macro/poker_house.html` and in `PETS` of `site/house.ts` too. The form
+  sends all of itself with every tap, so whatever else changes a place goes through
+  `poker_house.save()`: a form that was opened before that is old, and loads again. The gang of
+  a place is saved by its name, so a changed one in `poker_turf.py` is lost to whoever had it.
   The links to order a deck, chips or a mat go to the page with the endpoint `poures_chips`,
   and without one they aren't there.
+- **Where a place really is** isn't part of it: it has a model and a form of its own, and only
+  `poker_address.py` says who reads it. A page that shows a place gets the address from
+  `poker_address.on_night()` and draws it with `macro/place_letter.html`, never from anywhere
+  else. A link with an address in it is `data-uncounted`, because Google Analytics notes where
+  a link leads. In a test it is always a made-up one.
 - **The bottles that people bring to a poker night, their shop and its hours** are all in
   `bags.py`. A day on which the shops close early goes in its `LAST_HOURS`, and without one
-  the page has only the hours of any week.
+  the page has only the hours of any week. The kinds that somebody can bring from anywhere else
+  are in `OTHERS`. What goes in a glass on the table and in which colour is in there too, in
+  `DRINKS` and `COLOURS`, and every kind has its own glass in `macro/poker_glasses.html`.
 - **The clock for the tablets of a poker night** (`templates/poker/room.html`) is a page on its
   own, written the way it was in 2015: old tablets have to run it. No arrow functions, no `let`,
   no `gap` in there, and a test looks. It takes nothing from the rest of the site, so a change
   to the styles doesn't reach it either.
+- **The page of a huge screen** (`templates/tv/big.html`) is written the same way, because a TV
+  has the browser of the year that it was made in. It only holds a frame and never loads again:
+  then the screen wouldn't be full any more, and nobody is there to press the button. What is in
+  the frame has `is-big` on it, and `big-screen.css` takes away all that somebody could press.
 - **Club keys and usernames are addresses.** Never rename a key in `clubs.py`.
 - **A member has one username, in two fields.** `User.nickname` is how they wrote it, and
   what everybody sees. `User.username` is the address that comes out of it. Only
   `User.rename()` changes them, both at once. A member that the code calls by name, such as
   the mentor, comes from `User.known()`, because they can pick another username too.
+- **A fan isn't a member, and may have no account.** Whether somebody is one goes through
+  `fans.find()` and `fans.sections_of()`, never `User.fan`: that is only their number, which stays
+  after they leave, and also when they join the club that they were a fan of. `Fan.idol` stays too,
+  so ask `fans.idol_of()`. A new section is a line in `fans.SECTIONS`, its colours in `fans.css`,
+  its gate in `fans.html`, and the last thing that happened there in `LATEST` of `control/fan.py`,
+  for the set in the header.
 - **Whoever comes from outside for a team has an account too** (`User.outsider`), but is no
   member. Whatever goes through everybody asks `User.members()`, never all the users, and
   `auth.login_required` doesn't let them in. What is theirs as well asks for
@@ -281,8 +332,16 @@ anything that needs a manual step in the Google Cloud console.
   contracts. It may also be no contract yet, when somebody has only asked for the seat
   (`Contract.applied`): that is for the two of them alone, in `teams.applicants()` and
   `teams.applications()`.
+- **When something works another way, so does its drawing in the guide.** To change one, open
+  its two files in `main/drawings/` at https://excalidraw.com, `.wide` for computers and `.tall`
+  for phones, save them over the old ones and run `bin/guide_drawings.mjs`. A text in there is a
+  key of `i18n.py`, in Greek. `tests/guide_test.py` knows the numbers that are in them, and says
+  when a text doesn't fit in its box in one of the languages.
+- **A drawing that only the crew may see** isn't in `OPEN` of `control/guide.py`, and a chapter
+  is in `CREW` of `guide.py`. The others get another drawing or no chapter at all, and no gap.
 - **The records of the clubs with a watch** are worked out in `garmin_club.py`, and those of
-  the mountains, which no watch keeps, in `trails.py`.
+  the mountains, which no watch keeps, in `trails.py`. The last twelve months, with no
+  records in them, are in `flow.py`.
 - **The flag next to a name** is `teams.flag_of()`, whoever it is, and on the pages of chess
   `chess_profile.flag_of()`. `User.country` of a member is where they live, and nobody else
   sees it.
@@ -292,11 +351,16 @@ anything that needs a manual step in the Google Cloud console.
 - **Whatever somebody runs without being an admin is a branch**: a class with its rules, the
   `small` print of its contract and the `steps` of its training in `branches.py` or next to its
   pages, `{{branch.card(key)}}` in the room that it is run from and `{{branch.door(key)}}` on
-  its page. The admins give it in Admin > Branches, so it needs no field and no page for that.
-  A step that they do for real right there has a template of its `own`, and no "I did it".
-  With `known` everybody may hear of it: it can be an open position, and the share image of its
-  contract says which job it is. When the code lets them do more or less than before, their
-  rules change with it, and they are asked to sign again.
+  its page. The admins give it in Admin > Departments, so it needs no field and no page for that.
+  On the tree there (`branch_tree.py`) it has a line about `why` it exists, and it hangs from
+  the one that it is a part of (`under`). A step that they do for real right there has a
+  template of its `own`, and no "I did it". With `known` everybody may hear of it: it is on the
+  tree of the crew too (`control/organization.py`, where `PAGES` says which page its seat leads
+  to), it can be an open position, whoever signs for it has a business card
+  (`og_cards.business_card()`), and the share image of its contract says which job it is.
+  When the code lets them do more or less than before, their rules change with it, and they are
+  asked to sign again. When the way a seat is given changes, or who decides something, its
+  article in `statutes.py` changes too.
 - **Who may do something there?** `branches.runs()`, never the field that says whose it is:
   it is theirs before they have signed for it, and they can't do anything with it yet. For the
   clubs that is `clubs.runs()`, for the poker nights `poker_store.runs_club()`. A page that
@@ -307,7 +371,8 @@ anything that needs a manual step in the Google Cloud console.
   is only for its members, on both sides (`support.answers()`). A page that is open isn't read
   yet, as it may have been fetched ahead: the script says when it is.
 - **A new club** needs its line in `clubs.py`, what the support says when somebody presses it
-  (`support.SAYS`), its sign for the back of the cards in `card_shapes.py`, and for the badge
+  (`support.SAYS`), what it is for in `branches.WHY` and its place on the tree in
+  `branch_tree.LIMBS`, its sign for the back of the cards in `card_shapes.py`, and for the badge
   of a founder its line in `founders.py` and an outfit in `macro/potato.html`; one with a page
   also needs its icon in `club_home.py`, a stop in `tour.py`, a world in `worlds.py` and a
   scene in `og_scenes.py`. The tests tell you what is missing.
@@ -319,5 +384,4 @@ anything that needs a manual step in the Google Cloud console.
   from the form at the bottom of the page or with `bin/page_file.py`. The script only leaves
   it at the door of the site, with a signature, and it goes on the page when whoever may add
   it says so in the admin (`control/page_files.py`).
-- **What's new** is for things members will enjoy, not for admin work.
 - **Python packages**: `uv add`, then the `uv export` line in `pyproject.toml`.

@@ -1,0 +1,14 @@
+## A telegram: what somebody has to say, at so much a word (control/tv_old_city.py, old_city.py).
+# import 'tv/old_city.html' as city
+{{city.street()}}
+<div class="oc-wire ts-box">
+  <p class="oc-office">{{show.office}}</p>
+  <p class="oc-date"><span>{{show.dateline}}</span> <span>{{'12:01 a.m.' if show.is_new else '11:58 p.m.'}}</span></p>
+  <p class="oc-to"><b>To</b> {{show.wire.to}}</p>
+  <p class="oc-to"><b>From</b> {{show.wire.sender}}</p>
+  # for line in show.wire.lines
+    <p class="oc-strip" style="--n: {{loop.index0}}"><span>{{line}}</span> <em>stop</em></p>
+  # endfor
+  <i class="oc-stamp" aria-hidden="true">PAID<br>1¢</i>
+</div>
+{{city.subtitles(show.said)}}
