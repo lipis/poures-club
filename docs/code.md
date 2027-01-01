@@ -76,7 +76,8 @@ draws them from all that we have played, and `control/tv_slams.py` the ones abou
 Which one is on is up to a hat in the browser (`site/tv-hat.ts`), and what moves in them by itself
 is in `site/tv-segments.ts`. What the shop has is in
 `control/tv_shop.py`, the blackboard of the pub in `control/tv_board.py` and the real ads in
-`control/tv_friends.py`. The Grand Slams out there are in `real_life.py`, and `control/tv_real.py`
+`control/tv_friends.py`. The ad of the summer camp, in Spanish for everybody, is in
+`control/tv_malaga.py`. The Grand Slams out there are in `real_life.py`, and `control/tv_real.py`
 puts the one that is on between the ads. Whose turn it is of the ads (`site/tv-turns.ts`), how
 often one of them is real (`site/tv-real.ts`) and when the TV changes channel by itself
 (`site/tv-zapping.ts`) is up to the browser, because only the browser knows what has really been

@@ -345,6 +345,8 @@ The short list. If you want to change something here, talk about it first.
 - **"Our main camp is in Malaga, that's why we are friends with Spain."** The summer camp has a
   page for everybody. It has no dates and no address on it: whoever runs the Academy says when. Some
   of us have a home there, and it never says who.
+- **The ad of the summer camp is in Spanish, for everybody.** The rest of the TV keeps
+  the language of whoever looks. It says to book early, and no day and no price.
 - **Skis and a snowboard are one club, Snow.** It is the same lift and the same slope, so there
   is one door, one page and one instructor for both, and nobody is asked which of the two it is.
   The snow falls where Snow is, and not over the whole site.

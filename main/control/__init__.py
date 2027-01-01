@@ -159,6 +159,7 @@ from .tv_board import *
 from .tv_number_one import *
 from .tv_new_year import *
 from .tv_friends import *
+from .tv_malaga import *
 from .tv_shop import *
 from .tv_gallery import *
 from .tv_reunion import *

@@ -1,0 +1,292 @@
+/* The summer camp in Malaga on Poures TV (templates/tv/spot/malaga.html). The drawing is the one of
+   its page (academy-malaga.css), and here the hours go by on their own: --at is when each of them
+   comes and --to when it goes. Without the motion there is only the end, the clay and what to do
+   about it. */
+.tv-malaga {
+  --all: 18s;
+  background: var(--oc-orange-9);
+  .ts-in {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 0;
+    padding: 0;
+    background: linear-gradient(160deg, var(--oc-orange-9), var(--oc-red-9));
+  }
+  .ma-view {
+    position: relative;
+    align-self: stretch;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .malaga-scene {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    min-height: 0;
+    [class^='at-'] {
+      transition: none;
+    }
+    .at-court {
+      opacity: 1;
+    }
+    /* Or a screen cuts the one who cooks in two. */
+    .at-espetos {
+      transform: translateX(-36px);
+    }
+  }
+  .malaga-sky {
+    fill: var(--oc-cyan-1);
+  }
+  .malaga-sea {
+    fill: var(--oc-cyan-5);
+  }
+  .malaga-hills {
+    fill: var(--oc-violet-2);
+  }
+  .malaga-sand {
+    fill: var(--oc-yellow-2);
+  }
+  .malaga-sun {
+    transform: translate(470px, 76px) rotate(12deg);
+  }
+  .ts-say {
+    align-items: stretch;
+    padding: 0 3.5cqw;
+  }
+  .ts-head {
+    font-size: 2.6em;
+  }
+  .ts-top > .fi {
+    margin-right: 0.3em;
+    border-radius: 0.15em;
+  }
+  .ma-words {
+    display: grid;
+    align-items: center;
+    > div {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.7em;
+      grid-area: 1 / 1;
+      min-width: 0;
+      opacity: 0;
+    }
+    > .ma-book {
+      opacity: 1;
+    }
+  }
+  .ma-button {
+    padding: 0.4em 0.8em;
+    border-radius: 0.5em;
+    background: var(--oc-yellow-4);
+    color: var(--oc-gray-9);
+    font-family: var(--font-family-display);
+    font-size: 1.5em;
+    font-weight: 800;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  :is(.at-sea, .ma-sea) {
+    --at: -1s;
+    --to: 3.2s;
+  }
+  :is(.at-siesta, .ma-siesta) {
+    --at: 3.2s;
+    --to: 6.4s;
+  }
+  :is(.at-espetos, .ma-espetos) {
+    --at: 6.4s;
+    --to: 9.6s;
+  }
+  :is(.at-court, .ma-court) {
+    --at: 9.6s;
+    --to: 12.8s;
+  }
+  .ma-book {
+    --at: 12.8s;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .malaga-scene [class^='at-'],
+    .ma-words > div {
+      animation:
+        ma-come 0.4s var(--at) both,
+        ma-go 0.4s var(--to) forwards;
+    }
+    .malaga-scene .at-court,
+    .ma-words > .ma-book {
+      animation: ma-come 0.4s var(--at) both;
+    }
+    .malaga-sky {
+      animation: ma-sky var(--all) both;
+    }
+    .malaga-sea {
+      animation: ma-sea var(--all) both;
+    }
+    .malaga-hills {
+      animation: ma-hills var(--all) both;
+    }
+    .malaga-sand {
+      animation: ma-sand var(--all) both;
+    }
+    .malaga-sun {
+      animation: ma-sun var(--all) both;
+    }
+    .ma-button {
+      animation: ma-press 1.2s 13.6s 3;
+    }
+    &:not(.is-on) * {
+      animation-play-state: paused !important;
+    }
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    .ts-in {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      padding: 0;
+    }
+    .ts-head {
+      font-size: 1.3em;
+    }
+    .ts-line {
+      font-size: 0.9em;
+    }
+    .ts-top,
+    .ma-book .ts-line {
+      display: none;
+    }
+    .ma-button {
+      padding-inline: 0.5em;
+      font-size: 0.82em;
+    }
+    .ma-words > div {
+      gap: 0.5em;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    .ts-in {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) auto;
+      gap: 0;
+      padding: 0;
+    }
+    .ts-say {
+      align-items: center;
+      padding: 3cqh 6cqw 4cqh;
+    }
+    .ts-head {
+      font-size: 1.9em;
+    }
+    .ma-words > div {
+      align-items: center;
+      gap: 0.5em;
+    }
+    .ma-button {
+      font-size: 1.5em;
+    }
+  }
+}
+@keyframes ma-come {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes ma-go {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes ma-press {
+  50% {
+    transform: scale(1.06);
+  }
+}
+/* The sea until 17%, the siesta until 35%, the sardines until 53% and then the clay. */
+@keyframes ma-sky {
+  0%,
+  17% {
+    fill: var(--oc-orange-2);
+  }
+  20%,
+  35% {
+    fill: var(--oc-blue-3);
+  }
+  38%,
+  53% {
+    fill: var(--oc-indigo-9);
+  }
+  56%,
+  100% {
+    fill: var(--oc-cyan-1);
+  }
+}
+@keyframes ma-sea {
+  0%,
+  17% {
+    fill: var(--oc-cyan-6);
+  }
+  20%,
+  35% {
+    fill: var(--oc-cyan-5);
+  }
+  38%,
+  53% {
+    fill: var(--oc-blue-9);
+  }
+  56%,
+  100% {
+    fill: var(--oc-cyan-5);
+  }
+}
+@keyframes ma-hills {
+  0%,
+  17% {
+    fill: var(--oc-grape-3);
+  }
+  20%,
+  35% {
+    fill: var(--oc-violet-2);
+  }
+  38%,
+  53% {
+    fill: var(--oc-gray-8);
+  }
+  56%,
+  100% {
+    fill: var(--oc-violet-2);
+  }
+}
+@keyframes ma-sand {
+  0%,
+  35% {
+    fill: var(--oc-yellow-2);
+  }
+  38%,
+  53% {
+    fill: var(--oc-orange-3);
+  }
+  56%,
+  100% {
+    fill: var(--oc-yellow-2);
+  }
+}
+@keyframes ma-sun {
+  0%,
+  17% {
+    transform: translate(270px, 104px) rotate(12deg);
+  }
+  20%,
+  35% {
+    transform: translate(540px, 48px) rotate(12deg);
+  }
+  38%,
+  53% {
+    transform: translate(130px, 300px) rotate(12deg);
+  }
+  56%,
+  100% {
+    transform: translate(470px, 76px) rotate(12deg);
+  }
+}

@@ -9,7 +9,7 @@ and gives away in tv_number_one.py, the big bets and the ads of Stoixismash in t
 night of poker that is ahead in tv_reunion.py and tv_new_york.py, one that has just been in
 tv_day_after.py, the bands of Poures MTV in
 mtv_spots.py, and the few that are real ads, for the work of somebody from the club, in
-tv_friends.py. One is no ad at all: a Grand Slam that is really on (tv_real.py).
+tv_friends.py. The summer camp of the Academy is in tv_malaga.py. One is no ad at all: a Grand Slam that is really on (tv_real.py).
 
 They are targeted. Each kind has a function here that takes a Viewer and answers with what
 the ad needs, or None when it has nothing to say to them, and each says on the screen why
