@@ -40044,7 +40044,11 @@ class AppTest(unittest.TestCase):
     self.act(url, do='undo', n='3')
     self.assertEqual(night_db.key.get(use_cache=False).pot, 4000)
     page = self.act(url, do='buy', player='g1', amount='30')
-    self.assertIn('Έξω, χωρίς μάρκες', page)  # out of chips: one tap
+    # One button to leave, and it says with how much: nothing, until somebody changes it.
+    leaves = '%s <span data-poker-leaves>%s\u00a0€</span></span></button>'
+    self.assertIn(leaves % ('Φεύγω με', '0'), page)
+    self.assertIn(leaves % ('Φεύγει με', '0'), page)
+    self.assertEqual(page.count('name="custom"'), page.count('data-poker-leaves'))
     # Out: the guest busts, Bob wins, the last one takes the rest.
     page = self.act(url, do='out', player='g1', custom='0')
     # Who is out waits folded underneath the table.
@@ -40056,7 +40060,7 @@ class AppTest(unittest.TestCase):
     self.login(self.alice)
     page = self.act(url)
     self.assertIn('value="30"', page)  # what's left for Alice
-    self.assertNotIn('Έξω, χωρίς μάρκες', page)  # the last one takes the pot
+    self.assertIn(leaves % ('Φεύγω με', '30'), page)  # the last one takes the pot
     self.assertNotIn('Κλείσε τη βραδιά', page)
     self.act(url, do='out', custom='30')
     page = self.act(url)
@@ -42052,6 +42056,7 @@ class AppTest(unittest.TestCase):
     page = self.act(url)
     self.assertNotIn(leave, page)
     self.assertIn(lost, page)
+    self.assertIn('Έχασα</button>', page)
     self.assertIn('Έχει ήδη βάλει λεφτά', self.act(url, do='leave'))
     self.login(self.carol)
     self.assertNotIn(leave, self.act(url))
@@ -42076,7 +42081,8 @@ class AppTest(unittest.TestCase):
       self.act(url, do='guest', name=name)
     night_db = night_db.key.get(use_cache=False)
     for player in night_db.players:
-      self.act(url, do='buy', player=player['id'], times='2')  # never double in a freezeout
+      page = self.act(url, do='buy', player=player['id'], times='2')  # never double in a freezeout
+    self.assertNotIn('Έξω με', page)  # somebody may still come in, and change what a place takes
     self.assertIn('Στο freezeout δεν έχει rebuy', self.act(url, do='buy', times='1'))
     self.act(url, do='start')
     self.wind_clock(night_db, 41)
@@ -42085,11 +42091,17 @@ class AppTest(unittest.TestCase):
     self.assertIn('κλείδωσαν', page)
     # 6 entrants, 120 euros: 65/35 rounds to 80/40.
     self.assertIn('value="80"', page)
+    # Whoever goes out now leaves with nothing, and the button says so.
+    self.assertIn('Έχασα, φεύγω με 0\u00a0€</button>', page)
+    self.assertEqual(page.count('Έξω με 0\u00a0€</button>'), 5)
     # Three left and two paid: the payouts stand out more on the bubble only.
     for player, bubble in (('g1', False), ('g2', False), ('g3', True), ('g4', False)):
       page = self.act(url, do='bust', player=player)
       self.assertIn('poker-payouts', page)
       self.assertEqual('is-bubble' in page, bubble, player)
+    # Two left: even the one who loses gets paid.
+    self.assertIn('Έχασα, φεύγω με 40\u00a0€</button>', page)
+    self.assertEqual(page.count('Έξω με 40\u00a0€</button>'), 1)
     self.assertIn('data-poker-deal="12000"', page)  # what the last amount is worked out from
     self.assertIn(
       'Η μοιρασιά πρέπει', self.act(url, do='deal', **{'deal-' + alice: '60', 'deal-' + bob: '50'})

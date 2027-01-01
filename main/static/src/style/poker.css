@@ -755,23 +755,19 @@
   border-radius: 12px;
   font-weight: 800;
 }
-.poker-out .btn-danger {
+.poker-out .btn {
   font-weight: 700;
 }
-/* Leave with an amount: −5 [amount] +5, then the button. */
-.poker-leave-row {
-  display: flex;
-  gap: 8px;
-  .poker-stepper {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-  .poker-stepper .btn {
+/* Leave with an amount: −5 [amount] +5, and under it the button that says it. */
+.poker-stepper + .btn-block {
+  margin-top: 8px;
+}
+.poker-stepper {
+  .btn {
     min-width: 48px;
-    font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
-  .poker-stepper input {
+  input {
     text-align: center;
     font-size: 18px;
     font-weight: 700;
@@ -783,29 +779,9 @@
       margin: 0;
     }
   }
-  > .btn {
-    flex: none;
-    font-weight: 700;
-  }
 }
 .poker-out .help-block {
   margin: 4px 0 0;
-}
-/* Out of a tournament: the button, and when to tap it next to it. */
-.poker-out-line {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  .btn {
-    flex: none;
-  }
-  .help-block {
-    margin: 0;
-    font-size: 13px;
-  }
-}
-.poker-bust .btn-danger {
-  font-weight: 700;
 }
 .poker-leave,
 .poker-not-me {

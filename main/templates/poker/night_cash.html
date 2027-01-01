@@ -23,9 +23,9 @@
   # endif
 # endmacro
 
-## Buy-in (or top up) in tens, and out, for one player. Out is two ways:
-## "Out" with nothing left (one tap), or leaving with an amount in fives
-## that −5 / +5 move (Lipis, 2026-12-20).
+## Buy-in (or top up) in tens, and out, for one player. There is one button to
+## leave, and it says with how much: nothing, until −5 / +5 move the amount in
+## fives or somebody types it (poker.ts). Only the last one starts with the pot.
 # macro money_forms(p)
   # set playing = p.line.playing
   <div class="poker-money">
@@ -40,28 +40,20 @@
     </form>
     # if playing
       # set last = p.suggested is not none
+      # set leaves = p.suggested if last else 0
       <form method="POST" action="{{act_url}}" data-poker-form class="poker-out">
         {{hidden('out', p)}}
-        <label class="poker-money-label" for="out-{{p.id}}">{{_('Φεύγω με') if p.mine else _('Φεύγει με')}}</label>
-        <div class="poker-leave-row">
-          <div class="input-group poker-stepper">
-            <span class="input-group-btn"><button type="button" class="btn btn-default" data-poker-nudge="-5" aria-label="−5 €">−5</button></span>
-            <input type="number" id="out-{{p.id}}" name="custom" class="form-control" inputmode="numeric" min="0" max="{{(pot // 100) if pot else 0}}" step="{{'any' if last else 5}}" autocomplete="off" value="{{(p.suggested if last else p.line['in'])|poker_euros}}" aria-label="{{_('Πόσα παίρνει')}}">
-            <span class="input-group-btn"><button type="button" class="btn btn-default" data-poker-nudge="5" aria-label="+5 €">+5</button></span>
-          </div>
-          <button type="submit" class="btn btn-primary"><span class="bi bi-box-arrow-right"></span> {{_('Φεύγω') if p.mine else _('Φεύγει')}}</button>
+        <label class="poker-money-label" for="out-{{p.id}}">{{_('Πόσα παίρνω') if p.mine else _('Πόσα παίρνει')}}</label>
+        <div class="input-group poker-stepper">
+          <span class="input-group-btn"><button type="button" class="btn btn-default" data-poker-nudge="-5" aria-label="−5 €">−5</button></span>
+          <input type="number" id="out-{{p.id}}" name="custom" class="form-control" inputmode="numeric" min="0" max="{{(pot // 100) if pot else 0}}" step="{{'any' if last else 5}}" autocomplete="off" value="{{leaves|poker_euros}}" data-poker-leave>
+          <span class="input-group-btn"><button type="button" class="btn btn-default" data-poker-nudge="5" aria-label="+5 €">+5</button></span>
         </div>
+        <button type="submit" class="btn btn-primary btn-block"><span class="bi bi-box-arrow-right"></span> <span>{{_('Φεύγω με') if p.mine else _('Φεύγει με')}} <span data-poker-leaves>{{leaves|poker_money}}</span></span></button>
         # if last
           <p class="help-block">{{_('Είναι ο τελευταίος στο τραπέζι: παίρνει ό,τι έμεινε στο pot.')}}</p>
         # endif
       </form>
-      # if not last or not pot
-        <form method="POST" action="{{act_url}}" data-poker-form class="poker-bust">
-          {{hidden('out', p)}}
-          <input type="hidden" name="custom" value="0">
-          <button type="submit" class="btn btn-danger btn-block"><span class="bi bi-x-octagon"></span> {{_('Έξω, χωρίς μάρκες')}}</button>
-        </form>
-      # endif
     # endif
   </div>
 # endmacro

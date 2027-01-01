@@ -1329,6 +1329,8 @@ def tour_context(night_db, context, now):
     'average': chips // len(left) if left else 0,
     'payout_table': table,
     'payout_fixed': not late,
+    # What whoever goes out now takes, once nobody can come in any more.
+    'out_takes': None if late else table[len(left) - 1] if 0 < len(left) <= len(table) else 0,
     'levels': levels,
     'bubble': playing_on and len(left) == paid + 1,
     'in_money': playing_on and len(left) <= paid,
