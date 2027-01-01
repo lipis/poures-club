@@ -2,10 +2,12 @@
 
 import os
 import sys
+import unicodedata
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'main'))
 
+import greek_names  # noqa: E402
 import greek_spelling  # noqa: E402
 
 # Wherever they are.
@@ -23,13 +25,23 @@ GREEK = {
   'Anna-Maria Nikolaidou': 'Άννα-Μαρία Νικολαΐδου',
   'Papadakis Nikos': 'Παπαδάκης Νίκος',
   'Yannis Markou': 'Γιάννης Μάρκου',
+  'Kostas Economou': 'Κώστας Οικονόμου',
+  'Maria Markou': 'Μαρία Μάρκου',
+  'Andreas Charalambous': 'Ανδρέας Χαραλάμπους',
+  # Surnames that nobody has, so that they aren't in the list.
+  'Nikos Patatandreou': 'Νίκος Πατατανδρέου',
+  'Nikos Koukouthanasis': 'Νίκος Κουκουθανάσης',
+  'Eleni Patatopsaraki': 'Ελένη Πατατοψαράκη',
+  'Kostas Gkazozidis': 'Κώστας Γκαζοζίδης',
+  'Stayros Xinopatatakis': 'Σταύρος Ξινοπατατάκης',
+  'ΕΛΕΝΗ ΤΗΓΑΝΙΤΑΚΗ': 'Ελένη Τηγανιτάκη',
 }
 # The same letters, and it takes Greece or Cyprus to be sure.
 AT_HOME = {
   'George Papadakis': 'Γιώργος Παπαδάκης',
   'Nikos': 'Νίκος',
   'Nikos P.': 'Νίκος Π.',
-  'Maria Markou': 'Μαρία Μάρκου',
+  'Thomas Pappas': 'Θωμάς Παππάς',
 }
 # Nobody touches these, in Greece either.
 OTHERS = [
@@ -43,6 +55,9 @@ OTHERS = [
   'Ronan McPotato',
   'Lars van der Berg',
   'Ζήκο Falta',
+  'Nikos Smith',
+  'Νίκος Smith',
+  'Dr. Nikos Papadakis',
   'J. R. Potato',
   'Сергей Иванов',
   'google_user_12',
@@ -75,10 +90,17 @@ class GreekSpellingTest(unittest.TestCase):
     for name in (*GREEK.values(), *AT_HOME.values()):
       self.assertEqual(greek_spelling.proper(name, 'GR'), name)
 
+  def test_the_names_that_we_know_are_written_well(self):
+    for name in (*greek_names.MEN, *greek_names.WOMEN, *greek_names.SURNAMES):
+      self.assertRegex(name, '^[Α-ΩΆ-Ώ][α-ωά-ώΐΰ]+$')
+      self.assertEqual(unicodedata.normalize('NFD', name).count('\u0301'), 1, name)
+
   def test_first_name(self):
     first = greek_spelling.first_name
     self.assertEqual(first('Γιώργος Παπαδόπουλος'), 'Γιώργος')
     self.assertEqual(first('Παπαδάκης Νίκος'), 'Νίκος')
+    self.assertEqual(first('Παπαδάκης Νίκος', 'Papadakis'), 'Νίκος')
+    self.assertEqual(first('Νίκος Π.'), 'Νίκος')
     self.assertEqual(first('Potato Lars', 'Lars'), 'Lars')
     self.assertEqual(first('J. R. Potato'), 'J. R. Potato')
     self.assertEqual(first('Lars'), 'Lars')

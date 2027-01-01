@@ -52,7 +52,7 @@ class GreeklishTest(unittest.TestCase):
   def test_the_start_is_enough(self):
     asked = [
       ['Γιώργος', 'geo'],
-      ['Γεωργιάδης', 'geo'],
+      ['Γεωργόπουλος', 'geo'],
       ['George', 'geo'],
       ['George', 'γεω'],
       ['Papadopoulos', 'παπαδ'],
