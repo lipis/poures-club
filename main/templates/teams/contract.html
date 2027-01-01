@@ -61,7 +61,11 @@
   # if asks or signed
     <div class="{{'diploma-desk' if is_academy else 'contract-desk'}} {{'is-signed' if signed}}">
       # if is_academy
-        {% call(where) papers.contract(job, hand_db or job.worker or job.db, boss, signed_day, boss_day, 'them' if scene == 'ask', scene == 'ask') %}
+        # set is_house = job.db.for_academy
+        # if is_house
+          # set between = _('Με την ίδια υπογραφή παίρνεις και το δίπλωμα της Academy.') if lacks else _('Η Poures Academy σε προσλαμβάνει για τη δική της ομάδα.')
+        # endif
+        {% call(where) papers.contract(job, hand_db or job.worker or job.db, boss, signed_day, boss_day, 'them' if scene == 'ask', scene == 'ask', terms=house_terms if is_house, between=between) %}
           {{sign_form() if where == 'taps' and scene == 'ask'}}
         {% endcall %}
       # else
@@ -147,7 +151,9 @@
       # if scene == 'mine'
         <aside class="contract-next">
           <h2>{{_('Το συμβόλαιο είναι έτοιμο')}}</h2>
-          # if boss
+          # if job.db.for_academy
+            <p>{{_('Η υπογραφή της Academy είναι ήδη πάνω. Μόλις μπει και η δεύτερη, είναι στην ομάδα.')}}</p>
+          # elif boss
             <p>{{_('Η υπογραφή της Academy είναι ήδη πάνω. Μόλις μπει και η δεύτερη, είναι δίπλωμα.') if boss_day else _('Μετά υπογράφει και η Academy. Μέχρι τότε δεν μπαίνει ούτε στη λίστα ούτε σε box.')}}</p>
           # endif
           # if job.worker
@@ -165,7 +171,7 @@
               <p>{{_('Στη λίστα το έβαλε: {name}. Ίσως ξέρει πού να το στείλεις.', name=added_by.nickname)}}</p>
             # endif
           # endif
-          <button type="button" class="btn btn-primary btn-block" data-contract-send="{{link}}" data-text="{{_('Σε θέλω στην ομάδα. Υπογράφεις εδώ:') if job.user else _('Σε θέλουμε στο επιτελείο. Υπογράφεις εδώ:')}}" data-copied="{{_('Αντιγράφηκε')}}"><span class="bi bi-share" aria-hidden="true"></span> <span>{{_('Στείλε το συμβόλαιο')}}</span></button>
+          <button type="button" class="btn btn-primary btn-block" data-contract-send="{{link}}" data-text="{{_('Σε θέλω στην ομάδα. Υπογράφεις εδώ:') if job.user else _('Σε θέλουμε στην ομάδα της Academy. Υπογράφεις εδώ:') if job.db.for_academy else _('Σε θέλουμε στο επιτελείο. Υπογράφεις εδώ:')}}" data-copied="{{_('Αντιγράφηκε')}}"><span class="bi bi-share" aria-hidden="true"></span> <span>{{_('Στείλε το συμβόλαιο')}}</span></button>
           <figure class="contract-qr">
             <img src="{{url_for('contract_qr', ref=job.ref)}}" alt="QR" width="180" height="180">
             <figcaption>{{_('Αν είναι δίπλα σου, το σκανάρει.')}}</figcaption>

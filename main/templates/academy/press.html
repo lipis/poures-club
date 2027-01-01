@@ -1,0 +1,109 @@
+## For whoever writes about the Poures Academy (control/academy_house.py): its news, its numbers, its
+## logo and whom to ask.
+# extends 'base.html'
+# import 'macro/academy_desk.html' as desk with context
+# import 'macro/academy_house.html' as house with context
+# import 'macro/team.html' as box
+
+# macro download(url, file, name, kind)
+  <li><a href="{{url}}" download="{{file}}" hx-boost="false"><img src="{{url}}" alt="" loading="lazy"> <span><b>{{name}}</b> <small>{{kind}}</small></span> <span class="bi bi-download" aria-hidden="true"></span></a></li>
+# endmacro
+
+# block content
+  <div class="row history-page academy">
+    <div class="col-xs-12">
+      <header class="history-hero academy-head">
+        <div class="history-kicker"><img src="/p/img/academy/mark.svg" alt=""> Poures Academy {{branch.place}}</div>
+        <h1>{{_('Γραφείο τύπου')}}</h1>
+        <p>{{_('Γράφεις για εμάς; Εδώ είναι όλα. Οι δικαιολογίες δίνονται χωριστά.')}}</p>
+      </header>
+      {{house.rooms()}}
+
+      <div class="press-room">
+        <section class="press-news" id="news">
+          <h2>{{_('Τα νέα')}}</h2>
+          # if says
+            <article class="story-card press-says">
+              <small><span class="bi bi-megaphone-fill" aria-hidden="true"></span> {{_('Ανακοίνωση της διοίκησης')}}</small>
+              <blockquote>{{_(says.line)}}</blockquote>
+              <p>{{desk.name(says.by)}} · {{says.day|date_text('day')}}</p>
+            </article>
+          # endif
+          # if news
+            <ol class="story-card press-list">
+              # for one in news
+                <li>
+                  <a href="{{diploma_url(one.who) if one.kind == 'diploma' else url_for('player_profile', username=one.who.username)}}">
+                    <span class="staff-face"><img src="{{one.who.avatar_url_size(128)}}" alt="" loading="lazy">{{box.flag(one.who)}}</span>
+                    <span>
+                      <span class="press-day">{{one.day|date_text}}</span>
+                      # if one.kind == 'joined'
+                        <b>{{_('{name}: στην ομάδα της Academy', name=one.who.nickname)}}</b>
+                        {{box.work(one.what)}}
+                      # elif one.kind == 'left'
+                        <b>{{_('Χωρίζουμε σαν φίλοι.')}}</b>
+                        <small>{{one.who.nickname}}</small>
+                      # else
+                        <b>{{_('{name}: με δίπλωμα', name=one.who.nickname)}}</b>
+                        <small>{{_('Δίπλωμα της Academy, Νο {n}.', n=one.what.number)}}</small>
+                      # endif
+                    </span>
+                  </a>
+                </li>
+              # endfor
+            </ol>
+          # elif not says
+            <p class="story-card press-none">{{_('Κανένα νέο, καλό νέο.')}}</p>
+          # endif
+        </section>
+
+        <div class="press-side">
+          <section class="story-card press-ask">
+            <h2>{{_('Ποιος απαντάει')}}</h2>
+            # if officers
+              <ul>
+                # for job in officers
+                  {{house.member(job)}}
+                # endfor
+              </ul>
+            # else
+              <ul>
+                <li class="house-member">
+                  <a href="{{url_for('player_profile', username=branch.owner.username)}}">
+                    {{desk.face(branch.owner, 128)}}
+                    <span class="academy-who"><b>{{desk.name(branch.owner)}}</b> <small>{{_('Μέχρι να βρούμε υπεύθυνο τύπου, απαντάει η διοίκηση.')}}</small></span>
+                  </a>
+                </li>
+              </ul>
+            # endif
+          </section>
+
+          # if numbers
+            <section class="story-card press-numbers">
+              <h2>{{_('Σε αριθμούς')}}</h2>
+              <dl>
+                # for number, what in numbers
+                  <div><dt>{{what}}</dt><dd>{{number}}</dd></div>
+                # endfor
+              </dl>
+            </section>
+          # endif
+
+          <section class="story-card press-about">
+            <h2>{{_('Σε δύο γραμμές')}}</h2>
+            <p>{{_('Η Poures Academy έχει το τρέξιμο, το ποδήλατο, το τένις και το χιόνι κάτω από την ίδια στέγη. Από εδώ περνάει και όποιος κάθεται στο box ενός παίχτη, με δίπλωμα.')}}</p>
+          </section>
+
+          <section class="story-card press-kit">
+            <h2>{{_('Το σήμα')}}</h2>
+            <ul>
+              {{download('/p/img/academy/logo.svg', 'poures-academy.svg', _('Ολόκληρο'), 'SVG')}}
+              {{download('/p/img/academy/mark.svg', 'poures-academy-mark.svg', _('Μικρό'), 'SVG')}}
+              {{download(picture, 'poures-academy.jpg', _('Εικόνα για άρθρο'), 'JPG, 1200 × 630')}}
+            </ul>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+# endblock

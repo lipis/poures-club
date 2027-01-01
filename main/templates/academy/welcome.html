@@ -89,8 +89,9 @@
         # if branch.tennis
           {{person(desk.face(branch.tennis, 192), _('Τένις'), desk.name(branch.tennis), 2)}}
         # endif
-        # for job in coaches if worker_on(job)
-          {{person(desk.face(worker_on(job), 192), (_('Εκπαιδευτής') if job.sport == 'snow' else _(job.role.name)) ~ ' · ' ~ _(job.sport_name), name_on(job), loop.index + 2)}}
+        # for job in waiting
+          # set teaches_snow = job.sport == 'snow' and job.role.key == 'main'
+          {{person(desk.face(job.worker, 192), (_('Εκπαιδευτής') if teaches_snow else _(job.role.name)) ~ ' · ' ~ _(job.sport_name), name_on(job), loop.index + 2)}}
         # endfor
       </ul>
       # if totals

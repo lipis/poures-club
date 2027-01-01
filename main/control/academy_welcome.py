@@ -15,6 +15,7 @@ import flask
 
 import i18n
 import slam_store
+import teams
 
 from i18n import gettext as _
 from i18n import plural
@@ -27,6 +28,7 @@ from .academy import first_coach
 from .academy import picture_url
 from .academy import sports
 from .academy import squad
+from .academy_house import people_now
 from .diplomas import academy_people
 from .history import viewer
 from .outings import outings_for
@@ -45,6 +47,8 @@ SCENES = (
   ('people', 9),
   ('end', 0),
 )
+# So many people by name, or they don't all fit on a small phone.
+NAMES = 4
 
 
 def slam_now():
@@ -68,12 +72,27 @@ def totals(found):
   return [row for row in rows if row[0]]
 
 
+def who_waits(branch):
+  """Who is there for them, next to whoever runs it (teams.Job): whoever coaches a sport, and then
+  the team of the Academy itself, each of them once. Whoever hasn't signed yet is no news for
+  everybody."""
+  bosses = [user_db for user_db in (branch.owner, branch.tennis) if user_db]
+  coaches = [first_coach(branch, sport) for sport in COACHED]
+  jobs = [job for job in coaches if job and job.is_on and job.worker]
+  jobs += people_now(teams.everything())
+  known, found = {user_db.key for user_db in bosses}, []
+  for job in jobs:
+    if job.worker.key not in known:
+      known.add(job.worker.key)
+      found.append(job)
+  return found[: NAMES - len(bosses)]
+
+
 @app.route('/academy/welcome/')
 def academy_welcome():
   branch, me = branch_or_404(), viewer()
   today = slam_store.today()
   found = squad(today, logs=False)
-  coaches = [first_coach(branch, sport) for sport in COACHED]
   trips = [trip for trip in outings_for() if not trip['is_off']]
   return flask.render_template(
     'academy/welcome.html',
@@ -90,8 +109,7 @@ def academy_welcome():
     slam=slam_now(),
     # The first time that we go out for each of them.
     trips={club: trip for trip in reversed(trips) for club in trip['about'].clubs},
-    # Whoever hasn't signed yet is no news for everybody.
-    coaches=[job for job in coaches if job and job.is_on],
+    waiting=who_waits(branch),
     totals=totals(found),
     today=today,
   )
