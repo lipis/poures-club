@@ -1,0 +1,114 @@
+# extends 'base.html'
+# import 'macro/branch.html' as branches with context
+# import 'macro/club_join.html' as joining
+# import 'macro/mtv_studio.html' as sleeves with context
+# import 'macro/studio.html' as art with context
+## The page of the Studio (control/studio.py): the bands, where they play next, and what we promise
+## them. runs: whoever looks runs the club, and sees the ones that haven't said yes yet.
+
+# block content
+  # set me = current_user.user_db
+  # set is_in = me and 'studio' in me.club_tags_keys()
+  <div class="row history-page stu">
+    <div class="col-xs-12">
+      <header class="history-hero stu-hero">
+        <div class="stu-hello">
+          <div class="history-kicker">{{_('Δισκογραφική')}}</div>
+          <h1>Studio</h1>
+          <p>{{_('Βγάζουμε μπάντες. Εκείνες φέρνουν όλους τους δίσκους τους και γράφουν πού παίζουν. Εμείς τις βάζουμε στην TV και στο ραδιόφωνο, και ανεβάζουμε την ένταση.')}}</p>
+          <nav class="history-toc">
+            <a href="{{url_for('clubs')}}">&larr; {{_('Τα club μας')}}</a>
+            {{branches.door('studio')}}
+            <a href="{{channel}}"><span class="bi bi-tv" aria-hidden="true"></span> Poures MTV</a>
+            <a href="{{url_for('station_page')}}"><span class="bi bi-broadcast-pin" aria-hidden="true"></span> Poures Radio</a>
+          </nav>
+        </div>
+        {{art.room()}}
+      </header>
+
+      # if not is_in
+        {% call joining.door_card('studio', 'studio', me) %}
+          <h2>{{_('Ξέρεις να κρατάς ρυθμό;')}}</h2>
+          <p>{{_('Ούτε εμείς. Μπες, και θα μάθουμε μαζί ποιο κουμπί κάνει τι.')}}</p>
+        {% endcall %}
+      # endif
+
+      # with fan_keys = ['studio']
+        # include 'bit/fan_strip.html'
+      # endwith
+
+      # if concerts
+        <section class="story-card stu-next" id="concerts">
+          <h2>{{_('Πού παίζουν')}}</h2>
+          <ol class="stu-dates">
+            # for one, row in concerts
+              <li>{{art.date(one, day_of(one), row.name, url_for('studio_band', ref=row.key.id()))}}{{art.tickets(one)}}</li>
+            # endfor
+          </ol>
+        </section>
+      # endif
+
+      <section class="stu-bands ms-bands" id="bands">
+        <h2>{{_('Οι μπάντες')}}</h2>
+        <ul>
+          # for one in cards
+            <li>
+              <a class="ms-band ms-paint" data-paint="{{loop.index0 % 5}}" href="{{url_for('studio_band' if one.is_out else 'studio_desk', ref=one.ref)}}">
+                {{sleeves.sleeve(one.name, one.covers)}}
+                <span class="ms-label">
+                  <b>{{one.name}}</b>
+                  <small>{{plural(one.songs, '1 τραγούδι', '{n} τραγούδια').format(n=one.songs) if one.songs else _('Θέλει τραγούδια')}}{% if one.years %} · {{art.span(one.years)}}{% endif %}</small>
+                </span>
+                # if not one.is_out
+                  <span class="ms-lamp is-waiting">{{_('Περιμένει το ναι')}}</span>
+                # endif
+              </a>
+            </li>
+          # else
+            # if not runs
+              <li class="stu-empty">{{_('Η πρώτη κασέτα είναι ακόμα άδεια. Κάποιος κουρδίζει.')}}</li>
+            # endif
+          # endfor
+          # if runs and has_more
+            <li>
+              <form class="ms-new" method="POST" action="{{url_for('studio_sign')}}">
+                {{form.csrf_token}}
+                <b>{{_('Καινούρια μπάντα')}}</b>
+                <p>{{_('Γράψε πώς τη λένε, και στείλε της το πάσο της. Τα υπόλοιπα τα φέρνει μόνη της.')}}</p>
+                <input class="form-control" name="name" maxlength="{{longest}}" required autocomplete="off" placeholder="{{_('Πώς τη λένε την μπάντα;')}}" aria-label="{{_('Πώς τη λένε την μπάντα;')}}">
+                <button class="btn btn-primary btn-loading">{{_('Υπόγραψέ την')}}</button>
+              </form>
+            </li>
+          # endif
+        </ul>
+      </section>
+
+      <section class="story-card stu-deal" id="deal">
+        <h2>{{_('Τι τους τάζουμε')}}</h2>
+        {{art.promises(false, channel)}}
+        # if not runs
+          <p>{{_('Έχεις μπάντα; Πες το σε όποιον ξέρεις από εμάς, και έρχεται το πάσο σας στο WhatsApp. Λογαριασμό δεν χρειάζεστε, και λεφτά δεν παίρνει κανείς.')}}</p>
+        # endif
+      </section>
+
+      # if members
+        <section class="story-card stu-crew" id="crew">
+          <h2>{{_('Πίσω από την κονσόλα')}}</h2>
+          <ul>
+            # for member in members
+              <li>
+                <a href="{{url_for('player_profile', username=member.username)}}">
+                  {% call founder_avatar(member) %}<img src="{{member.avatar_url_size(160)}}" alt="" loading="lazy">{% endcall %}
+                  <b>{{founder_name(member, member.nickname or member.name)}}</b>
+                  # if owner and owner.key == member.key
+                    <small>{{captain_title('studio')}}</small>
+                  # endif
+                </a>
+              </li>
+            # endfor
+          </ul>
+        </section>
+      # endif
+    </div>
+  </div>
+# endblock

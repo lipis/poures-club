@@ -1,0 +1,24 @@
+## A band of the Studio (control/studio.py): its records, and where it plays next. Without any band it
+## is the room itself, and an invitation.
+# import 'macro/mtv_studio.html' as sleeves with context
+# if show.band
+  <div class="ts-say">
+    <p class="ts-top">Studio</p>
+    <p class="ts-head">{{show.band}}</p>
+    <p class="ts-line">
+      # if show.is_live
+        <span class="bi bi-calendar2-heart-fill" aria-hidden="true"></span>
+      # endif
+      {{show.line}}
+    </p>
+    <p class="ts-note">{{plural(show.records, 'Και ο δίσκος τους, ολόκληρος.', 'Και οι {n} δίσκοι τους, ολόκληροι.').format(n=show.records)}}</p>
+  </div>
+  <div class="mb-record ms-paint" data-paint="3">{{sleeves.sleeve(show.band, show.covers)}}</div>
+# else
+  <div class="ts-say">
+    <p class="ts-top">Studio</p>
+    <p class="ts-head">{{_('Έχεις μπάντα;')}}</p>
+    <p class="ts-line">{{_('Εμείς έχουμε TV, ραδιόφωνο και μια κονσόλα με πολλά κουμπιά.')}}</p>
+    <p class="ts-note">{{_('Ένα από αυτά ίσως κάνει κάτι.')}}</p>
+  </div>
+# endif

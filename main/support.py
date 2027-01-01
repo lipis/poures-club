@@ -120,6 +120,7 @@ SAYS = {
   clubs.TRAILS: 'Trails. Πάρε μια ανάσα στην κορυφή, και πες μου.',
   clubs.SNOW: 'Χιόνι. Μίλα σιγά, από πάνω μας έχει πλαγιά.',
   clubs.BULLDOGS: 'Bulldogs. Κάτσε, η πρώτη είναι από μένα.',
+  clubs.STUDIO: 'Studio. Γράφουμε. Μίλα καθαρά στο μικρόφωνο.',
   clubs.WARCRAFT: 'Warcraft III. Work, work!',
   'padel': 'Padel. Κι από το τζάμι παίζεται.',
   'beach-volley': 'Beach volley. Εγώ πάσα, εσύ κάρφωμα.',

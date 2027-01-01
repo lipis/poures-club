@@ -17,6 +17,7 @@ Tennis always comes first; the rest are the undercard.
 | Snow | skis and snowboards in one club: who is on the lift, when we go, and the mountains |
 | Agents | a page for the ones who play with AI, by invitation only |
 | Bulldogs | the regulars of a pub: who is in tonight, who eats or has a coffee next door, and a beer mat from every evening. Which pub it is, only they know |
+| Studio | a record label: the bands that we produce, each with everything that it has ever recorded, whole, and its tour |
 | Warcraft III | where it all started, in 2002 |
 
 Some more are only a name so far: padel, beach volley, 3 on 3.
@@ -27,7 +28,7 @@ Some more are only a name so far: padel, beach volley, 3 on 3.
 | --- | --- | --- |
 | Visitor | not signed in | look at everything that is public |
 | Fan | joined the fan club, or came to watch a live match | the same, with more of it (see below), and add a photo of a match that they watched live once they sign in |
-| New user | signed in, and in no club yet | the same, starting from the lobby: every club but Poker, with whoever is first in it and one tap that asks for it. A fan of the tennis starts from the ranking |
+| New user | signed in, and in no club yet | the same, starting from the lobby: every club but Poker, with whoever is first in it and one tap that asks for it. Whatever they are a fan of, this is where they start |
 | Member | in a club | see what is only for the crew too, like the birthdays and Panta Rhei |
 | Player | a member of the Tennis club | log matches, bet, enter Slams, play for any country |
 | Captain | one per club | run that club: who gets in, its members, its events, a message to everybody |
@@ -312,28 +313,34 @@ tap, with an account or without one. A fan is a member of nothing and never on t
 
 1. **It has a gate for each section.** Gate 40 is for the tennis, as in 40–0, and Gate 42 for
    the runs, the rides and the mountains that come from our watches, as the kilometres of a
-   marathon. Somebody can be in both. The tap is on the homepage, in the lobby and on the page
-   of each of those clubs too, and whoever watches a live match comes in through Gate 40 by
-   themselves.
-2. **The number.** Everybody gets one, in the order they came, and it is theirs for good, also
+   marathon. Gate 45 is for the bands of the Studio, as the turns of a single. Somebody can be in
+   all of them. The tap is on the homepage, in the lobby and on the page of each of those clubs
+   too, and whoever watches a live match comes in through Gate 40 by themselves.
+2. **One crowd.** From the outside they are all in the same stand, mixed, with their scarves next
+   to each other and one number for how many they are. The members see who came in through which
+   gate.
+3. **The number.** Everybody gets one, in the order they came, and it is theirs for good, also
    if they leave and come back. Their browser remembers it, and once they sign in they have it
    on every phone, with a card and a line on their page. No. 1 is in gold.
-3. **The TV in the header is never empty for them.** While nobody plays it has the last result,
-   with the games of every set if somebody kept the score live, or the last record, whichever is
-   newer. A tap opens it.
-4. **Their phone rings**, if they turn that on: when a match begins, on the last set and with
-   the result of every match, live or not. For the records it is once in the morning, by their
-   own clock, with all that are new.
-5. **A fan of the tennis** starts with 400 of the free chips, sees how long it is until the next
-   draw, and with an account and no club the site opens on the ranking for them.
-6. **A scarf** in the colours of the section: on their card, and on them in the stands of a live
+4. **The TV in the header is never empty for them.** While nobody plays it has the last result,
+   with the games of every set if somebody kept the score live, the last record of the watches, or
+   the last thing from a band, whichever is newest. A tap opens it.
+5. **Their phone rings**, if they turn that on: when a match begins, on the last set and with
+   the result of every match, live or not. For the records and the bands it is once in the morning,
+   by their own clock: every record that is new, and every concert, a week before it.
+6. **A fan of the tennis** starts with 400 of the free chips, and sees how long it is until the
+   next draw.
+7. **They start in the lobby**, with an account and no club, as anybody new does.
+8. **A scarf** in the colours of the section: on their card, and on them in the stands of a live
    match.
-7. **An idol.** They pick one of those that they came to see, and another one whenever they like.
+9. **An idol.** They pick one of those that they came to see, and another one whenever they like.
    The page of that one has the stand with all that came for them. A tap there is also a way in:
    through the right gate, and for them. When a match of theirs begins, the phone says that it is
    their idol.
-8. **Whoever is in one of those clubs isn't a fan of it.** The fans came to see them, and the
-   page says so. The members see who the fans are, and everybody else how many.
+10. **Their bands**, as many as they like. The page of a band has its own stand, and a tap there is
+    a way in as well. With none picked they hear of all of them.
+11. **Whoever is in one of those clubs isn't a fan of it.** The fans came to see them, and
+    the page says so. The members see who the fans are, and everybody else how many.
 
 The rules are on top of `main/fans.py`.
 
@@ -348,8 +355,8 @@ members see the numbers of that one: who is still in, the blinds, the clock. The
 and no money on it, because somebody else can be looking. A tap leads to what is on. Whoever
 could be on the court themselves is asked first where they are, on the court to keep the score
 or on the couch, but not the two who play, nor whoever is counting already. When nothing is on,
-a computer says next to it what the channel has at this hour, and a fan has the last result or
-the last record on it.
+a computer says next to it what the channel has at this hour, and a fan has the last result, the
+last record or the last thing from a band on it.
 
 1. **A match comes first.** It is always on the first channel, Poures Live, which turns to it by
    itself when it starts, and with two on at once, to the one with more people in the stands. The
@@ -464,17 +471,17 @@ the last record on it.
     video is the one that the band has put on YouTube, and one tap opens all of it there.
     Everybody hears the same, until they go to the next song by themselves. The sound comes with a
     tap. It waits while nobody is there, and in the small window it goes on while they work.
-20. **Whoever has a band can be on it**, for free, once the band has said yes. It gives its MP3s,
-    or the videos that it has on YouTube. An MP3 has no picture, so the channel draws one: the
-    record, the band, words that jump with the music. Whoever runs the channel has a studio, where
-    a whole record finds its place by itself, because an MP3 says what it is called, which record
-    it is from and in which year. The band picks a set, the stage or the sofa for example, and
-    writes what the presenter says before it. The ads for it on the other channels are in the same
-    set. A band can do all of this by itself, with no account: it gets a **pass** on WhatsApp, as at
-    a concert, with its name on it by hand. The pass opens the page of that band, and there it drops
-    its MP3s and says its yes. A new song can have a **world premiere**: all of it, from the first
-    second to the last, for everybody at the same moment. Every channel counts down to that, and
-    until then nobody hears it.
+20. **Whoever has a band can be on it**, for free, once the band has said yes. It gives its MP3s, or
+    the videos that it has on YouTube. An MP3 has no picture, so the channel draws one: the record,
+    the band, words that jump with the music. Whoever runs the channel has a studio, where a whole
+    record finds its place by itself, because an MP3 says what it is called, which record it is from
+    and in which year, and has the cover inside. The band picks a set, the stage or the sofa for
+    example, and writes what the presenter says before it. The ads for it on the other channels are
+    in the same set. A band can do all of this by itself, with no account: it gets a **pass** on
+    WhatsApp, as at a concert, with its name on it by hand. The pass opens the page of that band,
+    and there it drops its MP3s and says its yes. A new song can have a **world premiere**: all of
+    it, from the first second to the last, for everybody at the same moment. Every channel counts
+    down to that, and until then nobody hears it.
 21. **The screen says how many are watching it right now**, to everybody: next to the clock,
     on the page, on a phone and on the whole screen. It is always the real number, so whoever
     is alone with it reads that it is a private screening. Somebody who has the channel and
@@ -588,13 +595,15 @@ one tap turns it on.
 
 1. **Everybody hears the same thing at the same moment.** What is on goes by the clock, so nobody is
    behind or ahead, and whoever turns it off and on again is where all the others are.
-2. **It plays only what has turned a hundred**, from a song that was written on a tombstone almost
+2. **It plays what has turned a hundred**, from a song that was written on a tombstone almost
    two thousand years ago to one from 1888, and never as it was: there is techno, drum & bass,
    italo disco and a belly dance. The remixes are ours. No song comes again before three others.
+   In between come **the bands of the [Studio](#the-studio)**, up to six of their songs in an hour
+   and each from its start to its end. The voice says who they are and when they play next.
 3. **On the hour there are pips and the news**: what happened in the clubs, as any visitor would
-   find it on the site. Between two songs somebody at the microphone says what comes next, and
-   before that one more piece of news or something that isn't true at all. While a match is being
-   played live, the score comes before everything else.
+   find it on the site, with the next concerts of the bands. Between two songs somebody at the
+   microphone says what comes next, and before that one more piece of news or something that isn't
+   true at all. While a match is being played live, the score comes before everything else.
 4. **The voice is the one of their phone**, in the language that they have the site in, and in
    English when the phone can't speak that one. What it says is written next to the potato as well,
    and one button leaves only the music.
@@ -1176,6 +1185,36 @@ two dogs in Santa hats in December only, then blossom, an open hydrant and pumpk
   changes it by itself, sooner than that if the votes that are missing can't matter any more.
 - **Whoever called it and whoever runs the club** call it off, and take that back. Until it's
   over any member changes its hour and its reason.
+
+## The Studio
+
+The club that produces bands. It has what a record label has, except for the money: nobody pays,
+and nobody gets paid.
+
+- **Whoever runs the club signs a band** with one line, what the band is called, and sends it its
+  pass on WhatsApp. That is all they have to do. With the pass the band brings the rest by itself,
+  with no account, and whoever runs the club can also do any of it for them.
+- **All of its records go up at once.** The band drops its MP3s, and every one finds its place by
+  itself: the title, the record, the year, the order and the cover are in the file. What a file
+  says wrong is fixed on the same page.
+- **Nothing is heard before the band says yes to the deal**, and only the band can say it: whole
+  songs on its page, on TV and on the radio, for free. Once it takes that back its page is closed,
+  and nobody hears it anywhere from that moment.
+- **Every band has a page**, with an address under `/clubs/studio/`. Everything that it has
+  recorded is there, the newest record first, and one tap plays it all from the start to the
+  end. A song that waits for its world premiere only says so.
+- **The tour is on the same page**: the nights ahead, with the tickets, and the ones that are over,
+  by year. The band writes them, the old ones as well, and a night goes from the one list to the
+  other by itself. The page of the club has the next nights of all of them together.
+- **Whoever likes a band follows it** with one tap on its page, with an account or without one, and
+  is in its stand from then on (see "The fan club").
+- **What the Studio promises** is on the page of the club and on the one that the band opens with
+  its pass. Poures MTV plays them. Poures Radio has whole songs of theirs in every hour. The TV
+  has an ad for each with its next concert or its newest record, the radio reads that out with its
+  news, and along the bottom of Poures MTV run the concerts.
+- **A band that Poures MTV has already** isn't asked for anything twice: whoever signs it types the
+  same name, and its songs are there. It only has to say yes to the deal, which is a wider one.
+  When it leaves the Studio it stays on the channel as it was.
 
 ## The tennis profile
 
