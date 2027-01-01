@@ -18,6 +18,7 @@ import auth
 import bulldogs
 from i18n import gettext as _
 import model
+import packs
 import worlds
 
 from main import app
@@ -29,6 +30,9 @@ from .summit import can_read
 SAID = 'bulldogs-demo'  # in the session: {'on': the day, 'pages': {a page: what is on it}}
 KEPT = 8  # pages of the book at most: a session is a cookie, and a small one
 MINE = 0  # in there it is whoever is looking
+
+KEPT_PACKS = 3  # and the groups: they are short
+FOR_DAYS = 80  # how long they have been there
 
 POTATO = 'potato-'  # and a number: the key of a regular. Those of the accounts are numbers.
 
@@ -98,6 +102,12 @@ FULL = (
   (37, time(14, 30), '', 'Μια σαλάτα στη μέση. Εκεί έμεινε.', (4, MINE, 9)),
 )
 
+# The groups: (days from tonight, their name, the hour, who is in them).
+PACKS = (
+  (2, 'Η αγέλη του φούρνου', time(20, 30), (1, MINE, 3, 6, 2)),
+  (5, 'Οι καλοψημένοι', time(20, 0), (4, 5, 8, MINE, 7)),
+)
+
 
 class Regular:
   """One of the regulars, with as much of a member as the page asks of them."""
@@ -136,8 +146,12 @@ class Script(bulldogs.Book):
     for days, at, why, note, who in FULL:
       words = {'why': _(why) if why else '', 'note': _(note) if note else ''}
       self.make_up(-days, at, who, food=True, **words)
+    self.make_up_packs()
     said = flask.session.get(SAID) or {}
-    self.said = said.get('pages', {}) if said.get('on') == self.day.isoformat() else {}
+    said = said if said.get('on') == self.day.isoformat() else {}
+    self.said, self.said_packs = said.get('pages', {}), said.get('packs', {})
+    for number, line in self.said_packs.items():
+      self.by_number[int(number)] = self.read_pack(int(number), line)
     for page_id, line in self.said.items():
       self.pages[page_id] = self.read(page_id, line)
 
@@ -171,13 +185,14 @@ class Script(bulldogs.Book):
       evening_db.note,
       [self.number(key) for key in evening_db.going_keys],
       self.number(evening_db.off_key),
+      [key.id() for key in evening_db.pack_keys],
     ]
 
   def read(self, page_id, line):
     """None is a page that was torn out."""
     if not line:
       return None
-    by, starts_at, created, what, why, note, going, off = line
+    by, starts_at, created, what, why, note, going, off, *ours = line
     return model.Evening(
       key=bulldogs.key_of(*bulldogs.read_page(page_id)),
       user_key=self.who(by),
@@ -188,14 +203,96 @@ class Script(bulldogs.Book):
       note=note,
       going_keys=[self.who(number) for number in going],
       off_key=None if off is None else self.who(off),
+      pack_keys=[ndb.Key(model.Pack, number) for number in (ours[0] if ours else ())],
     )
 
   def save(self, page_id, line):
     self.said.pop(page_id, None)  # the last one that they wrote on goes last
     self.said[page_id] = line
     self.pages[page_id] = self.read(page_id, line)
-    kept = dict(list(self.said.items())[-KEPT:])
-    flask.session[SAID] = {'on': self.day.isoformat(), 'pages': kept}
+    self.keep()
+
+  def keep(self):
+    flask.session[SAID] = {
+      'on': self.day.isoformat(),
+      'pages': dict(list(self.said.items())[-KEPT:]),
+      'packs': dict(list(self.said_packs.items())[-KEPT_PACKS:]),
+    }
+
+  def make_up_packs(self):
+    """Two groups: one has its night the day after tomorrow, and the other one is voting."""
+    self.by_number = {}
+    for number, (days, name, at, who) in enumerate(PACKS, 1):
+      weekday = (self.day + timedelta(days=days)).weekday()
+      crew_keys = [self.who(one) for one in who]
+      self.by_number[number] = pack_db = model.Pack(
+        key=ndb.Key(model.Pack, number),
+        user_key=crew_keys[0],
+        name=_(name),
+        weekday=weekday,
+        at=at,
+        crew_keys=crew_keys,
+        crew_since=[self.day - timedelta(days=FOR_DAYS)] * len(crew_keys),
+      )
+      for evening_db in self.pages.values():
+        theirs = number == 1 or bulldogs.day_of(evening_db).weekday() == weekday
+        if theirs and not bulldogs.is_food(evening_db):
+          evening_db.pack_keys.append(pack_db.key)
+    pack_db.populate(
+      idea={'at': '21:30'},
+      idea_key=crew_keys[0],
+      idea_at=(self.now - timedelta(days=2)).replace(microsecond=0),
+      yes_keys=crew_keys[:2],
+      no_keys=crew_keys[2:3],
+    )
+
+  def write_pack(self, pack_db):
+    numbers = lambda keys: [self.number(key) for key in keys]
+    return [
+      self.number(pack_db.user_key),
+      pack_db.name,
+      pack_db.weekday,
+      packs.text(pack_db.at),
+      numbers(pack_db.crew_keys),
+      [(self.day - day).days for day in pack_db.crew_since],
+      pack_db.idea,
+      self.number(pack_db.idea_key),
+      packs.stamp(pack_db),
+      numbers(pack_db.yes_keys),
+      numbers(pack_db.no_keys),
+    ]
+
+  def read_pack(self, number, line):
+    by, name, weekday, at, crew, since, idea, idea_by, idea_at, yes, no = line
+    whom = lambda numbers: [self.who(one) for one in numbers]
+    return model.Pack(
+      key=ndb.Key(model.Pack, number),
+      user_key=self.who(by),
+      name=name,
+      weekday=weekday,
+      at=datetime.strptime(at, '%H:%M').time(),
+      crew_keys=whom(crew),
+      crew_since=[self.day - timedelta(days=days) for days in since],
+      idea=idea,
+      idea_key=None if idea_by is None else self.who(idea_by),
+      idea_at=datetime.fromisoformat(idea_at) if idea_at else None,
+      yes_keys=whom(yes),
+      no_keys=whom(no),
+    )
+
+  def packs(self):
+    return list(self.by_number.values())
+
+  def pack(self, pack_id):
+    return self.by_number.get(pack_id)
+
+  def put_pack(self, pack_db):
+    number = pack_db.key.id() if pack_db.key else max(self.by_number) + 1
+    pack_db.key = ndb.Key(model.Pack, number)
+    self.said_packs.pop(str(number), None)
+    self.said_packs[str(number)] = self.write_pack(pack_db)
+    self.by_number[number] = pack_db
+    self.keep()
 
   def get(self, day, food=False):
     return self.pages.get(bulldogs.page_of(day, food))

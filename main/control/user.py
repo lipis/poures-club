@@ -28,6 +28,7 @@ import member_views
 import model
 import my_year
 import outings
+import packs
 import pacts
 import poker_address
 import poker_house
@@ -517,6 +518,7 @@ def user_merge():
     outings.forget(deprecated_keys, kept=merged_user_db.key)
     blackboard.forget(deprecated_keys, kept=merged_user_db.key)
     bulldogs.move(merged_user_db.key, deprecated_keys)
+    packs.move(merged_user_db.key, deprecated_keys)
     secret_pages.move(merged_user_db.key, deprecated_keys)
     summit_crew.move(merged_user_db.key, deprecated_keys)
     annex_guests.merge(merged_user_db.key.id(), [k.id() for k in deprecated_keys])

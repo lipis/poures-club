@@ -2,11 +2,13 @@
 (push.py), in deferred tasks and in the language of each.
 
 1. Somebody has called one, or is hungry: everybody who isn't in yet, after QUIET. When it's
-   gone by then, nobody ever hears of it.
+   gone by then, nobody ever hears of it. The night of a group (packs.py) is news for the group.
 2. It starts at another hour, or it's off: whoever is in, after the same QUIET. Not whoever
    changed it. When they have heard that it's off and it isn't after all, they hear that too.
 3. On the day itself, in the morning: whoever is in, unless it was called on that day. Whoever
    is in for the food and for the beers hears of both at once.
+4. Somebody suggests to change something about their group, after the same QUIET, and when that has
+   changed: the rest of the group.
 
 All of it is worth hearing until the evening starts."""
 
@@ -18,7 +20,9 @@ from google.appengine.ext import ndb
 
 import bulldogs
 import club_notify
+import i18n
 from i18n import gettext as _
+import packs
 import push
 
 WAIT = int(bulldogs.QUIET.total_seconds())
@@ -41,6 +45,17 @@ def back_on(evening_db, by_db):
   deferred.defer(tell_back_on, evening_db.key, by_db.key)
 
 
+def suggested(pack_db):
+  """A vote has started: the group hears of it, and in a week it is over."""
+  args = pack_db.key.id(), packs.stamp(pack_db)
+  deferred.defer(tell_suggested, *args, _countdown=WAIT)
+  deferred.defer(close_vote, *args, _countdown=int(packs.VOTE.total_seconds()) + 1)
+
+
+def changed(pack_db, idea):
+  deferred.defer(tell_changed, pack_db.key.id(), idea)
+
+
 ###############################################################################
 # In a task
 ###############################################################################
@@ -53,6 +68,8 @@ def tell_called(evening_key, created):
     return 0
   name = by_db.nickname or by_db.name
   keys = {user_db.key for user_db in bulldogs.members()} - {*evening_db.going_keys}
+  hear = packs.who_hears(evening_db, bulldogs.Book().packs())
+  keys = keys if hear is None else keys & hear
   if bulldogs.is_food(evening_db):
     return tell([evening_db], keys, lambda: _('{name}: πεινάς;', name=name))
   return tell([evening_db], keys, lambda: _('{name}: πάμε;', name=name))
@@ -131,3 +148,59 @@ def line(evening_db, member_dbs, now):
   hour = bulldogs.to_local(evening_db.starts_at).strftime('%H:%M')
   reason = bulldogs.reason(evening_db, member_dbs, now, hush=True)
   return '%s, %s. %s' % (bulldogs.when_text(evening_db, now), hour, reason)
+
+
+###############################################################################
+# The groups with a night of their own
+###############################################################################
+def tell_suggested(pack_id, asked_at):
+  pack_db = bulldogs.Book().pack(pack_id)
+  if not pack_db or packs.stamp(pack_db) != asked_at:
+    return 0
+  keys = {*pack_db.crew_keys} - {*pack_db.yes_keys, *pack_db.no_keys}
+  title = lambda: _('{name}: ψηφίζουμε', name=pack_db.name)
+  return tell_pack(pack_db, keys, title, pack_db.idea, pack_db.idea_at + packs.VOTE)
+
+
+def close_vote(pack_id, asked_at):
+  """Nobody has to be there for it."""
+  book, now = bulldogs.Book(), datetime.utcnow()
+  pack_db = book.pack(pack_id)
+  if not pack_db or packs.stamp(pack_db) != asked_at:
+    return 0
+  older_dbs = bulldogs.older(bulldogs.everything(book), now)
+  elo = packs.in_pack(pack_db, older_dbs, bulldogs.members())
+  pack_db, idea = packs.close(book, pack_id, asked_at, now, elo)
+  return tell_changed(pack_id, idea) if idea else 0
+
+
+def tell_changed(pack_id, idea):
+  """All of them: whoever voted wants to know how it went."""
+  pack_db = bulldogs.Book().pack(pack_id)
+  if not pack_db:
+    return 0
+  title = lambda: _('{name}: το αλλάξαμε', name=pack_db.name)
+  return tell_pack(pack_db, {*pack_db.crew_keys}, title, idea, datetime.utcnow() + packs.VOTE)
+
+
+def tell_pack(pack_db, keys, write, idea, until):
+  club_notify.ensure_config()
+  count = 0
+  for user_db in ndb.get_multi(list(keys & push.on_keys())):
+    if not bulldogs.is_member(user_db):
+      continue
+    with push.in_lang(user_db):
+      title, body = write(), idea_text(idea)
+      url = flask.url_for('club_bulldogs') + '#packs'
+    ttl = push.ttl_until(until, datetime.utcnow())
+    tag = 'bulldogs-pack-%s' % pack_db.key.id()
+    count += push.send(user_db, title, body, url, tag=tag, ttl=ttl, again=True)
+  return count
+
+
+def idea_text(idea):
+  """What it changes to: the name, the day and the hour, of those that change."""
+  words = {**idea}
+  if 'weekday' in words:
+    words['weekday'] = i18n.WEEKDAYS[i18n.get_lang()][words['weekday']].capitalize()
+  return ', '.join(words[name] for name in packs.FIELDS if name in words)

@@ -3719,6 +3719,7 @@ class AppTest(unittest.TestCase):
     # Bulldogs finds the others.
     rooms = {'/slam/new/', '/stoixismash/office/', '/clubs/chess/arbiter/', '/tv/control/'}
     rooms.add('/clubs/bulldogs/demo/evenings/new/')
+    rooms.add('/clubs/bulldogs/demo/packs/new/')
     rooms.add('/summits/new/')  # and whoever runs the summits finds this one
     rooms.add('/support/desk/')  # and whoever answers there this one
     rooms.add('/family/days/')  # and the form of a big day is under the years it goes in
@@ -15842,6 +15843,113 @@ class AppTest(unittest.TestCase):
     self.now += timedelta(days=1)
     self.assertIn('6 μέσα', self.page(demo))
 
+  def test_bulldogs_a_group_has_its_own_night(self):
+    self.start_bulldogs()
+    club, new = '/clubs/bulldogs/', '/clubs/bulldogs/packs/new/'
+    self.login(self.fido)
+    self.assertIn('Σταθερές βραδιές', self.page(club))
+    self.page(new)
+    pack = dict(name='The Thursday pack', weekday='3', at='20:30')
+    self.assertIn('Βάλε ένα όνομα.', self.client.post(new, data={**pack, 'name': ' '}).text)
+    self.assertEqual(self.client.post(new, data=pack).status_code, 302)
+    pack_db = self.model.Pack.query().get()
+    of = '%spacks/%d/' % (club, pack_db.key.id())
+    page = self.page(club)
+    for text in ('The Thursday pack', 'Κάθε Πέμπτη, 20:30', 'κανείς ακόμα', '1.500'):
+      self.assertIn(text, page)
+    self.assertEqual(self.later(minutes=5), [])
+    # The others sign up, and only they hear when somebody is in.
+    page = self.as_seen_by(self.laika, club)
+    self.assertIn('Γράψε με κι εμένα', page)
+    self.client.post(of + 'join/')
+    self.tap_glass(self.fido)
+    evening_db = self.evening()
+    self.assertEqual(evening_db.starts_at, datetime(2027, 1, 7, 18, 30))
+    self.assertEqual((evening_db.why, evening_db.pack_keys), ('The Thursday pack', [pack_db.key]))
+    self.assertEqual(self.later(minutes=3), [('laika', 'Fido: πάμε;')])
+    self.assertEqual(self.heard[0].body, 'Απόψε, 20:30. The Thursday pack')
+    self.assertIn('1 μέσα. Fido', self.as_seen_by(self.rex, club))
+    # Laika didn't come: a little less regular, in the group and overall once they have come.
+    self.now = datetime(2027, 1, 8, 10)
+    page = self.page(club)
+    self.assertIn('1.516', page)
+    self.assertIn('1.484', page)
+    self.assertIn('1.500 Elo', page)
+    # Somebody who isn't in the group changes nothing, and neither does a stranger.
+    self.assertEqual(self.client.get(of).status_code, 403)
+    for user_db in (self.neo, self.alice):
+      self.login(user_db)
+      for path in (of, new):
+        self.assertEqual(self.client.get(path).status_code, 403, path)
+      for path in ('join/', 'leave/', 'vote/'):
+        self.assertEqual(self.client.post(of + path).status_code, 403, path)
+      self.assertNotIn('Thursday', self.page(club))
+    self.login(self.fido)
+    self.assertEqual(self.client.get(club + 'packs/99/').status_code, 404)
+
+  def test_bulldogs_a_group_votes(self):
+    self.start_bulldogs()
+    club = '/clubs/bulldogs/'
+    self.login(self.fido)
+    pack = dict(name='The pack', weekday='3', at='21:00')
+    self.client.post(club + 'packs/new/', data=pack)
+    key = self.model.Pack.query().get().key
+    of, now_is = '%spacks/%d/' % (club, key.id()), lambda: key.get(use_cache=False)
+    for user_db in (self.laika, self.rex):
+      self.login(user_db)
+      self.client.post(of + 'join/')
+    self.login(self.fido)
+    self.page(of)
+    self.client.post(of, data={**pack, 'name': 'The wolves', 'at': '20:00'})
+    self.assertEqual((now_is().name, now_is().idea['name']), ('The pack', 'The wolves'))
+    asks = [('laika', 'The pack: ψηφίζουμε'), ('rex', 'The pack: ψηφίζουμε')]
+    self.assertEqual(self.later(minutes=3), asks)
+    self.assertEqual(self.heard[0].body, 'The wolves, 20:00')
+    page = self.as_seen_by(self.laika, club)
+    self.assertIn('Fido λέει να το αλλάξουμε:', page)
+    self.assertIn('Λείπουν 2 ψήφοι.', page)
+    about = re.search('name="about" value="([^"]*)"', page)[1]
+    self.client.post(of + 'vote/', data={'say': 'yes', 'about': about})
+    self.assertEqual((now_is().name, now_is().at.hour, now_is().idea), ('The wolves', 20, None))
+    changed = [(name, 'The wolves: το αλλάξαμε') for name in ('fido', 'laika', 'rex')]
+    self.assertEqual(self.later(minutes=1), changed)
+    # Nobody says anything for a week, and one yes is more than nothing.
+    self.client.post(of, data={**pack, 'name': 'The wolves', 'weekday': '4', 'at': '20:00'})
+    self.later(minutes=3)
+    self.assertEqual(now_is().weekday, 3)
+    self.assertEqual(self.later(minutes=7 * 24 * 60), changed)
+    self.assertEqual(self.heard[0].body, 'Παρασκευή')
+    self.assertEqual(now_is().weekday, 4)
+    # Out of it, with a way back.
+    page = self.client.post(of + 'leave/', follow_redirects=True).text
+    self.assertIn('Βγήκες: The wolves.', page)
+    self.assertNotIn(self.laika.key, now_is().crew_keys)
+    self.client.post(of + 'join/')
+    self.assertIn(self.laika.key, now_is().crew_keys)
+    # Two accounts of the same one.
+    import packs
+
+    packs.move(self.laika.key, [self.fido.key])
+    self.assertEqual(now_is().crew_keys.count(self.laika.key), 1)
+    self.assertEqual(now_is().user_key, self.laika.key)
+
+  def test_bulldogs_the_groups_of_the_demo(self):
+    self.start_bulldogs()
+    self.login(self.rex)
+    demo = '/clubs/bulldogs/demo/'
+    page = self.page(demo)
+    self.assertIn('Η αγέλη του φούρνου', page)
+    self.assertIn('Πουρές λέει να το αλλάξουμε:', page)
+    about = re.search('name="about" value="([^"]*)"', page)[1]
+    self.client.post(demo + 'packs/2/vote/', data={'say': 'no', 'about': about})
+    self.assertIn('Λείπει μία ψήφος.', self.page(demo))
+    self.client.post(demo + 'packs/1/leave/')
+    self.assertIn('Γράψε με κι εμένα', self.page(demo))
+    self.client.post(demo + 'packs/new/', data=dict(name='Three', weekday='1', at='20:00'))
+    self.assertIn('<h3>Three', self.page(demo))
+    self.assertEqual(self.model.Pack.query().count(), 0)
+    self.assertEqual(self.later(minutes=8 * 24 * 60), [])
+
   def test_bulldogs_the_demo_fits_in_a_cookie(self):
     """With the longest words on every page of it that they can write on."""
     import random
@@ -15890,6 +15998,8 @@ class AppTest(unittest.TestCase):
     self.assertIn('Lunch', self.page(page))
     forms = ['evenings/new/', 'evenings/new/?old=1', 'evenings/2027-01-07/', 'evenings/2027-01-08/']
     forms.append('evenings/2027-01-10-food/')
+    self.client.post(page + 'packs/new/', data=dict(name='The pack', weekday='2', at='20:00'))
+    forms += ['packs/new/', 'packs/%d/' % self.model.Pack.query().get().key.id()]
     paths = [page, demo, page + 'manage/', *(page + form for form in forms)]
     for lang in i18n.LANGUAGES[1:]:
       for user_db, theirs in ((self.rex, paths), (self.laika, paths[:1]), (self.neo, paths[:1])):

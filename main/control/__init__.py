@@ -88,6 +88,7 @@ from .invite import *
 from .tracer import *
 from .bulldog import *
 from .bulldog_demo import *
+from .bulldog_packs import *
 from .team import *
 from .box import *
 from .tennis import *
