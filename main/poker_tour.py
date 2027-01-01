@@ -211,12 +211,13 @@ def ends_in(actions, clock, setup):
 CHIPS = [25, 100, 500, 1000]
 
 
-def chips_for(amount, black=True):
-  """[(chip, count)] for a stack, the way the club hands them out (Lipis,
-  2026-12-21): 8 red 25s and 8 blue 100s in every game, one black 1000 in
-  a tournament (black=False on a cash night), the rest in green 500s (and
-  what's under 500 in 100s and 25s). Leaves out the chips it doesn't
-  use."""
+def chips_for(amount, cash=False):
+  """[(chip, count)] for a stack, or for a cash buy-in, the way the club hands
+  them out (Lipis, 2026-12-21): 8 red 25s and 8 blue 100s in every game. In a
+  tournament one black 1000 comes next, and the rest in green 500s. On a cash
+  night it's 4 green ones and the rest in black, so 50 euros are 8, 8, 4 and 2
+  (2027-01-01). What's under 500 goes in 100s and 25s. Leaves out the chips it
+  doesn't use."""
   amount = max(0, int(amount or 0) // 25 * 25)
   if not amount:
     return []
@@ -225,7 +226,10 @@ def chips_for(amount, black=True):
   rest = amount - 25 * count[25]
   count[100] = min(8, rest // 100)
   rest -= 100 * count[100]
-  count[1000] = min(1, rest // 1000) if black else 0
+  if cash:
+    count[1000] = max(0, rest - 4 * 500) // 1000
+  else:
+    count[1000] = min(1, rest // 1000)
   rest -= 1000 * count[1000]
   count[500] = rest // 500
   rest -= 500 * count[500]

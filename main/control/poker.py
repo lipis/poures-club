@@ -1074,7 +1074,7 @@ def live_context(night_db, user_db, error=None):
     'action_form': NightActionForm(),
     'stack_chips': poker_tour.chips_for(
       night_db.setup['stack'] if night_db.tournament else max_now * 100,
-      black=night_db.tournament,
+      cash=not night_db.tournament,
     ),
     'kind_name': KIND_LABELS[night_db.kind],
     'gus': gus_hand.panel(night_db, user_db, now, views),
