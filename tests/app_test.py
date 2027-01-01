@@ -40088,7 +40088,8 @@ class AppTest(unittest.TestCase):
       self.login(user_db)
       self.act(url, do='in')
     self.login(self.alice)
-    for name in ('Nikos', 'Petros', 'Yorgos'):
+    guests = 'Nikos', 'Petros', 'Yorgos'
+    for name in guests:
       self.act(url, do='guest', name=name)
     for player in (alice, bob, carol, 'g1', 'g2', 'g3'):
       self.act(url, do='buy', player=player, times='1')
@@ -40113,11 +40114,13 @@ class AppTest(unittest.TestCase):
     self.act(url, do='next')
     for player in ('g1', 'g2', 'g3'):
       self.act(url, do='bust', player=player)
-    self.assertEqual(len(self.table_hears()), 6)  # three out, and the host has tapped them
+    # The host has tapped for all three of them, and no place down there is paid.
+    self.assertEqual({title for _who, title in titles()}, {'%s βγήκε' % n for n in guests})
+    self.assertEqual(len(self.heard), 6)
+    self.act(url, do='payouts', place=['60', '30', '20'])
     self.login(self.carol)
     self.act(url, do='bust')
-    third = self.table_hears()
-    self.assertEqual([who for who, *_ in third], ['alice', 'bob'])
+    self.assertEqual(titles(), [(who, 'Carol φεύγει με 20\u00a0€') for who in ('alice', 'bob')])
     # The last one in has won, and sees it.
     self.login(self.bob)
     self.act(url, do='bust')
