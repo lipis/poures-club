@@ -28,6 +28,10 @@ class Summit(model.Base):
   # is ahead of us (summits.is_ahead): whoever isn't coming says so, and there is a plan.
   starts = ndb.DateProperty()
   ends = ndb.DateProperty()
+  # Until it has its days they vote for them (control/summit_days.py): the Thursdays to choose
+  # from, 2030-02-07, and who can on which, 2030-02-07/<the id of the member>.
+  weekends = ndb.StringProperty(repeated=True, indexed=False)
+  could = ndb.StringProperty(repeated=True, indexed=False)
   out_keys = ndb.KeyProperty(kind=model.User, repeated=True)  # not this time
   plan = ndb.TextProperty(default='')
   asked = ndb.DateProperty()  # the day that whoever hadn't said was asked on the phone

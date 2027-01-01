@@ -60,6 +60,15 @@ class SummitCitiesTest(unittest.TestCase):
       '/2030-03-26/2030-03-31', summit_cities.flights('gr', vienna, datetime.date(2030, 3, 26))
     )
 
+  def test_the_weekends_of_a_month(self):
+    def days(day, month='2030-02'):
+      return [one.day for one in summit_cities.weekends_in(month, day)]
+
+    self.assertEqual(days(datetime.date(2030, 1, 1)), [7, 14, 21, 28])
+    self.assertEqual(days(datetime.date(2030, 2, 14)), [21, 28])
+    self.assertEqual(days(datetime.date(2030, 3, 1)), [])
+    self.assertEqual(days(datetime.date(2030, 1, 1), '2030-05'), [2, 9, 16, 23, 30])
+
   def test_weekends(self):
     easter = summit_cities.orthodox_easter
     self.assertEqual(easter(2024), datetime.date(2024, 5, 5))

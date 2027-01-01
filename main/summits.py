@@ -87,14 +87,51 @@ def when(summit, _):
   return text
 
 
+def is_open(summit):
+  """One that has no days yet: they vote for them (control/summit_days.py)."""
+  return bool(summit.weekends) and not summit.starts
+
+
 def is_ahead(summit, today):
-  """One that is coming, until its last day is over. Only of one that has its days."""
-  return bool(summit.ends and summit.ends >= today)
+  """One that is coming, until its last day is over. Only of one that has its days, or a vote
+  for them."""
+  return is_open(summit) or bool(summit.ends and summit.ends >= today)
 
 
 def has_begun(summit, today):
   """From its first day on there are photos of it."""
-  return not summit.starts or summit.starts <= today
+  return not is_open(summit) and (not summit.starts or summit.starts <= today)
+
+
+###############################################################################
+# The vote for its days
+###############################################################################
+def said(day, user_id):
+  """A vote, as it is saved in Summit.could."""
+  return '%s/%s' % (day, user_id)
+
+
+def could(summit):
+  """{the Thursday of each weekend: the ids of whoever can}."""
+  votes = [one.split('/') for one in summit.could]
+  return {
+    date.fromisoformat(day): [int(user_id) for of, user_id in votes if of == day]
+    for day in summit.weekends
+  }
+
+
+def to_vote(summit, weekends):
+  """It has no days, and these weekends to choose from. What was said of any of them stays."""
+  summit.starts = summit.ends = None
+  summit.weekends = [str(day) for day in weekends]
+  summit.could = [one for one in summit.could if one.split('/')[0] in summit.weekends]
+  first = date.fromisoformat(summit.weekends[0])
+  summit.year, summit.period = first.year, str(first.month)
+
+
+def month_of(summit):
+  """'2030-02' while they vote, '' for any other."""
+  return summit.weekends[0][:7] if is_open(summit) else ''
 
 
 ###############################################################################
