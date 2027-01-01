@@ -2,6 +2,7 @@
 ## seconds and every tap gets it back (control/poker.py, site/poker.ts).
 # set closed = night_db.status == 'closed'
 
+# import 'macro/poker_glasses.html' as bar
 # from 'macro/chips.html' import pile
 # from 'poker/seat.html' import seat_card
 # from 'poker/tap.html' import tap with context
@@ -80,6 +81,10 @@
       {{seat_card(p, _('Θέση {n}', n=p.seat))}}
     # endif
     {{who(p)}}
+    ## The same glass as on the felt (poker/night_glasses.html), next to their face.
+    # if pours
+      <span class="poker-drink" {% if p.glass %}role="img" title="{{_(p.glass.name)}}" aria-label="{{_(p.glass.name)}}"{% endif %}>{{bar.glass(p.glass, 24)}}</span>
+    # endif
     <span class="poker-row-name">{{p.name}}
       # if p.guest
         <span class="poker-guest">{{_('καλεσμένος')}}</span>

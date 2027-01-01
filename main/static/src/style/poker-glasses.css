@@ -1,6 +1,6 @@
 /* What stands on the table of a night with their own drinks: a glass in front of everybody,
    and in the corners the champagne and a cigar (macro/poker_glasses.html), on the page of the
-   night and on Poures TV. */
+   night and on Poures TV. The glass is in the list of the players too. */
 svg:is(.drink, .bar-champagne, .bar-cigar) {
   display: block;
   height: auto;
@@ -381,6 +381,34 @@ svg:is(.drink, .bar-champagne, .bar-cigar) {
   }
   50% {
     transform: scaleX(-1);
+  }
+}
+
+/* Next to the faces in the list of who is at the table (poker/night_cash.html) --------- */
+.poker-drink {
+  flex: none;
+  width: 24px;
+  margin: 0 -2px 0 -4px;
+  /* On the narrowest phones it stands in front of the face, and the name keeps its room. */
+  @media (max-width: 359px) {
+    z-index: 1;
+    margin-left: -24px;
+    translate: 0 7px;
+  }
+  /* The list is white, and so is the line of an empty one on the felt. */
+  .drink-none path {
+    stroke: var(--oc-gray-5);
+  }
+  .is-out > & {
+    opacity: 0.55;
+  }
+  .poker-night:has(.table-bar.is-open) & {
+    .drink-none {
+      display: none;
+    }
+    .drink-champagne {
+      display: inline;
+    }
   }
 }
 
