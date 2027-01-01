@@ -2,6 +2,10 @@
 ## table: one button, and a box with the three things to do. Nobody types or scans anything of the
 ## night itself: the TV goes to a short address, and the code that it shows is for their phone
 ## (control/big_screen.py), which is its remote from then on.
+##
+## A TV, a laptop or a tablet that has the page of the night open already needs none of that: there
+## it is one button that fills the whole screen (site/poker-full.ts). Without its script the same
+## screen opens in a tab of its own.
 
 ## A TV with the big table on it, as it is from across the room.
 # macro tv()
@@ -23,6 +27,20 @@
   <button type="button" class="big-tv-button" data-ask="big-tv" aria-haspopup="dialog">{{tv()}} <span>{{words}}</span></button>
 # endmacro
 
+## The whole screen, right here. Whatever calls it has the button.
+# macro here(room, css='')
+  <form class="{{css}}" method="POST" action="{{url_for('big_page')}}" target="_blank" hx-boost="false" data-poker-full data-close="{{_('Κλείσιμο')}}">
+    {{room.form.csrf_token}}
+    {{caller()}}
+  </form>
+# endmacro
+
+# macro full(room)
+  # call here(room, 'big-tv-here')
+    <button type="submit" class="big-tv-button" name="room" value="{{room.key}}">{{tv()}} <span>{{_('Όλη η οθόνη')}}</span></button>
+  # endcall
+# endmacro
+
 # macro box(room)
   <dialog class="ask big-tv" id="big-tv" aria-labelledby="big-tv-title">
     {{tv()}}
@@ -36,10 +54,9 @@
     <div class="ask-actions">
       <button type="button" class="btn btn-default" data-ask-close autofocus>{{_('Κλείσιμο')}}</button>
       # if room.is_soon
-        <form method="POST" action="{{url_for('big_page')}}" target="_blank" hx-boost="false">
-          {{room.form.csrf_token}}
+        # call here(room)
           <button type="submit" class="btn btn-primary" name="room" value="{{room.key}}">{{_('Άνοιξέ το εδώ')}}</button>
-        </form>
+        # endcall
       # endif
     </div>
     # if room.demo

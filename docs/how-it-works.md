@@ -837,15 +837,17 @@ member can host.
 - The site keeps the pot, the clock, the blinds, who is out and who gets paid.
   A night closes only when the money adds up. One that everybody forgot closes
   by itself a day after the last tap.
-- **The big TV in the room is the big table.** One button on the page of the night says how: the
-  TV opens [a short address](#poures-tv), whoever plays or runs the night scans what it shows, and
-  the night is on it with one tap on the phone. A computer that is plugged into a TV has it right
-  away. It is the table from above: in the middle the clock, as big as it gets, with the blinds
-  of a tournament and the time that is left, and around it everybody in their seat with their card
-  and their chips. The fewer are left, the bigger they get. When somebody sits down, takes more
-  chips or is out, when the blinds go up or the seats change, it is a page of a comic for a few
-  seconds, and whoever wins it has the whole screen. Everybody is their character, and there is no
-  name, no place and no money on it. It is there from half a day before the night until two hours
+- **The big TV in the room is the big table.** One button on the page of the night puts it
+  there. On a phone it says how: the TV opens [a short address](#poures-tv), whoever plays or
+  runs the night scans what it shows, and the night is on it with one tap on the phone. A TV, a
+  computer or a tablet that has the page of the night open already has "Full screen" in its
+  place: one tap and it is on, and out of the full screen they are back on the page. It is the
+  table from above: in the middle the clock, as big as it gets, with the blinds of a tournament
+  and the time that is left, and around it everybody in their seat with their card and their
+  chips. The fewer are left, the bigger they get. When somebody sits down, takes more chips or
+  is out, when the blinds go up or the seats change, it is a page of a comic for a few seconds,
+  and whoever wins it has the whole screen. Everybody is their character, and there is no name,
+  no place and no money on it. It is there from half a day before the night until two hours
   after it.
 - When a cash game has more than one table, whoever runs the night is offered **new seats** after
   an hour and a half on the same ones: one tap deals them at random, over all the tables, and "Not

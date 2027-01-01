@@ -99,12 +99,11 @@ def room_on(mine):
     night_db = table_screen.played_by(user_db)
     if not night_db and special_db and poker_store.at_table(user_db, special_db):
       night_db = special_db
-  if not night_db:
+  if not night_db or not table_screen.is_up(night_db, now):
     return None
   key = room_screen.key_of(night_db)
   if night_db.special and not table_screen.is_dealt(night_db, now):
-    is_soon = night_db.status != 'closed' and channel.real(night_db, now)
-    return (ROOM, flask.url_for('room_clock', key=key)) if is_soon else None
+    return ROOM, flask.url_for('room_clock', key=key)
   return TABLE, flask.url_for('big_table_page', key=key)
 
 
@@ -145,7 +144,8 @@ app.jinja_env.globals['big_address'] = big_address
 
 @app.route('/big/', methods=['GET', 'POST'])
 def big_page():
-  """With a POST it opens in the room of a night: from its page, on a laptop that is on the TV."""
+  """With a POST it opens in the room of a night: from its page, on the TV itself or on a laptop
+  that is plugged into it. There it is in a frame on top of that page (site/poker-full.ts)."""
   mine = flask.session.get(MINE) or {}
   if flask.request.method == 'POST':
     key = flask.request.form.get('room')

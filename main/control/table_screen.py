@@ -56,6 +56,14 @@ def is_dealt(night_db, now):
   return not night_db.began or now >= night_db.began + DEAL
 
 
+def is_up(night_db, now):
+  """Whether a screen in its room has it right now. Until a special one is dealt it has its clock,
+  from when its channel begins."""
+  if not night_db.special or is_dealt(night_db, now):
+    return shows(night_db, now)
+  return night_db.status != 'closed' and bool(channel.real(night_db, now))
+
+
 def night_by(key, now):
   """The night that a key opens, or None."""
   key = str(key or '').lower()
@@ -101,13 +109,14 @@ def played_by(user_db):
 def way_in(user_db, night_db):
   """For the page of a night: how it gets on a huge screen, for whoever runs it and whoever is
   at its table, until it ends. None for the rest."""
-  runs_it = poker_store.is_host(user_db, night_db)
+  now, runs_it = datetime.utcnow(), poker_store.is_host(user_db, night_db)
   if night_db.status == 'closed' or not (runs_it or poker_store.at_table(user_db, night_db)):
     return None
   return {
     'key': room_screen.key_of(night_db),
     'form': live.LiveForm(),
-    'is_soon': shows(night_db, datetime.utcnow()),
+    'is_soon': shows(night_db, now),
+    'is_up': is_up(night_db, now),
     'runs_it': runs_it,
     'demo': room_screen.demo_url(night_db) if runs_it else None,
   }

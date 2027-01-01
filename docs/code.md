@@ -341,6 +341,8 @@ anything that needs a manual step in the Google Cloud console.
   has the browser of the year that it was made in. It only holds a frame and never loads again:
   then the screen wouldn't be full any more, and nobody is there to press the button. What is in
   the frame has `is-big` on it, and `big-screen.css` takes away all that somebody could press.
+  The page of a poker night fills the screen with that same page, in a frame on top of itself
+  (`site/poker-full.ts`).
 - **Club keys and usernames are addresses.** Never rename a key in `clubs.py`.
 - **A member has one username, in two fields.** `User.nickname` is how they wrote it, and
   what everybody sees. `User.username` is the address that comes out of it. Only
