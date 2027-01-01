@@ -40620,7 +40620,8 @@ class AppTest(unittest.TestCase):
     # The club's owner acts as host on every night.
     self.bob.owns = ['poker']
     self.bob.put()
-    self.act(url, do='max', max='50')
+    page = self.act(url, do='max', max='50')
+    self.assertEqual(piles_of(page), [(25, 8), (100, 8), (500, 4), (1000, 2)])  # on the felt
     self.bob.owns = []
     self.bob.put()
     self.login(self.alice)
