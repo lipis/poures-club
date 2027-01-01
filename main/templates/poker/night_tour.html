@@ -90,13 +90,15 @@
         {{max_form(p)}}
       # endif
       # if p.can_bust
-        <form method="POST" action="{{act_url}}" data-poker-form class="poker-out poker-out-line">
+        ## Once the field is closed the button says what they leave with, as on a cash night.
+        # set takes = out_takes|poker_money if sees_money and out_takes is not none
+        <form method="POST" action="{{act_url}}" data-poker-form class="poker-out">
           {{hidden('bust', p)}}
           # if p.mine and clock.started
             ## Not a door: getting up means the game is lost (Lipis, 2026-12-25).
-            <button type="submit" class="btn btn-danger btn-confirm" data-message="{{_('Αν βγεις τώρα, χάνεις το παιχνίδι.')}}" data-yes="{{_('Έχασα')}}"><span class="bi bi-x-octagon"></span> {{_('Έχασα')}}</button>
+            <button type="submit" class="btn btn-danger btn-block btn-confirm" data-message="{{_('Αν βγεις τώρα, χάνεις το παιχνίδι.')}}" data-yes="{{_('Έχασα')}}"><span class="bi bi-x-octagon"></span> {{_('Έχασα, φεύγω με {money}', money=takes) if takes else _('Έχασα')}}</button>
           # else
-            <button type="submit" class="btn btn-danger btn-confirm" data-message="{{_('{name} έξω;', name=p.name)}}" data-yes="{{_('Έξω')}}"><span class="bi bi-box-arrow-right"></span> {{_('Έξω')}}</button>
+            <button type="submit" class="btn btn-danger btn-block btn-confirm" data-message="{{_('{name} έξω;', name=p.name)}}" data-yes="{{_('Έξω')}}"><span class="bi bi-box-arrow-right"></span> {{_('Έξω με {money}', money=takes) if takes else _('Έξω')}}</button>
           # endif
           # if late and rebuy and not p.waits
             <p class="help-block">{{_('Με rebuy μένεις μέσα. Έξω μόνο αν τελείωσες.') if p.mine else _('Με rebuy μένει μέσα. Έξω μόνο αν τελείωσε.')}}</p>

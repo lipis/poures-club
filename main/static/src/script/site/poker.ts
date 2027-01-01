@@ -72,7 +72,32 @@ export const initPoker = (): void => {
       by > 0 ? Math.floor(now / 5) * 5 + by : Math.ceil(now / 5) * 5 + by;
     input.value = String(Math.min(top, Math.max(0, next)));
     editedAt = Date.now();
+    showLeaves(input);
   });
+
+  // The button to leave says with how much, as the server writes it
+  // (money() in control/poker.py). The 0 in the box goes with the first digit.
+  const showLeaves = (input: HTMLInputElement): void => {
+    const text = input.form?.querySelector('[data-poker-leaves]');
+    if (!text) return;
+    const euros = input.valueAsNumber;
+    const amount = Number.isNaN(euros)
+      ? '…'
+      : euros.toLocaleString(document.documentElement.lang, {
+          minimumFractionDigits: euros % 1 ? 2 : 0,
+          useGrouping: false,
+        });
+    text.textContent = `${amount}\u00a0€`;
+  };
+  const leaveBox = (event: Event): HTMLInputElement | null =>
+    (event.target as Element).closest<HTMLInputElement>('[data-poker-leave]');
+  live.addEventListener('input', (event: Event) => {
+    const input = leaveBox(event);
+    if (input) showLeaves(input);
+  });
+  live.addEventListener('focusin', (event: FocusEvent) =>
+    leaveBox(event)?.select(),
+  );
 
   // A deal: what is left goes in the one box nobody typed in, and follows the
   // others. With two players, each one's box follows the other's.
@@ -229,7 +254,8 @@ export const initPoker = (): void => {
   // Keep open what was open (a player's buttons), except the one just tapped
   // in: done for that player, it folds away (Lipis, 2026-12-20). A box stays
   // as it was tapped too: the rules of the house that are open on a phone,
-  // and what whoever lives there says of it but hasn't saved yet. Whoever has come
+  // and what whoever lives there says of it but hasn't saved yet. So does an amount
+  // to leave with, or it would be 0 again while they count. Whoever has come
   // in since then walks into the house (macro/poker_home.html).
   const inside = (): HTMLElement[] => [
     ...live.querySelectorAll<HTMLElement>('[data-home-face]'),
@@ -244,6 +270,13 @@ export const initPoker = (): void => {
         ':is([type="checkbox"], [type="radio"])[id]',
       ),
     ].filter((box) => box.checked !== box.defaultChecked);
+    const leaving = [
+      ...live.querySelectorAll<HTMLInputElement>('[data-poker-leave]'),
+    ].filter((box) => {
+      const row = box.closest('details');
+      const stays = !row || (row.open && row.id !== done);
+      return stays && box.value !== box.defaultValue;
+    });
     live.innerHTML = html;
     live.dataset.swapped = '';
     for (const face of inside()) {
@@ -256,6 +289,17 @@ export const initPoker = (): void => {
     for (const {id, checked} of boxes) {
       const box = document.getElementById(id);
       if (box instanceof HTMLInputElement) box.checked = checked;
+    }
+    for (const {id, value, defaultValue} of leaving) {
+      const box = document.getElementById(id);
+      // Not for whoever is the last one by now: theirs is the pot.
+      if (
+        !(box instanceof HTMLInputElement) ||
+        box.defaultValue !== defaultValue
+      )
+        continue;
+      box.value = value;
+      showLeaves(box);
     }
     const mark = live.querySelector<HTMLElement>('[data-poker-step]');
     if (mark) step = mark.dataset.pokerStep || '';
