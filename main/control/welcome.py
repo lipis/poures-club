@@ -155,8 +155,12 @@ def tennis_home(user_db, own_home=True):
   ranked_player_dbs = []
   # In Tennis but no games yet: listed at the bottom as invited (Lipis).
   invited_dbs = []
+  # They have played, and get in with their first win (rating.winless).
+  winless_dbs = []
   for player_db in player_dbs:
-    if player_db.elo > 0 and player_db.seen:
+    if player_db.needs_win:
+      winless_dbs.append(player_db)
+    elif player_db.elo > 0 and player_db.seen:
       ranked_player_dbs.append(player_db)
     elif player_db.active:
       invited_dbs.append(player_db)
@@ -212,6 +216,7 @@ def tennis_home(user_db, own_home=True):
     player_dbs=player_dbs,
     ranked_player_dbs=ranked_player_dbs,
     invited_dbs=invited_dbs,
+    winless_dbs=winless_dbs,
     me_db=me_db,
     nudge_db=user_db,
     moves=moves,

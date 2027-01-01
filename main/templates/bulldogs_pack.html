@@ -1,0 +1,32 @@
+# extends 'base.html'
+# import 'macro/bulldogs.html' as dogs
+# import 'macro/forms.html' as forms
+
+# block content
+  <div class="row history-page dogs-page">
+    <div class="col-xs-12">
+      <section class="story-card meeting-form dogs-form">
+        <a class="meeting-back" href="{{room.home}}#packs">&larr; Bulldogs</a>
+        <h1>{{title}}</h1>
+        <p class="meeting-intro">
+          # if not pack
+            {{_('Όνομα, μέρα και ώρα. Οι άλλοι γράφονται μόνοι τους.')}}
+          # elif alone
+            {{_('Είσαι μόνο εσύ στην παρέα, οπότε αλλάζει αμέσως.')}}
+          # else
+            {{_('Ψηφίζει η παρέα για μία βδομάδα. Όποιος έρχεται πιο συχνά, ζυγίζει περισσότερο. Μετά αλλάζει μόνο του.')}}
+          # endif
+        </p>
+        <form method="POST" action=".">
+          {{form.csrf_token}}
+          {{forms.text_field(form.name, maxlength=40, autocomplete='off', placeholder=_('π.χ. Η αγέλη της Τρίτης'))}}
+          {{forms.select_field(form.weekday)}}
+          {{forms.select_field(form.at)}}
+          <div class="meeting-buttons">
+            <button class="btn btn-primary"><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Ξεκινάμε') if not pack else _('Αποθήκευση') if alone else _('Βάλ’ το σε ψηφοφορία')}}</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </div>
+# endblock

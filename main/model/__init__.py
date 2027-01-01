@@ -49,6 +49,8 @@ from .lobby import Lobby
 from .lounge import Lounge
 from .meeting import Meeting
 from .evening import Evening
+from .pack import Pack
+from .meetup import Meetup
 from .outing import Outing
 from .blackboard import Blackboard
 from .blackboard import BlackboardImage

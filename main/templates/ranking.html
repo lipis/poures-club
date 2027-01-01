@@ -9,7 +9,7 @@
 # endmacro
 
 <div class="ranking">
-    # if ranked_player_dbs or invited_dbs
+    # if ranked_player_dbs or winless_dbs or invited_dbs
       <table class="table table-bordered ranking-table">
         <thead>
           <tr>
@@ -85,6 +85,29 @@
             # set ns.last_elo = player_db.elo
             # set ns.last_db = player_db
           # endfor
+          # if winless_dbs
+            <tr class="section">
+              <th colspan="6">{{_('Μία νίκη μακριά')}}</th>
+            </tr>
+            # for player_db in winless_dbs
+              <tr class="inactive winless {{'is-playing' if player_db.username in playing}}" data-player="{{player_db.username}}">
+                <td class="rank"><span class="rank-badge">&ndash;</span></td>
+                <td class="move"></td>
+                <td class="name">
+                  {{recency_meter(player_db.seen)}}
+                  <a{{player_href(player_db)}}>
+                    {{face(player_db)}}
+                    {{founder_name(player_db, player_db.nickname)}} {{box.flag(player_db)}}
+                    <small class="hidden-xs">({{player_db.name}})</small>
+                  </a>
+                  <span class="rank-now">{{_('Παίζει τώρα')}}</span>
+                </td>
+                <td class="streak-cell"></td>
+                <td class="gap hidden-xs"></td>
+                <td class="elo"><span title="{{_('Με την πρώτη νίκη μπαίνει στην κατάταξη')}}">{{player_db.elo|num}}</span></td>
+              </tr>
+            # endfor
+          # endif
           # if invited_dbs
             <tr class="section">
               <th colspan="6">{{_('Καλεσμένοι')}}</th>
@@ -103,7 +126,7 @@
                 </td>
                 <td class="streak-cell"></td>
                 <td class="gap hidden-xs"></td>
-                <td class="elo"><span class="invited-chip" title="{{_('Στη βαθμολογία, χωρίς αγώνα ακόμα')}}">{{_('Καλεσμένος')}}</span></td>
+                <td class="elo"><span class="invited-chip" title="{{_('Στο Tennis, χωρίς αγώνα ακόμα')}}">{{_('Καλεσμένος')}}</span></td>
               </tr>
             # endfor
           # endif
