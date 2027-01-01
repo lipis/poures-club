@@ -297,12 +297,12 @@ class AppTest(unittest.TestCase):
     self.assertIn('Είσαι στο lobby. Ζήτα να μπεις σε όποιο club θέλεις', page)
     self.assertEqual(self.menu(page), ['/', '/clubs/', '/clubs/tennis/', '/history/'])
     # Tennis leads, with the top of its ranking. Some clubs have no page yet.
-    links = re.findall(r'<a class="my-club-link" href="([^"]+)"', page)
+    links = re.findall(r'<a class="lobby-club-link" href="([^"]+)"', page)
     self.assertEqual(links[0], '/clubs/tennis/')
     self.assertEqual(len(set(links)), 8)
     for path in links:
       self.assertEqual(self.client.get(path).status_code, 200, path)
-    top = page[page.index('class="lobby-top"') : page.index('my-club-go')]
+    top = page[page.index('class="lobby-top"') : page.index('class="lobby-door"')]
     self.assertEqual(re.findall(r'<b>(Alice|Bob|Carol|Admin)</b>', top), ['Alice', 'Bob'])
     # What is for the members only isn't on it.
     for card in ('bday-card', 'profile-nudge', 'bet-nudge', 'home-ranking'):
@@ -415,8 +415,110 @@ class AppTest(unittest.TestCase):
     self.alice.put()
     for values in ({'founder': True}, {'admin': True}):
       page = self.as_seen_by(self.member_of('neo' + min(values), **values), '/')
-      self.assertIn('class="my-clubs lobby-clubs"', page)
+      self.assertIn('class="lobby-doors"', page)
       self.assertIn('bday-card', page)
+
+  def sitting(self, page):
+    """The names on the sofa of the lobby, as the page has them, and who has a light."""
+    sofa = page.split('id="lobby-sofa"')[1].split('</section>')[0]
+    rows = re.findall(r'<li class="([^"]*)">.*?<b>([^<]+)</b>', sofa, re.DOTALL)
+    return [name for _light, name in rows], [name for light, name in rows if light]
+
+  def test_whoever_is_new_sits_on_the_sofa(self):
+    from unittest import mock
+
+    import sofa
+
+    neo, zoe = self.member_of('neo'), self.member_of('zoe')
+    sits = lambda: self.model.Lobby.get_by_id('lobby', use_cache=False, use_memcache=False)
+    tap = lambda do: self.client.post('/lobby/', data={'do': do}, headers={'X-Live': '1'})
+    ask = lambda: self.client.get('/lobby/', headers={'X-Live': '1'})
+    # Nobody is on it by themselves, and a page that is only open writes nothing down.
+    self.login(neo)
+    self.assertEqual(self.sitting(self.page('/')), ([], []))
+    self.assertEqual(ask().status_code, 200)
+    self.assertIsNone(sits())
+    self.assertEqual(self.sitting(self.as_seen_by(zoe, '/')), ([], []))
+
+    # One tap, and whoever has an account sees them: with a light, while they are there.
+    self.login(neo)
+    page = tap('sit').get_data(as_text=True)
+    self.assertEqual(self.sitting(page), (['Neo'], ['Neo']))
+    self.assertIn('value="stand"', page)
+    for who in (zoe, self.alice):
+      self.assertEqual(self.sitting(self.as_seen_by(who, '/lobby/')), (['Neo'], ['Neo']))
+      self.assertIn('value="sit"', self.page('/lobby/'))
+    with mock.patch.object(sofa.audience, 'here', return_value=set()):
+      self.assertEqual(self.sitting(self.page('/lobby/')), (['Neo'], []))
+    # The crew sits down with them. Without the script of the page too.
+    self.assertEqual(self.client.post('/lobby/', data={'do': 'sit'}).location, '/lobby/')
+    self.assertEqual(set(self.sitting(self.page('/lobby/'))[0]), {'Alice', 'Neo'})
+
+    # A visitor hears only how many they are, and has nowhere to sit.
+    self.sign_out()
+    page = self.page('/lobby/')
+    self.assertIn('Στον καναπέ <span>2</span>', page)
+    for name in ('Neo', 'value="sit"', 'lobby-sitting'):
+      self.assertNotIn(name, page)
+    self.assertEqual(tap('sit').status_code, 401)
+    self.assertIn('Στον καναπέ: 2', self.page('/clubs/'))
+
+    # Up again, as they like.
+    self.login(self.alice)
+    self.assertEqual(tap('dance').status_code, 400)
+    self.assertEqual(self.sitting(tap('stand').get_data(as_text=True))[0], ['Neo'])
+
+    # It is kept for a week.
+    with self.app.test_request_context('/'):
+      later = datetime.utcnow() + sofa.KEPT
+      self.assertEqual(len(sofa.seats(later - timedelta(minutes=5))), 1)
+      self.assertEqual(sofa.seats(later + timedelta(minutes=5)), [])
+
+    # Whoever gets into a club has left the sofa for it, and can come back to say hello.
+    neo = self.stored(neo)
+    neo.clubs = ['chess']
+    neo.put()
+    self.assertEqual(self.sitting(self.as_seen_by(neo, '/lobby/')), ([], []))
+    self.assertEqual(self.sitting(tap('sit').get_data(as_text=True))[0], ['Neo'])
+    # Nobody who was sent away sits there.
+    neo = self.stored(neo)
+    neo.active = False
+    neo.put()
+    self.assertEqual(self.sitting(self.as_seen_by(zoe, '/lobby/')), ([], []))
+
+  def test_whoever_only_watches_has_no_seat_in_the_lobby(self):
+    dora = self.member_of('dora')
+    dora.outsider = True
+    dora.put()
+    self.as_outsider(dora)
+    self.assertEqual(self.client.get('/lobby/').location, '/box/')
+    self.client.post('/lobby/', data={'do': 'sit'})
+    self.assertIsNone(self.model.Lobby.get_by_id('lobby', use_cache=False, use_memcache=False))
+
+  def test_the_lobby_is_a_shelter_that_follows_the_season(self):
+    from datetime import date
+    from unittest import mock
+
+    import slam_store
+
+    days = {
+      date(2027, 1, 7): ('winter', True),
+      date(2027, 1, 8): ('winter', False),
+      date(2027, 4, 10): ('spring', False),
+      date(2027, 7, 10): ('summer', False),
+      date(2027, 10, 10): ('autumn', False),
+      date(2027, 12, 1): ('winter', True),
+    }
+    self.login(self.member_of('neo'))
+    for day, (season, tree) in days.items():
+      with mock.patch.object(slam_store, 'today', return_value=day):
+        page = self.page('/')
+      self.assertIn('class="lounge-room" data-season="%s"' % season, page)
+      self.assertEqual('room-tree' in page, tree, day)
+    # The TV on its wall is on, and there is no other one on the page.
+    self.assertIn('class="lobby-tv"', page)
+    self.assertEqual(page.count('id="tv"'), 1)
+    self.assertIn('class="lobby-tv"', self.as_seen_by(self.alice, '/lobby/'))
 
   def test_the_lobby_reads_in_every_language(self):
     import i18n
@@ -49405,6 +49507,32 @@ class AppTest(unittest.TestCase):
       self.app.test_client().post(link, data={'do': 'toast'})
     self.assertEqual(self.model.Lounge.get_by_id(2027, use_cache=False).toasts, 2)
     self.assertEqual(self.fresh(night_db).to_dict(), before)
+
+  def test_the_evening_is_on_the_lobby_of_whoever_is_on_its_list(self):
+    _night_db, link, listed = self.lounge_night()
+    zoe, neo = self.newcomer('zoe'), self.newcomer('neo')
+    self.login(zoe)
+    self.assertNotIn('lounge-ticket', self.page('/'))
+    self.client.post(link, data={'do': 'yes'})
+    for path in ('/', '/lobby/'):
+      page = self.page(path)
+      self.assertIn('<a class="lounge-ticket" href="%s">' % link, page)
+      self.assertNotIn(listed()[0]['id'], page)
+    # The same room, with another table.
+    evening = self.page(link)
+    for part in ('class="lounge-room"', 'class="lobby-tv"', 'class="room-champagne"'):
+      self.assertIn(part, evening)
+    self.assertNotIn('class="room-champagne"', page)
+    # Nobody else hears that there is one: neither who is new, nor who just visits.
+    for who in (neo, None):
+      self.as_anybody(who)
+      page = self.page('/lobby/')
+      for word in ('lounge-ticket', link, 'oker', 'Πόκερ'):
+        self.assertNotIn(word, page)
+    # And not whoever has said that they can't come.
+    self.login(zoe)
+    self.client.post(link, data={'do': 'no'})
+    self.assertNotIn('lounge-ticket', self.page('/'))
 
   def test_the_lobby_opens_and_closes_with_its_night(self):
     from datetime import timedelta

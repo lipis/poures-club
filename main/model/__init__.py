@@ -45,6 +45,7 @@ from .poker_address import PokerAddress
 from .poker_personas import PokerPersonas
 from .poker_portrait import PokerPortrait
 from .poker_show import PokerShow
+from .lobby import Lobby
 from .lounge import Lounge
 from .meeting import Meeting
 from .evening import Evening

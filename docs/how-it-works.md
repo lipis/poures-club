@@ -56,6 +56,20 @@ whoever wants in, and whoever has the club.
   a watch opens nothing: its records come after. While a club has no captain, its door is for
   the founders and the admins.
 
+**There is one lobby for all the clubs**, and whoever is new starts from it. It is a shelter in
+the mountains that follows the season: outside its window there is snow, blossom, sun on the lake
+or leaves that fall, and inside a tree until the holidays are over.
+
+- **The TV on its wall plays Poures TV**, and shows you what you may see of it everywhere else.
+- **The sofa is for hanging out.** Nobody is on it by themselves. One tap sits you down, and then
+  whoever has an account sees your name and photo, with a light while you are there. Another tap
+  takes you off it, and so does a week, or the club that lets you in. A visitor hears only how
+  many you are.
+- **The reception** says where you are, and the support is one tap away.
+- **Every club has a door**, with whoever is first in it, and one tap knocks.
+
+It is at `/lobby/` for everybody, so the crew can go and sit with the new ones.
+
 Two of them are special:
 
 - **Tennis** is the ranking, and whoever is in it is on it. Whoever leaves keeps their
@@ -939,7 +953,7 @@ member can host.
   never how much.
 - Whoever is coming hears it once on the day, while the shops are still open, with what they
   said that they bring.
-- **Whoever comes only for the company has a lobby**, with a sofa, a fire, champagne and sushi.
+- **Whoever comes only for the company has the lobby**, with champagne and sushi on its table.
   Whoever runs the night sends its link, shows it as a QR code, or writes the name of somebody
   who has no phone with them. It needs no account: one tap says that they come, and another one
   which sushi to keep for them. They are on a list of their own next to the players, so they

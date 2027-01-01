@@ -131,6 +131,7 @@ from .countdown import *
 from .room_screen import *
 from .big_screen import *
 from .lounge import *
+from .lobby import *
 from .poures_chips import *
 from .card_back import *
 from .poker_house import *

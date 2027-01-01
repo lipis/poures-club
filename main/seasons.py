@@ -50,6 +50,12 @@ def season(today):
   return ('winter', 'spring', 'summer', 'autumn')[today.month % 12 // 3]
 
 
+def shelter(today):
+  """How the lobby of the clubs is today (lobby/room.html): a shelter in the mountains, with the
+  season outside its window, and the tree in it until the holidays are over."""
+  return {'season': season(today), 'holidays': christmas(today)}
+
+
 def new_year(today):
   """The year that everybody is wishing each other, from Christmas Day to the end of the
   holidays. None on every other day."""
