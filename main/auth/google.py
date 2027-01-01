@@ -4,6 +4,7 @@ import flask
 
 import auth
 import config
+import greek_spelling
 import model
 import util
 
@@ -90,12 +91,16 @@ def google_picture(response):
 
 
 def google_name(response):
+  """Their name as we write it, in Greek when it is a Greek one (greek_spelling.py). Where they
+  are only helps to tell, and nobody keeps it."""
   name = response.get('name', '')
   if not name:
     given_name = response.get('given_name', '')
     family_name = response.get('family_name', '')
     name = ' '.join([given_name, family_name]).strip()
-  return name or 'google_user_%s' % google_account(response)[0]
+  if not name:
+    return 'google_user_%s' % google_account(response)[0]
+  return greek_spelling.proper(name, flask.request.headers.get('X-Appengine-Country'))
 
 
 def google_account(response):
@@ -122,4 +127,5 @@ def retrieve_user_from_google(response):
     name=name,
     email=email,
     verified=verified,
+    given_name=response.get('given_name', ''),
   )

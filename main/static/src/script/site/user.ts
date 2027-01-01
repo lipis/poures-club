@@ -5,6 +5,9 @@ import {askFirst, clearNotifications, showNotification} from '../common/util';
 
 const boxes = (filter = ''): HTMLInputElement[] =>
   all<HTMLInputElement>(`input[name=user_db]${filter}`);
+/** Those on the screen: "Select all" is never for somebody that the search hides. */
+const shownBoxes = (): HTMLInputElement[] =>
+  boxes().filter((input) => !input.closest<HTMLElement>('.ul-row')?.hidden);
 const selectAll = (): HTMLInputElement | null =>
   document.querySelector<HTMLInputElement>('#select-all');
 
@@ -20,7 +23,8 @@ const updateUserSelections = (): void => {
     ?.classList.toggle('hidden', selected < 2);
   const box = selectAll();
   if (!box) return;
-  box.indeterminate = selected > 0 && boxes(':not(:checked)').length > 0;
+  box.indeterminate =
+    selected > 0 && shownBoxes().some((input) => !input.checked);
   box.checked = selected > 0 && !box.indeterminate;
 };
 
@@ -39,10 +43,14 @@ const initUserSelections = (): void => {
   const box = selectAll();
   box?.addEventListener('change', () => {
     const checked = box.checked;
-    for (const input of boxes()) {
+    for (const input of checked ? shownBoxes() : boxes()) {
       input.checked = checked;
       userSelectRow(input);
     }
+  });
+  // What is on the screen changed, after list-search.ts has hidden the rest.
+  document.getElementById('ul-search')?.addEventListener('input', () => {
+    requestAnimationFrame(updateUserSelections);
   });
 };
 

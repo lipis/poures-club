@@ -23,6 +23,10 @@ The short list. If you want to change something here, talk about it first.
 - **One name for each member: their username.** They write it the way they like, in any
   letters, and that is what everybody sees. The address of their page comes out of it by
   itself, in small Latin letters with dots. When they change it, the old address is gone.
+  Whoever signs up starts with their first name.
+- **Greek names are in Greek.** Whoever signs up as Giorgos Papadopoulos is Γιώργος
+  Παπαδόπουλος here, however Google has it. Names from elsewhere stay as they are, and anybody
+  can change their own.
 - **As few taps as possible, phones first.** Most people are on a phone, next to
   a court or a table.
 - **Photos come from Google Photos, or not at all.** Nobody uploads them. The
