@@ -40805,6 +40805,60 @@ class AppTest(unittest.TestCase):
     night_db.actions[0]['at'] = first.strftime('%Y-%m-%dT%H:%M:%S')
     night_db.put()
 
+  def test_poker_a_cash_night_is_one_table_with_my_own_place_first(self):
+    self.poker_players()
+    night_db = self.new_night()
+    url = '/poker/%s/' % night_db.ref
+    for user_db in (self.bob, self.admin):
+      self.login(user_db)
+      self.act(url, do='in')
+    self.login(self.alice)
+    self.act(url, do='guest', name='Nikos')
+
+    def seats(page):
+      """Who sits around the felt, in the order of the page, and who has the buttons of a
+      place of their own."""
+      felt = page[page.index('class="poker-table poker-one-table"') :]
+      felt = felt[: felt.index('class="poker-side"')]
+      rows = felt.split('<li class="poker-row')[1:]
+      names = [re.search(r'poker-row-name">([\w-]+)', row)[1] for row in rows]
+      return names, [name for name, row in zip(names, rows, strict=True) if 'is-open' in row[:60]]
+
+    admin = self.admin.nickname
+    self.assertEqual(seats(self.act(url)), (['Alice', 'Bob', admin, 'Nikos'], ['Alice']))
+    night_db = self.fresh(night_db)
+    for player, seat in zip(night_db.players, (3, 1, 4, 2), strict=True):
+      player['seat'] = seat
+    night_db.put()
+    # Round the table from whoever looks: on the left of 4 sits 1.
+    page = self.act(url, do='buy', amount='30')
+    self.assertEqual(seats(page), (['Alice', admin, 'Bob', 'Nikos'], ['Alice']))
+    self.login(self.bob)
+    page = self.act(url)
+    self.assertEqual(seats(page), (['Bob', 'Nikos', 'Alice', admin], ['Bob']))
+    # What they tap for themselves is in there once.
+    alice, bob = ('value="u%d"' % user_db.key.id() for user_db in (self.alice, self.bob))
+    self.assertEqual(page.count('name="player" %s' % bob), 2)  # the buy-in, and not after all
+    # Out, they can still come back from their place, and they are among those who have gone.
+    self.act(url, do='buy', amount='20')
+    page = self.act(url, do='out', custom='0')
+    self.assertEqual(seats(page), (['Bob', 'Nikos', 'Alice', admin, 'Bob'], ['Bob']))
+    self.assertIn('Βγήκες', page)
+    self.assertEqual((page.count('name="player" %s' % bob), alice in page), (1, False))
+    # Whoever only watches has no place of their own.
+    self.member_of('dora', 'poker')
+    self.login(self.model.User.get_by('username', 'dora'))
+    page = self.page(url)
+    self.assertEqual(seats(page), (['Nikos', 'Alice', admin, 'Bob'], []))
+
+    # A page from before that has no styles for it, so it asks for the new one.
+    stage = lambda script: re.search(  # noqa: E731
+      r'data-poker-status="([^"]*)"',
+      self.client.get(url + 'live/?step=0', headers={'X-Poker': script}).text,
+    )[1]
+    now = re.search(r'data-status="([^"]*)"', page)[1]
+    self.assertEqual([stage(n) == now for n in '123'], [False, False, True])
+
   def test_poker_new_seats_are_offered_after_an_hour_and_a_half(self):
     self.poker_players()
     night_db = self.new_night()
@@ -46945,60 +46999,6 @@ class AppTest(unittest.TestCase):
     night_db.put()
     page = reads(self.alice)
     self.assertEqual(('table-bar' in page, listed(page)), (False, []))
-
-  def test_poker_a_cash_night_is_one_table_with_my_own_place_first(self):
-    self.poker_players()
-    night_db = self.new_night()
-    url = '/poker/%s/' % night_db.ref
-    for user_db in (self.bob, self.admin):
-      self.login(user_db)
-      self.act(url, do='in')
-    self.login(self.alice)
-    self.act(url, do='guest', name='Nikos')
-
-    def seats(page):
-      """Who sits around the felt, in the order of the page, and who has the buttons of a
-      place of their own."""
-      felt = page[page.index('class="poker-table poker-one-table"') :]
-      felt = felt[: felt.index('class="poker-side"')]
-      rows = felt.split('<li class="poker-row')[1:]
-      names = [re.search(r'poker-row-name">([\w-]+)', row)[1] for row in rows]
-      return names, [name for name, row in zip(names, rows, strict=True) if 'is-open' in row[:60]]
-
-    admin = self.admin.nickname
-    self.assertEqual(seats(self.act(url)), (['Alice', 'Bob', admin, 'Nikos'], ['Alice']))
-    night_db = self.fresh(night_db)
-    for player, seat in zip(night_db.players, (3, 1, 4, 2), strict=True):
-      player['seat'] = seat
-    night_db.put()
-    # Round the table from whoever looks: on the left of 4 sits 1.
-    page = self.act(url, do='buy', amount='30')
-    self.assertEqual(seats(page), (['Alice', admin, 'Bob', 'Nikos'], ['Alice']))
-    self.login(self.bob)
-    page = self.act(url)
-    self.assertEqual(seats(page), (['Bob', 'Nikos', 'Alice', admin], ['Bob']))
-    # What they tap for themselves is in there once.
-    alice, bob = ('value="u%d"' % user_db.key.id() for user_db in (self.alice, self.bob))
-    self.assertEqual(page.count('name="player" %s' % bob), 2)  # the buy-in, and not after all
-    # Out, they can still come back from their place, and they are among those who have gone.
-    self.act(url, do='buy', amount='20')
-    page = self.act(url, do='out', custom='0')
-    self.assertEqual(seats(page), (['Bob', 'Nikos', 'Alice', admin, 'Bob'], ['Bob']))
-    self.assertIn('Βγήκες', page)
-    self.assertEqual((page.count('name="player" %s' % bob), alice in page), (1, False))
-    # Whoever only watches has no place of their own.
-    self.member_of('dora', 'poker')
-    self.login(self.model.User.get_by('username', 'dora'))
-    page = self.page(url)
-    self.assertEqual(seats(page), (['Nikos', 'Alice', admin, 'Bob'], []))
-
-    # A page from before that has no styles for it, so it asks for the new one.
-    stage = lambda script: re.search(  # noqa: E731
-      r'data-poker-status="([^"]*)"',
-      self.client.get(url + 'live/?step=0', headers={'X-Poker': script}).text,
-    )[1]
-    now = re.search(r'data-status="([^"]*)"', page)[1]
-    self.assertEqual([stage(n) == now for n in '123'], [False, False, True])
 
   def test_poker_there_is_a_coin_in_the_pie_of_a_night_over_the_change_of_the_year(self):
     from unittest import mock
