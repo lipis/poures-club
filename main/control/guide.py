@@ -88,7 +88,9 @@ def ways(key):
     'chess': lambda: [club(clubs.CHESS), to('chess_tour', _('Το Tour'))],
     'road': lambda: [*map(club, clubs.GARMIN), to('athletes', _('Το κοπάδι')), *academy],
     'poker': lambda: [club(clubs.POKER)],
-    'rooms': lambda: [club(clubs.BULLDOGS), club(clubs.AGENTS), club(clubs.WARCRAFT)],
+    'rooms': lambda: [
+      club(key) for key in (clubs.BULLDOGS, clubs.STUDIO, clubs.AGENTS, clubs.WARCRAFT)
+    ],
     'teams': lambda: [to('team_list', _('Οι ομάδες'))],
     'academy': lambda: academy,
     'tv': lambda: [

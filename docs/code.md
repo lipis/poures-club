@@ -42,7 +42,7 @@ Read that first: `guide.py`, `branches.py`, `training.py`, `support.py`, `though
 `slips.py`, `chips.py`, `poker.py`, `poker_tour.py`, `poker_persona.py`, `poker_career.py`,
 `big_table.py`, `announcer.py`, `clubs.py`, `invites.py`, `tennis_profile.py`, `chess_profile.py`, `chess_tour.py`,
 `chess_title.py`, `camps.py`, `teams.py`, `diplomas.py`, `academy.py`, `animals.py`, `flow.py`,
-`bulldogs.py`, `instagram.py`, `push.py`, `branch_tree.py`, `statutes.py`, `sofa.py` and
+`bulldogs.py`, `studio.py`, `instagram.py`, `push.py`, `branch_tree.py`, `statutes.py`, `sofa.py` and
 `shares.py`.
 
 The lobby is one room for everybody (`control/lobby.py`, `lobby/room.html`), and the guests of a
@@ -130,14 +130,24 @@ use as well has `@band_too` instead of `@runner_only`, and asks `is_band()` for 
 whoever runs the channel. How the pass looks is in `macro/mtv_pass.html`, and once more in
 `band_pass_card()` of `og_cards.py`, for the chat.
 
+The Studio is a club on top of the same bands: `studio.py` has its rules and `control/studio.py` its
+pages. A band is one `model.MtvBand` for both, with the same records, songs and pass. `signed` says
+that it is in the Studio, and `deal` is its yes to that, which sets `yes`, the one of the channel,
+as well. Every address of a whole song asks `studio.is_out()`. Its desk has the same shelf as the
+studio of Poures MTV (`macro/mtv_studio.html`) and the same buttons, so they are only in
+`control/mtv_studio.py`, where `mtv_acts.produces()` lets in whoever runs the Studio.
+
 Who comes to its concerts is in `control/band_tour.py`, and the T-shirt of whoever was there in
 `tour_shirt.py`.
 
 Poures Radio is `station.py`: the songs, and what is said between them. What is on at any moment is
-in `site/station-clock.ts`, `site/station.ts` is the page and the player that goes on on every other
-page, and `site/station-voice.ts` whoever talks. What it reads out as news are lines of the spots of
-the TV (`KINDS` in `control/station.py`). The songs are written note by note in
-`site/station-songs.ts`, but no phone plays the notes: `bin/radio_songs.mjs` makes files of them.
+in `site/station-clock.ts`, where the songs of the Studio's bands are guests: the server says which
+ones an hour has and after how many of ours (`studio.on_radio()`), and it says the same for as long
+as the hour lasts, so nobody hears a song change in the middle. `site/station.ts` is the page and
+the player that goes on on every other page, and `site/station-voice.ts` whoever talks. What it
+reads out as news are lines of the spots of the TV (`KINDS` in `control/station.py`). The songs are
+written note by note in `site/station-songs.ts`, but no phone plays the notes: `bin/radio_songs.mjs`
+makes files of them.
 
 The score of a Slam match that is played again, over the page that somebody is on, is in
 `control/score_replay.py`, and `site/score-replay.ts` plays it.

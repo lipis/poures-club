@@ -78,6 +78,11 @@
     --ground: var(--oc-orange-9);
     --club: var(--oc-yellow-4);
   }
+  .is-studio {
+    --sky: color-mix(in srgb, var(--oc-grape-9) 62%, var(--oc-gray-9));
+    --ground: color-mix(in srgb, var(--oc-orange-9) 42%, var(--oc-gray-9));
+    --club: var(--oc-orange-3);
+  }
   .is-warcraft3 {
     --sky: var(--oc-cyan-7);
     --ground: var(--oc-green-8);
@@ -733,6 +738,15 @@
   }
   .cm-wish {
     font-size: min(8.4cqh, 4.9cqw);
+  }
+}
+/* More than twelve clubs are seven in a row. */
+@container midnight (min-aspect-ratio: 3/2) {
+  .cm-wall:has(> :nth-child(13)) {
+    grid-template-columns: repeat(7, 1fr);
+    b {
+      font-size: 5.6cqw;
+    }
   }
 }
 /* As tall as it is wide, or taller. */

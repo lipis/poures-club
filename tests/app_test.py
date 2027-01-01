@@ -254,7 +254,7 @@ class AppTest(unittest.TestCase):
 
     pages = [url for _, _, _, url in importlib.import_module('control.history').CLUBS if url]
     keys = [url.split('/')[2] for url in pages if url.startswith('/clubs/')]
-    self.assertEqual(len(keys), 8)
+    self.assertEqual(len(keys), 9)
     for key in keys:
       neo.clubs = [key]
       neo.put()
@@ -303,7 +303,7 @@ class AppTest(unittest.TestCase):
     # Tennis leads, with the top of its ranking. Some clubs have no page yet.
     links = re.findall(r'<a class="lobby-club-link" href="([^"]+)"', page)
     self.assertEqual(links[0], '/clubs/tennis/')
-    self.assertEqual(len(set(links)), 8)
+    self.assertEqual(len(set(links)), 9)
     for path in links:
       self.assertEqual(self.client.get(path).status_code, 200, path)
     top = page[page.index('class="lobby-top"') : page.index('class="lobby-door"')]
@@ -1268,7 +1268,7 @@ class AppTest(unittest.TestCase):
       r'class="club-icon" src="/p/img/clubs/([\w-]+)\.svg"', page[page.index('id="clubs"') :]
     )
     open_ones = ['tennis', 'chess', 'agents', 'marathon', 'cycling', 'trails', 'bulldogs']
-    open_ones += ['warcraft']
+    open_ones += ['studio', 'warcraft']
     self.assertEqual(icons(page), open_ones + ['padel', 'beach-volley', '3on3'])
     self.assertEqual(icons(self.as_seen_by(self.bob, '/clubs/'))[:3], ['tennis', 'poker', 'chess'])
     self.client.get('/signout/')
@@ -2521,7 +2521,7 @@ class AppTest(unittest.TestCase):
     with mock.patch.object(og_image, 'render', wraps=og_image.render) as render:
       self.client.get('/og/page/clubs-page.png')
     self.assertEqual(render.call_args.kwargs['tiles'][0], 'tennis')
-    self.assertEqual(len(render.call_args.kwargs['tiles']), 8)
+    self.assertEqual(len(render.call_args.kwargs['tiles']), 9)
 
   def test_the_homepage_shares_all_the_clubs(self):
     from unittest import mock
@@ -2537,7 +2537,7 @@ class AppTest(unittest.TestCase):
       with mock.patch.object(og_image, 'render', wraps=og_image.render) as render:
         self.assertEqual(self.client.get(url).status_code, 200)
       self.assertIsNone(render.call_args.kwargs['theme'], url)
-      self.assertEqual(len(render.call_args.kwargs['around']), 8, url)
+      self.assertEqual(len(render.call_args.kwargs['around']), 9, url)
 
   def test_the_links_of_the_summits_say_nothing_to_a_chat(self):
     """The sign-in page is all that it finds, with what that says of any other page."""
@@ -9474,6 +9474,302 @@ class AppTest(unittest.TestCase):
     self.in_studio('first/', yes='0')
     self.assertEqual(self.songs_on_mtv(), ['La <la>', 'The encore'])
     self.assertFalse(self.hears(None, air['songs'][1]['sound'] + '0-9.mp3'))
+
+  # The Studio, the club that produces bands (control/studio.py) ---------------------
+  def at_the_studio(self, path='', **data):
+    """What whoever is signed in does there, or whoever has a pass, and the answer."""
+    return self.client.post('/clubs/studio/' + path, data=data)
+
+  def signs(self, name, *songs, deal=True):
+    """A band that whoever is signed in signs, with these MP3s: its ref."""
+    ref = self.at_the_studio('sign/', name=name).location.split('/')[-3]
+    for data in songs:
+      self.assertEqual(self.bring_in(ref, data), {'done': True})
+    if deal:
+      self.assertEqual(self.at_the_studio(ref + '/desk/', deal='1').json, {'done': True})
+    return ref
+
+  def has_the_studio(self, user_db):
+    """Somebody runs the club from now on, and is signed in."""
+    user_db.clubs = [*user_db.clubs, 'studio']
+    user_db.put()
+    self.login(self.admin)
+    self.assertEqual(self.give('studio', user_db).status_code, 302)
+    self.login(user_db)
+
+  def in_days(self, days):
+    return (day_in_greece() + timedelta(days=days)).isoformat()
+
+  def whole_songs(self, ref):
+    """The addresses of the songs of a band, as its page has them for a visitor."""
+    self.client.get('/signout/')
+    response = self.client.get('/clubs/studio/%s/' % ref)
+    return re.findall(r'"(/clubs/studio/%s/\w+\.mp3)"' % ref, response.text)
+
+  def test_the_studio_signs_a_band(self):
+    import mp3
+
+    self.has_the_studio(self.alice)
+    soap = an_mp3(60, 'Soap', 1, 'Laundry', '2019', '1')
+    ref = self.signs(
+      'Wet <Socks>', soap, an_mp3(70, 'Water', 2, 'Laundry', '2019', '2'), deal=False
+    )
+    club, page, desk = ('/clubs/studio/' + path for path in ('', ref + '/', ref + '/desk/'))
+    # Whoever runs the club has the channel only for what the desk does.
+    self.assertEqual(self.client.get('/tv/mtv/studio/%s/' % ref).status_code, 404)
+    self.assertEqual(self.in_studio(ref + '/', often='1').status_code, 400)
+    self.assertEqual(self.in_studio(ref + '/', line='Turn it up.').json, {'done': True})
+    for path in (page, desk):
+      self.assertIn('Wet &lt;Socks&gt;', self.client.get(path).text)
+
+    # Before the yes there is no such band for anybody else, and nobody hears it anywhere.
+    song = re.search(r'"(/clubs/studio/%s/\w+\.mp3)"' % ref, self.client.get(page).text)[1]
+    pictures = ('/og/studio/%s.jpg' % ref,)
+    for user_db in (None, self.bob):
+      for path in (page, desk, song, *pictures):
+        self.assertFalse(self.hears(user_db, path), path)
+      self.assertNotIn('Socks', self.client.get(club).text)
+      for path in ('sign/', *(ref + '/desk/' + more for more in ('', 'dates/', 'down/', 'undo/'))):
+        self.assertEqual(self.at_the_studio(path, name='X', deal='1').status_code, 404, path)
+    self.assertTrue(self.hears(self.alice, song))
+    self.assertEqual(self.on_mtv(), (['tuning'], None))
+
+    # And then everybody hears all of it, from the start to the end.
+    self.login(self.alice)
+    self.assertEqual(self.at_the_studio(ref + '/desk/', deal='maybe').status_code, 400)
+    self.at_the_studio(ref + '/desk/', deal='1')
+    self.assertEqual(self.songs_on_mtv(), ['Soap', 'Water'])
+    found = self.whole_songs(ref)
+    self.assertEqual(len(found), 2)
+    response = self.client.get(found[0])
+    self.assertEqual(response.mimetype, 'audio/mpeg')
+    self.assertAlmostEqual(mp3.read(response.data).seconds, 60, delta=0.1)
+    some = self.client.get(found[0], headers={'Range': 'bytes=10-19'})
+    self.assertEqual((some.status_code, some.data), (206, response.data[10:20]))
+    self.assertIn('Wet &lt;Socks&gt;', self.client.get(club).text)
+    for path in pictures:
+      self.assertEqual(self.client.get(path).mimetype, 'image/jpeg')
+    text = self.client.get(page).text
+    self.assertIn('Turn it up.', text)
+    self.assertNotIn('href="%s"' % desk, text)
+    self.assertLess(text.index('>Soap<'), text.index('>Water<'))
+
+    # They take it back, and it is gone from everywhere.
+    self.login(self.alice)
+    self.at_the_studio(ref + '/desk/', deal='0')
+    for path in (page, *found, *pictures):
+      self.assertFalse(self.hears(None, path), path)
+    self.assertNotIn('Socks', self.client.get(club).text)
+    self.assertEqual(self.on_mtv(), (['tuning'], None))
+
+  def test_a_band_does_it_all_with_its_pass(self):
+    from mp3_test import a_tag
+    from mp3_test import field
+
+    sent = self.mock_webpush()
+    self.subscribe(self.admin, self.alice, self.bob)
+    self.has_the_studio(self.alice)
+    ref, other = (self.signs(name, deal=False) for name in ('Wet Socks', 'Dry Socks'))
+    text = self.client.get('/clubs/studio/%s/desk/' % ref).text
+    [link] = re.findall(r'href="https://wa\.me/\?text=([^"]+)"', text)
+    its = urlsplit(unquote(link).split()[-1]).path
+    self.assertRegex(its, r'^/clubs/studio/%s-[0-9a-f]{20}/desk/$' % ref)
+    way = its.split('/')[3]
+    self.run_tasks()
+    sent.clear()
+
+    # It opens without an account, and nothing else does.
+    self.client.get('/signout/')
+    page = self.client.get(its).text
+    self.assertIn('content="noindex, nofollow"', page)
+    self.assertIn('Σας θέλουμε στο Studio', page)
+    for more in ('wa.me', '/pass/', '/desk/down/', 'stu-where', '/clubs/studio/sign/'):
+      self.assertNotIn(more, page, more)
+    wrong = (ref, way.replace(ref, other), '%s-%s' % (ref, 'a' * 20))
+    for one in wrong:
+      for path in ('/desk/', '/desk/dates/'):
+        self.assertIn(self.client.get('/clubs/studio/' + one + path).status_code, (404, 405))
+        self.assertEqual(self.at_the_studio(one + path, deal='1').status_code, 404, one)
+    for path in ('sign/', way + '/desk/down/', way + '/desk/undo/'):
+      self.assertEqual(self.at_the_studio(path, name='Socks').status_code, 404, path)
+
+    # Its records, with the cover that is in the file, and where it plays.
+    cover = b'\0image/jpeg\0\x03\0' + self.jpeg((600, 600))
+    soap = an_mp3(60, 'Soap', 1, 'Laundry', '2019', '1')
+    tag = 10 + int.from_bytes(soap[6:10], 'big')  # a tag as small as this one has no odd bits
+    soap = a_tag(soap[10:tag] + field(b'APIC', cover)) + soap[tag:]
+    broken = a_tag(field(b'TALB', b'\x03Steam') + field(b'APIC', b'\0\0\0\xff\xd8\xffno'))
+    for data in (soap, broken + an_mp3(60, number=2)):
+      self.assertEqual(self.bring_in(way, data, desk='studio'), {'done': True})
+    covers = {one['title']: bool(one['cover']) for one in self.row(ref).records}
+    self.assertEqual(covers, {'Laundry': True, 'Steam': False})
+    dates = way + '/desk/dates/'
+    for values in (
+      {'day': self.in_days(40), 'where': 'The beach', 'url': 'tickets.example.com'},
+      {'day': self.in_days(9), 'where': 'The <roof>'},
+      {'day': '2019-03-01', 'where': 'A kitchen'},
+      {'day': '', 'where': 'Nowhere'},
+    ):
+      response = self.at_the_studio(dates, **values)
+      self.assertEqual(response.location, its + '#tour')
+    self.assertIn('Πότε παίζετε;', self.client.get(its).text)
+    self.assertEqual(len(self.row(ref).dates), 3)
+    night = next(one['id'] for one in self.row(ref).dates if one['where'] == 'The <roof>')
+    text = self.client.post('/clubs/studio/%s%s/down/' % (dates, night), follow_redirects=True).text
+    self.assertIn('Έφυγε: The &lt;roof&gt;', text)
+    self.assertIn(dates + night + '/undo/', text)
+    self.assertNotIn('The &lt;roof&gt;</b>', self.client.get(its).text)
+    self.at_the_studio(dates + night + '/undo/')
+    self.assertEqual(self.at_the_studio(dates + 'nothing/down/').status_code, 404)
+
+    # Its own yes, and whoever runs the club hears of it once.
+    self.run_tasks()
+    self.assertEqual(sent, [])
+    self.assertFalse(self.hears(None, '/clubs/studio/%s/' % ref))
+    for _again in range(2):
+      self.assertEqual(self.at_the_studio(way + '/desk/', deal='1').json, {'done': True})
+    self.run_tasks()
+    told = lambda username: [one['title'] for one in self.pushes(sent, username)]
+    self.assertEqual(told('alice'), ['Studio: Wet Socks'])
+    self.assertEqual(told('bob'), [])
+    self.assertEqual(self.row(ref).deal['by'], 'band')
+    self.assertIn('Είστε στο Studio!', self.client.get(its).text)
+    text = self.client.get('/clubs/studio/%s/' % ref).text
+    for one in ('The beach', 'tickets.example.com', 'The &lt;roof&gt;', 'A kitchen', '/cover/'):
+      self.assertIn(one, text)
+    self.assertLess(text.index('The &lt;roof&gt;'), text.index('The beach'))
+    self.assertNotIn(way, text + self.client.get('/clubs/studio/').text)
+    self.login(self.alice)
+    text = self.client.get('/clubs/studio/%s/desk/' % ref).text
+    self.assertIn('Το είπε η ίδια, με το πάσο της, στις', text)
+
+    # Another pass closes this one.
+    response = self.in_studio(ref + '/pass/1/', desk='studio')
+    self.assertEqual(response.location, '/clubs/studio/%s/desk/' % ref)
+    self.assertFalse(self.hears(None, its))
+
+  def test_a_band_of_the_channel_signs_with_the_studio(self):
+    import gigs
+
+    self.login(self.admin)
+    known = self.a_new_band('Wet Socks', an_mp3(60, 'Soap'))
+    row = self.row(known)
+    row.created -= timedelta(days=9)
+    row.put()
+    # It comes with its songs, and it has to say yes to more than it did.
+    self.has_the_studio(self.alice)
+    self.assertEqual(self.signs('wet  socks', deal=False), known)
+    page, songs = '/clubs/studio/%s/' % known, ['Soap']
+    self.assertFalse(self.hears(None, page))
+    self.assertEqual(self.songs_on_mtv(), songs)
+    self.login(self.alice)
+    self.at_the_studio(known + '/desk/', deal='1')
+    self.assertTrue(self.hears(None, page))
+    # Whoever has the channel can't take it out of the Studio from there.
+    self.login(self.admin)
+    self.assertEqual(self.in_studio(known + '/down/').status_code, 404)
+    # Out of the Studio it is where it was before, and it can come back in.
+    self.login(self.alice)
+    text = self.client.post(page + 'desk/down/', follow_redirects=True).text
+    self.assertIn('Έφυγε από το Studio: Wet Socks', text)
+    self.assertFalse(self.hears(None, page))
+    self.assertEqual(self.songs_on_mtv(), songs)
+    self.login(self.alice)
+    self.at_the_studio(known + '/desk/undo/')
+    self.assertTrue(self.hears(None, page))
+
+    # One that only the Studio had is gone from everywhere, and after an hour for good.
+    self.login(self.alice)
+    ref = self.signs('Dry Socks', an_mp3(60, 'Iron'))
+    self.at_the_studio(ref + '/desk/down/')
+    self.assertFalse(self.hears(None, '/clubs/studio/%s/' % ref))
+    self.assertEqual(self.songs_on_mtv(), songs)
+    self.login(self.alice)
+    self.at_the_studio(ref + '/desk/undo/')
+    self.assertEqual(sorted(self.songs_on_mtv()), ['Iron', 'Soap'])
+    self.login(self.alice)
+    self.at_the_studio(ref + '/desk/down/')
+    row = self.row(ref)
+    row.gone = datetime.utcnow() - gigs.BACK - timedelta(minutes=1)
+    row.put()
+    self.login(self.alice)
+    self.signs('Some Others', deal=False)
+    self.assertIsNone(self.row(ref))
+    self.assertEqual(self.model.Track.query().count(), 1)
+
+  def test_the_radio_plays_whole_songs_of_the_studio(self):
+    from google.appengine.api import memcache
+    import station
+
+    def guests():
+      self.client.get('/signout/')
+      return self.client.get('/radio/news/').get_json()['guests']
+
+    def on_now():
+      hour = int(datetime.now(UTC).timestamp() + station.PIPS) // 3600
+      return sorted(one['title'] for one in guests() if one['hour'] == hour)
+
+    self.assertEqual(guests(), [])
+    self.login(self.admin)
+    ref = self.signs(
+      'Wet Socks', an_mp3(60, 'Soap', 1), an_mp3(70, 'Water', 2), an_mp3(700, 'Long', 3)
+    )
+    hidden = self.signs('Dry Socks', an_mp3(60, 'Iron', 4), deal=False)
+    self.at_the_studio(ref + '/desk/dates/', day=self.in_days(9), where='The roof')
+    # The hour that began without any of them goes on like that.
+    self.assertEqual(on_now(), [])
+    memcache.flush_all()
+    self.assertEqual(on_now(), ['Soap', 'Water'])
+    found = guests()
+    self.assertEqual(len({one['hour'] for one in found}), 4)
+    one = next(one for one in found if one['title'] == 'Soap')
+    self.assertEqual((one['s'], one['by'], one['now']), (60, 'Wet Socks', 'Studio'))
+    self.assertIn(one['url'], self.whole_songs(ref))
+    [(lang, line), (other, english)] = one['says']
+    self.assertEqual((lang, other), ('el', 'en'))
+    self.assertIn('Από το Studio, Wet Socks. Το τραγούδι, Soap. Τους βλέπετε και από κοντά:', line)
+    self.assertIn('The roof', english)
+    self.assertIn('Wet Socks', self.client.get('/radio/').text)
+
+    # What comes in now waits for the next hour, and what leaves is gone at once.
+    self.login(self.admin)
+    self.at_the_studio(hidden + '/desk/', deal='1')
+    self.assertEqual(on_now(), ['Soap', 'Water'])
+    self.assertIn('Iron', [one['title'] for one in guests()])
+    self.login(self.admin)
+    self.at_the_studio(ref + '/desk/', deal='0')
+    self.assertEqual({one['title'] for one in guests()}, {'Iron'})
+
+  def test_the_ad_of_a_band_of_the_studio(self):
+    ad = lambda: self.ads_for()['studio']
+    self.assertIn('Έχεις μπάντα;', self.ad(ad()))
+    self.assertEqual(ad().news, '')
+    self.login(self.admin)
+    ref = self.signs('Wet Socks', an_mp3(60, 'Soap', 1, 'Laundry', '2019'))
+    self.assertEqual(ad().news, 'Wet Socks, Ο δίσκος τους: Laundry')
+    self.login(self.admin)
+    self.at_the_studio(ref + '/desk/dates/', day=self.in_days(9), where='The <roof>')
+    self.assertEqual(ad().url, '/clubs/studio/%s/' % ref)
+    self.assertRegex(ad().news, r'^Wet Socks, .+, The <roof>$')
+    self.assertIn('The &lt;roof&gt;', self.ad(ad()))
+    self.assertIn('The <roof>', json.dumps(self.programme()[1]['tickers']['mtv']))
+    # Once it takes its yes back the ad looks for a band again.
+    self.login(self.admin)
+    self.at_the_studio(ref + '/desk/', deal='0')
+    self.assertNotIn('Wet Socks', self.ad(ad()))
+
+  def test_the_studio_keeps_a_premiere_to_itself(self):
+    self.login(self.admin)
+    ref = self.signs('Wet Socks', an_mp3(60, 'Soap', 1), an_mp3(70, 'Water', 2))
+    self.assertEqual(len(self.whole_songs(ref)), 2)
+    soap = next(one for one in self.whole_songs(ref) if self.row(ref).songs[0]['mp3']['id'] in one)
+    self.login(self.admin)
+    self.premiere_in(ref, hours=1)
+    self.assertNotIn(soap, self.whole_songs(ref))
+    self.assertIn('Έρχεται η πρεμιέρα του', self.client.get('/clubs/studio/%s/' % ref).text)
+    self.assertFalse(self.hears(None, soap))
+    titles = {one['title'] for one in self.client.get('/radio/news/').get_json()['guests']}
+    self.assertEqual(titles, {'Water'})
 
   def test_the_t_shirt_of_the_tour(self):
     from unittest import mock
@@ -32836,7 +33132,7 @@ class AppTest(unittest.TestCase):
     everybody |= {'champion', 'title_match', 'regulars', 'crazy', 'figure', 'painting'}
     everybody |= {'tonight', 'yacht', 'shine', 'shirt', 'car', 'gift', 'real'}
     everybody |= {'guess', 'mate', 'quiz', 'teletext', 'pair', 'useless', 'departures', 'postcard'}
-    everybody |= {'excuses', 'stars', 'lost', 'interruption', 'fukitol'}
+    everybody |= {'excuses', 'stars', 'lost', 'interruption', 'fukitol', 'studio'}
     tennis = {'bet', 'company'}
     priced = {'deck', 'mat', 'spare'}
     crew = everybody | {'birthday', 'pub', 'crisps', 'case', 'ruin'} | priced
@@ -33137,7 +33433,7 @@ class AppTest(unittest.TestCase):
     self.bob.elo = float(self.config.START_ELO)
     self.bob.put()
     always = {'watch', 'vhs', 'agents', 'regulars', 'winner', 'poures', 'smash', 'painting'}
-    always |= {'tonight', 'yacht', 'shine', 'shirt', 'real', 'company'}
+    always |= {'tonight', 'yacht', 'shine', 'shirt', 'real', 'company', 'studio'}
     # Nobody has ever played: there is still a riddle, and a potato with a suitcase.
     always |= {'quiz', 'teletext', 'useless', 'departures', 'postcard'}
     always |= {'excuses', 'stars', 'lost', 'interruption', 'fukitol'}
@@ -50093,7 +50389,7 @@ class AppTest(unittest.TestCase):
       self.assertIn('no-store', response.headers['Cache-Control'])
       return response.get_json()
 
-    self.assertEqual(told(), {'on': None, 'news': []})
+    self.assertEqual(told(), {'on': None, 'news': [], 'guests': []})
     self.alice.nickname = 'Αλίκη'
     self.alice.put()
     self.submit(self.admin, self.alice, self.bob, 2, 1)
@@ -54792,6 +55088,11 @@ class AppTest(unittest.TestCase):
       'photo_remove',
       'photo_upload',
       'push_subscription',
+      # And its desk in the Studio, with the same one.
+      'studio_date',
+      'studio_date_back',
+      'studio_date_down',
+      'studio_desk',
       'support_begin',  # whoever is stuck can ask, and what they said is theirs
       'support_talk',
       'support_talk_back',

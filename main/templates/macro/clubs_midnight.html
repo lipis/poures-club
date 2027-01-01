@@ -167,6 +167,21 @@
   {{spud('bulldogs', 430, 174, 170, 'is-nodding')}}
 # endmacro
 
+## The last take: the song is over when the year is.
+# macro studio(old, year)
+  <path d="M-900 318H1540V400H-900z" fill="#495057" stroke="none"/><path d="M-900 318H1540" stroke="#212529" stroke-width="8"/>
+  <path d="M96 64H544V276H96z" fill="#3bc9db" opacity=".25" stroke="none"/><path d="M96 64H544V276H96z" fill="none" stroke="#212529" stroke-width="14"/><path d="M140 84L112 128M176 84L112 184" stroke="#fff" stroke-width="7" opacity=".4"/>
+  <path d="M320 0V60M284 100V150Q284 190 320 190 356 190 356 150V100" fill="none" stroke-width="8"/><path d="M320 190V318" stroke-width="10"/><rect x="292" y="56" width="56" height="104" rx="26" fill="#dee2e6"/><path d="M292 112H348V134Q348 160 322 160H318Q292 160 292 134z" fill="#be4bdb"/><path d="M294 112H346" stroke="#ffc078" stroke-width="9"/><path d="M306 76l28 26M334 76l-28 26" stroke="#868e96" stroke-width="5"/>
+  <g class="cm-bell">{{board(470, 20, 150, 58, '#fa5252')}}<text x="545" y="60" font-size="32" text-anchor="middle" fill="#fff">ON AIR</text></g>
+  <path d="M-900 346H1540" stroke="#343a40" stroke-width="4"/>
+  # for x, y, fill in [(214, 352, '#ffc078'), (254, 376, '#f1f3f5'), (294, 348, '#f1f3f5'), (334, 368, '#ffc078'), (374, 356, '#f1f3f5'), (414, 380, '#f1f3f5')]
+    <path d="M{{x}} 336V396" stroke="#212529" stroke-width="5"/><rect x="{{x - 13}}" y="{{y - 8}}" width="26" height="16" rx="5" fill="{{fill}}" stroke-width="4"/>
+  # endfor
+  {{board(14, 20, 178, 58, line='#ffc078')}}<text x="103" y="60" font-size="32" text-anchor="middle" fill="#ffc078">TAKE {{old}}</text>
+  {{board(458, 196, 164, 62, '#fff9db')}}<text x="540" y="239" font-size="36" text-anchor="middle" fill="#212529" data-cm-clock>2:00</text>
+  {{spud('studio', 54, 206, 158, 'is-nodding')}}
+# endmacro
+
 ## It needs more of everything.
 # macro warcraft(old, year)
   <path d="M-900 268H1540V400H-900z" fill="#2b8a3e" stroke="none"/>
@@ -203,7 +218,7 @@
 ###############################################################################
 ## All of it
 ###############################################################################
-# set DRAWINGS = {'tennis': tennis, 'chess': chess, 'marathon': marathon, 'cycling': cycling, 'trails': trails, 'agents': agents, 'padel': padel, 'beach-volley': beach, '3on3': streetball, 'bulldogs': bulldogs, 'warcraft3': warcraft, 'poker': poker}
+# set DRAWINGS = {'tennis': tennis, 'chess': chess, 'marathon': marathon, 'cycling': cycling, 'trails': trails, 'agents': agents, 'padel': padel, 'beach-volley': beach, '3on3': streetball, 'bulldogs': bulldogs, 'studio': studio, 'warcraft3': warcraft, 'poker': poker}
 
 ## stops: control/tv_new_year.py. wall: with so many seconds left all of them come together. place:
 ## where the TV goes at midnight, or nothing.

@@ -11,6 +11,9 @@
 // and the station comes in when its file is there. All of it comes at once, and the next one before
 // its time: then a bad signal is heard only when it is a long one.
 //
+// The bands of the Studio have a few whole songs in every hour. Which ones, the server says along with
+// the news, because a band can take its music back at any moment.
+//
 // Between the songs somebody talks (station-voice.ts). What they say is the same for everybody too:
 // whoever is on court now, or something new, or else something that they have made up.
 import {hearTime, siteNow} from '../common/clock';
@@ -20,6 +23,7 @@ import {visit} from '../common/nav';
 import {every} from '../common/page';
 import {playing, SET} from './dj-player';
 import {
+  type Guest,
   type Long,
   type Station,
   type Turn,
@@ -45,9 +49,11 @@ type Song = File & {
   loud: string;
   says: Words;
 };
-/** What the page brings (control/station.programme()). */
+/** What the page brings (control/station.programme()). guests: the songs of the bands, each in its
+ * own hour. */
 type Show = {
   songs: Song[];
+  guests: (Song & Guest)[];
   news: File & {pips: number};
   rests: File[];
   hello: Words;
@@ -68,7 +74,7 @@ type Show = {
   >;
 };
 /** on: the match that is being played. */
-type Told = {on: Words | null; news: Words[]};
+type Told = {on: Words | null; news: Words[]; guests: Show['guests']};
 
 const TICK = 250; // ms
 const TOGETHER = 1.5; // seconds, and it isn't together with the others any more
@@ -80,6 +86,7 @@ const LOW = 0.35; // of the music under a voice, where a page has a say in that
 const PARTS = 96; // of the picture of a song
 const NEXT = 4; // things in the list of what comes
 const LATER = 80; // turns, and every song is among them
+const CHANGED = 10 * 60 * 1000; // ms, until a radio that is off asks again what there is
 
 let show: Show | null = null; // of the page that it was turned on from
 let isOn = false;
@@ -92,7 +99,7 @@ let timer = 0;
 let turn: Turn | null = null; // the one that plays
 let isTold = true; // somebody has talked already, in this one
 let said = ''; // the sentence that is being said
-let told: Told = {on: null, news: []};
+let told: Omit<Told, 'guests'> = {on: null, news: []};
 
 const {style} = document.documentElement;
 const secondsInto = ({starts}: Turn): number => (siteNow() - starts) / 1000;
@@ -100,11 +107,22 @@ const secondsInto = ({starts}: Turn): number => (siteNow() - starts) / 1000;
 /** The same one every time: the clock knows its hours by it. */
 const clocks = new WeakMap<Show, Station>();
 const clockOf = (one: Show): Station => {
-  const {songs, news, rests} = one;
-  const clock = clocks.get(one) ?? {songs, news, rests};
+  const {songs, guests, news, rests} = one;
+  const clock = clocks.get(one) ?? {songs, guests, news, rests};
   clocks.set(one, clock);
   return clock;
 };
+
+/** Somebody else comes, or takes their song back. */
+const hasGuests = (one: Show, guests: Show['guests']): void => {
+  if (JSON.stringify(one.guests) === JSON.stringify(guests)) return;
+  one.guests = guests;
+  clocks.delete(one);
+};
+
+/** The song that is on in a turn, or that comes after it. */
+const songOf = ({songs, guests}: Show, {song}: Turn): Song =>
+  [...songs, ...guests].find(({key}) => key === song) ?? songs[0];
 
 // The files ---------------------------------------------------------------------------
 
@@ -125,8 +143,21 @@ const fileOf = (url: string): Promise<string> => {
   return coming;
 };
 
-const urlOf = ({songs, news, rests}: Show, {key}: Turn): string =>
-  [news, ...rests, ...songs].find((one) => one.key === key)?.url ?? '';
+const urlOf = ({songs, guests, news, rests}: Show, {key}: Turn): string =>
+  [news, ...rests, ...songs, ...guests].find((one) => one.key === key)?.url ??
+  '';
+
+/** The songs of the bands are big, and so are all of them together: only those stay here that are
+ * on or about to be. */
+const clear = async (one: Show, turns: Turn[]): Promise<void> => {
+  const needed = turns.map((turn) => urlOf(one, turn));
+  const ours = [one.news, ...one.rests, ...one.songs].map(({url}) => url);
+  for (const [url, coming] of files) {
+    if (needed.includes(url) || ours.includes(url)) continue;
+    files.delete(url);
+    await coming.then(URL.revokeObjectURL, () => {});
+  }
+};
 
 /** What is between the stations: a second of a WAV with nothing but noise in it. */
 const noise = (): string => {
@@ -155,21 +186,24 @@ const noise = (): string => {
 
 // What they say --------------------------------------------------------------------------
 
-const ask = async (): Promise<void> => {
-  if (!show) return;
+const ask = async (one: Show): Promise<void> => {
   const asked = Date.now();
   try {
-    const response = await fetch(show.told);
+    const response = await fetch(one.told);
     hearTime(response, asked);
-    if (response.ok) told = await response.json();
+    if (!response.ok) return;
+    const {guests, ...rest}: Told = await response.json();
+    told = rest;
+    hasGuests(one, guests);
   } catch {
     // Then it is what they knew before.
   }
 };
 
 /** What is said in a turn, and it ends with what comes after it. */
-const linesOf = (one: Show, {kind, count, song}: Turn): Words[] => {
-  const {says} = one.songs[song];
+const linesOf = (one: Show, now: Turn): Words[] => {
+  const {kind, count} = now;
+  const {says} = songOf(one, now);
   const {on, news} = told;
   if (kind === 'news') {
     const first = on ? [on] : [];
@@ -207,7 +241,7 @@ const talk = (one: Show, now: Turn): void => {
 
 const tellPhone = (one: Show, now: Turn): void => {
   if (!('mediaSession' in navigator)) return;
-  const song = one.songs[now.song];
+  const song = songOf(one, now);
   const isSong = now.kind === 'song';
   navigator.mediaSession.metadata = new MediaMetadata({
     title: isSong ? song.title : one.words[now.kind],
@@ -233,11 +267,14 @@ const tune = async (one: Show, now: Turn): Promise<void> => {
   quiet();
   said = '';
   volume(1);
-  if (!isTold) void ask();
+  if (!isTold) void ask(one);
   let file = '';
   try {
     file = await fileOf(urlOf(one, now));
   } catch {
+    if (turn !== now) return;
+    // It may be that a band has just taken this song back. Then there is something else on.
+    if (one.guests.some(({key}) => key === now.key)) await ask(one);
     if (turn !== now) return;
     turn = null;
     isLost = true;
@@ -258,8 +295,9 @@ const tune = async (one: Show, now: Turn): Promise<void> => {
   });
   tellPhone(one, now);
   draw();
-  for (const ahead of turnsFrom(clockOf(one), now.ends, AHEAD))
-    fileOf(urlOf(one, ahead)).catch(() => {});
+  const next = turnsFrom(clockOf(one), now.ends, AHEAD);
+  for (const ahead of next) fileOf(urlOf(one, ahead)).catch(() => {});
+  void clear(one, [now, ...next]);
 };
 
 /** Where everybody is. */
@@ -273,7 +311,7 @@ const together = (): void => {
 const tick = (): void => {
   if (!isOn || !show || !audio) return;
   const now = turnAt(clockOf(show), siteNow());
-  if (now.count !== turn?.count) {
+  if (now.count !== turn?.count || now.key !== turn.key) {
     if (Date.now() >= triesAt) void tune(show, now);
     return;
   }
@@ -335,7 +373,7 @@ const start = (): void => {
   volume(1);
   hiss();
   greet();
-  void ask();
+  void ask(show);
   timer = window.setInterval(tick, TICK);
   tick();
   settle();
@@ -382,9 +420,9 @@ const length = (seconds: number): string => {
 };
 
 /** How loud each part of a turn is, from 0 to 9. Whoever talks is louder in the middle of a word. */
-const pictureOf = (one: Show, {kind, song}: Turn): string =>
-  kind === 'song'
-    ? one.songs[song].loud
+const pictureOf = (one: Show, now: Turn): string =>
+  now.kind === 'song'
+    ? songOf(one, now).loud
     : Array.from({length: PARTS}, (_, n) =>
         Math.round(2 + 2 * Math.sin(n * 1.9) * Math.sin(n * 0.37)),
       ).join('');
@@ -394,15 +432,17 @@ const drawLists = (one: Show, now: Turn): void => {
   const list = pick('next');
   const rows = ahead.filter(({kind}) => kind !== 'rest').slice(0, NEXT);
   list?.replaceChildren(
-    ...rows.map(({kind, song, starts}) => {
+    ...rows.map((turn) => {
+      const {kind, starts} = turn;
+      const song = songOf(one, turn);
       const row = document.createElement('li');
       row.classList.toggle('is-news', kind === 'news');
       // The news begins with its pips, and they end on the hour.
       const at = kind === 'news' ? starts + one.news.pips * 1000 : starts;
       const parts: [tag: string, text: string][] = [
         ['time', clock(at)],
-        ['b', kind === 'news' ? one.words.news : one.songs[song].title],
-        ['span', kind === 'news' ? '' : one.songs[song].now],
+        ['b', kind === 'news' ? one.words.news : song.title],
+        ['span', kind === 'news' ? '' : song.now],
       ];
       for (const [tag, text] of parts) {
         if (!text) continue;
@@ -433,14 +473,14 @@ const drawBar = (one: Show, now: Turn): void => {
     isLost
       ? one.words.lost
       : isSong
-        ? one.songs[now.song].title
+        ? songOf(one, now).title
         : one.words[now.kind],
   );
   bar.classList.toggle('is-still', isTuning || isLost);
 };
 
 const drawPage = (page: HTMLElement, one: Show, now: Turn): void => {
-  const song = one.songs[now.song];
+  const song = songOf(one, now);
   const isSong = now.kind === 'song';
   const isHeard = isOn && !isTuning && !isLost;
   page.classList.toggle('st-on', isOn);
@@ -472,8 +512,9 @@ const drawPage = (page: HTMLElement, one: Show, now: Turn): void => {
   write(page.querySelector('[data-st-to]'), length(long));
   const wave = page.querySelector<HTMLElement>('[data-st-wave]');
   if (!wave) return;
-  if (wave.dataset.stWave !== String(now.count)) {
-    wave.dataset.stWave = String(now.count);
+  const which = `${now.count} ${now.key}`;
+  if (wave.dataset.stWave !== which) {
+    wave.dataset.stWave = which;
     wave.replaceChildren(
       ...[...pictureOf(one, now)].map((loud) => {
         const part = document.createElement('i');
@@ -535,4 +576,8 @@ export const initStation = (): void => {
   look();
   draw();
   every(draw, TICK);
+  // One that is on asks between the songs.
+  every(() => {
+    if (!isOn) void ask(own);
+  }, CHANGED);
 };

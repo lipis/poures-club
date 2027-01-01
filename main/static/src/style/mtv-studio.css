@@ -11,6 +11,7 @@
   }
   h2 {
     margin: 0 0 12px;
+    text-align: left;
   }
   :where(p, ul, form) {
     margin: 0;
@@ -303,7 +304,7 @@
   }
 }
 /* A few covers are one on the other, inside of the same square. */
-.ms-band .ms-sleeve:has(img + img) {
+:is(.ms-band, .stu-top) .ms-sleeve:has(img + img) {
   background: none;
   img {
     scale: 0.91;

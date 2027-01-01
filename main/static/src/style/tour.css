@@ -181,6 +181,10 @@
   --from: color-mix(in srgb, var(--oc-red-9) 48%, var(--oc-gray-9));
   --to: color-mix(in srgb, var(--oc-indigo-9) 30%, var(--oc-gray-9));
 }
+.tour-studio {
+  --from: color-mix(in srgb, var(--oc-grape-9) 46%, var(--oc-gray-9));
+  --to: color-mix(in srgb, var(--oc-orange-9) 34%, var(--oc-gray-9));
+}
 .tour-warcraft3 {
   --from: color-mix(in srgb, var(--oc-gray-9) 58%, var(--oc-indigo-9));
   --to: var(--oc-gray-9);

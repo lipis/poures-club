@@ -5,6 +5,7 @@
 //
 // The channel is silent until somebody taps a song. From then on the sound of their TV is
 // on, and the next song that comes plays by itself, until they stop one.
+import {all} from '../common/dom';
 import {musicStarts} from '../common/music';
 import {pageSignal} from '../common/page';
 import {playing} from './dj-player';
@@ -70,7 +71,18 @@ const start = (from: HTMLElement): number => {
   return Number(from.dataset.seconds);
 };
 
-audio.addEventListener('ended', stop);
+/** What comes after a song where all of them play, one after the other, as on a record. */
+const nextOf = (from: HTMLElement): HTMLElement | undefined => {
+  const shelf = from.closest<HTMLElement>('[data-plays-on]');
+  const songs = shelf ? all('[data-tv-song]', shelf) : [];
+  return songs[songs.indexOf(from) + 1];
+};
+
+audio.addEventListener('ended', () => {
+  const next = button && nextOf(button);
+  if (next) start(next);
+  else stop();
+});
 audio.addEventListener('error', stop);
 
 /** The song of a button, or an end to it when it is the one that plays. How many seconds

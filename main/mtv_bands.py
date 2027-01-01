@@ -16,6 +16,8 @@ free").
    whatever the others have, and its songs stay where they are.
 6. A band can do all that is its own by itself, and with no account: whoever runs the channel sends
    it a pass, a link that opens the page of that band and nothing else (control/mtv_pass.py).
+7. A band of the Studio (studio.py) is here too, with the same records and songs. Nobody brings an
+   MP3 twice.
 
 A record is {'id', 'title', 'year': or 0, 'cover': the version of its picture or '', 'gone'}. A
 song is {'id', 'record': the id of its record, 'title', 's': seconds, 'place': its number on the
@@ -37,7 +39,7 @@ NAME = 50  # letters
 LINE = 90
 FACT = 160
 FACTS = 8  # lines
-MOST = 60  # songs of a band
+MOST = 200  # songs of a band, as many as the Beatles came close to
 MOST_BANDS = 30
 YEARS = range(1950, 2100)
 SECONDS = range(20, 20 * 60)  # that a video may last

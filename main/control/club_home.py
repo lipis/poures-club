@@ -41,6 +41,7 @@ ICONS = {
   clubs.CYCLING: 'bicycle',
   clubs.TRAILS: 'triangle-fill',
   clubs.BULLDOGS: 'cup-straw',
+  clubs.STUDIO: 'vinyl',
   clubs.WARCRAFT: 'controller',
 }
 ENDPOINTS = {key: 'club_%s' % key for key in ICONS}

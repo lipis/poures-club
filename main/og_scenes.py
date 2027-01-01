@@ -6,7 +6,8 @@ table with a hand of Texas Hold'em, Warcraft III a night sky with the banners
 of its four races, the Marathon a bend of the track, Cycling a mountain stage,
 Trails the map of a mountain with the shape of our potato, Chess the green
 board of chess.com, Agents a screen with a potato in dark glasses and one dead
-pixel and the Bulldogs a pub with its lights on. Every scene is drawn once per
+pixel, the Bulldogs a pub with its lights on and the Studio a microphone over
+its desk. Every scene is drawn once per
 instance, at twice the size and scaled down so its edges come out smooth, with
 the art on the right and the left kept calm for the text. A member's card uses
 the scene of their first club, faded.
@@ -38,6 +39,7 @@ GRAY_9 = (33, 37, 41)  # oc-gray-9
 RED_7 = (240, 62, 62)  # oc-red-7
 RED_9 = (201, 42, 42)  # oc-red-9
 GRAPE_7 = (174, 62, 201)  # oc-grape-7
+GRAPE_9 = (134, 46, 156)  # oc-grape-9
 TEAL_7 = (12, 166, 120)  # oc-teal-7
 TEAL_9 = (8, 127, 91)  # oc-teal-9
 TEAL_1 = (195, 250, 232)  # oc-teal-1
@@ -61,6 +63,8 @@ YELLOW_4 = (255, 212, 59)  # oc-yellow-4
 YELLOW_5 = (252, 196, 25)  # oc-yellow-5
 ORANGE_1 = (255, 232, 204)  # oc-orange-1
 ORANGE_7 = (247, 103, 7)  # oc-orange-7
+ORANGE_3 = (255, 192, 120)  # oc-orange-3
+ORANGE_9 = (217, 72, 15)  # oc-orange-9
 BLUE_9 = (24, 100, 171)  # oc-blue-9
 
 # base(size) paints the plain background, art(layer, draw) the scene on a
@@ -979,6 +983,121 @@ def _bulldogs_art(layer, draw):
   layer.alpha_composite(pub.crop((0, 0, min(wide, layer.width - left), tall)), (left, top))
 
 
+###############################################################################
+# The Studio: foam on the wall, the red light, and a microphone over the desk
+###############################################################################
+FOAM = 84  # a side of one piece of it on the card
+MIC = 806, 232  # its middle
+FADERS = (0.3, 0.62, 0.44, 0.8, 0.2, 0.55, 0.7, 0.36, 0.5, 0.74, 0.28, 0.6)
+
+
+def _studio_base(size):
+  return _linear(size, mix(GRAPE_9, GRAY_9, 0.72), mix(ORANGE_9, GRAY_9, 0.78), diagonal=True)
+
+
+def _studio_art(layer, draw):
+  # The wall, that thins out towards the words.
+  wall = Image.new('RGBA', layer.size, (0, 0, 0, 0))
+  on_wall = ImageDraw.Draw(wall)
+  for left in range(WIDTH - FOAM * 8, WIDTH, FOAM):
+    for top in range(-20, HEIGHT, FOAM):
+      right, bottom, x, y = left + FOAM, top + FOAM, left + FOAM * 0.5, top + FOAM * 0.46
+      for one, two, fill in (
+        ((left, top), (right, top), WHITE + (26,)),
+        ((left, top), (left, bottom), WHITE + (12,)),
+        ((right, top), (right, bottom), (0, 0, 0, 40)),
+        ((left, bottom), (right, bottom), (0, 0, 0, 74)),
+      ):
+        on_wall.polygon(px([one, two, (x, y)]), fill=fill)
+  fade = Image.new('L', (WIDTH, 1))
+  for x in range(WIDTH):
+    share = max(0, min(1, (x - 540) / 360))
+    fade.putpixel((x, 0), round(255 * share * share * (3 - 2 * share)))
+  fade = fade.resize(layer.size, Image.BILINEAR)
+  wall.putalpha(ImageChops.multiply(wall.getchannel('A'), fade))
+  layer.alpha_composite(wall)
+
+  # The light that says to be quiet.
+  box = 944, 72, 1146, 150
+  glow = Image.new('RGBA', layer.size, (0, 0, 0, 0))
+  around = box[0] - 34, box[1] - 30, box[2] + 34, box[3] + 30
+  ImageDraw.Draw(glow).rounded_rectangle(px(*around), 40 * S, fill=RED_7 + (150,))
+  layer.alpha_composite(_soft(glow, 26))
+  draw.rounded_rectangle(
+    px(*box), 16 * S, fill=RED_7 + (255,), outline=GRAY_9 + (255,), width=6 * S
+  )
+  draw.text(px(1045, 111), 'ON AIR', font=_font(42 * S), fill=WHITE + (255,), anchor='mm')
+
+  # The desk: every fader is somewhere else.
+  top = 462
+  _shadow(
+    layer,
+    lambda d, fill, dx, dy: d.polygon(
+      px([(690 + dx, top + dy), (WIDTH, top + dy), (WIDTH, HEIGHT), (628 + dx, HEIGHT)]), fill=fill
+    ),
+    offset=(0, -6),
+    blur=16,
+    alpha=150,
+  )
+  draw.polygon(px([(690, top), (WIDTH, top), (WIDTH, HEIGHT), (628, HEIGHT)]), fill=GRAY_8 + (255,))
+  draw.polygon(
+    px([(690, top), (WIDTH, top), (WIDTH, top + 12), (685, top + 12)]), fill=GRAY_6 + (255,)
+  )
+  for n, at in enumerate(FADERS):
+    x, share = 718 + n * 41, n / (len(FADERS) - 1)
+    lean = -16 * (1 - share)  # the nearest to the words leans like the side of the desk
+    first, last = top + 62, HEIGHT - 14
+    for k in range(3):
+      colour = (GREEN_4, YELLOW_4, RED_7)[2 - k] if at * 3 > 2 - k else GRAY_7
+      y = top + 24 + k * 10
+      draw.rounded_rectangle(px(x - 9, y, x + 9, y + 6), 2 * S, fill=colour + (255,))
+    draw.line(px(x, first, x + lean, last), fill=GRAY_9 + (255,), width=6 * S)
+    y = last - 14 - (last - first - 28) * at
+    middle = x + lean * (y - first) / (last - first)
+    knob = mix(ORANGE_3, WHITE, 0.2) if n % 4 == 1 else GRAY_2
+    draw.rounded_rectangle(px(middle - 13, y - 9, middle + 13, y + 9), 5 * S, fill=knob + (255,))
+    draw.line(px(middle - 9, y, middle + 9, y), fill=GRAY_9 + (255,), width=3 * S)
+
+  # The microphone, on an arm that comes from above.
+  x, y = MIC
+  mic = Image.new('RGBA', layer.size, (0, 0, 0, 0))
+  on_mic = ImageDraw.Draw(mic)
+  dark = GRAY_9 + (255,)
+  on_mic.line(px(x + 128, -40, x + 96, y - 8), fill=dark, width=18 * S)
+  on_mic.line(px(x + 128, -40, x + 96, y - 8), fill=GRAY_6 + (255,), width=8 * S)
+  cage = [(x - 96, y - 20), (x - 96, y + 150), (x + 96, y + 150), (x + 96, y - 20)]
+  on_mic.line(px(cage), fill=dark, width=14 * S, joint='curve')
+  for side in (-1, 1):
+    for at in (0, 128):
+      on_mic.line(
+        px(x + side * 96, y - 6 + at, x + side * 58, y + 22 + at),
+        fill=ORANGE_7 + (255,),
+        width=5 * S,
+      )
+  on_mic.rounded_rectangle(px(x - 70, y - 172, x + 70, y + 40), 62 * S, fill=GRAY_3 + (255,))
+  # Its grille.
+  grille = Image.new('L', layer.size, 0)
+  ImageDraw.Draw(grille).rounded_rectangle(px(x - 60, y - 162, x + 60, y + 30), 53 * S, fill=255)
+  lines = Image.new('RGBA', layer.size, GRAY_7 + (255,))
+  on_lines = ImageDraw.Draw(lines)
+  for n in range(-22, 44):
+    for turn in (-1, 1):
+      on_lines.line(
+        px(x - 110 * turn, y - 170 + n * 11, x + 110 * turn, y - 60 + n * 11),
+        fill=GRAY_4 + (150,),
+        width=2 * S,
+      )
+  mic.paste(lines, (0, 0), grille)
+  on_mic.rounded_rectangle(px(x - 78, y + 8, x + 78, y + 36), 10 * S, fill=YELLOW_5 + (255,))
+  on_mic.rounded_rectangle(px(x - 64, y + 36, x + 64, y + 190), 26 * S, fill=GRAY_7 + (255,))
+  on_mic.rounded_rectangle(px(x - 64, y + 36, x - 34, y + 190), 26 * S, fill=GRAY_6 + (255,))
+  on_mic.rounded_rectangle(px(x - 16, y + 84, x + 16, y + 116), 9 * S, fill=ORANGE_3 + (255,))
+  shade = Image.new('RGBA', layer.size, (0, 0, 0, 0))
+  shade.paste((0, 0, 0, 120), (12 * S, 20 * S), mic)
+  layer.alpha_composite(_soft(shade, 12))
+  layer.alpha_composite(mic)
+
+
 LOOKS = {
   'tennis': Look(_tennis_base, _tennis_art, LIME_4, TEAL_9, WHITE, TEAL_1, 650),
   'agents': Look(_agents_base, _agents_art, GREEN_4, GRAY_9, GREEN_4, GREEN_2, 626),
@@ -993,6 +1112,7 @@ LOOKS = {
   ),
   'chess': Look(_chess_base, _chess_art, YELLOW_4, GRAY_9, WHITE, GRAY_3, 640),
   'bulldogs': Look(_bulldogs_base, _bulldogs_art, YELLOW_4, GRAY_9, WHITE, GRAY_3, 640),
+  'studio': Look(_studio_base, _studio_art, ORANGE_3, GRAY_9, WHITE, ORANGE_1, 640),
 }
 
 
@@ -1029,13 +1149,14 @@ TILES = {
   'trails': (968, 292, 330),
   'warcraft3': (915, 165, 250),
   'bulldogs': (668, 306, 180),
+  'studio': (880, 250, 420),
 }
 
 # Another middle for a square tile, where the wide one would cut the summit.
-SQUARE_X = {'cycling': 1045}
+SQUARE_X = {'cycling': 1045, 'studio': 806}
 # And another place for a wide one: closer where there is a lot of nothing next to it, and as
 # far as it takes for both doors of the Bulldogs.
-WIDE = {'tennis': (940, 300, 270), 'bulldogs': (896, 372, 350)}
+WIDE = {'tennis': (940, 300, 270), 'bulldogs': (896, 372, 350), 'studio': (930, 236, 300)}
 
 
 def tile(key, wide, tall):

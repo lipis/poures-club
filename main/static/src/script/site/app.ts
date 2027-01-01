@@ -105,6 +105,7 @@ import {initSharePage} from './share-page';
 import {initSlam, initSlamForm} from './slam';
 import {initSmash} from './smash';
 import {initStation} from './station';
+import {initStudio} from './studio';
 import {initStills} from './stills';
 import {initStreams} from './streams';
 import {initSummits} from './summits';
@@ -296,6 +297,7 @@ export const initPage = (): void => {
   initWatching();
   initBackstage();
   initStation();
+  initStudio();
   initStills();
   initPokerTv();
   initWatch();

@@ -25,7 +25,7 @@ LIMBS = (
   Limb('Στα γήπεδα', (clubs.TENNIS, 'padel', 'beach-volley', '3on3')),
   Limb('Στους δρόμους', (clubs.MARATHON, clubs.CYCLING, clubs.TRAILS, 'academy')),
   Limb('Στα τραπέζια', (clubs.POKER, clubs.CHESS, clubs.AGENTS, clubs.WARCRAFT, clubs.BULLDOGS)),
-  Limb('Στα παρασκήνια', ()),
+  Limb('Στα παρασκήνια', (clubs.STUDIO,)),
 )
 
 # A branch on the tree. row: with whoever has it, and what the page has to say about it. seats:

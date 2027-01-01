@@ -1424,6 +1424,28 @@ def band_pass_card(name):
 
 
 ###############################################################################
+# A band of the Studio: its newest records, one on the other
+###############################################################################
+SLEEVE = 330  # pixels, a side of the newest one
+SLEEVES = (852, 318, 5), (980, 242, -7), (1064, 168, 9)  # the middle of each, and how it leans
+
+
+def studio_band_card(name, line, covers, brand):
+  """covers: the pictures of up to three records, the newest one first."""
+  img, palette = og_image._look('studio', quiet=bool(covers))
+  for n in reversed(range(len(covers))):
+    x, y, leans = SLEEVES[n]
+    side = round(SLEEVE * (1 - 0.14 * n))
+    cover = Image.open(io.BytesIO(covers[n])).convert('RGBA')
+    cover = ImageOps.expand(ImageOps.fit(cover, (side * 2, side * 2), Image.LANCZOS), 8, WHITE)
+    cover = cover.rotate(-leans, Image.BICUBIC, expand=True)
+    cover = cover.resize((cover.width // 2, cover.height // 2), Image.LANCZOS)
+    _put(img, cover, x - cover.width // 2, y - cover.height // 2, shade=120, drop=12)
+  _words(img, name, 'Studio', line, palette, brand, width=540)
+  return og_image.jpeg(img)
+
+
+###############################################################################
 # The river of the last twelve months (flow.py), as on its page: style/flow.css has these colours
 # and flow.html these two trees
 ###############################################################################
