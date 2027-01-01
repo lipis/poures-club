@@ -811,6 +811,10 @@ member can host.
 - The site keeps the pot, the clock, the blinds, who is out and who gets paid.
   A night closes only when the money adds up. One that everybody forgot closes
   by itself a day after the last tap.
+- After an hour and a half on the same seats of a cash game, whoever runs the night is offered
+  **new ones**: one tap deals them at random, and "Not now" leaves everybody where they are for
+  another hour and a half. Nobody moves before that tap, and the pot stays as it is. On a special
+  night the tap leads to its edit page, where its seats are dealt.
 - Once it's closed, whoever lives there plays **one hand against Gus Hansen**, or the
   host when it was nobody's place: a real hand of the 2007 Aussie Millions, in the seat
   of whoever was up against him, with their cards and chips. One move, and Gus plays
@@ -893,8 +897,9 @@ member can host.
   on it, and it is the clock of the room: the time as big as it gets, how long until the cards
   are dealt, "Shuffle up and deal!" when the host starts, and how long they have been playing.
   With one more tap it is Poures TV. It needs no account, it stays on by itself, and an old
-  one from a drawer does fine. There is no name and no money on it, and a while after the
-  night the address opens nothing.
+  one from a drawer does fine. Where a browser can fill the screen there is a button for that in
+  the corner, until it does. There is no name and no money on it, and a while after the night
+  the address opens nothing.
 - **The host starts it whenever everybody is there.** The big button comes out an hour before
   the time that was said, and from the tap on it's ten minutes, whatever the hour: the phone of
   everybody who is coming rings, and there is a countdown on all of them and on every tablet and
