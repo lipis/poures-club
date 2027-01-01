@@ -319,6 +319,9 @@
     &.is-demo {
       background: var(--oc-violet-7);
     }
+    &.is-off-tour {
+      background: var(--oc-blue-8);
+    }
   }
   .smash-shut & {
     margin-bottom: 12px;
@@ -1446,8 +1449,9 @@ a.slip-paper:is(:hover, :focus-visible) {
   font-size: 13px;
   font-weight: 700;
 }
-/* Of a virtual match, on whatever is about it. */
-.slip-virtual {
+/* Of a match that doesn't count, on whatever is about it: a virtual one, or one off the tour. */
+.slip-virtual,
+.slip-off-tour {
   display: inline-block;
   padding: 0 6px;
   border-radius: 5px;
@@ -1465,6 +1469,9 @@ a.slip-paper:is(:hover, :focus-visible) {
   .slip:has(> .slip-delete) & {
     margin-right: 22px;
   }
+}
+.slip-off-tour {
+  background: var(--oc-blue-8);
 }
 
 /* What a new bet is for: the sign over the words on a phone, and next to them where there is

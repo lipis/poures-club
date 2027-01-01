@@ -78,12 +78,11 @@ def tell_settled(ended, match_db=None):
       push.slip_settled(shown, user_db)
 
 
-def tell_settled_demo():
-  """The same at the end of a demo, for the bets on it."""
-  for shown in slips.everything(demo=True):
-    if shown.stage in slips.DECIDED:
-      for user_db in shown.people:
-        push.slip_settled(shown, user_db)
+def tell_settled_on(live_db):
+  """The same at the end of a live match that is never saved."""
+  for shown in slips.settled_on(live_db):
+    for user_db in shown.people:
+      push.slip_settled(shown, user_db)
 
 
 ###############################################################################

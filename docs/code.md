@@ -280,8 +280,9 @@ anything that needs a manual step in the Google Cloud console.
   happens to the match besides them goes in its log (`live_store.happened()`).
 - **A live match may count for nothing.** A virtual one and one off the tour never become a saved
   match, and `LiveMatch.counts` says so. One off the tour may have a guest in it, whose key has
-  nobody behind it (`former.guest_key()`): get the two with `former.members()`, never with
-  `key.get()`.
+  nobody behind it (`former.guest_key()`): get the two with `former.members()`, or with
+  `former.there()` where a deleted member has to be None, and never with `key.get()`. A guest has
+  no username either, and so no page: in an address they are `slips.name_of()`.
 - **A deleted live match waits on the side**, with the match that is saved of it
   (`live_store.delete()`), so that `live_store.restore()` can put everything back. Whatever a
   live match starts to leave somewhere else has to go and to come back with it.

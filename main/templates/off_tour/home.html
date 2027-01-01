@@ -66,7 +66,7 @@
         <div>
           <div class="history-kicker">Off tour</div>
           <h1>{{user_db.nickname if user_db else _('Εκτός tour')}}</h1>
-          <p>{{_('Προπονήσεις και ματς που δεν μετράνε: ούτε Elo, ούτε κατάταξη, ούτε στοιχήματα. Μόνο ο ιδρώτας είναι αληθινός.')}}</p>
+          <p>{{_('Προπονήσεις και ματς που δεν μετράνε: ούτε Elo, ούτε κατάταξη. Μόνο ο ιδρώτας είναι αληθινός, και τα στοιχήματα στα ματς.')}}</p>
           # if can_add
             <div class="offt-do">
               <a class="btn btn-primary btn-lg" href="{{url_for('off_tour_match')}}"><span class="bi bi-broadcast" aria-hidden="true"></span> {{_('Ματς τώρα')}}</a>

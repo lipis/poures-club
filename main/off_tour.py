@@ -1,12 +1,14 @@
 """Off the tour: all the tennis that counts for nothing, because it's all about training.
 
-1. A match off the tour is a live one (live_store.py), with its chair, its stand and its place on
-   Poures TV. A player of the club plays it with somebody of their box, with another player, or
-   with a guest, who needs no account. It never becomes a saved match, so the Elo, the ranking,
-   the records, the Slams, the bets and the head-to-heads don't know that it was played.
+1. A match off the tour is a live one (live_store.py), with its chair, its stand, its place on
+   Poures TV and everything else that is around a match. People bet on it too (slips.py), for
+   real. A player of the club plays it with somebody of their box, with another player, or with a
+   guest, who needs no account. It never becomes a saved match, so the Elo, the ranking, the
+   records, the Slams, the dinners and the head-to-heads don't know that it was played.
 2. A training (model.Practice) is a player, a day and an hour, and whoever is there with them: the
    first coach or the second one, the fitness coach, the partner, another player or a guest. What
-   they do is clear from who it is, so nobody fills that in.
+   they do is clear from who it is, so nobody fills that in. Nobody bets on one, no fan hears of
+   it, and it isn't on the channel.
 3. All of it is public, before and after: who with whom, and when. Not where, not what they worked
    on, and never that somebody is hurt. There is no box to write any of that in.
 4. Whoever comes from outside hasn't asked to be on the site, so a guest is a first name and

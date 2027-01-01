@@ -90,9 +90,11 @@ The short list. If you want to change something here, talk about it first.
 - **In a live match only who won it counts**, every point, game or set in the order they
   were played, whichever somebody has the time for. Not how they won it: no first and
   second serve, no aces.
-- **Off the tour nothing counts.** A match with a guest and a training have everything around
-  them that a live match has, and the tour doesn't know that they happened: "nothing interferes".
-  They have pages of their own, and the tour has one link to those.
+- **Off the tour nothing counts, and everything else is there.** A match with a guest has all that
+  is around a live match, also the bets, and those are real: "all the bets and everything should
+  be possible". The tour doesn't know that it happened: "nothing interferes". These matches have
+  pages of their own, and the tour has one link to those. A training is no match: it is only on the
+  schedule, and nobody bets on it.
 - **A training is public, and what happens in it isn't.** "We're public figures": everybody sees
   who trains with whom and when. What they worked on, where, and an injury have no place to be
   written in.

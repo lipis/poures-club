@@ -1,8 +1,9 @@
 """The free chips of Stoixismash (Lipis, 2026-12-30: "any user, as a free entry ... to test the
 waters", and its owner "has the upper hand"). The euros between two members are in slips.py.
 
-1. Anybody can play with chips on a live match, without an account too. It's against the
-   house, so nobody has to say yes, with the same chances and the same till as the euros.
+1. Anybody can play with chips on a live match, on the tour or off it, without an account too.
+   It's against the house, so nobody has to say yes, with the same chances and the same till as
+   the euros.
 2. Chips are free. They are never bought or sold and never turn into money or anything else.
    That is what keeps this a game: in Greece a bet with money needs a licence.
 3. A visitor starts with 100, and a fan of the tennis (fans.py) with 400. Whoever makes an
@@ -29,6 +30,7 @@ from datetime import timedelta
 from google.appengine.ext import ndb
 
 import fans
+import former
 import model
 import poker_tour
 import slam_store
@@ -59,8 +61,8 @@ class Chip(collections.namedtuple('Chip', 'db stage ends match score players liv
     return self.db.chips + self.db.house
 
   @property
-  def is_demo(self):
-    return isinstance(self.db, model.DemoChipBet)
+  def sign(self):
+    return slips.sign_of(self.live)
 
 
 ###############################################################################
@@ -129,7 +131,7 @@ def shown(bet_dbs):
   """These as the pages show them, without the ones on a player that is gone."""
   keys = {key for bet_db in bet_dbs for key in (bet_db.pick_key, bet_db.other_key)}
   live_keys = {bet_db.live_key for bet_db in bet_dbs}
-  user_dbs = dict(zip(keys, ndb.get_multi(keys)))
+  user_dbs = dict(zip(keys, former.there(keys)))
   live_dbs = dict(zip(live_keys, ndb.get_multi(live_keys)))
   ndb.get_multi(
     [live_db.match_key for live_db in live_dbs.values() if live_db and live_db.match_key]
@@ -139,9 +141,7 @@ def shown(bet_dbs):
     players = [user_dbs.get(bet_db.pick_key), user_dbs.get(bet_db.other_key)]
     if not all(players):
       continue
-    live_db = live_dbs.get(bet_db.live_key)
-    if live_db and live_db.created > bet_db.at:
-      live_db = None  # theirs was dropped, and the next one got its number
+    live_db = slips.match_of(bet_db, live_dbs.get(bet_db.live_key))
     stage, ends, match_db, score, winner = slips.on_live(bet_db, live_db, players)
     if stage == 'won' and winner:
       stage = 'lost'
@@ -189,7 +189,7 @@ def problem(all_of_them, user_db, players, live_db):
     return slips.OFF
   if user_db and user_db.key in live_db.player_keys:
     return slips.PLAYS
-  if not all(slips.can_be_picked(player_db) for player_db in players):
+  if not slips.has_chances(live_db, players):
     return slips.UNKNOWN
   if is_on(all_of_them, live_db):
     return slips.HAS

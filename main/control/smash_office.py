@@ -6,6 +6,7 @@ import flask
 import auth
 import chips
 import club_notify
+import former
 import model
 import slips
 
@@ -82,7 +83,7 @@ def _on_each(chips_on, slips_on):
   euros)]."""
   found = []
   for live_db in slips.live_matches():
-    players = [key.get() for key in live_db.player_keys]
+    players = former.there(live_db.player_keys)
     if live_db.demo or not all(players):
       continue
     here = [one for one in chips_on if one.live and one.live.key == live_db.key]

@@ -185,12 +185,15 @@ def story(match_db, seconds=11):
   )
 
 
-def duel(first_db, second_db, head, line='', *, top='', marks=('', ''), seconds=10, **shown):
-  """Two of us on the two sides of the screen."""
+def duel(
+  first_db, second_db, head, line='', *, url='', top='', marks=('', ''), seconds=10, **shown
+):
+  """Two of us on the two sides of the screen. url: where it leads, when that isn't what there is
+  between them."""
   return scene(
     'duel',
     seconds,
-    h2h_url(first_db, second_db),
+    url or h2h_url(first_db, second_db),
     '%s – %s. %s' % (name_of(first_db), name_of(second_db), head),
     dbs=[first_db, second_db],
     marks=marks,
@@ -740,18 +743,22 @@ def again(viewer, one, is_short=False):
 def whole(live_db, cup='', day=None, is_short=False):
   shown, day = live.show(live_db), day or slam_store.local_date(live_db.created)
   names, slam = ' – '.join(shown['names']), tv_replay.cup_of(shown, cup)
+  dbs, url = [side['db'] for side in shown['sides']], ''
+  if live_db.off_tour or not all(map(has_a_page, dbs)):
+    url = live.live_url(live_db)
   if slam and slam['final']:
     top, head = slam['round'], slam['name']
   elif slam:
     top, head = slam['name'], slam['round']
   else:
-    top, head = _('Όπως παίχτηκε'), format_date(day, 'long')
+    top = 'Off tour' if live_db.off_tour else _('Όπως παίχτηκε')
+    head = format_date(day, 'long')
   line = (
     _('Μόνο οι πόντοι που έκριναν τον αγώνα.')
     if is_short
     else _('Όλοι οι πόντοι, από τον πρώτο ως τον τελευταίο. Αν ξέρεις ποιος κέρδισε, μην το πεις.')
   )
-  yield duel(*(side['db'] for side in shown['sides']), head, line, top=top, seconds=7)
+  yield duel(*dbs, head, line, url=url, top=top, seconds=7)
   yield scene(
     'replay',
     tv_replay.film(live_db, is_short)['length'],

@@ -737,11 +737,15 @@ The way in is under every live match and on Poures TV. The rules are on top of
    the match is never saved.
 6. **One bet, not many:** somebody has one coupon on a match, and two people have one
    with each other at a time.
-7. **On a virtual match nobody owes anything,** so every member bets euros on it, whatever their
+7. **Off the tour the bets are as real.** Only the match counts for nothing, so its coupons say
+   OFF TOUR and the pages of the tour don't have them. If the Elo doesn't know one of the two,
+   like a guest, they start at 50–50, and the score does the rest. A dinner counts only the sets
+   of the tour.
+8. **On a virtual match nobody owes anything,** so every member bets euros on it, whatever their
    club is. A friend who hasn't answered after half a minute is in, so nobody waits, and
    somebody can try it alone. Nothing of it counts together with the real ones, the chips
    neither.
-8. **It has an owner,** one member that an admin picks in Admin > Departments. Their name is at
+9. **It has an owner,** one member that an admin picks in Admin > Departments. Their name is at
    the end of the page, and they can delete a coupon of a live match that was a mistake, like an admin,
    unless they are on it. The control room is theirs, and nothing else in the admin.
 
@@ -1162,21 +1166,22 @@ two dogs in Santa hats in December only, then blossom, an open hydrant and pumpk
 
 ## Off the tour
 
-Tennis that counts for nothing: no Elo, no ranking, no records, no Slam, no bets, and no
-head-to-head. It has a page of its own, `/off-tour/`, and one for each player, which the
-tennis profile only links to. Everybody can see them.
+Tennis that counts for nothing: no Elo, no ranking, no records, no Slam and no head-to-head.
+It has a page of its own, `/off-tour/`, and one for each player, which the tennis profile only
+links to. Everybody can see them.
 
 1. **A match.** A player of the club plays a guest, somebody from their box or another player.
-   It has all that a live match has: the score, the chair, the stands, the pictures and Poures
-   TV. Everywhere it says OFF TOUR, and a match of the tour comes before it. When it ends it
-   stays as it was counted, and nobody becomes a fan for watching it. No phone rings for it,
-   but for those of whoever follows that match on Poures TV.
+   It has all that a live match has: the score, the chair, the stands with their fans, the
+   pictures, Poures TV, the replay and the phones that ring. People bet on it too, with euros
+   and with chips (see "Stoixismash"). Everywhere it says OFF TOUR, and a match of the tour
+   comes before it. When it ends it stays as it was counted. Its two players can delete it, but
+   not once it has a finished set and somebody has a bet on it.
 2. **A guest** needs no account. Everybody sees who plays, so the site keeps their first name
    and nothing else.
 3. **A training** is a day, an hour and who is there: the coaches, the fitness coach and the
    partner of the player's box, other players, guests. It goes on the schedule up to two
    months before, or is written down up to a month later. With only the fitness coach it is the
-   gym, and otherwise it is on court.
+   gym, and otherwise it is on court. Nobody bets on a training, and it isn't on Poures TV.
 4. **Who and when is public, and nothing else is there to tell.** There is no place to write
    where it is, what they worked on, or that somebody is hurt.
 5. **The player decides about theirs**, and whoever runs Tennis about all of them. One tap takes

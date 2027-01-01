@@ -4,7 +4,7 @@
 # import 'macro/branch.html' as branch with context
 # from 'live/board.html' import on_air
 # from 'macro/chips.html' import pile
-# from 'macro/slip.html' import chip, chip_coupon, chip_rules, coupon, dinner_coupon, guest_face, house_face, name, role, sign, slip_rules, small_face, virtual with context
+# from 'macro/slip.html' import chip, chip_coupon, chip_rules, coupon, dinner_coupon, guest_face, house_face, mark, name, role, sign, slip_rules, small_face with context
 
 # block head
   <meta name="robots" content="noindex, nofollow">
@@ -24,9 +24,9 @@
   # if matches|length > 1
     <nav class="smash-matches" aria-label="{{_('Ποιος αγώνας;')}}">
       # for two, one_db in matches
-        <a href="{{slip_court(*two, chips=1) if in_chips else slip_court(*two)}}" {{'aria-current="page"'|safe if live_db and two[0].key in live_db.player_keys and two[1].key in live_db.player_keys}}>
+        <a href="{{slip_court(*two, chips=1) if in_chips else slip_court(*two)}}" {{'aria-current="page"'|safe if live_db and one_db.key == live_db.key}}>
           {{small_face(two[0])}}{{small_face(two[1])}}
-          <span>{{two[0].nickname}} – {{two[1].nickname}} {{virtual() if one_db.demo}}</span>
+          <span>{{two[0].nickname}} – {{two[1].nickname}} {{mark(slips.sign_of(one_db))}}</span>
         </a>
       # endfor
     </nav>
@@ -45,7 +45,7 @@
 # macro half(side, n)
   # set puts = against if n else euros
   <label class="smash-half">
-    <input type="radio" name="pick" value="{{side.player.username}}" data-percent="{{side.percent}}" data-most="{{have if in_chips else stakes.most(side.percent)}}" {{'checked' if not n}}>
+    <input type="radio" name="pick" value="{{slips.name_of(side.player)}}" data-percent="{{side.percent}}" data-most="{{have if in_chips else stakes.most(side.percent)}}" {{'checked' if not n}}>
     <img class="smash-face" src="{{side.player.avatar_url_size(192)}}" alt="">
     <b>{{side.player.nickname}}</b>
     <small data-chance>{{side.percent}}% {{role(side.percent)|trim}}</small>
@@ -151,13 +151,13 @@
   # if sides
     <form class="smash-form" method="POST" action="{{url_for('stoixismash_chips') if in_chips else url_for('stoixismash')}}" hx-boost="false" data-smash="{{'chips' if in_chips else 'euros'}}">
       {{csrf()}}
-      <input type="hidden" name="player1" value="{{players[0].username}}">
-      <input type="hidden" name="player2" value="{{players[1].username}}">
+      <input type="hidden" name="player1" value="{{slips.name_of(players[0])}}">
+      <input type="hidden" name="player2" value="{{slips.name_of(players[1])}}">
       <input type="hidden" name="percent" value="{{sides[0].percent}}">
       <fieldset class="smash-court">
         <legend>{{_('Ποιος κερδίζει;')}}</legend>
         ## The score that the chances are for.
-        <a class="smash-live" href="{{live_url(live_db)}}">{{on_air(live_db)}} <span data-score>{{slip_score(live_db, players)}}</span></a>
+        <a class="smash-live" href="{{live_url(live_db)}}">{{on_air(live_db, alone=true)}} <span data-score>{{slip_score(live_db, players)}}</span></a>
         {{half(sides[0], 0)}}
         {{half(sides[1], 1)}}
       </fieldset>
@@ -196,7 +196,9 @@
         </fieldset>
         <button type="submit" class="btn btn-primary btn-lg btn-block">{{_('Στείλε το κουπόνι')}}</button>
       # endif
-      # if live_db.demo
+      # if live_db.off_tour
+        <p class="smash-until">{{_('Εκτός tour: ο αγώνας δεν μετράει πουθενά, το στοίχημα μετράει κανονικά.')}}</p>
+      # elif live_db.demo
         <p class="smash-until">{{_('Εικονικός αγώνας: κανείς δεν χρωστάει τίποτα.')}}{% if not in_chips %} {{_('Χωρίς απάντηση σε {n} δευτερόλεπτα, μετράει για ναι.', n=answers_in)}}{% endif %}</p>
       # endif
       <p class="smash-until">{{slip_until()}}</p>
@@ -209,7 +211,7 @@
           <a class="btn btn-primary" href="{{url_for('live_new')}}"><span class="bi bi-broadcast" aria-hidden="true"></span> {{_('Ξεκίνα έναν αγώνα')}}</a>
         # endif
       # else
-        <a class="smash-live" href="{{live_url(live_db)}}">{{on_air(live_db)}} <span>{{players[0].nickname}} {{slip_score(live_db, players)}} {{players[1].nickname}}</span></a>
+        <a class="smash-live" href="{{live_url(live_db)}}">{{on_air(live_db, alone=true)}} <span>{{players[0].nickname}} {{slip_score(live_db, players)}} {{players[1].nickname}}</span></a>
         <p>
           # if problem == slips.PLAYS
             {{_('Σε αυτόν παίζεις εσύ. Ποντάρουν μόνο οι άλλοι.')}}

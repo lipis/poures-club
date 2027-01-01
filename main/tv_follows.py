@@ -232,16 +232,16 @@ def heard_the_end(live_db, phones):
     memcache.set('tv:end:%s' % live_db.key.id(), phones, time=24 * 3600)
 
 
-def who_heard_the_end(match_db):
-  return memcache.get('tv:end:%s' % match_db.live_key.id()) or [] if match_db.live_key else []
+def who_heard_the_end(live_key):
+  return memcache.get('tv:end:%s' % live_key.id()) or [] if live_key else []
 
 
-def tell_the_result(match_db, says, members=()):
-  """The fans of the tennis hear what came of a match, live or not, and the club has told those
-  of its members."""
+def tell_the_result(live_key, says, tag, members=()):
+  """The fans of the tennis hear what came of a match, and the club has told those of its members.
+  live_key: None for one that wasn't live."""
   follower_dbs = followers(RESULTS)
-  told = {*who_heard_the_end(match_db), *of_members(follower_dbs, members)}
+  told = {*who_heard_the_end(live_key), *of_members(follower_dbs, members)}
   with requests.Session() as session:
     for follower_db in follower_dbs:
       if follower_db.key.id() not in told:
-        ring(follower_db, says, 'club-match-%s' % match_db.key.id(), push.TTL, session)
+        ring(follower_db, says, tag, push.TTL, session)

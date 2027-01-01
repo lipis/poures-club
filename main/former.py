@@ -97,6 +97,16 @@ def is_guest(key):
   return isinstance(key.id(), str) and key.id().startswith(GUEST)
 
 
+def there(keys):
+  """Like ndb.get_multi, where a deleted member is None, but a guest is somebody."""
+  from google.appengine.ext import ndb
+
+  keys = list(keys)
+  return [
+    db or (Guest(key) if is_guest(key) else None) for key, db in zip(keys, ndb.get_multi(keys))
+  ]
+
+
 def stand_in(key):
   """For a key that has nobody behind it."""
   return Guest(key) if is_guest(key) else FormerMember(key)

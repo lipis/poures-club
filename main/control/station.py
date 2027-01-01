@@ -104,18 +104,19 @@ def news():
 
 
 def on_court():
-  """The match that is on, with its score at this moment, or None."""
+  """The match that is on, with its score at this moment, or None. One off the tour says so first."""
   live_db = live_store.on_channel()
-  if not live_db or not live_db.counts:
+  if not live_db or live_db.demo:
     return None
   seen = live.show(live_db)
   score = ', '.join('%d–%d' % tuple(numbers) for numbers, _small, _won in seen['columns'])
   names = ' – '.join(seen['names'])
 
   def say():
+    first = '%s. ' % _('Εκτός tour') if live_db.off_tour else ''
     if not score or not any(sum(numbers) for numbers, _small, _won in seen['columns']):
-      return _('Στο γήπεδο τώρα, {names}. Μόλις ξεκίνησαν.', names=names)
-    return _('Στο γήπεδο τώρα, {names}. Το σκορ, {score}.', names=names, score=score)
+      return first + _('Στο γήπεδο τώρα, {names}. Μόλις ξεκίνησαν.', names=names)
+    return first + _('Στο γήπεδο τώρα, {names}. Το σκορ, {score}.', names=names, score=score)
 
   return in_words(say)
 
