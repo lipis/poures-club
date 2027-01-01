@@ -84,7 +84,8 @@ on. What No. 1 wears, drives and gives away is in `control/tv_number_one.py`, an
 is the car. The ads for a night of the poker club that is ahead are in `control/tv_reunion.py`
 and `control/tv_new_york.py`, and what the characters say in them in `poker_promo.py`. Its last
 hours, in numbers, are in `control/tv_build_up.py`, and their place in the day is `BUILD_UP` in
-`tv_guide.py`. What there is to drink, at the bar and on the table, is in `control/tv_bar.py`,
+`tv_guide.py`. Who was there, on the day after, is in `control/tv_day_after.py`, and
+`poker_store.hears_after()` says who may hear it. What there is to drink, at the bar and on the table, is in `control/tv_bar.py`,
 and the places of the club, open and abandoned, are in `control/tv_houses.py`.
 The paper of old Manhattan, for the last evening of 2026, is in `old_city.py`, with its subtitles,
 and `control/tv_old_city.py` puts it on; `PAPER` in `tv_guide.py` is where it goes.

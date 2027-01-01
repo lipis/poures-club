@@ -1,0 +1,221 @@
+/* The day after a big night of the Poker club (control/tv_day_after.py): black, gold and the green of
+   the felt, as before it. The strip under all of them is the one of tv-reunion.css. */
+:is(.tv-after_head, .tv-after_roll, .tv-after_last, .tv-after_missed, .tv-after_in, .tv-after_out, .tv-after_top, .tv-after_swing, .tv-after_fact) {
+  background: radial-gradient(90% 90% at 50% 34%, var(--oc-green-8), var(--oc-green-9) 60%, var(--oc-gray-9));
+  .ts-in {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    padding: 4cqh 5cqw 15cqh;
+    text-align: center;
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    .ts-in {
+      padding: 3cqh 4cqw 17cqh;
+    }
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    .ts-in {
+      padding: 4cqh 4cqw 12cqh;
+    }
+  }
+}
+.tv-after_missed {
+  background: radial-gradient(90% 90% at 50% 34%, var(--oc-gray-7), var(--oc-gray-9) 70%);
+}
+:is(.tv-after_in, .tv-after_out) {
+  background: var(--oc-gray-9);
+}
+
+/* Faces ------------------------------------------------------------------------------ */
+.da-crowd {
+  display: grid;
+  justify-items: center;
+  gap: 2.4cqh;
+  min-width: 0;
+  .pn-psop {
+    max-width: 100%;
+  }
+  .ts-line {
+    font-weight: 800;
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    .ts-head {
+      font-size: 1.75em;
+    }
+    .ts-line {
+      font-size: 0.9em;
+    }
+  }
+}
+/* --high: of a face. Its name is under it. */
+.da-faces {
+  --high: min(calc(44cqh / var(--rows) - 6cqh), 24cqh, calc(76cqw / var(--cols)));
+  --row: var(--cols);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.4cqh calc(var(--high) * 0.14);
+  max-width: calc(var(--high) * 1.3 * var(--row));
+  @container spot (max-aspect-ratio: 3/2) {
+    --high: min(calc(54cqh / var(--tall) - 5cqh), calc(68cqw / var(--side)));
+    --row: var(--side);
+  }
+  li {
+    display: grid;
+    justify-items: center;
+    gap: 0.6cqh;
+    width: calc(var(--high) * 1.14);
+  }
+  b {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: min(3.4cqh, calc(var(--high) * 0.24));
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tv-spot.is-on & li {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: da-sits 0.4s calc(0.4s + var(--n) * 0.12s) cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+    }
+  }
+}
+.da-face {
+  box-sizing: border-box;
+  width: var(--high);
+  height: var(--high);
+  overflow: hidden;
+  border: calc(var(--high) * 0.04) solid var(--oc-yellow-4);
+  border-radius: calc(var(--high) * 0.16);
+  background: var(--oc-white);
+  :is(img, svg) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .is-missing & {
+    border-color: var(--oc-gray-5);
+    border-style: dashed;
+    filter: grayscale(1);
+  }
+}
+/* With an amount under each. */
+.da-winners {
+  --high: min(30cqh, 20cqw);
+  gap: 5cqw;
+  max-width: 100%;
+  li {
+    width: 24cqw;
+  }
+  em,
+  strong {
+    font-family: var(--font-family-display);
+    font-style: normal;
+    font-weight: 800;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+  em {
+    color: var(--oc-yellow-4);
+    font-size: min(4.5cqh, 3cqw);
+  }
+  strong {
+    font-size: min(8cqh, 5cqw);
+  }
+  b {
+    font-size: min(5cqh, 3.6cqw);
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    --high: min(26cqh, 24cqw);
+    li {
+      width: 27cqw;
+    }
+    em {
+      font-size: min(4cqh, 3.7cqw);
+    }
+    strong {
+      font-size: min(7cqh, 6.4cqw);
+    }
+    b {
+      font-size: min(4.5cqh, 4.4cqw);
+    }
+  }
+}
+.da-crowd .da-big {
+  font-size: 6em;
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    font-size: 3.4em;
+  }
+  @container spot (max-aspect-ratio: 3/2) {
+    font-size: 4em;
+  }
+}
+@keyframes da-sits {
+  from {
+    opacity: 0;
+    transform: translateY(20%) scale(0.7);
+  }
+}
+
+/* The board --------------------------------------------------------------------------- */
+.da-board {
+  display: grid;
+  gap: 1.6cqh;
+  align-self: center;
+  min-width: 0;
+  text-align: left;
+  li {
+    display: grid;
+    grid-template-columns: 3.6em minmax(0, 1fr);
+    align-items: baseline;
+    padding: 0.9cqh 0.7em;
+    border-radius: 0.25em;
+    background: var(--oc-black);
+    font-size: min(1.6em, 6cqh);
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  ul {
+    display: grid;
+    gap: 0.8cqh;
+  }
+  time {
+    color: var(--oc-yellow-4);
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+  }
+  .is-end {
+    background: var(--oc-green-9);
+  }
+  .tv-spot.is-on & li {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: da-turns 0.35s calc(0.4s + var(--n) * 0.5s) ease-out backwards;
+    }
+  }
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    gap: 1cqh;
+    li {
+      font-size: min(0.82em, 6.4cqh);
+    }
+    ul {
+      gap: 0.5cqh;
+    }
+  }
+}
+.da-title {
+  color: var(--oc-yellow-4);
+  font-family: var(--font-family-display);
+  font-size: 2.2em;
+  font-weight: 800;
+  line-height: 1;
+  @container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+    font-size: 1.3em;
+  }
+}
+@keyframes da-turns {
+  from {
+    opacity: 0;
+    transform: rotateX(90deg);
+  }
+}
