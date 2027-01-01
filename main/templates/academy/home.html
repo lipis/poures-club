@@ -1,11 +1,12 @@
 ## The page of the Poures Academy, for everybody (control/academy.py): its logo with the branch
 ## that is open, its blackboard, the three sports, whoever runs or rides as the animals that they
-## are, whoever runs it, and the rules on the wall.
+## are, whoever runs it, the rules on the wall, and everybody of the staff.
 # extends 'base.html'
 # import 'macro/academy.html' as art
 # import 'macro/academy_crew.html' as crew
 # import 'macro/academy_desk.html' as parts with context
 # import 'macro/blackboard.html' as chalk with context
+# import 'macro/diploma.html' as papers with context
 # import 'macro/athlete_animal.html' as zoo
 # import 'macro/outing.html' as out with context
 # import 'macro/team.html' as team
@@ -27,7 +28,7 @@
   # set who = worker_on(job)
   <{{'a' if who else 'div'}} class="story-card academy-owner"{% if who %} href="{{url_for('player_profile', username=who.username)}}"{% endif %}>
     # if who
-      <img class="academy-face" src="{{who.avatar_url_size(256)}}" alt="" loading="lazy">
+      <span class="team-photo"><img class="academy-face" src="{{who.avatar_url_size(256)}}" alt="" loading="lazy">{{team.unlicensed(who) if job.is_on}}</span>
     # else
       <span class="academy-face is-empty"><span class="bi bi-{{job.role.icon}}" aria-hidden="true"></span></span>
     # endif
@@ -118,6 +119,8 @@
           <p>{{_('Η διοίκηση')}}</p>
         </section>
       </div>
+
+      {{papers.staff(academy_people())}}
     </div>
   </div>
 # endblock

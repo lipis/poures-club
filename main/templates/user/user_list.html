@@ -121,7 +121,9 @@
                   {{box.flag(user_db)}}
                 # endif
                 # if user_db.is_walk_on
-                  <span class="ul-badge" title="They added themselves, and nobody has hired them yet. Only the members see them.">Walk-on</span>
+                  <span class="ul-badge" title="{{'The Academy has still to sign for them.' if diploma_needed() else 'They added themselves, and nobody has hired them yet.'}} Only the members see them.">Walk-on</span>
+                # elif user_db.outsider and lacks_diploma(user_db)
+                  <span class="ul-badge" title="In a box from before there was a diploma. They stay there, and the paper of the Academy is still open.">No diploma</span>
                 # endif
                 # if current_user.id == user_db.key.id()
                   <span class="ul-badge you">You</span>

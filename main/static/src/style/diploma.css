@@ -1,0 +1,819 @@
+/* The diploma of the Academy (diplomas.py): the paper that it begins as, the diploma, the desk of
+   whoever signs, and the mark of whoever sits in a box without one. */
+
+/* The mark ----------------------------------------------------------------- */
+/* The plate of a learner driver, on the top corner of a photo. The flag has the one under it. */
+.no-diploma {
+  position: absolute;
+  z-index: 1;
+  top: -6px;
+  right: -7px;
+  width: var(--mark, 24px);
+  aspect-ratio: 1;
+  border-radius: 22%;
+  background: url('/p/img/academy/l-plate.svg') center / 100%;
+  box-shadow: 0 0 0 2px var(--mark-edge, var(--oc-white));
+  .h2h-box & {
+    --mark: 18px;
+    box-shadow: 0 0 0 1.5px var(--oc-white);
+  }
+  .box-seat & {
+    --mark: 32px;
+  }
+  .box-mine & {
+    --mark-edge: var(--navy);
+  }
+  .team-person &,
+  .box-fit & {
+    --mark: 20px;
+  }
+  .boxes-row & {
+    --mark: 24px;
+    right: -9px;
+    @media (--phone) {
+      --mark: 18px;
+      top: -5px;
+      right: -5px;
+      box-shadow: 0 0 0 1.5px var(--oc-white);
+    }
+  }
+}
+/* In words, as a piece of tape across a big photo, with the plate stuck on it. It gets as small as
+   the photo. */
+.no-diploma-tape {
+  position: absolute;
+  z-index: 1;
+  right: -8px;
+  bottom: 15%;
+  left: -8px;
+  container-type: inline-size;
+  pointer-events: none;
+  /* A card cuts whatever is out of it. */
+  .staff-card & {
+    left: 5px;
+  }
+  > span {
+    position: relative;
+    display: block;
+    padding: 0.28em 1.7em 0.32em 2.7em;
+    border-radius: 2px;
+    background:
+      repeating-linear-gradient(-55deg, var(--oc-gray-9) 0 0.5em, transparent 0.5em 1em) 100% 0 / 1.5em 100% no-repeat,
+      var(--oc-yellow-4);
+    box-shadow: 0 5px 12px -5px color-mix(in srgb, var(--oc-gray-9) 70%, transparent);
+    color: var(--oc-gray-9);
+    font-family: var(--font-family-display);
+    font-size: clamp(9px, 7.2cqi, 15px);
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    line-height: 1.25;
+    text-align: center;
+    text-transform: uppercase;
+    white-space: nowrap;
+    rotate: -3deg;
+    &::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 0.1em;
+      width: 2.5em;
+      aspect-ratio: 1;
+      border-radius: 22%;
+      background: url('/p/img/academy/l-plate.svg') center / 100%;
+      box-shadow: 0 0 0 0.13em var(--oc-white), 0 0.3em 0.6em -0.1em color-mix(in srgb, var(--oc-gray-9) 60%, transparent);
+      translate: 0 -50%;
+      rotate: -5deg;
+    }
+  }
+}
+
+/* The seal with the number of a diploma. */
+.diploma-seal {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 46px;
+  > img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  > b {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    display: grid;
+    place-content: center;
+    height: 74%;
+    color: var(--oc-gray-9);
+    font-family: var(--font-family-display);
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1;
+    text-align: center;
+    > small {
+      display: block;
+      font-size: 0.5em;
+      font-weight: 700;
+    }
+  }
+}
+
+/* The paper and what to do with it ------------------------------------------ */
+.diploma-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 620px);
+  gap: 28px;
+  justify-content: center;
+  margin: 26px 0 40px;
+  @media (--laptop-up) {
+    &:has(> .contract-next) {
+      grid-template-columns: minmax(0, 620px) minmax(0, 330px);
+      align-items: center;
+      gap: 48px;
+    }
+  }
+  .contract-next p {
+    line-height: 1.5;
+  }
+  /* A long name goes on to a second line instead of out of the button. */
+  .contract-next .btn-block {
+    height: auto;
+    min-height: 48px;
+    padding-block: 8px;
+    white-space: normal;
+  }
+  .contract-next .contract-no {
+    margin-top: 14px;
+  }
+}
+.diploma-following {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.diploma-contract {
+  h1 {
+    margin: 0;
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1.12;
+    text-align: left;
+    overflow-wrap: anywhere;
+    @media (--phone) {
+      font-size: 25px;
+    }
+  }
+  .hire-job p > .bi {
+    color: var(--oc-teal-7);
+  }
+  .contract-terms {
+    margin: 10px 0 4px;
+    font-size: 15px;
+  }
+  .contract-sign {
+    margin-top: 22px;
+  }
+  /* Whoever has signed already. */
+  @media (prefers-reduced-motion: no-preference) {
+    .hire-signatures > :not(.is-open) > .hire-hand {
+      animation: hand-writes 0.7s 0.3s ease-in-out backwards;
+    }
+  }
+}
+.diploma-face {
+  position: relative;
+  flex: none;
+  > img {
+    display: block;
+    width: 96px;
+    height: 96px;
+    border-radius: 22px;
+    background: var(--oc-gray-2);
+    object-fit: cover;
+    @media (--phone) {
+      width: 76px;
+      height: 76px;
+      border-radius: 18px;
+    }
+  }
+  .team-flag {
+    position: absolute;
+    right: -7px;
+    bottom: -6px;
+    width: 36px;
+    border-radius: 4px;
+    box-shadow: 0 0 0 2px var(--oc-white);
+    line-height: 27px;
+  }
+}
+/* Somebody that has no photo here yet. */
+.diploma-face > .bi {
+  display: grid;
+  place-content: center;
+  width: 96px;
+  height: 96px;
+  border-radius: 22px;
+  background: var(--oc-indigo-0);
+  color: var(--oc-indigo-3);
+  font-size: 44px;
+  @media (--phone) {
+    width: 76px;
+    height: 76px;
+    border-radius: 18px;
+    font-size: 34px;
+  }
+}
+/* What somebody signs for the Academy along with the contract of a player (teams/contract.html). */
+.contract-academy {
+  margin: 0 0 18px;
+  border: 1px solid var(--oc-teal-3);
+  border-radius: 12px;
+  background: var(--oc-teal-0);
+  > summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.35;
+    list-style: none;
+    cursor: pointer;
+    &::-webkit-details-marker {
+      display: none;
+    }
+    > img {
+      flex: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+    }
+    > span:not(.bi) {
+      flex: 1;
+    }
+    > .bi {
+      color: var(--ui-muted);
+    }
+  }
+  &[open] > summary > .bi {
+    rotate: 180deg;
+  }
+  > .contract-terms {
+    margin: 0 12px 10px;
+    font-size: 14px;
+  }
+}
+.diploma-picks {
+  margin: 20px 0 0;
+  padding: 0;
+  border: 0;
+  legend {
+    margin: 0 0 10px;
+    border: 0;
+    font-size: 15px;
+    font-weight: 800;
+  }
+  .team-picks {
+    margin-bottom: 10px;
+  }
+}
+
+.diploma {
+  position: relative;
+  padding: 10px;
+  border-radius: 6px;
+  background:
+    radial-gradient(70% 60% at 50% 38%, var(--oc-white), transparent),
+    linear-gradient(160deg, var(--oc-yellow-0), color-mix(in srgb, var(--oc-yellow-1) 70%, var(--oc-white)));
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--oc-gray-9) 18%, transparent), 0 26px 50px -24px color-mix(in srgb, var(--oc-gray-9) 65%, transparent);
+  color: var(--oc-gray-9);
+  text-align: center;
+  @media (--phone) {
+    padding: 6px;
+  }
+  /* It comes, the pen goes over the name and the two signatures, and then the seal comes down. */
+  @media (prefers-reduced-motion: no-preference) {
+    animation:
+      diploma-in 0.5s cubic-bezier(0.2, 1.2, 0.4, 1) backwards,
+      diploma-thud 0.22s 1.75s ease-out;
+    .diploma-name {
+      animation: hand-writes 0.7s 0.35s ease-in-out backwards;
+    }
+    .hire-hand {
+      animation: hand-writes 0.45s 0.9s ease-in-out backwards;
+    }
+    .diploma-hands > :last-child .hire-hand {
+      animation-delay: 1.25s;
+    }
+  }
+  p {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.4;
+    text-wrap: balance;
+  }
+}
+@keyframes diploma-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) rotate(-1.4deg);
+  }
+}
+@keyframes diploma-thud {
+  40% {
+    transform: translateY(3px) rotate(0.25deg);
+  }
+}
+/* What somebody writes by hand, from the first letter to the last. */
+@keyframes hand-writes {
+  from,
+  to {
+    background: linear-gradient(90deg, var(--oc-blue-9) 50%, transparent 55%) 0 / 220%;
+    background-clip: text;
+    color: transparent;
+  }
+  from {
+    background-position: 100%;
+  }
+}
+.diploma-frame {
+  padding: 4px 22px 14px;
+  border: 46px solid transparent;
+  border-width: 30px 26px;
+  border-image: url('/p/img/academy/frame.svg') 50 / 50px stretch;
+  @media (--phone) {
+    padding: 2px 4px 6px;
+    border-width: 26px 20px;
+    border-image-width: 40px;
+  }
+}
+.diploma-logo {
+  .academy-logo {
+    display: block;
+    width: 150px;
+    height: auto;
+    margin: 0 auto;
+    @media (--phone) {
+      width: 118px;
+    }
+  }
+}
+.diploma .diploma-kicker {
+  margin: 2px 0 6px;
+  color: var(--oc-teal-9);
+  font-family: var(--font-family-display);
+  font-size: clamp(34px, 6vw, 50px);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.1;
+  text-indent: 0.08em;
+  text-transform: uppercase;
+}
+.diploma .diploma-name {
+  margin: 10px 0 4px;
+  color: var(--oc-blue-9);
+  font-family: var(--font-family-hand);
+  font-size: clamp(34px, 6.4vw, 54px);
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.12;
+  text-align: center;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.diploma .diploma-work {
+  margin: 0 0 12px;
+  font-size: 17px;
+  font-weight: 800;
+  > .bi {
+    color: var(--oc-teal-7);
+  }
+  .team-flag {
+    margin-left: 4px;
+  }
+}
+.diploma-hands {
+  /* The two names are on one line, whatever is under them. */
+  display: grid;
+  grid-template: auto auto / minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 0 20px;
+  margin-top: 14px;
+  > div {
+    display: contents;
+  }
+  small {
+    color: var(--oc-gray-7);
+    font-size: 14px;
+  }
+  .hire-hand {
+    align-self: end;
+    font-size: 30px;
+  }
+  .diploma-seal {
+    grid-row: span 2;
+    width: 104px;
+    > b {
+      font-size: 31px;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      animation: diploma-seal 0.35s 1.55s cubic-bezier(0.3, 1.5, 0.6, 1) backwards;
+    }
+  }
+  @media (--phone) {
+    column-gap: 8px;
+    .hire-hand {
+      font-size: 22px;
+    }
+    small {
+      font-size: 12px;
+    }
+    .diploma-seal {
+      width: 74px;
+      > b {
+        font-size: 23px;
+      }
+    }
+  }
+}
+@keyframes diploma-seal {
+  from {
+    opacity: 0;
+    transform: rotate(-24deg) scale(2.2);
+  }
+}
+
+/* Whoever has just got it, or signed it, sees the hats go up, once. */
+.diploma-hats {
+  position: fixed;
+  z-index: 5;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  > img {
+    position: absolute;
+    top: 100%;
+    left: var(--left);
+    width: clamp(40px, 5vw, 64px);
+    margin-left: -20px;
+    animation: diploma-hat 2.4s calc(1.75s + var(--wait)) both;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    display: none;
+  }
+}
+@keyframes diploma-hat {
+  0% {
+    transform: translateY(0) rotate(0);
+    animation-timing-function: cubic-bezier(0.15, 0.65, 0.4, 1);
+  }
+  45% {
+    transform: translateY(calc(-1 * var(--high))) rotate(calc(var(--turn) / 2));
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+  100% {
+    transform: translateY(20px) rotate(var(--turn));
+  }
+}
+
+/* How far one's own is, on one's own pages. */
+.diploma-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 18px;
+  padding: 14px 18px 14px 16px;
+  border: 1px solid var(--oc-teal-3);
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--oc-teal-0), var(--oc-white));
+  color: var(--ui-text);
+  &:hover,
+  &:focus {
+    border-color: var(--oc-teal-6);
+    color: var(--ui-text);
+    text-decoration: none;
+  }
+  &.is-open {
+    border-color: var(--oc-yellow-4);
+    background: linear-gradient(180deg, var(--oc-yellow-0), var(--oc-white));
+  }
+  &.is-no {
+    border-color: var(--ui-border);
+    background: var(--ui-card);
+  }
+  > .bi {
+    color: var(--ui-muted);
+  }
+  > .btn {
+    flex: none;
+    border-radius: 11px;
+    font-weight: 700;
+  }
+}
+.diploma-card-mark {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+}
+.diploma-card-text {
+  flex: 1;
+  min-width: 0;
+  > b {
+    display: block;
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1.25;
+  }
+  > small {
+    display: block;
+    margin-top: 2px;
+    color: var(--ui-muted);
+    font-size: 14px;
+    line-height: 1.35;
+  }
+}
+@media (--phone) {
+  .diploma-card.is-open {
+    flex-wrap: wrap;
+    > .btn {
+      flex: 1 0 100%;
+    }
+  }
+}
+
+/* The desk of whoever signs -------------------------------------------------- */
+.academy-now {
+  .staff-face {
+    width: 56px;
+    height: 56px;
+    border-radius: 15px;
+  }
+  .now-open {
+    display: flex;
+    grid-column: 1 / -1;
+  }
+}
+@container (min-width: 860px) {
+  .academy-now .now-open {
+    grid-column: auto;
+  }
+}
+.academy-desk .diploma-hire.story-card {
+  padding: 0;
+  > summary {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 20px;
+    list-style: none;
+    cursor: pointer;
+    &::-webkit-details-marker {
+      display: none;
+    }
+    > span:nth-child(2) {
+      flex: 1;
+      min-width: 0;
+    }
+    b {
+      display: block;
+      font-family: var(--font-family-display);
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+    small {
+      display: block;
+      margin-top: 2px;
+      color: var(--ui-muted);
+      font-size: 14px;
+      line-height: 1.35;
+    }
+    > .bi-person-plus-fill {
+      flex: none;
+      width: 48px;
+      border-radius: 13px;
+      background: var(--oc-lime-3);
+      color: var(--oc-gray-9);
+      font-size: 22px;
+      line-height: 48px;
+      text-align: center;
+    }
+    > .bi-chevron-down {
+      color: var(--ui-muted);
+      transition: rotate 0.2s;
+      @media (prefers-reduced-motion: reduce) {
+        transition: none;
+      }
+    }
+    &:hover b {
+      color: var(--ui-accent);
+    }
+  }
+  &[open] > summary > .bi-chevron-down {
+    rotate: 180deg;
+  }
+  > form {
+    padding: 4px 20px 20px;
+  }
+  h3 {
+    margin: 0 0 10px;
+    font-size: 15px;
+    font-weight: 800;
+    text-align: left;
+  }
+  .box-panel-columns + h3 {
+    margin-top: 22px;
+  }
+  .btn-block {
+    min-height: 48px;
+    margin-bottom: 8px;
+    border-radius: 12px;
+    font-weight: 700;
+  }
+  @media (--phone) {
+    > summary {
+      padding: 14px;
+    }
+    > form {
+      padding: 4px 14px 16px;
+    }
+  }
+}
+.history-page .academy-athletes > li > .story-card.diploma-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-content: center;
+  align-items: center;
+  gap: 10px 18px;
+  height: 100%;
+  margin: 0;
+  padding: 16px;
+  color: var(--ui-text);
+  > .bi {
+    color: var(--ui-muted);
+    font-size: 14px;
+  }
+}
+.diploma-row-said {
+  display: block;
+  margin-top: 4px;
+  color: var(--oc-orange-9);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Everybody of the staff, on the page of the Academy. */
+.academy-staff {
+  margin-top: 30px;
+  > header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 14px 20px;
+    margin-bottom: 14px;
+    h2 {
+      margin: 0 0 4px;
+      font-size: 28px;
+      font-weight: 800;
+      text-align: left;
+      small {
+        color: var(--oc-gray-6);
+        font-size: 18px;
+      }
+    }
+    p {
+      margin: 0;
+      color: var(--ui-muted);
+    }
+  }
+}
+.academy-staff-do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  > .btn {
+    font-weight: 700;
+  }
+}
+
+/* On the page of whoever has one: it hangs there, and a little crooked. */
+.diploma-wall {
+  display: block;
+  max-width: 330px;
+  margin: 0 auto 26px;
+  border-radius: 5px;
+  background: linear-gradient(160deg, var(--oc-yellow-0), color-mix(in srgb, var(--oc-yellow-1) 70%, var(--oc-white)));
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--oc-gray-9) 18%, transparent), 0 16px 30px -16px color-mix(in srgb, var(--oc-gray-9) 60%, transparent);
+  color: var(--oc-gray-9);
+  text-align: center;
+  rotate: -1.2deg;
+  transition: rotate 0.2s;
+  &:hover,
+  &:focus {
+    color: var(--oc-gray-9);
+    text-decoration: none;
+    rotate: 0deg;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+.diploma-wall-frame {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding: 0 10px 50px;
+  border: 24px solid transparent;
+  border-image: url('/p/img/academy/frame.svg') 50 / 32px stretch;
+  > small {
+    color: var(--oc-gray-7);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  > b {
+    color: var(--oc-teal-9);
+    font-family: var(--font-family-display);
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    line-height: 1.15;
+    text-indent: 0.08em;
+    text-transform: uppercase;
+  }
+  > .diploma-seal {
+    position: absolute;
+    right: 0;
+    bottom: -16px;
+    left: 0;
+    width: 48px;
+    margin: 0 auto;
+    > b {
+      font-size: 16px;
+      small {
+        font-size: 8px;
+      }
+    }
+  }
+}
+.diploma-wall-name {
+  color: var(--oc-blue-9);
+  font-family: var(--font-family-hand);
+  font-size: 25px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+/* Next to the title of the second job of a member. */
+.no-diploma-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  padding: 5px 12px 5px 6px;
+  border-radius: 10px;
+  background: var(--oc-yellow-1);
+  color: var(--oc-gray-9);
+  font-size: 14px;
+  font-weight: 700;
+  > .no-diploma {
+    position: static;
+  }
+  > .bi {
+    font-size: 11px;
+  }
+}
+a.no-diploma-chip:hover,
+a.no-diploma-chip:focus {
+  background: var(--oc-yellow-2);
+  color: var(--oc-gray-9);
+  text-decoration: none;
+}
+.second-job {
+  > .no-diploma-chip {
+    grid-column: 1 / -1;
+  }
+  > .diploma-wall {
+    width: 100%;
+    margin: 6px auto;
+  }
+  @media (--tablet-up) {
+    &:has(> .diploma-wall) {
+      grid-template-columns: 300px repeat(auto-fill, minmax(320px, 1fr));
+      align-items: center;
+      column-gap: 26px;
+    }
+  }
+}
+.history-page .second-job-idle {
+  align-self: center;
+  margin: 0;
+  padding: 18px 20px;
+  p {
+    margin: 8px 0 0;
+    color: var(--ui-muted);
+  }
+}

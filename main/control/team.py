@@ -23,7 +23,11 @@
    second job on it (bit/second_job.html). On both there is how their players are doing, and
    who of them plays right now.
 6. Whoever put themselves in the list (teams.py, 13) is in it for the members alone, and so
-   are their page and its picture. For anybody else there is no such page (is_for_all)."""
+   are their page and its picture. For anybody else there is no such page (is_for_all).
+7. Nobody gets into a box without the diploma of the Academy (diplomas.py). Under a seat come
+   first those who have it, and then everybody else, whose contract goes to the Academy as
+   well. In the list whoever is on the way to it has a part of their own, at the end and for the
+   members alone, and nobody can hire them yet."""
 
 import collections
 from datetime import date
@@ -41,6 +45,7 @@ import avatars
 import camps
 import clubs
 import config
+import diplomas
 import flags
 import google_contacts
 import greek
@@ -69,6 +74,7 @@ TYPED = 'team-typed'  # what they typed that can't be, and what is wrong with it
 SAID_NO = 'contract-no'  # the contract this browser said no to
 WENT = 'team-went'  # [the job they left by themselves, when]
 
+ACADEMY = 'academy'  # ?at=, for whoever tapped something at the desk of the Academy
 MOST_PERIODS = 12
 FACES = 8  # of the members to hire, before a tap shows the rest
 LAST = 5  # results of a player, next to whoever is there
@@ -162,7 +168,11 @@ def team(user_db, jobs=None, but=None):
   me, now = auth.current_user_db(), datetime.utcnow()
   is_mine = bool(me) and me.key == user_db.key
   here = [job for job in jobs if job.sport != but]
-  second = [job for job in teams.of_worker(user_db) if job.is_on]
+  all_of_theirs = teams.of_worker(user_db)
+  second = [job for job in all_of_theirs if job.is_on]
+  # Whoever has the diploma and works for nobody is in the list as well.
+  has_none = not second and diplomas.number_of(user_db)
+  idle = teams.person_of(user_db, all_of_theirs, diplomas.of(user_db)) if has_none else None
   sport = {'sport': here[0].sport} if but and here else {}
   return {
     'jobs': [job for job in here if job.is_on],
@@ -173,6 +183,9 @@ def team(user_db, jobs=None, but=None):
     'can_start': is_mine and not but and teams.can_hire(me),
     'second': [job for job in second if job.sport != but],
     'theirs': [job for job in second if job.sport == but],
+    'idle': idle if idle and idle.sport != but else None,
+    'theirs_idle': idle if idle and idle.sport == but else None,
+    'has_paper': is_mine and has_paper(user_db),
     'offers': waiting_for(user_db) if is_mine else [],
     'applications': teams.applications(user_db, now) if is_mine else [],
   }
@@ -181,7 +194,13 @@ def team(user_db, jobs=None, but=None):
 def waiting_for(user_db):
   """The jobs that somebody with an account can sign for. Most of the time there is none,
   and that is quick to say."""
-  return teams.waiting_for(user_db.email, user_db) if user_db.key.id() in teams.waits() else []
+  ref, _since = teams.waits().get(user_db.key.id(), (None, None))
+  return teams.waiting_for(user_db.email, user_db) if ref not in (None, teams.PAPER) else []
+
+
+def has_paper(user_db):
+  """Whether the paper of the Academy waits for them, and nothing else that has it on it."""
+  return teams.waits().get(user_db.key.id(), (None, None))[0] == teams.PAPER
 
 
 Sign = collections.namedtuple('Sign', 'url text')
@@ -190,11 +209,15 @@ Sign = collections.namedtuple('Sign', 'url text')
 @app.template_global('header_contract')
 def header_contract():
   """The Sign in the header for whoever has something to say yes or no to, once it has
-  left: a contract to sign, or somebody who asks for a seat in their box. None for
-  everybody else, and on the page that it opens. Never breaks a page."""
+  left: a contract to sign, somebody who asks for a seat in their box, or the paper of the
+  Academy. None for everybody else, and on the page that it opens. Never breaks a page."""
   try:
     me = auth.account_db()
     ref, since = teams.waits().get(me.key.id(), (None, None)) if me else (None, None)
+    if ref == teams.PAPER:
+      url = diplomas.address(me)
+      text = _('Η Academy περιμένει την υπογραφή σου')
+      return Sign(url, text) if flask.request.path != url else None
     if not ref or datetime.utcnow() < since + teams.QUIET:
       return None
     contract_db = teams.by_ref(ref)
@@ -225,9 +248,11 @@ def box_at():
 
 
 def own_url(user_db, **more):
-  """Where the box of this member is put together, or the list, for nobody's. What a seat
-  opens (seat, job) is under the box."""
+  """Where the box of this member is put together, or for nobody's the list, or what the
+  Academy hires from (control/diplomas.py). What a seat opens (seat, job) is under the box."""
   if not user_db:
+    if box_at() == ACADEMY:
+      return flask.url_for('academy_staff', _anchor='hire')
     return flask.url_for('team_list', _anchor='staff')
   of = None if user_db.key == auth.current_user_key() else user_db.username
   anchor = 'seat' if more.keys() & {'seat', 'job'} else 'box'
@@ -264,9 +289,19 @@ def is_for_all(worker_db):
   return bool(worker_db) and not worker_db.is_walk_on
 
 
-def is_me(outsider_db):
-  me = auth.current_outsider_db()
-  return bool(me and outsider_db) and me.key == outsider_db.key
+def is_me(user_db):
+  """Whether that is whoever is signed in, a member or somebody from outside."""
+  me = auth.account_db()
+  return bool(me and user_db) and me.key == user_db.key
+
+
+@app.template_global('lacks_diploma')
+def lacks_diploma(worker_db):
+  """Whether somebody in a box has the mark of those without one (macro/diploma.html)."""
+  return bool(worker_db and worker_db.key) and diplomas.lacks(worker_db)
+
+
+app.jinja_env.globals.update(diploma_number=diplomas.number_of, diploma_needed=diplomas.needed)
 
 
 def can_join():
@@ -279,6 +314,16 @@ def can_join():
 def hears_of(worker_db):
   """Whether whoever is looking may know that somebody from outside is in the list."""
   return is_for_all(worker_db) or is_me(worker_db) or sees_names()
+
+
+def hears_of_person(person):
+  """The same of anybody of the staff (teams.Person). That a member is on the way there is for
+  the members, and nobody hears that the Academy has said no."""
+  if not person.is_coming:
+    return hears_of(person.worker)
+  if diplomas.known(person.paper, datetime.utcnow()) == diplomas.NO:
+    return False
+  return sees_names() or is_me(person.worker)
 
 
 @app.template_global('worker_on')
@@ -348,18 +393,24 @@ def boxes(jobs):
 
 def stand_of(person, owner_db, mine):
   """What there is between somebody of the staff and a member who can hire: 'in', 'asked',
-  'busy' for whoever is in talks with somebody else before they have signed anything, or
-  'free'. None when it is the same person. mine: the jobs of that member."""
+  'agreed' for whoever has said yes and waits for the diploma, 'busy' for whoever is in talks
+  with somebody else before they have signed anything, 'not_yet' for whoever nobody can hire
+  without a diploma, or 'free'. None when it is the same person. mine: the jobs of that
+  member."""
   if person.offer:
     if not person.offer.user:
-      return 'free'
+      return 'not_yet' if person.is_coming else 'free'
     return 'asked' if person.offer.user.key == owner_db.key else 'busy'
   if person.worker.key == owner_db.key:
     return None
   theirs = [job for job in mine if job.worker and job.worker.key == person.worker.key]
   if any(job.is_on for job in theirs):
     return 'in'
-  return 'asked' if any(job.is_open for job in theirs) else 'free'
+  if any(job.is_agreed for job in theirs):
+    return 'agreed'
+  if any(job.is_open for job in theirs):
+    return 'asked'
+  return 'not_yet' if diplomas.lacks(person.worker) else 'free'
 
 
 def alike(role):
@@ -403,6 +454,7 @@ def fit_for(people, sport, role, mine):
     if person.role.key in alike(role)
     and not (person.worker and (person.worker.key in taken or not person.worker.outsider))
     and not (person.offer and person.offer.user)
+    and not (person.is_coming or (person.worker and diplomas.lacks(person.worker)))
   ]
   return sorted(found, key=lambda person: (person.sport != sport, person.role.key != role))
 
@@ -411,11 +463,14 @@ def record_of(job):
   return results(job).get('record')
 
 
+COMING = 'Χωρίς δίπλωμα ακόμα'
+
+
 def staff(jobs):
   """The list as the pages have it: [(title, people)]. The coaches go by their ranking, the
   members before the rest where there is none, and whoever hasn't signed anything yet is there
-  for the members alone, and for themselves."""
-  people = [person for person in teams.staff(jobs) if hears_of(person.worker)]
+  for the members alone, and for themselves. At the end come those who aren't in it yet."""
+  people = [person for person in teams.staff(jobs) if hears_of_person(person)]
   places = teams.ranking(people, record_of)
   for person in people:
     key = person.worker.key if person.worker else None
@@ -426,10 +481,14 @@ def staff(jobs):
     place = person.place or len(people) + 1
     return bool(person.offer), place, not is_ours, -len(person.players), person.name
 
-  return [
+  found = [
     (title, sorted((one for one in people if one.role.key in roles), key=order))
     for title, roles in teams.GROUPS
   ]
+  # In the same order there: who does what still says the most.
+  coming = [person for _title, some in found for person in some if person.is_coming]
+  found = [(title, [one for one in some if not one.is_coming]) for title, some in found]
+  return [*found, (COMING, coming)] if coming else found
 
 
 def box_of(owner_db, jobs, people, only=None):
@@ -455,6 +514,9 @@ def box_of(owner_db, jobs, people, only=None):
     sport = sport if sport in sports else sports[0]
   crew = crew_for(owner_db, sport, role, mine, jobs) if role else []
   fits = fit_for(people, sport, role, mine) if role else []
+  # Whoever has no diploma yet can be wanted too, but comes second.
+  others = [person for person in crew if diplomas.lacks(person.worker)]
+  crew = [person for person in crew if person not in others]
   is_mine = bool(owner_db) and owner_db.key == auth.current_user_key()
   return {
     'owner_db': owner_db,
@@ -470,6 +532,7 @@ def box_of(owner_db, jobs, people, only=None):
     'role': teams.ROLE.get(role),
     'ideas': ideas_for(owner_db, role, crew, fits) if role and sport == clubs.TENNIS else [],
     'crew': crew,
+    'others': others,
     'faces': FACES,
     'fits': fits,
     'picked': picked,
@@ -520,6 +583,7 @@ def team_list():
     can_join=can_join(),
     link=util.site_root() + teams.BOX,
     takes=to_take(jobs),
+    first=paper_first(),
     **box,
   )
 
@@ -579,8 +643,11 @@ def refused(there_db, owner_db):
   list for None. The next page says why."""
   if owner_db:
     text = _('Κανείς δεν προσλαμβάνει τον εαυτό του.') if there_db.key == owner_db.key else ''
-  elif there_db.outsider:
+  elif there_db.outsider or diplomas.number_of(there_db):
     text = _('Είναι ήδη στη λίστα.')
+  elif diplomas.needed():  # a member without a diploma signs for one like everybody
+    has_signed = diplomas.state(diplomas.of(there_db)) == diplomas.WAITS
+    text = _('Έχει ήδη υπογράψει. Λείπει μόνο η υπογραφή της Academy.') if has_signed else ''
   else:
     text = _('Τα μέλη τα βρίσκεις πρώτα πρώτα σε κάθε θέση.')
   if text:
@@ -588,28 +655,47 @@ def refused(there_db, owner_db):
   return bool(text)
 
 
+def tapped_db(tapped):
+  """The account of whoever they tapped (teams.Person.id), None when it is no account's."""
+  if not tapped.startswith(teams.SIGNED):
+    return None
+  worker_id = tapped[len(teams.SIGNED) :]
+  worker_db = model.User.get_by_id(int(worker_id)) if worker_id.isdigit() else None
+  if not worker_db or not worker_db.active or worker_db.in_lobby:
+    flask.abort(404)
+  return worker_db
+
+
 @app.route('/teams/add/', methods=['POST'])
 @auth.login_required
 def team_add():
-  """Somebody new in the list, for everybody to hire."""
+  """Somebody new in the list, for everybody to hire, or another member who signs for the
+  diploma."""
   tapped_or_400()
   me = auth.current_user_db()
   if not teams.can_hire(me):
     flask.abort(403)
   sport, role = typed_work()
-  who, there_db = typed_who('staff', sport=sport, role=role)
-  if not who:
-    return flask.redirect(own_url(None))
+  who, there_db = {}, tapped_db(flask.request.form.get('person', ''))
+  if not there_db:
+    who, there_db = typed_who('staff', sport=sport, role=role)
+    if who is None:
+      return flask.redirect(own_url(None))
   if there_db and refused(there_db, None):
-    if there_db.outsider:
+    if there_db.outsider or diplomas.needed():
       return flask.redirect(own_url(None))
     return flask.redirect(own_url(me, seat='%s-%s' % (sport, role)))
-  offer = next((job for job in teams.waiting_for(who['email']) if job.db.by_key), None)
+  if there_db:
+    if there_db.key == me.key:
+      return flask.redirect(diplomas.address(me))
+    who = {'worker_key': there_db.key}
+  waiting = teams.waiting_for(who.get('email'), there_db)
+  offer = next((job for job in waiting if job.db.by_key), None)
   if offer:
     flask.flash(_('Είναι ήδη στη λίστα.'), category='info')
     return flask.redirect(edit_url(offer) or own_url(None))
   contract_db = teams.add(me, sport, role, who, datetime.utcnow())
-  return flask.redirect(teams.address(contract_db.key.id()))
+  return flask.redirect(contract_url(contract_db.key.id()))
 
 
 def seat_in(mine, sport, role):
@@ -640,10 +726,7 @@ def team_hire():
       contract_db = teams.ask(owner_db, sport, role, who, now)
       return flask.redirect(contract_url(contract_db.key.id()))
   elif tapped.startswith(teams.SIGNED):
-    worker_id = tapped[len(teams.SIGNED) :]
-    worker_db = model.User.get_by_id(int(worker_id)) if worker_id.isdigit() else None
-    if not worker_db or not worker_db.active or worker_db.in_lobby:
-      flask.abort(404)
+    worker_db = tapped_db(tapped)
   else:
     contract_db = teams.by_ref(tapped)
     if contract_db and contract_db.by_key:
@@ -653,18 +736,29 @@ def team_hire():
     flask.flash(_('Πρόλαβε άλλος.'), category='info')
     return flask.redirect(own_url(None))
 
-  person = teams.person_of(worker_db, teams.of_worker(worker_db))
-  sport, role = seat_in(mine, person.sport, person.role.key)
+  sport, role = seat_in(mine, *teams.work_of(worker_db))
   if not refused(worker_db, owner_db) and worker_db.key not in keys_in(mine, sport):
     contract_db = teams.ask(owner_db, sport, role, {'worker_key': worker_db.key}, now)
-    if teams.state(contract_db) == teams.ON:  # they had asked first
-      flask.flash(_('Στο box: {name}', name=worker_db.nickname), category='success')
+    if contract_db.periods or contract_db.agreed:  # they had asked first
+      say_yes_to(contract_db, worker_db)
     else:
       ref = contract_db.key.id()
       undo_url = flask.url_for('team_step', ref=ref, step='remove', at=box_at())
       text = _('Το συμβόλαιο έφυγε. Τώρα το σκέφτεται: {name}', name=worker_db.nickname)
+      if diplomas.lacks(worker_db):
+        text = _(
+          'Το συμβόλαιο έφυγε: {name}. Μετά υπογράφει και η Academy.', name=worker_db.nickname
+        )
       util.flash_undo(text, _('Αναίρεση'), undo_url)
   return flask.redirect(own_url(owner_db, sport=sport))
+
+
+def say_yes_to(contract_db, worker_db):
+  """The player said yes to somebody who had asked for the seat."""
+  if teams.is_agreed(contract_db):
+    text = _('Είπες ναι. Λείπει το δίπλωμα της Academy: {name}', name=worker_db.nickname)
+    return flask.flash(text, category='info')
+  return flask.flash(_('Στο box: {name}', name=worker_db.nickname), category='success')
 
 
 ###############################################################################
@@ -781,7 +875,7 @@ def team_who(ref):
 def works_for(user_db, jobs):
   """What there is between whoever is signed in and the box of a player: (whether they can
   ask for a seat, the job they have there, are wanted for, or have asked for). jobs: the
-  player's own."""
+  player's own. Nobody asks without the diploma (paper_first)."""
   me = auth.account_db()
   if not me or not teams.can_work(me, user_db):
     return False, None
@@ -790,18 +884,30 @@ def works_for(user_db, jobs):
     job for job in teams.applications(me, datetime.utcnow()) if job.user.key == user_db.key
   ]
   job = next((one for one in theirs if one.sport == clubs.TENNIS and not one.is_over), None)
-  return not job, job
+  return not job and not diplomas.lacks(me), job
+
+
+def paper_first(user_db=None):
+  """The address of their paper of the Academy, for whoever could ask for a seat if they had
+  the diploma, in the box of this player or in any. None for everybody else."""
+  me = auth.account_db()
+  if not me or not diplomas.lacks(me):
+    return None
+  could = teams.can_work(me, user_db) if user_db else me.outsider or teams.can_hire(me)
+  return diplomas.address(me) if could else None
 
 
 def can_ask():
   """Whoever is signed in and could sit in somebody's box, or None."""
   me = auth.account_db()
-  return me if me and (me.outsider or teams.can_hire(me)) else None
+  is_ours = bool(me) and (me.outsider or teams.can_hire(me))
+  return me if is_ours and not diplomas.lacks(me) else None
 
 
 def of_them(worker_db, jobs):
-  """Those that somebody has or had, out of everybody's."""
-  return [job for job in jobs if job.worker and job.worker.key == worker_db.key and not job.is_open]
+  """Those that somebody has, had, or has said yes to, out of everybody's."""
+  theirs = [job for job in jobs if job.worker and job.worker.key == worker_db.key]
+  return [job for job in theirs if job.is_agreed or not job.is_open]
 
 
 def to_take(jobs):
@@ -810,7 +916,7 @@ def to_take(jobs):
   me = can_ask()
   if not me:
     return []
-  does = teams.person_of(me, of_them(me, jobs)).role.key
+  does = teams.person_of(me, of_them(me, jobs), diplomas.of(me)).role.key
   jobs = [job for job in jobs if job.sport == clubs.TENNIS and not job.is_over]
   theirs = [job for job in jobs if job.worker and job.worker.key == me.key]
   taken = {job.user.key for job in theirs + teams.applications(me, datetime.utcnow())}
@@ -855,9 +961,12 @@ def team_apply():
   user_db = model.User.get_by('username', form.get('player', ''))
   if not user_db or not teams.can_work(me, user_db):
     flask.abort(404)
+  if diplomas.lacks(me):
+    flask.flash(_('Πρώτα το δίπλωμα της Academy.'), category='info')
+    return flask.redirect(diplomas.address(me))
   mine, role = teams.of_member(user_db), form.get('role')
   if role not in teams.SEATS[clubs.TENNIS]:
-    does = teams.person_of(me, teams.of_worker(me)).role.key
+    _sport, does = teams.work_of(me)
     role = teams.seat_for(mine, clubs.TENNIS, does)
   is_free, job = works_for(user_db, mine)
   contract_db = teams.apply(me, user_db, role, now) if is_free or job.is_open else None
@@ -914,8 +1023,9 @@ def team_answer(ref, said):
   if not teams.is_application(contract_db):
     pass  # a second tap, or from another phone
   elif said == 'yes':
-    if teams.accept(ref, now):
-      flask.flash(_('Στο box: {name}', name=worker_db.nickname), category='success')
+    accepted = teams.accept(ref, now)
+    if accepted:
+      say_yes_to(accepted, worker_db)
   elif said == 'no':
     if teams.say_no(ref, now):
       undo_url = flask.url_for('team_answer', ref=ref, said='again', **back)
@@ -952,10 +1062,14 @@ def scene_of(contract_db, now):
   wanted_db = teams.wanted_db(contract_db) if account_db else None
   is_theirs = bool(wanted_db) and wanted_db.key == account_db.key
   real = teams.state(contract_db)
-  if real == teams.ON:
+  if real == teams.ON or teams.is_agreed(contract_db):
     if is_theirs:
-      return 'signed'
-    return 'hired' if teams.decides(me, contract_db) else 'over'
+      # For the list it is their half of the paper.
+      is_in = real == teams.ON and (contract_db.user_key or not diplomas.lacks(account_db))
+      return 'signed' if is_in else 'agreed'
+    if teams.decides(me, contract_db):
+      return 'hired'
+    return 'over' if account_db else 'taken'
   if real == teams.LEFT:
     return 'over'
   if real == teams.NO and flask.session.get(SAID_NO) == contract_db.key.id():
@@ -969,6 +1083,26 @@ def scene_of(contract_db, now):
   return 'over' if contract_db.worker_key else 'member'
 
 
+def signed_on(contract_db):
+  """The day that whoever was hired signed, None before that."""
+  if contract_db.periods:
+    return contract_db.periods[-1].since
+  return local_date(contract_db.agreed) if contract_db.agreed else None
+
+
+@app.template_global('sees_paper')
+def sees_paper(worker_db):
+  """Whether whoever is looking may open the paper that somebody has with the Academy
+  (control/diplomas.py): everybody once it is a diploma, and until then the two who sign it and
+  the admins."""
+  me = auth.current_user_db()
+  if not diplomas.needed():
+    return False
+  if not diplomas.lacks(worker_db) or is_me(worker_db):
+    return True
+  return bool(me) and (me.admin or diplomas.signs(me))
+
+
 @app.route('/teams/contract/<ref>/')
 def contract(ref):
   contract_db = teams.on_paper(ref)
@@ -980,12 +1114,22 @@ def contract(ref):
   now = datetime.utcnow()
   worker_db = contract_db.worker_key.get() if contract_db.worker_key else None
   scene = scene_of(contract_db, now)
+  if scene in ('signed', 'agreed', 'hired') and not owner_db and sees_paper(worker_db):
+    return flask.redirect(diplomas.address(worker_db))
   hand_db = signs_as() if scene == 'ask' else None
   typed = flask.session.pop(TYPED, None) or {}
   here = flask.request.headers.get('X-Appengine-Country')
+  boss_db = diplomas.owner() if diplomas.lacks(hand_db or worker_db) else None
+  is_by_boss = bool(boss_db) and boss_db.key in (contract_db.user_key, contract_db.by_key)
   return paper(
     scene,
     job=teams.Job(contract_db, owner_db, worker_db),
+    # Whoever owns the Academy, when it has to sign as well, and the day that it did: what they
+    # send themselves has their signature on it.
+    boss=boss_db,
+    boss_day=local_date(contract_db.created) if is_by_boss else None,
+    is_academy=bool(boss_db) and not owner_db,
+    signed_day=signed_on(contract_db),
     # Whoever reads it and can sign with the account they have.
     hand_db=hand_db,
     is_second=is_second(hand_db or worker_db),
@@ -1014,8 +1158,10 @@ def wants_you(job):
 
 
 def paper(scene, job=None, **more):
-  """scene: 'mine' (whoever sends it), 'ask', 'signed', 'no', or why there is nothing to
-  sign: 'hired', 'refused', 'over', or 'member' for one that is only for the list."""
+  """scene: 'mine' (whoever sends it), 'ask', 'signed', 'agreed' for as long as it waits for
+  the Academy, 'no', or why there is nothing to sign: 'hired', 'refused', 'over', 'taken' for
+  somebody with no account, who may well be the one that signed it, or 'member' for one that is
+  only for the list."""
   picture = 'og_contract' if job else 'og_teams'
   return flask.render_template(
     'teams/contract.html',
@@ -1058,7 +1204,9 @@ def for_visitor(ref):
   tapped_or_400()
   contract_db = teams.on_paper(ref)
   account_db = auth.account_db()
-  if not contract_db or (account_db and not teams.can_sign(account_db, contract_db)):
+  if not contract_db or contract_db.agreed:
+    return None
+  if account_db and not teams.can_sign(account_db, contract_db):
     return None
   speak(contract_db)
   return contract_db
@@ -1116,8 +1264,9 @@ def contract_qr(ref):
 @auth.cron_required
 def admin_cron_teams():
   """Every morning (teams.daily): new personal records go to the teams of the runners and
-  the riders, and the contracts that came to nothing go for good."""
-  app.logger.info('cron.teams told=%d over=%d', *teams.daily())
+  the riders, the contracts that came to nothing go for good, and whoever has the paper of the
+  Academy to sign hears of it."""
+  app.logger.info('cron.teams told=%d over=%d papers=%d', *teams.daily())
   return 'ok'
 
 
@@ -1227,7 +1376,7 @@ def og_teams():
 @app.route('/og/outsider/<username>.jpg')
 def og_outsider(username):
   outsider_db = found_or_404(model.User.get_by('username', username))
-  person = teams.person_of(outsider_db, teams.of_worker(outsider_db))
+  person = teams.person_of(outsider_db, teams.of_worker(outsider_db), diplomas.of(outsider_db))
   names = ', '.join(user_db.nickname for user_db in person.players)
   card = drawn(
     og_cards.contract_card,

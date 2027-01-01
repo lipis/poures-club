@@ -33,6 +33,7 @@ from .thoughts import Thoughts
 from .pact import Pact
 from .contract import Contract
 from .contract import Period
+from .diploma import Diploma
 from .push_subscription import PushSubscription
 from .slam import Slam
 from .chess_championship import ChessChampionship

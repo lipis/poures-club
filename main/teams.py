@@ -3,6 +3,11 @@ player. A team has the six seats of a player's box (SEATS): the coach and the as
 coach first, then whoever trains with them, the agent and the PR. Whoever sits there comes
 from outside, or is a member with a second job.
 
+0. Nobody gets into a box without the diploma of the Academy, and nobody is hired from the
+   list before they have it (diplomas.py, which says whom it leaves as they were). A player
+   may still want somebody who has none: they sign one paper for both, it is agreed
+   (Contract.agreed), and the seat is theirs once the Academy has signed too (let_in). While
+   there is no Academy there is no such rule, and everybody who signs is in at once.
 1. Any member hires another one, and the members are the first ones to pick from (Lipis,
    2026-12-28). Everybody else who can be hired is in one list, the staff. Any member
    puts somebody in it: what they do and who they are, a name, a country and an email. And
@@ -14,11 +19,12 @@ from outside, or is a member with a second job.
 4. Nobody is in a team, or in the list for everybody to see, before they agree to a
    contract. That has an address of its own, for the member to send, as the site sends no
    email. Whoever signs in with the email of a contract finds it without the address too.
-   One that was made for the list has no member on it (Contract.user_key), and becomes a
-   member's when somebody hires them before they sign.
+   One that was made for the list has no member on it (Contract.user_key), and is between
+   them and the Academy. Without one it becomes a member's when somebody hires them before
+   they sign.
 5. A member who signs is a member first, and has a second job. Nothing about their account
    changes: they sign in as always, and their page has the job under all that was there.
-   They are in the list for as long as they are in somebody's team.
+   They are in the list for as long as they are in somebody's team, or have the diploma.
 6. Whoever signs from outside is a User with `outsider` on, with a page like everybody.
    What they say about their work is theirs to write (User.career), and whose team they
    are in is not. They only watch. They sign in apart from the members
@@ -43,10 +49,10 @@ from outside, or is a member with a second job.
 11. After LOSSES in a row, counted as in the player's form, the member's page says who
     has the full support of the board, which is what boards say.
 12. When somebody leaves, a statement stays up for FAREWELL: "We part as friends."
-13. Anybody with a Google account puts themselves in the list (Lipis, 2026-12-31), with what
-    they do and their flag. Nobody from the crew has said a word for them yet, so they are
-    there for the members alone, until somebody hires them (User.is_walk_on). For as long as
-    nobody has, they can take themselves off it as well.
+13. Anybody with a Google account asks to be in the list (Lipis, 2026-12-31), with what they
+    do and their flag, and that is their signature for the Academy. Until they have the
+    diploma they are there for the members alone (User.is_walk_on), and without an Academy
+    until somebody hires them. For as long as that lasts they can take themselves off again.
 14. Whoever comes from outside and has no player has a sign up, "Looking for a player"
     (Person.looks). A contract takes it down, and it is up again when they part: there is
     nothing to turn on or off.
@@ -70,6 +76,7 @@ import club_notify
 import clubs
 import config
 import countries
+import diplomas
 import flags
 import garmin_club
 import i18n
@@ -109,6 +116,7 @@ SEATS = {
 }
 # The list in its order, the coaches first: what each part is called and who is in it.
 COACHES = 'main', 'second', 'director'
+TEACHERS = *COACHES, 'fitness'
 GROUPS = [
   ('Προπονητές', COACHES),
   ('Στην προπόνηση', ('fitness', 'partner', 'pacemaker', 'mechanic')),
@@ -127,6 +135,7 @@ TALKS = [
   'Οι συνομιλίες κόλλησαν στο φαγητό.',
   'Ο ατζέντης δεν σηκώνει το τηλέφωνο.',
 ]
+AGREES = 'Υπέγραψε. Λείπει το δίπλωμα της Academy.'  # and there is nothing to talk about
 # And about an empty seat.
 WANTED = [
   'Αμοιβή: η δόξα.',
@@ -143,11 +152,13 @@ KEPT = timedelta(days=7)  # a no, for the member to see
 LONGEST = 40  # of a name that somebody types
 
 ASKED, NO, ON, LEFT = 'asked', 'no', 'on', 'left'
+AGREED = 'agreed'  # only for what the member has heard: it is still ASKED (is_agreed)
 SIGNED = 'u'  # what the Person.id of whoever has an account starts with, and no ref can
 
 CONTRACTS = '/teams/contract/'  # what the address of each one starts with
 BOX = '/box/'  # where whoever comes from outside lands (control/box.py)
 WAITS = 'teams:waits'  # in memcache: waits()
+PAPER = 'paper'  # instead of a ref in waits(): the paper of the Academy
 
 
 def address(ref):
@@ -218,6 +229,11 @@ def state(contract_db):
   return LEFT if contract_db.periods[-1].until else ON
 
 
+def is_agreed(contract_db):
+  """The two of them have said yes, and it waits for the diploma of whoever was hired."""
+  return bool(contract_db.agreed) and state(contract_db) == ASKED
+
+
 def is_application(contract_db):
   """Somebody asked for the seat, and there has been no yes. What it is to everybody else
   is nothing yet, so whatever is about contracts leaves it out (_jobs)."""
@@ -253,6 +269,7 @@ class Job:
     self.state = known(contract_db, datetime.utcnow())
     self.is_on = self.state == ON
     self.is_open = self.state == ASKED
+    self.is_agreed = self.is_open and bool(contract_db.agreed)
     self.is_over = self.state == LEFT
 
   @property
@@ -262,7 +279,7 @@ class Job:
   @property
   def talks(self):
     """How far the talks have come today."""
-    return of_today(TALKS, self.ref)
+    return AGREES if self.is_agreed else of_today(TALKS, self.ref)
 
 
 def flag_of(who):
@@ -365,11 +382,14 @@ def refusals(user_db, now):
 class Person:
   """Somebody in it, with all their jobs: whoever has an account (worker), or a contract
   that somebody made for the list and nobody has signed yet (offer). who: the one of the
-  two that knows their flag."""
+  two that knows their flag. paper: their model.Diploma, None for whoever has signed nothing
+  for the Academy. is_coming: they aren't in the list yet, because a signature is missing."""
 
-  def __init__(self, sport, role, jobs, worker_db=None, offer=None):
+  def __init__(self, sport, role, jobs, worker_db=None, offer=None, paper=None):
     self.worker = worker_db
     self.offer = offer
+    self.paper = paper
+    self.is_coming = False
     self.who = worker_db or offer.db
     self.id = offer.ref if offer else '%s%d' % (SIGNED, worker_db.key.id())
     self.name = self.who.name
@@ -377,6 +397,7 @@ class Person:
     self.sport_name = SPORTS[sport]
     self.role = role_of(role)
     self.on = [job for job in jobs if job.is_on]
+    self.agreed = [job for job in jobs if job.is_agreed]
     self.over = [job for job in jobs if job.is_over]
 
   @property
@@ -385,32 +406,62 @@ class Person:
     return list({job.user.key: job.user for job in self.on}.values())
 
   @property
+  def teaches(self):
+    """Whether whoever they work for is a student of theirs."""
+    return self.role.key in TEACHERS
+
+  @property
   def looks(self):
     """Whether they look for a player. A member who isn't in a box has something to do."""
-    return bool(self.worker and self.worker.outsider) and not self.on
+    return bool(self.worker and self.worker.outsider) and not self.on and not self.agreed
 
 
-def person_of(worker_db, jobs):
+def person_of(worker_db, jobs, paper=None):
   """jobs: all of theirs. Somebody who never said what they do does what they were first
-  hired for, and so does a member."""
+  hired for, and so does a member, or else what is on their paper of the Academy."""
   career = worker_db.career or model.Career()
-  first = jobs[0].db if jobs else model.Career(sport=clubs.TENNIS, role=ROLES[0].key)
+  first = jobs[0].db if jobs else paper or model.Career(sport=clubs.TENNIS, role=ROLES[0].key)
   sport, role = career.sport or first.sport, career.role or first.role
-  return Person(sport, role, jobs, worker_db)
+  return Person(sport, role, jobs, worker_db, paper=paper)
 
 
 def staff(jobs):
   """Everybody in the list: whoever signed from outside, the members who have a second job
-  now, and whoever somebody added. jobs: everything()."""
+  now or the diploma, and whoever somebody added. With them are those who are on their way
+  into it (Person.is_coming). jobs: everything()."""
   theirs = collections.defaultdict(list)
   for job in jobs:
-    if job.user and job.worker and not job.is_open:
+    if job.user and job.worker and (job.is_agreed or not job.is_open):
       theirs[job.worker.key].append(job)
+  has_rule = diplomas.needed()
+  papers, now = diplomas.everybody() if has_rule else {}, datetime.utcnow()
   signed = [db for db in model.User.query(model.User.outsider == True) if db.active]
-  ours = {job.worker.key: job.worker for job in jobs if job.is_on and not job.worker.outsider}
-  found = [person_of(db, theirs[db.key]) for db in [*signed, *ours.values()]]
-  offers = [job for job in jobs if job.db.by_key and job.is_open]
-  return found + [Person(job.db.career.sport, job.db.career.role, [], offer=job) for job in offers]
+  ours = {
+    job.worker.key: job.worker
+    for job in jobs
+    if job.worker and (job.is_on or job.is_agreed) and not job.worker.outsider
+  }
+  more = [
+    ndb.Key(model.User, user_id)
+    for user_id, paper in papers.items()
+    if diplomas.known(paper, now) in (diplomas.WAITS, diplomas.DONE)
+  ]
+  ours |= {db.key: db for db in ndb.get_multi(more) if db and db.active and not db.outsider}
+  found = [
+    person_of(db, theirs[db.key], papers.get(db.key.id())) for db in [*signed, *ours.values()]
+  ]
+  for person in found:
+    was_there = person.on or (person.worker.outsider and not person.worker.is_walk_on)
+    is_in = diplomas.known(person.paper, now) == diplomas.DONE or was_there
+    person.is_coming = has_rule and not is_in
+  offers = [
+    Person(job.db.career.sport, job.db.career.role, [], offer=job)
+    for job in jobs
+    if job.db.by_key and job.is_open and not job.is_agreed
+  ]
+  for person in offers:
+    person.is_coming = has_rule
+  return found + offers
 
 
 def ranking(people, record_of):
@@ -448,9 +499,14 @@ def can_work(worker_db, user_db):
 
 
 def decides(user_db, contract_db):
-  """The member of a contract, or whoever made it for the list, while it has none."""
+  """The member of a contract, or whoever made it for the list, while it has none. That is one
+  with the Academy, so its owner decides about it too."""
   whose = contract_db.user_key or contract_db.by_key
-  return bool(user_db) and (user_db.admin or whose == user_db.key)
+  if not user_db:
+    return False
+  if user_db.admin or whose == user_db.key:
+    return True
+  return not contract_db.user_key and diplomas.signs(user_db)
 
 
 def knows(user_db, contract_db):
@@ -471,14 +527,16 @@ def looks_around(user_db):
 
 def can_sign(user_db, contract_db):
   """Whether it is for whoever has this account to say yes to. Nobody is in their own team,
-  and a member needs no contract to be there for everybody to hire."""
+  and a member needs nothing but the diploma to be there for everybody to hire."""
   if is_application(contract_db):
     return contract_db.user_key == user_db.key
   if contract_db.worker_key:
     return contract_db.worker_key == user_db.key
   if user_db.outsider or looks_around(user_db):
     return True
-  return bool(contract_db.user_key) and contract_db.user_key != user_db.key
+  if contract_db.user_key:
+    return contract_db.user_key != user_db.key
+  return diplomas.lacks(user_db)
 
 
 def newcomer(user_db, name, country, lang):
@@ -496,7 +554,9 @@ def newcomer(user_db, name, country, lang):
     elo=0,
     birthday=None,
     phone='',
+    career=user_db.career or model.Career(),
   )
+  user_db.career.walk_on = diplomas.needed()  # until the Academy has signed too
   user_db.pick_lang(lang)
   return user_db
 
@@ -505,23 +565,34 @@ def walk_on(user_db, name, country, lang, sport, role):
   """The same for whoever puts themselves in the list, without a contract. What they had
   written the last time that they were in it is there again."""
   user_db = newcomer(user_db, name, country, lang)
-  user_db.career = user_db.career or model.Career()
   user_db.career.populate(sport=sport, role=role, walk_on=True)
   return user_db
 
 
-def walk_off(worker_db):
-  """They take themselves off it, for as long as nobody has hired them, and nobody hears.
-  Their account is one like any other in the lobby from then on, and the seats that they had
-  asked for are off too. Returns the refs of those, for the undo."""
+def walk_off(worker_db, now):
+  """They take themselves off it, for as long as nobody has hired them. Their account is one
+  like any other in the lobby from then on, and the seats that they had asked for are off too.
+  Whoever waits for their diploma hears a no, and nobody else hears anything. Returns the refs
+  of all those, for the undo (walk_back)."""
   query = model.Contract.query(model.Contract.worker_key == worker_db.key)
-  theirs = [db for db in query if not db.gone and is_application(db)]
-  asked = [db.key.id() for db in theirs if state(db) == ASKED]
+  theirs = [db for db in query if not db.gone and state(db) == ASKED]
+  asked = [db.key.id() for db in theirs if is_application(db)]
+  agreed = [db.key.id() for db in theirs if is_agreed(db)]
   for ref in asked:
     take_off(ref)
+  for ref in agreed:
+    say_no(ref, now)
+  diplomas.unsign(worker_db)
   worker_db.populate(outsider=False, country=countries.DEFAULT, elo=float(config.START_ELO))
   worker_db.put()
-  return asked
+  return asked + agreed
+
+
+def walk_back(refs, now):
+  """The undo of that, once they are in it again."""
+  for ref in refs:
+    if not take_back_no(ref, now):
+      take_off(ref, off=False)
 
 
 def home_of(worker_db):
@@ -548,7 +619,9 @@ def on_paper(ref):
 def is_open(ref):
   """Whether somebody can still sign it."""
   contract_db = on_paper(ref)
-  return bool(contract_db) and known(contract_db, datetime.utcnow()) == ASKED
+  if not contract_db or contract_db.agreed:
+    return False
+  return known(contract_db, datetime.utcnow()) == ASKED
 
 
 def plain(email):
@@ -570,20 +643,20 @@ def waiting_for(email, worker_db=None):
       return bool(worker_db)
     return bool(email and job.db.email) and plain(job.db.email) == plain(email)
 
-  found = [job for job in everything() if job.is_open and is_theirs(job)]
+  found = [job for job in everything() if job.is_open and not job.is_agreed and is_theirs(job)]
   return sorted(found, key=lambda job: job.db.created, reverse=True)
 
 
 def waits():
   """{the id of whoever has an account and something to sign, or somebody who asks for a
-  seat in their box: (the ref of it, since when)}, the newest for each. Every page of
-  theirs looks here (control.team.header_contract), so memcache has it until a contract
-  changes (model.Contract)."""
+  seat in their box: (the ref of it, since when)}, the newest for each, and PAPER for whoever
+  has only that of the Academy. Every page of theirs looks here (control.team.header_contract),
+  so memcache has it until a contract or a diploma changes (model.Contract, model.Diploma)."""
   found = memcache.get(WAITS)
   if found is None:
-    found = {}
+    found = {person.worker.key.id(): (PAPER, None) for person in unsigned()}
     asked = [db for db in model.Contract.query() if not db.gone and state(db) == ASKED]
-    for contract_db in sorted(asked, key=lambda db: db.changed):
+    for contract_db in sorted((db for db in asked if not db.agreed), key=lambda db: db.changed):
       worker_db = wanted_db(contract_db)
       if worker_db:
         found[worker_db.key.id()] = contract_db.key.id(), contract_db.changed
@@ -593,6 +666,18 @@ def waits():
 
 def forget_waits():
   memcache.delete(WAITS)
+
+
+def unsigned():
+  """Everybody of the staff who has to sign for the Academy, as Persons: whoever was in a box
+  before there was a diploma, and the rest of the list."""
+  if not diplomas.needed():
+    return []
+  return [
+    person
+    for person in staff(everything())
+    if person.worker and diplomas.state(person.paper) == diplomas.OPEN
+  ]
 
 
 def _made(mine, now, **what):
@@ -663,7 +748,7 @@ def release(ref, now):
   never was made for the list."""
 
   def step(contract_db):
-    if not contract_db.by_key or not contract_db.user_key:
+    if not contract_db.by_key or not contract_db.user_key or contract_db.agreed:
       return False
     career = contract_db.career
     contract_db.populate(user_key=None, sport=career.sport, role=career.role, changed=now, told='')
@@ -716,6 +801,8 @@ def set_who(ref, who, now):
   in ask()."""
 
   def step(contract_db):
+    if contract_db.agreed:
+      return False
     if contract_db.email != who.get('email'):
       contract_db.populate(changed=now, told='')
     contract_db.populate(**{'name': '', 'country': '', 'email': '', **who})
@@ -742,8 +829,8 @@ def take_back_no(ref, now):
 
 
 def say_yes(ref, worker_db, now=None):
-  """Somebody signs. Whoever is from outside is saved with it, and nothing changes about a
-  member."""
+  """Somebody signs, for the Academy too if they haven't yet. Whoever is from outside is saved
+  with it, and nothing changes about a member."""
   asked = on_paper(ref)
   if not asked or not can_sign(worker_db, asked):
     return None
@@ -757,44 +844,152 @@ def accept(ref, now, role=None):
   worker_db = asked.worker_key.get() if asked and is_application(asked) else None
   if not worker_db or not worker_db.active:
     return None
-  return _sign(asked, worker_db, now, role)
+  # Whoever had asked before there was a diploma has read nothing of the Academy's.
+  return _sign(asked, worker_db, now, role, has_read=False)
 
 
-def _sign(asked, worker_db, now, role=None):
-  """The contract is on from now. Whoever had the same job before goes on from there, with
-  one more period. What somebody had typed about them isn't needed any more."""
-  ref, role = asked.key.id(), role or asked.role
-  theirs = []
-  if worker_db.key:
-    theirs = model.Contract.query(model.Contract.worker_key == worker_db.key)
-  before = [
-    db
-    for db in theirs
-    if db.periods
-    and not db.gone
-    and (db.user_key, db.sport, db.role) == (asked.user_key, asked.sport, role)
+def _earlier(contract_db, worker_db, role):
+  """What they had before as the same thing in the same team: they go on from there."""
+  if not worker_db.key:
+    return []
+  theirs = model.Contract.query(model.Contract.worker_key == worker_db.key)
+  what = contract_db.user_key, contract_db.sport, role
+  return [
+    db for db in theirs if db.periods and not db.gone and (db.user_key, db.sport, db.role) == what
   ]
-  periods = sorted((one for db in before for one in db.periods), key=lambda one: one.since)
+
+
+def _from_today(earlier, now):
+  """With one more period."""
+  periods = sorted((one for db in earlier for one in db.periods), key=lambda one: one.since)
+  return started(periods, local_date(now))
+
+
+def _sign(asked, worker_db, now, role=None, has_read=True):
+  """The contract is on from now, or agreed for as long as they have no diploma. What somebody
+  had typed about them isn't needed any more. has_read: they had the paper in front of them,
+  and what is on it of the Academy as well."""
+  ref, role = asked.key.id(), role or asked.role
+  lacks = diplomas.lacks(worker_db)
+  is_on = not lacks or not asked.user_key  # for the list there is nothing more to it
+  earlier = _earlier(asked, worker_db, role) if is_on else []
+  periods = _from_today(earlier, now) if is_on else []
   if worker_db.outsider:
-    # What they do, until they say otherwise. From now on everybody sees them.
-    career = asked.career or model.Career(sport=asked.sport, role=role)
-    worker_db.career = worker_db.career or career
-    worker_db.career.walk_on = False
+    # What they do, until they say otherwise. With the diploma everybody sees them.
+    career = worker_db.career = worker_db.career or model.Career()
+    if not career.role:
+      said = asked.career or model.Career(sport=asked.sport, role=role)
+      career.populate(sport=said.sport, role=said.role)
+    if not lacks:
+      career.walk_on = False
 
   def step(contract_db):
-    if known(contract_db, now) != ASKED:
+    if known(contract_db, now) != ASKED or contract_db.agreed:
       return False
     if contract_db.worker_key and contract_db.worker_key != worker_db.key:
       return False  # it waits for somebody else
     contract_db.worker_key = worker_db.put() if worker_db.outsider else worker_db.key
     contract_db.refused, contract_db.changed, contract_db.role = False, now, role
     contract_db.name = contract_db.country = contract_db.email = ''
-    contract_db.periods = started(periods, local_date(now))
+    if is_on:
+      contract_db.periods = periods
+    else:
+      contract_db.agreed, contract_db.applied = now, False
 
   contract_db = _change(ref, (ASKED, NO), step)
-  if contract_db:
-    ndb.delete_multi([db.key for db in before])
-  return _tell(contract_db, timedelta())
+  if not contract_db:
+    return None
+  ndb.delete_multi([db.key for db in earlier])
+  if not has_read and lacks:
+    return contract_db  # the player has just said yes themselves, and the paper is still open
+  _tell(contract_db, timedelta())
+  if lacks:
+    owner_db = diplomas.owner()
+    is_theirs = owner_db.key in (contract_db.user_key, contract_db.by_key)
+    sign_paper(worker_db, now, contract_db.sport, role, owner_db if is_theirs else None)
+  return contract_db.key.get()
+
+
+###############################################################################
+# The diploma of whoever signs (diplomas.py)
+###############################################################################
+def sign_paper(worker_db, now, sport=None, role=None, owner_db=None):
+  """Somebody signs for the Academy, what they do if nobody has said yet. owner_db: when its
+  owner is who sent it. The one of the owner is signed for both with that. Returns the paper,
+  None when it had their signature already."""
+  if diplomas.signs(worker_db):
+    owner_db = worker_db
+  if not role:
+    sport, role = work_of(worker_db)
+  paper = diplomas.sign(worker_db, sport, role, now, owner_db)
+  if paper and diplomas.state(paper) == diplomas.DONE:
+    let_in(worker_db, now)
+  return paper
+
+
+def give_diploma(worker_db, owner_db, now):
+  """The owner of the Academy signs, before them or after. Returns the paper, None when it had
+  that already."""
+  paper = diplomas.give(worker_db, *work_of(worker_db), owner_db, now)
+  if paper and diplomas.state(paper) == diplomas.DONE:
+    let_in(worker_db, now)
+  return paper
+
+
+def work_of(worker_db):
+  """(the sport, the role)"""
+  person = person_of(worker_db, of_worker(worker_db), diplomas.of(worker_db))
+  return person.sport, person.role.key
+
+
+def let_in(worker_db, now):
+  """They have the diploma: they are in the list for everybody, and in every box that waited
+  for it."""
+  if worker_db.is_walk_on:
+    worker_db.career.walk_on = False
+    worker_db.put()
+  for contract_db in agreed_by(worker_db):
+    _seat(contract_db, worker_db, now)
+
+
+def _seat(agreed_db, worker_db, now):
+  """What both had agreed on begins today."""
+  earlier = _earlier(agreed_db, worker_db, agreed_db.role)
+  periods = _from_today(earlier, now)
+
+  def step(contract_db):
+    if not contract_db.agreed:
+      return False
+    contract_db.periods, contract_db.agreed, contract_db.changed = periods, None, now
+
+  if _tell(_change(agreed_db.key.id(), (ASKED,), step), timedelta()):
+    ndb.delete_multi([db.key for db in earlier])
+
+
+def agreed_by(worker_db):
+  """The contracts that wait for their diploma, also those that came back with a no from the
+  Academy."""
+  query = model.Contract.query(model.Contract.worker_key == worker_db.key)
+  return [db for db in query if db.agreed and not db.periods and not db.gone]
+
+
+def refuse_diploma(worker_db, now):
+  """The owner says "not this time", or takes the diploma back. What waited for it goes back to
+  the player with no signature. Whoever is in a box already stays there."""
+  paper = diplomas.refuse(worker_db, now)
+  if paper:
+    for contract_db in agreed_by(worker_db):
+      say_no(contract_db.key.id(), now)
+  return paper
+
+
+def take_diploma_no_back(worker_db, now):
+  """The undo of that."""
+  paper = diplomas.take_no_back(worker_db, now)
+  if paper:
+    for contract_db in agreed_by(worker_db):
+      take_back_no(contract_db.key.id(), now)
+  return paper
 
 
 ###############################################################################
@@ -858,6 +1053,7 @@ def forget(user_keys):
     for contract_db in hired:
       contract_db.populate(by_key=None, email='')
     ndb.put_multi(hired)
+  diplomas.forget(user_keys)
 
 
 def move(user_key, old_keys):
@@ -871,6 +1067,7 @@ def move(user_key, old_keys):
       ndb.put_multi(contract_dbs)
   theirs = model.Contract.query(model.Contract.user_key == user_key).fetch()
   ndb.delete_multi([db.key for db in theirs if db.worker_key == user_key])
+  diplomas.move(user_key, old_keys)
 
 
 ###############################################################################
@@ -950,10 +1147,11 @@ def news(ref, at, left=False):
   heard."""
   club_notify.ensure_config()
   contract_db = by_ref(ref)
-  is_new = bool(contract_db) and contract_db.told in ('', ASKED, NO)
+  was = contract_db.told if contract_db else ''
+  is_new = was in ('', ASKED, NO, AGREED)
 
   def step(contract_db):
-    now_is = state(contract_db)
+    now_is = AGREED if is_agreed(contract_db) else state(contract_db)
     if contract_db.changed.isoformat() != at or contract_db.told == now_is:
       return False
     contract_db.told = now_is
@@ -968,18 +1166,18 @@ def news(ref, at, left=False):
     whose_db if contract_db.user_key else None,
     worker_key.get() if worker_key else None,
   )
-  if job.state == NO or (is_new and job.is_on):
+  if job.state == NO or job.is_agreed or (is_new and job.is_on):
     to_db = job.worker if contract_db.applied else whose_db
   elif left:
     to_db = whose_db
-  elif not job.user:
+  elif not job.user and not job.is_open:
     return False  # that they are in the list is no news to them
   else:
     to_db = wanted_db(contract_db) if job.is_open else job.worker
   if not whose_db or not to_db:
     return False
   with push.in_lang(to_db):
-    title, body, url = text(job, to_db.key == whose_db.key, is_new)
+    title, body, url = text(job, to_db.key == whose_db.key, is_new, was == AGREED)
   by = worker_key if to_db.key == whose_db.key else whose_db.key
   return push.send(to_db, title, body, url, tag='contract-%s' % ref, again=True, by=by)
 
@@ -989,14 +1187,21 @@ def with_flag(worker_db):
   return ('%s %s' % (flags.emoji(flag_of(worker_db)), worker_db.nickname)).strip()
 
 
-def text(job, to_member, is_new=False):
-  """(title, body, url) in the language of the moment. is_new: they have only just
-  signed."""
+def text(job, to_member, is_new=False, has_waited=False):
+  """(title, body, url) in the language of the moment. is_new: they have only just signed, or
+  has_waited: they had, and now they have the diploma too."""
   _ = i18n.gettext
   what = '%s · %s' % (_(job.role.name), _(job.sport_name))
   if to_member:
     if job.state == NO:
+      if job.db.agreed:
+        what = '%s · %s' % (with_flag(job.worker), what)
+        return _('Η Academy δεν υπέγραψε αυτή τη φορά'), what, flask.url_for('team_list')
       return _('Το συμβόλαιο γύρισε χωρίς υπογραφή'), what, flask.url_for('team_list')
+    if job.is_agreed:
+      url = flask.url_for('player_profile', username=job.user.username)
+      title = _('{name} υπέγραψε', name=with_flag(job.worker))
+      return title, _('Λείπει μόνο η υπογραφή της Academy.'), url
     if job.is_open:
       url = flask.url_for('player_profile', username=job.user.username)
       return _('{name} θέλει να μπει στο box σου', name=with_flag(job.worker)), what, url
@@ -1005,9 +1210,14 @@ def text(job, to_member, is_new=False):
       return _('Χωρίζουμε σαν φίλοι.'), '%s · %s' % (with_flag(job.worker), what), url
     # For the list they are on a page of their own alone.
     url = flask.url_for('player_profile', username=(job.user or job.worker).username)
+    if has_waited:
+      return _('{name}: στο box σου, με δίπλωμα', name=with_flag(job.worker)), what, url
     return _('{name} υπέγραψε', name=with_flag(job.worker)), what, url
   if job.is_open:
-    return _('{name} σε θέλει στην ομάδα', name=job.user.nickname), what, address(job.ref)
+    title = _('Σε θέλουμε στο επιτελείο')
+    if job.user:
+      title = _('{name} σε θέλει στην ομάδα', name=job.user.nickname)
+    return title, what, address(job.ref)
   url = home_of(job.worker)
   if job.state == NO:
     return _('{name}: όχι αυτή τη φορά', name=job.user.nickname), what, url
@@ -1020,10 +1230,11 @@ def text(job, to_member, is_new=False):
 
 
 def daily():
-  """Every morning. A new personal record of a runner or a rider goes to their team, and
-  whatever is over goes for good, with the name and the email in it: what was taken off,
-  what came back with a no, and what was signed for the list alone, as whoever signed has
-  an account from then on. Returns how many of each."""
+  """Every morning. A new personal record of a runner or a rider goes to their team,
+  whatever is over goes for good, with the name and the email in it, and whoever has only the
+  diploma to sign hears of it. Over is what was taken off, what came back with a no, and what
+  was signed for the list alone, as whoever signed has an account from then on. Returns how
+  many of each."""
   club_notify.ensure_config()
   now = datetime.utcnow()
   contract_dbs = model.Contract.query().fetch()
@@ -1037,7 +1248,27 @@ def daily():
   over = {db.key for db in contract_dbs if is_over(db)}
   ndb.delete_multi(list(over))
   jobs = _jobs(db for db in contract_dbs if db.key not in over)
-  return sum(tell_records(job) for job in jobs if job.is_on and job.user), len(over)
+  told = sum(tell_records(job) for job in jobs if job.is_on and job.user)
+  let_everybody_in(contract_dbs, now)
+  return told, len(over), ask_for_signatures(now)
+
+
+def let_everybody_in(contract_dbs, now):
+  """Whoever has nothing left to wait for: the Academy has closed, or it has signed and they were
+  left at the door."""
+  keys = {db.worker_key for db in contract_dbs if is_agreed(db) and not db.gone}
+  for worker_db in ndb.get_multi(list(keys)):
+    if worker_db and worker_db.active and not diplomas.lacks(worker_db):
+      let_in(worker_db, now)
+
+
+def ask_for_signatures(now):
+  """Whoever has the paper of the Academy to sign hears of it, once. Whoever has a contract to
+  sign has heard of that, and signs both together. Returns how many did."""
+  diplomas.daily(now)
+  theirs = {user_id for user_id, (ref, _since) in waits().items() if ref == PAPER}
+  people = [person for person in unsigned() if person.worker.key.id() in theirs]
+  return diplomas.remind([(one.worker, one.sport, one.role.key) for one in people], now)
 
 
 def tell_records(job):

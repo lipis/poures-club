@@ -34,6 +34,8 @@
               <h2>{{_('Το επιτελείο')}}</h2>
               # if not count
                 <p>{{_('Η λίστα είναι άδεια. Ξέρεις κανέναν καλό;')}}</p>
+              # elif can_hire and diploma_needed()
+                <p>{{_('Με το δίπλωμα της Academy μπαίνεις στη λίστα. Από τη λίστα προσλαμβάνει όποιος θέλει.')}}</p>
               # elif can_hire
                 <p>{{_('Προσθέτει όποιος ξέρει κάποιον, προσλαμβάνει όποιος θέλει.')}}</p>
               # else
@@ -42,7 +44,7 @@
             </div>
           </header>
           # if can_join
-            <div class="staff-add"><a class="btn btn-default" href="{{url_for('box_home')}}"><span class="bi bi-person-badge" aria-hidden="true"></span> {{_('Μπες στη λίστα')}}</a></div>
+            <div class="staff-add"><a class="btn btn-default" href="{{url_for('box_home')}}"><span class="bi bi-{{'mortarboard' if diploma_needed() else 'person-badge'}}" aria-hidden="true"></span> {{_('Πάρε το δίπλωμα') if diploma_needed() else _('Μπες στη λίστα')}}</a></div>
           # endif
           # if can_hire
             <details class="staff-add" {{'open' if again}}>
@@ -60,7 +62,12 @@
                     # if again
                       <p class="team-wrong" role="alert">{{_(again.error)}}</p>
                     # endif
-                    <button type="submit" class="btn btn-primary btn-block">{{_('Στη λίστα')}}</button>
+                    # if diploma_needed()
+                      <button type="submit" class="btn btn-primary btn-block"><span class="bi bi-pen" aria-hidden="true"></span> {{_('Φτιάξε το συμβόλαιο')}}</button>
+                      <p class="team-hint">{{_('Στη λίστα μπαίνει μόλις υπογράψει και η Academy.')}}</p>
+                    # else
+                      <button type="submit" class="btn btn-primary btn-block">{{_('Στη λίστα')}}</button>
+                    # endif
                     <p class="staff-send">
                       <span>{{_('Ή στείλε τη σελίδα, και τα γράφει όποιος την ανοίξει.')}}</span>
                       <button type="button" class="btn btn-default btn-sm" data-contract-send="{{link}}" data-text="{{_('Ψάχνουμε κόσμο για το box. Μπες στη λίστα:')}}"><span class="bi bi-share" aria-hidden="true"></span> <span>{{_('Στείλε')}}</span></button>
@@ -71,11 +78,12 @@
             </details>
           # endif
           # for title, people in groups if people
-            <section class="staff-group {{'is-coaches' if loop.first and title == groups[0][0]}}">
+            # set is_big = loop.first and title == groups[0][0]
+            <section class="staff-group {{'is-coaches' if is_big}}">
               <h3>{{_(title)}}</h3>
               <div class="staff-cards">
                 # for person in people
-                  {{box.staff_card(person, stand_of(person) if stand_of, tap, of)}}
+                  {{box.staff_card(person, stand_of(person) if stand_of, tap, of, is_big)}}
                 # endfor
               </div>
             </section>
@@ -83,7 +91,7 @@
         </section>
       # endif
 
-      # if boxes or takes
+      # if boxes or takes or first
         <section class="boxes">
           <h2>{{_('Τα box')}}</h2>
           # include 'bit/take.html'

@@ -67,6 +67,9 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
   `bin/poker_chips_scene.py`.
   `box-icons.png` has the Bootstrap Icons (MIT) of a pass, for its story (`box_story.py`, `ICONS`):
   96px each, one next to the other, with only how much of every pixel they cover.
+  `diploma.webp` is the paper of a diploma of the Academy with its frame,
+  `static/img/academy/frame.svg`, at 1200x630, and `diploma-seal.png` is
+  `static/img/academy/seal.svg` at 260px.
 - `road/*.png`: the potato and its things on the stories of `road_story.py`. Each SVG is next
   to its PNG but for `fans`, `top` and `rider`, which are on the page too and so in
   `static/img/road/`. `bicycle` is the one of Bootstrap Icons (MIT) in white at 160px, the

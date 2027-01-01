@@ -93,7 +93,17 @@
     }
   }
 }
+/* A photo with the mark of whoever has no diploma on its corner (diploma.css). */
+.team-photo {
+  position: relative;
+  flex: none;
+  align-self: flex-start;
+  > img {
+    display: block;
+  }
+}
 .team-person > img,
+.team-person > .team-photo > img,
 .team-job summary > img {
   flex: none;
   align-self: flex-start;
@@ -194,14 +204,16 @@ a.is-waiting:hover .team-tile {
   border: 1px solid var(--oc-yellow-3);
   border-radius: 16px;
   background: linear-gradient(180deg, var(--oc-yellow-0), var(--oc-white));
-  > img {
-    flex: none;
-    width: 72px;
-    height: 72px;
-    border-radius: 16px;
-    background: var(--oc-gray-2);
-    object-fit: cover;
+  > .team-photo {
+    align-self: center;
     transform: rotate(-3deg);
+    > img {
+      width: 72px;
+      height: 72px;
+      border-radius: 16px;
+      background: var(--oc-gray-2);
+      object-fit: cover;
+    }
   }
   > div {
     min-width: 0;
@@ -228,7 +240,7 @@ a.is-waiting:hover .team-tile {
   &.is-farewell {
     border-color: var(--ui-border);
     background: linear-gradient(180deg, var(--oc-gray-0), var(--oc-white));
-    > img {
+    > .team-photo > img {
       filter: grayscale(1);
     }
     .team-statement-kicker {
@@ -238,11 +250,13 @@ a.is-waiting:hover .team-tile {
   @media (--phone) {
     gap: 12px;
     padding: 14px;
-    > img {
+    > .team-photo {
       align-self: flex-start;
-      width: 56px;
-      height: 56px;
-      border-radius: 13px;
+      > img {
+        width: 56px;
+        height: 56px;
+        border-radius: 13px;
+      }
     }
     blockquote {
       font-size: 17px;
@@ -784,11 +798,12 @@ a.is-waiting:hover .team-tile {
     background: var(--oc-gray-2);
     object-fit: cover;
   }
+  /* A long name has a second line. */
   > span {
-    overflow: hidden;
     max-width: 100%;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
   }
   &:hover,
   &:focus-visible {
@@ -842,6 +857,9 @@ a.is-waiting:hover .team-tile {
   border-radius: 16px;
   background: linear-gradient(180deg, var(--oc-yellow-0), var(--oc-white));
   color: var(--ui-text);
+  > a {
+    position: relative;
+  }
   img {
     flex: none;
     width: 56px;
@@ -966,6 +984,12 @@ a.is-waiting:hover .team-tile {
   /* Next to the heading, as the button of the staff. */
   @media (--tablet-up) {
     margin: -56px 0 14px;
+    /* Only a link for whoever has to sign for the diploma first. */
+    &:is(a) {
+      display: block;
+      width: max-content;
+      margin-left: auto;
+    }
     > summary {
       display: flex;
       width: max-content;
@@ -1441,6 +1465,9 @@ a.staff-name:hover {
     color: var(--ui-muted);
     font-size: 13px;
   }
+  .history-page .story-card .btn + & {
+    margin: 10px 0 0;
+  }
 }
 .team-steps {
   display: flex;
@@ -1665,6 +1692,13 @@ a.staff-name:hover {
   border-radius: 28px 28px 0 0;
   background: var(--oc-gray-2);
   object-fit: cover;
+  /* With something across it (macro/team.html, unlicensed_tape). */
+  > img {
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    object-fit: cover;
+  }
   @media (--phone) {
     grid-row: 1 / span 2;
     width: 112px;

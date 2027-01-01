@@ -1,0 +1,203 @@
+## The paper of the Academy (diplomas.py): a contract for as long as a signature is missing, and the
+## diploma from then on. Import it with context.
+# import 'macro/team.html' as box
+# import 'macro/academy.html' as art
+
+## One of the two signatures. here: it is the one that is asked for right now.
+# macro hand(label, name, day, what, here=False)
+  <div class="{{'is-open' if not day}}">
+    <small>{{label}}</small>
+    <span class="hire-hand">{{name if day else '×'}}</span>
+    <small>{{day|date_text if day else what}}</small>
+    # if here
+      <i aria-hidden="true">{{_('Εδώ')}}</i>
+    # endif
+  </div>
+# endmacro
+
+## one: the teams.Person, or the teams.Job of a contract for the list. who: their account, or a
+## model.Contract with what somebody typed. here: whose signature is asked for, 'them' or 'boss'.
+## caller: what goes between the terms and the signatures, and then under them.
+# macro contract(one, who, boss, their_day, boss_day, here='', is_me=False, known=True)
+  <article class="hire-paper diploma-contract">
+    <header class="hire-head">
+      <img src="/p/img/academy/mark.svg" alt="">
+      <b>Poures Academy</b>
+      <span>{{_('Συμβόλαιο')}}</span>
+    </header>
+    <div class="hire-job">
+      <span class="diploma-face">{% if who.avatar_url_size %}<img src="{{who.avatar_url_size(256)}}" alt="">{% else %}<span class="bi bi-{{one.role.icon}}" aria-hidden="true"></span>{% endif %}{{box.flag(who)}}</span>
+      <div>
+        <h1>{{who.name}}</h1>
+        # if known
+          <p><span class="bi bi-{{one.role.icon}}" aria-hidden="true"></span> {{_(one.role.name)}} · {{_(one.sport_name)}}</p>
+        # endif
+      </div>
+    </div>
+    {{caller('work')}}
+    <p class="hire-between">{{_('Με τις δύο υπογραφές, αυτό το χαρτί γίνεται δίπλωμα.')}}</p>
+    <ol class="contract-terms">
+      # for term in diploma_terms
+        <li>{{_(term)}}</li>
+      # endfor
+    </ol>
+    <div class="hire-signatures">
+      {{hand('Academy', boss.nickname, boss_day, _('Η διοίκηση'), here == 'boss')}}
+      {{hand(_('Εσύ') if is_me else who.nickname or who.name, who.name, their_day, _(one.role.name) if known, here == 'them')}}
+    </div>
+    {{caller('taps')}}
+  </article>
+# endmacro
+
+
+## The diploma. paper: the model.Diploma.
+# macro diploma(one, who, boss, paper, place)
+  <article class="diploma">
+    <div class="diploma-frame">
+      <div class="diploma-logo">{{art.logo(place, words=false)}}</div>
+      <p class="diploma-kicker">{{_('Δίπλωμα')}}</p>
+      <p>{{_(diploma_words[0])}}</p>
+      <h1 class="diploma-name">{{who.name}}</h1>
+      <p class="diploma-work"><span class="bi bi-{{one.role.icon}}" aria-hidden="true"></span> {{_(one.role.name)}} · {{_(one.sport_name)}} {{box.flag(who)}}</p>
+      <p>{{_(diploma_words[1])}}</p>
+      <div class="diploma-hands">
+        <div>
+          <span class="hire-hand">{{boss.nickname if boss else 'Poures Academy'}}</span>
+          <small>{{_('Η διοίκηση')}}</small>
+        </div>
+        <span class="diploma-seal"><img src="/p/img/academy/seal.svg" alt=""><b><small>{{_('Νο')}}</small> {{paper.number}}</b></span>
+        <div>
+          <span class="hire-hand">{{who.nickname}}</span>
+          <small>{{[paper.signed, paper.given]|max|date_text}}</small>
+        </div>
+      </div>
+    </div>
+  </article>
+# endmacro
+
+
+## How far the paper of whoever is signed in is, on their own pages (control.diplomas.Mine).
+# macro card()
+  # set mine = own_diploma()
+  # if mine
+    <a class="diploma-card is-{{mine.state}}" href="{{mine.url}}">
+      # if mine.state == 'done'
+        <span class="diploma-seal"><img src="/p/img/academy/seal.svg" alt=""><b>{{mine.paper.number}}</b></span>
+        <span class="diploma-card-text"><b>{{_('Έχεις το δίπλωμα της Academy')}}</b> <small>{{_('Νο {n}. Ισχύει σε κάθε box.', n=mine.paper.number)}}</small></span>
+      # else
+        <img class="diploma-card-mark" src="/p/img/academy/mark.svg" alt="">
+        <span class="diploma-card-text">
+          # if mine.state == 'waits'
+            <b>{{_('Υπέγραψες. Τώρα υπογράφει η Academy.')}}</b> <small>{{_('Μόλις υπογράψει κι εκείνη, το μαθαίνεις.')}}</small>
+          # elif mine.state == 'no'
+            <b>{{_('Academy: όχι αυτή τη φορά')}}</b> <small>{{_('Από τις {date} μπορείς να ξαναδοκιμάσεις.', date=mine.again|date_text('day'))}}</small>
+          # elif mine.paper and mine.paper.given
+            <b>{{_('Η Academy υπέγραψε το δίπλωμά σου')}}</b> <small>{{_('Λείπει μόνο η δική σου υπογραφή.')}}</small>
+          # elif not mine.is_asked
+            <b>{{_('Πάρε το δίπλωμα της Academy')}}</b> <small>{{_('Χωρίς αυτό δεν σε προσλαμβάνει κανείς.')}}</small>
+          # else
+            <b>{{_('Η Academy περιμένει την υπογραφή σου')}}</b> <small>{{_('Χωρίς το δίπλωμά της κανείς δεν μπαίνει σε box.')}}</small>
+          # endif
+        </span>
+      # endif
+      # if mine.state == 'open'
+        <span class="btn btn-primary">{{_('Υπόγραψε')}}</span>
+      # else
+        <span class="bi bi-chevron-right" aria-hidden="true"></span>
+      # endif
+    </a>
+  # endif
+# endmacro
+
+
+## The diploma of somebody on the wall of their page, or nothing.
+# macro wall(user_db)
+  # set number = diploma_number(user_db)
+  # if number
+    <a class="diploma-wall" href="{{diploma_url(user_db)}}">
+      <span class="diploma-wall-frame">
+        <small>Poures Academy</small>
+        <b>{{_('Δίπλωμα')}}</b>
+        <span class="diploma-wall-name">{{user_db.name}}</span>
+        <span class="diploma-seal"><img src="/p/img/academy/seal.svg" alt=""><b><small>{{_('Νο')}}</small> {{number}}</b></span>
+      </span>
+    </a>
+  # endif
+# endmacro
+
+## That there is none, for whoever sits in a box: the way to the paper for whoever may open it.
+# macro missing(user_db)
+  # if lacks_diploma(user_db)
+    # set url = diploma_url(user_db) if sees_paper(user_db)
+    <{{'a' if url else 'span'}} class="no-diploma-chip"{% if url %} href="{{url}}"{% endif %}><span class="no-diploma" aria-hidden="true"></span> {{_('Χωρίς δίπλωμα')}}{% if url %} <span class="bi bi-chevron-right" aria-hidden="true"></span>{% endif %}</{{'a' if url else 'span'}}>
+  # endif
+# endmacro
+
+
+## The photo of somebody of the staff. marked: whether it says so when they have no diploma.
+# macro face(one, marked=True)
+  <span class="staff-face"><img src="{{one.worker.avatar_url_size(192)}}" alt="" loading="lazy">{{box.flag(one.worker)}}{{box.unlicensed(one.worker) if marked}}</span>
+# endmacro
+
+## Whose box they are in, or about to be in.
+# macro players_of(player_dbs)
+  # if player_dbs
+    <span class="staff-players">
+      # for player_db in player_dbs
+        <img src="{{player_db.avatar_url_size(64)}}" alt="" loading="lazy" title="{{player_db.nickname}}">
+      # endfor
+      <span>{{player_dbs|map(attribute='nickname')|join(', ')}}</span>
+    </span>
+  # endif
+# endmacro
+
+## Somebody of the staff in a list, with the number of their diploma. said: what there is to say
+## about their paper.
+# macro row(one, url, player_dbs, said='')
+  <li>
+    <a class="story-card diploma-row" href="{{url}}">
+      {{face(one)}}
+      <span class="academy-who">
+        <b>{{one.worker.nickname}}</b>
+        {{box.work(one)}}
+        {{players_of(player_dbs)}}
+        # if said
+          <small class="diploma-row-said">{{said}}</small>
+        # endif
+      </span>
+      # if diploma_number(one.worker)
+        <span class="diploma-seal"><img src="/p/img/academy/seal.svg" alt="{{_('Δίπλωμα')}}"><b>{{one.paper.number}}</b></span>
+      # else
+        <span class="bi bi-chevron-right" aria-hidden="true"></span>
+      # endif
+    </a>
+  </li>
+# endmacro
+
+
+## Everybody of the staff, on the page of the Academy (control/diplomas.py, academy_people).
+# macro staff(people)
+  # set mine = own_diploma()
+  # set own_url = mine.url if mine and mine.state == 'open' else url_for('box_home') if can_join_staff()
+  # if people or own_url
+    <section class="academy-group academy-staff" id="staff">
+      <header>
+        <div>
+          <h2>{{_('Το επιτελείο')}} {% if people %}<small>{{people|length}}</small>{% endif %}</h2>
+          <p>{{_('Με το δίπλωμά μας κάθεσαι σε κάθε box. Χωρίς αυτό, σε κανένα.')}}</p>
+        </div>
+        <div class="academy-staff-do">
+          # if own_url
+            <a class="btn btn-primary" href="{{own_url}}"><span class="bi bi-mortarboard" aria-hidden="true"></span> {{_('Πάρε το δίπλωμα')}}</a>
+          # endif
+          <a class="btn btn-default" href="{{url_for('team_list')}}#staff"><span class="bi bi-people" aria-hidden="true"></span> {{_('Οι ομάδες')}}</a>
+        </div>
+      </header>
+      <ul class="academy-athletes">
+        # for one in people
+          {{row(one, url_for('player_profile', username=one.worker.username), one.players)}}
+        # endfor
+      </ul>
+    </section>
+  # endif
+# endmacro

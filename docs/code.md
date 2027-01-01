@@ -41,8 +41,8 @@ Read that first: `guide.py`, `branches.py`, `training.py`, `support.py`, `though
 `live_score.py`, `fans.py`, `match_story.py`, `press.py`, `slams.py`, `slam_race.py`, `bets.py`,
 `slips.py`, `chips.py`, `poker.py`, `poker_tour.py`, `poker_persona.py`, `poker_career.py`,
 `announcer.py`, `clubs.py`, `invites.py`, `tennis_profile.py`, `chess_profile.py`, `chess_tour.py`,
-`chess_title.py`, `camps.py`, `teams.py`, `academy.py`, `animals.py`, `flow.py`, `bulldogs.py`,
-`instagram.py`, `push.py`, `branch_tree.py`, `statutes.py` and `shares.py`.
+`chess_title.py`, `camps.py`, `teams.py`, `diplomas.py`, `academy.py`, `animals.py`, `flow.py`,
+`bulldogs.py`, `instagram.py`, `push.py`, `branch_tree.py`, `statutes.py` and `shares.py`.
 
 From the big button of a poker night to its first cards there are ten minutes, on every screen:
 `count()` in `poker_notify.py` starts them, `poker/night_count.html` and `site/poker.ts` are the
@@ -332,9 +332,12 @@ anything that needs a manual step in the Google Cloud console.
   `auth.account_required`. A member in a team is a member like any other: only the
   contract knows (`Contract.worker_key`).
 - **`/box/` is the homepage of whoever comes from outside** (`control/box.py`), and where
-  people put themselves on the list. Until somebody hires those (`User.is_walk_on`) they are
-  for the members alone: whatever shows somebody from outside asks `hears_of()` in
-  `control/team.py`.
+  people ask for the diploma. Until they have it (`User.is_walk_on`) they are for the members
+  alone: whatever shows somebody from outside asks `hears_of()` in `control/team.py`.
+- **In a box and with a diploma are two questions** (`diplomas.py`). Whoever was in one before
+  there were diplomas stays there without: `diplomas.lacks()` says whether somebody can be
+  hired, and never whether they stay. A contract that both have said yes to can still wait for
+  it (`Contract.agreed`). Then it has no days, and its seat is taken.
 - **A contract may have no member on it**, when it is only for the list that everybody
   hires from. Whatever is about somebody's team asks `teams.everyone()`, never all the
   contracts. It may also be no contract yet, when somebody has only asked for the seat

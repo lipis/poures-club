@@ -17,5 +17,5 @@
 # elif team.can_start
   <a class="team-start" href="{{team.edit_url}}"><span class="bi bi-person-plus" aria-hidden="true"></span> <span>{{_('Φτιάξε την ομάδα σου')}}</span> <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
 # endif
-# set second = team.second
+# set second, idle = team.second, team.idle
 # include 'bit/second_job.html'

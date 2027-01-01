@@ -1,7 +1,7 @@
 ## The other way round (teams.py, 7): whoever works for a player finds another one here, or a
 ## member their first. One suggestion with the reason, and then everybody who plays. Whoever
 ## comes from outside has the small ads as well, on their own page (teams/box.html).
-## takes: [scout.Idea].
+## takes: [scout.Idea]. first: the address of the paper of whoever has no diploma to ask with.
 # import 'macro/team.html' as box
 # if takes
   <details class="take" id="take">
@@ -21,4 +21,6 @@
       </div>
     </form>
   </details>
+# elif first
+  <a class="btn btn-default take" href="{{first}}"><span class="bi bi-person-plus" aria-hidden="true"></span> {{_('Ζήτα θέση σε box')}}</a>
 # endif

@@ -32,6 +32,8 @@ class Contract(model.Base):
   # It was their own idea: they asked for the seat, and the player says yes or no.
   applied = ndb.BooleanProperty(default=False)
   refused = ndb.BooleanProperty(default=False)  # whoever was asked said no to it
+  # When whoever was asked said yes, for as long as it waits for their diploma (diplomas.py).
+  agreed = ndb.DateTimeProperty(indexed=False)
   # The oldest first, and none before they sign.
   periods = ndb.LocalStructuredProperty(Period, repeated=True)
   gone = ndb.BooleanProperty(default=False)  # taken off, for as long as there is an undo

@@ -1,6 +1,11 @@
-## What there is to say about a team on the page of its member: whoever wants them in
-## another one and whoever they have asked, for them alone, and then what the board says.
+## What there is to say about a team on the page of its member: the paper of the Academy that
+## waits for them, whoever wants them in another one and whoever they have asked, for them alone,
+## and then what the board says.
+# import 'macro/diploma.html' as papers
 # import 'macro/team.html' as box
+# if team.has_paper
+  {{papers.card()}}
+# endif
 # for job in team.offers
   {{box.offer(job)}}
 # endfor

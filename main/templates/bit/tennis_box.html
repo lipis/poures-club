@@ -28,6 +28,16 @@
   </{{'form' if can_ask else 'div'}}>
   # if can_ask
     <p class="tennis-box-note">{{_('Θέλεις θέση στο box; Διάλεξε μία που είναι άδεια.')}}</p>
+  # elif first
+    <div class="tennis-box-note">
+      <span>{{_('Θέλεις θέση στο box; Πρώτα το δίπλωμα της Academy.')}}</span>
+      <a class="btn btn-default btn-sm" href="{{first}}"><span class="bi bi-mortarboard" aria-hidden="true"></span> {{_('Δίπλωμα')}}</a>
+    </div>
+  # elif work and work.is_agreed
+    <div class="tennis-box-note">
+      <span>{{_('Υπέγραψες. Λείπει το δίπλωμα της Academy.')}}</span>
+      <a class="btn btn-default btn-sm" href="{{diploma_url(work.worker)}}"><span class="bi bi-mortarboard" aria-hidden="true"></span> {{_('Δίπλωμα')}}</a>
+    </div>
   # elif work and work.is_on
     <div class="tennis-box-note">
       <span><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Είσαι στο box')}} · {{_(work.role.name)}}</span>

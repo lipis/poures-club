@@ -18,9 +18,9 @@
 
 
 ## who: a model.User, or None for whoever has no account yet. is_ours: a member, who plays
-## too. looks: for whoever has no player (teams.Person.looks). A long last name is written
-## smaller, by the letters that have to be in one line.
-# macro pass(who, name, flag, sport_name, role, is_ours=False, looks=False)
+## too. looks: for whoever has no player (teams.Person.looks). taped: they have no diploma. A long
+## last name is written smaller, by the letters that have to be in one line.
+# macro pass(who, name, flag, sport_name, role, is_ours=False, looks=False, taped=False)
   # set letters = name.split()[-1].split('-')|map('length')|max
   <div class="box-pass">
     <span class="box-pass-strap" aria-hidden="true"></span>
@@ -33,6 +33,9 @@
           <span class="bi bi-{{role.icon}}" data-pass-icon aria-hidden="true"></span>
         # endif
         <span class="team-flag fi fi-{{flag}}" data-pass-flag aria-hidden="true"></span>
+        # if taped
+          {{box.unlicensed_tape(who)}}
+        # endif
       </div>
       <div class="box-pass-text">
         <strong class="box-pass-name" style="--letters: {{letters}}" data-pass-name>{{box.full_name(name)}}</strong>

@@ -31,7 +31,7 @@ class Career(ndb.Model):
   role = ndb.StringProperty()  # teams.ROLES
   since = ndb.IntegerProperty()  # the year they started
   moments = ndb.TextProperty()  # their athletes and their best days, a line each
-  # They put themselves in the list, and nobody has hired them yet (User.is_walk_on).
+  # They have asked to be in the list, and aren't in it for everybody yet (User.is_walk_on).
   walk_on = ndb.BooleanProperty(default=False)
 
 
@@ -369,8 +369,9 @@ class User(model.Base):
 
   @property
   def is_walk_on(self):
-    """From outside, with nobody from the crew behind them yet: they put themselves in the
-    list, and only the members see them there (teams.py)."""
+    """From outside, and still on the way into the list, where only the members see them:
+    until the Academy has signed for them too, or without one until somebody hires them
+    (teams.py)."""
     return bool(self.outsider and self.career and self.career.walk_on)
 
   @property

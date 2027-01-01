@@ -14,6 +14,9 @@
         # endif
       </h2>
       <ul>
+        # if front.papers
+          {{papers(front.papers, front.is_owner)}}
+        # endif
         # for row in front.people
           {{person(row, front.tap)}}
         # endfor
@@ -93,6 +96,19 @@
         <button class="btn btn-link now-quiet now-elsewhere" name="do" value="elsewhere" aria-label="{{_('Κάπου αλλού')}}: {{name}}">{{_('Κάπου αλλού')}}</button>
       # endif
     </form>
+  </li>
+# endmacro
+
+## Whoever waits for the signature of the Academy on their diploma: the paper of the first, and the
+## next one is there. mine: it is theirs to give.
+# macro papers(user_dbs, mine)
+  <li>
+    {{desk.face(user_dbs[0], 128)}}
+    <span class="now-text">
+      <b>{{user_dbs|map(attribute='nickname')|join(', ')}}</b>
+      <small>{{plural(user_dbs|length, 'Θέλει δίπλωμα', 'Θέλουν δίπλωμα')}}. {{_('Λείπει μόνο η υπογραφή σου.') if mine else _('Λείπει μόνο η υπογραφή της Academy.')}}</small>
+    </span>
+    <span class="now-open"><a class="btn {{'btn-primary' if mine else 'btn-default'}}" href="{{diploma_url(user_dbs[0])}}"><span class="bi bi-{{'pen' if mine else 'file-earmark-text'}}" aria-hidden="true"></span> {{_('Άνοιξε το χαρτί')}}</a></span>
   </li>
 # endmacro
 
