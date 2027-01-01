@@ -10,7 +10,9 @@ cellar under a pub, and they see the game, until the last one has gone home.
 
 Those who watch have no buttons that do anything to the game, and nothing here has an amount
 of money in it: only who sits down, who takes more chips, who is out. Everybody at the table
-is one of the characters (poker_cast.py), for every viewer: a TV can hang on a wall.
+is one of the characters (poker_cast.py), for every viewer: a TV can hang on a wall. They sit
+at two final tables, the heroes at one and the villains at the other (sides()), and the chips in
+front of them are a drawing that nobody can count money in (stacks()).
 
 Their host starts it. From that button on there are ten minutes on every screen (COUNT): a big
 clock, everybody who is expected and what the odds are on each of them, and at zero the
@@ -19,9 +21,11 @@ announcer (announcer.py).
 The clock is the only thing that moves it on. So whoever opens the page finds what everybody
 else sees at that moment, and nothing runs in the background."""
 
+from collections import Counter
 from collections import namedtuple
 from datetime import timedelta
 import hashlib
+import statistics
 
 import poker
 
@@ -148,6 +152,55 @@ def champion(players, actions):
     return None
   best = max(lines, key=lambda who: lines[who]['net'])
   return best if lines[best]['net'] > 0 else None
+
+
+# There are two final tables, one for the heroes (poker_heroes.py) and one for the villains, as
+# soon as there is somebody to sit next to at both of them.
+HEROES, VILLAINS = 'heroes', 'villains'
+TWO_TABLES = 4
+
+
+def sides(players):
+  """{player id: HEROES or VILLAINS}. On a night with more than one table it is the one that
+  they really sit at, and else it is one here and one there, in the order that they said that
+  they come. So nobody changes sides because somebody else sits down."""
+  players = players or []
+  if len(players) < TWO_TABLES:
+    return {player['id']: HEROES for player in players}
+  tables = {player['id']: poker.table_of(player.get('seat')) for player in players}
+  sizes = Counter(table for table in tables.values() if table)
+  if len(sizes) < 2:
+    return {player['id']: (HEROES, VILLAINS)[n % 2] for n, player in enumerate(players)}
+  for who, table in tables.items():
+    if not table:  # no seat yet: where there are the fewest
+      tables[who] = min(sizes, key=lambda one: (sizes[one], one))
+      sizes[tables[who]] += 1
+  return {who: (HEROES, VILLAINS)[(table - 1) % 2] for who, table in tables.items()}
+
+
+# Chips in the stack of whoever has the usual first chips in front of them, and in the tallest.
+USUAL, TALLEST = 10, 24
+
+
+def stacks(actions):
+  """{player id: how many chips there are in the drawing of their stack}, of whoever is still
+  at the table. It is as tall as what they sat down with and what they took since, next to what
+  most of them began with. So it says who has more, and never how much: no chip is worth
+  anything, and nobody can tell what the usual one is."""
+  brought, first = {}, []
+  for action in poker.live(actions):
+    who, cents = action['player'], action['cents']
+    if action['kind'] == poker.OUT:
+      brought.pop(who, None)
+      continue
+    if who not in brought:
+      first.append(cents)
+    brought[who] = brought.get(who, 0) + cents
+  usual = statistics.median(first) if first else 0
+  return {
+    who: min(TALLEST, max(1, round(USUAL * cents / usual))) if usual else 1
+    for who, cents in brought.items()
+  }
 
 
 ###############################################################################

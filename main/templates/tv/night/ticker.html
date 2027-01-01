@@ -9,7 +9,7 @@
 # set lines = (lines or show.zipper)
 # set lucky = show.table|selectattr('coin')|first
 # if lucky
-  # set lines = ['%s found the coin in the pie'|format(lucky.persona.nick)] + lines|list
+  # set lines = ['%s found the coin in the pie'|format(lucky.name)] + lines|list
 # endif
 <div class="tv-ticker nt-ticker" id="nt-ticker">
   <b>{{'AVE P' if show.act in ('count', 'room', 'over') else 'NEW YORK'}}</b>

@@ -385,7 +385,7 @@ svg:is(.drink, .bar-champagne, .bar-cigar) {
 }
 
 /* And on the table of the channel ---------------------------------------------------- */
-.nt-bullets .drink {
+.nt-chips .drink {
   width: calc(min(58, var(--step) * 0.52) * var(--s));
   margin: calc(-7 * var(--s)) 0 0 calc(6 * var(--s));
 }
@@ -398,8 +398,9 @@ svg:is(.drink, .bar-champagne, .bar-cigar) {
   align-items: end;
   gap: calc(16 * var(--s));
   pointer-events: none;
-  /* With many at the table, on the two sides of the dealer. */
-  &.is-apart {
+  /* With many at the table, or half of the screen for it, on the two sides of the dealer. */
+  &.is-apart,
+  .nt-half & {
     left: calc(466 * var(--s));
     gap: calc(342 * var(--s));
   }

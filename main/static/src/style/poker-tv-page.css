@@ -139,6 +139,21 @@
     inset: 48.8% 0 0 62.4%;
   }
 }
+/* Next to something else there is room for one of the two tables: the one of whoever's file is
+   open, and the cellar when its back door is on. */
+.nt-stage:is([data-shot='table-file'], [data-shot='table-door']) .nt-halves > .nt-half {
+  inset: 0;
+  clip-path: none;
+}
+.nt-stage[data-shot='table-file']:has(.nt-file.is-hero.is-on) .is-villains,
+.nt-stage[data-shot='table-file']:not(:has(.nt-file.is-hero.is-on)) .is-heroes,
+.nt-stage[data-shot='table-door'] .is-heroes {
+  display: none;
+}
+/* And next to the board there is none for where they are. */
+.nt-stage[data-shot='table-board'] .nt-caption span {
+  display: none;
+}
 /* The countdown to the first hand: the clock alone, under the name of the night. */
 .nt-soon {
   display: none;
@@ -197,6 +212,29 @@
     .is-street {
       display: block;
       inset: 59.9% 0 0 0;
+    }
+  }
+  /* Two tables are all that there is room for, with the clock between them. */
+  .nt-stage[data-shot='table']:has(.nt-halves) {
+    .is-table {
+      inset: 0;
+    }
+    .nt-halves {
+      background: var(--oc-black);
+    }
+    .is-heroes {
+      inset: 0 0 52% 0;
+    }
+    .is-villains {
+      inset: 52% 0 0 0;
+    }
+    .is-clock {
+      inset: 48.4% 0;
+      height: 3.2%;
+      z-index: 3;
+    }
+    .is-street {
+      display: none;
     }
   }
   .nt-stage[data-shot='split'] {
@@ -340,13 +378,26 @@
   }
   /* Nine at the table reach into this corner. Next to the board only the television in the
      room tells the time then. */
-  .nt-stage[data-shot='table']:has(.nt-seat:nth-child(9)) & {
+  .nt-stage[data-shot='table']:has(.nt-seat:nth-child(9)):not(:has(.nt-halves)) & {
     right: auto;
     bottom: auto;
     top: 2.6%;
     left: 1.6%;
   }
   .nt-stage[data-shot='table-board']:has(.nt-seat:nth-child(9)) & {
+    display: none;
+  }
+  /* With two tables it stands between them, where nobody sits. */
+  .nt-stage[data-shot='table']:has(.nt-halves) & {
+    top: auto;
+    right: auto;
+    bottom: 2%;
+    left: 50.6%;
+    font-size: clamp(12px, 4.6cqh, 60px);
+    translate: -50%;
+  }
+  .nt-stage[data-shot='table']:has(.nt-half .nt-seat:nth-child(9)) &,
+  .nt-stage[data-shot='table-board']:has(.nt-halves) & {
     display: none;
   }
   .nt-stage[data-shot='pole'] & {
@@ -823,6 +874,49 @@
     top: calc(640 * var(--s));
     left: calc(940 * var(--s));
     width: calc(104 * var(--s));
+  }
+  /* Half a picture hasn't got all of the room in it, so he stands behind somebody. */
+  @container tube (max-aspect-ratio: 1) {
+    &:is(.is-tree, .is-stairs, .is-crates) {
+      top: calc(350 * var(--s));
+      clip-path: none;
+    }
+    &.is-stairs {
+      left: calc(560 * var(--s));
+    }
+    &.is-crates {
+      left: calc(700 * var(--s));
+    }
+    &.is-tree {
+      left: calc(850 * var(--s));
+    }
+  }
+}
+/* On the roof there is a water tower, the stairs, and the edge. */
+.is-roof > .nt-owner {
+  clip-path: none;
+  &.is-tree {
+    top: calc(316 * var(--s));
+    left: calc(1196 * var(--s));
+    clip-path: inset(0 0 0 24%);
+  }
+  &.is-fridge {
+    top: calc(240 * var(--s));
+    left: calc(362 * var(--s));
+  }
+  &.is-set {
+    top: calc(506 * var(--s));
+    left: calc(1104 * var(--s));
+  }
+  &:is(.is-stairs, .is-crates) {
+    top: calc(446 * var(--s));
+    clip-path: inset(0 0 10% 0);
+  }
+  &.is-stairs {
+    left: calc(150 * var(--s));
+  }
+  &.is-crates {
+    left: calc(1390 * var(--s));
   }
 }
 .nt-bite {

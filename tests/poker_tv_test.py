@@ -152,6 +152,45 @@ class RoomTest(unittest.TestCase):
     )
     self.assertIsNone(poker_tv.champion(people, even))
 
+  def test_heroes_at_one_table_and_villains_at_the_other(self):
+    # Too few for two tables: all of them are heroes.
+    self.assertEqual(poker_tv.sides(None), {})
+    self.assertEqual(set(poker_tv.sides(table(*'abc')).values()), {poker_tv.HEROES})
+    # As many at the one as at the other, and nobody changes sides when somebody else comes.
+    for count in range(4, 21):
+      people = table(*'abcdefghijklmnopqrst'[:count])
+      sides = poker_tv.sides(people)
+      heroes = list(sides.values()).count(poker_tv.HEROES)
+      self.assertEqual(heroes, (count + 1) // 2)
+      if count > 4:
+        self.assertLessEqual(poker_tv.sides(people[:-1]).items(), sides.items())
+    # With two real tables they sit here as they sit there.
+    people = table(*'abcdefghijkl')
+    poker.deal_seats(people)
+    people.append({'id': 'late', 'user': None})
+    sides = poker_tv.sides(people)
+    for player in people[:-1]:
+      is_first = poker.table_of(player['seat']) == 1
+      self.assertEqual(sides[player['id']], poker_tv.HEROES if is_first else poker_tv.VILLAINS)
+    self.assertIn(sides['late'], (poker_tv.HEROES, poker_tv.VILLAINS))
+
+  def test_a_stack_says_who_has_more_and_not_how_much(self):
+    self.assertEqual(poker_tv.stacks([]), {})
+    game = lambda unit: taps(  # noqa: E731
+      (0, IN, 'ann', 20 * unit), (0, IN, 'ben', 20 * unit), (0, IN, 'cat', 20 * unit),
+      (0, IN, 'dan', 5 * unit), (20, MORE, 'ann', 10 * unit), (30, MORE, 'ben', 900 * unit),
+      (40, OUT, 'cat', 70 * unit),
+    )  # fmt: skip
+    stacks = poker_tv.stacks(game(100))
+    self.assertEqual(stacks, {'ann': 15, 'ben': poker_tv.TALLEST, 'dan': 2})
+    # The same game for a hundred times as much looks the same.
+    self.assertEqual(poker_tv.stacks(game(10_000)), stacks)
+    # Whoever comes back has what they came back with, and a wrong tap isn't there.
+    back = [*game(100), *taps((50, IN, 'cat', 2000))]
+    self.assertEqual(poker_tv.stacks(back)['cat'], poker_tv.USUAL)
+    back[4]['undone'] = True
+    self.assertEqual(poker_tv.stacks(back)['ann'], poker_tv.USUAL)
+
   def test_the_line(self):
     seats = lambda *bullets: [  # noqa: E731
       poker_tv.Seat(who, 'in' if many else 'out', many or 1, None)
