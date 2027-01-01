@@ -94,7 +94,7 @@ def nights_of(older_dbs, pack_db=None):
   return [
     (bulldogs.day_of(db), {*db.going_keys})
     for db in reversed(older_dbs)
-    if not bulldogs.is_food(db) and (not pack_db or pack_db.key in db.pack_keys)
+    if bulldogs.is_beers(db) and (not pack_db or pack_db.key in db.pack_keys)
   ]
 
 
