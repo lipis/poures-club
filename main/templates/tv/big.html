@@ -186,7 +186,7 @@
           coming = null;
           failed = Date.now();
         }
-        if (news.kind !== 'room' && !canTv) { // then it is the clock of this page
+        if (news.kind !== 'room' && news.kind !== 'table' && !canTv) { // then it is the clock of this page
           if (on) box.removeChild(on.frame);
           on = null;
           return;

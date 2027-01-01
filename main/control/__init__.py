@@ -129,6 +129,7 @@ from .poker import *
 from .tv_header import *
 from .countdown import *
 from .room_screen import *
+from .table_screen import *
 from .big_screen import *
 from .lounge import *
 from .lobby import *

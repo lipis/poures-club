@@ -1,0 +1,49 @@
+## The night on a huge TV in its room (control/table_screen.py), for whoever runs it and for its
+## table: one button, and a box with the three things to do. Nobody types or scans anything of the
+## night itself: the TV goes to a short address, and the code that it shows is for their phone
+## (control/big_screen.py), which is its remote from then on.
+
+## A TV with the big table on it, as it is from across the room.
+# macro tv()
+  <svg class="big-tv-set" viewBox="0 0 96 66" aria-hidden="true">
+    <path d="M34 64h28M48 55v9" fill="none" stroke="#868e96" stroke-width="4" stroke-linecap="round"/>
+    <rect x="1" y="1" width="94" height="56" rx="7" fill="#495057"/>
+    <rect x="4" y="4" width="88" height="50" rx="4" fill="#364fc7"/>
+    <rect x="15" y="14" width="66" height="30" rx="15" fill="#2b8a3e" stroke="#e8590c" stroke-width="3"/>
+    # for x, y, color in [(30, 7, '#fa5252'), (43.5, 7, '#12b886'), (57, 7, '#fab005'), (78, 24, '#228be6'), (57, 41, '#be4bdb'), (43.5, 41, '#fd7e14'), (30, 41, '#15aabf'), (9, 24, '#82c91e')]
+      <rect x="{{x}}" y="{{y}}" width="9" height="9" rx="2.500" fill="{{color}}" stroke="#fff" stroke-width="1.200"/>
+    # endfor
+    <rect x="28" y="20.500" width="40" height="17" rx="3" fill="#212529"/>
+    <path d="M33.500 24.500h6v4.500h-6v5h6M44 24.500v9.500M52 24.500v4.500h6M58 24.500v9.500M62.500 24.500h-.01v9.500" fill="none" stroke="#ffd43b" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M48 27.200v.01M48 31.500v.01" stroke="#ffd43b" stroke-width="2.600" stroke-linecap="round"/>
+  </svg>
+# endmacro
+
+# macro button(words)
+  <button type="button" class="big-tv-button" data-ask="big-tv" aria-haspopup="dialog">{{tv()}} <span>{{words}}</span></button>
+# endmacro
+
+# macro box(room)
+  <dialog class="ask big-tv" id="big-tv" aria-labelledby="big-tv-title">
+    {{tv()}}
+    <p id="big-tv-title">{{_('Στη μεγάλη τηλεόραση')}}</p>
+    <ol>
+      <li><span>{{_('Στην τηλεόραση, ή σε ένα τάμπλετ, άνοιξε')}} <b>{{big_address()}}</b></span></li>
+      <li><span>{{_('Σκάναρε με το κινητό σου ό,τι δείξει')}}</span></li>
+      <li><span>{{_('Πάτα στο κινητό τη βραδιά σας')}}</span></li>
+    </ol>
+    <p class="ask-note">{{_('Όλοι φαίνονται με τον χαρακτήρα τους, χωρίς ονόματα και ποσά. Μόνο το τραπέζι σας μπορεί να το ανοίξει.')}}</p>
+    <div class="ask-actions">
+      <button type="button" class="btn btn-default" data-ask-close autofocus>{{_('Κλείσιμο')}}</button>
+      # if room.is_soon
+        <form method="POST" action="{{url_for('big_page')}}" target="_blank" hx-boost="false">
+          {{room.form.csrf_token}}
+          <button type="submit" class="btn btn-primary" name="room" value="{{room.key}}">{{_('Άνοιξέ το εδώ')}}</button>
+        </form>
+      # endif
+    </div>
+    # if room.demo
+      <a class="btn btn-link big-tv-demo" href="{{room.demo}}" target="_blank" rel="noopener"><span class="bi bi-play-fill" aria-hidden="true"></span> {{_('Demo: όλη η βραδιά σε δύο λεπτά')}}</a>
+    # endif
+  </dialog>
+# endmacro

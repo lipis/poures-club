@@ -139,6 +139,10 @@ The short list. If you want to change something here, talk about it first.
   whatever else there is to choose is on the phone of whoever scans its code. A short address
   can be typed by anybody: what isn't for everybody never shows there by itself, and neither
   does that there is something.
+- **A TV in the room of a poker night is for the table.** It has the clock and who sits where,
+  big enough for the whole room, and no show about them. Only somebody of that night can put it
+  on a screen, it is on no channel, and everybody on it is their character, with no amount of
+  money.
 - **A bell of the TV is one tap, and it only rings with news.** There is nothing to set up and
   nothing to choose, and nobody has one on without having tapped it. A show with nothing new
   stays silent, however often it is on.
