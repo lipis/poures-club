@@ -143,6 +143,15 @@
         {{bulldogs_box()}}
       # endif
 
+      # if key == 'snow'
+        <section class="cm-card" id="mountains">
+          <h2>{{_('Τα βουνά')}}</h2>
+          # for one in our_mountains()
+            <a class="btn btn-default" href="{{url_for('mountain_edit', key=one.key)}}"><span class="bi bi-pencil" aria-hidden="true"></span> {{one.name}}</a>
+          # endfor
+        </section>
+      # endif
+
       {{branch.card(key)}}
 
       # if hear or off_names

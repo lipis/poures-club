@@ -7,6 +7,7 @@ import flask
 import academy_store
 import config
 import model
+import mountains
 import util
 
 from main import app
@@ -28,6 +29,7 @@ def robots():
 def sitemap():
   player_dbs = model.User.by_rank()
   more = [flask.url_for('athletes'), flask.url_for('club_flow'), flask.url_for('off_tour')]
+  more += [flask.url_for('mountain', key=key) for key in mountains.MOUNTAINS]
   more += [page.url for page in tributes()] + search_urls()
   more += [chess_url(one.user) for one in roster() if chess_url(one.user)]
   if academy_store.branch():

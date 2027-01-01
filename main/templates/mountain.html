@@ -1,0 +1,199 @@
+## The page of a mountain of Snow (control/mountain.py, mountains.py).
+# extends 'base.html'
+# import 'macro/snow.html' as snow
+
+# macro out(url, text, icon='box-arrow-up-right', class='btn btn-default')
+  <a class="{{class}}" href="{{url}}" target="_blank" rel="noopener"><span class="bi bi-{{icon}}" aria-hidden="true"></span> {{text}}</a>
+# endmacro
+
+# macro call(phone)
+  <a class="btn btn-default" href="tel:{{phone}}"><span class="bi bi-telephone" aria-hidden="true"></span> {{phone}}</a>
+# endmacro
+
+## A line of the legend: a tap shows only that one on the map. A quiet one has its name there only then.
+# macro leg(one, colour, about)
+  <li>
+    <button type="button" class="mt-leg is-{{colour}}" data-lines="{{one.lines|join(' ')}}" data-name="{{_(one.name)}}" {{'data-quiet' if not one.long or colour == 'lift'}} aria-pressed="false">
+      <i aria-hidden="true"></i><b>{{_(one.name)}}</b><small>{{about}}</small>
+    </button>
+  </li>
+# endmacro
+
+# macro costs(title, rows)
+  <div>
+    <h3>{{title}}</h3>
+    <dl class="mt-costs">
+      # for name, _euros in rows
+        <div><dt>{{_(name)}}</dt><dd>{{(now.prices[name][0] * 100)|euros}}</dd></div>
+      # endfor
+    </dl>
+  </div>
+# endmacro
+
+# block content
+  <div class="row history-page mountain-page">
+    <div class="col-xs-12">
+      <header class="history-hero snow-hero mt-hero">
+        {{snow.slope()}}
+        {{snow.falling()}}
+        <div class="snow-hello">
+          <div class="history-kicker">{{_(mountain.place)}}</div>
+          <h1>{{mountain.name}}</h1>
+          <p>{{_(mountain.line)}}</p>
+          <dl class="mt-facts">
+            <div><dt>{{_('Κορυφή')}}</dt><dd>{{mountain.high|num}} m</dd></div>
+            <div><dt>{{_('Βάση')}}</dt><dd>{{mountain.low|num}} m</dd></div>
+            <div><dt>{{_('Κατηφόρα')}}</dt><dd>{{(mountain.high - mountain.low)|num}} m</dd></div>
+          </dl>
+          <nav class="history-toc">
+            <a href="{{url_for('club_snow')}}">&larr; {{_('Χιόνι')}}</a>
+            <a href="#map">{{_('Χάρτης')}}</a>
+            <a href="#costs">{{_('Τιμές')}}</a>
+            <a href="#stay">{{_('Διαμονή')}}</a>
+            # if runs_it
+              <a href="{{url_for('mountain_edit', key=mountain.key)}}"><span class="bi bi-pencil" aria-hidden="true"></span> {{_('Άλλαξέ το')}}</a>
+            # endif
+          </nav>
+        </div>
+      </header>
+
+      # if said_at
+        <section class="story-card mt-said {{'is-' ~ now.state if now.state}}">
+          # if now.state
+            <h2>{{_('Σήμερα')}}: {{_(states[now.state])}}</h2>
+          # endif
+          # if now.line
+            <p>{{now.line}}</p>
+          # endif
+          <small>{{_('στις {time}', time=said_at.strftime('%H:%M'))}}</small>
+        </section>
+      # endif
+
+      <section class="story-card" id="weather" {% if asks %}data-mountain-weather="{{url_for('mountain_weather_now', key=mountain.key)}}"{% endif %}>
+        <h2>{{_('Ο καιρός εκεί πάνω')}}</h2>
+        # include 'bit/mountain_weather.html'
+      </section>
+
+      <section class="story-card mt-map-card" id="map">
+        <h2>{{_('Οι πίστες')}}</h2>
+        <div class="mt-map" data-mountain="/p/mountains/{{mountain.key}}.json?{{config.CURRENT_VERSION_ID}}">
+          <canvas tabindex="0" role="img" aria-label="{{_('Το βουνό σε 3D, με τις πίστες και τα λιφτ')}}"></canvas>
+          <div class="mt-names" aria-hidden="true"></div>
+          <div class="mt-about" aria-hidden="true" hidden></div>
+          <div class="mt-tools">
+            <button type="button" class="btn btn-default" data-closer="1" aria-label="{{_('Πιο κοντά')}}"><span class="bi bi-plus-lg" aria-hidden="true"></span></button>
+            <button type="button" class="btn btn-default" data-closer="-1" aria-label="{{_('Πιο μακριά')}}"><span class="bi bi-dash-lg" aria-hidden="true"></span></button>
+            <button type="button" class="btn btn-default" data-again aria-label="{{_('Από την αρχή')}}"><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span></button>
+          </div>
+          <p class="mt-flat" hidden>{{_('Αυτή η συσκευή δεν δείχνει τον χάρτη σε 3D. Οι πίστες είναι από κάτω.')}}</p>
+        </div>
+        <p class="mt-hint">{{_('Σύρε το για να γυρίσει. Πάτα μια πίστα ή ένα λιφτ για να δεις μόνο αυτό.')}}</p>
+        <div class="mt-legs">
+          <div>
+            <h3>{{_('Πίστες')}}</h3>
+            <ul>
+              # for run in mountain.runs
+                {% set about %}{{_(colours[run.colour])}}{% if run.long %} · {{run.long|num}} m · ↓ {{run.down}} m{% endif %}{% if run.said %} · {{_(run.said)}}{% endif %}{% endset %}
+                {{leg(run, run.colour, about)}}
+              # endfor
+            </ul>
+          </div>
+          <div>
+            <h3>{{_('Λιφτ')}}</h3>
+            <ul>
+              # for lift in mountain.lifts
+                {{leg(lift, 'lift', [(lift.long|num) ~ ' m' if lift.long, lift.hours]|select|join(' · '))}}
+              # endfor
+            </ul>
+            <h3>{{_('Δεν είναι στον χάρτη')}}</h3>
+            <ul class="mt-more">
+              # for name, line in mountain.more
+                <li><b>{{_(name)}}</b> <small>{{_(line)}}</small></li>
+              # endfor
+            </ul>
+          </div>
+        </div>
+        <p class="mt-source">{{_('Τα ονόματα τα βάλαμε εμείς πάνω στις γραμμές, από το μήκος και τη θέση κάθε πίστας. Για να βρεις τον δρόμο σου εκεί πάνω, κοίτα τις ταμπέλες.')}} © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, <a href="https://overturemaps.org/" target="_blank" rel="noopener">Overture Maps</a>, <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a></p>
+      </section>
+
+      <section class="story-card" id="there">
+        <h2>{{_('Τι έχει εκεί')}}</h2>
+        <ul class="mt-things">
+          # for thing in now.things
+            <li><span class="bi bi-{{thing.icon}}" aria-hidden="true"></span><div><b>{{_(thing.name)}}</b><small>{{_(thing.line)|replace(' €', '\u00a0€')}}</small></div></li>
+          # endfor
+        </ul>
+        <div class="mt-links">
+          # for icon, name, url in links
+            {{out(url, _(name), icon)}}
+          # endfor
+          {{out('https://www.google.com/maps/dir/?api=1&destination=%s,%s' % mountain.door, _('Πώς πάω;'), 'geo-alt')}}
+          {{call(mountain.phone)}}
+        </div>
+      </section>
+
+      <section class="story-card" id="costs">
+        <h2>{{_('Πόσο κοστίζει')}}</h2>
+        <div class="mt-prices">
+          <div>
+            <h3>{{_('Κάρτα για τα λιφτ')}}</h3>
+            <table class="mt-passes">
+              <thead><tr><td></td><th scope="col">{{_('Καθημερινή')}}</th><th scope="col">{{_('Σαββατοκύριακο και γιορτές')}}</th></tr></thead>
+              <tbody>
+                # for price in mountain.passes
+                  <tr><th scope="row">{{_(price.name)}}</th>{% for euros in now.prices[price.name] %}<td>{{(euros * 100)|euros}}</td>{% endfor %}</tr>
+                # endfor
+              </tbody>
+            </table>
+            <p class="mt-source">{{_('Γιορτές είναι και όλες οι μέρες από 23 Δεκεμβρίου ως 8 Ιανουαρίου. Με κάρτα που ξαναγεμίζει οι περισσότερες τιμές είναι 2 € κάτω, και η κάρτα κάνει 4 €.')|replace(' €', '\u00a0€')}}</p>
+          </div>
+          <div>
+            {{costs(_('Ενοικίαση για μία μέρα'), mountain.rental)}}
+            {{costs(_('Μαθήματα'), mountain.lessons)}}
+          </div>
+        </div>
+        <p class="mt-source">{{_('Τις διαβάσαμε στο site του χιονοδρομικού στις {day}. Πριν ξεκινήσεις, δες αν άλλαξαν.', day=mountain.read_on|date_text)}}{{' ' ~ _('Κάποιες άλλαξαν από τότε.') if now.is_changed}}</p>
+      </section>
+
+      <section class="story-card" id="stay">
+        <h2>{{_('Πού να μείνεις')}}</h2>
+        # if now.stays|rejectattr('price')|list
+          <p>
+            {{_('Η τιμή βγαίνει με τις μέρες σου. Ρώτα τους.')}}
+            # if now.is_ours
+              {{_('Για να έχεις μια ιδέα: όσα έδειχναν τιμή στο Hotels.com στις {day}, ως {km} χλμ. από τις πίστες, είχαν από {low} ως {high} τη βραδιά.', day=mountain.read_on|date_text, km=mountain.nights.km, low=(mountain.nights.low * 100)|euros, high=(mountain.nights.high * 100)|euros)}}
+            # endif
+          </p>
+        # endif
+        <ul class="mt-stays">
+          # for stay in now.stays
+            <li>
+              <div>
+                <b>{{_(stay.name) if stay.line else stay.name}}</b>
+                # if stay.line
+                  <small>{{_(stay.line)}}</small>
+                # endif
+              </div>
+              # if stay.price
+                <strong>{{_('από {price} τη βραδιά', price=(stay.price * 100)|euros)}}</strong>
+              # endif
+              <div class="mt-links">
+                # if stay.url
+                  {{out(stay.url, _('Δες και κλείσε'), class='btn btn-primary')}}
+                # endif
+                # if stay.phone
+                  {{call(stay.phone)}}
+                # endif
+              </div>
+            </li>
+          # endfor
+        </ul>
+        # if now.is_ours
+          <p class="mt-nights">{{_(mountain.note)}}</p>
+          <div class="mt-links">{{out(mountain.nights.url, _('Κι άλλα ξενοδοχεία κοντά'), 'search')}}</div>
+        # endif
+        <p class="mt-source">{{_('Κλείνεις κατευθείαν με αυτούς. Εμείς δεν παίρνουμε τίποτα.')}}</p>
+      </section>
+    </div>
+  </div>
+# endblock

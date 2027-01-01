@@ -1,0 +1,265 @@
+/* The clubs that the Academy is friends with (macro/academy_friends.html): on its page, and in a
+   line for whoever is about to come in. */
+.academy-friends {
+  margin-top: 30px;
+  scroll-margin-top: 84px;
+  > header {
+    margin-bottom: 14px;
+    h2 {
+      margin: 0 0 4px;
+      font-size: 28px;
+      font-weight: 800;
+      text-align: left;
+      small {
+        color: var(--oc-gray-6);
+        font-size: 18px;
+      }
+    }
+    p {
+      margin: 0;
+      color: var(--oc-gray-7);
+      font-size: 16px;
+    }
+  }
+}
+.friend-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(350px, 100%), 1fr));
+  gap: 14px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.history-page .friend-card.story-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 18px;
+  > header {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 14px;
+  }
+  h3 {
+    margin: 0;
+    font-size: 21px;
+    font-weight: 800;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+  p {
+    margin: 4px 0 0;
+    color: var(--oc-gray-7);
+    font-size: 15px;
+    overflow-wrap: anywhere;
+  }
+  header a {
+    display: inline-block;
+    padding: 6px 0;
+    color: var(--oc-teal-9);
+    font-size: 14px;
+    font-weight: 700;
+  }
+}
+.friend-mark,
+.friend-face {
+  display: grid;
+  place-items: center;
+  background: var(--oc-teal-1);
+  color: var(--oc-teal-9);
+}
+.friend-mark {
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, var(--oc-teal-9), var(--oc-green-9));
+  color: var(--oc-lime-3);
+  font-family: var(--font-family-display);
+  font-size: 32px;
+  font-weight: 800;
+}
+.friend-people {
+  h4 {
+    margin: 0 0 8px;
+    color: var(--oc-teal-9);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  ul {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+  }
+  form {
+    margin: 0;
+  }
+  .btn {
+    min-width: 44px;
+    min-height: 44px;
+    color: var(--oc-gray-6);
+  }
+  :is(.academy-face, .friend-face) {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    font-size: 20px;
+  }
+}
+.friend-who {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  b {
+    color: var(--ui-text);
+  }
+  small {
+    display: block;
+    color: var(--oc-gray-7);
+    font-size: 14px;
+  }
+}
+.history-page .friend-card .friend-count {
+  margin: 0;
+}
+
+/* For whoever runs the Academy. */
+.friend-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  summary {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    min-height: 44px;
+  }
+  /* The fields take the whole of the row. */
+  > details[open] {
+    flex: 1 0 100%;
+  }
+}
+.history-page .friend-new.story-card {
+  margin: 0;
+  padding: 0 18px;
+  > summary {
+    padding: 14px 0;
+    color: var(--oc-teal-9);
+    font-size: 17px;
+    cursor: pointer;
+  }
+  > small {
+    display: block;
+    padding-bottom: 16px;
+    color: var(--oc-gray-7);
+    font-size: 14px;
+  }
+  @media (--laptop-up) {
+    .friend-form {
+      grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+      align-items: end;
+    }
+  }
+}
+.friend-form {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0;
+  label {
+    margin: 0;
+    > span {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+  }
+  .form-control,
+  .btn {
+    height: 44px;
+  }
+  small {
+    color: var(--oc-gray-7);
+    font-size: 14px;
+  }
+}
+
+/* On an invitation, and on top of the page of the Academy. */
+.friend-line {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  margin: 14px 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--oc-teal-0);
+  color: var(--oc-teal-9);
+  font-size: 15px;
+  text-align: left;
+  > span:not(.bi) {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  &:hover,
+  &:focus {
+    background: var(--oc-teal-1);
+    color: var(--oc-teal-9);
+    text-decoration: none;
+  }
+  .academy-hero & {
+    width: fit-content;
+    max-width: 100%;
+    margin: 18px 0 0;
+    background: color-mix(in srgb, var(--oc-black) 22%, transparent);
+    color: var(--oc-white);
+  }
+}
+
+/* The agreement with a club: its door for whoever runs the Academy, and the paper itself
+   (academy/agreement.html), which is that of hiring.css. */
+.history-page .friend-card.story-card p.friend-since {
+  color: var(--oc-teal-9);
+  font-weight: 700;
+}
+.friend-paper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  > p {
+    flex: 1 0 100%;
+  }
+  form {
+    margin: 0;
+  }
+  .btn {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    min-height: 44px;
+  }
+  + .friend-tools {
+    margin-top: 0;
+  }
+}
+.friend-end {
+  margin-top: 14px;
+  text-align: center;
+  .btn {
+    min-height: 44px;
+  }
+}
+.friend-back {
+  margin: 18px 0;
+  text-align: center;
+}
