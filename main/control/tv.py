@@ -285,7 +285,7 @@ def channel_page(channel, again_db=None):
     demo_db=demo_db,
     demo_replay=score_replay.address(demo_db),
     runs=runs,
-    fan_count=fans.counts()[fans.TENNIS],
+    fan_count=fans.count(),
     my_fan=live.ticket_of(user_db),
     me_db=user_db,
     **shared(channel),

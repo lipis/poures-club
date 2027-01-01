@@ -10,8 +10,8 @@ from then on. With nothing new it stays silent, however often it is on.
 What it says is what the TV says to everybody (tv_programme.viewer_of()), and the one who won an
 old match stays a secret here too.
 
-The fans of the watches (fans.py) have a bell as well, on their page. It rings in the morning, for
-all the records that are new since the last time."""
+The fans of the watches and of the bands (fans.py) have a bell as well, on their page. It rings in the
+morning, for all that is new since the last time."""
 
 import collections
 from datetime import datetime
@@ -49,7 +49,7 @@ from main import app
 FRESH = 3  # days that a match is news for somebody who wasn't there
 GAMES = 14  # and a game of chess: they come once a week
 AT_ONCE = 20  # names that a page can ask for
-MORNING = 10  # o'clock, when the fans hear of the new records
+MORNING = 10  # o'clock, when the fans hear of what is new
 
 # line: all that they hear. mark: what tells it from every other piece of news, in any language.
 # Without one that is the line itself, as it is in Greek.
@@ -185,8 +185,9 @@ def tv_follow():
     seat=audience.who_asks(user_db) or '',
     user_key=user_db.key if user_db else None,
   )
-  if follower_db and tv_follows.RECORDS in on:
-    note_records(follower_db)  # the ones that are there already are no news
+  for name in FOR_FANS:
+    if follower_db and name in on:
+      note_news(follower_db, name)  # what is there already is no news
   rings = push.rings_for(device['endpoint'])
   if follower_db and is_new and rings == {'tv'}:
     tv_follows.ring(follower_db, hello, 'tv-hello')
@@ -261,31 +262,57 @@ def ring_for(follower_db, name, now, said, session=None):
   return rang
 
 
-def mark_of(record):
-  return '%08x' % zlib.crc32(record['ref'].encode())
+# What the fans hear in the morning. tag: of the notification. new(their model.Fan): all that is new.
+# title(how many), lines(those): how it says it.
+Bell = collections.namedtuple('Bell', 'tag new title lines')
+
+FOR_FANS = {
+  tv_follows.RECORDS: Bell(
+    'fan-records',
+    fan.new_records,
+    lambda n: '🏅 %s' % i18n.plural(n, 'Νέο ρεκόρ', 'Νέα ρεκόρ'),
+    fan.lines_of,
+  ),
+  tv_follows.MUSIC: Bell(
+    'fan-music',
+    fan.new_music,
+    lambda _n: '🎸 %s' % _('Νέα από τις μπάντες'),
+    fan.music_lines,
+  ),
+}
 
 
-def note_records(follower_db):
-  marks = [mark_of(one) for one in fan.new_records()]
-  tv_follows.has_heard(follower_db.key, tv_follows.RECORDS, marks)
+def mark_of(one):
+  return '%08x' % zlib.crc32(one['ref'].encode())
 
 
-def ring_records(follower_db, session=None):
-  """The new records, all of them at once, and it leads to the last one. Returns whether it
-  rang."""
-  heard = follower_db.told.get(tv_follows.RECORDS, [])
+def news_for(follower_db, name):
+  """All that is new for the fan who has this device."""
+  _user_db, fan_db = tv_follows.fan_of(follower_db)
+  return FOR_FANS[name].new(fan_db) if fan_db else []
+
+
+def note_news(follower_db, name):
+  marks = [mark_of(one) for one in news_for(follower_db, name)]
+  tv_follows.has_heard(follower_db.key, name, marks)
+
+
+def ring_fan(follower_db, name, session=None):
+  """All that is new, at once, and it leads to the first thing. Returns whether it rang."""
+  if not tv_follows.rings_for(follower_db, name):
+    return False
+  bell, heard = FOR_FANS[name], follower_db.told.get(name, [])
   with push.in_lang(follower_db):
-    fresh = [one for one in fan.new_records() if mark_of(one) not in heard]
-  if not fresh or not tv_follows.rings_for(follower_db, tv_follows.RECORDS):
+    fresh = [one for one in news_for(follower_db, name) if mark_of(one) not in heard]
+  if not fresh:
     return False
 
   def says():
-    title = i18n.plural(len(fresh), 'Νέο ρεκόρ', 'Νέα ρεκόρ')
-    return '🏅 %s' % title, ' · '.join(fan.lines_of(fresh)), fresh[0]['url']
+    return bell.title(len(fresh)), ' · '.join(bell.lines(fresh)), fresh[0]['url']
 
-  rang = tv_follows.ring(follower_db, says, 'fan-records', push.TTL, session)
+  rang = tv_follows.ring(follower_db, says, bell.tag, push.TTL, session)
   if rang:
-    tv_follows.has_heard(follower_db.key, tv_follows.RECORDS, [mark_of(one) for one in fresh])
+    tv_follows.has_heard(follower_db.key, name, [mark_of(one) for one in fresh])
   return rang
 
 
@@ -296,12 +323,12 @@ def ring_all(now):
   with requests.Session() as session:
     for follower_db in follower_dbs:
       clock = tv_follows.clock_of(follower_db, now)
-      begins = tv_guide.ringing(clock) + [tv_follows.RECORDS] * (clock.hour == MORNING)
+      begins = tv_guide.ringing(clock) + [*FOR_FANS] * (clock.hour == MORNING)
       for name in {*begins} & {*follower_db.follows}:
         # One show that something is wrong with doesn't leave the others without theirs.
         try:
-          if name == tv_follows.RECORDS:
-            rung += ring_records(follower_db, session)
+          if name in FOR_FANS:
+            rung += ring_fan(follower_db, name, session)
           else:
             rung += ring_for(follower_db, name, now, said, session)
         except Exception:

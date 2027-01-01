@@ -151,7 +151,7 @@
         # endwith
       # endif
       # if fan_count
-        <p class="ll-count"><b>{{fan_count|num}}</b> tennis {{'fan' if fan_count == 1 else 'fans'}}</p>
+        <p class="ll-count"><b>{{fan_count|num}}</b> {{'fan' if fan_count == 1 else 'fans'}}</p>
       # endif
       <p>{{_('Όποιος μπει να δει έναν αγώνα παίρνει εισιτήριο με τον δικό του αριθμό. Δεν χρειάζεται λογαριασμός.')}}</p>
       <a href="{{url_for('fan_club')}}#tennis">Poures Fan Club <span class="bi bi-chevron-right" aria-hidden="true"></span></a>

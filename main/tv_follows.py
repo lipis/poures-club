@@ -10,7 +10,8 @@ that they tap on (model.TvFollower). They can follow:
 - one match, MATCH: the same, and after every set, and at the end. Then it is forgotten.
 - what a section of the fan club has. RESULTS is the tennis: every match when it starts, when one
   set is left, and what came of it. RECORDS are those of the watches, the new ones, once in the
-  morning. They ring for as long as somebody is a fan (fans.py).
+  morning. MUSIC is what the bands of the Studio have brought, and where they play in the next days,
+  in the morning too. They ring for as long as somebody is a fan (fans.py).
 
 Nobody hears the same thing twice, and nobody hears anything that they didn't ask for:
 - The members have notifications of their own (push.py), and those say that a match is on. A
@@ -36,8 +37,8 @@ import slam_store
 import tv_guide
 
 MATCH = 'match:%s'  # with its ref
-RESULTS, RECORDS = 'fan:tennis', 'fan:garmin'
-FANS = {RESULTS: fans.TENNIS, RECORDS: fans.GARMIN}  # the section that has it
+RESULTS, RECORDS, MUSIC = 'fan:tennis', 'fan:garmin', 'fan:studio'
+FANS = {RESULTS: fans.TENNIS, RECORDS: fans.GARMIN, MUSIC: fans.STUDIO}  # the section that has it
 MOST = 1000  # devices. There is no account in front of this door, so somebody may send robots.
 MARKS = 60  # of each thing, the last ones that a device has heard
 LASTS = 1800  # seconds that the news of a match are worth waiting for

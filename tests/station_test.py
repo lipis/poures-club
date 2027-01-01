@@ -64,9 +64,7 @@ class ClockTest(unittest.TestCase):
       # Between two songs there is always somebody.
       self.assertEqual(one['kind'] == 'song', after['kind'] != 'song')
       if one['kind'] != 'song':
-        self.assertEqual(
-          (after['song'], after['key']), (one['song'], [*station.SONGS][one['song']])
-        )
+        self.assertEqual((after['song'], after['key']), (one['song'], one['song']))
     for one in on[1:-1]:
       lasts, whole = (one['ends'] - one['starts']) / 1000, long[one['key']]
       if one['kind'] == 'song':
@@ -82,7 +80,7 @@ class ClockTest(unittest.TestCase):
     songs = [one['song'] for one in on if one['kind'] == 'song']
     for n, song in enumerate(songs):
       self.assertNotIn(song, songs[n + 1 : n + 1 + APART])
-    times = [songs.count(n) for n in range(len(station.SONGS))]
+    times = [songs.count(name) for name in station.SONGS]
     self.assertLess(max(times), 1.2 * min(times))
 
   def test_whoever_turns_it_on_later_hears_the_same(self):
@@ -96,9 +94,49 @@ class ClockTest(unittest.TestCase):
     some = [dict(ON, songs=ON['songs'][:count]) for count in range(1, 6)]
     for count, one in enumerate(self.play(*[(on, EVENING, 90) for on in some])['played'], 1):
       with self.subTest(count):
-        self.assertEqual({turn['song'] for turn in one['on']}, set(range(count)))
+        self.assertEqual({turn['song'] for turn in one['on']}, {*list(station.SONGS)[:count]})
         for turn, after in zip(one['on'], one['on'][1:]):
           self.assertEqual(after['starts'], turn['ends'])
+
+  def test_the_bands_of_the_studio_come_in_between(self):
+    first = EVENING // HOUR
+    hours = range(first, first + 48)
+
+    def with_guests(many, seconds):
+      guests = [
+        {'key': '%d-%d' % (hour, place), 's': seconds(hour + place), 'hour': hour, 'place': place}
+        for hour in hours
+        for place in range(many)
+      ]
+      return dict(ON, guests=guests)
+
+    whole = {one['key']: one['s'] for one in ON['songs']}
+    cases = ((1, lambda n: 200, 1), (6, lambda n: 130 + n * 37 % 140, 6), (3, lambda n: 600, 2))
+    asked = [(with_guests(*case[:2]), EVENING, 2300) for case in cases]
+    for (many, _, least), (on, *_), one in zip(cases, asked, self.play(*asked)['played']):
+      with self.subTest(many):
+        self.assertTrue(one['isSame'])
+        long = {guest['key']: guest for guest in on['guests']}
+        heard = []
+        for turn, after in zip(one['on'], one['on'][1:]):
+          self.assertEqual(after['starts'], turn['ends'])
+          self.assertEqual(turn['kind'] == 'song', after['kind'] != 'song')
+          if turn['kind'] == 'news':
+            self.assertEqual((turn['starts'] + station.PIPS * 1000) % HOUR, 0)
+          if turn['kind'] != 'song':
+            continue
+          lasts = (turn['ends'] - turn['starts']) / 1000
+          if turn['key'] in long:
+            # From its first second to its last, and in its own hour.
+            self.assertAlmostEqual(lasts, long[turn['key']]['s'], places=2)
+            self.assertEqual(turn['starts'] // HOUR, long[turn['key']]['hour'])
+            heard.append(turn['key'])
+          else:
+            self.assertTrue(0 <= whole[turn['key']] - lasts < FADE, turn)
+        self.assertEqual(len(set(heard)), len(heard))
+        # Only very long ones don't all fit in, or the others would stop too early.
+        for hour in hours[:-1]:
+          self.assertGreaterEqual(sum(key.startswith('%d-' % hour) for key in heard), least, hour)
 
   def test_it_knows_everything_that_is_played(self):
     told = self.play()

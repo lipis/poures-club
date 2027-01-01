@@ -5,6 +5,9 @@ plays out loud where others are. So the news is the one that a visitor sees on P
 (tv_spots.py), without what is only for the club, and of that a few kinds: what somebody can
 understand with their hands in the sink. What is on right now comes before all of it.
 
+The bands of the Studio (control/studio.py) have a few songs in every hour. Those come with the news
+too, so a song that a band takes back is off every radio within a few minutes.
+
 A GET never changes anything here. Nobody counts who listens."""
 
 import flask
@@ -19,9 +22,12 @@ import match_cache
 from once import asking_once
 import slam_store
 import station
+import tracks
 
 from . import live
 from . import tv_spots
+from .studio import guests
+from .studio import out
 from .tv_shows import CLUB_NAMES
 
 from main import app
@@ -40,6 +46,7 @@ KINDS = (
   'ride',
   'archive',
   'air',
+  'studio',
 )
 KEPT = 300  # seconds that the news is in memcache
 
@@ -121,6 +128,11 @@ def on_court():
   return in_words(say)
 
 
+def of_bands():
+  """The songs of the bands of the Studio, that come in between the ones of the station."""
+  return [song | {'says': in_words(say)} for song, say in guests()]
+
+
 ###############################################################################
 # The page
 ###############################################################################
@@ -145,6 +157,7 @@ def programme():
       )
       for name, song in station.SONGS.items()
     ],
+    'guests': of_bands(),
     'news': dict(file_of(station.NEWS), pips=station.PIPS),
     'rests': [file_of(name) for name in station.RESTS],
     'hello': said(station.HELLO),
@@ -178,11 +191,13 @@ def station_page():
     ),
     programme=programme(),
     songs=[(name, song, station.year_of(song)) for name, song in station.SONGS.items()],
+    bands=[(row.key.id(), row.name) for row in out() if tracks.there(row.songs)],
   )
 
 
 @app.route('/radio/news/')
 @asking_once()
 def station_news():
-  """What there is to say now, for a radio that is on. on: the match that is being played."""
-  return live.no_store(flask.jsonify(on=on_court(), news=news()))
+  """What there is to say now, for a radio that is on, and whose songs come next. on: the match that
+  is being played."""
+  return live.no_store(flask.jsonify(on=on_court(), news=news(), guests=of_bands()))

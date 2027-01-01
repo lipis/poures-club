@@ -140,6 +140,11 @@ Everything is under **Admin** in the account menu.
   phone. You can drop the MP3s yourself too. Nobody hears them before you write down that the band
   has said yes, so ask it first. When a pass got into the wrong hands, make a new one: the old one
   opens nothing any more.
+- **Somebody has a band, and a few records.** That is for the Studio, `/clubs/studio/`: write what
+  the band is called there, and send it the pass. It is the same pass and the same songs as on
+  Poures MTV, so a band that is there already has nothing to upload. Whoever runs the club does
+  this, and while nobody does it is you. When a band leaves and nobody puts it back in an hour, its
+  MP3s are deleted, unless Poures MTV had them first.
 - **Two players agreed on a bet.** It waits on your homepage until you or the Tennis
   captain sets it.
 - **A match is wrong.** Open it and press Edit. The ranking follows by itself.
