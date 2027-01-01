@@ -15,5 +15,6 @@ class Evening(model.Base):
   why = ndb.StringProperty(default='', indexed=False)  # in their own words, '' as it comes
   note = ndb.StringProperty(default='', indexed=False)  # on the back of its beer mat
   going_keys = ndb.KeyProperty(kind=model.User, repeated=True)  # who is in, in that order
+  pack_keys = ndb.KeyProperty(kind='Pack', repeated=True)  # the groups whose night it is (packs.py)
   off_key = ndb.KeyProperty(kind=model.User)  # who called it off: until they take that back
   off_at = ndb.DateTimeProperty(indexed=False)  # and when that was

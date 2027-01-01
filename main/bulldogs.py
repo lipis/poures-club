@@ -45,7 +45,10 @@ there, beers, meetings, summits, whatever. It's so they have a special dedicated
 12. All of it is for the members, and for the admins who see everything. Where the pub is
    too: whoever runs the club types that in its room, and it is nowhere in the code, and
    nor is the drink, or the food with what they cook. The rest of us, founders or not, find
-   the front of the two (control/bulldog.py)."""
+   the front of the two (control/bulldog.py).
+13. Some of us have a night of their own every week, and a group for it: packs.py.
+14. What isn't for all of us is a last-minute one, by invitation: meetups.py. That one even rule
+    12 doesn't open."""
 
 import collections
 from datetime import datetime
@@ -261,6 +264,26 @@ class Book:
   def all(self):
     return model.Evening.query().fetch()
 
+  def packs(self):
+    """The groups with a night of their own (packs.py)."""
+    return model.Pack.query().fetch()
+
+  def pack(self, pack_id):
+    return model.Pack.get_by_id(pack_id, use_cache=False)
+
+  def put_pack(self, pack_db):
+    pack_db.put()
+
+  def meetups(self, now):
+    """The last-minute ones (meetups.py), without those of long ago."""
+    return model.Meetup.query(model.Meetup.starts_at > now - timedelta(days=2)).fetch()
+
+  def meetup(self, meetup_id):
+    return model.Meetup.get_by_id(meetup_id, use_cache=False)
+
+  def put_meetup(self, meetup_db):
+    meetup_db.put()
+
   def write(self, fn):
     """All that fn does, or nothing. Two of them never write over each other."""
     return ndb.transaction(fn)
@@ -355,8 +378,9 @@ def start_of(day, at, now):
   return to_utc(start)
 
 
-def come(book, day, user_db, start, now, what='', why='', door=PUB):
-  """They are in, and the first one calls it with these. Returns (the evening, whether they
+def come(book, day, user_db, start, now, what='', why='', door=PUB, packs=()):
+  """They are in, and the first one calls it with these. packs: the keys of their groups that
+  have this day, so it is a night of theirs too. Returns (the evening, whether they
   called it), or (None, False) when it's too late for that one."""
 
   def fn():
@@ -369,6 +393,7 @@ def come(book, day, user_db, start, now, what='', why='', door=PUB):
         what=what,
         why=why,
         going_keys=[user_db.key],
+        pack_keys=list(packs),
         created=now,
       )
       book.put(evening_db)
@@ -377,6 +402,7 @@ def come(book, day, user_db, start, now, what='', why='', door=PUB):
       if not can_answer(user_db, evening_db, now):
         return None, False
       evening_db.going_keys.append(user_db.key)
+      evening_db.pack_keys += [key for key in packs if key not in evening_db.pack_keys]
       book.put(evening_db)
     return evening_db, False
 

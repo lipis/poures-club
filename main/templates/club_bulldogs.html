@@ -170,6 +170,157 @@
   </section>
 # endmacro
 
+## The last-minute ones (meetups.py), for whoever is in them and nobody else. The further away one
+## is, the more it fades, as the days on the blackboard do.
+# macro the_meetups()
+  <section class="dogs-packs" id="meetups">
+    <div class="dogs-packs-head">
+      <h2>{{_('Έκτακτα')}}</h2>
+      <p class="dogs-says">{{_('Για όσους καλέσεις και για κανέναν άλλο. Τώρα, ή μέσα στη βδομάδα.')}}</p>
+      <a href="{{room.url('bulldogs_meetup_new')}}"><span class="bi bi-plus-lg" aria-hidden="true"></span> {{_('Κάλεσε κάποιους')}}</a>
+    </div>
+    # if meetups
+      <ul>
+        # for one in meetups
+          {{meetup(one)}}
+        # endfor
+      </ul>
+    # endif
+  </section>
+# endmacro
+
+# macro meetup(one)
+  <li class="dogs-pack is-private" style="--away: {{one.away}}">
+    <h3>{{one.when}}, {{one.at}}</h3>
+    <p class="dogs-pack-when">{% if one.is_mine %}{{_('Τους κάλεσες εσύ')}}{% elif one.by %}{{_('{name} σε καλεί', name=one.by.nickname or one.by.name)}}{% endif %}{% if one.why %}: {{one.why}}{% endif %}</p>
+    <ul class="dogs-pack-crew">
+      # for who in one.here + one.others
+        # set here = loop.index <= one.here|length
+        <li class="{{'is-here' if here}}">{{dogs.face(who, 64)}}<span><b>{{who.nickname or who.name}}</b>{% if here %} <small><span class="bi bi-geo-alt-fill" aria-hidden="true"></span> {{_('εδώ')}}</small>{% endif %}</span></li>
+      # endfor
+    </ul>
+    # if one.fresh
+      <p class="dogs-says">{{_('Το μαθαίνουν σε δύο λεπτά. Αν το ακυρώσεις πιο πριν, δεν έγινε ποτέ.')}}</p>
+    # endif
+    <div class="dogs-pack-taps">
+      # if one.can_check_in
+        <form method="POST" action="{{room.url('bulldogs_meetup_here', meetup_id=one.id)}}" hx-swap="innerHTML show:none">
+          {{tap.csrf_token}}
+          # if one.is_here
+            <button class="btn btn-default" aria-pressed="true" title="{{_('Πάτα για να το πάρεις πίσω')}}"><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Είσαι εδώ')}}</button>
+          # else
+            <input type="hidden" name="here" value="1">
+            <button class="btn btn-primary" aria-pressed="false"><span class="bi bi-geo-alt-fill" aria-hidden="true"></span> Check-in</button>
+          # endif
+        </form>
+      # else
+        <p class="dogs-says">{{_('Check-in όταν φτάσεις, από τις {hour}.', hour=one.opens)}}</p>
+      # endif
+      # if one.is_mine
+        <form method="POST" action="{{room.url('bulldogs_meetup_off', meetup_id=one.id)}}" hx-swap="innerHTML show:none">
+          {{tap.csrf_token}}
+          <button class="btn btn-link">{{_('Ακυρώνεται')}}</button>
+        </form>
+      # endif
+    </div>
+  </li>
+# endmacro
+
+## The groups with a night of their own every week (packs.py): when it is, who is in for the next
+## one, how regular each of them is, and the vote when somebody wants to change something.
+# macro the_packs()
+  <section class="dogs-packs" id="packs">
+    <div class="dogs-packs-head">
+      <h2>{{_('Σταθερές βραδιές')}}</h2>
+      <p class="dogs-says">{{_('Κάθε παρέα έχει τη μέρα της. Γράψου, και μαθαίνεις μόλις πει κάποιος ότι πάει.')}}</p>
+      # if is_member
+        <a href="{{room.url('bulldogs_pack_new')}}"><span class="bi bi-plus-lg" aria-hidden="true"></span> {{_('Νέα παρέα')}}</a>
+      # endif
+    </div>
+    # if packs
+      <ul>
+        # for one in packs
+          {{pack(one)}}
+        # endfor
+      </ul>
+    # endif
+  </section>
+# endmacro
+
+# macro pack(one)
+  # set night = one.next
+  <li class="dogs-pack">
+    <h3>{{one.name}}
+      # if one.is_ours and not one.vote
+        <a class="dogs-pencil" href="{{room.url('bulldogs_pack', pack_id=one.id)}}" title="{{_('Αλλαγή')}}" aria-label="{{_('Αλλαγή')}}: {{one.name}}"><span class="bi bi-pencil" aria-hidden="true"></span></a>
+      # endif
+    </h3>
+    <p class="dogs-pack-when">{{_('Κάθε {weekday}', weekday=one.weekday)}}, {{one.at}}</p>
+    <p class="dogs-pack-next{{' is-on' if night.going}}">
+      <b>{{one.day}}{% if night.going %}, {{night.at.strftime('%H:%M')}}{% endif %}:</b>
+      # if night.going
+        {{how_many(night.going|length, '')}}. {{dogs.names(night.going)}}
+      # else
+        {{_('κανείς ακόμα')}}
+      # endif
+    </p>
+    # if one.vote
+      {{pack_vote(one, one.vote)}}
+    # endif
+    <ul class="dogs-pack-crew">
+      # for who, elo in one.crew
+        <li title="{{who.nickname or who.name}}">{{dogs.face(who, 64)}}<span><b>{{who.nickname or who.name}}</b> <small>{{elo|num}}</small></span></li>
+      # endfor
+    </ul>
+    # if is_member
+      <div class="dogs-pack-taps">
+        # if one.is_ours
+          {{dogs.answer(room, night, tap, _('Μέσα!'))}}
+          {{pack_tap(one, 'bulldogs_pack_leave', _('Βγαίνω από την παρέα'), 'btn btn-link')}}
+        # else
+          {{pack_tap(one, 'bulldogs_pack_join', _('Γράψε με κι εμένα'), 'btn btn-primary')}}
+        # endif
+      </div>
+    # endif
+  </li>
+# endmacro
+
+# macro pack_tap(one, endpoint, says, look)
+  <form method="POST" action="{{room.url(endpoint, pack_id=one.id)}}" hx-swap="innerHTML show:none">
+    {{tap.csrf_token}}
+    <button class="{{look}}">{{says}}</button>
+  </form>
+# endmacro
+
+# macro pack_vote(one, vote)
+  <div class="dogs-vote">
+    <p>{% if vote.by %}{{_('{name} λέει να το αλλάξουμε:', name=vote.by.nickname or vote.by.name)}}{% else %}{{_('Να το αλλάξουμε;')}}{% endif %} <b>{{vote.what}}</b></p>
+    <span class="dogs-scale" style="--yes: {{vote.yes_share}}%; --no: {{vote.no_share}}%" aria-hidden="true"></span>
+    <p><small>{{_('Ναι {yes}, όχι {no}.', yes=vote.yes|num, no=vote.no|num)}}
+      # if vote.missing
+        {{plural(vote.missing, 'Λείπει μία ψήφος.', 'Λείπουν {n} ψήφοι.').format(n=vote.missing)}}
+      # endif
+      {{_('Μέχρι {date}.', date=vote.ends|date_text('weekday'))}}
+      # if one.is_ours and vote.weight
+        {{_('Η ψήφος σου ζυγίζει όσο το Elo σου εδώ: {elo}.', elo=vote.weight|num)}}
+      # endif
+    </small></p>
+    # if one.is_ours and is_member
+      <form method="POST" action="{{room.url('bulldogs_pack_vote', pack_id=one.id)}}" hx-swap="innerHTML show:none">
+        {{tap.csrf_token}}
+        <input type="hidden" name="about" value="{{vote.stamp}}">
+        # if vote.is_mine
+          <button class="btn btn-default btn-sm" name="say" value="no">{{_('Το παίρνω πίσω')}}</button>
+        # else
+          # for key, says in (('yes', _('Ναι')), ('no', _('Όχι')))
+            <button class="btn btn-sm {{'btn-primary' if vote.mine == key else 'btn-default'}}" name="say" value="{{key}}" aria-pressed="{{'true' if vote.mine == key else 'false'}}">{{says}}</button>
+          # endfor
+        # endif
+      </form>
+    # endif
+  </div>
+# endmacro
+
 # macro day_tap(cell, picture, door)
   # set says = cell.day|date_text('weekday') ~ ': ' ~ how_many(cell.count, door)
   # if is_member
@@ -228,6 +379,9 @@
               # endif
               # if inside and one.of
                 <small>{{_('{n} στις {of}', n=one.came, of=one.of)}}</small>
+                # if one.user.key in room.elo
+                  <small>{{room.elo[one.user.key]|num}} Elo</small>
+                # endif
               # endif
             </{{'a' if one.user.username else 'span'}}>
           </li>
@@ -544,6 +698,10 @@
         {{the_shelf()}}
       # else
         {{board()}}
+        # if is_member
+          {{the_meetups()}}
+        # endif
+        {{the_packs()}}
         {{the_shelf()}}
         {{stairs()}}
         # if room.drink or runs and not room.demo
