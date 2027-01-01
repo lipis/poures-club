@@ -4339,6 +4339,8 @@ DA = {
   'Καλεσμένος χωρίς λογαριασμό: μετράει μόνο για απόψε, όχι στις κατατάξεις.': 'En gæst uden konto: gælder kun i aften, ikke på ranglisterne.',
   'Μοίρασε θέσεις': 'Fordel pladser',
   'Ξαναμοίρασε θέσεις': 'Fordel pladser igen',
+  'Μιάμιση ώρα στις ίδιες θέσεις': 'Halvanden time på de samme pladser',
+  'Να τις αλλάξουμε; Το pot μένει όπως είναι.': 'Skal vi bytte om? Puljen bliver, som den er.',
   'Θέσεις': 'Pladser',
   'Κλήρωση για όσους είναι στο τραπέζι.': 'Lodtrækning blandt dem ved bordet.',
   'Κλείσε τη βραδιά': 'Luk aftenen',
