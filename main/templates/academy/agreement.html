@@ -1,0 +1,91 @@
+## The agreement of the Academy with another club (control/academy_friends.py), behind a link: what the
+## two agree on and a place for each signature. paper: None once the link opens nothing.
+# extends 'base.html'
+
+## One of the two signatures. here: it is the one that is asked for right now.
+# macro hand(club, name, day, here=False)
+  <div>
+    <small>{{club}}</small>
+    <div class="hire-line {{'is-open' if not day}}">
+      <span class="hire-hand">{{name if day else '×'}}</span>
+      <small>{{day|date_text if day else _('Για το club')}}</small>
+      # if here
+        <i aria-hidden="true">{{_('Εδώ')}}</i>
+      # endif
+    </div>
+  </div>
+# endmacro
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+# block content
+  <div class="row history-page">
+    <div class="col-xs-12 join">
+      # if not paper
+        <section class="story-card">
+          <h1>{{_('Αυτός ο σύνδεσμος δεν ανοίγει πια.')}}</h1>
+          <p>{{_('Ζήτα καινούριο από όποιον σου τον έστειλε.')}}</p>
+        </section>
+        # if branch
+          <a class="btn btn-default" href="{{url_for('academy_home')}}">Poures Academy <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
+        # endif
+      # else
+        <article class="hire-paper diploma-contract {{'is-signed' if their_day}}">
+          <header class="hire-head">
+            <img src="/p/img/academy/mark.svg" alt="">
+            <b>Poures Academy</b>
+            <span>{{_('Σύμφωνο')}}</span>
+          </header>
+          <div class="hire-job">
+            <div>
+              <h1>{{_('Σύμφωνο συνεργασίας')}}</h1>
+              <p>Poures Academy × {{paper.club}}</p>
+            </div>
+          </div>
+          <ol class="contract-terms">
+            # for term in paper.terms
+              <li>{{_(term)}}</li>
+            # endfor
+          </ol>
+          <p class="hire-small">{{_('Χαρτί φιλίας, όχι δικηγόρων. Στο γήπεδο δεν σε σώζει.')}}</p>
+          <div class="hire-signatures">
+            {{hand('Poures Academy', paper.name or 'Poures Academy', our_day)}}
+            {{hand(paper.club, paper.theirs.name if paper.theirs, their_day, here=not (their_day or is_ours))}}
+            # if their_day
+              <img class="hire-seal" src="/p/img/sealed.svg" alt="{{_('Η σφραγίδα του club')}}">
+            # else
+              <span class="hire-seal-place" title="{{_('Εδώ μπαίνει η σφραγίδα')}}">{{_('Τ.Σ.')}}</span>
+            # endif
+          </div>
+          # if their_day or is_ours
+            <form class="friend-end" method="POST" action="{{url_for('academy_agreement_step', secret=paper.secret, step='end')}}" hx-boost="false">
+              {{tap.csrf_token}}
+              # if not their_day
+                <p>{{_('Έτσι το βλέπει όποιος πατήσει τον σύνδεσμο.')}}</p>
+              # endif
+              <button class="btn btn-link btn-confirm" data-message="{{_('Να σταματήσει η συνεργασία; Το χαρτί σβήνεται.') if their_day else _('Να το πάρεις πίσω;')}}" data-yes="{{_('Ναι')}}">{{_('Τέλος συνεργασίας') if their_day else _('Πάρ’ το πίσω')}}</button>
+            </form>
+          # else
+            <form class="friend-form contract-sign" method="POST" action="{{url_for('academy_agreement_step', secret=paper.secret, step='sign')}}" hx-boost="false">
+              {{tap.csrf_token}}
+              <label><span>{{_('Το όνομά σου')}}</span> <input class="form-control" type="text" name="name" maxlength="{{longest}}" required autocomplete="name"></label>
+              <button class="btn btn-primary"><span class="bi bi-pen" aria-hidden="true"></span> {{_('Υπογράφω')}}</button>
+              <small>{{_('Υπογράφεις για το club σου. Το όνομά σου το βλέπει μόνο όποιος έχει την Academy και όποιος έχει τον σύνδεσμο. Ότι συνεργαζόμαστε το βλέπουν όλοι.')}}</small>
+            </form>
+            # if paper.no
+              <p class="academy-small">{{_('Εντάξει, άλλη φορά. Αν αλλάξεις γνώμη, ο σύνδεσμος ανοίγει ως τις {day}.', day=until|date_text('day'))}}</p>
+            # else
+              <form class="friend-end" method="POST" action="{{url_for('academy_agreement_step', secret=paper.secret, step='no')}}" hx-boost="false">
+                {{tap.csrf_token}}
+                <button class="btn btn-link">{{_('Άλλη φορά')}}</button>
+              </form>
+            # endif
+          # endif
+        </article>
+        <p class="friend-back"><a class="btn btn-default" href="{{url_for('academy_home', _anchor='friends')}}">Poures Academy <span class="bi bi-chevron-right" aria-hidden="true"></span></a></p>
+      # endif
+    </div>
+  </div>
+# endblock
