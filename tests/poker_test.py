@@ -301,28 +301,50 @@ class TimerTest(unittest.TestCase):
 
   def test_new_seats_are_due_after_an_hour_and_a_half_on_the_same_ones(self):
     players, actions = table('Alice', 'Bob', 'Carol'), []
+    for player, seat in zip(players, (1, 2, 11), strict=True):
+      player['seat'] = seat  # Carol is at the second table
 
     def at(minutes):
       return NOW + timedelta(minutes=minutes)
 
-    self.assertFalse(poker.seats_due(actions, None, at(500)))  # nobody plays yet
+    due = lambda seated, now: poker.seats_due(players, actions, seated, now)  # noqa: E731
+    self.assertFalse(due(None, at(500)))  # nobody plays yet
     for player in players:
       poker.add_money(players, actions, player['id'], 2000, 50, player['id'], at(10))
-    self.assertFalse(poker.seats_due(actions, None, at(99)))
-    self.assertTrue(poker.seats_due(actions, None, at(100)))
+    self.assertFalse(due(None, at(99)))
+    self.assertTrue(due(None, at(100)))
     # Dealt before the first buy-in, they count from that.
     self.assertEqual(poker.same_seats(actions, at(0), at(100)), at(10))
-    self.assertTrue(poker.seats_due(actions, at(0), at(100)))
+    self.assertTrue(due(at(0), at(100)))
     # And from every deal, or "not now", after it.
-    self.assertFalse(poker.seats_due(actions, at(60), at(149)))
-    self.assertTrue(poker.seats_due(actions, at(60), at(150)))
-    # Two alone have nothing to change, and neither has an empty table.
-    poker.cash_out(players, actions, 'u1', 0, 'u1', at(160))
-    self.assertFalse(poker.seats_due(actions, None, at(170)))
-    poker.cash_out(players, actions, 'u2', 0, 'u2', at(180))
-    poker.cash_out(players, actions, 'u3', 6000, 'u3', at(180))
+    self.assertFalse(due(at(60), at(149)))
+    self.assertTrue(due(at(60), at(150)))
+    # Once the second table has gone home the first has nothing to change, and neither has an
+    # empty one.
+    poker.cash_out(players, actions, 'u3', 0, 'u3', at(160))
+    self.assertFalse(due(None, at(170)))
+    poker.cash_out(players, actions, 'u1', 0, 'u1', at(180))
+    poker.cash_out(players, actions, 'u2', 6000, 'u2', at(180))
     self.assertIsNone(poker.same_seats(actions, None, at(300)))
-    self.assertFalse(poker.seats_due(actions, None, at(300)))
+    self.assertFalse(due(None, at(300)))
+
+  def test_a_single_table_is_never_offered_new_seats(self):
+    players, actions = table(*('Player%d' % n for n in range(poker.SEATS))), []
+    for player in players:
+      poker.add_money(players, actions, player['id'], 2000, 50, player['id'], NOW)
+    late = NOW + timedelta(hours=5)
+    self.assertFalse(poker.seats_due(players, actions, None, late))
+    poker.deal_seats(players)
+    self.assertFalse(poker.seats_due(players, actions, NOW, late))
+    # One more than it holds, and they are two tables, also before anybody deals them.
+    extra = poker.add_guest(players, 'late', NOW)
+    self.assertFalse(poker.seats_due(players, actions, NOW, late))  # hasn't bought in yet
+    poker.add_money(players, actions, extra['id'], 2000, 50, extra['id'], NOW)
+    self.assertIsNone(extra['seat'])
+    self.assertTrue(poker.seats_due(players, actions, NOW, late))
+    poker.deal_seats(players)
+    self.assertEqual(poker.count_tables(players, actions), 2)
+    self.assertTrue(poker.seats_due(players, actions, NOW, late))
 
   def test_time_text(self):
     self.assertEqual(poker.time_text(12300), '3:25')

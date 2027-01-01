@@ -88,7 +88,7 @@ class PokerNight(model.Base):
   players = ndb.JsonProperty(default=[])
   actions = ndb.JsonProperty(default=[])
   # A cash night: when the seats were last dealt, or whoever runs it said that they stay as
-  # they are. New ones are offered poker.RESEAT hours later.
+  # they are. With more than one table, new ones are offered poker.RESEAT hours later.
   seated = ndb.DateTimeProperty()
   # Who brings what the place hasn't got for the game (house_rules.SUPPLIES),
   # {'mat': player id}, or has but theirs is better, {'better-deck': player id}.

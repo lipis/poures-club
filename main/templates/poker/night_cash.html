@@ -300,8 +300,9 @@
   <div class="alert alert-danger poker-error" role="alert"><span class="bi bi-exclamation-triangle"></span> {{error}}</div>
 # endif
 
-## An hour and a half on the same seats (poker.RESEAT), and whoever runs the night is offered
-## new ones. On a special night they are dealt behind the edit button, so it leads there.
+## An hour and a half on the same seats (poker.RESEAT) with more than one table, and whoever runs
+## the night is offered new ones. On a special night they are dealt behind the edit button, so it
+## leads there.
 # if new_seats
   # set deal_them = _('Ξαναμοίρασε θέσεις') if dealt else _('Μοίρασε θέσεις')
   <section class="poker-panel poker-reseat" role="status">

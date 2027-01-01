@@ -1062,11 +1062,12 @@ def deal_seats(night_db, now):
 
 
 def offers_seats(night_db, now):
-  """Once they have been on the same seats for long (poker.seats_due()), since when, as its
-  taps say it back: '' before that. Not on a night that was opened again to fix a mistake."""
+  """Once more than one table has been on the same seats for long (poker.seats_due()), since
+  when, as its taps say it back: '' before that. Not on a night that was opened again to fix a
+  mistake."""
   if night_db.tournament or night_db.status != 'live' or night_db.seconds is not None:
     return ''
-  if not poker.seats_due(night_db.actions, night_db.seated, now):
+  if not poker.seats_due(night_db.players, night_db.actions, night_db.seated, now):
     return ''
   return poker.stamp(poker.same_seats(night_db.actions, night_db.seated, now))
 

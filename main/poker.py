@@ -8,9 +8,9 @@ Engine imports.
 Strict where it touches the money, easy on the rest (Lipis, 2026-12-20:
 "things that doesn't actually affect the pot or player out order or
 anything be less strict"). So the money rules are checked on every tap, and
-the seats are only a suggestion the table can ignore. After RESEAT hours on the
-same ones whoever runs the night is offered new ones (seats_due()), and nothing
-moves before they say so.
+the seats are only a suggestion the table can ignore. With more than one table,
+after RESEAT hours on the same seats whoever runs the night is offered new ones
+(seats_due()), and nothing moves before they say so.
 
 Money is in cents. The pot is real cash: every buy-in and top-up tapped is
 money on the table then, and whatever a player takes when they leave comes
@@ -269,10 +269,21 @@ def around(players, me):
   return players[at:] + players[:at]
 
 
-def seats_due(actions, seated, now):
-  """Whether it is time to offer them new seats. Two alone at the end have nothing to change."""
+def count_tables(players, actions):
+  """How many tables they play at: as many as their seats are at, or as they need where not
+  everybody has one."""
+  here = playing(actions)
+  dealt = {table_of(player['seat']) for player in players if player['id'] in here} - {None}
+  return max(len(dealt), math.ceil(len(here) / SEATS))
+
+
+def seats_due(players, actions, seated, now):
+  """Whether it is time to offer them new seats. At a single table they would only swap chairs
+  with the same people, so it is for two tables or more."""
   since = same_seats(actions, seated, now)
-  return bool(since and now - since >= timedelta(hours=RESEAT) and len(playing(actions)) > 2)
+  if not since or now - since < timedelta(hours=RESEAT):
+    return False
+  return count_tables(players, actions) > 1
 
 
 ###############################################################################
