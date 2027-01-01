@@ -93,6 +93,7 @@ from .bulldog_packs import *
 from .team import *
 from .box import *
 from .tennis import *
+from .off_tour import *
 from .camps import *
 from .academy import *
 from .snow import *
@@ -104,7 +105,6 @@ from .athletes import *
 from .athlete_details import *
 from .athlete_page import *
 from .outings import *
-from .off_tour import *
 from .blackboard import *
 from .academy_friends import *
 from .academy_house import *
