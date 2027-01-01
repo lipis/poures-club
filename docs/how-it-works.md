@@ -755,7 +755,8 @@ The page of the Finals has a postcard from everybody who plays:
   the places is ours, not theirs, and there is a missed call for every day without a match.
 - **The page asks for one thing at a time,** and a tap does it: an answer to whoever wants a
   seat in the box, the place, the flag, a coach. The rest of the players are asked too, and
-  for the last one they can take the seat of somebody's coach themselves.
+  for the last one they can ask for the seat of somebody's coach themselves, once they have the
+  diploma of the Academy.
 
 In the last two weeks before the draw the Finals are on the homepage of tennis as well, and
 whoever plays has them next to their name on their profile and in the teams, until they are
@@ -814,7 +815,8 @@ The nights themselves are Texas Hold'em at home: cash games, freezeouts and rebu
 member can host.
 
 - Everyone at the table follows the night on their phone and taps for
-  themselves. The host can tap for anyone.
+  themselves. The host can tap for anyone. Leaving is one button, and it says with
+  how much: in a cash game that is 0 €, until they change it.
 - So can the captain, the founders who are in the club and the admins. Until a night
   closes they can also give it to another host, link a guest to the account they made,
   and delete it, with money in it too.
@@ -957,7 +959,8 @@ member can host.
 
 **The chips are our own**, the same on the site and, once somebody makes them, on the table:
 red 25, white and blue 100, green 500, black 1000. One side is the potato of the logo, the
-other one is purée. A night shows in piles what everybody starts with, and the free chips of
+other one is purée. A night shows in piles what everybody starts with. In a cash game that is the
+most that they can buy in for, in cents: 50 € are 8, 8, 4 and 2 of them. The free chips of
 Stoixismash lie in the same piles. They have a page for everybody, with a small link at the
 bottom of the site: each of them in 3D, to toss like a coin, all of them in their case and what
 each stack starts with. Whoever has a place without a deck, chips or a mat finds the shop for it

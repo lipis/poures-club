@@ -46,8 +46,8 @@ the same places.
 You don't need to write code to know what is going on.
 
 - **What changed?** The [merged pull requests](https://github.com/lipis/poures-club/pulls?q=is%3Apr+is%3Amerged)
-  are the news: each one says in plain words what it does. Merged means live, a
-  few minutes later.
+  are the news: each one says in plain words what it does. Merged means live, half
+  an hour later or so.
 - **What is coming?** The [open pull requests](https://github.com/lipis/poures-club/pulls).
   A draft isn't ready, or waits for a yes.
 - **What do we want?** The [issues](https://github.com/lipis/poures-club/issues),
@@ -160,7 +160,9 @@ who can't find how.
 
 ## Deploys
 
-Merging to `main` tests the code and puts it live in a few minutes. All the
+Merging to `main` tests the code and puts it live, in half an hour or so. One deploy runs at a
+time and only the newest of the others waits for it, so one that says cancelled goes live with
+the next. So does one that GitHub holds until somebody approves it. All the
 deploys of a week share one App Engine version, named like `2026-w52`. The code and the
 templates go up ready to run (`bin/ready.py`), or whoever comes first after a deploy, or
 after a quiet hour, waits for the server to make them.
@@ -180,7 +182,7 @@ look but don't touch.
 | Every day | ranking, reminders, clean-ups (`main/cron.yaml`) |
 | Every hour | the games of the World Championship of chess, while nobody has its page open, and the bells of Poures TV |
 | Every Monday | new chess games, through a pull request that merges itself |
-| By hand | Garmin records: the steps are on top of `bin/garmin_snapshot.py`. Those of an Apple Watch or of Strava come from the members themselves |
+| By hand | Garmin records: the steps are on top of `bin/garmin_snapshot.py`, and for the last twelve months on top of `bin/garmin_pages.js`. Those of an Apple Watch or of Strava come from the members themselves |
 
 The chess job needs one GitHub setting: Settings > Actions > General > "Allow
 GitHub Actions to create and approve pull requests".

@@ -10,8 +10,10 @@ does, what it needs and how to run it.
 | `chess_update.py` | gets the members' new games from chess.com |
 | `chess_evals.py` | lets Stockfish read every move of the new ones, for the chess page and the profiles |
 | `garmin_snapshot.py` | saves the members' public Garmin records |
+| `garmin_pages.js` | sends the site their last twelve months, from the console of a browser |
 | `tour_scenes.py` | draws the backgrounds of the tour |
 | `summits_map.mjs` | draws a map of Europe |
+| `world_map.mjs` | draws the world that the last twelve months go around |
 | `poker_chips.py` | draws the club's poker chips, for the site and for whoever makes the real ones |
 | `poker_chips_scene.py` | takes the photos of them, in Blender |
 | `guide_drawings.mjs` | makes the pictures of the guide out of their Excalidraw files |
