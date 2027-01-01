@@ -203,7 +203,7 @@ def tennis_home(user_db, own_home=True):
       year=config.FOUNDED_YEAR,
     ),
     description=i18n.gettext(
-      'Μια παρέα που παίζει μαζί από το {year}: τένις με Elo, σκάκι, τρέξιμο, ποδήλατο, βουνό, Warcraft III και ό,τι άλλο βρεθεί.',
+      'Μια παρέα που παίζει μαζί από το {year}: τένις με Elo, σκάκι, τρέξιμο, ποδήλατο, βουνό, χιόνι, μουσική, Warcraft III και ό,τι άλλο βρεθεί.',
       year=config.FOUNDED_YEAR,
     ),
     og_image_alt=i18n.gettext('Ένα κομμάτι από κάθε club των Πουρέδων γύρω από την πατάτα.'),

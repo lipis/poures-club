@@ -37,6 +37,7 @@ from i18n import gettext as _
 from main import app
 from .chess_profile import time_text
 from .history import viewer
+from .og import scene_url
 from .page_qr import club_at
 from .team import TeamTapForm
 from .team import tapped_or_400
@@ -156,6 +157,7 @@ def support_home():
       title='Support',
       html_class='support-page',
       description=_('Μίλα με το support. Σου απαντάει άνθρωπος.'),
+      og_image=scene_url('og_support'),
       # The crew has been reading the site for years.
       asks_lang=not (i18n.cookie_lang() or (user_db and (user_db.picked_lang or user_db.in_crew))),
       hellos=HELLOS,

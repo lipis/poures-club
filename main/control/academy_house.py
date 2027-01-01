@@ -38,6 +38,8 @@ from .academy import squad
 from .blackboard import shown
 from .diplomas import academy_people
 from .history import viewer
+from .og import scene
+from .og import scene_url
 from .team import hears_of
 from .team import is_me
 from .team import TeamTapForm
@@ -79,8 +81,7 @@ def academy_team():
     description=_(
       'Ποιος τρέχει την Poures Academy, ποιοι προπονούν και ποιοι είναι στο επιτελείο.'
     ),
-    og_image=picture_url(),
-    og_image_alt='Poures Academy',
+    og_image=scene_url('og_academy_team'),
     branch=branch,
     coaches=[job for job in map(partial(first_coach, branch), COACHED) if job],
     groups=[
@@ -92,6 +93,13 @@ def academy_team():
     is_me=is_me,
     tap=TeamTapForm(),
   )
+
+
+@app.route('/og/academy/team.jpg')
+def og_academy_team():
+  branch_or_404()
+  line = 'Κάποιος φωνάζει, κάποιος μετράει κάμψεις και κάποιος λέει «ουδέν σχόλιο».'
+  return scene('team', 'Η ομάδα', 'Poures Academy', line)
 
 
 def news_of(everything, today):
@@ -143,8 +151,7 @@ def academy_press():
     html_class='academy-page',
     title='Academy: τύπος',
     description=_('Τα νέα της Poures Academy, οι αριθμοί, το σήμα της και ποιος απαντάει.'),
-    og_image=picture_url(),
-    og_image_alt='Poures Academy',
+    og_image=scene_url('og_academy_press'),
     branch=branch,
     news=news_of(everything, today),
     says=board if board and board['line'] else None,
@@ -152,3 +159,10 @@ def academy_press():
     officers=[job for job in house if job.role.key == 'press'],
     picture=picture_url(),
   )
+
+
+@app.route('/og/academy/press.jpg')
+def og_academy_press():
+  branch_or_404()
+  line = 'Γράφεις για εμάς; Εδώ είναι όλα. Οι δικαιολογίες δίνονται χωριστά.'
+  return scene('press', 'Γραφείο τύπου', 'Poures Academy', line)

@@ -26,10 +26,10 @@ from i18n import gettext as _
 
 from main import app
 from .academy import may_or_404
-from .academy import picture_url
 from .academy_now import SPORTS
 from .contact_pick import Picker
 from .contact_pick import Row
+from .og import scene_url
 from .team import TeamTapForm
 from .team import tapped_or_400
 from .watch import linked
@@ -158,7 +158,7 @@ def join_page(title, call_db, **values):
     'academy/join.html',
     html_class='academy-join',
     title=title,
-    og_image=picture_url() if by_db else '',
+    og_image=scene_url('og_out') if by_db else '',
     branch=academy_store.branch(),
     call=call_db,
     by=by_db,

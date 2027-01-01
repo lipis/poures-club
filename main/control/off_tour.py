@@ -23,6 +23,7 @@ from i18n import gettext as _
 from main import app
 from . import live
 from .history import viewer
+from .og import scene_url
 from .team import TeamTapForm
 from .team import tapped_or_400
 
@@ -71,6 +72,7 @@ def page(user_db, practice_dbs, match_dbs):
       if user_db
       else _('Προπονήσεις και ματς με καλεσμένους. Δεν μετράνε πουθενά, και τα βλέπουν όλοι.')
     ),
+    og_image=scene_url('og_off_tour'),
     user_db=user_db,
     is_mine=bool(me and user_db and me.key == user_db.key),
     can_add=off_tour.can(me),

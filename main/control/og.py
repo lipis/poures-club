@@ -62,7 +62,7 @@ PAGES = {
   'default': (
     'Ό,τι παίζεται',
     'Από το {year}',
-    'Τένις, σκάκι, τρέξιμο, ποδήλατο, βουνό και Warcraft III.',
+    'Τένις, σκάκι, τρέξιμο, ποδήλατο, βουνό, χιόνι, μουσική και Warcraft III.',
   ),
 }
 
@@ -77,7 +77,7 @@ PAGE_CLUBS = {
   'race-page': club_keys.TENNIS,
 }
 # Goes up when these pictures change, so chat apps fetch the new ones.
-PAGES_VERSION = 11
+PAGES_VERSION = 12
 
 
 @app.template_global()
@@ -194,6 +194,32 @@ def og_contract(ref=None):
   with i18n.speaking(flask.request.args.get('l') or i18n.get_lang()):
     word = i18n.gettext('Για:')
   return jpg(drawn(og_cards.folder_card, word, brand()), 86400)
+
+
+def scene_url(endpoint, **values):
+  """Where one of og_cards.SCENES is, in the language of the page that it is for (?l=)."""
+  return flask.url_for(endpoint, l=i18n.get_lang(), v=og_cards.SCENES_VERSION, **values)
+
+
+def scene(name, title, kicker, line, short=False):
+  """One of og_cards.SCENES with the words of its page on it, in the language that it had. short:
+  of the line only its first sentence."""
+  with i18n.speaking(flask.request.args.get('l') or i18n.get_lang()):
+    title, kicker, line = (i18n.gettext(text) for text in (title, kicker, line))
+  if short:
+    line = line.split('. ')[0] + '.'
+  return jpg(drawn(og_cards.scene_card, name, title, kicker, line, brand()), 86400)
+
+
+@app.route('/og/off-tour.jpg')
+def og_off_tour():
+  line = 'Προπονήσεις και ματς που δεν μετράνε πουθενά.'
+  return scene('off-tour', 'Εκτός tour', 'Τένις', line)
+
+
+@app.route('/og/support.jpg')
+def og_support():
+  return scene('support', 'Poures Support', '', 'Μίλα με το support. Σου απαντάει άνθρωπος.')
 
 
 @app.route('/og/page/<name>.png')

@@ -20,13 +20,16 @@ from i18n import gettext as _
 from main import app
 from .academy import branch_or_404
 from .academy import may_or_404
-from .academy import picture_url
 from .history import viewer
+from .og import scene
+from .og import scene_url
 from .outings import APART
 from .outings import TIME
 from .team import TeamTapForm
 from .team import tapped_or_400
 
+TITLE = 'Η σάουνα'
+LINE = 'Μόνο για τα ξεχωριστά μέλη της Ακαδημίας.'
 RULES = [
   'Πετσέτα κάτω από τον καθένα. Πάντα.',
   'Νερό πριν, νερό μετά. Οι μπίρες περιμένουν έξω.',
@@ -98,14 +101,20 @@ def academy_sauna():
   return flask.render_template(
     'academy/sauna.html',
     html_class='academy-page',
-    title='Η σάουνα',
-    description=_('Μόνο για τα ξεχωριστά μέλη της Ακαδημίας.'),
-    og_image=picture_url(),
+    title=TITLE,
+    description=_(LINE),
+    og_image=scene_url('og_sauna'),
     me=me,
     is_inside=bool(values),
     tap=TeamTapForm(),
     **values,
   )
+
+
+@app.route('/og/academy/sauna.jpg')
+def og_sauna():
+  branch_or_404()
+  return scene('sauna', TITLE, 'Poures Academy', LINE)
 
 
 def back(anchor=None):

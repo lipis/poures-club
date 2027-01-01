@@ -202,6 +202,16 @@ class CardsTest(unittest.TestCase):
       left, top, right, bottom = self.changed(empty, og_cards.folder_card(word, BRAND))
       self.assertTrue(360 < left < right < 590 and 400 < top < bottom < 530, word)
 
+  def test_the_words_of_a_scene_stay_out_of_its_drawing(self):
+    for name, scene in og_cards.SCENES.items():
+      kicker = LONG if scene.palette.accent else ''
+      empty = og_cards.scene_card(name, '.', '', '', BRAND)
+      for title, line in (('Poures', LONG * 9), (LONG, ' '.join([LONG] * 9)), ('Η ομάδα ' * 9, '')):
+        full = og_cards.scene_card(name, title, kicker, line, BRAND)
+        left, top, right, bottom = self.changed(empty, full)
+        self.assertTrue(70 < left < right <= 84 + scene.width, (name, title, right))
+        self.assertTrue(130 < top < bottom < 610, (name, title, top, bottom))
+
   def test_the_contract_that_waits_for_somebody(self):
     words = {'title': 'Προσλαμβάνουμε', 'here': 'Εσύ;', 'boss': 'Al'}
 

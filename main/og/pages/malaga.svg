@@ -1,0 +1,36 @@
+<!-- The summer camp in Málaga (/academy/malaga/): scene() of templates/macro/malaga.html, with
+     the colours that malaga.css gives it and without the siesta. malaga.webp is this, a
+     browser screenshot of 1200x630. The words go on top (SCENES in main/og_cards.py). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs><linearGradient id="panel" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#d9480f"/><stop offset="1" stop-color="#c92a2a"/></linearGradient></defs>
+  <svg x="520" y="0" width="680" height="630" viewBox="258 0 431.700 400"><path fill="#c5f6fa" d="M-400-400H1200V400H-400z"/>
+    <rect transform="translate(640 74) rotate(12)" x="-38" y="-38" width="76" height="76" rx="26" fill="#ffd43b"/>
+    <path fill="#d0bfff" d="M-400 200L-60 130 60 176 190 110 320 172 450 136 590 178 700 128 860 180 1200 130V220H-400z"/>
+    <path fill="#22b8cf" d="M-400 196H1200V300H-400z"/>
+    <path d="M110 216h60M250 238h46M600 222h70M480 212h40M690 250h50" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-opacity=".6"/>
+    <path fill="#ffec99" d="M-400 272Q0 254 380 268 700 280 1200 256V400H-400z"/>
+    <g stroke-linecap="round" stroke-linejoin="round">
+      <path d="M-400 292H1200V400H-400z" fill="#e8590c"/><path d="M-400 372H1200M250 292L150 400" stroke="#fff" stroke-width="6"/>
+      <path d="M610 222V340" stroke="#343a40" stroke-width="7"/><path d="M610 246H1200M610 270H1200M610 294H1200M640 232V336M670 232V336M700 232V336M730 232V336M760 232V336M790 232V336" stroke="#fff" stroke-width="2.5"/><path d="M610 230H1200" stroke="#fff" stroke-width="10"/>
+      <g transform="translate(300 162) scale(2.1)" stroke="#343a40" stroke-width="2">    <path d="M25 48Q20 60 23 73" fill="none" stroke-width="4.2"/>
+  <g transform="translate(21 76) rotate(0)" stroke-width="2"><path d="M-3-6.5q4 1.5 6.5.5 3 4 9 4.5 2 .5 2 3.5h-17.5z" fill="#fff"/><path d="M-3.5 2h18.5v2.4h-18.5z" fill="#fff" stroke-width="1.6"/><path d="M4.5-3l2-1.5M7.5-1.5l1.8-1.5" stroke="#fff" stroke-width="1.3"/></g>
+    <path d="M41 48Q48 58 46 73" fill="none" stroke-width="4.2"/>
+  <g transform="translate(44 76) rotate(0)" stroke-width="2"><path d="M-3-6.5q4 1.5 6.5.5 3 4 9 4.5 2 .5 2 3.5h-17.5z" fill="#fff"/><path d="M-3.5 2h18.5v2.4h-18.5z" fill="#fff" stroke-width="1.6"/><path d="M4.5-3l2-1.5M7.5-1.5l1.8-1.5" stroke="#fff" stroke-width="1.3"/></g>
+    <path d="M14 38Q2 40-2 30" fill="none" stroke-width="4.2"/>
+      <g transform="rotate(-12 32 33)"><defs><path id="malaga-court-spud" d="M10.5 34c-1.2-9.5 5-18 15-19.5 6-.9 9.5 2.6 14.5 2.3 8.5-.5 14.5 5 14.5 13.2 0 9.5-8 16.5-18 17.5-6.5.7-10-1.3-15.5-1.5-6.3-.3-9.8-5.5-10.5-12z"/><clipPath id="malaga-court-clip"><use href="#malaga-court-spud"/></clipPath></defs><use href="#malaga-court-spud" fill="#ffa94d"/>
+    <g clip-path="url(#malaga-court-clip)"><use href="#malaga-court-spud" fill="#ffc078" transform="translate(-2.5 -3)"/><path d="M16.5 29c1-5 4.5-8.5 9.5-9.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".75"/>
+    <path transform="rotate(-10 46 24.5)" d="M44 24.5q2 1.8 4 0" fill="none" stroke="#e8590c" stroke-width="1.7" stroke-linecap="round"/>
+    <path transform="rotate(20 23.5 41.5)" d="M21.5 41.5q2 1.8 4 0" fill="none" stroke="#e8590c" stroke-width="1.7" stroke-linecap="round"/>
+    <g transform="rotate(12 32 33)"><path d="M8 25.5l12 2M56 25.5l-12 2" stroke="#343a40" stroke-width="2.4" stroke-linecap="round"/><path d="M29.5 28.5q2.5-1.5 5 0" fill="none" stroke="#343a40" stroke-width="2.4" stroke-linecap="round"/><path d="M18.5 26h11.5v4.5a4.5 4.5 0 0 1-4.5 4.5h-2.5a4.5 4.5 0 0 1-4.5-4.5z" fill="#212529" stroke="#343a40" stroke-width="1.6" stroke-linejoin="round"/><path d="M34 26h11.5v4.5a4.5 4.5 0 0 1-4.5 4.5h-2.5a4.5 4.5 0 0 1-4.5-4.5z" fill="#212529" stroke="#343a40" stroke-width="1.6" stroke-linejoin="round"/><path d="M21.5 31.5l3-3.5M37 31.5l3-3.5" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".8"/><path d="M27 40.5c3.5 2.4 8 1.8 10.5-1.5" fill="none" stroke="#343a40" stroke-width="2.2" stroke-linecap="round"/></g></g>
+    <use href="#malaga-court-spud" fill="none" stroke="#343a40" stroke-width="3" stroke-linejoin="round"/></g>
+      <path d="M52 19l9-5-2 6 4 4-10-1z" fill="#fff"/>
+  <path d="M13.5 24.5Q31 12.5 51.5 17.5L53.5 22.5Q32 17 11.5 30z" fill="#fff"/>
+    <path d="M14.5 27Q32 15 52 20" fill="none" stroke="#1c7ed6"/>
+  <g transform="translate(66 27) rotate(28)"><path d="M0 4V-10" stroke-width="6"/><path d="M0 4V-10" stroke="#fd7e14" stroke-width="2.6"/><path d="M0-10L-6-19M0-10L6-19" fill="none" stroke-width="3"/><rect x="-12" y="-48" width="24" height="31" rx="12" fill="#fff" fill-opacity=".35" stroke-width="3.4"/><path d="M-6-46.5v27M0-47.5v30M6-46.5v27M-11-40h22M-11.5-33h23M-10.5-26h21" stroke="#868e96" stroke-width="1"/></g>
+    <path d="M50 38Q60 38 66 28" fill="none" stroke-width="4.2"/>
+</g>
+      <path d="M496 158l34-16M504 178l30-14" stroke="#fff" stroke-width="5"/><rect x="540" y="116" width="32" height="32" rx="16" fill="#d8f5a2" stroke="#343a40" stroke-width="4"/>
+    </g>
+    <g transform="translate(-34 0)" stroke="#343a40" stroke-width="3" stroke-linejoin="round"><path d="M646 196h48l-10 14h-28z" fill="#fa5252"/><path d="M668 194V150l26 36h-26" fill="#fff"/></g></svg>
+  <path d="M0 0H520V630H0z" fill="url(#panel)"/>
+</svg>

@@ -358,7 +358,7 @@ def render(
   y += font.size + 22
 
   if subtitle:
-    for line in _wrap(draw, subtitle, _font('medium', 32), text_width)[:2]:
+    for line in _wrap(draw, subtitle, _font('medium', 32), text_width)[: 2 if stats else 3]:
       draw.text((PAD, y), line, font=_font('medium', 32), fill=muted, anchor='lt')
       y += 32 + 10
 

@@ -8,6 +8,7 @@ The words, the numbers and the faces go on top of it when somebody asks for it. 
 all JPEGs: a chat shows nothing over 600 KB. drawn() in control/og.py keeps each one.
 """
 
+import collections
 import io
 import itertools
 import os
@@ -20,6 +21,7 @@ from PIL import ImageFilter
 from PIL import ImageOps
 
 import flags
+from match_story import _even
 import og_image
 from og_image import HEIGHT
 from og_image import PAD
@@ -105,15 +107,15 @@ def _slope(top, bottom):
   )
 
 
-def _lines(draw, text, size, width, most=2, least=36):
+def _lines(draw, text, size, width, most=2, least=36, kind='bold'):
   """(the lines of a text, their font), as big as they go in so much room."""
   while True:
-    font = og_image._font('bold', size)
+    font = og_image._font(kind, size)
     rows = og_image._wrap(draw, text, font, width)
     if len(rows) <= most and max(draw.textlength(row, font=font) for row in rows) <= width:
       return rows, font
     if size <= least:
-      return [og_image._fit(draw, row, 'bold', size, width, size)[0] for row in rows[:most]], font
+      return [og_image._fit(draw, row, kind, size, width, size)[0] for row in rows[:most]], font
     size -= 4
 
 
@@ -123,27 +125,33 @@ def _header(img, brand, fill):
   ImageDraw.Draw(img).text((PAD + 72, 80), brand, font=font, fill=fill, anchor='lm')
 
 
-def _words(img, title, kicker, line, palette, brand, size=92, width=560, top=160, most=2):
+def _words(
+  img, title, kicker, line, palette, brand, size=92, width=560, top=160, most=2, by_hand=False
+):
   """The logo and the name, and under them a pill, a title and a few words. Returns where
-  they end. most: the lines of the title."""
+  they end. most: the lines of the title. by_hand: it and the words are in handwriting."""
   _header(img, brand, palette.title)
   draw = ImageDraw.Draw(img)
   y = top
   if kicker:
-    pill, font = og_image._fit(draw, og_image._caps(kicker), 'bold', 22, width, 18)
+    pill, font = og_image._fit(draw, og_image._caps(kicker), 'bold', 22, width - 36, 18)
     og_image._pill(draw, PAD, y, pill, font, palette.accent, palette.accent_text, height=44)
     y += 70
-  rows, font = _lines(draw, title, size, width, most)
+  rows, font = _lines(draw, title, size, width, most, kind='hand' if by_hand else 'bold')
   # By their baselines: a row with no tall letter in it would go up to the one before it.
   base = y - font.getbbox(rows[0], anchor='ls')[1]
   leading = round(font.size * 1.04)
   for n, row in enumerate(rows):
     draw.text((PAD, base + leading * n), row, font=font, fill=palette.title, anchor='ls')
   y += leading * len(rows) + 18
-  font = og_image._font('medium', 32)
-  for row in og_image._wrap(draw, line, font, width)[:3]:
-    draw.text((PAD, y), row, font=font, fill=palette.muted, anchor='lt')
-    y += 44
+  if line:
+    kind, size = ('hand', 44) if by_hand else ('medium', 32)
+    rows, font = _lines(draw, line, size, width, most=3, least=24, kind=kind)
+    if ' '.join(rows) == line:  # all of it is there
+      rows = _even(draw, line, font, width)
+    for row in rows:
+      draw.text((PAD, y), row, font=font, fill=palette.muted, anchor='lt')
+      y += round(font.size * 1.375)
   return y
 
 
@@ -1173,6 +1181,38 @@ def academy_card(name, place, line, brand):
   _put(img, _open('academy.png', 520), 636, 118)
   palette = Palette(LIME_3, GRAY_9, WHITE, mix(TEAL_9, WHITE, 0.84))
   _words(img, name, place, line, palette, brand, size=88, width=540)
+  return og_image.jpeg(img)
+
+
+###############################################################################
+# A drawing with the words of its page on the left. Each is og/pages/<name>.svg, and says in there
+# what it is of.
+###############################################################################
+SCENES_VERSION = 1  # goes up when the look of any of these changes
+
+# size: of the title, at the most. width: of the words, up to where the drawing begins. by_hand:
+# in chalk.
+Scene = collections.namedtuple('Scene', 'palette size width by_hand', defaults=(False,))
+AT_THE_ACADEMY = Palette(LIME_3, GRAY_9, WHITE, mix(TEAL_9, WHITE, 0.84))
+SCENES = {
+  'malaga': Scene(Palette(YELLOW_4, RED_9, WHITE, YELLOW_1), 84, 410),
+  'metrisis': Scene(Palette(LIME_3, GRAY_9, WHITE, BLUE_1), 96, 470),
+  'sauna': Scene(Palette(ORANGE_3, GRAY_9, WHITE, GRAY_4), 84, 410),
+  'welcome': Scene(AT_THE_ACADEMY, 92, 450),
+  'team': Scene(AT_THE_ACADEMY, 92, 460),
+  'press': Scene(AT_THE_ACADEMY, 88, 440),
+  'out': Scene(Palette(None, None, WHITE, YELLOW_1), 128, 500, by_hand=True),
+  'mountain': Scene(Palette(YELLOW_4, BLUE_9, WHITE, BLUE_1), 84, 550),
+  'off-tour': Scene(Palette(LIME_4, GRAY_9, WHITE, BLUE_1), 92, 430),
+  'support': Scene(Palette(None, None, WHITE, BLUE_1), 88, 440),
+}
+
+
+def scene_card(name, title, kicker, line, brand):
+  scene = SCENES[name]
+  img = _open(name + '.webp')
+  size, width, by_hand = scene.size, scene.width, scene.by_hand
+  _words(img, title, kicker, line, scene.palette, brand, size, width, most=3, by_hand=by_hand)
   return og_image.jpeg(img)
 
 

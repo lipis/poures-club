@@ -180,19 +180,22 @@ def part(user_db, now):
 
 @asking_once()
 def lobby(user_db):
-  now = datetime.utcnow()
+  now, looks = datetime.utcnow(), seasons.shelter(slam_store.today())
   stands = invites.stands(user_db, now) if user_db else None
   return flask.render_template(
     'lobby.html',
     html_class='lounge-page lobby-page',
     title='Lobby' if not user_db or user_db.in_crew else 'Αρχική',
+    description=i18n.gettext('Μια πόρτα για κάθε club, κι ένας καναπές μέχρι να ανοίξουν.'),
+    og_image='/p/img/lounge/%s.jpg?v=1' % looks['season'],  # main/og/README.md
+    og_image_alt=i18n.gettext('Ένα καταφύγιο στο βουνό, με καναπέ, τζάκι και τηλεόραση'),
     called=called(user_db, stands) if user_db else [],
     rows=rows(user_db, stands),
     # Not while a captain thinks about them, or waits for them: that comes first.
     can_join=bool(user_db)
     and teams.looks_around(user_db)
     and not any(stand.how in ('called', 'waits') for stand in stands.values()),
-    **seasons.shelter(slam_store.today()),
+    **looks,
     birthday_rows=club_home.birthday_rows(user_db),
     **part(user_db, now),
   )

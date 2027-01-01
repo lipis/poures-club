@@ -25,6 +25,8 @@ from i18n import gettext as _
 from main import app
 from .club import can_manage
 from .history import viewer
+from .og import scene
+from .og import scene_url
 
 
 def weekday_name(day, short=False):
@@ -62,10 +64,7 @@ def mountain(key):
     description=_(
       'Χάρτης 3D με όλες τις πίστες, ο καιρός της εβδομάδας, τιμές και πού να μείνεις.'
     ),
-    og_image=flask.url_for('og_snow'),
-    og_image_alt=_(
-      'Μια πλαγιά με φρέσκο χιόνι το βράδυ, με τα ίχνη από ένα σκι και ένα snowboard.'
-    ),
+    og_image=scene_url('og_mountain', key=key),
     mountain=one,
     now=now,
     said_at=slam_store.to_local(now.said_at),
@@ -79,6 +78,13 @@ def mountain(key):
     asks=mountain_weather.asks_again(weather),
     runs_it=can_manage(viewer(), clubs.SNOW),
   )
+
+
+@app.route('/og/mountain/<key>.jpg')
+def og_mountain(key):
+  """The same drawing for every mountain. Of its two sentences only the first one fits."""
+  one = mountain_or_404(key)
+  return scene('mountain', one.name, one.place, one.line, short=True)
 
 
 @app.route('/clubs/snow/mountains/<key>/weather/')

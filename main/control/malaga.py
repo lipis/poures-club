@@ -8,8 +8,10 @@ import malaga
 
 from main import app
 from .academy import branch_or_404
-from .academy import picture_url
+from .og import scene
+from .og import scene_url
 
+TITLE = 'Poures Summer Camp'
 LINE = 'Χώμα στα παπούτσια, άμμος στην τσάντα.'
 
 
@@ -19,10 +21,15 @@ def academy_malaga():
   return flask.render_template(
     'academy/malaga.html',
     html_class='academy-page',
-    title='Poures Summer Camp',
+    title=TITLE,
     description=i18n.gettext(LINE),
-    og_image=picture_url(),
-    og_image_alt='Poures Academy',
+    og_image=scene_url('og_malaga'),
     line=LINE,
     malaga=malaga,
   )
+
+
+@app.route('/og/academy/malaga.jpg')
+def og_malaga():
+  branch_or_404()
+  return scene('malaga', TITLE, 'Μάλαγα, Ισπανία', LINE)

@@ -526,6 +526,11 @@ class AppTest(unittest.TestCase):
         page = self.page('/')
       self.assertIn('class="lounge-room" data-season="%s"' % season, page)
       self.assertEqual('room-tree' in page, tree, day)
+      # A chat sees the same room.
+      shown = re.search('og:image" content="http://localhost/p/([^"?]+)', page)[1]
+      self.assertEqual(shown, 'img/lounge/%s.jpg' % season)
+      static = os.path.join(os.path.dirname(__file__), '..', 'main', 'static')
+      self.assertTrue(os.path.exists(os.path.join(static, shown)))
     # The TV on its wall is on, and there is no other one on the page.
     self.assertIn('class="lobby-tv"', page)
     self.assertEqual(page.count('id="tv"'), 1)
@@ -22267,7 +22272,8 @@ class AppTest(unittest.TestCase):
     self.client.get('/lang/el/')
     self.client.post(self.FRIENDS + 'metrisis/off/')
     self.assertEqual([one['name'] for one in academy_friends.read()], ['One'])
-    self.assertEqual(self.client.get(self.METRISIS).status_code, 404)
+    for path in (self.METRISIS, '/og/academy/metrisis.jpg'):
+      self.assertEqual(self.client.get(path).status_code, 404, path)
     self.assertNotIn(self.METRISIS, self.page('/academy/') + self.page('/sitemap.xml'))
     self.assertNotIn('value="measure"', self.page(self.BENCH))
 
@@ -64380,6 +64386,45 @@ class AppTest(unittest.TestCase):
     page = self.page('/academy/')
     self.assertIn('id="page-qr" data-world="academy"', page)
     self.assert_drawn({'academy'}, 'page-qr.css', "[data-world='%s']")
+
+  def test_the_pages_with_a_drawing_for_the_chats(self):
+    """It has the words of its page on it, in the language that the page had."""
+    import html
+    import io
+
+    from PIL import Image
+    import og_cards
+
+    names = ('malaga', 'metrisis', 'out', 'press', 'sauna', 'team', 'welcome')
+    pages = {'/academy/%s/' % name: '/og/academy/%s.jpg' % name for name in names}
+    # There while the Academy is.
+    for address in (*pages, *pages.values()):
+      self.assertEqual(self.client.get(address).status_code, 404, address)
+    self.open_academy()
+    self.login(self.alice)
+    call = self.call_out()
+    self.sign_out()
+    pages['/clubs/snow/mountains/3-5-pigadia/'] = '/og/mountain/3-5-pigadia.jpg'
+    pages['/off-tour/'] = '/og/off-tour.jpg'
+    pages['/support/'] = '/og/support.jpg'
+    self.assertEqual(len(pages), len(og_cards.SCENES))
+    self.assertEqual(self.client.get('/og/mountain/nowhere.jpg').status_code, 404)
+    pages[call] = pages['/academy/out/']
+    seen = set()
+    for lang in ('en', 'el'):
+      self.client.get('/lang/%s/' % lang)
+      for page, picture in pages.items():
+        with self.subTest(page, lang=lang):
+          address = re.search('og:image" content="http://localhost([^"]+)"', self.page(page))[1]
+          self.assertEqual(address.partition('&')[0], '%s?l=%s' % (picture, lang))
+          response = self.client.get(html.unescape(address))
+          self.assertEqual(response.content_type, 'image/jpeg')
+          self.assertLess(len(response.data), 600 * 1024)
+          self.assertEqual(Image.open(io.BytesIO(response.data)).size, (1200, 630))
+          seen.add(response.data)
+    self.assertEqual(len(seen), 2 * len(og_cards.SCENES))
+    # In Greek by now, and the address still says it in the language that it has.
+    self.assertIn(self.client.get('/og/support.jpg?l=en').data, seen)
 
   def test_the_first_coach_is_on_the_page_of_the_academy(self):
     self.open_academy(tennis=self.bob)

@@ -281,6 +281,9 @@ anything that needs a manual step in the Google Cloud console.
 - **What one member says to another isn't news of the club.** Its notification says who it is
   from, `push.send(..., by=...)`, because two people may not want to hear from each other for a
   while.
+- **A new page gets a share picture of its own**, or a chat shows that of the whole site for it. The
+  short way is a drawing with the words of the page next to it: an SVG in `og/pages/`, a line in
+  `og_cards.SCENES`, and a route with `scene()` of `control/og.py` next to the page.
 - **A share picture has the same door as its page**, and with it goes
   `jpg(..., private=True)`, so that nothing on the way keeps it. They are drawn in
   `og_image.py`, `og_cards.py` and `og_live.py`, 1200x630 and under 600 KB, or

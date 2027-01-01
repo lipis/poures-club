@@ -1351,12 +1351,12 @@ member, with a second job, or somebody from outside.
    Somebody new can go straight into the seat as well. In tennis it also suggests somebody,
    one at a time and with a reason: the one who always beats them knows what is wrong.
 6. **The contract** has four terms and an address of its own, which the member sends,
-   because the site sends no email. A chat sees only a closed folder. Another member finds it in the header and on their
-   page too, and signs with one tap. Everybody else agrees and signs with Google, from
-   that address or from the sign-in page with the email the member gave. Whoever has no
-   diploma signs for that with the same tap, and the seat is theirs the moment that the
-   Academy has signed too. One person can be in many teams, or in the list and in none yet.
-   Nobody is in their own.
+   because the site sends no email. A chat sees only a closed folder. Another member finds
+   it in the header and on their page too, and signs with one tap. Everybody else agrees
+   and signs with Google, from that address or from the sign-in page with the email the
+   member gave. Whoever has no diploma signs for that with the same tap, and the seat is
+   theirs the moment that the Academy has signed too. One person can be in many teams,
+   or in the list and in none yet. Nobody is in their own.
 7. **Until they sign** whoever comes from outside talks with one member at a time, and
    the pages say how it is going. Members see the name; everybody else only the flag of
    whoever is wanted, the role and "Secret talks", and nothing of the list.
