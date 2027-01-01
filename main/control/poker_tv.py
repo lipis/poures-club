@@ -31,6 +31,7 @@ import pie
 import poker_cast
 import poker_club
 import poker_cookies
+import poker_heroes
 import poker_notify
 import poker_persona
 import poker_press
@@ -305,19 +306,24 @@ def epoch(value):
 
 
 def table_of(show):
-  """Everybody at the table, in the order that they sat down."""
+  """Everybody at the table, in the order that they sat down. hero: who they are in their
+  costume, None for a villain. name: what the channel calls them."""
   seats = poker_tv.seats(show.players, show.actions)
   elos = {who: elo for who, (_key, elo) in show.cast.items()}
   odds = poker_tv.line(seats, elos, show.now)
   last = {event.who: event.what for event in show.events}
+  sides, stacks = poker_tv.sides(show.players), poker_tv.stacks(show.actions)
   found = []
   for n, seat in enumerate(seats):
     if seat.who not in show.cast:
       continue
     persona = poker_cast.BY_KEY[show.cast[seat.who][0]]
+    is_villain = sides.get(seat.who) == poker_tv.VILLAINS
+    hero = None if is_villain else poker_heroes.of(persona)
     found.append(
       dict(
-        n=n, who=seat.who, persona=persona, state=seat.state, bullets=seat.bullets,
+        n=n, who=seat.who, persona=persona, state=seat.state, hero=hero,
+        name=hero.name if hero else persona.nick, stack=stacks.get(seat.who, 0),
         mashed=last.get(seat.who) == poker_tv.BUSTED, odds=odds.get(seat.who, ''),
         case='%04d' % (217 + int(poker_tv.luck(persona.key) * 9000)), country=persona.country,
         press=poker_press.GANG[persona.key], url=flask.url_for('persona', key=persona.key),
@@ -348,13 +354,13 @@ def pour(show, table):
 
 def told(show, table):
   """What has happened, the last thing first: (n, the word for it, who, when)."""
-  nicks = {row['who']: row['persona'].nick for row in table}
+  names = {row['who']: row['name'] for row in table}
   return [
     dict(
-      n=event.n, what=event.what, word=poker_tv.WORDS[event.what], who=nicks[event.who], at=event.at
+      n=event.n, what=event.what, word=poker_tv.WORDS[event.what], who=names[event.who], at=event.at
     )
     for event in reversed(show.events)
-    if event.who in nicks
+    if event.who in names
   ]
 
 
@@ -506,7 +512,7 @@ def captions(show, user_db):
     'says': _('Και τώρα, κάτω.'),
     'street': _('Η γέφυρα για το Μπρούκλιν. Αν δείτε φώτα πίσω από το ταξί, σφυρίξτε.'),
     'door': door,
-    'table': _('Κάθε μάρκα κάτω από ένα όνομα είναι μία αγορά.'),
+    'table': _('Ήρωες εναντίον κακών. Πόσα αξίζει μια στοίβα δεν το λέει κανείς.'),
     'table-door': door,
     'table-file': file,
     'file': file,
@@ -538,7 +544,7 @@ def rows(show):
     (poker_tv.SQUARE, texts[poker_tv.SQUARE], _('Παραμονή στη Νέα Υόρκη')),
     (poker_tv.CHANGE, texts[poker_tv.CHANGE], _('Αλλάζει ο χρόνος')),
     (poker_tv.SPOTS, texts[poker_tv.SPOTS], _('Διαφημίσεις. Πολλές.')),
-    (poker_tv.ROOM, texts[poker_tv.ROOM], _('Η παλιοπαρέα, στο υπόγειο')),
+    (poker_tv.ROOM, texts[poker_tv.ROOM], _('Η παλιοπαρέα, ήρωες και κακοί')),
     (poker_tv.OVER, texts[poker_tv.OVER], _('Τίτλοι τέλους')),
   ]
 

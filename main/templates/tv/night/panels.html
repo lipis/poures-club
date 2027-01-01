@@ -28,10 +28,10 @@
     # if show.act == 'spots'
       {% call panel('square', 'TIMES SQUARE') %}{{outside.square(show)}}{% endcall %}
     # endif
-    {% call panel('street', 'CAM 3 · THE BRIDGE') %}{{room.street('dawn' if show.act == 'over' else 'night', show.champion.persona if show.champion else none)}}{% endcall %}
+    {% call panel('street', 'CAM 3 · THE BRIDGE') %}{{room.street('dawn' if show.act == 'over' else 'night', show.champion)}}{% endcall %}
     # if show.act != 'over'
       {% call panel('door', 'CAM 1 · THE BACK DOOR') %}{{room.door(show)}}{% endcall %}
-      {% call panel('table', 'CAM 2 · THE CELLAR') %}{{room.table(show)}}{% endcall %}
+      {% call panel('table') %}{{room.tables(show)}}{% endcall %}
     # endif
     # if show.act in ('count', 'room')
       {% call panel('board') %}{{room.board(show)}}{% endcall %}

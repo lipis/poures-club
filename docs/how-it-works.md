@@ -913,6 +913,12 @@ member can host.
   everybody who is coming rings with good luck and their name, and the page of the night fills
   with confetti. Whoever runs the night can see it all before, and that tells nobody. If the
   video doesn't play, or that device is asleep by then, the night starts without it.
+- **Whoever watches it at home sees two final tables**, heroes against villains. The heroes sit
+  on a roof over Manhattan, and everybody in the club has a costume, a name and a power for it.
+  The villains are down in the cellar, and look like they always do. Who sits where comes from
+  the real tables when there are two, and else every second one is a villain. Three people or
+  fewer are all heroes, at one table. The chips in front of them say who has put more on the
+  table, and never how much.
 - Whoever is coming hears it once on the day, while the shops are still open, with what they
   said that they bring.
 - **Whoever comes only for the company has a lobby**, with a sofa, a fire, champagne and sushi.
