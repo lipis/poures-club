@@ -50448,6 +50448,7 @@ class AppTest(unittest.TestCase):
     self.login(self.carol)
     page = self.client.get('/clubs/poker/').get_data(as_text=True)
     self.assertIn('href="/rules/#elo-poker"', page)
+    page = page.replace('Pot O’Gold', '')  # a hero, and no pot, whenever one of them is dealt it
     for word in ('id="elo"', 'id="money"', 'id="past"', '/rules/poker/', 'Nikos', 'Alice', 'Pot '):
       self.assertNotIn(word, page)
     # A member: this year and all time, by net result.
