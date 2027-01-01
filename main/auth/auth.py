@@ -13,6 +13,7 @@ import config
 import diplomas
 import family
 import fans
+import greek_spelling
 import i18n
 import model
 import task
@@ -656,7 +657,7 @@ def guest_sign_in(auth_id, email, verified, name, picture=''):
 ###############################################################################
 # User related stuff
 ###############################################################################
-def create_user_db(auth_id, name, email='', verified=False, **props):
+def create_user_db(auth_id, name, email='', verified=False, given_name='', **props):
   email = email.lower() if email else ''
   # A member already has this email (the admin added them): the sign-in joins
   # them, no duplicate, and from now on their email is locked.
@@ -687,8 +688,9 @@ def create_user_db(auth_id, name, email='', verified=False, **props):
     verified=verified,
     **props,
   )
-  # Their name, until they pick something else. Never out of the email, which nobody sees.
-  user_db.rename(model.User.free_name(name))
+  # Their first name, until they pick something else. Never out of the email, which nobody sees.
+  first = greek_spelling.first_name(name, given_name)
+  user_db.rename(model.User.name_for_new(name, first))
   user_db.put()
   task.new_user_notification(user_db)
   flask.session['first-sign-in'] = True

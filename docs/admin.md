@@ -104,6 +104,8 @@ Everything is under **Admin** in the account menu.
   is asked. They are also for whoever has never signed in.
 - **Someone will never find the sign-up.** Add them with their Google email. Their
   first sign-in finds the account.
+- **You can't find a member.** The search in Admin > Members always goes through everybody,
+  whichever view is open, and a name is found in Greek, in English and in Greeklish.
 - **They are in your phone already.** New member > **Contacts**, next to the username,
   fills in the form from your Google Contacts: name, phone, birthday and email. For more
   than one at once there is **Many from Google Contacts**. A member with something
