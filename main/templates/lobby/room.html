@@ -1,0 +1,269 @@
+## The room of the lobby, drawn: a shelter in the mountains, and behind its big window is always the
+## season that it is (seasons.season()). In the middle, where a phone sees it too, is a TV that plays
+## (lobby/tv.html lies over its screen), a sofa, and a table with something of the clubs on it. On a
+## special night (evening) the table is laid with the champagne and the sushi: a tap
+## on the bottle opens it (site/lounge.ts), and at midnight there are fireworks outside. The tree and
+## the stockings are there at Christmas (at_christmas). Every colour is in lounge.css, or here next to
+## its season.
+# from 'macro/potato.html' import potato
+# from 'macro/sushi.html' import piece
+
+# macro bulb(x, y, turn)
+  <g transform="translate({{x}} {{y}})"><rect x="-13" y="-6" width="26" height="30" rx="13" class="room-halo is-{{turn}}"/><path d="M-4 3C-7 9-4 15 0 19 4 15 7 9 4 3z" class="room-bulb is-{{turn}}"/><rect x="-3" y="-2" width="6" height="6" rx="1.500" fill="var(--oc-gray-8)"/></g>
+# endmacro
+
+## A candle on the fireplace.
+# macro candle(x, y, tall)
+  <g transform="translate({{x}} {{y}})"><rect x="-46" y="{{0 - tall - 56}}" width="92" height="92" fill="url(#room-light)" class="room-warm"/><rect x="-6" y="{{0 - tall}}" width="12" height="{{tall}}" rx="2" fill="var(--oc-yellow-0)"/><path d="M0 {{0 - tall - 18}}Q6 {{0 - tall - 8}} 4 {{0 - tall - 4}} 0 {{0 - tall + 1}} -4 {{0 - tall - 4}} -6 {{0 - tall - 8}} 0 {{0 - tall - 18}}z" class="room-flame"/></g>
+# endmacro
+
+# macro flute(x, n)
+  <g transform="translate({{x}} 432)" class="room-flute">
+    <path d="M-11 0Q-13 34 0 42 13 34 11 0z" fill="var(--oc-white)" opacity=".2"/>
+    <g clip-path="url(#room-flute)"><g class="room-wine" style="--n:{{n}}"><rect x="-14" y="6" width="28" height="42" fill="var(--oc-yellow-4)"/><rect x="-14" y="4" width="28" height="5" fill="var(--oc-yellow-0)"/><g class="room-fizz" fill="var(--oc-yellow-0)"><rect x="-5" y="30" width="3" height="3" rx="1.500"/><rect x="2" y="24" width="3" height="3" rx="1.500"/><rect x="-1" y="36" width="2.500" height="2.500" rx="1.200"/></g></g></g>
+    <path d="M-11 0Q-13 34 0 42 13 34 11 0zM0 42V62M-10 64H10" fill="none" stroke="var(--oc-gray-1)" stroke-width="2.200" stroke-linecap="round" opacity=".9"/>
+  </g>
+# endmacro
+
+## A firework: what flies out of the middle of it.
+# macro burst(x, y, size, colour, n)
+  <g transform="translate({{x}} {{y}})"><g class="room-burst" style="--n:{{n}}" fill="none" stroke="var(--oc-{{colour}})" stroke-width="3.500" stroke-linecap="round">
+    # for turn in range(0, 360, 30)
+      <path d="M{{size * 0.35}} 0H{{size}}" transform="rotate({{turn}})"/>
+    # endfor
+  </g></g>
+# endmacro
+
+## A tree outside, that stands at x, y.
+# macro pine(x, y, tall, colour, snow=false)
+  <g transform="translate({{x}} {{y}}) scale({{tall / 100}})"><path d="M-4 0V-14H4V0z" fill="var(--oc-orange-9)"/><path d="M0-100L18-62H10L26-36H15L32-12H-32L-15-36H-26L-10-62H-18z" fill="var(--oc-{{colour}})"/>{% if snow %}<path d="M0-100L18-62H10L5-68-2-60-9-66-18-62zM10-62L26-36H15L7-44-3-36-12-43-26-36-12-58z" fill="var(--oc-gray-0)"/>{% endif %}</g>
+# endmacro
+# macro crown(x, y, tall, colour, light)
+  <g transform="translate({{x}} {{y}}) scale({{tall / 100}})"><path d="M-5 0L-3-44-16-58M5 0L3-44 17-60M0-40V-60" fill="none" stroke="var(--oc-gray-8)" stroke-width="6" stroke-linecap="round"/><path d="M-34-46Q-46-62-32-74-32-96-10-94 4-108 18-94 40-94 36-72 46-56 30-46 18-36 2-44-18-34-34-46z" fill="var(--oc-{{colour}})"/><path d="M-24-62Q-24-80-8-80M8-82Q20-82 22-72" fill="none" stroke="var(--oc-{{light}})" stroke-width="7" stroke-linecap="round"/></g>
+# endmacro
+
+## What is outside: the sky from top to bottom, the mountains far and near, the ground, and what
+## comes down. light: how the sun or the moon looks.
+# set outside = {
+  'winter': {'sky': ('indigo-9', 'indigo-5', 'violet-3'), 'far': 'indigo-4', 'near': 'indigo-7', 'cap': 'gray-0', 'ground': 'gray-0', 'shade': 'indigo-1', 'light': 'yellow-1', 'falls': 'white'},
+  'spring': {'sky': ('blue-4', 'cyan-2', 'pink-1'), 'far': 'violet-3', 'near': 'teal-5', 'cap': 'gray-0', 'ground': 'lime-5', 'shade': 'green-6', 'light': 'yellow-3', 'falls': 'pink-2'},
+  'summer': {'sky': ('blue-6', 'blue-3', 'yellow-1'), 'far': 'indigo-3', 'near': 'green-7', 'cap': 'gray-1', 'ground': 'lime-6', 'shade': 'lime-8', 'light': 'yellow-4', 'falls': ''},
+  'autumn': {'sky': ('grape-7', 'orange-5', 'yellow-3'), 'far': 'grape-4', 'near': 'orange-8', 'cap': 'orange-1', 'ground': 'yellow-7', 'shade': 'orange-7', 'light': 'orange-3', 'falls': 'orange-6'},
+}[season]
+
+<div class="lounge-room" data-season="{{season}}">
+  <svg class="room" viewBox="0 -130 1200 730" preserveAspectRatio="xMidYMax slice" role="img" aria-label="{{_('Ένα καταφύγιο στο βουνό με τζάκι, σαμπάνια και σούσι') if evening else _('Ένα καταφύγιο στο βουνό, με καναπέ, τζάκι και τηλεόραση')}}">
+    <defs>
+      <linearGradient id="room-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--oc-{{outside.sky[0]}})"/><stop offset=".55" stop-color="var(--oc-{{outside.sky[1]}})"/><stop offset="1" stop-color="var(--oc-{{outside.sky[2]}})"/></linearGradient>
+      <radialGradient id="room-light"><stop offset="0" stop-color="var(--oc-yellow-4)" stop-opacity=".5"/><stop offset="1" stop-color="var(--oc-yellow-4)" stop-opacity="0"/></radialGradient>
+      <radialGradient id="room-fire"><stop offset="0" stop-color="var(--oc-orange-5)" stop-opacity=".62"/><stop offset="1" stop-color="var(--oc-orange-6)" stop-opacity="0"/></radialGradient>
+      <clipPath id="room-glass"><path d="M244 318V-22L600-118 956-22V318z"/></clipPath>
+      <clipPath id="room-flute"><path d="M-10 0Q-12 33 0 41 12 33 10 0z"/></clipPath>
+    </defs>
+
+    ## The walls out of logs, and the floor.
+    <rect y="-130" width="1200" height="730" class="room-wall"/>
+    <path d="M0-86H1200M0-40H1200M0 6H1200M0 52H1200M0 98H1200M0 144H1200M0 190H1200M0 236H1200M0 282H1200M0 372H1200M0 418H1200M0 464H1200" class="room-logs" stroke-width="5"/>
+    <rect y="480" width="1200" height="120" class="room-floor"/>
+    <g class="room-boards" stroke-width="2"><path d="M0 512H1200M0 552H1200M120 480V512M420 480V512M760 480V512M1040 480V512M260 512V552M620 512V552M930 512V552M80 552V600M480 552V600M840 552V600M1130 552V600"/></g>
+
+    ## The window under the roof: the mountains, and what happens at midnight.
+    <g clip-path="url(#room-glass)">
+      <rect x="236" y="-130" width="728" height="460" fill="url(#room-sky)"/>
+      # if season == 'winter'
+        <g fill="var(--oc-white)" opacity=".85"><rect x="306" y="-12" width="3" height="3" rx="1.500"/><rect x="352" y="-34" width="3" height="3" rx="1.500"/><rect x="268" y="34" width="2" height="2" rx="1"/><rect x="452" y="-62" width="3" height="3" rx="1.500"/><rect x="540" y="-84" width="2" height="2" rx="1"/><rect x="690" y="-78" width="3" height="3" rx="1.500"/><rect x="934" y="22" width="2" height="2" rx="1"/><rect x="760" y="-56" width="2" height="2" rx="1"/></g>
+      # endif
+      <rect x="858" y="-28" width="52" height="52" rx="26" fill="var(--oc-{{outside.light}})"/><rect x="838" y="-48" width="92" height="92" rx="46" fill="var(--oc-{{outside.light}})" opacity=".2"/>
+      <path d="M236 190L300 70 340 118 420-10 470 50 560-46 640 40 720-26 800 74 862 40 964 176V330H236z" fill="var(--oc-{{outside.far}})"/>
+      <path d="M300 70l-22 41 14-8 12 12 14-14 14 9zM420-10l-32 51 20-10 14 16 18-18 20 10zM560-46l-40 42 22-5 16 16 20-18 26 6zM720-26l-40 33 22-3 14 14 20-16 22 8zM862 40l-28 15 20 2 12 12 14-14 14 2z" fill="var(--oc-{{outside.cap}})"/>
+      <path d="M236 250L292 168 330 206 372 166 470 250H740L826 158 868 200 912 152 964 212V330H236z" fill="var(--oc-{{outside.near}})"/>
+      # if season == 'summer'
+        ## The lake of the summer.
+        <path d="M236 246q64-14 180 0 190 16 340 0 120-16 208 0v44H236z" fill="var(--oc-cyan-4)"/><path d="M252 262h40M308 272h34M866 262h44M918 274h30" stroke="var(--oc-white)" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+      # endif
+      <path d="M236 284Q300 258 372 276T560 284 760 280 964 268V330H236z" fill="var(--oc-{{outside.ground}})"/><path d="M236 306Q340 288 440 306T700 304 964 296V330H236z" fill="var(--oc-{{outside.shade}})"/>
+      # if season == 'winter'
+        {{pine(270, 300, 128, 'green-9', true)}}{{pine(326, 296, 92, 'green-8', true)}}{{pine(938, 300, 140, 'green-9', true)}}{{pine(884, 294, 96, 'green-8', true)}}
+      # elif season == 'spring'
+        {{crown(274, 300, 126, 'pink-3', 'pink-1')}}{{pine(330, 290, 84, 'green-7')}}{{crown(930, 300, 134, 'pink-3', 'pink-1')}}{{pine(876, 290, 90, 'green-7')}}
+        # for x, y, colour in [(252, 304, 'yellow-3'), (292, 308, 'white'), (312, 300, 'red-5'), (344, 306, 'yellow-3'), (862, 302, 'red-5'), (894, 308, 'yellow-3'), (908, 300, 'white'), (948, 306, 'red-5')]
+          <rect x="{{x}}" y="{{y}}" width="8" height="8" rx="3.500" fill="var(--oc-{{colour}})"/>
+        # endfor
+      # elif season == 'summer'
+        {{pine(262, 300, 112, 'green-8')}}{{pine(304, 292, 78, 'green-7')}}{{pine(940, 300, 126, 'green-8')}}
+        ## Somebody sleeps outside.
+        <path d="M852 306l30-46 30 46z" fill="var(--oc-orange-5)"/><path d="M882 260l11 46h-22z" fill="var(--oc-gray-8)"/>
+      # else
+        {{crown(274, 300, 130, 'orange-6', 'yellow-4')}}{{crown(330, 296, 88, 'red-7', 'orange-5')}}{{crown(930, 300, 138, 'red-7', 'orange-5')}}{{crown(874, 296, 92, 'yellow-6', 'yellow-3')}}
+      # endif
+      # if evening
+      <g class="room-new-year">
+        {{burst(300, 40, 44, 'yellow-4', 0)}}{{burst(906, 66, 46, 'pink-4', 1)}}{{burst(430, -40, 34, 'cyan-3', 2)}}{{burst(770, -34, 34, 'lime-4', 3)}}{{burst(300, 190, 34, 'orange-4', 4)}}
+        <text x="600" y="-32" text-anchor="middle" class="room-year">{{year}}</text>
+      </g>
+      # endif
+      # if outside.falls
+        <g class="room-falls is-{{season}}" fill="var(--oc-{{outside.falls}})">
+          # for x, y, r in [(250, 20, 6), (268, 150, 7), (286, 300, 5), (304, 90, 7), (322, 230, 6), (342, 30, 7), (352, 360, 5), (404, 10, 6), (466, 44, 5), (538, 8, 6), (610, 38, 5), (684, 4, 6), (752, 42, 5), (812, 14, 6), (850, 250, 6), (862, 110, 7), (880, 330, 6), (898, 40, 7), (916, 190, 6), (932, 280, 5), (944, 90, 7), (952, 400, 5)]
+            # for up in (0, 440)
+              # if season == 'winter'
+                <rect x="{{x}}" y="{{y - 120 - up}}" width="{{r}}" height="{{r}}" rx="{{r / 2}}"/>
+              # else
+                <path d="M{{x}} {{y - 120 - up}}q{{r}}-{{r}} {{r * 2}} 0-{{r}} {{r}}-{{r * 2}} 0z" transform="rotate({{(x * 7) % 180}} {{x + r}} {{y - 120 - up}})" {{'fill="var(--oc-yellow-5)"'|safe if season == 'autumn' and loop.index0 == 0 and x % 4 == 0}}/>
+              # endif
+            # endfor
+          # endfor
+        </g>
+      # endif
+    </g>
+    ## Its frame, and the beams of the roof.
+    <path d="M244 318V-22L600-118 956-22V318" fill="none" class="room-bars" stroke-width="14"/><path d="M352-51V318M848-51V318" class="room-bars" stroke-width="8"/>
+    <rect x="226" y="312" width="748" height="18" rx="6" class="room-wood"/>
+    <path d="M-20 62L600-142 1220 62V20L600-184-20 20z" class="room-beam"/>
+    # if season == 'winter'
+      <path d="M252 312Q262 296 290 302 316 290 344 302V312zM856 312Q874 298 900 303 926 290 948 302V312z" fill="var(--oc-gray-0)"/>
+    # endif
+    <path d="M226-12Q330 20 420-62 510-12 600-112 690-12 780-62 870 20 974-12" fill="none" class="room-wire" stroke-width="3"/>
+    {{bulb(262, -2, 'a')}}{{bulb(306, 0, 'b')}}{{bulb(352, -12, 'a')}}{{bulb(396, -40, 'b')}}{{bulb(456, -44, 'a')}}{{bulb(512, -46, 'b')}}{{bulb(688, -46, 'a')}}{{bulb(744, -44, 'b')}}{{bulb(804, -40, 'a')}}{{bulb(848, -12, 'b')}}{{bulb(894, 0, 'a')}}{{bulb(938, -2, 'b')}}
+
+    ## The TV, that hangs from the roof. What is on comes on top of it.
+    <path d="M430-62V24M770-62V24" class="room-wire" stroke-width="4"/>
+    <rect x="352" y="18" width="496" height="290" rx="16" fill="var(--oc-gray-9)" stroke="var(--oc-black)" stroke-width="3"/>
+    <rect x="365" y="30" width="470" height="264.400" rx="6" fill="var(--oc-black)"/>
+
+    ## The fireplace, for whoever has a wider screen.
+    # if season in ('winter', 'autumn')
+      <rect x="-90" y="240" width="430" height="360" fill="url(#room-fire)" class="room-warm"/>
+    # endif
+    <g transform="translate(-58 59) scale(.88)">
+      <rect x="92" y="262" width="216" height="230" rx="6" class="room-stone"/>
+      <path d="M92 300h216M92 338h36M272 338h36M92 376h36M272 376h36M92 414h36M272 414h36M92 452h36M272 452h36M146 262v38M200 262v38M254 262v38" class="room-joints" stroke-width="3"/>
+      <path d="M128 492V366Q128 322 200 322 272 322 272 366V492z" class="room-hearth"/>
+      # if season in ('winter', 'autumn')
+      <g class="room-flames"><path d="M200 366Q236 408 230 446 226 480 200 482 174 480 170 446 170 424 184 408 186 424 194 426 206 404 200 366z" fill="var(--oc-orange-6)"/><path d="M168 412Q190 440 186 462 182 482 168 482 150 480 150 460 150 444 160 434 164 428 168 412z" fill="var(--oc-orange-5)"/><path d="M232 418Q252 442 248 464 244 482 232 482 216 480 216 462 216 446 226 438 230 430 232 418z" fill="var(--oc-orange-5)"/><path d="M200 412Q220 438 216 460 212 480 200 480 186 478 186 460 186 446 194 440 200 430 200 412z" fill="var(--oc-yellow-4)"/></g>
+      <g stroke="var(--oc-gray-9)" stroke-width="2.500"><rect x="146" y="470" width="108" height="16" rx="8" class="room-log"/><rect x="158" y="458" width="84" height="14" rx="7" class="room-log" transform="rotate(-6 200 465)"/></g>
+      # else
+      ## It is warm outside: flowers, until somebody is cold again.
+      <g stroke="var(--oc-gray-9)" stroke-width="2.500" stroke-linejoin="round"><path d="M172 440h56l-7 42q-1 4-5 4h-32q-4 0-5-4z" fill="var(--oc-blue-6)"/><path d="M200 440V392M200 440Q186 420 172 404M200 440Q214 420 230 406" fill="none" stroke="var(--oc-green-7)" stroke-width="5" stroke-linecap="round"/></g>
+      # for x, y in [(200, 384), (170, 398), (232, 400)]
+        <g transform="translate({{x}} {{y}})"><g fill="var(--oc-{{'yellow-5' if season == 'summer' else 'pink-4'}})" stroke="var(--oc-gray-9)" stroke-width="1.500">{% for turn in range(0, 360, 45) %}<path d="M0-5Q9-16 0-24-9-16 0-5z" transform="rotate({{turn}})"/>{% endfor %}</g><rect x="-8" y="-8" width="16" height="16" rx="8" fill="var(--oc-{{'orange-9' if season == 'summer' else 'yellow-4'}})" stroke="var(--oc-gray-9)" stroke-width="1.500"/></g>
+      # endfor
+      # endif
+      <rect x="74" y="246" width="252" height="20" rx="5" class="room-wood"/>
+      # if at_christmas
+      ## What hangs on it.
+      <g stroke="var(--oc-gray-8)" stroke-width="2.500" stroke-linejoin="round"><path d="M112 268h24v26q0 8 10 12 10 5 6 14-6 9-20 4-20-6-20-22z" fill="var(--oc-red-7)"/><rect x="108" y="264" width="32" height="12" rx="5" fill="var(--oc-gray-0)"/><path d="M264 268h24v34q0 16-20 22-14 5-20-4-4-9 6-14 10-4 10-12z" fill="var(--oc-green-8)"/><rect x="260" y="264" width="32" height="12" rx="5" fill="var(--oc-gray-0)"/></g>
+      # endif
+      {{candle(112, 246, 30)}}{{candle(134, 246, 20)}}{{candle(286, 246, 26)}}
+      <rect x="164" y="152" width="72" height="84" rx="6" fill="var(--oc-yellow-6)"/><rect x="171" y="159" width="58" height="70" rx="4" fill="var(--oc-yellow-0)"/><svg x="172" y="162" width="56" height="64" viewBox="0 -6 64 70">{{potato('', 'room-frame')}}</svg>{% if at_christmas %}<image href="/p/img/christmas/santa-hat.svg" x="170" y="151" width="42" height="36" transform="rotate(-14 191 169)"/>{% endif %}
+    </g>
+
+    # if at_christmas
+    ## The tree and its presents on the other side.
+    <rect x="900" y="90" width="330" height="420" fill="url(#room-light)" class="room-warm"/>
+    <g class="room-tree" transform="translate(202 74) scale(.85)">
+    <svg x="910" y="150" width="256" height="352" viewBox="0 -6 160 220">
+      <g stroke="var(--oc-gray-8)" stroke-width="3" stroke-linejoin="round">
+        <rect x="70" y="170" width="20" height="22" fill="var(--oc-orange-9)"/><path d="M54 188h52l-5 20a4 4 0 0 1-4 3H63a4 4 0 0 1-4-3z" fill="var(--oc-red-6)"/>
+        <path d="M80 96C62 130 37 151 10 172q17.500 11 35 0q17.500 11 35 0q17.500 11 35 0q17.500 11 35 0C123 151 98 130 80 96z" fill="var(--oc-green-9)"/><path d="M80 58C66 89 47 107 26 126q13.500 11 27 0q13.500 11 27 0q13.500 11 27 0q13.500 11 27 0C113 107 94 89 80 58z" fill="var(--oc-green-8)"/><path d="M80 24C70 49 56 64 42 80q9.500 11 19 0q9.500 11 19 0q9.500 11 19 0q9.500 11 19 0C104 64 90 49 80 24z" fill="var(--oc-green-7)"/>
+        <path d="M80 4L85.600 15.200L98 17L89 25.700L91.200 38L80 32.100L68.800 38L71 25.700L62 17L74.400 15.200z" fill="var(--oc-yellow-5)"/>
+      </g>
+      <path d="M17 169C38 155 55 143 65 130M33 123C48 111 61 100 68 89M49 77C57 68 66 59 72 49M58 197h44" fill="none" stroke="var(--oc-gray-0)" stroke-width="4" stroke-linecap="round" opacity=".9"/>
+      # for x, y, colour in [(72, 66, 'red-5'), (92, 74, 'yellow-4'), (58, 112, 'pink-4'), (84, 106, 'cyan-3'), (106, 118, 'red-5'), (38, 160, 'yellow-4'), (66, 152, 'red-5'), (96, 160, 'pink-4'), (122, 156, 'cyan-3')]
+        <g class="room-lit is-{{loop.cycle('a', 'b')}}"><rect x="{{x - 10}}" y="{{y - 10}}" width="20" height="20" rx="10" fill="var(--oc-{{colour}})" opacity=".32"/></g><rect x="{{x - 5}}" y="{{y - 5}}" width="10" height="10" rx="5" fill="var(--oc-{{colour}})" stroke="var(--oc-gray-8)" stroke-width="1.600"/>
+      # endfor
+    </svg>
+    <g stroke="var(--oc-gray-8)" stroke-width="3" stroke-linejoin="round"><rect x="930" y="470" width="62" height="46" rx="5" fill="var(--oc-indigo-5)"/><path d="M930 488h62M961 470v46M961 470q-18-20-22-6 4 8 22 6 18-20 22-6-4 8-22 6" fill="none" stroke="var(--oc-yellow-4)" stroke-width="5"/><rect x="1104" y="482" width="50" height="38" rx="5" fill="var(--oc-red-6)"/><path d="M1129 482v38M1104 498h50" fill="none" stroke="var(--oc-gray-0)" stroke-width="5"/></g>
+    </g>
+    # else
+    ## Without a tree: whoever came in on a bike, and what they have hung up.
+    <g transform="translate(212 74) scale(.84)" stroke="var(--oc-gray-9)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+      <rect x="900" y="176" width="230" height="16" rx="6" class="room-wood"/>
+      # for x in (926, 984, 1046, 1104)
+        <path d="M{{x}} 192v8q0 8 9 8" fill="none" stroke="var(--oc-yellow-6)" stroke-width="6"/>
+      # endfor
+      <path d="M914 206q13-10 26 0l10 84q2 10-8 10h-30q-10 0-8-10z" fill="var(--oc-orange-6)"/><rect x="911" y="248" width="32" height="34" rx="6" fill="var(--oc-orange-4)"/><path d="M911 260h32" fill="none"/>
+      <path d="M1032 222q0-26 27-26t30 26q-28-9-57 0z" fill="var(--oc-grape-6)"/><path d="M1044 212q4-9 12-11M1058 210q5-7 12-7" fill="none" stroke="var(--oc-gray-0)"/>
+      <path d="M1106 206l12 58-10 10-9 0-10-10z" fill="var(--oc-teal-5)"/><path d="M1096 244h16" fill="none" stroke="var(--oc-gray-0)"/>
+      <g fill="none"><rect x="890" y="396" width="116" height="116" rx="58" stroke-width="9"/><rect x="1060" y="396" width="116" height="116" rx="58" stroke-width="9"/><path d="M948 454L986 372H1094L1030 454zM986 372L1030 454M1094 372L1118 454" stroke-width="12"/><path d="M948 454L986 372H1094L1030 454zM986 372L1030 454M1094 372L1118 454" stroke="var(--oc-lime-5)" stroke-width="6"/><path d="M986 372L978 350M962 350h34M1094 372L1086 342h24q10 0 10 10" stroke-width="7"/></g>
+      <rect x="1020" y="444" width="20" height="20" rx="10" fill="var(--oc-gray-4)"/>
+    </g>
+    # endif
+
+    ## The rug and the sofa, with somebody on it already.
+    <rect x="250" y="508" width="700" height="74" rx="37" class="room-rug"/><rect x="266" y="516" width="668" height="58" rx="29" fill="none" class="room-rug-line" stroke-width="4" stroke-dasharray="14 10"/>
+    <g stroke="var(--oc-gray-9)" stroke-width="3.500" stroke-linejoin="round">
+      <path d="M366 498v18M834 498v18" stroke-width="12" stroke-linecap="round" class="room-legs"/>
+      <rect x="348" y="342" width="504" height="124" rx="34" class="room-sofa"/>
+      <path d="M516 350V440M684 350V440" fill="none" class="room-seams"/>
+      <rect x="352" y="424" width="496" height="76" rx="22" class="room-sofa-seat"/>
+      <path d="M600 428V496" fill="none" class="room-seams"/>
+      <rect x="318" y="386" width="66" height="116" rx="28" class="room-sofa-arm"/><rect x="816" y="386" width="66" height="116" rx="28" class="room-sofa-arm"/>
+      <rect x="392" y="364" width="70" height="66" rx="16" fill="var(--oc-yellow-5)" transform="rotate(-12 427 397)"/><rect x="742" y="364" width="70" height="66" rx="16" fill="var(--oc-red-7)" transform="rotate(12 777 397)"/>
+      <path d="M752 384l44 9M750 398l44 9" fill="none" stroke="var(--oc-gray-0)" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <g class="room-potato"><svg x="668" y="312" width="96" height="110" viewBox="0 -10 64 74">{{potato('year' if evening else '', 'room-guest')}}</svg></g>
+
+    ## The table, and what is on it.
+    <rect x="330" y="380" width="540" height="220" fill="url(#room-light)" opacity=".5"/>
+    <g stroke="var(--oc-gray-9)" stroke-width="3.500" stroke-linejoin="round"><path d="M420 516L404 580M780 516L796 580" stroke-width="13" class="room-legs" stroke-linecap="round"/><rect x="372" y="496" width="456" height="24" rx="10" class="room-table"/></g>
+    <path d="M388 502H812" fill="none" stroke="var(--oc-orange-2)" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+    # if evening
+    <g class="room-champagne" data-lounge-pop role="button" tabindex="0" aria-label="{{_('Άνοιξε σαμπάνια')}}">
+      <rect x="386" y="330" width="116" height="170" fill="transparent"/>
+      <g class="room-bottle" stroke="var(--oc-gray-9)" stroke-width="3" stroke-linejoin="round">
+        <path d="M428 392Q430 372 434 360V346h20v14q4 12 6 32V470h-32z" fill="var(--oc-green-9)" transform="rotate(9 444 420)"/>
+        <g transform="rotate(9 444 420)"><path d="M433 366V344h22v22q-11 7-22 0z" fill="var(--oc-yellow-5)"/><rect x="427.500" y="402" width="33" height="30" fill="var(--oc-yellow-0)"/><path d="M434 412h20M437 421h14" fill="none" stroke="var(--oc-yellow-8)" stroke-width="2.500"/><g class="room-cork"><rect x="437" y="330" width="14" height="16" rx="4" fill="var(--oc-orange-2)"/><rect x="434.500" y="326" width="19" height="8" rx="4" fill="var(--oc-orange-3)"/></g>
+          <g class="room-spray" fill="none" stroke="var(--oc-yellow-0)" stroke-width="4" stroke-linecap="round"><path d="M444 336V300M438 336Q430 314 418 304M450 336Q458 314 470 304M434 340Q420 330 404 330M454 340Q468 330 484 330"/></g></g>
+      </g>
+      <g stroke="var(--oc-gray-9)" stroke-width="3" stroke-linejoin="round">
+        <path d="M404 436l16-10 14 8-4 12zM462 434l14-9 14 8-8 14z" fill="var(--oc-cyan-0)"/><path d="M430 440l14-10 16 8-6 12z" fill="var(--oc-gray-0)"/>
+        <path d="M394 440H494L484 492Q482 500 474 500H414Q406 500 404 492z" fill="var(--oc-gray-3)"/><path d="M392 434h104v11H392z" fill="var(--oc-gray-1)"/><path d="M394 456q-14 2-12 14 2 10 16 10M494 456q14 2 12 14-2 10-16 10" fill="none" stroke-width="4"/>
+      </g>
+      <path d="M412 454l6 36M424 454l3 36" fill="none" stroke="var(--oc-white)" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+    </g>
+    {{flute(532, 0)}}{{flute(562, 1)}}{{flute(592, 2)}}
+
+    <g stroke="var(--oc-gray-9)" stroke-width="3" stroke-linejoin="round"><rect x="618" y="482" width="196" height="12" rx="4" class="room-board"/><path d="M638 494v6M794 494v6" stroke-width="8"/></g>
+    {{piece('salmon', 'x="620" y="450" width="48" height="35"')}}{{piece('tuna', 'x="663" y="452" width="44" height="32"')}}{{piece('prawn', 'x="703" y="450" width="48" height="35"')}}{{piece('avocado', 'x="746" y="452" width="44" height="32"')}}
+    {{piece('avocado', 'x="642" y="422" width="44" height="32"')}}{{piece('salmon', 'x="682" y="420" width="48" height="35"')}}{{piece('tuna', 'x="725" y="422" width="44" height="32"')}}
+    <path d="M782 478L826 426M790 480L836 432" fill="none" stroke="var(--oc-red-8)" stroke-width="5" stroke-linecap="round"/>
+    # else
+    ## A can of balls and a racket, a game of chess that somebody has left, and coffee.
+    <g stroke="var(--oc-gray-9)" stroke-width="3" stroke-linejoin="round">
+      <g transform="rotate(-24 424 496)"><path d="M420 496V440" stroke-width="11" stroke-linecap="round"/><path d="M420 494V442" stroke="var(--oc-blue-6)" stroke-width="5" stroke-linecap="round"/><path d="M420 446Q392 420 392 384 392 346 420 346 448 346 448 384 448 420 420 446z" fill="var(--oc-gray-1)" fill-opacity=".22" stroke-width="10"/><path d="M420 446Q392 420 392 384 392 346 420 346 448 346 448 384 448 420 420 446z" fill="none" stroke="var(--oc-blue-5)" stroke-width="5"/><path d="M406 354V428M420 348V442M434 354V428M394 368H446M393 386H447M398 404H442M406 422H434" fill="none" stroke="var(--oc-gray-0)" stroke-width="1.600" opacity=".8"/></g>
+      <rect x="470" y="440" width="34" height="56" rx="6" fill="var(--oc-teal-5)"/><path d="M470 454h34M470 480h34" fill="none"/><rect x="474" y="424" width="26" height="26" rx="13" fill="var(--oc-lime-4)"/><path d="M479 428q9 9 1 18M495 428q-9 9-1 18" fill="none" stroke="var(--oc-white)" stroke-width="2.400"/><path d="M470 454h34v26h-34z" fill="var(--oc-gray-0)"/>
+      <rect x="514" y="470" width="26" height="26" rx="13" fill="var(--oc-lime-4)"/><path d="M519 474q9 9 1 18M535 474q-9 9-1 18" fill="none" stroke="var(--oc-white)" stroke-width="2.400"/>
+    </g>
+    <g stroke="var(--oc-gray-9)" stroke-width="2.600" stroke-linejoin="round">
+      <rect x="556" y="484" width="150" height="12" rx="3" class="room-board"/><path d="M563 484l12-8h112l12 8z" fill="var(--oc-orange-1)"/><path d="M588 484l7-8h18l-4 8zM626 484l1-8h19l2 8zM668 484l-5-8h18l8 8z" fill="var(--oc-gray-7)" stroke="none"/>
+      # for x, colour, dark in [(578, 'gray-0', 'gray-4'), (652, 'gray-8', 'gray-6')]
+        <path d="M{{x - 2}} 480h22l-3-7q-5-9-4-16h-8q1 7-4 16z" fill="var(--oc-{{colour}})"/><rect x="{{x + 2}}" y="446" width="14" height="14" rx="7" fill="var(--oc-{{colour}})"/>
+      # endfor
+      <path d="M606 480h26l-4-8q-5-14-4-24h-10q1 10-4 24z" fill="var(--oc-gray-0)"/><path d="M608 448l-4-15 8 5 7-10 7 10 8-5-4 15z" fill="var(--oc-gray-0)"/><path d="M619 428v-9M615 423h8" fill="none"/>
+    </g>
+    ## Something for whoever sits down, by the season.
+    # if season == 'winter'
+      # for x, colour in [(728, 'red-6'), (776, 'yellow-5')]
+        <g stroke="var(--oc-gray-9)" stroke-width="3" stroke-linejoin="round"><path d="M{{x + 30}} 466q14-3 14 8t-15 9" fill="none" stroke-width="5"/><path d="M{{x}} 460h32v28q0 8-8 8h-16q-8 0-8-8z" fill="var(--oc-{{colour}})"/><path d="M{{x + 1}} 460h30" stroke="var(--oc-orange-9)" stroke-width="4"/></g>
+        <path d="M{{x + 10}} 450q-6-8 0-15t0-15M{{x + 22}} 450q-6-8 0-15t0-15" fill="none" stroke="var(--oc-gray-0)" stroke-width="2.600" stroke-linecap="round" class="room-steam"/>
+      # endfor
+    # elif season == 'spring'
+      <g stroke="var(--oc-gray-9)" stroke-width="3" stroke-linejoin="round"><path d="M752 496q-12-14-6-30 3-8 1-14h26q-2 6 1 14 6 16-6 30z" fill="var(--oc-cyan-4)"/><path d="M760 452V420M760 452Q750 436 738 428M760 452Q772 436 784 430" fill="none" stroke="var(--oc-green-7)" stroke-width="4" stroke-linecap="round"/><path d="M748 422q-2-16 5-20l7 8 7-8q7 4 5 20-12 10-24 0z" fill="var(--oc-red-5)"/><path d="M726 432q-4-14 2-18l7 6 6-8q7 4 5 16-9 10-20 4zM776 434q-4-14 2-18l7 6 6-8q7 4 5 16-9 10-20 4z" fill="var(--oc-yellow-4)"/></g>
+    # elif season == 'summer'
+      # for x, colour in [(730, 'orange-4'), (776, 'pink-4')]
+        <g stroke="var(--oc-gray-9)" stroke-width="3" stroke-linejoin="round"><path d="M{{x + 20}} 452L{{x + 30}} 424h9" fill="none" stroke="var(--oc-red-6)" stroke-width="5"/><path d="M{{x}} 448h32l-5 48h-22z" fill="var(--oc-gray-0)" fill-opacity=".55"/><path d="M{{x + 1.500}} 462h29l-3.500 34h-22z" fill="var(--oc-{{colour}})"/><path d="M{{x + 7}} 468h9v9h-9zM{{x + 15}} 480h9v9h-9z" fill="var(--oc-white)" fill-opacity=".7" stroke-width="1.500"/><path d="M{{x - 8}} 448a9 9 0 0 1 18 0z" fill="var(--oc-yellow-3)"/></g>
+      # endfor
+    # else
+      <g stroke="var(--oc-gray-9)" stroke-width="3" stroke-linejoin="round"><path d="M764 458q-3-14 9-18" fill="none" stroke="var(--oc-green-8)" stroke-width="7" stroke-linecap="round"/><path d="M762 458q-16-8-28 2-12 12-4 26 6 11 20 10h26q14 1 20-10 8-14-4-26-12-10-30-2z" fill="var(--oc-orange-6)"/><path d="M746 460q-10 18 0 35M764 458v38M780 460q10 18 0 35" fill="none" stroke="var(--oc-orange-8)"/></g>
+    # endif
+    # endif
+
+    ## Its name, in neon under the roof.
+    <g class="room-neon"><text x="600" y="-20" text-anchor="middle">Lobby</text></g>
+    # if evening
+    <text x="600" y="398" text-anchor="middle" class="room-cheers" aria-hidden="true">{{_('Στην υγειά μας!')}}</text>
+    # endif
+  </svg>
+  # include 'lobby/tv.html'
+</div>

@@ -9,6 +9,10 @@ The short list. If you want to change something here, talk about it first.
 - **Tennis first.** The other clubs never push it off the front page. A member
   who doesn't play tennis lands on their own clubs instead, and whoever is new in the
   lobby, with tennis on top.
+- **One lobby for all the clubs.** Whoever is new hangs out in the same room, whichever club they
+  came for, and it is the one that the guests of a special night come to. It is always a shelter
+  in the mountains with the season outside its window, and Poures TV is always on in it. Nobody
+  hears there of anything that they aren't called to.
 - **Every club has a door, and the fan club has gates.** Nobody gets into a club without a yes
   from whoever has it. To be a fan takes one tap and nobody's yes, and it changes nothing for the
   clubs: a fan never counts as a member. What they get for it is more of what everybody can see
@@ -322,6 +326,8 @@ The short list. If you want to change something here, talk about it first.
   Nothing of the poker club ever goes out with one.
 - Members see the day and month of a birthday, and new users don't. The year, and the
   hour if you gave it, are for you and the admins, unless you open your Panta Rhei page.
+- Somebody new is on the sofa of the lobby only after their own tap. Then whoever has an account
+  sees their name and photo there, and a visitor hears only how many they are.
 - The notebook of a player is for them, for whoever sits in their box and for the admins.
   That somebody asked them for a seat, and what they said, stays between the two.
 - **What goes on downstairs stays downstairs.** The poker club is a closed one: who is in

@@ -1,0 +1,67 @@
+## What the lobby says, and what is tapped in it (site/lounge.ts): the reception, and the sofa with
+## whoever sits there (sofa.py). sofa: what this viewer may know of it.
+# import 'macro/potato.html' as potatoes
+
+## The ones who sit are in the room too, on the sofa.
+# if sofa.seats
+  <ul class="lobby-sitting" aria-hidden="true">
+    # for seat in sofa.seats[:4]
+      <li class="{{'is-here' if seat.is_here}}"><img src="{{seat.user_db.avatar_url_size(96)}}" alt=""></li>
+    # endfor
+  </ul>
+# endif
+
+<section class="lounge-card lobby-desk" id="lobby-desk">
+  <span class="lobby-clerk" aria-hidden="true">{{potatoes.potato('support', 'lobby-clerk')}}</span>
+  <span class="lobby-bell bi bi-bell-fill" aria-hidden="true"></span>
+  # if not viewer_db
+    <h1>{{_('Καλώς ήρθες!')}}</h1>
+    <p>{{_('Αυτό είναι το lobby. Δες τι παίζει στην TV, και διάλεξε club.')}}</p>
+    <a class="btn btn-primary btn-lg" href="{{url_for('signin', next=url_for('lobby_page'))}}">{{_('Είσοδος')}}</a>
+  # elif viewer_db.in_crew
+    <h1>{{_('Γεια σου, {name}', name=viewer_db.nickname or viewer_db.name)}}</h1>
+    <p>{{_('Εδώ κάθονται οι καινούριοι, μέχρι να τους ανοίξει κάποιο club. Κάτσε μαζί τους.')}}</p>
+  # else
+    <h1>{{_('Γεια σου, {name}', name=viewer_db.nickname or viewer_db.name)}}</h1>
+    <p>{{_('Είσαι στο lobby. Ζήτα να μπεις σε όποιο club θέλεις και ο αρχηγός του αποφασίζει.') if clubs_open() else _('Είσαι στο lobby. Τα club είναι κλειδωμένα προς το παρόν, αλλά κοιτάς όσο θες.')}}</p>
+  # endif
+  <a class="lobby-help" href="{{url_for('support_home')}}"><b>{{_('Κόλλησες;')}}</b> {{_('Μίλα με το support.')}}</a>
+  # if ticket
+    <a class="lounge-ticket" href="{{ticket.url}}">
+      <span><small>{{_('Είσαι στη λίστα')}}</small> <strong>{{ticket.when}}</strong></span>
+      <b>{{ticket.number}}</b>
+    </a>
+  # endif
+</section>
+
+# if sofa.count or can_sit
+  <section class="lounge-card lounge-people lobby-sofa" id="lobby-sofa">
+    <h2>{{_('Στον καναπέ')}} {% if sofa.count %}<span>{{sofa.count}}</span>{% endif %}</h2>
+    # if sofa.seats
+      <ul>
+        # for seat in sofa.seats
+          <li class="{{'is-here' if seat.is_here}}">
+            <img src="{{seat.user_db.avatar_url_size(80)}}" alt="" width="40" height="40">
+            <b>{{seat.user_db.nickname or seat.user_db.name}}</b>
+            # if seat.is_here
+              <i title="{{_('Είναι εδώ τώρα')}}"><span class="sr-only">{{_('Είναι εδώ τώρα')}}</span></i>
+            # endif
+          </li>
+        # endfor
+      </ul>
+    # elif can_sit
+      <p>{{_('Άδειος, και είναι μαλακός. Κάνε την αρχή.')}}</p>
+    # endif
+    # if can_sit
+      <form method="POST" action="{{url_for('lobby_page')}}" data-lounge-form>
+        {{sofa_form().csrf_token}}
+        # if sofa.sits
+          <button type="submit" name="do" value="stand" class="btn btn-link">{{_('Σήκω')}}</button>
+        # else
+          <button type="submit" name="do" value="sit" class="btn btn-primary btn-lg">{{_('Κάτσε κι εσύ')}}</button>
+          <small>{{_('Όσοι έχουν λογαριασμό θα βλέπουν το όνομα και τη φωτογραφία σου.')}}</small>
+        # endif
+      </form>
+    # endif
+  </section>
+# endif

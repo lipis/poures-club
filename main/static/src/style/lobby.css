@@ -1,0 +1,508 @@
+/* The lobby of all the clubs (lobby.html): the TV on the wall of its room, who sits on the sofa,
+   the reception, and a door for every club. The room itself is in lounge.css. */
+
+/* The TV ---------------------------------------------------------------------- */
+/* Its hole in the wall is 470 x 264 of the 730 that the room is high, and the set in it is as wide
+   as the small window (432px or more), whatever that comes to: then everything on it has the size
+   that it was made for. */
+.lobby-tv {
+  --px: 0.589;
+  position: absolute;
+  bottom: calc(305.6px * var(--px));
+  left: calc(50% - 235px * var(--px));
+  width: calc(470px * var(--px));
+  height: calc(264.4px * var(--px));
+  @media (--tablet-up) {
+    --px: 0.8493;
+  }
+}
+.lobby-tv-in {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 470px;
+  overflow: hidden;
+  border-radius: 6px;
+  transform: scale(var(--px));
+  transform-origin: 0 0;
+  .tv {
+    display: block;
+    margin: 0;
+  }
+  :is(.tv-channels, .tv-under, .tv-ticker, .tv-eve) {
+    display: none;
+  }
+  .tv-screen {
+    width: 470px;
+    margin: 0;
+    border-radius: 0;
+    > .tv-tube {
+      width: 470px;
+      height: 264.4px;
+      min-height: 0;
+      max-height: none;
+      aspect-ratio: auto;
+    }
+  }
+  .tv-bug {
+    top: 8px;
+    right: 8px;
+    font-size: 13px;
+  }
+}
+/* On its frame, and not on the picture. */
+.lobby-tv-big {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px 5px;
+  border-radius: 0 0 11px 11px;
+  background: var(--oc-gray-9);
+  color: var(--oc-gray-2);
+  font-family: var(--font-family-display);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  translate: -50% 0;
+  &::before {
+    position: absolute;
+    inset: -4px -14px -10px;
+    content: '';
+  }
+  &:is(:hover, :focus) {
+    color: var(--oc-lime-4);
+    text-decoration: none;
+  }
+  img {
+    width: 17px;
+    height: 17px;
+  }
+  @media (--tablet-up) {
+    font-size: 14px;
+  }
+}
+
+/* The sofa --------------------------------------------------------------------- */
+.lobby {
+  position: relative;
+  padding-bottom: 10px;
+}
+.lobby-sitting {
+  --seat: 42px;
+  position: absolute;
+  top: calc(6px + var(--room-height) * 0.688);
+  left: 50%;
+  display: flex;
+  justify-content: flex-start;
+  gap: 5px;
+  width: calc(var(--seat) * 4 + 15px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+  translate: -58% 0;
+  @media (--tablet-up) {
+    --seat: 60px;
+  }
+  li {
+    position: relative;
+    width: var(--seat);
+    height: var(--seat);
+  }
+  img {
+    width: 100%;
+    height: 100%;
+    border: 2px solid var(--oc-gray-9);
+    border-radius: 30%;
+    object-fit: cover;
+  }
+}
+/* Who is there right now has a light. */
+.lobby-sofa i,
+.lobby-sitting .is-here::after {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 4px;
+  background: var(--oc-green-6);
+}
+.lobby-sitting .is-here::after {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  border: 2px solid var(--oc-gray-9);
+  box-sizing: content-box;
+  content: '';
+}
+.lobby-sofa {
+  form {
+    display: grid;
+    justify-items: center;
+    gap: 7px;
+    margin-top: 14px;
+  }
+  .btn-lg {
+    min-height: 50px;
+    padding-inline: 30px;
+    border-radius: 14px;
+    font-weight: 800;
+  }
+  small {
+    color: var(--lounge-ink);
+    font-size: 13.5px;
+    text-wrap: balance;
+  }
+}
+
+/* The reception ----------------------------------------------------------------- */
+/* With room for it, the sofa is next to the counter. */
+.lobby .lounge-part {
+  @media (--tablet-up) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    max-width: 940px;
+    > .lounge-card {
+      margin-top: 26px;
+    }
+  }
+}
+/* The card is the counter, and whoever picks up stands behind it. */
+.lounge-part > .lobby-desk:is(:first-child, .lobby-sitting + *) {
+  margin-top: 26px;
+  border-top: 9px solid color-mix(in srgb, var(--oc-orange-9) 62%, var(--oc-gray-8));
+  border-radius: 12px 12px 22px 22px;
+  @media (--phone) {
+    margin-top: 22px;
+  }
+}
+.lobby-clerk {
+  position: absolute;
+  right: 26px;
+  bottom: calc(100% + 9px);
+  z-index: -1;
+  width: 86px;
+  height: 66px;
+  overflow: hidden;
+  svg {
+    display: block;
+    width: 86px;
+    height: 86px;
+  }
+  @media (--phone) {
+    right: 16px;
+  }
+}
+.lobby-bell {
+  position: absolute;
+  bottom: calc(100% + 9px);
+  left: 30px;
+  color: var(--oc-yellow-5);
+  font-size: 23px;
+}
+.lobby-help {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 9px 16px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--oc-yellow-9) 11%, transparent);
+  color: var(--oc-gray-9);
+  &:is(:hover, :focus) {
+    background: color-mix(in srgb, var(--oc-yellow-9) 20%, transparent);
+    color: var(--oc-gray-9);
+    text-decoration: none;
+  }
+}
+.lounge-card > a.lounge-ticket {
+  margin: 18px auto 0;
+  strong {
+    font-size: 19px;
+  }
+  &:is(:hover, :focus) {
+    color: var(--oc-pink-9);
+    text-decoration: none;
+  }
+}
+
+.lobby-desk .btn + .lobby-help {
+  margin-top: 16px;
+}
+
+/* The doors ------------------------------------------------------------------------ */
+.lobby-page .home-section-title {
+  display: block;
+  margin: 0;
+}
+.lobby-page :is(.home-section-title, .lobby-meanwhile) h2 {
+  margin: 30px 0 16px;
+  color: var(--oc-yellow-1);
+  font-size: 24px;
+  text-align: center;
+}
+.lobby-page .home-door {
+  max-width: 620px;
+  margin: 14px auto;
+}
+.lobby-doors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 12px;
+  @media (--tablet-up) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+  @media (--desktop-up) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+/* A door out of wood, with the sign of the club on it, a handle and light from under it. All of
+   it opens the page of the club, but for the button. */
+.lobby-club {
+  --wood: color-mix(in srgb, var(--oc-orange-9) 38%, var(--oc-gray-7));
+  --plank: color-mix(in srgb, var(--oc-orange-9) 34%, var(--oc-gray-8));
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 236px;
+  padding: 14px 12px 16px;
+  border: 7px solid color-mix(in srgb, var(--oc-orange-9) 58%, var(--oc-gray-8));
+  border-bottom: 0;
+  border-radius: 16px 16px 0 0;
+  background:
+    linear-gradient(var(--plank), var(--plank)) 25% 0 / 2px 100% no-repeat,
+    linear-gradient(var(--plank), var(--plank)) 50% 0 / 2px 100% no-repeat,
+    linear-gradient(var(--plank), var(--plank)) 75% 0 / 2px 100% no-repeat,
+    var(--wood);
+  box-shadow:
+    0 4px 0 var(--oc-yellow-3),
+    0 9px 22px color-mix(in srgb, var(--oc-yellow-5) 30%, transparent);
+  /* Somebody has to open: there is more light behind it. */
+  &:has(.lobby-waits),
+  &:has(.lobby-club-link:is(:hover, :focus-visible)) {
+    border-color: var(--oc-yellow-6);
+  }
+  &::after {
+    position: absolute;
+    right: 6px;
+    bottom: 26px;
+    width: 9px;
+    height: 24px;
+    border: 2px solid var(--oc-gray-9);
+    border-radius: 5px;
+    background: var(--oc-yellow-5);
+    content: '';
+  }
+  .club-icon {
+    align-self: center;
+    width: 58px;
+    height: 58px;
+    border-radius: 15px;
+    box-shadow: 0 3px 0 color-mix(in srgb, var(--oc-black) 35%, transparent);
+  }
+}
+.lobby-club-link {
+  color: inherit;
+  &:is(:hover, :focus) {
+    color: inherit;
+    text-decoration: none;
+  }
+  &::after {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    content: '';
+  }
+}
+.lobby-sign {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 9px 8px 10px;
+  border-radius: 11px;
+  background: var(--lounge-paper);
+  color: var(--oc-gray-9);
+  font-size: 13px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  text-align: center;
+  text-wrap: balance;
+  > b {
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  > span {
+    color: var(--oc-gray-7);
+  }
+}
+.lobby-first {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  margin-top: 4px;
+  font-size: 14px;
+  :is(img, .persona) {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    object-fit: cover;
+  }
+}
+.lobby-number {
+  margin-top: -4px;
+  color: var(--oc-yellow-1);
+  font-size: 13px;
+  line-height: 1.25;
+  text-align: center;
+  b {
+    color: var(--oc-white);
+    font-size: 15px;
+    white-space: nowrap;
+  }
+}
+.lobby-door {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 10px;
+  min-height: 44px;
+  margin: auto 0 0;
+  padding-right: 13px;
+  color: var(--oc-yellow-0);
+  font-size: 14px;
+  text-align: center;
+  .btn {
+    width: 100%;
+    min-height: 44px;
+    padding-inline: 6px;
+    white-space: normal;
+  }
+}
+.lobby-waits {
+  color: var(--oc-yellow-2);
+  font-weight: 700;
+}
+/* Tennis has two of them, and is as wide as the hall. */
+.lobby-main {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: 100%;
+  max-width: 680px;
+  min-height: 0;
+  padding: 18px;
+  &::after {
+    bottom: 45%;
+  }
+  .lobby-sign {
+    align-self: center;
+    min-width: 210px;
+  }
+  .lobby-door {
+    width: 100%;
+    max-width: 320px;
+    margin: 0 auto;
+    padding: 0;
+  }
+}
+.lobby-top {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 13px 8px;
+  border-radius: 13px;
+  background: var(--lounge-paper);
+}
+.lobby-top-one {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  text-align: center;
+}
+.lobby-top-face {
+  position: relative;
+  img {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    object-fit: cover;
+  }
+  b {
+    position: absolute;
+    right: -6px;
+    bottom: -4px;
+    min-width: 20px;
+    padding: 0 5px;
+    border: 2px solid var(--lounge-paper);
+    border-radius: 7px;
+    background: var(--oc-gray-8);
+    color: var(--oc-white);
+    font-size: 12px;
+    line-height: 16px;
+  }
+}
+.lobby-top-one:first-child .lobby-top-face b {
+  background: var(--oc-teal-8);
+}
+.lobby-top-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--oc-gray-7);
+  font-size: 13px;
+  b {
+    color: var(--oc-gray-9);
+    font-size: 14px;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    @media (--tablet-up) {
+      font-size: 16px;
+    }
+  }
+}
+
+/* What there is to do in the meantime ----------------------------------------------- */
+.lobby-meanwhile {
+  display: grid;
+  gap: 12px;
+  > * {
+    max-width: none;
+    margin: 0;
+  }
+}
+/* The way in for whoever would sit in a box, and not play. */
+.lobby-box-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 13px;
+  background: var(--oc-lime-3);
+  color: var(--oc-gray-9);
+  font-size: 23px;
+}
+
+/* On a special night, under what it says. */
+.lounge-on {
+  margin: 14px 0 0;
+  text-align: center;
+  .btn-link {
+    min-height: 44px;
+    color: var(--oc-yellow-1);
+  }
+}

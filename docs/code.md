@@ -42,7 +42,13 @@ Read that first: `guide.py`, `branches.py`, `training.py`, `support.py`, `though
 `slips.py`, `chips.py`, `poker.py`, `poker_tour.py`, `poker_persona.py`, `poker_career.py`,
 `big_table.py`, `announcer.py`, `clubs.py`, `invites.py`, `tennis_profile.py`, `chess_profile.py`, `chess_tour.py`,
 `chess_title.py`, `camps.py`, `teams.py`, `diplomas.py`, `academy.py`, `animals.py`, `flow.py`,
-`bulldogs.py`, `instagram.py`, `push.py`, `branch_tree.py`, `statutes.py` and `shares.py`.
+`bulldogs.py`, `instagram.py`, `push.py`, `branch_tree.py`, `statutes.py`, `sofa.py` and
+`shares.py`.
+
+The lobby is one room for everybody (`control/lobby.py`, `lobby/room.html`), and the guests of a
+special night get the same one with other things on its table (`control/lounge.py`). What is
+outside its window comes from `seasons.shelter()`. A phone shows only the middle of it, so
+whatever matters stands there.
 
 From the big button of a poker night to its first cards there are ten minutes, on every screen:
 `count()` in `poker_notify.py` starts them, `poker/night_count.html` and `site/poker.ts` are the

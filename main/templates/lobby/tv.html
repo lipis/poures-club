@@ -1,0 +1,9 @@
+## Poures TV on the wall of the lobby (lobby/room.html): only its screen, as in the small window out
+## of the browser (tv/window.html), and one tap to have all of it with its channels.
+# set tv = tv_set()
+<div class="lobby-tv" hx-boost="false">
+  <div class="lobby-tv-in">
+    # include 'tv/set.html'
+  </div>
+  <a class="lobby-tv-big" href="{{url_for('tv_home')}}"><img src="/p/img/tv/logo.svg" alt=""> Poures TV <span class="bi bi-arrows-angle-expand" aria-hidden="true"></span><span class="sr-only">{{_('Δες το μεγάλο')}}</span></a>
+</div>

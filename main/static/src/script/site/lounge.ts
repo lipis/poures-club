@@ -1,7 +1,8 @@
-// The lobby of a special night (control/lounge.py). On its own page: the champagne, that
-// pours in everybody's room when somebody opens it, the fireworks in the window at
-// midnight, and what is tapped under the room. On the page of the night: its list, that
-// asks for itself and changes only itself, so whatever plays there isn't touched.
+// The lobby (control/lobby.py), and the same room on a special night (control/lounge.py). Under
+// the room is what is tapped in it and who is there, that asks for itself every now and then. On
+// the night there is also the champagne, that pours in everybody's room when somebody opens it,
+// and the fireworks in the window at midnight. On the page of the night: its list, that asks for
+// itself and changes only itself, so whatever plays there isn't touched.
 import {all} from '../common/dom';
 import {morph} from '../common/morph';
 import {every, later, pageSignal} from '../common/page';

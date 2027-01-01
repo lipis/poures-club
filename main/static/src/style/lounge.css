@@ -1,8 +1,13 @@
-/* The lobby of a special night (lounge/page.html): a warm room in the evening, and its list
+/* The room of the lobby (lobby/room.html), a shelter in the mountains: what is in it for whoever
+   is new is in lobby.css, and here what it has on a special night (lounge/page.html), and its list
    on the page of the night (lounge/box.html). */
 .lounge-page {
-  --lounge-wall: color-mix(in srgb, var(--oc-grape-9) 34%, var(--oc-gray-9));
-  --lounge-deep: color-mix(in srgb, var(--oc-grape-9) 20%, var(--oc-gray-9));
+  --lounge-wall: color-mix(in srgb, var(--oc-orange-9) 36%, var(--oc-gray-9));
+  --lounge-deep: color-mix(in srgb, var(--oc-orange-9) 17%, var(--oc-gray-9));
+  --room-height: 430px;
+  @media (--tablet-up) {
+    --room-height: 620px;
+  }
   --lounge-paper: color-mix(in srgb, var(--oc-yellow-0) 72%, var(--oc-white));
   --lounge-ink: color-mix(in srgb, var(--oc-yellow-9) 46%, var(--oc-gray-8));
   background: var(--lounge-deep);
@@ -24,6 +29,7 @@
 
 /* The room ---------------------------------------------------------------- */
 .lounge-room {
+  position: relative;
   overflow: hidden;
   border-radius: 26px;
   box-shadow: 0 24px 60px color-mix(in srgb, var(--oc-black) 45%, transparent);
@@ -35,22 +41,24 @@
 .room {
   display: block;
   width: 100%;
-  height: clamp(300px, 50vw, 510px);
+  height: var(--room-height);
   user-select: none;
 
   .room-wall {
     fill: var(--lounge-wall);
   }
-  .room-panels {
-    stroke: color-mix(in srgb, var(--oc-grape-5) 26%, var(--lounge-wall));
+  .room-logs {
+    stroke: color-mix(in srgb, var(--oc-orange-9) 22%, var(--oc-gray-9));
   }
-  .room-rail,
   .room-wood {
-    fill: color-mix(in srgb, var(--oc-orange-9) 42%, var(--oc-gray-9));
+    fill: color-mix(in srgb, var(--oc-orange-9) 62%, var(--oc-gray-8));
   }
   .room-bars {
     fill: none;
-    stroke: color-mix(in srgb, var(--oc-orange-9) 42%, var(--oc-gray-9));
+    stroke: color-mix(in srgb, var(--oc-orange-9) 62%, var(--oc-gray-8));
+  }
+  .room-beam {
+    fill: color-mix(in srgb, var(--oc-orange-9) 48%, var(--oc-gray-9));
   }
   .room-floor {
     fill: color-mix(in srgb, var(--oc-orange-9) 30%, var(--oc-gray-9));
@@ -58,24 +66,6 @@
   .room-boards {
     fill: none;
     stroke: color-mix(in srgb, var(--oc-orange-9) 16%, var(--oc-gray-9));
-  }
-  .room-sky-a {
-    stop-color: color-mix(in srgb, var(--oc-indigo-9) 50%, var(--oc-gray-9));
-  }
-  .room-sky-b {
-    stop-color: color-mix(in srgb, var(--oc-indigo-7) 80%, var(--oc-grape-6));
-  }
-  .room-city-far {
-    fill: color-mix(in srgb, var(--oc-indigo-9) 62%, var(--oc-gray-8));
-  }
-  .room-city {
-    fill: color-mix(in srgb, var(--oc-indigo-9) 34%, var(--oc-gray-9));
-  }
-  .room-curtain {
-    fill: color-mix(in srgb, var(--oc-red-9) 80%, var(--oc-gray-9));
-  }
-  .room-folds {
-    stroke: color-mix(in srgb, var(--oc-red-9) 48%, var(--oc-gray-9));
   }
   .room-wire {
     stroke: var(--oc-gray-9);
@@ -142,12 +132,6 @@
     filter: drop-shadow(0 0 5px var(--oc-pink-5))
       drop-shadow(0 0 16px var(--oc-pink-6));
   }
-  /* A phone doesn't have that wall: there it hangs in the window. */
-  @media (--phone) {
-    .room-neon {
-      transform: translate(402px, 18px);
-    }
-  }
 
   /* At midnight (site/lounge.ts). */
   .room-new-year {
@@ -196,10 +180,8 @@
   .room-new-year {
     display: inline;
   }
-  @media (--phone) {
-    .room-neon {
-      display: none;
-    }
+  .room-neon {
+    display: none;
   }
 }
 .is-open .room .room-wine {
@@ -208,8 +190,14 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .room {
-    .room-snow {
-      animation: room-snow 14s linear infinite;
+    .room-falls {
+      animation: room-falls 24s linear infinite;
+      &:not(.is-winter) {
+        animation-duration: 34s;
+      }
+    }
+    .room-steam {
+      animation: room-fizz 3.4s ease-in-out infinite alternate;
     }
     .room-halo,
     .room-bulb,
@@ -268,9 +256,9 @@
   animation: room-cheers 2.6s ease-out;
 }
 
-@keyframes room-snow {
+@keyframes room-falls {
   to {
-    transform: translateY(236px);
+    transform: translateY(440px);
   }
 }
 @keyframes room-lit {

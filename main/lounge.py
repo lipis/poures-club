@@ -1,6 +1,6 @@
 """The lobby of a special night: a sofa, a fire, champagne and sushi, for whoever comes for
-the evening and doesn't play. It is not the lobby of the new users (control/lobby.py), so in
-the code it is called the lounge. How it works:
+the evening and doesn't play. Its room is the one of the lobby of all the clubs (control/lobby.py),
+and in the code what only the night has is called the lounge. How it works:
 
 1. Whoever runs the night writes a name, or takes it from their contacts, and the guest is on
    the list. Nobody has to say anything, for the ones without a phone.
