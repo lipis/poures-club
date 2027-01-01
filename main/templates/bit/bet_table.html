@@ -330,7 +330,7 @@
 <div class="bet-pair">
   <section class="bet-card">
     <div class="bet-card-in">
-      <small>{{_('Χριστουγεννιάτικο ιαπωνικό δείπνο') if bet_christmas() and food.house == 'shelter' else _(food.menu)}}</small>
+      <small>{{_('Χριστουγεννιάτικο ιαπωνικό δείπνο') if christmas_now() and food.house == 'shelter' else _(food.menu)}}</small>
       <h2>{{_('Τραπέζι για {n}', n=people) if people > 2 else _('Τραπέζι για δύο')}}</h2>
       <dl class="bet-dishes">
         # for many, what, price in (bet_order.whole(order) if won else bet_places.table(place))

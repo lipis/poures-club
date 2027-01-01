@@ -129,6 +129,20 @@ def poker_christmas():
   return seasons.poker_christmas(flask.request.endpoint, slam_store.today())
 
 
+def christmas_now():
+  """Are the decorations of Christmas up? Anywhere: poker_christmas() is for the poker pages."""
+  import slam_store
+
+  return seasons.christmas(slam_store.today())
+
+
+def snow_now():
+  """Is there snow in the air, over the houses and the mountains?"""
+  import slam_store
+
+  return seasons.holidays(slam_store.today())
+
+
 def season_now():
   """The season outside the houses of the poker places (macro/poker_home.html)."""
   import slam_store
@@ -167,6 +181,7 @@ def unheard_clubs():
 app.jinja_env.globals['asset'] = assets.asset
 app.jinja_env.globals['captain_title'] = captains.title
 app.jinja_env.globals['captain_words'] = captains.words
+app.jinja_env.globals['christmas_now'] = christmas_now
 app.jinja_env.globals['closed_clubs'] = closed_clubs
 app.jinja_env.globals['club_elos'] = club_elos
 app.jinja_env.globals['founder_name'] = founder_name
@@ -177,6 +192,7 @@ app.jinja_env.globals['poker_pub'] = poker_club.PUB
 app.jinja_env.globals['poker_owner'] = '%s “%s” %s' % poker_club.OWNER
 app.jinja_env.globals['recency_meter'] = recency_meter
 app.jinja_env.globals['season_now'] = season_now
+app.jinja_env.globals['snow_now'] = snow_now
 app.jinja_env.globals['unheard_clubs'] = unheard_clubs
 app.jinja_env.globals['year_now'] = year_now
 app.jinja_env.globals['founder_avatar'] = founder_avatar

@@ -94,10 +94,6 @@ app.jinja_env.globals.update(
 )
 
 
-def is_christmas():
-  return seasons.christmas(slam_store.today())
-
-
 def score_text(shown):
   first, second = shown.players
   return '%s %d-%d %s' % (first.nickname, *shown.now['sets'], second.nickname)
@@ -107,17 +103,15 @@ def picture_url(shown):
   """The share picture, with an address that changes whenever the picture does."""
   versions = [avatars.version(player_db) for player_db in shown.players]
   left = shown.now['left']
-  v = '%d-%d-%d-%d-%d-%d-%d-%d' % (
+  today = slam_store.today()
+  v = '%d-%d-%d-%d-%d-%d-%d-%d-%d' % (
     *(*shown.now['sets'], *left, *versions),
-    *(is_christmas(), PICTURE),
+    *(seasons.holidays(today), seasons.christmas(today), PICTURE),
   )
   if not shown.db:
     return flask.url_for('og_bet', v=v)
   v = '%s-%s' % (v, shown.place)
   return flask.url_for('og_bet_of', bet_id=shown.db.key.id(), v=v)
-
-
-app.jinja_env.globals['bet_christmas'] = is_christmas
 
 
 # The ticket of a bet with one player, on a page about them (macro/bet.html). people are its
@@ -953,6 +947,7 @@ def _picture(shown):
   photos = avatars.many(shown.players)
   food = food_of(shown)
   left = [bet_places.left_text(food.pieces[n], shown.now['left'][n]) for n in (0, 1)]
+  today = slam_store.today()
   response = png(
     og_image.bet_card(
       [
@@ -970,7 +965,8 @@ def _picture(shown):
       ],
       house=food.house,
       kicker=food.short,
-      christmas=is_christmas(),
+      snow=seasons.holidays(today),
+      lights=seasons.christmas(today),
       brand=brand(),
     ),
     3600,

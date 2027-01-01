@@ -1,13 +1,17 @@
 """The looks the site puts on by itself for a part of the year. Looks only:
 nothing here ever touches a ranking, an Elo or money.
 
-Whatever is about Christmas or the holidays ends on January 7, on every page
-(Lipis, 2026-12-25): CHRISTMAS_ENDS.
+Whatever is about the holidays ends on January 7, on every page (Lipis, 2026-12-25):
+HOLIDAYS_END. That is the snow that falls and the wishes for the new year.
 
-The Poker pages wear Christmas trees and lights from December 1 to that day
-(Lipis, 2026-12-22, issue 236). The houses of the poker places have the season outside, the
-whole year round: season() (Lipis, 2026-12-30: "Seasons, of course, are on their own"). So has
-the street of the Bulldogs (control/bulldog.py), with its lights on in the holidays.
+The Christmas decorations come down sooner, with the year (asked for on 2027-01-01): the trees,
+the lights and the Santa hats are up in December alone. christmas() is the one switch for all of
+them, on every page, on Poures TV and in the pictures. With `return holidays(today)` in it they
+stay until January 7 again, as they did in the first year.
+
+The Poker pages wear them from December 1 (Lipis, 2026-12-22, issue 236). The houses of the poker
+places have the season outside, the whole year round: season() (Lipis, 2026-12-30: "Seasons, of
+course, are on their own"). So has the street of the Bulldogs (control/bulldog.py).
 
 The tennis year follows the tour (Lipis, 2026-12-22, issue 235): clay, grass
 and hard courts, and winter when the tour is off. Each Grand Slam ends the
@@ -22,7 +26,7 @@ from datetime import date
 from datetime import timedelta
 
 CHRISTMAS_DAY = (12, 25)  # month, day
-CHRISTMAS_ENDS = (1, 7)  # the last day of anything Christmas
+HOLIDAYS_END = (1, 7)  # the last day of the snow and of the wishes
 
 # Every page of the Poker club: its own page, the house rules and the nights.
 POKER_PAGES = ('club_poker', 'rules_poker')
@@ -34,14 +38,18 @@ def is_poker(endpoint):
   return endpoint in POKER_PAGES or endpoint.startswith(POKER_NIGHTS)
 
 
+def holidays(today):
+  """From December 1 to January 7, wherever there is snow in the air."""
+  return today.month == 12 or (today.month, today.day) <= HOLIDAYS_END
+
+
 def christmas(today):
-  """From December 1 to January 7, wherever there are lights to put on."""
-  return today.month == 12 or (today.month, today.day) <= CHRISTMAS_ENDS
+  """In December, wherever there is a tree, a light or a Santa hat to put on."""
+  return today.month == 12
 
 
 def poker_christmas(endpoint, today):
-  """True on a Poker page from December 1 to January 7; today is the day in
-  Greece."""
+  """True on a Poker page in December; today is the day in Greece."""
   return christmas(today) and is_poker(endpoint)
 
 
@@ -56,7 +64,7 @@ def new_year(today):
   day = today.month, today.day
   if day >= CHRISTMAS_DAY:
     return today.year + 1
-  return today.year if day <= CHRISTMAS_ENDS else None
+  return today.year if day <= HOLIDAYS_END else None
 
 
 ###############################################################################
@@ -75,7 +83,7 @@ OFF = 'off'
 # courts carry on after the US Open until the ATP Finals, and the off season
 # is winter, which is part of the holidays: it ends on their day, not a Sunday.
 TENNIS_ENDS = (
-  (*CHRISTMAS_ENDS, OFF),
+  (*HOLIDAYS_END, OFF),
   (1, 29, HARD),  # Australian Open
   (6, 8, CLAY),  # Roland Garros
   (7, 13, GRASS),  # Wimbledon

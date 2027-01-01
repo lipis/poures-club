@@ -212,7 +212,8 @@ The short list. If you want to change something here, talk about it first.
 - **The T-shirt of the tour is not for sale.** The only way to have a night on it is to have
   been there. Nobody checks: we know each other.
 - **Small and quiet decoration.** Seasons and holidays are a touch, not a
-  costume. Everything Christmas ends on January 7.
+  costume. Everything Christmas comes down with the year: the trees, the lights and the Santa
+  hats are up in December only. The snow and the wishes for the new year end on January 7.
 - **Two admins at least, never more than three.** The club goes on whoever is in
   charge. The same for the Google project that keeps the data.
 - **Captains run their club, founders back them up.** A founder can do all of it

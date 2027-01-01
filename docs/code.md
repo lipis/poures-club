@@ -252,6 +252,9 @@ anything that needs a manual step in the Google Cloud console.
 - **The header has to fit on a phone**, and a live match takes half of it. Anything small and
   new up there goes into `.topbar-signs` (`bit/header.html`), and what matters more before the
   rest: the last ones go when there is no room, and nothing ever pushes the page sideways.
+- **The decorations of Christmas have one switch**, `seasons.christmas()`, which is
+  `christmas_now()` in a template. Whatever has a tree, a string of lights or a Santa hat on it
+  asks there, and never goes by a date of its own. Snow is only the winter: `snow_now()`.
 - **There is one countdown at a time.** A new one for the header is a line in
   `control/countdown.py`, which picks. One on a page has `data-countdown`, and `header.css` does
   the rest: the header keeps quiet there.

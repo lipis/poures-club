@@ -53,7 +53,9 @@
       # if host_db
         <div class="invite-host">
           <img class="invite-face" src="{{host_db.avatar_url_size(384)}}" alt="" width="148" height="148">
-          <img class="invite-hat" src="/p/img/christmas/santa-hat.svg" alt="" width="110" height="80">
+          # if christmas_now()
+            <img class="invite-hat" src="/p/img/christmas/santa-hat.svg" alt="" width="110" height="80">
+          # endif
         </div>
         <p class="invite-from"><small>{{_('Σε καλεί')}}</small> {{host_name}}</p>
       # endif

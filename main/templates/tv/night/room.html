@@ -31,10 +31,12 @@
     <path d="M-900 640H2500V900H-900z" fill="#343a40"/><path d="M-900 640H2500" stroke="{{INK}}" stroke-width="10"/>
     <path d="M-900 70H2500" stroke="{{INK}}" stroke-width="30"/><path d="M-900 70H2500" stroke="#868e96" stroke-width="20"/><path d="M-900 65H2500" stroke="#ced4da" stroke-width="5"/>
     <path d="M250 0V70M1310 0V70" stroke="{{INK}}" stroke-width="34"/><path d="M250 0V70M1310 0V70" stroke="#868e96" stroke-width="24"/>
-    ## The garland hangs from the pipe since some Christmas or other.
-    # for n in range(-6, 14)
-      <path d="M{{n * 170}} 84Q{{n * 170 + 85}} 142 {{n * 170 + 170}} 84" fill="none" stroke="#2b8a3e" stroke-width="13"/><rect class="nt-bulb is-{{n % 3}}" x="{{n * 170 + 34}}" y="112" width="14" height="19" rx="7"/><rect class="nt-bulb is-{{(n + 1) % 3}}" x="{{n * 170 + 79}}" y="118" width="14" height="19" rx="7"/><rect class="nt-bulb is-{{(n + 2) % 3}}" x="{{n * 170 + 122}}" y="112" width="14" height="19" rx="7"/>
-    # endfor
+    # if christmas_now()
+      ## The garland hangs from the pipe.
+      # for n in range(-6, 14)
+        <path d="M{{n * 170}} 84Q{{n * 170 + 85}} 142 {{n * 170 + 170}} 84" fill="none" stroke="#2b8a3e" stroke-width="13"/><rect class="nt-bulb is-{{n % 3}}" x="{{n * 170 + 34}}" y="112" width="14" height="19" rx="7"/><rect class="nt-bulb is-{{(n + 1) % 3}}" x="{{n * 170 + 79}}" y="118" width="14" height="19" rx="7"/><rect class="nt-bulb is-{{(n + 2) % 3}}" x="{{n * 170 + 122}}" y="112" width="14" height="19" rx="7"/>
+      # endfor
+    # endif
     <g {{LINE|safe}}>
       ## The stairs, and the only way in.
       <path d="M-900 640V176H-70V234H-6V292H58V350H122V408H186V466H250V524H314V582H378V640z" fill="#495057"/><path d="M-900 176H-70V234H-6V292H58V350H122V408H186V466H250V524H314V582H378" fill="none" stroke="#adb5bd" stroke-width="7"/>
@@ -49,18 +51,22 @@
       ## Their TV.
       <path d="M1010 640L1022 548H1168L1180 640z" fill="#d9480f"/><path d="M1016 594H1174M1095 548V640" fill="none" stroke-width="5"/>
       <path d="M1086 404L1050 346M1100 404L1146 340" fill="none"/><rect x="1006" y="404" width="178" height="144" rx="18" fill="#868e96"/><rect x="1022" y="420" width="116" height="106" rx="16" fill="#1864ab"/><path d="M1158 438h2M1158 462h2M1152 492h14M1152 506h14" stroke-width="9"/>
-      ## The tree, in a sack.
-      <path d="M1300 196L1240 316H1268L1216 420H1254L1194 544H1406L1346 420H1384L1332 316H1360z" fill="#2b8a3e"/><path d="M1300 176l8 17 19 2-14 13 4 19-17-10-17 10 4-19-14-13 19-2z" fill="#ffd43b" stroke-width="4"/>
-      <path d="M1244 540Q1300 520 1356 540L1370 640H1230z" fill="#e67700"/><path d="M1250 556Q1300 572 1350 556" fill="none" stroke="#ffd43b" stroke-width="7"/>
+      # if christmas_now()
+        ## The tree, in a sack.
+        <path d="M1300 196L1240 316H1268L1216 420H1254L1194 544H1406L1346 420H1384L1332 316H1360z" fill="#2b8a3e"/><path d="M1300 176l8 17 19 2-14 13 4 19-17-10-17 10 4-19-14-13 19-2z" fill="#ffd43b" stroke-width="4"/>
+        <path d="M1244 540Q1300 520 1356 540L1370 640H1230z" fill="#e67700"/><path d="M1250 556Q1300 572 1350 556" fill="none" stroke="#ffd43b" stroke-width="7"/>
+      # endif
       ## What the shop upstairs says that it sells.
       <path d="M1424 520H1590V640H1424z" fill="#d9480f"/><path d="M1424 560H1590M1424 600H1590" fill="none" stroke-width="5"/><path d="M1448 400H1614V520H1448z" fill="#e8590c"/><path d="M1448 440H1614M1448 480H1614" fill="none" stroke-width="5"/>
       <path d="M1612 520H1778V640H1612z" fill="#e8590c"/><path d="M1612 560H1778M1612 600H1778" fill="none" stroke-width="5"/>
       <path d="M1462 402Q1458 372 1482 368 1502 356 1514 378 1530 362 1552 374 1572 366 1580 386 1598 390 1596 402z" fill="#ffa94d"/>
       <path d="M1860 640V230Q1860 200 1890 200H2010Q2040 200 2040 230V640z" fill="#868e96"/><path d="M1950 200V70M1890 300H2010M1890 340H2010" fill="none" stroke-width="18"/>
     </g>
-    # for x, y in [(1296, 258), (1262, 300), (1330, 298), (1290, 356), (1246, 398), (1340, 392), (1296, 440), (1232, 508), (1290, 512), (1360, 500)]
-      <rect class="nt-bulb is-{{loop.index % 3}}" x="{{x}}" y="{{y}}" width="14" height="17" rx="7"/>
-    # endfor
+    # if christmas_now()
+      # for x, y in [(1296, 258), (1262, 300), (1330, 298), (1290, 356), (1246, 398), (1340, 392), (1296, 440), (1232, 508), (1290, 512), (1360, 500)]
+        <rect class="nt-bulb is-{{loop.index % 3}}" x="{{x}}" y="{{y}}" width="14" height="17" rx="7"/>
+      # endfor
+    # endif
     <text x="492" y="293" font-size="17" text-anchor="middle" transform="rotate(-4 492 293)">NOT</text><text x="493" y="312" font-size="17" text-anchor="middle" transform="rotate(-4 493 312)">YOUR</text><text x="494" y="330" font-size="17" text-anchor="middle" transform="rotate(-4 494 330)">BEER</text>
     <g transform="rotate(-3 660 252)"><text x="660" y="204" font-size="15" text-anchor="middle" fill="#c92a2a">HOUSE RULES</text>{% for line in ['1. No names', '2. No phones', '3. No ketchup', '4. See rule 1'] %}<text x="614" y="{{234 + loop.index0 * 26}}" font-size="14">{{line}}</text>{% endfor %}</g>
     <text class="nt-lit is-now" x="940" y="304" font-size="17" text-anchor="middle">2027</text>
