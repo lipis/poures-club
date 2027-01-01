@@ -1,0 +1,56 @@
+## The scanner of a real ad (control/tv_friends.py), and the potato that goes through it. Nothing
+## here has an id: the same ad can be on the page twice. tv-friends.css says when it moves.
+
+## The potato lies down, and the same shape is what the scanner draws.
+# set body = 'M50 218C46 184 84 162 142 158 204 153 262 150 324 153 402 156 470 170 481 206 488 236 462 255 410 258 322 263 222 264 142 260 92 257 54 250 50 218z'
+
+# macro scanner()
+  <svg class="ts-pic sc-pic" viewBox="20 40 520 310" aria-hidden="true">
+    <rect class="sc-floor" x="-1600" y="326" width="3800" height="1400"/>
+    <g class="ta-line"><path fill="var(--oc-gray-4)" d="M92 274H142V326H92z"/><rect fill="var(--oc-gray-5)" x="68" y="318" width="98" height="18" rx="7"/></g>
+    <g class="sc-goes">{{patient()}}</g>
+    <g class="ta-line">
+      <rect fill="var(--oc-gray-5)" x="166" y="316" width="258" height="20" rx="8"/>
+      <rect fill="var(--oc-gray-2)" x="180" y="50" width="230" height="276" rx="44"/>
+      <path fill="var(--oc-white)" stroke="none" d="M224 52H352Q392 52 392 96V280Q392 324 352 324H224Q182 324 182 280V96Q182 52 224 52z"/>
+      <rect class="sc-dark" x="222" y="68" width="146" height="42" rx="9"/>
+    </g>
+    <path class="sc-beat" pathLength="1" d="M232 92H254L260 84 266 92H274L280 76 288 104 294 92H316L322 84 328 92H336L342 76 350 104 356 92H360"/>
+    ## Only what is in its window can be seen through: an svg in the svg cuts off the rest.
+    <svg x="208" y="128" width="174" height="166" viewBox="208 128 174 166">
+      <rect class="sc-dark" x="208" y="128" width="174" height="166"/>
+      <path class="sc-grid" d="M208 155H382M208 183H382M208 211H382M208 239H382M208 267H382M237 128V294M266 128V294M295 128V294M324 128V294M353 128V294"/>
+      <g class="sc-goes">
+        <path class="sc-skin" d="{{body}}"/>
+        <path class="sc-ribs" d="M228 170Q214 208 230 248M254 167Q238 208 256 252M338 167Q354 208 336 252M364 170Q378 208 362 248M108 208H214M376 208H470"/>
+        <g class="sc-ball">
+          <rect class="sc-glow" x="253" y="166" width="84" height="84" rx="42"/>
+          <rect fill="var(--oc-lime-4)" x="261" y="174" width="68" height="68" rx="34"/>
+          <path fill="none" stroke="var(--oc-white)" stroke-width="5" stroke-linecap="round" d="M273 183Q294 208 273 233M317 183Q296 208 317 233"/>
+        </g>
+      </g>
+      <g class="sc-ray"><rect x="208" y="128" width="174" height="26" opacity=".25"/><rect x="208" y="152" width="174" height="4"/></g>
+    </svg>
+    <rect class="sc-frame" x="206" y="126" width="178" height="170" rx="18"/>
+  </svg>
+# endmacro
+
+## On its table, with a pillow, its shades and its tennis shoes.
+# macro patient()
+  <g class="ta-line">
+    <path fill="var(--oc-white)" d="M34 238Q32 228 44 228L112 240Q122 244 120 262H38z"/>
+    <path fill="var(--oc-white)" d="M466 244V222Q480 222 486 210L494 190Q498 180 508 180H514V244z"/>
+    <path fill="var(--oc-teal-5)" d="M512 180Q525 181 525 196V236Q525 244 517 244H512z"/>
+    <path fill="none" stroke-width="3" d="M484 214L496 221M490 202L502 208"/>
+    <path fill="var(--oc-orange-4)" d="{{body}}"/>
+  </g>
+  <path fill="var(--oc-orange-3)" d="M64 210C64 186 96 172 146 169 222 163 380 160 446 180 462 186 470 196 468 206 440 190 330 190 240 196 170 200 110 202 64 210z"/>
+  <path fill="none" stroke="var(--oc-orange-6)" stroke-width="4" stroke-linecap="round" d="M160 236q7-6 14 0M436 222q7-6 14 0M428 244q6-5 12 0"/>
+  <g stroke="var(--oc-gray-8)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="none" d="M62 194L76 197M112 198q5-4 10 0"/>
+    <path fill="var(--oc-gray-9)" d="M76 192H113V206Q113 220 99 220H90Q76 220 76 206zM121 192H158V206Q158 220 144 220H135Q121 220 121 206z"/>
+    <path fill="none" stroke="var(--oc-white)" stroke-width="3.500" d="M85 211L94 200M130 211L139 200"/>
+    <path fill="none" d="M100 234Q117 246 134 231"/>
+  </g>
+  <rect class="ta-line" fill="var(--oc-blue-3)" x="26" y="260" width="506" height="16" rx="8"/>
+# endmacro

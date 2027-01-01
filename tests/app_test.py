@@ -31809,7 +31809,7 @@ class AppTest(unittest.TestCase):
     everybody = {'news', 'movie', 'weather', 'wanted', 'watch', 'perfume', 'archive'}
     everybody |= {'chess', 'run', 'ride', 'air', 'vhs', 'agents', 'winner', 'poures', 'smash'}
     everybody |= {'champion', 'title_match', 'regulars', 'crazy', 'figure', 'painting'}
-    everybody |= {'tonight', 'yacht', 'shine', 'shirt', 'car', 'gift', 'real'}
+    everybody |= {'tonight', 'yacht', 'shine', 'scan', 'shirt', 'car', 'gift', 'real'}
     everybody |= {'guess', 'mate', 'quiz', 'teletext', 'pair', 'useless', 'departures', 'postcard'}
     everybody |= {'excuses', 'stars', 'lost', 'interruption', 'fukitol'}
     tennis = {'bet', 'company'}
@@ -32028,6 +32028,22 @@ class AppTest(unittest.TestCase):
         self.assertIn(says, page)
         self.assertIn('evercraft.gr', page)
         self.assertEqual(one.news, '')
+    (scan,) = [kind for kind in tv_spots.KINDS if kind.sign == 'PHILIPS']
+    for lang, site, says in (
+      ('el', 'philips.gr', 'Καλύτερη φροντίδα για περισσότερους ανθρώπους.'),
+      ('en', 'philips.com', 'Better care for more people.'),
+      ('es', 'philips.es', 'Mejor atención para más personas.'),
+      ('da', 'philips.dk', 'Bedre pleje til flere mennesker.'),
+      ('ru', 'philips.com', 'Настоящая реклама'),
+    ):
+      with self.app.test_request_context('/'):
+        flask.g.lang = lang
+        one = tv_spots.spot_of(scan, self.tv_viewer())
+      page = self.ad(one, lang)
+      self.assertIn('href="https://www.%s/" target="_blank" rel="noopener"' % site, page)
+      self.assertIn('<p class="fr-site">%s</p>' % site, page)
+      self.assertIn(says, page)
+      self.assertEqual(one.news, '')
     # Everything else stays in the window that it is in.
     self.assertNotIn('target=', self.ad(self.ads_for()['regulars']))
 
@@ -32100,7 +32116,7 @@ class AppTest(unittest.TestCase):
     self.bob.elo = float(self.config.START_ELO)
     self.bob.put()
     always = {'watch', 'vhs', 'agents', 'regulars', 'winner', 'poures', 'smash', 'painting'}
-    always |= {'tonight', 'yacht', 'shine', 'shirt', 'real', 'company'}
+    always |= {'tonight', 'yacht', 'shine', 'scan', 'shirt', 'real', 'company'}
     # Nobody has ever played: there is still a riddle, and a potato with a suitcase.
     always |= {'quiz', 'teletext', 'useless', 'departures', 'postcard'}
     always |= {'excuses', 'stars', 'lost', 'interruption', 'fukitol'}

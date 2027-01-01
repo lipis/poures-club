@@ -605,3 +605,242 @@
     transform: none;
   }
 }
+
+/* The scanner: the potato comes in feet first, a ray goes over it, and --seen is when everybody
+   knows what it has inside. */
+.tv-scan {
+  --ink: var(--oc-gray-9);
+  --seen: 6s;
+  .ts-in {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 0 4cqw;
+    padding: 4cqh 5cqw 4cqh 3cqw;
+    background: linear-gradient(var(--oc-white), var(--oc-blue-1) 70%);
+  }
+  .ts-say {
+    grid-area: 1 / 2;
+    z-index: 2;
+  }
+  .ts-head {
+    font-size: 2.9em;
+  }
+  .ts-top {
+    color: var(--oc-blue-8);
+  }
+  .sc-then .ts-head {
+    color: var(--oc-blue-8);
+    font-size: 4.4em;
+  }
+  .fr-site {
+    background: var(--oc-blue-8);
+    color: var(--oc-white);
+  }
+  /* On the floor, because what the potato says is over its head. */
+  .fr-real {
+    top: auto;
+    bottom: 4cqh;
+  }
+}
+/* As big as the drawing, so that the words are always over the head. */
+.sc-room {
+  position: relative;
+  justify-self: center;
+  width: min(100%, 92cqh * 520 / 310);
+  aspect-ratio: 520 / 310;
+  .ts-pic {
+    height: 100%;
+    overflow: visible;
+  }
+}
+.sc-floor {
+  fill: var(--oc-blue-2);
+}
+.sc-dark {
+  fill: color-mix(in srgb, var(--oc-blue-9) 42%, var(--oc-black));
+}
+/* The table, and the same one in the window. */
+.sc-goes {
+  animation: sc-goes 3.2s 0.3s cubic-bezier(0.3, 0, 0.3, 1) both;
+}
+@keyframes sc-goes {
+  from {
+    transform: translateX(-620px);
+  }
+}
+.sc-beat {
+  fill: none;
+  stroke: var(--oc-lime-4);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  animation: ya-draw 1.6s linear infinite;
+}
+.sc-grid {
+  fill: none;
+  stroke: color-mix(in srgb, var(--oc-cyan-4) 20%, transparent);
+  stroke-width: 1.5;
+}
+.sc-skin {
+  fill: color-mix(in srgb, var(--oc-cyan-5) 22%, transparent);
+  stroke: var(--oc-cyan-3);
+  stroke-width: 4;
+}
+.sc-ribs {
+  fill: none;
+  stroke: color-mix(in srgb, var(--oc-cyan-2) 60%, transparent);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+.sc-ball {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation:
+    fr-come 0.5s calc(var(--seen) - 1.3s) both,
+    sc-beats 0.8s calc(var(--seen) - 0.8s) ease-in-out infinite;
+}
+.sc-glow {
+  fill: color-mix(in srgb, var(--oc-lime-4) 30%, transparent);
+}
+@keyframes sc-beats {
+  0%,
+  45%,
+  100% {
+    transform: none;
+  }
+  15% {
+    transform: scale(1.14);
+  }
+  30% {
+    transform: scale(0.97);
+  }
+}
+.sc-ray {
+  fill: var(--oc-cyan-2);
+  opacity: 0;
+  animation: sc-ray 2s calc(var(--seen) - 2.3s) ease-in-out backwards;
+}
+@keyframes sc-ray {
+  from {
+    transform: translateY(-30px);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(166px);
+    opacity: 1;
+  }
+}
+.sc-frame {
+  fill: none;
+  stroke: var(--oc-blue-5);
+  stroke-width: 9;
+}
+.sc-first {
+  opacity: 0;
+  animation: fr-go 0.5s calc(var(--seen) + 0.2s) both;
+}
+.sc-then {
+  animation: fr-come 0.9s calc(var(--seen) + 0.9s) both;
+}
+/* Over its head, out of its mouth. */
+.sc-says {
+  position: absolute;
+  bottom: 65%;
+  left: 1%;
+  z-index: 1;
+  max-width: 7.4em;
+  padding: 0.5em 0.7em 0.55em;
+  border-radius: 0.7em;
+  background: var(--oc-gray-9);
+  color: var(--oc-white);
+  font-size: 1.12em;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: left;
+  text-wrap: balance;
+  transform-origin: 40% 120%;
+  animation: sn-says 0.35s calc(var(--seen) + 0.3s) both;
+  &::before {
+    position: absolute;
+    bottom: -0.65em;
+    left: 40%;
+    border: 0.4em solid transparent;
+    border-top: 0.7em solid var(--oc-gray-9);
+    border-bottom: 0;
+    content: '';
+  }
+}
+@container spot (max-width: 420px) and (min-aspect-ratio: 3/2) {
+  .tv-scan {
+    .ts-in {
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+      gap: 0 3cqw;
+    }
+    .ts-head {
+      font-size: 1.6em;
+    }
+    .ts-top {
+      display: none;
+    }
+    .ts-line {
+      font-size: 0.95em;
+    }
+    .sc-then .ts-head {
+      font-size: 2em;
+    }
+  }
+  .sc-says {
+    font-size: 0.72em;
+  }
+}
+@container spot (max-aspect-ratio: 3/2) {
+  .tv-scan {
+    .ts-in {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) auto;
+      gap: 2cqh 0;
+      padding: 4cqh 4cqw;
+    }
+    .ts-say {
+      grid-area: 2 / 1;
+      gap: 0.5em;
+    }
+    .ts-head {
+      font-size: 1.8em;
+    }
+    .sc-then .ts-head {
+      font-size: 2.6em;
+    }
+  }
+  .sc-room {
+    align-self: end;
+    width: auto;
+    height: min(100%, 92cqw * 310 / 520);
+  }
+  .sc-says {
+    font-size: 0.9em;
+  }
+}
+/* As on a phone that is held upright: the drawing needs the room more. */
+@container spot (min-aspect-ratio: 1/1) and (max-aspect-ratio: 3/2) {
+  .tv-scan {
+    .ts-top {
+      display: none;
+    }
+    .sc-then .ts-head {
+      font-size: 2.2em;
+    }
+  }
+  .sc-says {
+    font-size: 0.8em;
+  }
+}
+/* Without a floor that is high enough for it there is room on the other side. */
+@container spot (max-aspect-ratio: 3/2) or (min-aspect-ratio: 11/5) {
+  .tv-scan .fr-real {
+    top: 4cqh;
+    right: 3cqw;
+    bottom: auto;
+    left: auto;
+  }
+}

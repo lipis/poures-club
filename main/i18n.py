@@ -2075,6 +2075,12 @@ EN = {
   'Ας ετοιμάσουμε το σκάφος σας για τη θάλασσα.': 'Let’s get your boat ready for the water.',
   'Τώρα ξέρεις γιατί φοράω γυαλιά.': 'Now you know why I wear shades.',
   'Γυάλισμα και προστασία που φέρνουν πίσω τη λάμψη.': 'Buffing and a protective finish that bring back the shine.',
+  'Το μέσα μας': 'What’s inside',
+  'Το βλέπεις γιατί στη Philips δουλεύει κάποιος από το club.': 'You’re seeing this because somebody from the club works at Philips.',
+  'Για να δούμε τι έχεις μέσα σου.': 'Let’s see what you have in you.',
+  'Το ήξερα ότι το έχω μέσα μου.': 'I knew I had it in me.',
+  'Τεχνολογία υγείας': 'Health technology',
+  'Καλύτερη φροντίδα για περισσότερους ανθρώπους.': 'Better care for more people.',
   # What No. 1 wears, drives and gives away (control/tv_number_one.py)
   'Τέσσερις τροχοί': 'Four wheels',
   'Δώρο αυτοκίνητο': 'Win a car',

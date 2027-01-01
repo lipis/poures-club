@@ -7,7 +7,11 @@ opens their site, in a window of its own, so that the TV stays on.
 
 EverCraft looks after boats. One ad is the plan of a yacht that gets its colours and floats, as
 their site begins: every job starts with a plan. In the other one a potato polishes a hull until
-the name on it can be read."""
+the name on it can be read.
+
+Philips calls itself a health technology company, and wants better care for more people. A potato
+goes through a scanner, with no logo of theirs on it, and has a tennis ball where its heart would
+be. What it has inside is a joke of ours and says nothing of what a scanner finds."""
 
 from i18n import get_lang
 from i18n import gettext as _
@@ -46,3 +50,19 @@ def yacht(viewer):
 @spot('shine', None, 'EVERCRAFT', 'Η Λάμψη', seconds=14)
 def shine(viewer):
   return evercraft()
+
+
+# Their sites in our languages. Everybody else gets the one that picks the country by itself.
+PHILIPS = {'el': 'philips.gr', 'da': 'philips.dk', 'es': 'philips.es'}
+
+
+@spot('scan', None, 'PHILIPS', 'Το μέσα μας', seconds=15)
+def scan(viewer):
+  site = PHILIPS.get(get_lang(), 'philips.com')
+  return dict(
+    near=SALE,
+    url='https://www.%s/' % site,
+    why=_('Το βλέπεις γιατί στη Philips δουλεύει κάποιος από το club.'),
+    news='',
+    site=site,
+  )
