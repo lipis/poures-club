@@ -3145,7 +3145,7 @@ ES = {
   'Όσοι παίζουν με AI. Σε καλεί ένας από αυτούς, λες ναι, και την τελευταία λέξη την έχει ο αρχηγός.': 'Los que juegan con la IA. Te invita uno de ellos, dices que sí, y la última palabra la tiene el capitán.',
   'Εκεί άρχισαν όλα, σε ένα internet café το 2002. Κάποιοι δεν έχουν σηκωθεί ακόμα.': 'Donde empezó todo, en un cibercafé en 2002. Algunos todavía no se han levantado.',
   'Προς το παρόν έχουν μόνο όνομα. Κάποιος πρέπει να αρχίσει.': 'De momento solo tienen nombre. Alguien tiene que empezar.',
-  'Εσύ παίζεις, οι άλλοι κάθονται. Για τένις, για τρέξιμο ή για ποδήλατο.': 'Tú juegas, los demás se sientan. Para tenis, carrera o bici.',
+  'Εσύ παίζεις, οι άλλοι κάθονται. Για τένις, τρέξιμο, ποδήλατο ή χιόνι.': 'Tú juegas, los demás se sientan. Para tenis, carrera, bici o nieve.',
   'Πατάς ένα πρόσωπο': 'Tocas una cara',
   'Ένα μέλος, ή κάποιον που δεν είναι στο site.': 'Un miembro, o alguien que no está en la web.',
   'Υπογράφει': 'Firma',

@@ -3145,7 +3145,7 @@ DA = {
   'Όσοι παίζουν με AI. Σε καλεί ένας από αυτούς, λες ναι, και την τελευταία λέξη την έχει ο αρχηγός.': 'Dem, der leger med AI. En af dem inviterer dig, du siger ja, og kaptajnen har det sidste ord.',
   'Εκεί άρχισαν όλα, σε ένα internet café το 2002. Κάποιοι δεν έχουν σηκωθεί ακόμα.': 'Her begyndte det hele, på en netcafé i 2002. Nogle har ikke rejst sig endnu.',
   'Προς το παρόν έχουν μόνο όνομα. Κάποιος πρέπει να αρχίσει.': 'Indtil videre har de kun et navn. Nogen skal begynde.',
-  'Εσύ παίζεις, οι άλλοι κάθονται. Για τένις, για τρέξιμο ή για ποδήλατο.': 'Du spiller, de andre sidder ned. Til tennis, løb eller cykling.',
+  'Εσύ παίζεις, οι άλλοι κάθονται. Για τένις, τρέξιμο, ποδήλατο ή χιόνι.': 'Du spiller, de andre sidder ned. Til tennis, løb, cykling eller sne.',
   'Πατάς ένα πρόσωπο': 'Du trykker på et ansigt',
   'Ένα μέλος, ή κάποιον που δεν είναι στο site.': 'Et medlem eller en, der ikke er på sitet.',
   'Υπογράφει': 'De skriver under',

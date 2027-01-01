@@ -3502,7 +3502,7 @@ EN = {
   'Όσοι παίζουν με AI. Σε καλεί ένας από αυτούς, λες ναι, και την τελευταία λέξη την έχει ο αρχηγός.': 'The ones who play with AI. One of them invites you, you say yes, and the captain has the last word.',
   'Εκεί άρχισαν όλα, σε ένα internet café το 2002. Κάποιοι δεν έχουν σηκωθεί ακόμα.': 'Where it all began, in an internet café in 2002. Some of us haven’t got up yet.',
   'Προς το παρόν έχουν μόνο όνομα. Κάποιος πρέπει να αρχίσει.': 'For now they only have a name. Somebody has to start.',
-  'Εσύ παίζεις, οι άλλοι κάθονται. Για τένις, για τρέξιμο ή για ποδήλατο.': 'You play, the others sit. For tennis, running or cycling.',
+  'Εσύ παίζεις, οι άλλοι κάθονται. Για τένις, τρέξιμο, ποδήλατο ή χιόνι.': 'You play, the others sit. For tennis, running, cycling or snow.',
   'Πατάς ένα πρόσωπο': 'You tap a face',
   'Ένα μέλος, ή κάποιον που δεν είναι στο site.': 'A member, or somebody who isn’t on the site.',
   'Υπογράφει': 'They sign',
