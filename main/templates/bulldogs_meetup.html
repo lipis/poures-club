@@ -1,0 +1,37 @@
+# extends 'base.html'
+# import 'macro/bulldogs.html' as dogs
+# import 'macro/forms.html' as forms
+
+# block content
+  # if room.demo
+    {{dogs.sprites(room.members)}}
+  # endif
+  <div class="row history-page dogs-page">
+    <div class="col-xs-12">
+      <section class="story-card meeting-form dogs-form">
+        <a class="meeting-back" href="{{room.home}}#meetups">&larr; Bulldogs</a>
+        <h1>{{title}}</h1>
+        <p class="meeting-intro">{{_('Το βλέπουν μόνο αυτοί. Δεν απαντάει κανείς: όποιος έρθει, κάνει check-in εκεί.')}}</p>
+        <form method="POST" action=".">
+          {{form.csrf_token}}
+          <fieldset class="form-group dogs-there {{'has-error' if form.who.errors}}">
+            <legend class="control-label">{{_(form.who.label.text)}}</legend>
+            # for who in faces
+              <label>
+                <input type="checkbox" name="who" value="{{who.key.id()}}" {{'checked' if who.key.id()|string in (form.who.data or ())}}>
+                <span>{{dogs.face(who, 64)}} {{who.nickname or who.name}}</span>
+              </label>
+            # endfor
+            {{forms.field_errors(form.who)}}
+          </fieldset>
+          {{forms.date_field(form.day, min=form.between[0].isoformat(), max=form.between[1].isoformat())}}
+          {{forms.select_field(form.at)}}
+          {{forms.text_field(form.why, maxlength=60, autocomplete='off', placeholder=_('Λόγος δεν χρειάζεται'))}}
+          <div class="meeting-buttons">
+            <button class="btn btn-primary"><span class="bi bi-send-fill" aria-hidden="true"></span> {{_('Κάλεσέ τους')}}</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </div>
+# endblock

@@ -282,6 +282,9 @@ The short list. If you want to change something here, talk about it first.
 - **"What's your tennis nationality?"** The page of a player is about their tennis, as on
   the ATP's site, and what they say about it is for fun: any flag, one tap for everything,
   and nobody types. It changes on a page of its own that changes nothing else.
+- **"The suggested stuff gets applied with the majority."** A group of the Bulldogs has no captain
+  and nobody presses a button at the end. Whoever comes more often has more to say, and it is the
+  evenings that say who that is.
 - **Everybody is on the tour, wherever they are.** Before the Finals each of them is
   somewhere, with a picture of the place and a joke: six places, one tap, and nobody types.
   What nobody has said is always written as a rumour, and only a player can say that they
@@ -413,6 +416,8 @@ The short list. If you want to change something here, talk about it first.
 - Which pub the Bulldogs go to, when, and who is in there is for them alone. So is the door next
   to it, with the food. Their names, the street and what they cook are typed on the site or come
   in a file, and are nowhere in the code.
+- A last-minute one of the Bulldogs is for whoever invites and whoever is invited. Whoever runs
+  the club and the admins aren't told that there is one either.
 - The photo of somebody's poker place is for whoever is invited to a night there, until
   it's over, and for whoever runs the club. The rest see that the place has rules, and no
   photo.
