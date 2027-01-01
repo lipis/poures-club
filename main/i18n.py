@@ -3936,6 +3936,7 @@ EN = {
   'Κρύβουν τους 12 μήνες τους στο Garmin': 'Keep their 12 months hidden on Garmin',
   'Από το Garmin, όλα τα αθλήματα όποιου τα δείχνει εκεί σε όλους. Από το Apple Watch και το Strava, τρέξιμο, ποδήλατο και πεζοπορία. Οι αριθμοί είναι στρογγυλοί επίτηδες.': 'From Garmin, every sport of whoever shows them to everyone there. From Apple Watch and Strava, running, cycling and hiking. The numbers are round on purpose.',
   'Ένα ποτάμι με πολλά ρεύματα, ένα για τον καθένα μας, ανάμεσα σε δέντρα.': 'A river of many streams, one for each of us, among trees.',
+  'Δες τα ρεκόρ': 'See the records',
   'Θες κι εσύ ένα ρεύμα;': 'Want a stream too?',
   'Μπες σε ένα από τα τρία club και φέρε το ρολόι σου.': 'Join one of the three clubs and bring your watch.',
   'Το ποτάμι σε περιμένει': 'The river is waiting for you',

@@ -107,9 +107,9 @@ to_utc = slam_store.to_utc
 
 # A regular and their glass: came is how many of the last evenings they were at, of how many.
 Glass = collections.namedtuple('Glass', 'user came of')
-# How far somebody has come. came: all the evenings they were at, without the meals. since: the day that they
-# graduated, None before that. strangers: whoever comes these days and has never been there on the
-# same evening.
+# How far somebody has come. came: all the evenings they were at, without the meals. since: the
+# day that they graduated, None before that. strangers: whoever comes these days and has never been
+# there on the same evening.
 Standing = collections.namedtuple('Standing', 'user level came since strangers')
 # Where it all happens. url: on Google Maps.
 Pub = collections.namedtuple('Pub', 'name url')
