@@ -86,13 +86,14 @@ Everything is under **Admin** in the account menu.
 - **Someone new signs up.** They are in the lobby and see what a visitor does, until a
   club that they ask for lets them in. Admin has them under **In the lobby**, with the
   clubs that they are at the door of.
-- **Someone asks for the diploma of the Academy.** You hear of it, and Admin > Members > Teams
+- **Someone asks for the diploma of the Academy.** You hear of it, and Admin > Members > Academy
   has them with a **Walk-on** next to their name until its owner has signed. Only the members
   see them. You can read their paper, and everybody else's in `/academy/staff/`, but you can't
   sign one: ask the owner. If nobody knows who it is, tick them and delete them. A tap on
   anybody there opens their page, to write it for them.
 - **"No diploma" next to a name** is somebody who was in a box before there was one. They stay
-  there. What is missing is a signature, theirs or the owner's.
+  there, and they are under **Academy** like everybody in a box, from outside or a member. What
+  is missing is a signature, theirs or the owner's.
 - **Someone wants to get into a club.** They ask with one tap, and its captain answers on
   the club's own page. You can answer in the captain's place, and while a club has no
   captain it rings on your phone: somebody has to open.

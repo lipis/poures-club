@@ -8,9 +8,9 @@ whatever comes in it. Every few seconds it asks what that is (/big/now/), the fi
 - the channel with nothing but ads, when a phone has picked it: it is for a second screen, next to
   the one with the night. One that a phone has let in to the night stays there, until somebody who
   could do that takes it out,
-- the special night that this screen is in the room of, while something of it is on: its clock and
-  its channel as they are on every tablet there (room_screen.py). Either whoever is signed in on
-  it is at the table, or a phone has let it in,
+- the poker night that this screen is in the room of: the big table (table_screen.py). Before the
+  first hand of a special one it is its clock and its channel (room_screen.py), once something of
+  it is on. Either whoever is signed in on it is at the table, or a phone has let it in,
 - that night for whoever is signed in on it and may watch it from home, which nobody may when it
   is by invitation only (poker_store.is_on_tv()),
 - Poures TV, with nothing to press. It turns to a match by itself, as it does everywhere.
@@ -45,6 +45,7 @@ import tv_guide
 from . import live
 from . import poker_tv as channel
 from . import room_screen
+from . import table_screen
 from . import tv
 
 from main import app
@@ -54,6 +55,7 @@ SAID = 'big:%s'  # memcache: what a phone said, for the screen with this code
 WAITS = 12 * 60 * 60  # seconds
 ZAPPING = 'zapping'  # what they press for it to turn by itself, as it does until somebody picks
 ROOM = 'room'  # and for the night
+TABLE = 'table'  # the kind of a page that is the big table
 SOON = timedelta(hours=12)  # before the channel of the night begins, and a phone can let it in
 
 
@@ -84,17 +86,26 @@ def qr_of(code):
 # What is on it
 ###############################################################################
 def room_on(mine):
-  """The key of the night that this screen is in the room of, while there is something on. It is
-  there also for a night that Poures TV never has (poker_store.is_on_tv())."""
-  now = datetime.utcnow()
-  show, night_db = channel.on_now(), poker_store.special_night(now)
-  if not night_db or night_db.tournament:
+  """(what kind of a page it is, its address) of the night that this screen is in the room of,
+  while there is something on. None without one."""
+  now, user_db, night_db = datetime.utcnow(), live.me_db(), None
+  special_db = poker_store.special_night(now)
+  if mine.get(ROOM):
+    keys = mine[ROOM].encode(), room_screen.key_of(special_db).encode() if special_db else b''
+    is_special = hmac.compare_digest(*keys)
+    night_db = special_db if is_special else table_screen.night_by(mine[ROOM], now)
+  if not night_db and mine.get(ROOM) != '':
+    # Whoever is signed in on it sits there, and no phone has turned it to something else.
+    night_db = table_screen.played_by(user_db)
+    if not night_db and special_db and poker_store.at_table(user_db, special_db):
+      night_db = special_db
+  if not night_db:
     return None
   key = room_screen.key_of(night_db)
-  is_let_in = hmac.compare_digest(mine.get(ROOM, '').encode(), key.encode())
-  # Whoever plays the demo sees that one, at the table too.
-  is_there = not (show and show.demo) and poker_store.at_table(live.me_db(), night_db)
-  return key if (is_let_in or is_there) and channel.real(night_db, now) else None
+  if night_db.special and not table_screen.is_dealt(night_db, now):
+    is_soon = night_db.status != 'closed' and channel.real(night_db, now)
+    return (ROOM, flask.url_for('room_clock', key=key)) if is_soon else None
+  return TABLE, flask.url_for('big_table_page', key=key)
 
 
 def channel_url(picked):
@@ -113,9 +124,9 @@ def picture(mine, picked):
     # It is for the screen next to the one with the night, and stays there whatever is on.
     return 'tv', channel_url(picked)
   try:
-    key = room_on(mine)
-    if key:
-      return ROOM, flask.url_for('room_clock', key=key)
+    room = room_on(mine)
+    if room:
+      return room
     if channel.on_now():
       return 'night', flask.url_for('big_night')
   except Exception:
@@ -132,9 +143,18 @@ def big_address():
 app.jinja_env.globals['big_address'] = big_address
 
 
-@app.route('/big/')
+@app.route('/big/', methods=['GET', 'POST'])
 def big_page():
+  """With a POST it opens in the room of a night: from its page, on a laptop that is on the TV."""
   mine = flask.session.get(MINE) or {}
+  if flask.request.method == 'POST':
+    key = flask.request.form.get('room')
+    if not live.LiveForm().validate_on_submit():
+      flask.abort(400)
+    if not table_screen.night_by(key, datetime.utcnow()):
+      flask.abort(404)
+    flask.session[MINE] = {**mine, ROOM: key}
+    return flask.redirect(flask.url_for('big_page'), code=303)
   # Another code each time: the phones that had it before have nothing to do with what is on now.
   mine = {**mine, 'id': secrets.token_urlsafe(9)}
   flask.session[MINE] = mine
@@ -195,12 +215,15 @@ def big_night():
 # The remote
 ###############################################################################
 def night_for(user_db):
-  """The night that they can put on it, from the day that it is on, or None."""
+  """The night that they can put on it, from the day that it is on, or None. One that is being
+  played comes before the special one that is still ahead."""
   now = datetime.utcnow()
-  night_db = poker_store.special_night(now)
-  if not night_db or not night_db.official or not room_screen.way_in(user_db, night_db):
-    return None
-  return night_db if now >= channel.times_of(night_db).midnight - acts.EVE - SOON else None
+  usual_db, night_db = table_screen.night_for(user_db, now), poker_store.special_night(now)
+  if not night_db or not night_db.official or not table_screen.way_in(user_db, night_db):
+    return usual_db
+  if night_db.tournament or now < channel.times_of(night_db).midnight - acts.EVE - SOON:
+    return usual_db
+  return usual_db if usual_db and usual_db.status == 'live' else night_db
 
 
 @app.route('/big/<code>/', methods=['GET', 'POST'])
@@ -214,7 +237,7 @@ def big_remote(code):
     on = flask.request.form.get('on')
     if not live.LiveForm().validate_on_submit():
       flask.abort(400)
-    if on == ROOM and night_db:
+    if night_db and on == ROOM:
       said = {ROOM: room_screen.key_of(night_db)}
     elif on in (ZAPPING, *(one.key for one in channels)):
       # The night comes before the channels. Only whoever could put it on takes it off.
@@ -223,7 +246,8 @@ def big_remote(code):
       flask.abort(400)
     memcache.set(SAID % code, said, time=WAITS)
     return flask.redirect(flask.url_for('big_remote', code=code), code=303)
-  airs = channel.times_of(night_db).midnight - acts.EVE if night_db else None
+  is_show = bool(night_db and night_db.special and not night_db.tournament)
+  airs = channel.times_of(night_db).midnight - acts.EVE if is_show else None
   return room_screen.sealed(
     flask.render_template(
       'tv/big_remote.html',
@@ -232,7 +256,7 @@ def big_remote(code):
       code=code,
       channels=[(tv_guide.number_of(one), one) for one in channels],
       on=ROOM if night_db and said.get(ROOM) else said.get('on') or ZAPPING,
-      night_name=poker_store.name_text(night_db) if night_db else None,
+      night_name=table_screen.called(night_db) if night_db else None,
       # Until then the screen goes on with the channels.
       airs=poker_store.to_local(airs) if airs and datetime.utcnow() < airs else None,
       form=live.LiveForm(),

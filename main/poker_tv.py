@@ -28,6 +28,7 @@ import hashlib
 import statistics
 
 import poker
+import poker_tour
 
 # What is on, in the order of the night.
 SQUARE, CHANGE, SPOTS, ROOM, OVER = ACTS = ('square', 'change', 'spots', 'room', 'over')
@@ -89,6 +90,7 @@ def first_spot(times):
 ###############################################################################
 # What a tap of the table looks like from outside.
 SITS, AGAIN, MORE, BUSTED, LEAVES = 'sits', 'again', 'more', 'busted', 'leaves'
+OUTS = (poker.OUT, poker_tour.BUST)
 WORDS = {
   SITS: 'SITS DOWN',
   AGAIN: 'IS BACK',
@@ -107,8 +109,8 @@ def events(actions):
   found, seen, playing = [], set(), set()
   for action in poker.live(actions):
     who, at = action['player'], poker.parse_time(action['at'])
-    if action['kind'] == poker.OUT:
-      what = LEAVES if action['cents'] else BUSTED
+    if action['kind'] in OUTS:
+      what = LEAVES if action.get('cents') else BUSTED
       playing.discard(who)
     else:
       what = MORE if who in playing else AGAIN if who in seen else SITS
@@ -189,8 +191,9 @@ def stacks(actions):
   anything, and nobody can tell what the usual one is."""
   brought, first = {}, []
   for action in poker.live(actions):
-    who, cents = action['player'], action['cents']
-    if action['kind'] == poker.OUT:
+    # In a tournament it is the chips that they got, and not what they paid for them.
+    who, cents = action['player'], action.get('chips') or action.get('cents')
+    if action['kind'] in OUTS:
       brought.pop(who, None)
       continue
     if who not in brought:

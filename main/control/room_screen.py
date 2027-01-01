@@ -1,12 +1,11 @@
-"""The screens in the room of a special night. With one scan any tablet is its clock, that
-everybody sees without taking out a phone, and with one more tap it is Poures TV.
+"""The screens in the room of a special night, from the hour before midnight to the first hand: its
+clock, that everybody sees without taking out a phone, and Poures TV. From then on they have the
+big table (table_screen.py), as on any other night.
 
-Nobody signs in on a tablet that goes around a house. What opens it is its address, a secret
-of that one night (key_of()): the host and whoever is at the table have it as a QR code, and
-short enough to type on a tablet that can't scan (poker/room_box.html), and every screen that
-is on hands it to the next one. It opens nothing else, and a while after the night there is
-nothing there any more. A screen is for the whole house, so there is no name on it, no
-place and no money.
+Nobody signs in on a screen that hangs in a house. What opens its page is its address, a secret
+of that one night (key_of()), and nobody has to type it or to scan it: /big/ (big_screen.py) goes
+there by itself. It opens nothing else, and a while after the night there is nothing there any
+more. A screen is for the whole house, so there is no name on it, no place and no money.
 
 The clock (poker/room.html) is a page on its own with nothing of the rest of the site, so
 that it also runs on the oldest tablet that somebody has in a drawer. It goes by the time
@@ -21,10 +20,8 @@ the lights of the poker pages (seasons.py)."""
 from datetime import datetime
 import hashlib
 import hmac
-import io
 
 import flask
-import segno
 
 import announcer
 import config
@@ -69,26 +66,11 @@ def night_of(key):
   return night_db
 
 
-def way_in(user_db, night_db):
-  """For the pages of the night: how a tablet becomes one of its screens, for whoever runs it
-  and whoever is at its table, until it ends. None for the rest."""
-  if not night_db.special or night_db.tournament or night_db.status == 'closed':
+def demo_url(night_db):
+  """All of a special night in less than two minutes, until it starts. None for any other."""
+  if not night_db.special or night_db.tournament or night_db.status != 'open':
     return None
-  runs_it = poker_store.is_host(user_db, night_db)
-  if not runs_it and not poker_store.at_table(user_db, night_db):
-    return None
-  key = key_of(night_db)
-  return {
-    'url': flask.url_for('room_clock', key=key),
-    'qr': flask.url_for('room_qr', key=key),
-    'text': address(key),
-    'demo': flask.url_for('room_clock', key=key, demo=1) if runs_it else None,
-  }
-
-
-def address(key):
-  """As somebody types it."""
-  return flask.url_for('room_clock', key=key, _external=True).split('://')[1].rstrip('/')
+  return flask.url_for('room_clock', key=key_of(night_db), demo=1)
 
 
 ###############################################################################
@@ -134,7 +116,6 @@ def room_clock(key):
     flask.render_template(
       'poker/room.html',
       key=key,
-      address=address(key),
       state=state_of(night_db, datetime.utcnow()),
       deal=announcer.settings(),
       year=night_db.key.id(),
@@ -147,18 +128,6 @@ def room_clock(key):
 @app.route('/room/<key>/now/')
 def room_now(key):
   return sealed(flask.jsonify(state_of(night_of(key), datetime.utcnow())))
-
-
-@app.route('/room/<key>/qr.svg')
-def room_qr(key):
-  key = key_of(night_of(key))
-  out = io.BytesIO()
-  segno.make(flask.url_for('room_clock', key=key, _external=True), error='m').save(
-    out, kind='svg', scale=8, border=2, dark='#212529', light='#ffffff', xmldecl=False
-  )
-  response = sealed(out.getvalue())
-  response.headers['Content-Type'] = 'image/svg+xml'
-  return response
 
 
 ###############################################################################

@@ -18,6 +18,7 @@ import chess_club
 import clubs
 import countries
 import config
+import diplomas
 import eggs
 import garmin_club
 import google_contacts
@@ -48,6 +49,7 @@ import util
 from main import app
 from .contact_pick import Picker
 from .contact_pick import Row
+from .diplomas import academy_people
 from .my_year import players_of
 
 
@@ -76,6 +78,13 @@ app.jinja_env.globals['new_sign_ups'] = new_sign_ups
 ###############################################################################
 # User List
 ###############################################################################
+def academy_keys():
+  """Whoever the page of the Academy has by name, None while it is closed (member_views.py)."""
+  if not diplomas.needed():
+    return None
+  return {person.worker.key for person in academy_people()}
+
+
 @app.route('/admin/user/')
 @auth.admin_required
 def user_list():
@@ -84,13 +93,14 @@ def user_list():
   user_dbs = model.User.query().fetch()
   view = member_views.pick_view(flask.request.args)
   order = member_views.pick_sort(flask.request.args.get('order'))
-  main_chips, attention_chips = member_views.chips(user_dbs)
+  staff = academy_keys()
+  main_chips, attention_chips = member_views.chips(user_dbs, staff)
   tree_year = my_year.tree_year(slam_store.today())
   return flask.render_template(
     'user/user_list.html',
     html_class='user-list',
     title='Members',
-    user_dbs=member_views.apply(user_dbs, view, order),
+    user_dbs=member_views.apply(user_dbs, view, order, staff),
     total=len(user_dbs),
     player_view=member_views.player_view(view),
     addable_dbs=member_views.addable(user_dbs, view),
@@ -101,7 +111,7 @@ def user_list():
     attention_chips=attention_chips,
     attention_keys=[key for key, _, _, _ in member_views.ATTENTION],
     sorts=member_views.SORTS,
-    group_label=member_views.group_label if order == 'smart' else None,
+    group_label=member_views.labels(view, staff) if order == 'smart' else None,
     query=util.param('email') or '',
     # While it's on: a tree that opens the year of whoever has one, with its
     # lights on once they looked at it (my_year.py).

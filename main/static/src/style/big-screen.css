@@ -46,8 +46,113 @@
     font-size: 20px;
   }
 }
-.ask .room-box-huge {
-  margin: 16px 0 0;
+
+/* The button that puts a poker night on it, and how (poker/big_tv.html) ------------------ */
+.big-tv-set {
+  display: block;
+  flex: none;
+  width: 52px;
+}
+.big-tv-button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 60px;
+  margin-top: 10px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--oc-gray-9);
+  color: var(--oc-white);
+  font-family: var(--font-family-display);
+  font-size: 18px;
+  font-weight: 800;
+  text-align: left;
+  transition: background-color 0.15s ease;
+  @media (hover: hover) {
+    &:hover {
+      background: var(--oc-indigo-9);
+    }
+  }
+  &:focus-visible {
+    outline: 3px solid var(--oc-yellow-5);
+    outline-offset: 2px;
+  }
+  @media (--laptop-up) {
+    width: auto;
+    min-height: 40px;
+    margin: 0;
+    padding: 3px 16px 3px 10px;
+    border-radius: 10px;
+    font-size: 15px;
+    .big-tv-set {
+      width: 46px;
+    }
+  }
+}
+.ask.big-tv {
+  width: min(420px, calc(100vw - 24px));
+  .big-tv-set {
+    width: 190px;
+    margin: 0 auto 14px;
+  }
+  #big-tv-title {
+    font-family: var(--font-family-display);
+    font-size: 24px;
+    font-weight: 800;
+  }
+  ol {
+    display: grid;
+    gap: 12px;
+    margin: 0 0 18px;
+    padding: 0;
+    counter-reset: step;
+    list-style: none;
+  }
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.35;
+    counter-increment: step;
+    &::before {
+      content: counter(step);
+      flex: none;
+      width: 28px;
+      border-radius: 8px;
+      background: var(--oc-gray-9);
+      color: var(--oc-yellow-4);
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 28px;
+      text-align: center;
+    }
+    span {
+      padding-top: 2px;
+    }
+    b {
+      display: block;
+      font-family: var(--font-family-display);
+      font-size: clamp(22px, 7vw, 28px);
+      font-weight: 800;
+      overflow-wrap: anywhere;
+    }
+  }
+  .ask-note {
+    margin: 0 0 16px;
+  }
+  form {
+    display: flex;
+    flex: 1;
+  }
+}
+.big-tv-demo {
+  display: block;
+  margin: 8px 0 -8px;
+  font-weight: 700;
 }
 
 /* The remote ---------------------------------------------------------------------- */

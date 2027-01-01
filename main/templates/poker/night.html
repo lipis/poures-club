@@ -1,6 +1,7 @@
 # extends 'base.html'
 # from 'macro/founder_note.html' import founder_note with context
 # import 'macro/psop.html' as psop
+# import 'poker/big_tv.html' as big_tv with context
 
 # block head
   <meta name="robots" content="noindex, nofollow">
@@ -120,10 +121,6 @@
       # if night_db.tournament and night_db.status != 'closed'
         <a class="btn btn-default btn-sm poker-big-link" href="{{url_for('poker_clock', ref=night_db.ref)}}"><span class="bi bi-display"></span> {{_('Μεγάλο ρολόι')}}</a>
       # endif
-      ## Until it starts it is next to the tablets (poker/bag_tablet.html).
-      # if room and night_db.status == 'live'
-        <button type="button" class="btn btn-default btn-sm poker-big-link" data-ask="room-box" aria-haspopup="dialog"><span class="bi bi-tablet-landscape" aria-hidden="true"></span> {{_('Κάνε ένα τάμπλετ ρολόι')}}</button>
-      # endif
       ## The guests get them too, until the night closes.
       # if shows_rules and not invite_link
         {{rules_link('btn-sm poker-big-link')}}
@@ -146,6 +143,9 @@
             </form>
           # endif
         </div>
+      # endif
+      # if room and room.is_soon
+        {{big_tv.button(_('Στη μεγάλη τηλεόραση'))}}
       # endif
     </header>
 
@@ -245,7 +245,7 @@
     # endif
 
     # if room
-      # include 'poker/room_box.html'
+      {{big_tv.box(room)}}
     # endif
 
     <p class="poker-back-link"><a href="{{url_for('club_poker')}}">&larr; {{_('Πόκερ')}}</a></p>

@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+## The big table (big_table.py, control/table_screen.py): a poker night on a huge screen in its room,
+## in the frame of tv/big.html, which keeps the screen full and awake. What changes comes from the
+## server every few seconds, and the script puts everybody in their seat.
+##
+## A TV has the browser of the year that it was made in, so this is written the way it was in 2015, as
+## in poker/room.html: no let, no arrows, no gap, no min(). tests/app_test.py checks that.
+##
+## A line can't begin with a # here (that is a statement), so everything goes by its class.
+# macro suit(name)
+  <svg viewBox="0 0 16 16"><path d="{{{
+    'spade': 'M7.184 11.246A3.5 3.5 0 0 1 1 9c0-1.602 1.14-2.633 2.66-4.008C4.986 3.792 6.602 2.33 8 0c1.398 2.33 3.014 3.792 4.34 4.992C13.86 6.367 15 7.398 15 9a3.5 3.5 0 0 1-6.184 2.246 20 20 0 0 0 1.582 2.907c.231.35-.02.847-.438.847H6.040c-.419 0-.67-.497-.438-.847a20 20 0 0 0 1.582-2.907',
+    'heart': 'M4 1c2.210 0 4 1.755 4 3.920C8 2.755 9.790 1 12 1s4 1.755 4 3.920c0 3.263-3.234 4.414-7.608 9.608a.513.513 0 0 1-.784 0C3.234 9.334 0 8.183 0 4.920 0 2.755 1.790 1 4 1',
+    'club': 'M11.500 12.500a3.500 3.500 0 0 1-2.684-1.254 20 20 0 0 0 1.582 2.907c.231.35-.02.847-.438.847H6.040c-.419 0-.67-.497-.438-.847a20 20 0 0 0 1.582-2.907 3.500 3.500 0 1 1-2.538-5.743 3.500 3.500 0 1 1 6.708 0A3.500 3.500 0 1 1 11.500 12.500',
+    'diamond': 'M2.450 7.400 7.200 1.067a1 1 0 0 1 1.600 0L13.550 7.400a1 1 0 0 1 0 1.200L8.800 14.933a1 1 0 0 1-1.600 0L2.450 8.600a1 1 0 0 1 0-1.200',
+  }[name]}}"/></svg>
+# endmacro
+<html lang="{{get_lang()}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#212529">
+  <title>{{config.BRAND_NAME}}</title>
+  <style>
+    # for cut, letters in [('greek', 'U+0370-03FF'), ('cyrillic', 'U+0400-045F'), ('latin', 'U+0000-00FF, U+2000-206F')]
+      @font-face { font-family: "Manrope Variable"; font-weight: 200 800; font-display: swap; src: url("{{asset('manrope-%s-wght-normal' % cut)}}") format("woff2"); unicode-range: {{letters}}; }
+    # endfor
+
+    html, body { height: 100%; margin: 0; overflow: hidden; background: #212529; }
+    /* A rem is a part of the screen, 160 by 90 of them, or 90 by 150 when it is upright: fit(). */
+    body {
+      color: #fff; font-family: "Manrope Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 2.6rem; font-weight: 800; line-height: 1.1; cursor: none;
+      -webkit-user-select: none; user-select: none;
+    }
+    p, ol { margin: 0; padding: 0; list-style: none; }
+    .layer { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
+    .off { display: none !important; }
+
+    /* The night over the city, in the dots of a comic. */
+    .night { background: #364fc7; background: radial-gradient(ellipse at 50% 46%, #6741d9 0%, #364fc7 46%, #212529 100%); }
+    .dots { background-image: radial-gradient(#212529 22%, transparent 24%); background-size: 1.7rem 1.7rem; opacity: .2; }
+    .stage { position: absolute; top: 50%; left: 50%; }
+
+    /* The tables -------------------------------------------------------------- */
+    .table { position: absolute; box-sizing: border-box; border: .7rem solid #212529; background: #e8590c; box-shadow: 0 1.6rem 4rem rgba(33, 37, 41, .55); }
+    .felt { position: absolute; top: 1.5rem; right: 1.5rem; bottom: 1.5rem; left: 1.5rem; border: .5rem solid #212529; border-radius: inherit; background: #2b8a3e; background: radial-gradient(ellipse at 50% 50%, #37b24d 0%, #2b8a3e 78%); }
+    .felt:after { content: ""; position: absolute; top: 1.2rem; right: 1.2rem; bottom: 1.2rem; left: 1.2rem; border: .25rem solid #8ce99a; border-radius: inherit; opacity: .5; }
+    .table.is-blue { background: #364fc7; }
+    .is-blue .felt { background: #1864ab; background: radial-gradient(ellipse at 50% 50%, #228be6 0%, #1864ab 78%); }
+    .is-blue .felt:after { border-color: #a5d8ff; }
+    .table > b { position: absolute; top: 50%; right: 0; left: 0; margin-top: -4.500rem; font-size: 7.500rem; line-height: 9rem; text-align: center; }
+    .table > b svg { width: 1em; height: 1em; margin-right: .2em; vertical-align: -.12em; fill: currentColor; }
+
+    /* Everybody --------------------------------------------------------------- */
+    .seat { position: absolute; top: 0; left: 0; width: 0; height: 0; }
+    .frame {
+      position: absolute; top: -5em; left: -5em; width: 10em; height: 10em; box-sizing: border-box; overflow: hidden; border: .32em solid #fff; border-radius: 1.900em;
+    }
+    /* Everybody has a color of their own, and keeps it when they change seat. */
+    # for light, color, dark in [('#74c0fc', '#228be6', '#1864ab'), ('#ffa8a8', '#fa5252', '#c92a2a'), ('#ffe066', '#fab005', '#e67700'), ('#63e6be', '#12b886', '#087f5b'), ('#e599f7', '#be4bdb', '#862e9c'), ('#ffc078', '#fd7e14', '#d9480f'), ('#66d9e8', '#15aabf', '#0b7285'), ('#faa2c1', '#e64980', '#a61e4d'), ('#c0eb75', '#82c91e', '#5c940d'), ('#b197fc', '#7950f2', '#5f3dc4')]
+      .is-color-{{loop.index0}} .frame { background: {{color}}; background: radial-gradient({{light}} 18%, transparent 20%) 0 0/1.100em 1.100em, linear-gradient({{color}}, {{dark}}); }
+      .is-color-{{loop.index0}} .plate b { border-color: {{light}}; }
+    # endfor
+    .frame svg { display: block; width: 100%; height: 100%; }
+    .edge { position: absolute; top: -5.300em; left: -5.300em; width: 10.600em; height: 10.600em; border-radius: 2.100em; background: #212529; }
+    .card {
+      position: absolute; top: -6.100em; left: -6.300em; width: 3em; padding: .22em 0 .3em; border: .26em solid #212529; border-radius: .7em; background: #fff; color: #212529;
+      line-height: 1; text-align: center; transform: rotate(-8deg);
+    }
+    .card b { display: block; font-size: 2.100em; letter-spacing: -.06em; }
+    .card svg { display: block; width: 1.300em; height: 1.300em; margin: .1em auto 0; fill: currentColor; }
+    .card.is-red { color: #e03131; }
+    .plate { position: absolute; top: 4.200em; left: -9em; width: 18em; text-align: center; }
+    .plate b { display: inline-block; max-width: 18em; box-sizing: border-box; padding: .28em .6em .32em; border: .14em solid #ffd43b; border-radius: .5em; background: #212529; line-height: 1; white-space: nowrap; }
+    .chips { position: absolute; }
+    .chips svg { display: block; height: 3.600em; }
+    .due { position: absolute; top: -1.300em; left: -6em; width: 12em; text-align: center; transform: rotate(-9deg); }
+    .due b { display: inline-block; padding: .2em .5em; border: .16em solid #212529; border-radius: .3em; background: #ffd43b; color: #212529; font-size: 1.600em; line-height: 1; }
+    .is-away .frame svg { opacity: .35; }
+
+    /* Who has gone, in the corner. */
+    .gone { position: absolute; bottom: 2rem; left: 2.500rem; width: 40rem; }
+    .gone li { position: relative; float: left; width: 10em; height: 10em; margin: 0 1.200em 0 0; }
+    .gone .frame { top: 0; left: 0; border-color: #868e96; background: #495057; }
+    .gone .frame svg { opacity: .55; }
+    .gone b { position: absolute; right: -.5em; bottom: -.4em; min-width: 1.200em; padding: .12em .2em; border-radius: .35em; background: #ffd43b; color: #212529; font-size: 3em; line-height: 1; text-align: center; }
+    .is-tall .gone { width: 52rem; }
+
+    /* The clock in the middle -------------------------------------------------- */
+    .middle { position: absolute; width: 0; height: 0; }
+    .inner { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; white-space: nowrap; text-align: center; }
+    # include 'poker/led_style.html'
+    .title { color: #ffe066; font-size: 3.200em; letter-spacing: .04em; }
+    .pair { display: flex; flex-direction: column; align-items: center; }
+    .is-side .pair { flex-direction: row; }
+    .is-side .blinds { margin-right: .34em; }
+    .blinds { margin: .04em 0 .06em; font-size: 11.500em; line-height: 1; letter-spacing: -.03em; }
+    .big { box-sizing: content-box; margin-top: .09em; padding: .1em .12em; border-radius: .14em; background: #212529; color: #ffd43b; font-size: 15em; }
+    .has-blinds .big { font-size: 12em; }
+    .says { margin-top: .45em; font-size: 3em; }
+    .says .led { display: inline-flex; margin-left: .25em; font-size: 1.300em; vertical-align: -.24em; color: #ffe066; }
+    .badge { display: inline-block; margin-top: .5em; padding: .25em .7em .3em; border: .12em solid #212529; border-radius: .4em; background: #ffd43b; color: #212529; font-size: 3em; }
+    .is-last .big { color: #ff6b6b; }
+    .is-rest .big { color: #63e6be; }
+    .is-paused .big { opacity: .55; }
+
+    /* The corners -------------------------------------------------------------- */
+    .stat { position: absolute; top: 2.200rem; }
+    .stat b { display: block; font-size: 8.500rem; line-height: 1; letter-spacing: -.03em; }
+    .stat span { display: block; margin-top: .3rem; color: #d0bfff; font-size: 2.500rem; }
+    .left { left: 3rem; }
+    .right { right: 3rem; text-align: right; }
+    .foot { position: absolute; right: 3rem; bottom: 2.200rem; font-size: 2.100rem; text-align: right; white-space: nowrap; }
+    .foot li { margin-top: .5rem; color: #d0bfff; }
+    .foot li b { color: #fff; }
+    .foot .led { justify-content: flex-end; color: #ffd43b; font-size: 7rem; }
+    .is-many .gone, .is-many .foot { top: 17.500rem; bottom: auto; }
+    .is-tall .gone, .is-tall .foot { top: auto; bottom: 2.200rem; }
+    .demo { position: absolute; top: .6rem; left: 50%; color: #d0bfff; font-size: 1.600rem; }
+
+    /* A picture of a comic, over everything ------------------------------------- */
+    .boom { overflow: hidden; background: #fab005; color: #fff; }
+    .rays { position: absolute; top: 50%; left: 34%; width: 234rem; height: 234rem; margin: -117rem 0 0 -117rem; fill: #ffe066; }
+    .boom .dots { opacity: .16; }
+    .is-sits { background: #1971c2; } .is-sits .rays { fill: #4dabf7; }
+    .is-again { background: #087f5b; } .is-again .rays { fill: #20c997; }
+    .is-busted { background: #c92a2a; } .is-busted .rays { fill: #ff6b6b; }
+    .is-leaves { background: #5f3dc4; } .is-leaves .rays { fill: #9775fa; }
+    .is-level { background: #0b7285; } .is-level .rays { fill: #22b8cf; }
+    .is-moves { background: #5c940d; } .is-moves .rays { fill: #a9e34b; }
+    .is-level .rays, .is-moves .rays, .end .rays, .is-tall .rays { left: 50%; }
+    .hero { position: absolute; bottom: -3rem; left: 50%; width: 74rem; height: 74rem; margin-left: -79rem; }
+    .hero svg { display: block; width: 100%; height: 100%; overflow: visible; }
+    .shout { position: absolute; top: 50%; left: 50%; width: 84rem; margin: -42rem 0 0 -7rem; text-align: center; }
+    .burst { position: relative; height: 46rem; }
+    .burst svg { position: absolute; top: 0; left: 50%; width: 84rem; height: 46rem; margin-left: -42rem; }
+    .burst b { position: absolute; top: 50%; right: 0; left: 0; color: #e03131; line-height: 1; white-space: nowrap; transform: translate(0, -50%) rotate(-7deg); }
+    .name { line-height: 1.050; white-space: nowrap; text-shadow: .4rem .4rem 0 #212529, -.25rem -.25rem 0 #212529, .25rem -.25rem 0 #212529, -.25rem .25rem 0 #212529; }
+    .what { display: inline-block; margin-top: 1.600rem; padding: .25em .6em .3em; border-radius: .3em; background: #212529; color: #ffd43b; line-height: 1; white-space: nowrap; }
+    .is-tall .hero { width: 86rem; height: 86rem; margin-left: -43rem; }
+    .is-tall .shout { margin: -70rem 0 0 -42rem; }
+
+    /* And the last one of them --------------------------------------------------- */
+    .end .hero { bottom: 7rem; width: 66rem; height: 66rem; margin-left: -33rem; }
+    .end .floor { position: absolute; right: 0; bottom: 0; left: 0; height: 7rem; background: #212529; }
+    .end .banner { position: absolute; top: 2.600rem; right: 0; left: 0; text-align: center; }
+    .end .cup { display: inline-block; padding: .2em .6em .26em; border: .1em solid #212529; border-radius: .3em; background: #e03131; line-height: 1; }
+    .end .plaque { position: absolute; right: 0; bottom: 3rem; left: 0; text-align: center; }
+    .end .plaque b { display: inline-block; padding: .18em .5em .24em; border: .08em solid #ffd43b; border-radius: .26em; background: #212529; line-height: 1; white-space: nowrap; }
+    .seat.step { top: auto; bottom: 37rem; font-size: 2.200rem; }
+    .step.is-2 { left: 17%; } .step.is-3 { left: 83%; }
+    .is-tall .step { bottom: 100rem; } .is-tall .step.is-2 { left: 26%; } .is-tall .step.is-3 { left: 74%; }
+    .paper { position: absolute; top: -4rem; width: 1.500rem; height: 2.400rem; }
+
+    @keyframes beat { from { transform: scale(1.1); } to { transform: none; } }
+    @keyframes blink { 50% { opacity: .2; } }
+    @keyframes turn { to { transform: rotate(360deg); } }
+    @keyframes cut { from { opacity: 0; transform: scale(1.25); } to { opacity: 1; transform: none; } }
+    @keyframes jump { 0% { transform: translate(-60rem, 20rem) rotate(-14deg); } 65% { transform: translate(2rem, -1rem) rotate(3deg); } 100% { transform: none; } }
+    @keyframes slam { 0%, 20% { opacity: 0; transform: scale(2.4); } 60% { opacity: 1; transform: scale(.94); } 100% { transform: none; } }
+    @keyframes rise { 0%, 45% { opacity: 0; transform: translate(0, 6rem); } 100% { opacity: 1; transform: none; } }
+    @keyframes fall { to { transform: translate(0, 175rem) rotate(900deg); } }
+    @media (prefers-reduced-motion: no-preference) {
+      .seat { transition: transform 1.400s cubic-bezier(.3, 1.3, .5, 1), font-size 1.400s; }
+      .is-ten .big { animation: beat .4s ease-out; }
+      .is-paused .big { animation: blink 2s ease-in-out infinite; }
+      .rays { animation: turn 90s linear infinite; }
+      .boom { animation: cut .25s ease-out; }
+      .boom .hero { animation: jump .7s ease-out; }
+      .boom .burst { animation: slam .8s ease-out; }
+      .boom .under { animation: rise 1s ease-out; }
+      .paper { animation: fall 7s linear infinite; }
+    }
+  </style>
+</head>
+<body>
+  <div class="night layer"></div>
+  <div class="dots layer"></div>
+  <main class="clock stage">
+    <div class="tables"></div>
+    <div class="middle"><div class="inner">
+      <p class="title"></p>
+      <div class="pair"><p class="blinds"></p><div class="big led"></div></div>
+      <p class="says"></p>
+      <p class="badge off"></p>
+    </div></div>
+    <ol class="seats"></ol>
+    <div class="stat left"><b></b><span></span></div>
+    <div class="stat right"><b></b><span></span></div>
+    <ol class="gone"></ol>
+    <div class="foot"></div>
+  </main>
+  <section class="boom layer off"></section>
+  <section class="end boom layer off"></section>
+  # if is_demo
+    <p class="demo">DEMO</p>
+  # endif
+
+  <script type="application/json" class="data">{{{
+    'state': state, 'ask': url_for('big_table_now', key=key),
+    'suits': {'spade': suit('spade')|trim, 'heart': suit('heart')|trim, 'club': suit('club')|trim, 'diamond': suit('diamond')|trim},
+    'words': {
+      'since': _('Παίζουμε εδώ και'),
+      'starts': _('Shuffle up and deal σε'),
+      'ready': _('Όπου να ’ναι'),
+      'next': _('Μετά'),
+      'restIn': _('Διάλειμμα σε'),
+      'here': _('Στο τραπέζι'),
+      'coming': _('Θα έρθουν'),
+      'average': _('Μέσος όρος'),
+      'last': _('Τελευταίο λεπτό'),
+      'bubble': _('ο επόμενος που βγαίνει δεν παίρνει τίποτα'),
+      'card': _('Βρες το χαρτί σου'),
+    },
+  }|tojson}}</script>
+  <script>
+    # include 'poker/big_table_script.html'
+  </script>
+</body>
+</html>

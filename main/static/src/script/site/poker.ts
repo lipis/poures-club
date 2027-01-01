@@ -449,7 +449,7 @@ export const initPoker = (): void => {
     // Not under an open question either: its button would be gone. The QR
     // codes can stay open while people sit down.
     const asking = document.querySelector(
-      'dialog[open]:not(#poker-qr, #room-box)',
+      'dialog[open]:not(#poker-qr, #big-tv)',
     );
     if (polling || waiting || asking || document.hidden || typing()) return;
     if (catchUp()) return;

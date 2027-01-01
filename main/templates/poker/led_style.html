@@ -1,0 +1,9 @@
+## The digits of the clocks that run on an old screen (poker/led_script.html).
+    .led { display: flex; align-items: center; justify-content: center; height: 1em; line-height: 1; }
+    .led svg { display: block; width: .571em; height: 1em; margin: 0 .035em; filter: drop-shadow(0 0 .045em rgba(250, 176, 5, .75)); }
+    .led path { fill: currentColor; opacity: .09; }
+    .led .on { opacity: 1; }
+    .led i { display: block; position: relative; width: .1em; height: .5em; margin: 0 .08em; }
+    .led i:before, .led i:after { content: ""; position: absolute; left: 0; width: .1em; height: .1em; background: currentColor; }
+    .led i:before { top: 0; }
+    .led i:after { bottom: 0; }
