@@ -2521,6 +2521,7 @@ ES = {
   # Poures MTV (control/tv_mtv.py, templates/macro/mtv.html)
   'Μουσική χωρίς διάλειμμα': 'Música sin descanso',
   'Μουσική, μέρα νύχτα': 'Música, día y noche',
+  'Μόνο διαφημίσεις και τρέιλερ': 'Solo anuncios y tráileres',
   'Κουρδίζουμε': 'Afinando',
   'Η πατάτα των μεσανύχτων': 'La patata de medianoche',
   'Στο Αϊντάχο κάθε παραμονή Πρωτοχρονιάς κατεβαίνει μια τεράστια πατάτα. Στη Νέα Υόρκη έχουν μόνο μια μπάλα.': 'En Idaho, cada Nochevieja baja una patata gigante. En Nueva York solo tienen una bola.',
@@ -3159,7 +3160,8 @@ ES = {
   'Ό,τι θέλει να πει η Ακαδημία. Σβήνει μόνος του σε δύο εβδομάδες.': 'Lo que quiera decir la Academia. Se borra sola en dos semanas.',
   'Και οι παίχτες': 'Y los jugadores',
   'Ο προπονητής τους δεν διορίζεται. Κάθεται στην πρώτη θέση του box εκείνου που έχει το τένις.': 'A su entrenador no lo nombra nadie. Es quien tiene el primer asiento en el box de quien lleva el tenis.',
-  'Τένις πάνω απ’ όλα. Μόλις αρχίσει αγώνας, γυρίζει εκεί μόνο του.': 'Tenis ante todo. En cuanto empieza un partido, se va sola allí.',
+  'Ό,τι είναι live παίζει εδώ. Τις άλλες ώρες, τένις πάνω απ’ όλα.': 'Lo que está en directo se ve aquí. El resto del tiempo, tenis ante todo.',
+  'Μόνο τρέιλερ και διαφημίσεις. Για την οθόνη δίπλα στο live.': 'Solo tráileres y anuncios. Para la pantalla de al lado del directo.',
   'Όλα τα άλλα: τα club, τρέιλερ για ταινίες που δεν γυρίστηκαν και τηλεαγορά στις τρεις το πρωί.': 'Todo lo demás: los clubes, tráileres de películas sin rodar y teletienda a las tres de la mañana.',
   '3. Πουρεδάκια': '3. Patatitas',
   'Για μικρά παιδιά, χωρίς διαφημίσεις. Πριν από τις εννιά κοιμάται.': 'Para los pequeños, sin anuncios. Antes de las nueve ya duerme.',

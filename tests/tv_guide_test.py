@@ -205,7 +205,7 @@ class TvGuideTest(unittest.TestCase):
     self.assertFalse(rest & {*tv_guide.BY_ADDRESS, *tv_guide.MOVED})
     self.assertFalse({*tv_guide.BY_ADDRESS} & {*tv_guide.MOVED})
     self.assertLessEqual({*tv_guide.MOVED.values()}, {*tv_guide.BY_KEY})
-    self.assertEqual([tv_guide.number_of(one) for one in tv_guide.CHANNELS], [1, 2, 3, 4, 5])
+    self.assertEqual([tv_guide.number_of(one) for one in tv_guide.CHANNELS], [1, 2, 3, 4, 5, 6])
 
   def test_the_channel_with_the_music_has_one_thing_on(self):
     channel = tv_guide.BY_KEY[tv_guide.MTV]
@@ -216,12 +216,24 @@ class TvGuideTest(unittest.TestCase):
         self.assertEqual(zone_at(channel, day, hour), zone)
     self.assertIn(channel, tv_guide.channels_for(False))
 
+  def test_one_channel_has_only_trailers_and_ads(self):
+    """At every hour, for everybody, and with more ads than any other."""
+    channel = tv_guide.BY_KEY[tv_guide.TRAILERS]
+    (zone,) = channel.zones
+    self.assertEqual((zone.start, zone.bell, zone.days, zone.needs), (0, None, None, None))
+    self.assertEqual(zone.ads, max(one.ads for each in tv_guide.CHANNELS for one in each.zones))
+    self.assertEqual(len(zone.shows), len(set(zone.shows)))
+    self.assertIn(channel, tv_guide.channels_for(False))
+    # Nothing takes their place, neither the last hours before a night nor the old city.
+    self.assertNotIn(channel.key, tv_guide.BUILD_UP[1])
+    self.assertNotIn(channel.key, tv_guide.PAPER_ON)
+
   def test_what_the_browser_gets(self):
     on = {'news', 'bed', 'midnight', 'classics'}.__contains__
     pages = tv_guide.for_page(tv_guide.CHANNELS, on, str.upper, lambda channel: '/' + channel.key)
     self.assertEqual([page['key'] for page in pages], list(tv_guide.BY_KEY))
     tennis, kids = pages[0], pages[2]
-    self.assertEqual(tennis['name'], 'POURES TV')
+    self.assertEqual(tennis['name'], 'POURES LIVE')
     self.assertEqual(tennis['href'], '/tennis')
     # What isn't on is left out, and the zone stays with its ads.
     self.assertEqual(tennis['zones'][0]['shows'], [])

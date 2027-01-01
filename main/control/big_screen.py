@@ -5,6 +5,9 @@ for the full screen"), so there is nothing on it but the picture, and one button
 with its first press. The page (tv/big.html) only holds a frame, and so the screen stays full
 whatever comes in it. Every few seconds it asks what that is (/big/now/), the first of these:
 
+- the channel with nothing but ads, when a phone has picked it: it is for a second screen, next to
+  the one with the night. One that a phone has let in to the night stays there, until somebody who
+  could do that takes it out,
 - the special night that this screen is in the room of, while something of it is on: its clock and
   its channel as they are on every tablet there (room_screen.py). Either whoever is signed in on
   it is at the table, or a phone has let it in,
@@ -104,6 +107,9 @@ def channel_url(picked):
 
 def picture(mine, picked):
   """(what kind of a page it is, its address)."""
+  if picked == tv_guide.TRAILERS and not mine.get(ROOM):
+    # It is for the screen next to the one with the night, and stays there whatever is on.
+    return 'tv', channel_url(picked)
   try:
     key = room_on(mine)
     if key:

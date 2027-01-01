@@ -33765,7 +33765,9 @@ class AppTest(unittest.TestCase):
       told, rest = self.programme(user_db)
       self.assertFalse(closed & set(told))
       self.assertNotIn('new-york', rest['tickers'])
-      self.assertEqual([one['key'] for one in rest['channels']], ['tennis', 'clubs', 'kids', 'mtv'])
+      self.assertEqual(
+        [one['key'] for one in rest['channels']], ['tennis', 'clubs', 'kids', 'mtv', 'trailers']
+      )
       self.assertEqual(
         set(self.room(user_db, c='new-york', v='me')['counts']),
         {one['key'] for one in rest['channels']},
@@ -33786,7 +33788,7 @@ class AppTest(unittest.TestCase):
     told, rest = self.programme(agent)
     self.assertLessEqual(closed - {'chips', 'reunion', 'buildup'}, set(told))
     last = rest['channels'][-1]
-    self.assertEqual((last['key'], last['number']), ('new-york', 5))
+    self.assertEqual((last['key'], last['number']), ('new-york', 6))
     page = self.tv('/tv/new-york/', agent).text
     self.assertRegex(page, r'<title>\s*New York · Poures TV')
     self.assertRegex(page, r'data-of="tennis" href="/tv/new-york/" data-tv-channel="new-york"')
@@ -34135,7 +34137,7 @@ class AppTest(unittest.TestCase):
       self.assertEqual(
         ranks['channels'],
         [
-          ('0.789', 'Poures TV <small>25λ</small>', '79%'),
+          ('0.789', 'Poures Live <small>25λ</small>', '79%'),
           ('0.211', 'Poures TV 2 <small>7λ</small>', '21%'),
         ],
       )
@@ -34178,7 +34180,8 @@ class AppTest(unittest.TestCase):
     self.room(v='one', c='kids')  # the same one, in another window
     self.room(self.alice, c='new-york')
     self.room(self.bob, c='tennis')
-    channels = {'Poures TV': 1, 'Poures TV 2': 3, 'Small Fry': 1, 'Poures MTV': 0, 'New York': 1}
+    channels = {'Poures Live': 1, 'Poures TV 2': 3, 'Small Fry': 1, 'Poures MTV': 0}
+    channels |= {'Poures Ads': 0, 'New York': 1}
     # They read it in English, like all of their pages, and it is on the first one of them too.
     for path in ('/admin/tv/', '/admin/tv/watching/', '/admin/'):
       page = self.tv(path, self.admin).text
@@ -34193,8 +34196,8 @@ class AppTest(unittest.TestCase):
       self.client.get('/signout/')
       self.client.get('/live/%s/live/?v=fan' % live_db.ref)
     page = self.tv('/admin/tv/watching/', self.admin).text
-    del channels['Poures TV']
-    self.assertEqual(lines(page), {'Poures TV Dave – Erin': 2, **channels, 'Alice – Carol': 1})
+    del channels['Poures Live']
+    self.assertEqual(lines(page), {'Poures Live Dave – Erin': 2, **channels, 'Alice – Carol': 1})
     self.assertRegex(page, r'data-tv-total>6<')
     self.assertIn('href="/live/%s/"' % other.ref, page)
     # Nobody else has these pages. What a page asks for by itself is only how many, of what they
@@ -34242,6 +34245,7 @@ class AppTest(unittest.TestCase):
       ('/tv/2/', 'Poures TV 2 · Poures TV'),
       ('/tv/kids/', 'Πουρεδάκια · Poures TV'),
       ('/tv/mtv/', 'Poures MTV · Poures TV'),
+      ('/tv/trailers/', 'Poures Ads · Poures TV'),
     ):
       page = self.tv(path).text
       self.assertRegex(page, r'<title>\s*%s\b' % title)
@@ -34286,6 +34290,7 @@ class AppTest(unittest.TestCase):
       ('clubs', neo),
       ('kids', None),
       ('mtv', None),
+      ('trailers', neo),
       ('new-york', self.alice),
     ):
       page = self.small(user_db, c=key)
@@ -34364,7 +34369,7 @@ class AppTest(unittest.TestCase):
     dave = self.member_of('dave', 'poker')
     with self.tv_at(22, 30):
       self.assertIn('data-tv-night=', self.tv('/tv/', dave).text)
-      for path in ('/tv/2/', '/tv/kids/', '/tv/new-york/'):
+      for path in ('/tv/2/', '/tv/kids/', '/tv/trailers/', '/tv/new-york/'):
         page = self.tv(path, dave).text
         self.assertNotIn('data-tv-night=', page)
         self.assertIn('data-on="night"', page)
@@ -35029,6 +35034,28 @@ class AppTest(unittest.TestCase):
     self.assertRegex(page, r'data-tv-light href="" hidden')
     found = self.room(self.alice, c='kids')
     self.assertEqual((found['points'], found['names']), ([], None))
+
+  def test_one_channel_has_nothing_but_trailers_and_ads(self):
+    """Whatever is on it is a trailer or the shop, also once somebody plays on the first one."""
+    import tv_guide
+
+    shows = importlib.import_module('control.tv_shows').SHOWS
+    (zone,) = tv_guide.BY_KEY[tv_guide.TRAILERS].zones
+    self.assertEqual({name for name in zone.shows if not shows[name].is_film}, {'sale'})
+    live_db = self.open_live()
+    for user_db in (None, self.alice):
+      _shows, rest = self.programme(user_db)
+      (channel,) = (one for one in rest['channels'] if one['key'] == 'trailers')
+      on = channel['zones'][0]['shows']
+      self.assertGreaterEqual(len(on), 4)
+      # Those of the poker club are for us alone.
+      self.assertEqual(any(shows[name].is_closed for name in on), bool(user_db))
+      self.assertTrue(rest['tickers']['trailers'])
+      page = self.tv('/tv/trailers/', user_db).text
+      self.assertIn('data-tv-first', page)
+      self.assertIn('data-on="%s"' % live_db.ref, page)
+      self.assertNotIn('data-live="watch"', page)
+    self.assertIn('data-live="watch"', self.tv('/tv/').text)
 
   def test_the_desk_of_poures_tv(self):
     """What goes in and what goes out, for whoever decides it."""
@@ -49663,11 +49690,12 @@ class AppTest(unittest.TestCase):
     lit = lambda: re.findall(r'value="([\w-]+)"[^>]* aria-pressed="true"', self.page(remote))  # noqa: E731
     # Nobody has to be signed in for it. The channel of the crew isn't on it.
     keys = re.findall(r'name="on" value="([\w-]+)"', self.page(remote))
-    self.assertEqual(keys, ['zapping', 'tennis', 'clubs', 'kids', 'mtv'])
+    self.assertEqual(keys, ['zapping', 'tennis', 'clubs', 'kids', 'mtv', 'trailers'])
     self.assertEqual(lit(), ['zapping'])
     for on, there in (
       ('clubs', '/big/tv/?c=clubs&zap=0'),
       ('mtv', '/big/tv/?c=mtv&zap=0&loud=1'),
+      ('trailers', '/big/tv/?c=trailers&zap=0'),
       ('tennis', '/big/tv/?c=tennis&zap=0'),
       ('zapping', '/big/tv/?c=tennis'),
     ):
@@ -49731,8 +49759,9 @@ class AppTest(unittest.TestCase):
       remote = '/big/%s/' % self.big_code(screen)
       # Another phone in the house changes nothing.
       self.login(self.carol)
-      self.assertEqual(press('mtv'), 303)
-      self.assertEqual(now()['url'], room)
+      for on in ('trailers', 'mtv'):
+        self.assertEqual(press(on), 303)
+        self.assertEqual(now()['url'], room)
       # It opens again, as after somebody has turned it off, and it is still in.
       self.assertNotIn('poker', screen.get('/big/').get_data(as_text=True).lower())
       self.assertEqual(now()['url'], room)
@@ -49770,6 +49799,11 @@ class AppTest(unittest.TestCase):
         page = self.page('/big/night/')
         self.assertEqual('data-url="/tv/night/"' in page, kind != 'tv', user_db.username)
         self.assertEqual(re.findall(r'<header|<nav|nt-side|data-cinema', page), [])
+        # A second screen in the room has the ads, for as long as a phone says so.
+        remote = '/big/%s/' % self.big_code(self.client)
+        for on, there in (('trailers', '/big/tv/?c=trailers&zap=0'), ('zapping', url)):
+          self.assertEqual(self.client.post(remote, data={'on': on}).status_code, 303)
+          self.assertEqual(now()['url'], there, user_db.username)
 
   def test_poker_the_picture_of_a_special_night(self):
     from unittest import mock

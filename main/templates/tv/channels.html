@@ -31,5 +31,5 @@
   ## Enough tennis: one tap, and the TV opens there from now on. And from there one tap back.
   # set away, away_url = tv.away
   <a class="tv-enough" data-of="tennis" href="{{away_url}}" data-tv-channel="{{away.key}}"><span>{{_('Πολύ τένις;')}}</span> <b>{{_(away.name)}}</b> <span class="bi bi-{{'taxi-front-fill' if away.is_closed else 'bicycle'}}" aria-hidden="true"></span></a>
-  <a class="tv-enough" data-of="{{away.key}}" href="{{url_for('tv_home')}}" data-tv-channel="tennis"><span>{{_('Σου έλειψε το τένις;')}}</span> <b>Poures TV</b> <span class="bi bi-arrow-return-left" aria-hidden="true"></span></a>
+  <a class="tv-enough" data-of="{{away.key}}" href="{{url_for('tv_home')}}" data-tv-channel="tennis"><span>{{_('Σου έλειψε το τένις;')}}</span> <b>{{tv.channels[0][1].name}}</b> <span class="bi bi-arrow-return-left" aria-hidden="true"></span></a>
 </nav>
