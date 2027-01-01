@@ -47695,7 +47695,7 @@ class AppTest(unittest.TestCase):
     def seen(user_db):
       """(whose they are, where a tap goes, why, what it says to them) in a few of them."""
       found = set()
-      for _n in range(12):
+      for _n in range(40):  # so many that it isn't the same one every time
         one = self.ads_for(user_db)['ruin']
         page = self.ad(one)
         self.assertIn(one.show['words'], poker_promo.RUINS)
