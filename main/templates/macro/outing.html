@@ -9,12 +9,14 @@
   <svg viewBox="{{'-18 -2 116 97.2' if scene == 'riding' else '-22 -7 109 91.4'}}" stroke="#343a40" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{crew.potato_of(scene, id)}}</svg>
 # endmacro
 
-## On the ground of what they go for.
+## On the ground of what they go for. Nobody has seen an animal on planks, so in the snow they are
+## all potatoes, on two of them and on one by turns.
 # macro start_line(one)
   <ul class="outing-line is-{{one.kind}}">
     # for who, animal in one.who
       # set id = 'out-%s-%d'|format(one.id, loop.index)
-      <li>{{zoo.animal(animal.key, id) if animal else potato(one.about.scene, id)}} <b>{{who.nickname or who.name}}</b></li>
+      # set rides = loop.cycle('snow', 'board') if one.kind == 'snow' else one.about.scene
+      <li>{{zoo.animal(animal.key, id) if animal and one.kind != 'snow' else potato(rides, id)}} <b>{{who.nickname or who.name}}</b></li>
     # endfor
   </ul>
 # endmacro

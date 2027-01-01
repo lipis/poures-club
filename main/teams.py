@@ -1,4 +1,4 @@
-"""The teams, for tennis, running and cycling (Lipis, 2026-12-27): everybody behind a
+"""The teams, for tennis, running, cycling and the snow (Lipis, 2026-12-27): everybody behind a
 player. A team has the six seats of a player's box (SEATS): the coach and the assistant
 coach first, then whoever trains with them, the agent and the PR. Whoever sits there comes
 from outside, or is a member with a second job.
@@ -92,6 +92,7 @@ SPORTS = {
   clubs.TENNIS: 'Τένις',
   clubs.MARATHON: 'Τρέξιμο',
   clubs.CYCLING: 'Ποδήλατο',
+  clubs.SNOW: 'Χιόνι',
 }
 
 # duty: what the contract asks of them, in a line.
@@ -104,6 +105,7 @@ ROLES = [
   Role('partner', 'arrow-left-right', 'Παρτενέρ', 'Χάνεις όταν πρέπει'),
   Role('pacemaker', 'stopwatch', 'Λαγός', 'Τρέχεις μπροστά μέχρι το 30ό'),
   Role('mechanic', 'tools', 'Μηχανικός', 'Αλλάζεις λάστιχα'),
+  Role('rescuer', 'life-preserver', 'Διασώστης', 'Μαζεύεις όποιον βρεις στα πεύκα'),
   Role('agent', 'briefcase', 'Ατζέντης', 'Κλείνεις τα τουρνουά'),
   Role('press', 'mic', 'Υπεύθυνος τύπου', 'Λες «ουδέν σχόλιο»'),
 ]
@@ -113,13 +115,14 @@ SEATS = {
   clubs.TENNIS: ('main', 'second', 'fitness', 'partner', 'agent', 'press'),
   clubs.MARATHON: ('main', 'second', 'fitness', 'pacemaker', 'agent', 'press'),
   clubs.CYCLING: ('main', 'director', 'fitness', 'mechanic', 'agent', 'press'),
+  clubs.SNOW: ('main', 'second', 'fitness', 'rescuer', 'agent', 'press'),
 }
 # The list in its order, the coaches first: what each part is called and who is in it.
 COACHES = 'main', 'second', 'director'
 TEACHERS = *COACHES, 'fitness'
 GROUPS = [
   ('Προπονητές', COACHES),
-  ('Στην προπόνηση', ('fitness', 'partner', 'pacemaker', 'mechanic')),
+  ('Στην προπόνηση', ('fitness', 'partner', 'pacemaker', 'mechanic', 'rescuer')),
   ('Στο γραφείο', ('agent', 'press')),
 ]
 

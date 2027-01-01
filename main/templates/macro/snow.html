@@ -1,0 +1,42 @@
+## Snow, for the page of its club (club_snow.html).
+# import 'macro/academy_crew.html' as crew
+
+# set ink = '#343a40'
+
+## The slope in the evening, all the way down to the words, with one potato on two planks and one
+## on one. A phone has only the right side of it.
+# macro slope()
+  <svg class="snow-slope" viewBox="0 0 1200 400" aria-hidden="true">
+    <path d="M330 400L560 176 622 214 770 74 868 168 930 128 1048 226 1200 92V400z" fill="#4dabf7" fill-opacity=".55"/>
+    <path d="M770 74L706 134.500 738 146 762 128 786 158 814 138 842 143z" fill="#fff"/><path d="M560 176L514 221 540 226 562 208 584 224 600 200.500z" fill="#fff" fill-opacity=".9"/><path d="M930 128L899 148 916 166 936 152 956 168 966 158z" fill="#fff" fill-opacity=".9"/>
+    <path d="M250 400Q560 372 760 296 1000 204 1200 176V400z" fill="#fff"/>
+    <path d="M560 400Q820 372 1000 300 1120 256 1200 250V400z" fill="#d0ebff"/>
+    ## Where they have been.
+    <path d="M1200 190Q1100 206 1040 236 950 284 860 292M1200 204Q1108 220 1050 248 960 294 868 303" fill="none" stroke="#a5d8ff" stroke-width="5" stroke-linecap="round"/><path d="M1200 286Q1150 300 1120 326 1096 348 1040 352" fill="none" stroke="#74c0fc" stroke-width="11" stroke-linecap="round"/>
+    # for x, y, size in [(622, 346, 0.9), (676, 326, 1.25), (1130, 198, 1), (1176, 190, 1.35), (566, 372, 0.7)]
+      <g transform="translate({{x}} {{y}}) scale({{size}})"><path d="M-3-6h6V6h-6z" fill="{{ink}}"/><path d="M0-58L14-34H8L19-16H11L23 0H-23L-11-16H-19L-8-34H-14z" fill="#2b8a3e"/><path d="M0-58L10-41 3-44-2-38-10-41zM9-32l6 9.500-7-3-6 6-7-6-8 3L-9-32q9 4 18 0z" fill="#fff"/></g>
+    # endfor
+    # for who, place, turn in [('snow', '884 146', -14), ('board', '1050 196', -12)]
+      <g transform="translate({{place}}) rotate({{turn}}) scale(-1.72 1.72)" stroke="{{ink}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{{crew.potato_of(who, 'slope-' ~ who)}}</g>
+    # endfor
+  </svg>
+# endmacro
+
+## What falls, over whatever it is in.
+# macro falling()
+  <span class="snow-air" aria-hidden="true"></span>
+# endmacro
+
+## A chair of the lift, empty. board: what hangs under it is one plank and not two.
+# macro chair(board)
+  <svg class="snow-chair-art" viewBox="0 0 120 156" fill="none" stroke="{{ink}}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M60 8V28M16 106V40q0-12 12-12h64q12 0 12 12v66" stroke-width="5"/><rect x="50" y="2" width="20" height="11" rx="4" fill="#fcc419" stroke-width="3"/>
+    <path d="M44 116V136M76 116V136" stroke-width="4.500"/>
+    # if board
+      <path d="M16 136Q19 145 28 145H92Q101 145 104 136" stroke-width="10"/><path d="M16 136Q19 145 28 145H92Q101 145 104 136" stroke="#fcc419" stroke-width="5"/>
+    # else
+      <path d="M42 138H94Q104 138 108 130" stroke-width="8.500"/><path d="M42 138H94Q104 138 108 130" stroke="#4dabf7" stroke-width="4"/><path d="M14 147H72Q82 147 86 139" stroke-width="8.500"/><path d="M14 147H72Q82 147 86 139" stroke="#fa5252" stroke-width="4"/>
+    # endif
+    <rect x="10" y="102" width="100" height="14" rx="6" fill="#1c7ed6" stroke-width="3.500"/>
+  </svg>
+# endmacro

@@ -1,5 +1,5 @@
-"""The Poures Academy (Lipis, 2026-12-30): running, riding and tennis under one roof, with a
-page of its own and somebody who runs it.
+"""The Poures Academy (Lipis, 2026-12-30): running, riding, tennis and the snow under one roof,
+with a page of its own and somebody who runs it.
 
 1. It has branches, and a branch is a place. An admin types the place when they give it to its
    owner (Admin > Departments, branches.py), and it opens once the owner has signed for it: the
@@ -16,7 +16,9 @@ page of its own and somebody who runs it.
    else. They fill in the everyday details of their athletes there (control/athlete_details.py),
    say where we go (outings.py), and have what is about themselves (control/academy_own.py). On
    the page of the Academy they have a blackboard (blackboard.py).
-5. Whoever wants to run or to ride with us gets in with the owner's yes, and the owner calls
+5. The snow has no sheets and no records. What the owner does for it is to say when we go
+   (outings.py), and who is in its club is up to its captain.
+6. Whoever wants to run or to ride with us gets in with the owner's yes, and the owner calls
    whoever is new on the site (newcomers.py) and whoever isn't there yet (academy_calls.py).
 
 The site opens with one branch, so there is no list of them yet. No App Engine here: the

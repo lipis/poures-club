@@ -1487,7 +1487,7 @@ a.staff-name:hover {
 /* The sports as tiles, with the drawing of their club. */
 .team-picks.is-sports {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   .team-pick > span {
     flex-direction: column;
     gap: 4px;
@@ -1505,7 +1505,8 @@ a.staff-name:hover {
   grid-template-columns: repeat(auto-fill, minmax(max(150px, 31%), 1fr));
   .team-work:has([value='tennis']:checked) &.is-tennis,
   .team-work:has([value='marathon']:checked) &.is-marathon,
-  .team-work:has([value='cycling']:checked) &.is-cycling {
+  .team-work:has([value='cycling']:checked) &.is-cycling,
+  .team-work:has([value='snow']:checked) &.is-snow {
     display: grid;
   }
   .team-pick > span {

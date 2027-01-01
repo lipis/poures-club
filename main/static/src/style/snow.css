@@ -1,0 +1,204 @@
+/* Snow (club_snow.html), for whoever skis and whoever snowboards: a slope in the evening, and
+   whoever is in the club on the chairs of its lift. */
+
+/* What falls --------------------------------------------------------------- */
+/* Two layers of a tile that comes down by itself and starts again, over whatever they are in. */
+.snow-air {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  &::before,
+  &::after {
+    position: absolute;
+    inset: -240px 0 0;
+    background: url('/p/img/christmas/snow.svg') 0 0 / 240px;
+    opacity: 0.65;
+    animation: snow-fall 22s linear infinite;
+    content: '';
+  }
+  &::after {
+    inset: -340px 0 0;
+    background-position: 110px 40px;
+    background-size: 340px;
+    opacity: 1;
+    animation: snow-fall-near 14s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &::before,
+    &::after {
+      animation: none;
+    }
+  }
+}
+@keyframes snow-fall {
+  to {
+    transform: translateY(240px);
+  }
+}
+@keyframes snow-fall-near {
+  to {
+    transform: translateY(340px);
+  }
+}
+
+/* The slope ---------------------------------------------------------------- */
+.history-page .snow-hero {
+  display: flex;
+  align-items: flex-start;
+  min-height: 420px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--oc-blue-9) 55%, var(--oc-gray-9)), var(--oc-blue-8) 55%, var(--oc-blue-6));
+  @media (--phone) {
+    min-height: 0;
+    padding: 28px 20px 236px;
+  }
+  h1 {
+    font-size: clamp(56px, 8vw, 92px);
+  }
+  p {
+    max-width: 24em;
+    color: var(--oc-white);
+  }
+  .history-kicker {
+    background: var(--oc-yellow-4);
+  }
+}
+/* It falls next to the words, and on a phone under them. */
+.snow-hero > .snow-air {
+  mask: linear-gradient(90deg, transparent 34%, black 52%);
+  @media (--phone) {
+    mask: linear-gradient(transparent 34%, black 56%);
+  }
+}
+.snow-hello {
+  position: relative;
+  z-index: 1;
+}
+.snow-slope {
+  position: absolute;
+  right: 0;
+  bottom: -2px;
+  width: 100%;
+  height: auto;
+  @media (--phone) {
+    width: 760px;
+  }
+}
+
+.history-page .snow-when {
+  display: flex;
+  gap: 10px;
+  margin: 0 0 18px;
+  color: var(--oc-gray-8);
+  font-size: 16px;
+  > .bi {
+    color: var(--oc-blue-7);
+  }
+}
+
+/* The lift ----------------------------------------------------------------- */
+.history-page .snow-lift {
+  padding-bottom: 0;
+  overflow: hidden;
+  background: linear-gradient(var(--oc-white), var(--oc-blue-1));
+  > p {
+    margin: 0;
+    color: var(--oc-gray-7);
+    font-size: 15px;
+  }
+}
+/* As wide as the card: the rope goes on past both of its sides, in every row. */
+.snow-chairs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(150px, 30%), 1fr));
+  gap: 22px 0;
+  margin: 18px -28px 0;
+  padding: 0 0 54px;
+  background: radial-gradient(60% 46px at 22% 100%, var(--oc-white) 98%, transparent), radial-gradient(70% 34px at 78% 100%, var(--oc-white) 98%, transparent);
+  list-style: none;
+}
+.snow-chair {
+  --chair: 128px;
+  position: relative;
+  min-width: 0;
+  text-align: center;
+  &::before {
+    position: absolute;
+    top: 5px;
+    right: 0;
+    left: 0;
+    height: 4px;
+    background: var(--oc-gray-7);
+    content: '';
+  }
+  &:last-child::before {
+    right: -100vw;
+  }
+  &.is-empty {
+    opacity: 0.75;
+  }
+  @media (--phone) {
+    --chair: 104px;
+  }
+  /* The wind up there. */
+  > a {
+    position: relative;
+    display: block;
+    transform-origin: 50% 7px;
+    animation: snow-swing 3.4s ease-in-out infinite alternate;
+    color: var(--oc-gray-9);
+    &:hover,
+    &:focus-visible {
+      color: var(--oc-blue-8);
+      text-decoration: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+  &:nth-child(3n + 2) > a {
+    animation-delay: -1.3s;
+  }
+  &:nth-child(3n) > a {
+    animation-delay: -2.6s;
+  }
+  .snow-chair-art {
+    position: relative;
+    display: block;
+    width: var(--chair);
+    height: auto;
+    margin: 0 auto;
+  }
+  img {
+    position: absolute;
+    top: calc(var(--chair) * 0.305);
+    left: calc(50% - var(--chair) * 0.275);
+    width: calc(var(--chair) * 0.55);
+    height: calc(var(--chair) * 0.55);
+    border-radius: 12px;
+    object-fit: cover;
+  }
+  b {
+    display: block;
+    overflow: hidden;
+    padding: 2px 6px 0;
+    font-size: 15px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  small {
+    display: block;
+    color: var(--oc-blue-8);
+    font-size: 13px;
+    font-weight: 700;
+  }
+}
+@keyframes snow-swing {
+  from {
+    transform: rotate(-1.4deg);
+  }
+  to {
+    transform: rotate(1.4deg);
+  }
+}

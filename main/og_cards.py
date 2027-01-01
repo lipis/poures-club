@@ -1147,7 +1147,7 @@ def radio_card(name, music, dots):
 ###############################################################################
 # The Poures Academy: its logo, as it is in macro/academy.html without a place.
 ###############################################################################
-ACADEMY = 1  # goes up when the look of this one changes
+ACADEMY = 2  # goes up when the look of this one changes
 
 
 def academy_card(name, place, line, brand):

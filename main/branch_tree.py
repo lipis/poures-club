@@ -23,7 +23,7 @@ import clubs
 Limb = collections.namedtuple('Limb', 'name of')
 LIMBS = (
   Limb('Στα γήπεδα', (clubs.TENNIS, 'padel', 'beach-volley', '3on3')),
-  Limb('Στους δρόμους', (clubs.MARATHON, clubs.CYCLING, clubs.TRAILS, 'academy')),
+  Limb('Στους δρόμους', (clubs.MARATHON, clubs.CYCLING, clubs.TRAILS, clubs.SNOW, 'academy')),
   Limb('Στα τραπέζια', (clubs.POKER, clubs.CHESS, clubs.AGENTS, clubs.WARCRAFT, clubs.BULLDOGS)),
   Limb('Στα παρασκήνια', ()),
 )

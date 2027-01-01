@@ -297,6 +297,9 @@ The short list. If you want to change something here, talk about it first.
   and nobody types one: that is also fewer taps.
 - **The Academy starts small.** One quiet link at the bottom, and only what is really there:
   no list of branches before there is a second one.
+- **Skis and a snowboard are one club, Snow.** It is the same lift and the same slope, so there
+  is one door, one page and one instructor for both, and nobody is asked which of the two it is.
+  The snow falls where Snow is, and not over the whole site.
 - **"Get off your phones, let's go for a run or a hike."** The page of an outing has one
   button. It never says who isn't coming, and nobody is asked why.
 

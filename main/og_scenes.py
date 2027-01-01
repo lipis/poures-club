@@ -4,7 +4,8 @@ colours that go with it (og_image.py puts the words and the photos on top).
 Tennis is a hard court with a racket and a ball on its way, Poker a felt
 table with a hand of Texas Hold'em, Warcraft III a night sky with the banners
 of its four races, the Marathon a bend of the track, Cycling a mountain stage,
-Trails the map of a mountain with the shape of our potato, Chess the green
+Trails the map of a mountain with the shape of our potato, Snow a slope that somebody has come
+down on two planks and somebody else on one, Chess the green
 board of chess.com, Agents a screen with a potato in dark glasses and one dead
 pixel and the Bulldogs a pub with its lights on. Every scene is drawn once per
 instance, at twice the size and scaled down so its edges come out smooth, with
@@ -892,6 +893,80 @@ def _trails_art(layer, draw):
 
 
 ###############################################################################
+# Snow: a slope with pines on it, and who has been there: two planks, and one
+###############################################################################
+SLOPE = [(560, 660), (680, 560), (800, 430), (930, 330), (1060, 250), (1200, 196)]
+# The middle of each track, from the top of the slope to the bottom of the card.
+SKIS = [(1128, 236), (1086, 290), (1120, 346), (1040, 414), (1072, 492), (960, 570), (984, 660)]
+SNOWBOARD = [(1164, 226), (1182, 300), (1128, 372), (1176, 452), (1100, 540), (1146, 660)]
+PINES = (  # (x, where it stands, how tall)
+  (742, 520, 96), (806, 470, 120), (868, 420, 84), (690, 596, 78), (776, 606, 128), (932, 372, 62),
+)  # fmt: skip
+
+
+def _snow_base(size):
+  return _linear(size, mix(BLUE_9, GRAY_9, 0.5), mix(BLUE_7, BLUE_9, 0.35), diagonal=True)
+
+
+def _pine(draw, x, foot, tall):
+  """With what has stayed on its branches."""
+  wide = tall * 0.3
+  draw.rectangle(px(x - tall * 0.04, foot - 4, x + tall * 0.04, foot + tall * 0.1), fill=GRAY_8)
+  for n in range(3):
+    top, low = foot - tall * (1 - n * 0.27), foot - tall * (0.5 - n * 0.25)
+    half = wide * (0.62 + n * 0.19)
+    green = [(x, top), (x + half, low), (x - half, low)]
+    draw.polygon(px(green), fill=mix(TEAL_9, GRAY_9, 0.35) + (255,))
+    drop = (low - top) * 0.46
+    lies = [(x, top), (x + half * 0.46, top + drop), (x + half * 0.14, top + drop * 0.8)]
+    lies += [(x - half * 0.12, top + drop * 1.15), (x - half * 0.46, top + drop)]
+    draw.polygon(px(lies), fill=WHITE + (255,))
+
+
+def _track(layer, middle, lines):
+  """What is left behind in the snow: wider the closer it gets. lines: (how far from the middle,
+  how wide), for one of it."""
+  draw, line = ImageDraw.Draw(layer), _curve(middle)
+  for n, (one, two) in enumerate(zip(line, line[1:])):
+    near = 0.35 + 0.65 * n / len(line)
+    for far, wide in lines:
+      shift = far * near
+      ends = [(one[0] + shift, one[1]), (two[0] + shift, two[1])]
+      draw.line(
+        px(ends), fill=mix(BLUE_1, BLUE_5, 0.5) + (255,), width=max(1, round(wide * near * S))
+      )
+
+
+def _snow_art(layer, draw):
+  rng = random.Random(1965)  # the year of two skis tied together, the first snowboard
+  behind = [(440, 650), (560, 490), (660, 380), (760, 250), (850, 310), (960, 170), (1080, 250)]
+  line = _ridge(rng, [*behind, (WIDTH, 130)])
+  far = mix(BLUE_7, BLUE_1, 0.34)
+  draw.polygon(px([*line, (WIDTH, HEIGHT)]), fill=far + (255,))
+  for x, y, size in ((760, 250, 1), (960, 170, 1.25)):
+    cap = [(0, 0), (-44, 48), (-24, 42), (-8, 64), (8, 44), (26, 58), (40, 34)]
+    draw.polygon(px([(x + a * size, y + b * size) for a, b in cap]), fill=WHITE + (255,))
+  slope = _curve(SLOPE)
+  draw.polygon(px([*slope, (WIDTH, HEIGHT), (560, HEIGHT)]), fill=WHITE + (255,))
+  # Where the light doesn't reach.
+  shade = [(x, y + 92 + (x - 560) * 0.2) for x, y in slope]
+  draw.polygon(px([*shade, (WIDTH, HEIGHT), (560, HEIGHT)]), fill=mix(WHITE, BLUE_1, 0.45) + (255,))
+  _track(layer, SKIS, ((-11, 6), (11, 6)))
+  _track(layer, SNOWBOARD, ((0, 20),))
+  for pine in sorted(PINES, key=lambda one: one[1]):
+    _pine(draw, *pine)
+  # It is still coming down, and only a little of it over the words.
+  air = Image.new('RGBA', layer.size, WHITE + (0,))
+  draw = ImageDraw.Draw(air)
+  for _ in range(190):
+    x, y, size = rng.uniform(0, WIDTH), rng.uniform(0, HEIGHT), rng.uniform(2, 6.5)
+    alpha = round(215 * max(0.1, min(1, (x - 420) / 320)))
+    box = px(x, y, x + size, y + size)
+    draw.rounded_rectangle(box, radius=size * S * 0.4, fill=WHITE + (alpha,))
+  layer.alpha_composite(air)
+
+
+###############################################################################
 # Chess: the green board of chess.com up close, the way we play
 ###############################################################################
 SQUARE = 126  # a side on the card: five rows, with the h8 corner top right
@@ -991,6 +1066,7 @@ LOOKS = {
   'trails': Look(
     _trails_base, _trails_art, YELLOW_4, mix(GREEN_9, GRAY_9, 0.6), WHITE, GREEN_1, 760
   ),
+  'snow': Look(_snow_base, _snow_art, YELLOW_4, mix(BLUE_9, GRAY_9, 0.5), WHITE, BLUE_1, 640),
   'chess': Look(_chess_base, _chess_art, YELLOW_4, GRAY_9, WHITE, GRAY_3, 640),
   'bulldogs': Look(_bulldogs_base, _bulldogs_art, YELLOW_4, GRAY_9, WHITE, GRAY_3, 640),
 }
@@ -1027,6 +1103,7 @@ TILES = {
   'marathon': (935, 465, 330),
   'cycling': (930, 260, 260),
   'trails': (968, 292, 330),
+  'snow': (1010, 372, 400),
   'warcraft3': (915, 165, 250),
   'bulldogs': (668, 306, 180),
 }

@@ -6,6 +6,7 @@
 ## as a race of four hours has it, or only the seconds of it.
 ## data-cm-count: a number that goes with it, as "per second, from, decimals". In the style there
 ## are --left, the seconds, and --gone, how much of the two minutes is over, from 0 to 1.
+# import 'macro/academy_crew.html' as crew
 # from 'macro/live_from.html' import live_from
 # from 'macro/potato.html' import dressed
 
@@ -103,6 +104,22 @@
     <path transform="translate({{x}} {{y}}) scale({{size}})" d="M0-64L22-26H12L30 8H-30L-12-26H-22z" fill="#2b8a3e"/>
   # endfor
   <g>{{board(430, 292, 194, 62, '#fff9db')}}<text x="527" y="334" font-size="32" text-anchor="middle" fill="#212529"><tspan data-cm-count="-0.0083333 {{year}} 2">{{old}}.00</tspan> M</text></g>
+# endmacro
+
+## The last gates of the slalom. The finish is the year.
+# macro snow(old, year)
+  <path d="M-900 260L-700 120-520 250-330 110-130 240 60 96 200 210 352 60 500 200 600 120 780 260 960 130 1540 300V400H-900z" fill="#4dabf7" stroke="none"/><path d="M60 96L14 130.500 40 142 62 126 84 146 101 130zM352 60L300 112 330 124 354 100 384 126 406 111z" fill="#fff" stroke="none"/>
+  <path d="M-900 130Q-200 110 60 158 250 190 360 242 480 306 700 334L1540 372V400H-900z" fill="#fff" stroke="none"/><path d="M-900 260Q-100 250 120 300 300 344 420 400H-900z" fill="#d0ebff" stroke="none"/>
+  <path d="M-60 142Q70 150 118 186 150 214 214 214 276 216 296 254 316 290 380 296 450 302 548 352" fill="none" stroke="#a5d8ff" stroke-width="8" data-cm-path/>
+  # for x, y, fill in [(150, 236, '#fa5252'), (262, 196, '#1c7ed6'), (330, 312, '#fa5252'), (436, 280, '#1c7ed6')]
+    <path d="M{{x}} {{y + 22}}V{{y - 46}}" stroke-width="5"/><path d="M{{x}} {{y - 46}}H{{x + 34}}V{{y - 18}}H{{x}}z" fill="{{fill}}" stroke-width="4"/>
+  # endfor
+  <path d="M474 384V172M622 384V172" stroke-width="12"/><path d="M462 142H634V210H462z" fill="#fa5252"/><text x="548" y="193" font-size="48" text-anchor="middle" fill="#fff">{{year}}</text>
+  <g data-cm-along="-52 -86"><svg width="112" height="94" viewBox="-22 -7 109 91.4" overflow="visible" stroke="#343a40" stroke-width="2.400"><g class="cm-spud is-climbing">{{crew.potato_of('snow', 'cm-skier')}}</g></svg></g>
+  # for x, y, size in [(20, 232, 0.9), (72, 252, 0.7)]
+    <path transform="translate({{x}} {{y}}) scale({{size}})" d="M0-64L22-26H12L30 8H-30L-12-26H-22z" fill="#2b8a3e"/>
+  # endfor
+  <g>{{board(16, 306, 172, 74, '#1c7ed6')}}<text x="102" y="342" font-size="32" text-anchor="middle" fill="#fff"><tspan data-cm-count="5 0 0">600</tspan> M</text><text x="102" y="368" font-size="19" text-anchor="middle" fill="#d0ebff">TO GO</text></g>
 # endmacro
 
 ## They never sleep, and least of all tonight.
@@ -203,7 +220,7 @@
 ###############################################################################
 ## All of it
 ###############################################################################
-# set DRAWINGS = {'tennis': tennis, 'chess': chess, 'marathon': marathon, 'cycling': cycling, 'trails': trails, 'agents': agents, 'padel': padel, 'beach-volley': beach, '3on3': streetball, 'bulldogs': bulldogs, 'warcraft3': warcraft, 'poker': poker}
+# set DRAWINGS = {'tennis': tennis, 'chess': chess, 'marathon': marathon, 'cycling': cycling, 'trails': trails, 'snow': snow, 'agents': agents, 'padel': padel, 'beach-volley': beach, '3on3': streetball, 'bulldogs': bulldogs, 'warcraft3': warcraft, 'poker': poker}
 
 ## stops: control/tv_new_year.py. wall: with so many seconds left all of them come together. place:
 ## where the TV goes at midnight, or nothing.

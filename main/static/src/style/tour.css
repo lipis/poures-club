@@ -177,6 +177,10 @@
   --from: color-mix(in srgb, var(--oc-green-9) 50%, var(--oc-gray-9));
   --to: color-mix(in srgb, var(--oc-teal-9) 85%, var(--oc-gray-9));
 }
+.tour-snow {
+  --from: color-mix(in srgb, var(--oc-blue-9) 55%, var(--oc-gray-9));
+  --to: var(--oc-blue-8);
+}
 .tour-bulldogs {
   --from: color-mix(in srgb, var(--oc-red-9) 48%, var(--oc-gray-9));
   --to: color-mix(in srgb, var(--oc-indigo-9) 30%, var(--oc-gray-9));
@@ -1160,9 +1164,10 @@ canvas.tour-scene {
   animation: agents-blink 1s steps(1) infinite;
 }
 
-/* Marathon, Cycling and Trails --------------------------------------------- */
+/* Marathon, Cycling, Trails and Snow --------------------------------------- */
 .tour-marathon,
-.tour-trails {
+.tour-trails,
+.tour-snow {
   --tour-accent: var(--oc-yellow-3);
 }
 .tour-records li {

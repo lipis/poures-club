@@ -53,6 +53,11 @@
     --ground: var(--oc-green-9);
     --club: var(--oc-teal-3);
   }
+  .is-snow {
+    --sky: var(--oc-blue-9);
+    --ground: var(--oc-blue-7);
+    --club: var(--oc-cyan-3);
+  }
   .is-agents {
     --sky: var(--oc-green-9);
     --ground: var(--oc-gray-9);
