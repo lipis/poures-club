@@ -111,6 +111,22 @@ class StudioTest(unittest.TestCase):
     self.assertEqual(studio.years(records), (2019, 2022))
     self.assertIsNone(studio.years([{'year': 0}]))
 
+  def test_what_a_band_has_brought_and_when(self):
+    """One record for every day, the newest of that day. The songs that were here before anybody wrote
+    the day down are no news."""
+    records = [
+      {'id': id, 'title': id, 'year': year} for id, year in (('a', 2001), ('b', 2020), ('c', 2010))
+    ]
+    came = {'a': ['2026-04-01', '2026-05-01'], 'b': ['2026-04-01'], 'c': [None]}
+    songs = [
+      {'id': '%s%d' % (id, n), 'record': id, 'place': n, **({'came': day} if day else {})}
+      for id, days in came.items()
+      for n, day in enumerate(days)
+    ]
+    found = [(day, record['id']) for day, record in studio.arrivals(records, songs)]
+    self.assertEqual(found, [('2026-05-01', 'a'), ('2026-04-01', 'b')])
+    self.assertEqual(studio.arrivals(records, []), [])
+
   def test_every_band_has_a_turn_on_the_radio(self):
     songs = [('a', a_song('a%d' % n)) for n in range(20)]
     songs += [('b', a_song('b0')), ('c', a_song('c0')), ('c', a_song('long', studio.LONGEST + 1))]

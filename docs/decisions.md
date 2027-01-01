@@ -17,6 +17,9 @@ The short list. If you want to change something here, talk about it first.
   from whoever has it. To be a fan takes one tap and nobody's yes, and it changes nothing for the
   clubs: a fan never counts as a member. What they get for it is more of what everybody can see
   already, and nothing that is only for the crew.
+- **The fans are one crowd.** Whoever came for the tennis and whoever came for a band sit in the same
+  stand, mixed, and that is what there is to see from the outside. With an account and no club all
+  of them start in the lobby, and nobody on the ranking.
 - **As few options as possible.** The site works out what it can (the date, who,
   the usual values) and asks only the rest. No settings pages; a number that
   rarely changes is a constant in the code.
@@ -440,8 +443,8 @@ The short list. If you want to change something here, talk about it first.
   with them.
 - Anybody can watch a live match, and be in the fan club. Only the members see who else is
   watching and who the fans are; to the rest they are a number. About a fan the site keeps
-  nothing but that number, what they are a fan of, their idol, what they watched and when they
-  last came, until they sign in. Of an umpire who isn't on the site it keeps only
+  nothing but that number, what they are a fan of, their idol and their bands, what they watched
+  and when they last came, until they sign in. Of an umpire who isn't on the site it keeps only
   the name, and not the number that the chair was sent to.
 - The same goes for the channels of Poures TV and for the World Championship of chess: the
   members see who is watching, the rest only how many, and whoever is signed in reads there

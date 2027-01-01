@@ -28,7 +28,7 @@ Some more are only a name so far: padel, beach volley, 3 on 3.
 | --- | --- | --- |
 | Visitor | not signed in | look at everything that is public |
 | Fan | joined the fan club, or came to watch a live match | the same, with more of it (see below), and add a photo of a match that they watched live once they sign in |
-| New user | signed in, and in no club yet | the same, starting from the lobby: every club but Poker, with whoever is first in it and one tap that asks for it. A fan of the tennis starts from the ranking |
+| New user | signed in, and in no club yet | the same, starting from the lobby: every club but Poker, with whoever is first in it and one tap that asks for it. Whatever they are a fan of, this is where they start |
 | Member | in a club | see what is only for the crew too, like the birthdays and Panta Rhei |
 | Player | a member of the Tennis club | log matches, bet, enter Slams, play for any country |
 | Captain | one per club | run that club: who gets in, its members, its events, a message to everybody |
@@ -309,28 +309,34 @@ tap, with an account or without one. A fan is a member of nothing and never on t
 
 1. **It has a gate for each section.** Gate 40 is for the tennis, as in 40–0, and Gate 42 for
    the runs, the rides and the mountains that come from our watches, as the kilometres of a
-   marathon. Somebody can be in both. The tap is on the homepage, in the lobby and on the page
-   of each of those clubs too, and whoever watches a live match comes in through Gate 40 by
-   themselves.
-2. **The number.** Everybody gets one, in the order they came, and it is theirs for good, also
+   marathon. Gate 45 is for the bands of the Studio, as the turns of a single. Somebody can be in
+   all of them. The tap is on the homepage, in the lobby and on the page of each of those clubs
+   too, and whoever watches a live match comes in through Gate 40 by themselves.
+2. **One crowd.** From the outside they are all in the same stand, mixed, with their scarves next
+   to each other and one number for how many they are. The members see who came in through which
+   gate.
+3. **The number.** Everybody gets one, in the order they came, and it is theirs for good, also
    if they leave and come back. Their browser remembers it, and once they sign in they have it
    on every phone, with a card and a line on their page. No. 1 is in gold.
-3. **The TV in the header is never empty for them.** While nobody plays it has the last result,
-   with the games of every set if somebody kept the score live, or the last record, whichever is
-   newer. A tap opens it.
-4. **Their phone rings**, if they turn that on: when a match begins, on the last set and with
-   the result of every match, live or not. For the records it is once in the morning, by their
-   own clock, with all that are new.
-5. **A fan of the tennis** starts with 400 of the free chips, sees how long it is until the next
-   draw, and with an account and no club the site opens on the ranking for them.
-6. **A scarf** in the colours of the section: on their card, and on them in the stands of a live
+4. **The TV in the header is never empty for them.** While nobody plays it has the last result,
+   with the games of every set if somebody kept the score live, the last record of the watches, or
+   the last thing from a band, whichever is newest. A tap opens it.
+5. **Their phone rings**, if they turn that on: when a match begins, on the last set and with
+   the result of every match, live or not. For the records and the bands it is once in the morning,
+   by their own clock: every record that is new, and every concert, a week before it.
+6. **A fan of the tennis** starts with 400 of the free chips, and sees how long it is until the
+   next draw.
+7. **They start in the lobby**, with an account and no club, as anybody new does.
+8. **A scarf** in the colours of the section: on their card, and on them in the stands of a live
    match.
-7. **An idol.** They pick one of those that they came to see, and another one whenever they like.
+9. **An idol.** They pick one of those that they came to see, and another one whenever they like.
    The page of that one has the stand with all that came for them. A tap there is also a way in:
    through the right gate, and for them. When a match of theirs begins, the phone says that it is
    their idol.
-8. **Whoever is in one of those clubs isn't a fan of it.** The fans came to see them, and the
-   page says so. The members see who the fans are, and everybody else how many.
+10. **Their bands**, as many as they like. The page of a band has its own stand, and a tap there is
+    a way in as well. With none picked they hear of all of them.
+11. **Whoever is in one of those clubs isn't a fan of it.** The fans came to see them, and
+    the page says so. The members see who the fans are, and everybody else how many.
 
 The rules are on top of `main/fans.py`.
 
@@ -345,8 +351,8 @@ members see the numbers of that one: who is still in, the blinds, the clock. The
 and no money on it, because somebody else can be looking. A tap leads to what is on. Whoever
 could be on the court themselves is asked first where they are, on the court to keep the score
 or on the couch, but not the two who play, nor whoever is counting already. When nothing is on,
-a computer says next to it what the channel has at this hour, and a fan has the last result or
-the last record on it.
+a computer says next to it what the channel has at this hour, and a fan has the last result, the
+last record or the last thing from a band on it.
 
 1. **A match comes first.** It is always on the first channel, Poures Live, which turns to it by
    itself when it starts, and with two on at once, to the one with more people in the stands. The

@@ -153,7 +153,7 @@ def og_station():
 
 @app.route('/og/fans.jpg')
 def og_fans():
-  line = 'Μία θύρα για το τένις, μία για το τρέξιμο, το ποδήλατο και το βουνό.'
+  line = 'Τρεις θύρες: για το τένις, για όσους τρέχουν, και για τις μπάντες.'
   return jpg(drawn(og_cards.fans_card, 'Poures Fan Club', line, brand()), 86400)
 
 

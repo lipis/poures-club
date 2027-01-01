@@ -35771,7 +35771,7 @@ class AppTest(unittest.TestCase):
     fans come to see."""
     page = (client or self.client).get('/fans/').text
     parts = re.findall(r'<section class="fan-gate fan-(\w+)"(.*?)</section>', page, re.S)
-    marks = {'out': 'Μπες από τη Θύρα', 'in': 'Είσαι μέσα από', 'club': 'ήρθαν για σένα'}
+    marks = {'out': 'Μπες από τη Θύρα', 'in': 'Είσαι μέσα από', 'club': 'Αυτοί εδώ ήρθαν για'}
     return {
       key: ' '.join(name for name, mark in marks.items() if mark in part) for key, part in parts
     }
@@ -35779,7 +35779,7 @@ class AppTest(unittest.TestCase):
   def test_anybody_is_a_fan_with_one_tap(self):
     first, second = self.app.test_client(), self.app.test_client()
     # A look changes nothing, and what opens a page by itself is no fan.
-    self.assertEqual(self.gates(first), {'tennis': 'out', 'garmin': 'out'})
+    self.assertEqual(self.gates(first), {'tennis': 'out', 'garmin': 'out', 'studio': 'out'})
     self.assertNotIn('POURES FAN CLUB', first.get('/fans/').text)
     self.assertEqual(first.get('/fans/tennis/').location, '/fans/#tennis')
     robot = first.post('/fans/tennis/', headers={'User-Agent': 'Some-Bot/2'})
@@ -35796,7 +35796,7 @@ class AppTest(unittest.TestCase):
       self.as_fan('tennis', client=second, next='https://example.com/').location, '/'
     )
     self.assertEqual((self.fan(1), self.fan(2)), (['garmin'], ['tennis']))
-    self.assertEqual(self.gates(first), {'tennis': 'out', 'garmin': 'in'})
+    self.assertEqual(self.gates(first), {'tennis': 'out', 'garmin': 'in', 'studio': 'out'})
     page = first.get('/fans/').text
     self.assertIn('aria-label="No. 1"', page)
     self.assertIn('<strong>Garmin fan</strong>', page)
@@ -35810,7 +35810,8 @@ class AppTest(unittest.TestCase):
     self.assertIn('Είσαι μέσα από τις 1 Δεκεμβρίου.', first.get('/fans/').text)
     # Whoever leaves finds their number when they come back.
     self.as_fan('tennis', 'garmin', client=first, off=1)
-    self.assertEqual((self.fan(1), self.gates(first)), ([], {'tennis': 'out', 'garmin': 'out'}))
+    self.assertEqual(self.fan(1), [])
+    self.assertEqual(set(self.gates(first).values()), {'out'})
     self.assertNotIn('POURES FAN CLUB', first.get('/fans/').text)
     self.as_fan('tennis', client=first)
     self.assertEqual((self.fan(1), self.model.Fan.query().count()), (['tennis'], 2))
@@ -35857,20 +35858,20 @@ class AppTest(unittest.TestCase):
     """The fans came for them. Once they leave the club they are a fan again."""
     neo = self.member_of('neo', 'trails')
     self.login(neo)
-    self.assertEqual(self.gates(), {'tennis': 'out', 'garmin': 'club'})
+    self.assertEqual(self.gates(), {'tennis': 'out', 'garmin': 'club', 'studio': 'out'})
     self.as_fan('garmin')
     self.assertEqual(self.model.Fan.query().count(), 0)
     self.as_fan('tennis')
     self.assertIn('Tennis fan No. 1<', self.page('/neo/'))
     neo = self.fresh(neo)
-    neo.clubs = ['trails', 'tennis']
+    neo.clubs = ['trails', 'tennis', 'studio']
     neo.put()
-    self.assertEqual(self.gates(), {'tennis': 'club', 'garmin': 'club'})
+    self.assertEqual(set(self.gates().values()), {'club'})
     self.assertNotIn('fan No.', self.page('/neo/'))
     self.assertNotIn('fan-strip', self.page('/') + self.page('/clubs/trails/'))
     neo.clubs = []
     neo.put()
-    self.assertEqual(self.gates(), {'tennis': 'in', 'garmin': 'out'})
+    self.assertEqual(self.gates(), {'tennis': 'in', 'garmin': 'out', 'studio': 'out'})
 
   def test_who_the_fans_are_is_for_the_members(self):
     from google.appengine.api import memcache
@@ -35981,31 +35982,31 @@ class AppTest(unittest.TestCase):
       '/clubs/marathon/': ['garmin'],
       '/clubs/cycling/': ['garmin'],
       '/clubs/trails/': ['garmin'],
+      '/clubs/studio/': ['studio'],
     }
     ways = lambda page: re.findall(r'action="/fans/(\w+)/"', page)
     for path, keys in pages.items():
       page = visitor.get(path).text
       self.assertEqual((ways(page), page.count('id="fan"')), (keys, 1), path)
       self.assertIn('name="next" value="%s"' % path, page)
-    # In the lobby both, and then the card, with a bell for each.
+    # In the lobby all of them, and then the card, with a bell for each.
     self.login(neo)
     page = self.page('/')
-    self.assertEqual(ways(page), ['tennis', 'garmin'])
+    self.assertEqual(ways(page), ['tennis', 'garmin', 'studio'])
     self.assertIn('Μέχρι τότε, γίνε fan!', page)
     self.as_fan('garmin')
     page = self.page('/')
-    self.assertEqual((ways(page), 'Garmin fan No. 1' in page), (['tennis'], True))
+    self.assertEqual((ways(page), 'Garmin fan No. 1' in page), (['tennis', 'studio'], True))
     self.assertIn('data-tv-bell="fan:garmin"', page)
     self.assertEqual(page.count('data-tv-words'), 1)
     # Not on the pages of the other clubs.
     for path in ('/clubs/chess/', '/clubs/', '/rules/'):
       self.assertNotIn('fan-strip', visitor.get(path).text)
-    # Whoever has only come for the tennis opens on it.
-    self.assertIn('Είσαι στο lobby.', self.page('/'))
-    self.as_fan('tennis')
+    # Whatever they have come for, the site opens on the lobby for them.
+    self.as_fan('tennis', 'studio')
     page = self.page('/')
-    self.assertNotIn('Είσαι στο lobby.', page)
-    self.assertIn('Tennis &amp; Garmin fan No. 1', page)
+    self.assertIn('Είσαι στο lobby.', page)
+    self.assertIn('Tennis, Garmin &amp; Music fan No. 1', page)
 
   def test_the_set_in_the_header_of_a_fan_is_never_empty(self):
     """The last result, or the last record."""
@@ -36150,6 +36151,124 @@ class AppTest(unittest.TestCase):
     records(_3=(1200, 0))
     self.assertEqual(self.strikes(sent, 10), [])
 
+  def crowd(self, client=None):
+    """The stand with all of the fans in it, as (the scarves that they wear, how many they are)."""
+    page = (client or self.client).get('/fans/').text
+    stand = re.search(r'<section class="fan-crowd".*?</section>', page, re.S)[0]
+    scarves = re.findall(r'class="fan-seat (?:is-me )?\s*(fan-[^"]*)"', stand)
+    count = re.search(r'<b>(\d+)</b> fans?<', stand)
+    return scarves, int(count[1]) if count else 0
+
+  def test_the_fans_are_one_crowd(self):
+    """Whichever gate they came through. Only the members see which one."""
+    one, two, both, visitor = (self.app.test_client() for _ in range(4))
+    self.assertEqual(self.crowd(visitor), ([], 0))
+    self.as_fan('tennis', client=one)
+    self.as_fan('studio', client=two)
+    self.as_fan('tennis', 'studio', client=both)
+    for client in (visitor, self.client):
+      self.assertEqual(
+        self.crowd(client), (['fan-tennis fan-and-studio', 'fan-studio', 'fan-tennis'], 3)
+      )
+    self.assertNotIn('Ποιοι είναι', visitor.get('/fans/').text)
+    self.login(self.alice)
+    self.assertEqual(re.findall(r'Ποιοι είναι \((\d)\)', self.page('/fans/')), ['2', '2'])
+    self.as_fan('tennis', client=one, off=1)
+    self.assertEqual(self.crowd(visitor)[1], 2)
+
+  def stars(self, name='Wet Socks', *songs):
+    """A band of the Studio that everybody can hear. Alice runs it. Nobody is signed in then."""
+    if 'studio' not in self.fresh(self.alice).clubs:
+      self.has_the_studio(self.alice)
+    self.login(self.alice)
+    ref = self.signs(name, *(songs or [an_mp3(60, 'Soap', 1, 'Laundry', '2019', '1')]))
+    self.client.get('/signout/')
+    return ref
+
+  def test_a_fan_follows_a_band(self):
+    socks, gloves = self.stars(), self.stars('Gloves', an_mp3(61, 'Wool', 1, 'Winter', '2020', '2'))
+    page, visitor = '/clubs/studio/%s/' % socks, self.app.test_client()
+    bands = lambda: re.findall(r'name="(band|no_band)" value="(\w+)"', visitor.get('/fans/').text)
+    self.assertEqual(bands(), [])
+    self.assertIn('action="/fans/studio/"', self.bench(page, visitor))
+    back = self.as_fan('studio', client=visitor, band=socks, next=page)
+    self.assertEqual((back.location, self.fan(1)), ('http://localhost' + page, ['studio']))
+    bench = self.bench(page, visitor)
+    for text in ('1 fan<', '<small>Wet Socks!</small>', 'aria-pressed="true"'):
+      self.assertIn(text, bench)
+    self.assertNotIn('aria-pressed="true"', self.bench(page))
+    self.assertIn('href="%s#fans"' % page, visitor.get('/fans/').text)
+    # As many as they like, next to whoever else they came for.
+    self.as_fan('studio', client=visitor, band=gloves)
+    self.as_fan('tennis', client=visitor, idol='carol')
+    self.assertEqual(sorted(bands()), sorted([('no_band', socks), ('no_band', gloves)]))
+    self.as_fan('studio', client=visitor, no_band=socks)
+    self.assertEqual((self.bench(page), self.fan(1)), (self.bench(page), ['studio', 'tennis']))
+    self.assertEqual(sorted(bands()), sorted([('band', socks), ('no_band', gloves)]))
+    self.assertIn('1 fan<', self.bench('/carol/', visitor))
+    # A band is behind its own gate, and it has to be there.
+    for key, ref in (('tennis', socks), ('garmin', socks), ('studio', 'first'), ('studio', 'x')):
+      self.assertEqual(visitor.post('/fans/%s/' % key, data={'band': ref}).status_code, 404)
+    # Whoever is in the Studio has no tap for it, and the bands of a fan go along when they sign in.
+    self.login(self.alice)
+    self.assertNotIn('<form', self.bench('/clubs/studio/%s/' % gloves))
+    with self.app.test_request_context(
+      '/', headers={'Cookie': 'fan=' + visitor.get_cookie('fan').value}
+    ):
+      import fans
+
+      neo = self.member_of('neo', fan=None)
+      fans.keep(neo)
+      self.assertEqual([row.name for row in fans.bands_of(neo, fans.find(neo))], ['Gloves'])
+    # Once it has taken its yes back there is nothing of it, until it says it again.
+    self.at_the_studio(gloves + '/desk/', deal='0')
+    self.assertEqual(bands(), [('band', socks)])
+    self.at_the_studio(gloves + '/desk/', deal='1')
+    self.assertEqual(len(bands()), 2)
+
+  def test_the_set_and_the_phone_of_a_fan_of_the_bands(self):
+    """The last record or the last night on the set. In the morning what is new, and where they play
+    in the next days."""
+    sent = self.mock_webpush()
+    socks, gloves = self.stars(), self.stars('Gloves', an_mp3(61, 'Wool', 1, 'Winter', '2020', '2'))
+    one, both = self.app.test_client(), self.app.test_client()
+    self.as_fan('studio', client=one, band=socks)
+    self.as_fan('studio', client=both)
+    self.follow_as_they_are('red', 'fan:studio', client=one)
+    self.follow_as_they_are('blue', 'fan:studio', client=both)
+    self.rang(sent)
+    self.assertEqual(self.strikes(sent, 10), [])  # it was there already
+    page = '/clubs/studio/%s/' % socks
+    self.assertEqual(self.tuned_in('/rules/', one), page)
+    self.assertIsNone(self.tuned_in(page, one))  # it is on the page
+    said = self.on_the_set(one)
+    self.assertIn('Τελευταίος δίσκος: Wet Socks, Laundry. ', said)
+    self.assertIn('tune-in-box is-past fan-studio', said)
+
+    self.login(self.alice)
+    self.bring_in(socks, an_mp3(62, 'Heel', 1, 'Holes', '2026', '3'))
+    for ref, days, where in ((gloves, 3, 'The Shed'), (gloves, 30, 'The Hall'), (socks, 0, 'Kiosk')):
+      self.at_the_studio(ref + '/desk/dates/', day=self.in_days(days), where=where)
+    self.client.get('/signout/')
+    self.assertEqual(self.strikes(sent, 9), [])
+    rang = {phone: (title, text) for phone, title, text in self.strikes(sent, 10)}
+    self.assertEqual({title for title, _text in rang.values()}, {'🎸 Νέα από τις μπάντες'})
+    self.assertEqual(set(rang), {'red', 'blue'})
+    self.assertIn('Kiosk', rang['red'][1])
+    self.assertNotIn('Gloves', rang['red'][1])
+    self.assertIn('The Shed', rang['blue'][1])
+    self.assertNotIn('The Hall', rang['blue'][1])
+    self.assertEqual(self.strikes(sent, 10), [])  # once
+    # Tonight is the last thing that has happened, and tomorrow isn't yet.
+    self.assertIn('Τελευταία συναυλία: Wet Socks, Kiosk. ', self.on_the_set(one))
+    # What a band takes back is gone at once, and so is the bell of whoever has left.
+    self.login(self.alice)
+    self.at_the_studio(socks + '/desk/', deal='0')
+    self.assertIsNone(self.on_the_set(one))
+    self.at_the_studio(gloves + '/desk/dates/', day=self.in_days(1), where='The Yard')
+    self.as_fan('studio', client=both, off=1)
+    self.assertEqual(self.strikes(sent, 10), [])
+
   def test_every_record_has_a_short_name_for_the_fans(self):
     from control.fan import BOARDS
     from control.watch import rankings
@@ -36161,12 +36280,14 @@ class AppTest(unittest.TestCase):
     self.submit(self.alice, self.alice, self.bob, 2, 1)
     neo = self.member_of('neo')
     self.login(neo)
-    self.as_fan('tennis', 'garmin')
+    band = '/clubs/studio/%s/' % self.stars()
+    self.login(neo)
+    self.as_fan('tennis', 'garmin', 'studio')
     for is_in in (True, False):
       self.assert_in_every_language('/fans/')
       for lang in ('en', 'es', 'da', 'ru'):
         self.client.get('/lang/%s/' % lang)
-        for path in ('/', '/clubs/marathon/'):
+        for path in ('/', '/clubs/marathon/', '/clubs/studio/', band):
           strip = re.search(r'<section class="fan-strip.*?</section>', self.page(path), re.S)[0]
           self.assertNotRegex(strip, '[α-ωά-ώ]', (lang, path))
         if is_in:
