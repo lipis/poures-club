@@ -852,6 +852,9 @@ member can host.
   name there, so that the others in the club find them.
 - The club's house rules are for its members. Whoever would change one says it to the
   support, right under them.
+- **A cash game doesn't stop the moment that somebody calls the end.** The big blind comes back to
+  whoever had it then, and goes around the whole table once more. That is a house rule, and the
+  table keeps count of it: the site has nothing to tap for it.
 - Every member's own place has rules too: smoking, shoes, pets and so on, as many as they
   like. What there is to eat isn't one of them, as that is something else every time. Whoever
   lives there taps them in once and they show on every night there. There is nothing to save:
