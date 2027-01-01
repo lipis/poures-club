@@ -30,7 +30,7 @@ Some more are only a name so far: padel, beach volley, 3 on 3.
 | Member | in a club | see what is only for the crew too, like the birthdays and Panta Rhei |
 | Player | a member of the Tennis club | log matches, bet, enter Slams, play for any country |
 | Captain | one per club | run that club: who gets in, its members, its events, a message to everybody |
-| Founder | was there at the start | whatever a captain can, in every club (in Poker, once they are in it) |
+| Founder | was there at the start | whatever a captain can, in every club (in Poker, once they are in it, and without the back door and the bin) |
 | Admin | runs the site: at least two, never more than three | everything in [admin.md](admin.md) |
 | Team, from outside | not in the crew: behind a player with a contract, or on the list and looking for one | watch, starting from a page of their own, build their own profile, and ask a player for a seat in their box once they have the diploma of the Academy |
 
