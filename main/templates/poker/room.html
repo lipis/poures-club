@@ -47,14 +47,7 @@
 
     /* The clock */
     .clock { display: flex; flex-direction: column; align-items: center; justify-content: center; color: #ffd43b; }
-    .led { display: flex; align-items: center; justify-content: center; height: 1em; line-height: 1; }
-    .led svg { display: block; width: .571em; height: 1em; margin: 0 .035em; filter: drop-shadow(0 0 .045em rgba(250, 176, 5, .75)); }
-    .led path { fill: currentColor; opacity: .09; }
-    .led .on { opacity: 1; }
-    .led i { display: block; position: relative; width: .1em; height: .5em; margin: 0 .08em; }
-    .led i:before, .led i:after { content: ""; position: absolute; left: 0; width: .1em; height: .1em; background: currentColor; }
-    .led i:before { top: 0; }
-    .led i:after { bottom: 0; }
+    # include 'poker/led_style.html'
     .top { color: #fff; font-size: .56rem; font-weight: 800; margin-bottom: .3rem; }
     .big { font-size: 3.2rem; }
     .says { margin-top: .32rem; color: #ced4da; }
@@ -129,16 +122,12 @@
     .start p { color: #ced4da; }
     .start .turn { min-height: 1.2rem; margin: .44rem 0 0; font-size: .5rem; }
 
-    /* What a touch brings for a while: the code for the next tablet and the other picture. */
+    /* What a touch brings for a while: the other picture. */
     .tools {
       position: absolute; right: 0; bottom: .3rem; left: 0; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center;
       pointer-events: none;
     }
-    .tools .card { display: flex; align-items: center; text-align: left; }
-    .tools img { display: block; flex: none; width: 1.7rem; height: 1.7rem; border-radius: .14rem; background: #fff; }
-    .next p { max-width: 4.3rem; margin: 0 .1rem 0 .24rem; }
     .note p { max-width: 9rem; padding: .2rem .36rem; }
-    .tools b { display: block; margin-top: .08rem; color: #ffd43b; font-size: .3rem; white-space: nowrap; }
     .turn {
       display: flex; align-items: center; justify-content: center; min-height: 1rem; margin: .1rem; padding: 0 .28rem; border: 0;
       border-radius: .26rem; background: #ffd43b; color: #212529; font: inherit; font-size: .34rem; font-weight: 800; white-space: nowrap;
@@ -194,10 +183,6 @@
   <button type="button" class="touch layer" aria-label="{{_('Άναψέ το')}}"></button>
   <button type="button" class="full off" title="{{_('Όλη η οθόνη')}}" aria-label="{{_('Όλη η οθόνη')}}">{{icon('full')}}</button>
   <div class="tools next off">
-    <div class="card">
-      <img src="{{url_for('room_qr', key=key)}}" alt="QR">
-      <p>{{_('Για κι άλλο τάμπλετ, σκάναρε αυτό ή γράψε εκεί')}} <b>{{address}}</b></p>
-    </div>
     <button type="button" class="turn to-tv off">{{icon('tv')}} <span></span></button>
   </div>
   <div class="lost off" title="{{_('Χωρίς σύνδεση')}}">{{icon('off')}}</div>
@@ -297,26 +282,7 @@
       ///////////////////////////////////////////////////////////////////////////
       // Digits
       ///////////////////////////////////////////////////////////////////////////
-      var PARTS = ['M5 1h14l2 2-3 3H6L3 3z', 'M22 4l1 1v13l-2 2-2-2V7z', 'M21 22l2 2v13l-1 1-3-3V24z', 'M6 36h12l3 3-2 2H5l-2-2z',
-        'M3 22l2 2v11l-3 3-1-1V24z', 'M2 4l3 3v11l-2 2-2-2V5z', 'M6 18.5h12l2 2.5-2 2.5H6L4 21z'];
-      var LIT = ['012345', '12', '01346', '01236', '1256', '02356', '023456', '012', '0123456', '012356'];
-      var DIGIT = '<svg viewBox="0 0 24 42"><path d="' + PARTS.join('"/><path d="') + '"/></svg>';
-
-      function led(box, text) {
-        var old = box.getAttribute('data-shows') || '';
-        if (old === text) return;
-        if (old.replace(/\d/g, '8') !== text.replace(/\d/g, '8')) {
-          box.innerHTML = text.replace(/:/g, '<i></i>').replace(/\d/g, DIGIT);
-          old = '';
-        }
-        for (var n = 0; n < text.length; n++) {
-          if (text[n] === ':' || text[n] === old[n]) continue;
-          var parts = box.childNodes[n].childNodes;
-          for (var part = 0; part < parts.length; part++)
-            parts[part].setAttribute('class', LIT[text[n]].indexOf(part) < 0 ? '' : 'on');
-        }
-        box.setAttribute('data-shows', text);
-      }
+      # include 'poker/led_script.html'
 
       ///////////////////////////////////////////////////////////////////////////
       // What there is right now

@@ -1244,6 +1244,7 @@
       margin: 0;
     }
     > .poker-head-tools {
+      order: 1;
       margin-left: auto;
     }
     .btn {

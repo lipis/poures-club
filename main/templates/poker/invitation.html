@@ -9,6 +9,7 @@
 # extends 'base.html'
 
 # from 'poker/seal.html' import envelope
+# import 'poker/big_tv.html' as big_tv with context
 
 # block head
   <meta name="robots" content="noindex, nofollow">
@@ -37,7 +38,7 @@
       # include 'poker/lost.html'
     # endif
     # if room and not preview
-      # include 'poker/room_box.html'
+      {{big_tv.box(room)}}
     # endif
   </div>
   ## Who else comes, only for the evening (control/lounge.py).
