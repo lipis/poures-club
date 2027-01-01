@@ -996,8 +996,10 @@ def live_context(night_db, user_db, error=None):
     )
     players.append(view)
   seat_tables = seat_cards(players, night_db.tournament)
-  # The list of taps, newest first, with who can take which back.
   views = dict((p['id'], p) for p in players)
+  if me in views and not night_db.tournament:
+    seat_tables.sort(key=lambda table: table != views[me]['table'])  # mine comes first
+  # The list of taps, newest first, with who can take which back.
   actions = []
   for action in reversed(night_db.actions or []):
     by = views.get(action['by'])
@@ -1067,6 +1069,7 @@ def live_context(night_db, user_db, error=None):
     'results': poker.results(night_db.players, night_db.actions),
     'dealt': dealt,
     'seat_tables': seat_tables,
+    'around': poker.around(players, me),
     'new_seats': poker_store.offers_seats(night_db, now) if host else '',
     'error': _(ERRORS[error]) if error in ERRORS else None,
     'step': step_of(night_db, now),
@@ -1413,11 +1416,15 @@ def is_mine(night_db):
 
 
 def stage_for(stage, night_db):
-  """What the page around the live part goes by (site/poker.ts). While the countdown runs, a
-  script from before there was one gets something else: it asks for the whole page then, and
-  that one loads the new script (bit/new_script.html)."""
-  is_old = flask.request.headers.get('X-Poker') == '1'
-  return '%s ten' % stage if is_old and show_at(night_db) else stage
+  """What the page around the live part goes by (site/poker.ts). A script that is too old for
+  what comes gets something else: it asks for the whole page then, and that one loads the new
+  script and the new styles (bit/new_script.html). The first one is from before the countdown,
+  and the second from before a cash night was one table (poker-one-table.css)."""
+  script = flask.request.headers.get('X-Poker')
+  if script == '1' and show_at(night_db):
+    return '%s ten' % stage
+  one_table = not night_db.tournament and not poker_store.waits_start(night_db)
+  return '%s one' % stage if script in ('1', '2') and one_table else stage
 
 
 def just_began(night_db, me):

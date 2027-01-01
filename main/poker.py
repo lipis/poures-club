@@ -256,6 +256,19 @@ def same_seats(actions, seated, now):
   return max(clock['start'], seated) if seated else clock['start']
 
 
+def around(players, me):
+  """The players in the order of their seats, from `me` on: then comes whoever sits next to them,
+  and so on, all the way round. Without seats the rest stay as they are, and so do they all for
+  somebody who isn't at the table."""
+  mine = find(players, me)
+  if not mine:
+    return players
+  if not mine['seat']:
+    return [mine, *(player for player in players if player is not mine)]
+  at = players.index(mine)
+  return players[at:] + players[:at]
+
+
 def seats_due(actions, seated, now):
   """Whether it is time to offer them new seats. Two alone at the end have nothing to change."""
   since = same_seats(actions, seated, now)

@@ -821,6 +821,10 @@ member can host.
 - Friends without an account join as guests, from a link or a QR code. It opens that one
   night, and once the night is over nothing any more. Whoever sat at the table can still
   see how it ended, without the money.
+- **A cash game is one table on the page too**: the pot, and around it on the same felt everybody
+  who plays. Whoever looks comes first, with all that they can tap in their own place, and after
+  them the others as they sit, all the way round. On a night with their own drinks a tap on their
+  own glass says that there is something else in it now.
 - **When somebody buys in again, tops up or leaves, the phones of the table say so**, with the
   amount, the pot and how many still play. It is for whoever still has money in the game, in a
   tournament too, and never for whoever tapped it. It rings a minute later, when that tap can't be
