@@ -1189,6 +1189,8 @@ and nobody gets paid.
 - **The tour is on the same page**: the nights ahead, with the tickets, and the ones that are over,
   by year. The band writes them, the old ones as well, and a night goes from the one list to the
   other by itself. The page of the club has the next nights of all of them together.
+- **Whoever likes a band follows it** with one tap on its page, with an account or without one, and
+  is in its stand from then on (see "The fan club").
 - **What the Studio promises** is on the page of the club and on the one that the band opens with
   its pass. Poures MTV plays them. Poures Radio has whole songs of theirs in every hour. The TV
   has an ad for each with its next concert or its newest record, the radio reads that out with its

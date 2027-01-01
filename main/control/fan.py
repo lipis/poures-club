@@ -390,10 +390,11 @@ def music_lines(found):
 
 def music(fan_db):
   """What the bands of this fan have brought, and where they play and have played, the last day
-  first. Those of all of them for whoever has picked none."""
+  first, and a concert before a record of the same day. Those of all of them for whoever has picked
+  none."""
   found = memcache.get(fans.MUSIC)
   if found is None:
-    found = sorted(_music(), key=lambda one: one['day'], reverse=True)
+    found = sorted(_music(), key=lambda one: (one['day'], one['kind'] == CONCERT), reverse=True)
     memcache.set(fans.MUSIC, found, time=KEPT)
   refs = [key.id() for key in fan_db.bands]
   return [one for one in found if not refs or one['band'] in refs]

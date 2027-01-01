@@ -103,7 +103,9 @@ def arrivals(records, songs):
   for record, its in discography(records, songs):
     for day in {one.get('came') for one in its}:
       days.setdefault(day, record)
-  return sorted(((day, record) for day, record in days.items() if day), key=lambda one: one[0])[::-1]
+  return sorted(((day, record) for day, record in days.items() if day), key=lambda one: one[0])[
+    ::-1
+  ]
 
 
 def same(name, rows):

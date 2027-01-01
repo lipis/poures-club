@@ -34,8 +34,10 @@
       <span class="tune-in-row"><img src="{{last.face}}" alt="" width="18" height="18"><span class="tune-in-name" data-short="{{last.name|replace(' ', '')|truncate(8, True, '', 0)}}"><span>{{last.name}}</span></span></span>
       <span class="tune-in-row">
         <span class="bi {{icon or 'bi-trophy-fill'}}"></span>
-        <span class="tune-in-what" {{'data-short="%s"'|safe|format(last.short) if not icon}}>{% if not icon %}<span>{{last.what if last.what|length <= 10 else last.short}}</span>{% endif %}</span>
-        <b class="tune-in-number">{{last.shown}}</b>
+        # if not last.kind
+          <span class="tune-in-what" {{'data-short="%s"'|safe|format(last.short) if not icon}}>{% if not icon %}<span>{{last.what if last.what|length <= 10 else last.short}}</span>{% endif %}</span>
+        # endif
+        <b class="tune-in-number {{'is-words' if last.kind}}">{{last.shown}}</b>
       </span>
     # endif
   </span>

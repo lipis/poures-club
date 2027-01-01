@@ -820,6 +820,15 @@
     color: var(--scarf-2);
     white-space: nowrap;
   }
+  /* The name of a record, or of the place where a band has played. */
+  .tune-in-number.is-words {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 12px;
+    text-align: left;
+    text-overflow: ellipsis;
+  }
   .tune-in-go {
     padding: 0 7px 0 19px;
   }

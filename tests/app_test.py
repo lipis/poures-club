@@ -36503,7 +36503,11 @@ class AppTest(unittest.TestCase):
 
     self.login(self.alice)
     self.bring_in(socks, an_mp3(62, 'Heel', 1, 'Holes', '2026', '3'))
-    for ref, days, where in ((gloves, 3, 'The Shed'), (gloves, 30, 'The Hall'), (socks, 0, 'Kiosk')):
+    for ref, days, where in (
+      (gloves, 3, 'The Shed'),
+      (gloves, 30, 'The Hall'),
+      (socks, 0, 'Kiosk'),
+    ):
       self.at_the_studio(ref + '/desk/dates/', day=self.in_days(days), where=where)
     self.client.get('/signout/')
     self.assertEqual(self.strikes(sent, 9), [])
