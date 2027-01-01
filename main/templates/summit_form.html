@@ -4,7 +4,7 @@
 # import 'macro/forms.html' as forms with context
 
 # set old = [form.year, form.period, form.year_end, form.ongoing, form.days, form.place, form.country, form.spot]
-# set is_old = summit_db and not summit_db.starts
+# set is_old = summit_db and not summit_db.starts and not form.month.data
 
 # block content
   <div class="row history-page summits">
@@ -25,6 +25,8 @@
             # endfor
           </datalist>
           <p class="help-block">{{_('Χωρίς τελευταία μέρα, κρατάει ως την Κυριακή. Αν δεν έχει γίνει ακόμα, μπαίνει πάνω πάνω και ο καθένας λέει αν έρχεται.')}}</p>
+          {{forms.select_field(form.month)}}
+          <p class="help-block">{{_('Δεν ξέρεις τις μέρες; Διάλεξε μήνα, και ψηφίζουν όλοι ποιο από τα Σαββατοκύριακά του τους κάνει.')}}</p>
           {{forms.text_field(form.tagline, maxlength=80, autocomplete='off', placeholder=_('Τι έμεινε από αυτό'))}}
 
           <fieldset class="summit-pick">

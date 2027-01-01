@@ -594,6 +594,15 @@ def summit_asks(user_db, summit_id):
   return send(user_db, title, body, url, tag='summit-ask')
 
 
+def summit_days_wait(user_db, summit_id):
+  """They haven't said when they can (control/summit_days.py)."""
+  with in_lang(user_db):
+    title = i18n.gettext('Πότε μπορείς;')
+    body = i18n.gettext('Λείπει ακόμα η ψήφος σου.')
+    url = flask.url_for('summit_view', ref=summit_id)
+  return send(user_db, title, body, url, tag='summit-ask')
+
+
 def signed(by_db, club_key=None):
   """Whoever did something in a club, in the language of the moment. A founder who isn't its
   captain always signs as one, so that nobody wonders what they have to do with it (Lipis,

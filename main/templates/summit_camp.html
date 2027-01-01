@@ -87,6 +87,8 @@
           <h1>{{_('Το καταφύγιο')}}</h1>
           # if next and next.going
             <p>{{_('{name}: είμαστε εκεί τώρα.', name=next.name)}}</p>
+          # elif next and next.open
+            <p>{{_('{name}: ψηφίζουμε πότε.', name=next.name)}}</p>
           # elif next
             <p class="hut-left"><b>{{next.left|num}}</b> <span>{{plural(next.left, 'μέρα ακόμα', 'μέρες ακόμα')}}<br>{{next.name}}, {{next.when}}</span></p>
           # elif not vote
@@ -100,7 +102,7 @@
           # endif
           <nav class="hut-signs">
             <a href="#crew"><b>{{crew|length}}</b> {{_('μέσα')}}</a>
-            # if next
+            # if next and not next.open
               <a href="#{{next.id}}"><b>{{next.people|length}}</b> {{plural(next.people|length, 'έρχεται', 'έρχονται')}}</a>
             # endif
             <a href="#past"><b>{{rows|length}}</b> {{_('ως τώρα')}}</a>
@@ -119,15 +121,22 @@
             </div>
             <a class="btn btn-default" href="{{url_for('summit_edit', ref=row.id)}}"><span class="bi bi-pencil" aria-hidden="true"></span> {{_('Άλλαξέ το')}}</a>
           </header>
-          {{group(row, _('Ποιοι έρχονται'), row.people, yes=false)}}
-          {{group(row, _('Δεν έχουν πει'), row.silent)}}
+          # if row.open
+            {{group(row, _('Δεν έχουν ψηφίσει'), row.silent, yes=false, no=false)}}
+            <div class="hut-taps"><a class="btn btn-primary" href="{{url_for('summit_view', ref=row.id)}}#days"><span class="bi bi-check2-square" aria-hidden="true"></span> {{_('Στην ψηφοφορία')}}</a></div>
+          # else
+            {{group(row, _('Ποιοι έρχονται'), row.people, yes=false)}}
+            {{group(row, _('Δεν έχουν πει'), row.silent)}}
+          # endif
           # if row.silent
             <div class="hut-taps">
               <form method="POST" action="{{url_for('summit_ask', ref=row.id)}}">
                 {{form.csrf_token}}
                 <button class="btn btn-default" {{'disabled' if row.asked}}><span class="bi bi-bell-fill" aria-hidden="true"></span> {{_('Ρωτήθηκαν σήμερα') if row.asked else _('Ρώτα τους')}}</button>
               </form>
-              <p class="muted">{{_('Στο είπαν αλλιώς; Πάτα το πρόσωπο και πες το εσύ.')}}</p>
+              # if not row.open
+                <p class="muted">{{_('Στο είπαν αλλιώς; Πάτα το πρόσωπο και πες το εσύ.')}}</p>
+              # endif
             </div>
           # endif
           {{group(row, _('Όχι αυτή τη φορά'), row.out, no=false)}}

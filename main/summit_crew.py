@@ -134,8 +134,13 @@ def move(user_key, old_keys):
     there = list(dict.fromkeys(map(now, summit_db.user_keys)))
     # Whoever said both comes.
     out = [key for key in dict.fromkeys(map(now, summit_db.out_keys)) if key not in there]
-    if (there, out) != (summit_db.user_keys, summit_db.out_keys):
-      summit_db.user_keys, summit_db.out_keys = there, out
+    could = [
+      '%s/%s' % (day, now(ndb.Key(model.User, int(user_id))).id())
+      for day, user_id in (one.split('/') for one in summit_db.could)
+    ]
+    could = list(dict.fromkeys(could))
+    if (there, out, could) != (summit_db.user_keys, summit_db.out_keys, summit_db.could):
+      summit_db.user_keys, summit_db.out_keys, summit_db.could = there, out, could
       summit_db.put()
   for ballot_db in model.SummitBallot.query().fetch():
     ballot_db.star_key = now(ballot_db.star_key)
