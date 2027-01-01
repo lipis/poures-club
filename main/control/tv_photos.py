@@ -8,9 +8,9 @@ They are on no page of the site.
 2. A photo stays as it came. What is around it is ours: the paper, a sign in English, as everything
    that the city says, and a line in the language of whoever watches.
 3. Whoever may watch that night sees them (poker_store.can_watch), before it as one of the ads
-   and then in its own programme, and so does a screen in its room. Nobody else hears of them. Such
-   a screen has nobody signed in, so what opens a photo is its address, which nobody can guess,
-   and it is gone when the photo is.
+   and then in its own programme, and so does a screen in its room. Nobody else hears of them, so
+   of a night by invitation only they are on no other screen. Such a screen has nobody signed in, so
+   what opens a photo is its address, which nobody can guess, and it is gone when the photo is.
 4. In the programme of the night a photo takes the place of an ad, for as long as that would have
    been on, so every screen still has the same thing at the same second (poker_press.py)."""
 

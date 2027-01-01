@@ -8,7 +8,8 @@ whatever comes in it. Every few seconds it asks what that is (/big/now/), the fi
 - the poker night that this screen is in the room of: the big table (table_screen.py). Before the
   first hand of a special one it is its clock and its channel (room_screen.py), once something of
   it is on. Either whoever is signed in on it is at the table, or a phone has let it in,
-- that night for whoever is signed in on it and may watch it from home,
+- that night for whoever is signed in on it and may watch it from home, which nobody may when it
+  is by invitation only (poker_store.is_on_tv()),
 - Poures TV, with nothing to press. It turns to a match by itself, as it does everywhere.
 
 Anybody can type a short address, so to everybody else there is no night, neither here nor on
