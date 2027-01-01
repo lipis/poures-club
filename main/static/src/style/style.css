@@ -54,7 +54,7 @@
 @import './support.css';
 @import './thoughts.css';
 @import './pact.css';
-@import './whats-new.css';
+@import './guide.css';
 @import './hero-art.css';
 @import './chart.css';
 @import './pick.css';
@@ -70,6 +70,7 @@
 @import './garmin.css';
 @import './sub-3.css';
 @import './trails.css';
+@import './flow.css';
 @import './watch.css';
 @import './my-runs.css';
 @import './road.css';

@@ -2,11 +2,12 @@
 // tapped moves into the house and is dealt on a card of the hand, or around the table
 // when it isn't one of the first five, and tapped again it goes. Each tap is saved as
 // it is made, and the last ones can be taken back. So is where it is, when it is written,
-// in a form of its own. On the page of the swap, what the
+// in a form of its own. Whatever moves in says hello. On the page of the swap, what the
 // hand would be with the two cards that are picked. Without scripts both forms work the
 // same, only blind.
 import {all} from '../common/dom';
 import {later, pageSignal} from '../common/page';
+import {hello} from './house-sound';
 
 const ON_BALCONY = 'smoke-out';
 // They hang around the table themselves.
@@ -399,7 +400,32 @@ const initStreet = (view: HTMLElement): void => {
   });
 };
 
+// Each thing of a place has its sound, for when it moves in and for a tap on it around the
+// table. A night's page brings its place again by itself, so all of the page is listened to.
+const initHellos = (): void => {
+  const signal = pageSignal();
+  document.addEventListener(
+    'change',
+    ({target: box}) => {
+      if (!(box instanceof HTMLInputElement) || !box.checked) return;
+      if (box.closest('[data-house], .house-ask')) hello(box.id || box.value);
+    },
+    {signal},
+  );
+  document.addEventListener(
+    'click',
+    ({target}) => {
+      const thing = (target as Element).closest<HTMLElement>(
+        '[tabindex][data-rule]',
+      );
+      if (thing) hello(thing.dataset.rule || '');
+    },
+    {signal},
+  );
+};
+
 export const initHouse = (): void => {
+  initHellos();
   const street = document.querySelector<HTMLElement>('[data-street]');
   if (street) initStreet(street);
   const rules = document.querySelector<HTMLFormElement>('[data-house]');

@@ -1,0 +1,63 @@
+# extends 'base.html'
+# import 'macro/guide.html' as drawn with context
+
+## The guide (guide.py). The list of what is in it stands next to it on a computer, and is a strip
+## on top on anything smaller.
+# block content
+  <div class="book">
+    <header class="book-hero">
+      <div class="book-hello">
+        <div class="book-kicker">{{_('Ο οδηγός')}}</div>
+        <h1>{{_('Πώς δουλεύει όλο αυτό')}}</h1>
+        <p>{{_('Ένα σπίτι, πολλά club και ακόμα περισσότερες πατάτες. Τα βασικά, ζωγραφισμένα στο χέρι.')}}</p>
+      </div>
+      <div class="book-art book-cover" data-book-art data-pen="{{_('Πατάτα')}}">
+        <img src="/p/img/guide/cover.svg?{{config.CURRENT_VERSION_ID}}" width="{{cover.width}}" height="{{cover.height}}" alt="">
+        {{drawn.words(cover)}}
+      </div>
+    </header>
+
+    <nav class="book-list" aria-label="{{_('Περιεχόμενα')}}">
+      <ol>
+        # for name, chapters in parts
+          <li class="book-list-part">{{_(name)}}</li>
+          # for one in chapters
+            <li><a href="#{{one.chapter.key}}"><b>{{one.number}}</b> {{_(one.chapter.title)}}</a></li>
+          # endfor
+        # endfor
+      </ol>
+    </nav>
+
+    <div class="book-pages">
+      # for name, chapters in parts
+        <h2 class="book-part">{{_(name)}}</h2>
+        # for one in chapters
+          <section class="book-chapter" id="{{one.chapter.key}}">
+            <div class="book-text">
+              <h3><span class="book-no" aria-hidden="true">{{one.number}}</span> {{_(one.chapter.title)}}</h3>
+              <p>{{_(one.chapter.text)}}</p>
+              # if one.ways
+                <nav class="book-ways">
+                  # for way in one.ways
+                    <a href="{{way.url}}"{% if way.alone %} target="_blank" rel="noopener"{% endif %}>{{way.said}} <span class="bi bi-arrow-right" aria-hidden="true"></span></a>
+                  # endfor
+                </nav>
+              # endif
+            </div>
+            <figure class="book-paper">
+              {{drawn.picture(one.name, one.art, step if one.name == 'who' else '')}}
+              # if one.open
+                <figcaption><a href="{{one.open}}" target="_blank" rel="noopener"><span class="bi bi-pencil" aria-hidden="true"></span> {{_('Άνοιξέ το στο Excalidraw')}}</a></figcaption>
+              # endif
+            </figure>
+          </section>
+        # endfor
+      # endfor
+
+      <footer class="book-end">
+        <strong>{{_('Αυτό ήταν. Τώρα βγες έξω.')}}</strong>
+        <span>{{_('Ζωγραφισμένο με {tool}, στα χρώματα του {colors}.', tool='<a href="https://excalidraw.com" target="_blank" rel="noopener">Excalidraw</a>', colors='<a href="https://yeun.github.io/open-color/" target="_blank" rel="noopener">Open Color</a>')|safe}}</span>
+      </footer>
+    </div>
+  </div>
+# endblock

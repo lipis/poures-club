@@ -27,6 +27,7 @@ few members, put them in Tennis and log some matches. Your data is in
       control/       the pages, one file per area
       templates/     HTML (Jinja)
       static/src/    CSS (style/) and TypeScript (script/)
+      drawings/      the Excalidraw files of the guide
       config.py      the club's name and numbers
       i18n.py        the English for every Greek text
       i18n_es.py     the Spanish, i18n_da.py the Danish and i18n_ru.py the Russian
@@ -36,11 +37,11 @@ few members, put them in Tennis and log some matches. Your data is in
     bin/             scripts you run by hand
 
 Every feature starts with a comment on top of its file that says how it works and why.
-Read that first: `branches.py`, `training.py`, `support.py`, `thoughts.py`, `rating.py`,
+Read that first: `guide.py`, `branches.py`, `training.py`, `support.py`, `thoughts.py`, `rating.py`,
 `live_score.py`, `fans.py`, `match_story.py`, `press.py`, `slams.py`, `slam_race.py`, `bets.py`,
 `slips.py`, `chips.py`, `poker.py`, `poker_tour.py`, `poker_persona.py`, `poker_career.py`,
 `announcer.py`, `clubs.py`, `invites.py`, `tennis_profile.py`, `chess_profile.py`, `chess_tour.py`,
-`chess_title.py`, `camps.py`, `teams.py`, `academy.py`, `animals.py`, `bulldogs.py`,
+`chess_title.py`, `camps.py`, `teams.py`, `academy.py`, `animals.py`, `flow.py`, `bulldogs.py`,
 `instagram.py`, `push.py`, `branch_tree.py`, `statutes.py` and `shares.py`.
 
 From the big button of a poker night to its first cards there are ten minutes, on every screen:
@@ -130,6 +131,10 @@ How the app gets on an iPhone is in `iphone.py`.
 What whoever runs the Academy has in their room is in `branch_desk.py`, `newcomers.py`,
 `academy_calls.py`, `outings.py` and `blackboard.py`.
 
+The guide, one page with a drawing for everything, is in `guide.py` and `control/guide.py`. Its
+drawings are files of Excalidraw in `drawings/`, and `bin/guide_drawings.mjs` makes the pictures
+out of them. `site/guide.ts` draws them again, stroke by stroke.
+
 ## The data model
 
 [Open the drawing in Excalidraw](https://excalidraw.com/#url=https://raw.githubusercontent.com/lipis/poures-club/main/docs/data-model.excalidraw):
@@ -167,8 +172,8 @@ anything that needs a manual step in the Google Cloud console.
 - **Icons** only from Bootstrap Icons, flags from `flag-icons`. **No circles**:
   rounded rectangles.
 - **Text** is Inter, headings and big numbers Manrope, handwriting Mansalva, and what
-  belongs to No. 1 is in GFS Didot, like the statutes and the founders' shares
-  (`typography.css`).
+  belongs to No. 1 is in GFS Didot, like the statutes and the founders' shares. The words on
+  the drawings of the guide are in Excalifont (`typography.css`).
 - **Words**: Greek inside `_()`, with its English in `i18n.py`, Spanish in
   `i18n_es.py`, Danish in `i18n_da.py` and Russian in `i18n_ru.py` in the same
   change. The long texts of the rules and privacy pages are in their templates,
@@ -295,13 +300,13 @@ anything that needs a manual step in the Google Cloud console.
 - **`:is(b, span)` weighs as much as a class** once it is built, because of the copy for older
   browsers. A rule for `span` alone that comes after it loses.
 - **The rules of a member's own place** for a poker night are in `house_rules.py`. A new one
-  needs its drawing in `img/house/`, and its spot in the house: `macro/poker_home.html`. The
-  ones that matter most come first, as the first five of a place are on its cards. An animal is
-  never on one: it sits on the table itself, so its key goes in `table()` of
-  `macro/poker_house.html` and in `PETS` of `site/house.ts` too. The form sends all of itself
-  with every tap, so whatever else changes a place goes through `poker_house.save()`: a form
-  that was opened before that is old, and loads again. The gang of a
-  place is saved by its name, so a changed one in `poker_turf.py` is lost to whoever had it.
+  needs its drawing in `img/house/`, its sound in `site/house-sound.ts`, and its spot in the
+  house: `macro/poker_home.html`. The ones that matter most come first, as the first five of a
+  place are on its cards. An animal is never on one: it sits on the table itself, so its key
+  goes in `table()` of `macro/poker_house.html` and in `PETS` of `site/house.ts` too. The form
+  sends all of itself with every tap, so whatever else changes a place goes through
+  `poker_house.save()`: a form that was opened before that is old, and loads again. The gang of
+  a place is saved by its name, so a changed one in `poker_turf.py` is lost to whoever had it.
   The links to order a deck, chips or a mat go to the page with the endpoint `poures_chips`,
   and without one they aren't there.
 - **Where a place really is** isn't part of it: it has a model and a form of its own, and only
@@ -343,8 +348,16 @@ anything that needs a manual step in the Google Cloud console.
   contracts. It may also be no contract yet, when somebody has only asked for the seat
   (`Contract.applied`): that is for the two of them alone, in `teams.applicants()` and
   `teams.applications()`.
+- **When something works another way, so does its drawing in the guide.** To change one, open
+  its two files in `main/drawings/` at https://excalidraw.com, `.wide` for computers and `.tall`
+  for phones, save them over the old ones and run `bin/guide_drawings.mjs`. A text in there is a
+  key of `i18n.py`, in Greek. `tests/guide_test.py` knows the numbers that are in them, and says
+  when a text doesn't fit in its box in one of the languages.
+- **A drawing that only the crew may see** isn't in `OPEN` of `control/guide.py`, and a chapter
+  is in `CREW` of `guide.py`. The others get another drawing or no chapter at all, and no gap.
 - **The records of the clubs with a watch** are worked out in `garmin_club.py`, and those of
-  the mountains, which no watch keeps, in `trails.py`.
+  the mountains, which no watch keeps, in `trails.py`. The last twelve months, with no
+  records in them, are in `flow.py`.
 - **The flag next to a name** is `teams.flag_of()`, whoever it is, and on the pages of chess
   `chess_profile.flag_of()`. `User.country` of a member is where they live, and nobody else
   sees it.

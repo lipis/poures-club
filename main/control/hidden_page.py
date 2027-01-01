@@ -352,7 +352,11 @@ def the_rest():
       link='',
     ),
     Page(
-      'Privacy', url_for('privacy'), 'file-lock2', url_for('og_privacy'), ways=['Google’s sign-in']
+      'Privacy',
+      url_for('privacy'),
+      'file-lock2',
+      url_for('og_privacy'),
+      ways=['the guide', 'Google’s sign-in'],
     ),
   ]
 

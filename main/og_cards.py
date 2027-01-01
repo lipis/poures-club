@@ -55,6 +55,7 @@ GREEN_5 = (81, 207, 102)  # oc-green-5
 TEAL_8 = (9, 146, 104)  # oc-teal-8
 BLUE_4 = (77, 171, 247)  # oc-blue-4
 GRAY_1 = (241, 243, 245)  # oc-gray-1
+GRAY_7 = (73, 80, 87)  # oc-gray-7
 CYAN_9 = (11, 114, 133)  # oc-cyan-9
 ORANGE_3 = (255, 192, 120)  # oc-orange-3
 ORANGE_6 = (253, 126, 20)  # oc-orange-6
@@ -213,6 +214,20 @@ def fans_card(title, line, brand):
   _words(
     img, title, '', line, Palette(None, None, WHITE, LIME_3), brand, size=96, width=560, top=150
   )
+  return og_image.jpeg(img)
+
+
+def guide_card(title, kicker, line, brand):
+  """What is on top of the guide (og/pages/guide.webp), on a canvas with dots."""
+  img = Image.new('RGBA', SIZE, WHITE)
+  draw = ImageDraw.Draw(img)
+  for y in range(15, HEIGHT, 30):
+    for x in range(15, WIDTH, 30):
+      draw.rectangle([x, y, x + 1, y + 1], GRAY_3)
+  art = _open('guide.webp')
+  img.alpha_composite(art, (WIDTH - art.width - 16, (HEIGHT - art.height) // 2 + 4))
+  palette = Palette(LIME_3, GRAY_9, GRAY_9, GRAY_7)
+  _words(img, title, kicker, line, palette, brand, size=88, width=520, top=164, most=3)
   return og_image.jpeg(img)
 
 
@@ -1216,4 +1231,56 @@ def pass_card(name):
   img = _open('pass.webp')
   words = words.rotate(PASS_LEANS, Image.BICUBIC, center=(middle * 2, low * 2))
   img.alpha_composite(words.resize(SIZE, Image.LANCZOS))
+  return og_image.jpeg(img)
+
+
+###############################################################################
+# The river of the last twelve months (flow.py), as on its page: style/flow.css has these colours
+# and flow.html these two trees
+###############################################################################
+LAND = (235, 251, 238), (244, 252, 227)  # oc-green-0, oc-lime-0
+WATER = (  # --tone
+  (34, 139, 230),  # oc-blue-6
+  (12, 166, 120),  # oc-teal-7
+  (66, 99, 235),  # oc-indigo-7
+  (21, 170, 191),  # oc-cyan-6
+  BLUE_9,
+  (32, 201, 151),  # oc-teal-5
+)
+LEAVES, TRUNKS = mix(LAND[0], (55, 178, 77), 0.62), mix(LAND[0], ORANGE_9, 0.45)
+FIR = (13, 1), (23, 15), (18, 15), (25, 25), (1, 25), (8, 15), (3, 15)  # in 26 x 32
+CROWN = (5, 2, 21, 18), (1, 8, 25, 24)
+RIVER = 286, 634  # where its room starts and ends, from the top
+TODAY = 86  # how far along (of 100) the right edge of the picture is
+
+
+def flow_card(title, line, streams, trees, brand):
+  """streams: flow.outlines(), trees: flow.trees(). It says nobody's name."""
+  big = 2
+  img = _slope(*LAND)
+  art = Image.new('RGBA', (WIDTH * big, HEIGHT * big), (*LAND[0], 0))
+  draw = ImageDraw.Draw(art)
+
+  def spot(along, across):
+    top, bottom = RIVER
+    # It comes from a little outside of the picture, or its end would show.
+    return (along * WIDTH / TODAY - 4) * big, (top + across * (bottom - top) / 100) * big
+
+  for tone, shape in streams:
+    around = [spot(along / 10, across / 10) for along, across in shape]
+    draw.polygon(around, WATER[tone])
+    draw.line([*around, around[0]], LAND[1], 2 * big, joint='curve')
+  for kind, size, along, across in trees:
+    (x, y), much = spot(along, across), 1.5 * size * big
+    left, top = x - 13 * much, y - 16 * much
+    foot = 24 - 4 * kind
+    draw.rectangle([left + 11 * much, top + foot * much, left + 15 * much, top + 31 * much], TRUNKS)
+    if kind:
+      for box in CROWN:
+        draw.ellipse([(left, top)[n % 2] + side * much for n, side in enumerate(box)], LEAVES)
+    else:
+      draw.polygon([(left + a * much, top + b * much) for a, b in FIR], LEAVES)
+  img.alpha_composite(art.resize(SIZE, Image.LANCZOS))
+  palette = Palette(None, None, GRAY_9, GRAY_8)
+  _words(img, title, '', line, palette, brand, size=84, width=WIDTH - 2 * PAD, top=140, most=1)
   return og_image.jpeg(img)
