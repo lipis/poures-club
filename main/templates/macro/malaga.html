@@ -1,0 +1,60 @@
+## A day in Malaga (malaga.DAY) in one picture, 800 by 400. The sky, the sun and the mountains are
+## always there, and each hour has its own things in a group. academy-malaga.css shows the one
+## that is picked. What matters stands in the middle, because a phone cuts the sides.
+# from 'macro/academy_crew.html' import keeper, limb, player
+# from 'macro/potato.html' import ball, body
+
+# set ink = '#343a40'
+
+## A cane with its sardines, leaning over the fire.
+# macro espeto(x)
+  <g transform="translate({{x}} 312) rotate(14)"><path d="M0 14V-104" stroke="#a9763f" stroke-width="5"/>
+    # for y in range(-94, -16, 13)
+      <path d="M-19 {{y}}Q-4 {{y - 8}} 12 {{y}}L20 {{y - 5}}V{{y + 5}}L12 {{y}}Q-4 {{y + 8}}-19 {{y}}z" fill="#adb5bd" stroke-width="2"/>
+    # endfor
+  </g>
+# endmacro
+
+# macro scene()
+  <svg class="malaga-scene" viewBox="0 0 800 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <path class="malaga-sky" d="M-400-400H1200V400H-400z"/>
+    <g class="at-espetos" fill="#fff"><path d="M150 50h5v5h-5zM236 96h4v4h-4zM322 40h5v5h-5zM420 84h4v4h-4zM500 36h5v5h-5zM690 88h5v5h-5zM96 118h4v4h-4z"/><rect x="570" y="44" width="58" height="58" rx="20" fill="#fff3bf" transform="rotate(12 599 73)"/></g>
+    <rect class="malaga-sun" x="-38" y="-38" width="76" height="76" rx="26" fill="#ffd43b"/>
+    <path class="malaga-hills" d="M-400 200L-60 130 60 176 190 110 320 172 450 136 590 178 700 128 860 180 1200 130V220H-400z"/>
+    <path class="malaga-sea" d="M-400 196H1200V300H-400z"/>
+    <path d="M110 216h60M250 238h46M600 222h70M480 212h40M690 250h50" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-opacity=".6"/>
+    <path class="malaga-sand" d="M-400 272Q0 254 380 268 700 280 1200 256V400H-400z"/>
+
+    <g class="at-court" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M-400 292H1200V400H-400z" fill="#e8590c"/><path d="M-400 372H1200M250 292L150 400" stroke="#fff" stroke-width="6"/>
+      <path d="M610 222V340" stroke="{{ink}}" stroke-width="7"/><path d="M610 246H1200M610 270H1200M610 294H1200M640 232V336M670 232V336M700 232V336M730 232V336M760 232V336M790 232V336" stroke="#fff" stroke-width="2.5"/><path d="M610 230H1200" stroke="#fff" stroke-width="10"/>
+      <g transform="translate(300 162) scale(2.1)" stroke="{{ink}}" stroke-width="2">{{player('malaga-court')}}</g>
+      <path d="M496 158l34-16M504 178l30-14" stroke="#fff" stroke-width="5"/><rect x="540" y="116" width="32" height="32" rx="16" fill="#d8f5a2" stroke="{{ink}}" stroke-width="4"/>
+    </g>
+
+    <g class="at-siesta" stroke="{{ink}}" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M262 346H566L586 368H242z" fill="#fff" stroke-width="4"/><path d="M322 346L308 368M382 346L376 368M442 346L446 368M502 346L512 368" stroke="#4dabf7" stroke-width="13" stroke-linecap="butt"/>
+      <path d="M262 356L300 130" stroke-width="8"/><path d="M262 356L300 130" stroke="#fff" stroke-width="3"/>
+      <g transform="translate(300 128) rotate(10)" stroke-width="4"><path d="M-130 20Q-110-62 0-66 110-62 130 20z" fill="#fff"/><path d="M-130 20Q-110-62 0-66-58-40-62 20zM0-66Q-22-30-22 20H22Q22-30 0-66zM130 20Q110-62 0-66 58-40 62 20z" fill="#fa5252"/></g>
+      <g transform="translate(384 302) rotate(-78) scale(2) translate(-33 -29)" stroke-width="2">{{limb('M25 48Q20 62 22 78')}}{{limb('M41 48Q50 62 30 80')}}{{body('malaga-siesta')}}{{limb('M50 34Q62 30 58 14')}}</g>
+      <path d="M430 196h16l-16 18h16M462 160h22l-22 25h22M502 116h28l-28 32h28" fill="none" stroke="#fff" stroke-width="6"/>
+    </g>
+
+    <g class="at-sea" stroke="{{ink}}" stroke-linecap="round" stroke-linejoin="round">
+      <path class="malaga-sea" d="M-400 236H1200V300H-400z" stroke="none"/>
+      <g transform="translate(330 150) scale(2.1)" stroke-width="2">{{limb('M14 36Q2 28-4 10')}}{{body('malaga-sea')}}{{limb('M50 36Q62 30 70 12')}}</g>
+      <path class="malaga-sea" d="M-400 250q25-16 50 0t50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0V350H-400z" stroke="none"/>
+      <path d="M330 286h46M430 300h60M220 306h50M560 290h44M300 326h34" stroke="#fff" stroke-width="5" stroke-opacity=".7"/>
+      <path class="malaga-sand" d="M-400 352Q0 336 400 348 760 358 1200 340V400H-400z" stroke="none"/>
+      <g transform="translate(520 220)"><rect x="-15" y="-15" width="30" height="30" rx="15" fill="#d8f5a2" stroke-width="4"/><path d="M-28 14q14-8 28 0t28 0" fill="none" stroke="#fff" stroke-width="5"/></g>
+    </g>
+
+    <g class="at-espetos" stroke="{{ink}}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M262 318Q300 268 290 244 330 268 330 292 346 276 342 254 384 286 382 318z" fill="#ff922b" stroke="none"/><path d="M288 318Q312 294 308 276 336 296 340 318z" fill="#ffe066" stroke="none"/>
+      {{espeto(240)}}{{espeto(296)}}{{espeto(352)}}
+      <path d="M176 300Q200 318 300 320 410 320 440 296 430 356 392 366H224Q184 352 176 300z" fill="#fff"/><path d="M183 326Q300 348 433 322" fill="none" stroke="#1c7ed6" stroke-width="9"/>
+      <g transform="translate(476 194) scale(2.1)" stroke-width="2">{{keeper('malaga-espetos')}}</g>
+    </g>
+    <g class="malaga-boat" stroke="{{ink}}" stroke-width="3" stroke-linejoin="round"><path d="M646 196h48l-10 14h-28z" fill="#fa5252"/><path d="M668 194V150l26 36h-26" fill="#fff"/></g>
+  </svg>
+# endmacro

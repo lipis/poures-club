@@ -98,6 +98,7 @@ from .academy import *
 from .snow import *
 from .academy_now import *
 from .academy_calls import *
+from .malaga import *
 from .diplomas import *
 from .athletes import *
 from .athlete_details import *

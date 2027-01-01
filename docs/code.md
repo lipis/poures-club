@@ -151,7 +151,7 @@ How the app gets on an iPhone is in `iphone.py`.
 
 What whoever runs the Academy has in their room is in `branch_desk.py`, `newcomers.py`,
 `academy_calls.py`, `outings.py` and `blackboard.py`. The page that an athlete gets there for
-something good that they did is in `athlete_pages.py`, and what it can be for in `deeds.py`.
+something good that they did is in `athlete_pages.py`, and what it can be for in `deeds.py`. What we say about Málaga is in `malaga.py`.
 
 The guide, one page with a drawing for everything, is in `guide.py` and `control/guide.py`. Its
 drawings are files of Excalidraw in `drawings/`, and `bin/guide_drawings.mjs` makes the pictures
