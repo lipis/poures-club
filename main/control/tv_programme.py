@@ -3,9 +3,11 @@ is on today with its scenes, what the channels have at every hour (tv_guide.py) 
 that run along the bottom of each.
 
 It is made as for somebody without an account, whoever asks first, and kept for a few
-minutes. So there is nothing in it that a stranger may not see. Two things differ: the bets,
-which some of us have no sign of on the site either (bets.can_see()), and everything about
-poker, with the channel that has it, which is for nobody but us (tv_guide.Channel.is_closed).
+minutes. So there is nothing in it that a stranger may not see. Three things differ: the bets,
+which some of us have no sign of on the site either (bets.can_see()), everything about poker,
+with the channel that has it, which is for nobody but us (tv_guide.Channel.is_closed), and who was
+at its table last night, and the money, which is for the
+Poker club and for its guests (poker_store.hears_after()).
 
 Some things can't wait for these minutes: a match that was just played, a bet that is on, or
 somebody who has changed their mind about the paparazzi at their dinner. The set hears of them
@@ -32,11 +34,13 @@ import match_point
 import mtv_desk
 from once import asking_once
 from once import once
+import poker_store
 import slam_store
 import tv_desk
 import tv_guide
 
 from . import tv_build_up
+from . import tv_day_after
 from . import tv_gallery
 from . import tv_kids
 from . import tv_mtv
@@ -70,6 +74,8 @@ MOVING = (
   'reunion',
   'bottles',
   *tv_build_up.NAMES,
+  *tv_day_after.NAMES,
+  'after_top',
 )
 DINNER = 'dinner_news'
 # Ads that are no news: they are about whoever watches, or about nothing at all, or somebody else
@@ -114,6 +120,8 @@ AGAIN = (
   *tv_reunion.NAMES,
   *tv_new_york.NAMES,
   *tv_build_up.NAMES,
+  *tv_day_after.NAMES,
+  *tv_day_after.MONEY,
   *tv_old_city.NAMES,
   *THINGS,
   *tv_segments.JOKES,
@@ -134,16 +142,17 @@ Pulse = collections.namedtuple('Pulse', 'tag points')
 
 def seat():
   """All that the programme knows of whoever asks for it: (if they see the bets, if they are
-  one of us)."""
+  one of us, how much they hear of last night's table)."""
   user_db = auth.current_user_db()
-  return bool(bets.can_see(user_db)), bool(user_db and user_db.in_crew)
+  in_crew = bool(user_db and user_db.in_crew)
+  return bool(bets.can_see(user_db)), in_crew, poker_store.hears_after(user_db)
 
 
 @once
-def viewer_of(sees_bets, in_crew):
+def viewer_of(sees_bets, in_crew, hears_after=''):
   """Nobody in particular: whoever asks first has no part in what the others see."""
   viewer = tv_spots.Viewer()
-  viewer.sees_bets, viewer.in_crew = sees_bets, in_crew
+  viewer.sees_bets, viewer.in_crew, viewer.hears_after = sees_bets, in_crew, hears_after
   return viewer
 
 
@@ -158,9 +167,9 @@ def names_of(point):
 @asking_once()
 def pulse():
   """What a set that is on hears every few seconds (/tv/room/): its Pulse."""
-  sees_bets, in_crew = seat()
+  sees_bets, in_crew, hears_after = seat()
   turned = '%d.%d' % (tv_desk.step(), mtv_desk.step())
-  key = 'tv:pulse:%s:%s:%s:%s:%s:%s:%s' % (
+  key = 'tv:pulse:%s:%s:%s:%s:%s:%s:%s:%s' % (
     config.CURRENT_VERSION_ID,
     match_cache.generation(),
     turned,
@@ -168,10 +177,11 @@ def pulse():
     i18n.get_lang(),
     sees_bets,
     in_crew,
+    hears_after,
   )
   found = memcache.get(key)
   if found is None:
-    viewer = viewer_of(sees_bets, in_crew)
+    viewer = viewer_of(sees_bets, in_crew, hears_after)
     moving = [tv_spots.spot_of(kind, viewer) for kind in tv_spots.KINDS if kind.name in MOVING]
     told = [
       (one.kind, one.url, one.news, one.show.get('sound'))
@@ -295,21 +305,23 @@ def programme(plays_music=True):
   channels with what they have at every hour. It is written again when the pulse changes, on
   another day and after a few minutes. plays_music: a page without the player for it hears nothing
   of the channel that has only that."""
-  sees_bets, in_crew = seat()
+  sees_bets, in_crew, hears_after = seat()
   today, tag = slam_store.today(), pulse().tag
-  key = 'tv:programme:%s:%s:%s:%s:%s:%s:%s' % (
+  key = 'tv:programme:%s:%s:%s:%s:%s:%s:%s:%s' % (
     config.CURRENT_VERSION_ID,
     tag,
     today.isoformat(),
     i18n.get_lang(),
     sees_bets,
     in_crew,
+    hears_after,
     plays_music,
   )
   text = kept(key)
   if not text:
     with WRITING:
-      text = kept(key) or keep(key, written(viewer_of(sees_bets, in_crew), tag, plays_music))
+      viewer = viewer_of(sees_bets, in_crew, hears_after)
+      text = kept(key) or keep(key, written(viewer, tag, plays_music))
   return markupsafe.Markup(text)
 
 
