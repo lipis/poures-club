@@ -1360,8 +1360,17 @@ it at the bottom of every page.
 - **Everybody who sits in a box is from there** (Teams), and its page has all of them: whoever
   has the diploma, and whoever was in a box before there was one. The owner has them on a page of
   their own, next to the runners and the riders. They sign there for whoever asks, or say "not
-  this time". They hire too, and what they send has their signature on it already. They can take
+  this time". They can take
   a diploma back, and it still takes nobody out of a box: only the player does that.
+- **It has a team of its own.** The owner hires anybody for it: a member, somebody of the staff,
+  in a box or not, or somebody new. They get a contract with the owner's signature on it already,
+  and theirs is for the diploma too, if they have none. No box changes with it, and either of the
+  two can end it. Without the diploma nobody is on that team.
+- **`/academy/team/` says who is who:** whoever owns it, whoever has one of its sports, its own team
+  (the coaches, whoever trains with the athletes and the office), and the rest of the staff.
+- **`/academy/press/` is for whoever writes about it.** The news are what has been signed, and what
+  the blackboard says. Next to them are the numbers, the logo to take, and whom to ask: the
+  press officer of its own team, and until there is one the owner.
 - **The coach of the players** is whoever has the first seat in the box of the one who runs
   the tennis (Teams). Nobody picks them again. In the same way the instructor of the snow is
   whoever has the first seat in the Snow box of the owner, and is on the page of Snow too.

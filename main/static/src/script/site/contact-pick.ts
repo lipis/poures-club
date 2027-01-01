@@ -7,7 +7,8 @@
 import {all} from '../common/dom';
 import {visit} from '../common/nav';
 import {pageSignal} from '../common/page';
-import {finds, initListSearch} from './list-search';
+import {finds} from './greeklish';
+import {initListSearch} from './list-search';
 
 type Field = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 type Typed = [name: string, value: string, ticked: boolean];
