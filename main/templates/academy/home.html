@@ -1,15 +1,16 @@
 ## The page of the Poures Academy, for everybody (control/academy.py): its logo with the branch
-## that is open, its blackboard, the three sports, whoever runs or rides as the animals that they
+## that is open, its blackboard, the four sports, whoever runs or rides as the animals that they
 ## are, whoever runs it, the rules on the wall, and everybody of the staff.
 # extends 'base.html'
 # import 'macro/academy.html' as art
+# import 'macro/academy_coach.html' as coaching with context
 # import 'macro/academy_crew.html' as crew
 # import 'macro/academy_desk.html' as parts with context
 # import 'macro/blackboard.html' as chalk with context
 # import 'macro/diploma.html' as papers with context
 # import 'macro/athlete_animal.html' as zoo
 # import 'macro/outing.html' as out with context
-# import 'macro/team.html' as team
+# import 'macro/snow.html' as snow
 
 # macro owner(user_db, area, line)
   <a class="story-card academy-owner" href="{{url_for('player_profile', username=user_db.username)}}">
@@ -22,31 +23,13 @@
   </a>
 # endmacro
 
-## The coach of the players, as in the box where they sit (macro/team.html, seat): whoever
-## hasn't signed yet has no page to open, and only the members read who it is.
-# macro coach_card(job)
-  # set who = worker_on(job)
-  <{{'a' if who else 'div'}} class="story-card academy-owner"{% if who %} href="{{url_for('player_profile', username=who.username)}}"{% endif %}>
-    # if who
-      <span class="team-photo"><img class="academy-face" src="{{who.avatar_url_size(256)}}" alt="" loading="lazy">{{team.unlicensed(who) if job.is_on}}</span>
-    # else
-      <span class="academy-face is-empty"><span class="bi bi-{{job.role.icon}}" aria-hidden="true"></span></span>
-    # endif
-    <span class="academy-owner-text">
-      <small>{{_(job.role.name)}} · {{_('Τένις')}}</small>
-      <b>{{name_on(job)}} {{team.flag(job.worker or job.db)}}</b>
-      <span>{{_('Φωνάζει από την κερκίδα, για το καλό μας.') if job.is_on else _(job.talks)}}</span>
-    </span>
-  </{{'a' if who else 'div'}}>
-# endmacro
-
 # block content
   <div class="row history-page academy">
     <div class="col-xs-12">
       <header class="history-hero academy-hero">
         <div class="academy-hero-logo">{{art.logo(branch.place, words=false)}}</div>
         <div class="academy-hero-text">
-          <div class="history-kicker">{{_('Τρέξιμο · Ποδήλατο · Τένις')}}</div>
+          <div class="history-kicker">{{_('Τρέξιμο · Ποδήλατο · Τένις · Χιόνι')}}</div>
           <h1>Poures Academy</h1>
           <p class="academy-place-name"><span class="bi bi-geo-alt-fill" aria-hidden="true"></span> {{branch.place}}</p>
           <p class="academy-motto">{{_(motto)}}</p>
@@ -70,6 +53,7 @@
         # for sport in sports
           <section class="story-card academy-sport is-{{sport.key}}" id="{{sport.key}}">
             {{crew.scene(sport.key)}}
+            {{snow.falling() if sport.key == 'snow'}}
             <div class="academy-sport-text">
               <h2>{{_(sport.name)}}</h2>
               <p>{{_(sport.line)}}</p>
@@ -105,9 +89,9 @@
           # if branch.tennis
             {{owner(branch.tennis, _('Τένις'), _('Κρατάς ρακέτα; Ψάχνει ήδη με ποιον θα παίξεις.'))}}
           # endif
-          # if coach
-            {{coach_card(coach)}}
-          # endif
+          # for coach in coaches
+            {{coaching.card(coach)}}
+          # endfor
         </div>
         <section class="academy-rules">
           <h2>{{_('Οι κανόνες του σπιτιού')}}</h2>

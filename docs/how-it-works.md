@@ -14,6 +14,7 @@ Tennis always comes first; the rest are the undercard.
 | Chess | games between members on chess.com, refreshed every week |
 | Marathon, Cycling | rankings of the members' personal records, from their watches |
 | Trails | trail runs, hikes and mountains, from the same watches: who climbed the most, and how high each of us has been |
+| Snow | skis and snowboards in one club: who is on the lift, and when we go |
 | Agents | a page for the ones who play with AI, by invitation only |
 | Bulldogs | the regulars of a pub: who is in tonight, who eats next door, and a beer mat from every evening. Which pub it is, only they know |
 | Warcraft III | where it all started, in 2002 |
@@ -1085,6 +1086,15 @@ point, the longest trail run, the longest hike, and all the climbing together.
 - **What the bench of the Academy says** about somebody, a goal and a week, is on their page
   too, and only they see it.
 
+## Snow
+
+One club for skis and for snowboards, and nobody is asked which. It is snowing on its page.
+
+- **Whoever is in it is on a chair of the lift,** with the captain first, who is called the Yeti.
+- **No watch counts anything there,** so it has no records and no ranking.
+- **When we go** is up to the owner of the Academy, like every other time that we go out, and the
+  next one is on the page for the crew.
+
 ## The Bulldogs
 
 Some of us are regulars at the same pub, and it's where we celebrate, hold our meetings and
@@ -1207,10 +1217,10 @@ A year of points, and at the end of it a match for the title of World Champion.
 
 ## Teams
 
-Any member can have a team behind them, for tennis, running or cycling. It sits in a
-player's box with six seats: the coach and the assistant coach in front, then a fitness
-coach, an agent, a press officer and one more, who is a hitting partner, a pacemaker or a
-mechanic. Cycling has a sports director for an assistant. Whoever sits there is another
+Any member can have a team behind them, for tennis, running, cycling or the snow. It sits in a
+player's box with six seats: the coach and the assistant coach in front, then a fitness coach,
+an agent, a press officer and one more, who is a hitting partner, a pacemaker, a mechanic or the
+ski patrol. Cycling has a sports director for an assistant. Whoever sits there is another
 member, with a second job, or somebody from outside.
 
 1. **Nobody gets into a box without the diploma of the Academy,** whatever the seat, and
@@ -1268,7 +1278,7 @@ member, with a second job, or somebody from outside.
     periods as there were and as far back as they go. An admin can too. Whoever is in a box
     can also leave it by themselves.
 16. **The record** is what the member did in those days: matches and Elo in
-    tennis, best times in the other two. It changes nobody's Elo.
+    tennis, best times in running and cycling. It changes nobody's Elo, and the snow has none.
 17. **The coaches have a ranking** of their own, by the Elo that their players won with
     them.
 18. **The board.** After three losses in a row it announces that the coach has its
@@ -1278,8 +1288,8 @@ member, with a second job, or somebody from outside.
 
 ## The Poures Academy
 
-Running, cycling and tennis under one roof, with a page at `/academy/` and a small link to it
-at the bottom of every page.
+Running, cycling, tennis and snow under one roof, with a page at `/academy/` and a small link to
+it at the bottom of every page.
 
 - **It has branches of its own, and each one is a place.** An admin writes the place when
   they give it to whoever owns it, in Admin > Departments, and the signature of the owner opens
@@ -1300,11 +1310,12 @@ at the bottom of every page.
   they like and send it by hand. The link in it opens for one person, for a month, and whoever
   says yes there with their Google account is in. It can be taken back, and a no needs no
   reason.
-- **It gets everybody out.** The owner says what it is (a run, a ride or a hike), when and from
-  where. The same one a week later takes one tap. The clubs it is for hear of it after ten
-  minutes, and there is a message for WhatsApp too. "I'm in" is one tap, for anybody in the
-  crew, and whoever is in stands at the start line as their animal. If it moves or it is off,
-  only they hear of it, and they get a reminder the evening before.
+- **It gets everybody out.** The owner says what it is (a run, a ride, a hike or a day in the
+  snow), when and from where. The same one a week later takes one tap. The clubs it is for hear
+  of it after ten minutes, and there is a message for WhatsApp too. "I'm in" is one tap, for
+  anybody in the crew, and whoever is in stands at the start line as their animal, or in the
+  snow as a potato on skis or on a snowboard. If it moves or it is off, only they hear of it,
+  and they get a reminder the evening before.
 - **Its page has a blackboard.** The owner writes on it, right there on the page, or puts up one
   of our ideas, and it wipes itself in two weeks. It has room for one photo of the crew too, from
   Google Photos, and only the crew sees that one.
@@ -1324,8 +1335,9 @@ at the bottom of every page.
   this time". They hire too, and what they send has their signature on it already. They can take
   a diploma back, and it still takes nobody out of a box: only the player does that.
 - **The coach of the players** is whoever has the first seat in the box of the one who runs
-  the tennis (Teams). Nobody picks them again.
-- **The page** has the three of them and the staff by name, and the rules of the house.
+  the tennis (Teams). Nobody picks them again. In the same way the instructor of the snow is
+  whoever has the first seat in the Snow box of the owner, and is on the page of Snow too.
+- **The page** has the four of them and the staff by name, and the rules of the house.
   Everybody else is a number there, or an animal: how many they are, how far they have been, and
   the best that they have done.
 

@@ -23,6 +23,7 @@ exist. What is in this file only reads."""
 
 import collections
 from datetime import date
+from functools import partial
 import importlib
 import urllib.parse
 import zlib
@@ -66,6 +67,7 @@ from .tennis import sees_notebook
 
 DAY = 24 * 3600
 PACES = 'pace', 'from', 'to'  # the values of coach.py that are seconds for a kilometre
+COACHED = clubs.TENNIS, clubs.SNOW  # the sports with a coach of the house on the page
 RESTING = 3  # people to send a word to, on top of the desk of the tennis
 SPORT_ICONS = {garmin_club.MARATHON: 'person-walking', garmin_club.CYCLING: 'bicycle'}
 
@@ -569,8 +571,9 @@ def best_of(boards, club, key):
 
 
 def sports(squad_now, today):
-  """The three of them with how many we are and the best of what we have done. Nobody by name:
-  those are on the page of each club."""
+  """The four of them with how many we are and the best of what we have done. Nobody by name:
+  those are on the page of each club. No watch keeps anything of the snow, so there it is what
+  everybody needs to know."""
   runs, rides = garmin_club.RECORDS
   boards = squad_now.boards
   players = model.User.ranked()
@@ -617,6 +620,19 @@ def sports(squad_now, today):
       'url': ranking_url(),
       'more': 'Η κατάταξη στο τένις',
     },
+    {
+      'key': 'snow',
+      'dress': 'snow',
+      'name': 'Χιόνι',
+      'line': 'Σκι ή snowboard, το ίδιο κάνει. Ανεβαίνουμε όλοι μαζί, κατεβαίνουμε όπως μπορούμε.',
+      'facts': people(len(garmin_members(clubs.SNOW)), 'μέλος στο χιόνι', 'μέλη στο χιόνι')
+      + [
+        (_('{one} ή {two}', one=1, two=2), _('σανίδες στα πόδια')),
+        ('∞', _('τρόποι να πέσεις')),
+      ],
+      'url': flask.url_for('club_snow'),
+      'more': 'Ποιοι είναι στο λιφτ',
+    },
   ]
 
 
@@ -647,7 +663,7 @@ def academy_home():
     branch=branch,
     motto=MOTTO,
     sports=sports(found, today),
-    coach=first_coach(branch),
+    coaches=[job for job in map(partial(first_coach, branch), COACHED) if job],
     rules=RULES,
     km=km,
     laps=km / garmin_club.EARTH,
@@ -655,13 +671,14 @@ def academy_home():
   )
 
 
-def first_coach(branch):
-  """The coach of the players: whoever sits first in the box of whoever runs the tennis
-  (teams.py), None for an empty seat. Until they sign, only the members read who it is."""
-  jobs = teams.of_member(branch.tennis or branch.owner)
-  seat = teams.SEATS[clubs.TENNIS][0]
+def first_coach(branch, sport):
+  """The coach of the players, or whoever teaches the snow: whoever sits first in that box of
+  the one who runs it (teams.py), None for an empty seat. Until they sign, only the members
+  read who it is."""
+  jobs = teams.of_member(branch.tennis or branch.owner if sport == clubs.TENNIS else branch.owner)
+  seat = teams.SEATS[sport][0]
   return next(
-    (job for job in jobs if (job.sport, job.role.key) == (clubs.TENNIS, seat) and not job.is_over),
+    (job for job in jobs if (job.sport, job.role.key) == (sport, seat) and not job.is_over),
     None,
   )
 
@@ -678,5 +695,5 @@ def og_academy():
   """As the page: there while the Academy has a branch. Everybody can see it, and it says no
   name but its own."""
   place = branch_or_404().place
-  line = '%s. %s' % ('Τρέξιμο, ποδήλατο και τένις', MOTTO)
+  line = '%s. %s' % ('Τρέξιμο, ποδήλατο, τένις και χιόνι', MOTTO)
   return jpg(drawn(og_cards.academy_card, 'Poures Academy', place, line, brand()), DAY)

@@ -667,6 +667,23 @@ def og_trails():
   return og_garmin(club_keys.TRAILS)
 
 
+@app.route('/og/snow.png')
+def og_snow():
+  """The slope in the evening. The page is the same for everybody, and so is this."""
+  member_dbs = importlib.import_module('control.history').garmin_members(club_keys.SNOW)
+  return png(
+    og_image.render(
+      'Χιόνι',
+      kicker='Club · Σκι και snowboard',
+      subtitle='Δύο σανίδες ή μία. Το χιόνι είναι το ίδιο.',
+      stats=[('Μέλη', number(len(member_dbs)))] if member_dbs else None,
+      theme=club_keys.SNOW,
+      brand=brand(),
+    ),
+    3600,
+  )
+
+
 @app.route('/og/bulldogs.png')
 def og_bulldogs():
   """The same for everybody: a link in a chat says nothing of what goes on in there."""

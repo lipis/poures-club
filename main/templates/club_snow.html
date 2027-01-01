@@ -1,0 +1,75 @@
+## The page of Snow (control/snow.py): the slope, the next time that we go, whoever is in it on
+## the chairs of the lift, and who teaches it.
+# extends 'base.html'
+# import 'macro/academy_coach.html' as coaching with context
+# import 'macro/branch.html' as branches with context
+# import 'macro/club_join.html' as joining
+# import 'macro/outing.html' as out with context
+# import 'macro/snow.html' as snow
+
+# block content
+  # set me = current_user.user_db
+  # set is_in = me and 'snow' in me.club_tags_keys()
+  # set trips = outings_for('snow')
+  <div class="row history-page snow-page">
+    <div class="col-xs-12">
+      <header class="history-hero snow-hero">
+        {{snow.slope()}}
+        {{snow.falling()}}
+        <div class="snow-hello">
+          <div class="history-kicker">{{_('Σκι και snowboard')}}</div>
+          <h1>{{_('Χιόνι')}}</h1>
+          <p>{{_('Άλλος με δύο σανίδες, άλλος με μία. Η πλαγιά είναι η ίδια, και η πτώση επίσης.')}}</p>
+          <nav class="history-toc">
+            <a href="{{url_for('clubs')}}">&larr; {{_('Τα club μας')}}</a>
+            {{branches.door('snow')}}
+            # if branch
+              <a href="{{url_for('academy_home', _anchor='snow')}}"><span class="bi bi-mortarboard-fill" aria-hidden="true"></span> Poures Academy</a>
+            # endif
+          </nav>
+        </div>
+      </header>
+
+      {{out.cards(trips)}}
+      # if is_in and branch and not trips
+        <p class="snow-when"><span class="bi bi-thermometer-snow" aria-hidden="true"></span> {{_('Πότε πάμε; Το λέει η Academy, και χτυπάει το κινητό σου.')}}</p>
+      # endif
+
+      # if not is_in
+        {% call joining.door_card('snow', 'snow', me) %}
+          <h2>{{_('Σκι ή snowboard;')}}</h2>
+          <p>{{_('Δεν ρωτάμε. Το λιφτ έχει θέση και για τα δύο.')}}</p>
+        {% endcall %}
+      # endif
+
+      <section class="story-card snow-lift" id="lift">
+        <h2>{{_('Στο λιφτ')}}</h2>
+        # if not members
+          <p>{{_('Το λιφτ γυρίζει άδειο. Ποιος ανεβαίνει πρώτος;')}}</p>
+        # endif
+        <ul class="snow-chairs">
+          # for member in members
+            <li class="snow-chair">
+              <a href="{{url_for('player_profile', username=member.username)}}">
+                {{snow.chair(loop.index is divisibleby 2)}}
+                {% call founder_avatar(member) %}<img src="{{member.avatar_url_size(160)}}" alt="" loading="lazy">{% endcall %}
+                <b>{{founder_name(member, member.nickname or member.name)}}</b>
+                # if owner and owner.key == member.key
+                  <small>{{captain_title('snow')}}</small>
+                # endif
+              </a>
+            </li>
+          # else
+            # for _n in range(3)
+              <li class="snow-chair is-empty" aria-hidden="true">{{snow.chair(loop.index is divisibleby 2)}}</li>
+            # endfor
+          # endfor
+        </ul>
+      </section>
+
+      # if coach
+        {{coaching.card(coach)}}
+      # endif
+    </div>
+  </div>
+# endblock

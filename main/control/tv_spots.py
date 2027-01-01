@@ -707,6 +707,20 @@ def air(viewer):
   )
 
 
+@spot('lift', clubs.SNOW, 'FRESH SNOW', 'Ανοιχτές πίστες')
+def lift(viewer):
+  """One lift for the skis and for the snowboards. The same for all of us."""
+  why = _('Το βλέπεις γιατί ζεις σε χώρα με βουνά και λες ότι έχει μόνο θάλασσα.')
+  if clubs.SNOW in viewer.clubs:
+    why = _('Το βλέπεις γιατί κοίταξες πάλι πόσο χιόνι έχει πάνω.')
+  return dict(
+    near=viewer.near(club=clubs.SNOW),
+    url=flask.url_for('club_snow'),
+    why=why,
+    news='%s: %s' % (_('Χιόνι'), _('Μία ή δύο;')),
+  )
+
+
 @spot('regulars', clubs.BULLDOGS, 'THE USUAL', 'Μετά τη δουλειά')
 def regulars(viewer):
   """The pub of the Bulldogs, that isn't on any map here. The same for all of us: nothing of

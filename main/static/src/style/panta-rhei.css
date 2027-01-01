@@ -68,6 +68,15 @@
     --accent: var(--oc-teal-8);
     --pattern: repeating-radial-gradient(ellipse 120% 100% at 86% 112%, transparent 0 25px, var(--thread) 25px 27px);
   }
+  &[data-world='snow'] {
+    /* It has been falling since the morning. */
+    --from: var(--oc-blue-9);
+    --to: color-mix(in srgb, var(--oc-indigo-9) 60%, var(--oc-gray-9));
+    --shine: var(--oc-cyan-2);
+    --accent: var(--oc-blue-7);
+    --flake: color-mix(in srgb, var(--oc-white) 30%, transparent);
+    --pattern: radial-gradient(2.5px 2.5px at 18px 22px, var(--flake) 96%, transparent) 0 0 / 74px 82px, radial-gradient(1.5px 1.5px at 50px 60px, var(--flake) 96%, transparent) 0 0 / 74px 82px, radial-gradient(3.5px 3.5px at 90px 40px, var(--flake) 96%, transparent) 0 0 / 130px 118px;
+  }
   &[data-world='bulldogs'] {
     /* The wall of a pub. */
     --from: color-mix(in srgb, var(--oc-red-9) 64%, var(--oc-gray-9));

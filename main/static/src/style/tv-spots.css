@@ -1803,6 +1803,46 @@
   }
 }
 
+/* The slope in the evening ---------------------------------------------------------------- */
+.tv-lift {
+  background: url('/p/img/tour/snow.jpg') 100% 50% / cover;
+  .ts-in {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--oc-blue-9) 70%, var(--oc-gray-9)) 30%, transparent 64%);
+  }
+  /* It falls next to the words. */
+  .snow-air {
+    mask: linear-gradient(90deg, transparent 42%, black 60%);
+  }
+  .ts-top {
+    padding: 0.2em 0.7em;
+    border-radius: 0.3em;
+    background: var(--oc-yellow-4);
+    color: var(--oc-gray-9);
+  }
+  .ts-head {
+    font-size: 4em;
+  }
+  @container spot (max-width: 420px) {
+    .ts-head {
+      font-size: 2.1em;
+    }
+  }
+  /* The words under the slope. */
+  @container spot (max-aspect-ratio: 3/2) {
+    .ts-in {
+      grid-template-columns: minmax(0, 1fr);
+      background: linear-gradient(transparent 30%, color-mix(in srgb, var(--oc-blue-9) 70%, var(--oc-gray-9)) 72%);
+    }
+    .snow-air {
+      mask: linear-gradient(black 36%, transparent 58%);
+    }
+    .ts-say {
+      grid-row: 2;
+    }
+  }
+}
+
 /* The pub at night ----------------------------------------------------------------------- */
 .tv-regulars {
   background: url('/p/img/tour/bulldogs.jpg') 100% 0 / cover;
