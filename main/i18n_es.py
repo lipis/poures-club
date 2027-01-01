@@ -4337,6 +4337,8 @@ ES = {
   'Καλεσμένος χωρίς λογαριασμό: μετράει μόνο για απόψε, όχι στις κατατάξεις.': 'Un invitado sin cuenta: cuenta solo para esta noche, no para los rankings.',
   'Μοίρασε θέσεις': 'Repartir asientos',
   'Ξαναμοίρασε θέσεις': 'Repartir asientos otra vez',
+  'Μιάμιση ώρα στις ίδιες θέσεις': 'Hora y media en los mismos asientos',
+  'Να τις αλλάξουμε; Το pot μένει όπως είναι.': '¿Los cambiamos? El bote se queda como está.',
   'Θέσεις': 'Asientos',
   'Κλήρωση για όσους είναι στο τραπέζι.': 'Un sorteo entre quienes están en la mesa.',
   'Κλείσε τη βραδιά': 'Cerrar la noche',

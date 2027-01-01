@@ -39708,6 +39708,109 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.post(url + 'delete/').status_code, 302)
     self.assertIsNone(night_db.key.get(use_cache=False))
 
+  def play_since(self, night_db, minutes):
+    """As if the first buy-in of a cash night was so many minutes ago."""
+    night_db = self.fresh(night_db)
+    first = datetime.utcnow() - timedelta(minutes=minutes)
+    night_db.actions[0]['at'] = first.strftime('%Y-%m-%dT%H:%M:%S')
+    night_db.put()
+
+  def test_poker_new_seats_are_offered_after_an_hour_and_a_half(self):
+    self.poker_players()
+    night_db = self.new_night()
+    url = '/poker/%d/' % night_db.key.id()
+    offer = lambda page: re.search(r'name="offer" value="([^"]+)"', page)  # noqa: E731
+    step = lambda: re.search(r'data-step="([^"]*)"', self.page(url))[1]  # noqa: E731
+    seats = lambda: [player['seat'] for player in self.fresh(night_db).players]  # noqa: E731
+    self.login(self.bob)
+    self.act(url, do='in')
+    self.login(self.alice)
+    for player in (None, 'u%d' % self.bob.key.id(), 'g1'):
+      if player == 'g1':
+        self.act(url, do='guest', name='Nikos')
+      self.act(url, do='buy', amount='20', **({'player': player} if player else {}))
+    self.play_since(night_db, 88)
+    self.assertIsNone(offer(self.page(url)))
+    before = step()
+    self.assertEqual(self.client.get(url + 'live/?step=' + before).status_code, 204)
+
+    # Nobody has tapped a thing, and the phones get it by themselves.
+    self.play_since(night_db, 91)
+    page = self.client.get(url + 'live/?step=' + before).get_data(as_text=True)
+    self.assertIn('Μιάμιση ώρα στις ίδιες θέσεις', page)
+    since = offer(page)[1]
+    self.assertEqual(seats(), [None] * 3)  # it is only an offer
+    # Whoever can't deal them hears nothing of it, and can't say no for the table.
+    self.login(self.bob)
+    self.assertIsNone(offer(self.page(url)))
+    self.assertIn('Αυτό το κάνει ο οικοδεσπότης', self.act(url, do='stay', offer=since))
+
+    # One tap deals them. The same tap again, or one from a second phone, moves nobody.
+    self.login(self.alice)
+    page = self.act(url, do='seats', offer=since)
+    self.assertIsNone(offer(page))
+    dealt = seats()
+    self.assertEqual(sorted(dealt), [1, 2, 3])
+    for what in ('seats', 'stay'):
+      self.assertIn('Μόλις άλλαξε από άλλο κινητό', self.act(url, do=what, offer=since))
+      self.assertNotIn('Μόλις άλλαξε', self.act(url, do=what, offer=since, again='1'))
+    self.assertEqual(seats(), dealt)
+    self.assertEqual(self.fresh(night_db).pot, 6000)
+
+    # An hour and a half after that it is back. "Not now" leaves them all where they are.
+    late_db = self.fresh(night_db)
+    late_db.seated = datetime.utcnow() - timedelta(minutes=90)
+    late_db.actions[0]['at'] = '2026-12-26T19:00:00'
+    late_db.put()
+    page = self.act(url, do='stay', offer=offer(self.page(url))[1])
+    self.assertIsNone(offer(page))
+    self.assertEqual(seats(), dealt)
+    self.assertGreater(self.fresh(night_db).seated, datetime.utcnow() - timedelta(minutes=1))
+
+    # Not when it is opened again, hours later, to fix a mistake.
+    late_db = self.fresh(night_db)
+    late_db.seated = None
+    late_db.put()
+    self.assertIsNotNone(offer(self.page(url)))
+    late_db.seconds = 4 * 3600
+    late_db.put()
+    self.assertIsNone(offer(self.page(url)))
+
+  def test_poker_new_seats_of_a_special_night_are_offered_behind_the_edit_button(self):
+    self.poker_players()
+    self.alice.admin = True
+    self.alice.put()
+    night_db = self.new_year_night()
+    url = '/poker/2026/'
+    self.login(self.alice)
+    self.act(url, do='guest', name='Nikos')
+    self.act(url, do='guest', name='Maria')
+    self.big_button(url)
+    for player in ('u%d' % self.alice.key.id(), 'g1', 'g2'):
+      self.act(url, do='buy', player=player, amount='20')
+    edit = url + 'edit/?seats=1'
+    self.assertNotIn(edit, self.page(url))
+    self.play_since(night_db, 91)
+    page = self.page(url)
+    self.assertIn('href="%s"' % edit, page)
+    self.assertNotIn('name="do" value="seats"', page)
+    # The box is ticked there, and nothing has moved until it is saved.
+    self.assertRegex(self.page(edit), r'name="seats" value="y"\s+checked')
+    self.assertNotRegex(self.page(url + 'edit/'), r'name="seats" value="y"\s+checked')
+    seats = lambda: [player['seat'] for player in self.fresh(night_db).players]  # noqa: E731
+    self.assertEqual(seats(), [None] * 3)
+    form = {'starts_at': '2027-01-01T02:00', 'blinds': '0.25/0.50', 'max_buy_in': '50'}
+    self.client.post(edit, data=dict(form, seats='y'))
+    self.assertEqual(sorted(seats()), [1, 2, 3])
+    self.assertNotIn(edit, self.page(url))
+    # "Not now" is right on the page.
+    self.play_since(night_db, 200)
+    late_db = self.fresh(night_db)
+    late_db.seated = None
+    late_db.put()
+    offer = re.search(r'name="offer" value="([^"]+)"', self.page(url))[1]
+    self.assertNotIn(edit, self.act(url, do='stay', offer=offer))
+
   def test_poker_ten_fit_at_the_table_of_a_cash_night(self):
     self.poker_players()
     night_db = self.new_night()

@@ -4727,6 +4727,8 @@ EN = {
   'Καλεσμένος χωρίς λογαριασμό: μετράει μόνο για απόψε, όχι στις κατατάξεις.': 'A guest without an account: counts for tonight only, not in the rankings.',
   'Μοίρασε θέσεις': 'Deal seats',
   'Ξαναμοίρασε θέσεις': 'Deal seats again',
+  'Μιάμιση ώρα στις ίδιες θέσεις': 'An hour and a half in the same seats',
+  'Να τις αλλάξουμε; Το pot μένει όπως είναι.': 'Shall we change them? The pot stays as it is.',
   'Θέσεις': 'Seats',
   'Κλήρωση για όσους είναι στο τραπέζι.': 'A draw for everyone at the table.',
   'Κλείσε τη βραδιά': 'Close the night',
