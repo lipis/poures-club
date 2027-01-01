@@ -332,20 +332,21 @@ or on the couch, but not the two who play, nor whoever is counting already. When
 a computer says next to it what the channel has at this hour, and a fan has the last result or
 the last record on it.
 
-1. **A match comes first.** When one starts the channel turns to it by itself, and with
-   two on at once, to the one with more people in the stands. The winner stays on for
-   three minutes, and then the programme goes on.
-2. **There are five channels**, and no more. Poures TV has tennis before anything else, and
-   Poures TV 2 has everything else: the other clubs, trailers of films that nobody has made,
-   and teleshopping, most of it at three in the morning. One is for small children, and one has
-   only music. The crew has one more for itself.
+1. **A match comes first.** It is always on the first channel, Poures Live, which turns to it by
+   itself when it starts, and with two on at once, to the one with more people in the stands. The
+   winner stays on for three minutes, and then the programme goes on.
+2. **There are six channels**, and no more. Between two matches Poures Live has tennis before
+   anything else, and Poures TV 2 has everything else: the other clubs, trailers of films that
+   nobody has made, and teleshopping, most of it at three in the morning. One is for small
+   children, one has only music, and Poures Ads has only trailers and ads, for a second screen or
+   for whoever has had enough of what is live. The crew has one more for itself.
 3. **It changes channel by itself**, so it can be on in a room for a whole evening and nobody
    has to do anything. Every four minutes or so, when a show ends, it turns to the next channel.
    The shows and the ads that this screen hasn't had for longest come first. It never leaves a
    match, and when one starts it comes back from wherever it is. It doesn't go to the channel of
-   the kids or to the one with the music, and it doesn't leave them either. Whoever turns it to a
-   channel stays there, until nobody has touched it for an hour. One button starts it and stops
-   it.
+   the kids, to the one with the music or to the one with the ads, and it doesn't leave them
+   either. Whoever turns it to another channel stays there, until nobody has touched it for an
+   hour. One button starts it and stops it.
 4. **It has very few buttons.** Skip the ads, ask for more of them, or see it bigger or in a
    small window. For anything else they turn to another channel, and whoever has had too much
    tennis does it with one tap. Their own browser remembers which one they like.

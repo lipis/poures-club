@@ -276,6 +276,7 @@ def ticker(viewer, ready):
   found[tv_guide.TENNIS] = loud + mine + theirs + real
   found[tv_guide.CLUBS] = loud + theirs + films + sales + mine + real
   found[tv_guide.MTV] = loud + tv_mtv.along_the_bottom()
+  found[tv_guide.TRAILERS] = loud + films + sales
   if tv_guide.NEW_YORK in found:
     found[tv_guide.NEW_YORK] = (
       loud

@@ -112,8 +112,12 @@ The short list. If you want to change something here, talk about it first.
 - **"Show only one countdown", and only "if it's important".** Everybody has one at most: what
   they are invited to, else what the page is about, else the nearest thing in the header, in its
   last two weeks. What is further away than that can wait.
-- **It has five channels:** tennis, everything else, the kids', the music and the crew's. Something
-  new is a show on one of them, so nobody has to look for it.
+- **It has six channels:** whatever is live, everything else, the kids', the music, the ads and the
+  crew's. Something new is a show on one of them, so nobody has to look for it.
+- **What is live is always on the first channel**, and its name says so: Poures Live. Until something
+  starts it has tennis.
+- **One channel has nothing but trailers and ads.** It is for the screen next to the live one. No TV
+  turns to it by itself, and none leaves it, whatever starts on the first one.
 - **The channel with the music has nothing but music.** No programme, no ads and no end: a part of
   a song, five seconds with the sign of the channel, and the next one. Everybody hears the same at
   the same time. There are two things to press, the sound and the next song. No TV turns to it by
