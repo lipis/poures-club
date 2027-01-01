@@ -23,7 +23,6 @@ import mtv_bands
 import og_cards
 from once import asking_once
 import slam_store
-import tracks
 import util
 
 from . import mtv_acts
@@ -124,8 +123,8 @@ def card_of(row):
 def stage_of(row):
   """How far a band is: 'songs' before there is anything to hear, 'yes' while its MP3s wait for it,
   'on' the air, or 'off' while whoever runs the channel has taken the band off."""
-  songs = tracks.there(row.songs)
-  if not songs:
+  songs = mtv_bands.songs_out(row.records, row.songs)
+  if all(map(mtv_bands.is_empty, songs)):
     return 'songs'
   if not row.is_on:
     return 'off'

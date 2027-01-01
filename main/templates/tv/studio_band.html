@@ -44,7 +44,7 @@
     {{form.csrf_token}}
     ## The way to bring all of it at once, so it comes first until there is something on the air.
     # if is_band
-      {{passes.welcome(its_pass, stage, shelf, yes, channel)}}
+      {{passes.welcome(its_pass, stage, stage != 'songs', yes, channel)}}
     # elif its_pass and stage in ('songs', 'yes')
       {{passes.send(its_pass, chat, url_for('mtv_studio_pass', ref=ref, n=row.passes + 1), form)}}
     # endif

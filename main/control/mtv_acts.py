@@ -204,7 +204,7 @@ def for_premiere(ref, row):
   else:
     found = [
       (record, [one for one in songs if mtv_bands.plays(one, (), bool(row.yes))])
-      for record, songs in mtv_bands.in_order(row.records, row.songs)
+      for record, songs in mtv_bands.in_order(mtv_bands.out(row.records), row.songs)
     ]
   today = slam_store.today()
   return [
@@ -290,7 +290,7 @@ def mtv_cover(ref, id, version):
   is_on = any(
     record.get('id') == id for act in acts() if act.ref == ref for record in act.file['records']
   )
-  is_out = bool(row) and studio.is_out(row)
+  is_out = bool(row) and studio.is_out(row) and bool(tracks.by_id(mtv_bands.out(row.records), id))
   may_see = is_on or is_out or runs_it() or has_pass(way) or produces(ref)
   picture_db = model.RunPicture.get_by_id(COVER % (ref, id)) if may_see else None
   if not picture_db or picture_db.version != version:

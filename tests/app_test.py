@@ -9181,7 +9181,7 @@ class AppTest(unittest.TestCase):
     song = '%s/song/%s/' % (way, self.row(ref).songs[0]['id'])
     for path, what in ((way + '/', 'is_on'), (way + '/', 'often'), (song, 'on')):
       self.assertEqual(self.in_studio(path, **{what: '0'}).status_code, 400, what)
-    self.assertEqual(re.findall(r'data-ms-switch="(\w+)"', page), ['yes'])
+    self.assertEqual(re.findall(r'data-ms-switch="(\w+)"', page), ['yes', 'soon'])
     for more in ('ms-star', 'premiere-ask', 'name="where"', 'ms-bye', 'wa.me', '/pass/'):
       self.assertNotIn(more, page, more)
 
@@ -9824,6 +9824,50 @@ class AppTest(unittest.TestCase):
     self.assertFalse(self.hears(None, soap))
     titles = {one['title'] for one in self.client.get('/radio/news/').get_json()['guests']}
     self.assertEqual(titles, {'Water'})
+
+  def test_a_discography_and_what_is_not_out_yet(self):
+    self.has_the_studio(self.alice)
+    ref = self.signs('Wet Socks')
+    page = '/clubs/studio/%s/' % ref
+    write = lambda text: self.in_studio(ref + '/list/', list=text).json
+    self.assertIn('Soap', write('Laundry (2019)\nSoap')['error'])
+    self.assertEqual(self.row(ref).records, [])
+    text = 'Laundry (2019)\n1. Soap 1:00\n2. Water 1:10\n\n<Ironing> (soon)'
+    self.assertEqual(write(text), {'done': True})
+    self.assertIn('Περιμένει το MP3', self.client.get(page + 'desk/').text)
+    # Everybody sees the list, and nobody hears any of it yet.
+    self.assertEqual(self.whole_songs(ref), [])
+    text = self.client.get(page).text
+    for one in ('Laundry', 'Soap', 'Water', 'Έρχεται κάτι καινούριο'):
+      self.assertIn(one, text)
+    self.assertNotIn('Ironing', text)
+    self.assertEqual(self.on_mtv(), (['tuning'], None))
+    self.assertNotIn('Wet Socks', self.client.get('/radio/').text)
+
+    self.login(self.alice)
+    ironing = next(one['id'] for one in self.row(ref).records if one.get('soon'))
+    self.assertEqual(self.bring_in(ref, an_mp3(61, 'Soap', 1)), {'done': True})
+    self.assertEqual(self.bring_in(ref, an_mp3(62, 'Steam', 2), record=ironing), {'done': True})
+    steam = next(one['mp3']['id'] for one in self.row(ref).songs if one['title'] == 'Steam')
+    steam = '%s%s.mp3' % (page, steam)
+    self.assertTrue(self.hears(self.alice, steam))
+    self.assertEqual(len(self.whole_songs(ref)), 1)
+    self.assertFalse(self.hears(None, steam))
+    self.assertEqual(self.songs_on_mtv(), ['Soap'])
+    guests = self.client.get('/radio/news/').get_json()['guests']
+    self.assertEqual({one['title'] for one in guests}, {'Soap'})
+    for path in (page, '/clubs/studio/', '/fans/'):
+      self.assertNotIn('Steam', self.client.get(path).text, path)
+
+    # And then it is out.
+    self.login(self.alice)
+    record = '%s/record/%s/' % (ref, ironing)
+    self.assertEqual(self.in_studio(record, soon='0').json, {'done': True})
+    self.assertEqual(len(self.whole_songs(ref)), 2)
+    self.assertTrue(self.hears(None, steam))
+    text = self.client.get(page).text
+    self.assertIn('&lt;Ironing&gt;', text)
+    self.assertNotIn('Έρχεται κάτι καινούριο', text)
 
   def test_the_t_shirt_of_the_tour(self):
     from unittest import mock
@@ -57251,6 +57295,7 @@ class AppTest(unittest.TestCase):
       'mtv_studio_back',
       'mtv_studio_band',
       'mtv_studio_down',
+      'mtv_studio_list',
       'mtv_studio_mp3',
       'mtv_studio_record',
       'mtv_studio_song',

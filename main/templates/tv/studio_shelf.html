@@ -1,4 +1,5 @@
 # import 'macro/google_photos.html' as google with context
+# import 'macro/mtv_studio.html' as sleeves with context
 # import 'macro/tracks.html' as listen
 ## The records of a band and the songs on each (tv/studio_band.html), and the same on its desk in the
 ## Studio (studio/desk.html, at_studio). Whatever they touch is saved at once (site/mtv-studio.ts).
@@ -23,7 +24,7 @@
       # else
         <textarea class="ms-over" name="title" rows="1" maxlength="{{titles}}" autocomplete="off" aria-label="{{_('Τίτλος')}}" data-ms-save data-url="{{url}}">{{line.title}}</textarea>
       # endif
-      <small>{{clock(line.s)}}{% if line.sound %} · {{_('Το MP3 περιμένει το ναι') if line.waits and is_first else 'MP3'}}{% endif %}{% if line.video %} · YouTube{% endif %}</small>
+      <small>{{clock(line.s)}}{% if line.sound %} · {{_('Το MP3 περιμένει το ναι') if line.waits and is_first else 'MP3'}}{% endif %}{% if line.video %} · YouTube{% endif %}{% if line.is_empty %} · {{_('Περιμένει το MP3')}}{% endif %}</small>
     </span>
     # if is_band and not line.is_on and not at_studio
       <span class="ms-lamp">{{_('Εκτός αέρα')}}</span>
@@ -82,6 +83,9 @@
           # endif
         </div>
       </header>
+      # if not is_first
+        {{sleeves.switch(at, 'soon', record.soon, _('Δεν έχει βγει ακόμα'), _('Ο κόσμος βλέπει μόνο ότι κάτι έρχεται, χωρίς τίτλους και χωρίς ήχο.') if record.soon else '')}}
+      # endif
       <ul>
         # for line in lines
           {{song(line)}}

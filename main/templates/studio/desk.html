@@ -51,10 +51,10 @@
             <p>{{_('Η σελίδα σας είναι ανοιχτή για όλους. Ό,τι αλλάξετε εδώ, αλλάζει και εκεί.')}}</p>
             <a class="btn btn-lg bp-go" href="{{page}}"><span class="bi bi-vinyl" aria-hidden="true"></span> {{_('Η σελίδα σας')}}</a>
           # else
-            <h2>{{_('Μένει μόνο το ναι σας') if shelf else _('Σας θέλουμε στο Studio')}}</h2>
+            <h2>{{_('Μένει μόνο το ναι σας') if has_songs else _('Σας θέλουμε στο Studio')}}</h2>
             <p>{{_('Το Studio είναι το club μιας παρέας που βγάζει μπάντες. Λεφτά δεν παίρνει κανείς, ούτε εμείς.')}} <a href="{{url_for('club_studio')}}">{{_('Δείτε ποιοι είμαστε')}} <span class="bi bi-chevron-right" aria-hidden="true"></span></a></p>
             <ol class="bp-steps">
-              <li class="{{'is-done' if shelf}}"><i aria-hidden="true">{% if shelf %}<span class="bi bi-check-lg"></span>{% else %}1{% endif %}</i> <span><b>{{_('Ρίχνετε τα MP3 σας')}}</b> <small>{{_('Όλους τους δίσκους μαζί. Τίτλοι, χρονιές και εξώφυλλα μπαίνουν μόνα τους.')}}</small></span></li>
+              <li class="{{'is-done' if has_songs}}"><i aria-hidden="true">{% if has_songs %}<span class="bi bi-check-lg"></span>{% else %}1{% endif %}</i> <span><b>{{_('Ρίχνετε τα MP3 σας')}}</b> <small>{{_('Όλους τους δίσκους μαζί. Τίτλοι, χρονιές και εξώφυλλα μπαίνουν μόνα τους.')}}</small></span></li>
               <li><i aria-hidden="true">2</i> <span><b>{{_('Λέτε το ναι')}}</b> <small>{{_('Ως τότε τα ακούτε μόνο εσείς, και όποιος έχει το Studio.')}}</small></span></li>
               <li class="{{'is-done' if coming or past}}"><i aria-hidden="true">{% if coming or past %}<span class="bi bi-check-lg"></span>{% else %}3{% endif %}</i> <span><b>{{_('Γράφετε πού παίζετε')}}</b> <small>{{_('Όσες βραδιές έρχονται, και όσες πέρασαν.')}}</small></span></li>
             </ol>
