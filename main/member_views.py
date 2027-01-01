@@ -5,7 +5,7 @@ views and counts are worked out here instead of with datastore queries
 (no extra indexes, and every chip can show its number).
 
 Whoever comes from outside for somebody's team (teams.py) is no member: they have a
-view of their own, and are in no other. Whoever sits in a box is part of the Academy, so
+view of their own, and are in no other; only the search finds them from all of them. Whoever sits in a box is part of the Academy, so
 while it is open that view has its name, and the members who sit in one are there too.
 `staff` is the keys of those members (control/user.py), None while the Academy is closed.
 """
@@ -227,8 +227,18 @@ def _sort_key(order):
 
 
 def apply(user_dbs, view, order, staff=None):
-  """Members in the view, sorted. Elo puts non-players last."""
-  user_dbs = _in_view(user_dbs, view, staff)
+  """Members in the view, sorted."""
+  return _sorted(_in_view(user_dbs, view, staff), order)
+
+
+def others(user_dbs, in_view, order):
+  """Everybody who isn't in the view, sorted the same way."""
+  keys = {u.key for u in in_view}
+  return _sorted([u for u in user_dbs if u.key not in keys], order)
+
+
+def _sorted(user_dbs, order):
+  """Elo puts non-players last."""
   order = pick_sort(order)
   if order == '-elo':
     players = [u for u in user_dbs if u.is_player]

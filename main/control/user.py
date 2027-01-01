@@ -99,11 +99,14 @@ def user_list():
   staff = academy_keys()
   main_chips, attention_chips = member_views.chips(user_dbs, staff)
   tree_year = my_year.tree_year(slam_store.today())
+  in_view = member_views.apply(user_dbs, view, order, staff)
   return flask.render_template(
     'user/user_list.html',
     html_class='user-list',
     title='Members',
-    user_dbs=member_views.apply(user_dbs, view, order, staff),
+    user_dbs=in_view,
+    # Hidden until somebody types: the search is always for everybody (site/list-search.ts).
+    other_dbs=member_views.others(user_dbs, in_view, order),
     total=len(user_dbs),
     player_view=member_views.player_view(view),
     addable_dbs=member_views.addable(user_dbs, view),

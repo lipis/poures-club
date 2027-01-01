@@ -105,6 +105,7 @@ from .athlete_page import *
 from .outings import *
 from .off_tour import *
 from .blackboard import *
+from .academy_house import *
 from .username import *
 from .page_qr import *
 from .slam import *

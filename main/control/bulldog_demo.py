@@ -63,7 +63,7 @@ Brunch
 Πατάτες με αυγά
 Πανκέικ από πουρέ
 
-Μεσημεριανό
+Πιάτα
 Πουρές με τη σάλτσα της γιαγιάς
 Πατατοσαλάτα, για όσους προσέχουν"""
 
@@ -90,16 +90,18 @@ BEFORE = (
   (76, '', '', 'Η πρώτη πρώτη. Κανείς δεν θυμάται το τέλος.', (MINE, 1, 3)),
 )
 
-# The same for the small door, where the hour says what it is: (days from tonight, the hour,
-# who is in), and (days ago, the hour, why, the back of its mat, who was there).
+# The same for the small door: (days from tonight, which of bulldogs.DOORS, the hour, who is
+# in), and (days ago, which, the hour, why, the back of its mat, who was there).
 HUNGRY = (
-  (0, time(20, 0), (2, 3, 5)),
-  (3, time(12, 0), (7, 4, 9, 1)),
+  (0, bulldogs.FOOD, time(20, 0), (2, 3, 5)),
+  (0, bulldogs.COFFEE, time(11, 0), (4, 8)),
+  (3, bulldogs.BRUNCH, time(12, 0), (7, 4, 9, 1)),
+  (4, bulldogs.WORK, time(10, 0), (9, 2)),
 )
 FULL = (
-  (6, time(12, 0), '', 'Η Τηγανητή δεν ήρθε. Ήταν στο μενού.', (7, MINE, 4, 8)),
-  (23, time(20, 0), 'Χάσαμε στοίχημα', '', (MINE, 2, 3, 5, 6)),
-  (37, time(14, 30), '', 'Μια σαλάτα στη μέση. Εκεί έμεινε.', (4, MINE, 9)),
+  (6, bulldogs.BRUNCH, time(12, 0), '', 'Η Τηγανητή δεν ήρθε. Ήταν στο μενού.', (7, MINE, 4, 8)),
+  (23, bulldogs.FOOD, time(20, 0), 'Χάσαμε στοίχημα', '', (MINE, 2, 3, 5, 6)),
+  (37, bulldogs.BRUNCH, time(14, 30), '', 'Μια σαλάτα στη μέση. Εκεί έμεινε.', (4, MINE, 9)),
 )
 
 # The groups: (days from tonight, their name, the hour, who is in them).
@@ -141,11 +143,11 @@ class Script(bulldogs.Book):
     for days, what, why, note, who in BEFORE:
       words = {'why': _(why) if why else '', 'note': _(note) if note else ''}
       self.make_up(-days, bulldogs.OPENS, who, what=what, **words)
-    for days, at, who in HUNGRY:
-      self.make_up(days, at, who, food=True)
-    for days, at, why, note, who in FULL:
+    for days, door, at, who in HUNGRY:
+      self.make_up(days, at, who, door=door)
+    for days, door, at, why, note, who in FULL:
       words = {'why': _(why) if why else '', 'note': _(note) if note else ''}
-      self.make_up(-days, at, who, food=True, **words)
+      self.make_up(-days, at, who, door=door, **words)
     self.make_up_packs()
     said = flask.session.get(SAID) or {}
     said = said if said.get('on') == self.day.isoformat() else {}
@@ -167,11 +169,11 @@ class Script(bulldogs.Book):
       return None
     return MINE if key == self.me_key else int(key.id().removeprefix(POTATO))
 
-  def make_up(self, days, at, who, food=False, **words):
+  def make_up(self, days, at, who, door=bulldogs.PUB, **words):
     day = self.day + timedelta(days=days)
     start = bulldogs.to_utc(datetime.combine(day, at))
-    self.pages[bulldogs.page_of(day, food)] = model.Evening(
-      key=bulldogs.key_of(day, food),
+    self.pages[bulldogs.page_of(day, door)] = model.Evening(
+      key=bulldogs.key_of(day, door),
       user_key=self.who(who[0]),
       starts_at=start,
       going_keys=[self.who(number) for number in who],
@@ -241,7 +243,7 @@ class Script(bulldogs.Book):
       )
       for evening_db in self.pages.values():
         theirs = number == 1 or bulldogs.day_of(evening_db).weekday() == weekday
-        if theirs and not bulldogs.is_food(evening_db):
+        if theirs and bulldogs.is_beers(evening_db):
           evening_db.pack_keys.append(pack_db.key)
     pack_db.populate(
       idea={'at': '21:30'},
@@ -349,8 +351,8 @@ class Script(bulldogs.Book):
     self.by_number[number] = pack_db
     self.keep()
 
-  def get(self, day, food=False):
-    return self.pages.get(bulldogs.page_of(day, food))
+  def get(self, day, door=bulldogs.PUB):
+    return self.pages.get(bulldogs.page_of(day, door))
 
   def put(self, evening_db):
     self.save(evening_db.key.id(), self.write_down(evening_db))

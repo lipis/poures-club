@@ -9,7 +9,8 @@ there and not the whole club.
 3. Nobody answers. Whoever comes checks in when they get there, from EARLY before it on, and the
    same tap takes that back.
 4. Whoever invites calls it off, and can take that back.
-5. Once its night is over it isn't on the page any more."""
+5. It has a start and no end: nobody says how long they stay. From its start on it fades on the
+   page, and after bulldogs.STILL_ON it is gone."""
 
 from datetime import timedelta
 
@@ -33,8 +34,13 @@ def is_in(user_db, meetup_db):
 
 
 def is_coming(meetup_db, now):
-  """Ahead of us, or of this night."""
-  return not meetup_db.off_at and day_of(meetup_db) >= bulldogs.tonight(now)
+  """Ahead of us, or still fading."""
+  return not meetup_db.off_at and faded(meetup_db, now) < 1
+
+
+def faded(meetup_db, now):
+  """How much of it is gone, from 0 until it starts to 1."""
+  return min(1, max(0, (now - meetup_db.starts_at) / bulldogs.STILL_ON))
 
 
 def can_check_in(user_db, meetup_db, now):

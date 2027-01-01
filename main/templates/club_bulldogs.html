@@ -13,7 +13,18 @@
   ('decisions', _('Μεγάλες αποφάσεις'), _('Τις παίρνουμε όλοι μαζί. Το πρωί τις ξαναλέμε.')),
   ('burger', 'Burger', _('Στη διπλανή πόρτα. Οι μπίρες περιμένουν.')),
   ('brunch', 'Brunch', _('Ξεκινάει πρωινό και τελειώνει μεσημέρι.')),
+  ('coffee', _('Καφές'), _('Ένας καφές, τρεις ώρες.')),
+  ('work', 'Workspace', _('Με laptop. Για πέντε λεπτά.')),
 ]
+
+## What the button of each door says, and the picture on it. The one of the beers depends on what
+## else there is.
+# set TAPS = {
+  'food': (_('Πεινάω!'), 'burger'),
+  'coffee': (_('Θέλω καφέ!'), 'coffee'),
+  'brunch': ('Brunch', 'brunch'),
+  'work': ('Workspace', 'work'),
+}
 
 # set HUSH = _('Οι άλλοι το μαθαίνουν σε δύο λεπτά. Αν το ξαναπατήσεις πιο πριν, δεν έγινε ποτέ.')
 
@@ -49,51 +60,52 @@
   </li>
 # endmacro
 
-## The next one, and the two buttons that matter: one for each door. What is on at the pub is the
-## headline, with the food of that day on a line under it.
+## The next one, and the buttons that matter: one for each of bulldogs.DOORS. What is on at the pub
+## is the headline, with the rest of that day on a line each under it, gray once it's behind us.
 # macro next_card()
-  # set one = beers or meal
+  # set one = top
   <section class="dogs-next">
     # if one
       <div class="dogs-when"><b>{{one.when}}</b> <span>{{one.at.strftime('%H:%M')}}</span> {{dogs.pencil(room, one)}}</div>
       <h2>{{one.title}}</h2>
-      <p class="dogs-in"><b>{{how_many(one.going|length, one.food)}}</b> {{dogs.names(one.going)}}</p>
+      <p class="dogs-in"><b>{{how_many(one.going|length, one.door)}}</b> {{dogs.names(one.going)}}</p>
       # if one.note
         <p class="dogs-note">{{one.note}}</p>
       # endif
-      # if beers and meal
-        <div class="dogs-also">
-          {{dogs.door(meal)}}
-          <p class="dogs-in"><b>{{meal.at.strftime('%H:%M')}} {{meal.title}}, {{how_many(meal.going|length, true)}}</b> {{dogs.names(meal.going)}}</p>
-          {{dogs.pencil(room, meal)}}
+      # for other in rest if other.page != one.page
+        <div class="dogs-also is-{{other.door}}"{{dogs.past(other)}}>
+          {{dogs.door(other)}}
+          <p class="dogs-in"><b>{{other.at.strftime('%H:%M')}} {{other.title}}, {{how_many(other.going|length, other.door)}}</b> {{dogs.names(other.going)}}</p>
+          {{dogs.pencil(room, other)}}
         </div>
-      # endif
+      # endfor
     # else
       <h2>{{_('Κανείς δεν έχει πει τίποτα για απόψε')}}</h2>
     # endif
     # if is_member
       <div class="dogs-taps">
-        # for food in ((true, false) if meal and not beers else (false, true))
-          # if not food
-            {{dogs.answer(room, beers or {'page': pages[0]}, tap, _('Μέσα!') if beers else _('Πάμε για μπίρες;') if meal else _('Πάμε απόψε;'), look='btn dogs-go', on='btn dogs-go', icon='beers')}}
-          # elif not has_eaten
-            {{dogs.answer(room, meal or {'page': pages[1]}, tap, _('Πεινάω!'), look='btn dogs-go is-food', on='btn dogs-go is-food', icon='burger')}}
+        # for door, it in doors
+          # if door
+            {{dogs.answer(room, it, tap, TAPS[door][0], look='btn dogs-go is-' ~ door, on='btn dogs-go is-' ~ door, icon=TAPS[door][1])}}
+          # else
+            {{dogs.answer(room, it, tap, _('Μέσα!') if beers else _('Πάμε για μπίρες;') if rest else _('Πάμε απόψε;'), look='btn dogs-go', on='btn dogs-go', icon='beers')}}
           # endif
         # endfor
       </div>
     # endif
-    # if beers and beers.fresh or meal and meal.fresh
+    # if beers and beers.fresh or rest|selectattr('fresh')|list
       <p class="dogs-hush">{{HUSH}}</p>
     # endif
   </section>
 # endmacro
 
-# macro how_many(n, food)
-{{- (plural(n, '1 πεινάει', '{n} πεινάνε') if food else plural(n, '1 μέσα', '{n} μέσα')).format(n=n) -}}
+# macro how_many(n, door)
+# set says = {'food': ('1 πεινάει', '{n} πεινάνε'), 'coffee': ('1 για καφέ', '{n} για καφέ'), 'brunch': ('1 στο τραπέζι', '{n} στο τραπέζι')}.get(door, ('1 μέσα', '{n} μέσα'))
+{{- plural(n, says[0], says[1]).format(n=n) -}}
 # endmacro
 
 ## The week on the blackboard: a glass for every day, as full as the pub will be, and under it a
-## burger, as tall as the ones who will eat. A tap on one and they are in, another one and they
+## burger, a cup and a pan, each with more on it the more they are. A tap on one and they are in, another one and they
 ## are out. Next to them is whose birthday it is on a day that nobody has called yet, as one of us
 ## or as a dog, and whatever else is on.
 # macro board()
@@ -104,15 +116,18 @@
       <h2>{{_('Πότε πάμε;')}}</h2>
       <ol class="dogs-week">
         # for cell in week
-          <li style="--away: {{loop.index0}}" class="{{'is-in' if cell.is_in}} {{'is-on' if cell.count}} {{'is-party' if cell.birthday else 'is-bone' if cell.dog}}">{{day_tap(cell, day_glass(cell), false)}}</li>
+          <li class="{{'is-in' if cell.is_in}} {{'is-on' if cell.count}} {{'is-party' if cell.birthday else 'is-bone' if cell.dog}}"{{dogs.past(cell)}}>{{day_tap(cell, day_glass(cell), '')}}</li>
         # endfor
       </ol>
-      <h3>{{_('Πεινάς;')}}</h3>
-      <ol class="dogs-week is-food" style="--high: {{[43, 43, 46, 57, 60][week|map(attribute='food.tall')|max]}}">
-        # for cell in week|map(attribute='food')
-          <li style="--away: {{loop.index0}}" class="{{'is-in' if cell.is_in}} {{'is-on' if cell.count}}">{{day_tap(cell, day_burger(cell), true)}}</li>
-        # endfor
-      </ol>
+      # for door, title, high in (('food', _('Πεινάς;'), (43, 43, 46, 57, 60)), ('coffee', _('Καφέ;'), (36, 50, 50, 50, 50)), ('brunch', _('Brunch;'), (34, 34, 34, 34, 34)))
+        # set cells = week|map(attribute='doors')|map(attribute=door)|list
+        <h3>{{title}}</h3>
+        <ol class="dogs-week is-{{door}}" style="--high: {{high[cells|map(attribute='tall')|max]}}">
+          # for cell in cells
+            <li class="{{'is-in' if cell.is_in}} {{'is-on' if cell.count}}"{{dogs.past(cell)}}>{{day_tap(cell, day_dish(cell, door), door)}}</li>
+          # endfor
+        </ol>
+      # endfor
     </div>
     <div>
       # for cell in born
@@ -133,7 +148,7 @@
         <ul class="dogs-plans">
           # for one in plans
             <li>
-              <p>{% if one.food %}{{dogs.door(one)}} {% endif %}<b>{{one.when}}</b> {{one.at.strftime('%H:%M')}} <span>{{one.title}}</span></p>
+              <p>{% if one.door %}{{dogs.door(one)}} {% endif %}<b>{{one.when}}</b> {{one.at.strftime('%H:%M')}} <span>{{one.title}}</span></p>
               <p class="dogs-in">{{dogs.names(one.going)}}</p>
               # if one.fresh
                 <p class="dogs-hush">{{HUSH}}</p>
@@ -141,7 +156,7 @@
               <div class="dogs-do">
                 {{dogs.pencil(room, one)}}
                 # if one.can_answer
-                  {{dogs.answer(room, one, tap, _('Πεινάω!') if one.food else _('Μέσα!'), look='dogs-chalk', on='dogs-chalk')}}
+                  {{dogs.answer(room, one, tap, TAPS[one.door][0] if one.door in ('food', 'coffee') else _('Μέσα!'), look='dogs-chalk', on='dogs-chalk')}}
                 # endif
               </div>
             </li>
@@ -155,8 +170,8 @@
   </section>
 # endmacro
 
-## The last-minute ones (meetups.py), for whoever is in them and nobody else. The further away one
-## is, the more it fades, as the days on the blackboard do.
+## The last-minute ones (meetups.py), for whoever is in them and nobody else. From its start
+## on it fades, until it is gone.
 # macro the_meetups()
   <section class="dogs-packs" id="meetups">
     <div class="dogs-packs-head">
@@ -175,7 +190,7 @@
 # endmacro
 
 # macro meetup(one)
-  <li class="dogs-pack is-private" style="--away: {{one.away}}">
+  <li class="dogs-pack is-private" style="--faded: {{one.faded}}">
     <h3>{{one.when}}, {{one.at}}</h3>
     <p class="dogs-pack-when">{% if one.is_mine %}{{_('Τους κάλεσες εσύ')}}{% elif one.by %}{{_('{name} σε καλεί', name=one.by.nickname or one.by.name)}}{% endif %}{% if one.why %}: {{one.why}}{% endif %}</p>
     <ul class="dogs-pack-crew">
@@ -244,7 +259,7 @@
     <p class="dogs-pack-next{{' is-on' if night.going}}">
       <b>{{one.day}}{% if night.going %}, {{night.at.strftime('%H:%M')}}{% endif %}:</b>
       # if night.going
-        {{how_many(night.going|length, false)}}. {{dogs.names(night.going)}}
+        {{how_many(night.going|length, '')}}. {{dogs.names(night.going)}}
       # else
         {{_('κανείς ακόμα')}}
       # endif
@@ -306,8 +321,8 @@
   </div>
 # endmacro
 
-# macro day_tap(cell, picture, food)
-  # set says = cell.day|date_text('weekday') ~ ': ' ~ how_many(cell.count, food)
+# macro day_tap(cell, picture, door)
+  # set says = cell.day|date_text('weekday') ~ ': ' ~ how_many(cell.count, door)
   # if is_member
     <form method="POST" action="{{room.url('bulldogs_in', day=cell.page)}}" hx-swap="innerHTML show:none">
       {{tap.csrf_token}}
@@ -327,8 +342,8 @@
   {{day_count(cell)}}
 # endmacro
 
-# macro day_burger(cell)
-  {{dogs.burger(cell.tall)}}
+# macro day_dish(cell, door)
+  {{dogs.dish(door, cell.tall)}}
   {{day_count(cell)}}
 # endmacro
 

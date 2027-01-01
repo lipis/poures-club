@@ -4,7 +4,7 @@
 import {all} from '../common/dom';
 import {later} from '../common/page';
 import {savedNote} from '../common/saved';
-import {finds} from './list-search';
+import {finds} from './greeklish';
 
 /** How long each flag stays before the next one, until the one that the dice picked. */
 const ROLL = [50, 50, 60, 70, 90, 120, 160, 220];
