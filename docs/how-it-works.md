@@ -1169,7 +1169,8 @@ tennis profile only links to. Everybody can see them.
 1. **A match.** A player of the club plays a guest, somebody from their box or another player.
    It has all that a live match has: the score, the chair, the stands, the pictures and Poures
    TV. Everywhere it says OFF TOUR, and a match of the tour comes before it. When it ends it
-   stays as it was counted, and nobody becomes a fan for watching it.
+   stays as it was counted, and nobody becomes a fan for watching it. No phone rings for it,
+   but for those of whoever follows that match on Poures TV.
 2. **A guest** needs no account. Everybody sees who plays, so the site keeps their first name
    and nothing else.
 3. **A training** is a day, an hour and who is there: the coaches, the fitness coach and the

@@ -155,6 +155,21 @@ def add(user_db, at, people):
   return practice_db
 
 
+def move(kept_key, gone_keys):
+  """The accounts that were merged into another one. Nobody trains with themselves."""
+  gone, moved = set(gone_keys), []
+  now_is = lambda key: kept_key if key in gone else key
+  for practice_db in model.Practice.query():
+    if not gone.intersection([practice_db.user_key, *practice_db.with_keys]):
+      continue
+    whose = now_is(practice_db.user_key)
+    people = dict(zip(map(now_is, practice_db.with_keys), practice_db.roles))
+    people.pop(whose, None)
+    practice_db.populate(user_key=whose, with_keys=list(people), roles=list(people.values()))
+    moved.append(practice_db)
+  ndb.put_multi(moved)
+
+
 def suggested(user_db, now, to_local):
   """When the next one may be: a week after their last one, or else tomorrow at six. In the time
   of Greece, as a form has it. to_local: slam_store.to_local."""

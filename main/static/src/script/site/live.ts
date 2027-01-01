@@ -367,9 +367,24 @@ const initPick = (form: HTMLFormElement): void => {
   update();
 };
 
+/** Off the tour the opponent is one of them or a guest, never both: whoever types a name lets
+ * go of the one they had picked, and whoever picks somebody takes the name out. */
+const initGuest = (guest: HTMLInputElement): void => {
+  const rivals = all<HTMLInputElement>('[name=with]', guest.form || document);
+  guest.addEventListener('input', () => {
+    if (guest.value.trim()) for (const rival of rivals) rival.checked = false;
+  });
+  for (const rival of rivals)
+    rival.addEventListener('change', () => {
+      guest.value = '';
+    });
+};
+
 export const initLive = (): void => {
   const form = document.querySelector<HTMLFormElement>('[data-live-pick]');
   if (form) initPick(form);
+  const guest = document.querySelector<HTMLInputElement>('[data-live-guest]');
+  if (guest) initGuest(guest);
   // Whoever comes with the code of the chair and has an account sits down at once
   // (live/seat.html): a page that is only looked at changes nothing.
   document.querySelector<HTMLFormElement>('[data-live-sit]')?.requestSubmit();

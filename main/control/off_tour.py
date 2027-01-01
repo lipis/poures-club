@@ -149,6 +149,8 @@ def player_or_403():
 
 def form_of(me, kind, error='', **more):
   form = flask.request.form
+  # Both an opponent and a guest: only the name can be taken out again, so that one stays.
+  ids = [] if kind == 'match' and form.get('guest') else form.getlist('with', type=int)
   return flask.render_template(
     'off_tour/new.html',
     html_class='live-new',
@@ -156,7 +158,7 @@ def form_of(me, kind, error='', **more):
     kind=kind,
     box=off_tour.box(me),
     players=off_tour.players(me),
-    picked=set(form.getlist('with', type=int)),
+    picked=ids,
     guest=form.get('guest', ''),
     name_max=off_tour.NAME_MAX,
     error=error,

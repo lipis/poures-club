@@ -32106,6 +32106,47 @@ class AppTest(unittest.TestCase):
     self.assertEqual(live_store.by_themselves(datetime.utcnow()), [])
     self.assertEqual(self.saved_matches(), ['Bob 2–0 Alice'])
 
+  def test_who_hears_of_a_match_off_the_tour(self):
+    """Whoever has asked to, every set and the end, and nobody else."""
+    sent = self.mock_webpush()
+    self.subscribe(self.bob, self.carol)
+    live_db = self.off_tour(guest='maria')
+    self.follow('blue', 'live')
+    self.follow('red', 'match:1')
+    self.rang(sent)
+    self.live_tap(live_db, 'serve-0', *['game-0'] * 3, by=self.alice)
+    self.live_ago(live_db, minutes=20)
+    self.live_tap(live_db, *['game-0'] * 3)
+    says = ('OFF TOUR: Alice – Maria', '6–0 · Το σετ το πήρε: Alice')
+    self.assertEqual(self.rang(sent), [('red', *says)])
+    self.live_ago(live_db, minutes=30)
+    self.live_tap(live_db, *['game-1'] * 6)
+    says = ('OFF TOUR: Alice – Maria', '6–0, 0–6 · Το σετ το πήρε: Maria')
+    self.assertEqual(self.rang(sent), [('red', *says)])
+    self.live_ago(live_db, minutes=30)
+    self.live_tap(live_db, *['game-1'] * 6)
+    says = ('OFF TOUR: Maria 2–1 Alice', '0–6, 6–0, 6–0 · Game, set & match')
+    self.assertEqual(self.rang(sent), [('red', *says)])
+
+  def test_nobody_follows_up_a_match_off_the_tour(self):
+    live_db = self.off_tour(guest='maria')
+    self.live_tap(live_db, 'set-0-60')
+    live_db = self.end_by_itself(live_db)
+    self.assertEqual((live_db.status, live_db.unsettled), ('over', False))
+    self.assertEqual(self.forget_live(self.new_demo()), 'over')
+    # The admins have the virtual one there as ever, and nothing to say about this.
+    page = self.page('/admin/forgotten/')
+    self.assertIn('Virtual', page)
+    self.assertNotIn('Maria', page)
+    # They delete it and bring it back like any other.
+    self.follow_up(live_db, 'delete')
+    row = self.page('/admin/forgotten/').split('id="deleted"')[1]
+    self.assertIn('Alice – Maria', row)
+    self.assertNotIn('Maria', self.page('/off-tour/'))
+    self.follow_up(live_db, 'restore')
+    self.assertIn('Maria', self.page('/off-tour/'))
+    self.assertEqual(self.saved_matches(), [])
+
   def test_who_plays_off_the_tour(self):
     neo = self.member_of('neo', 'poker')
     for path in ('/off-tour/match/', '/off-tour/training/'):
@@ -32128,6 +32169,9 @@ class AppTest(unittest.TestCase):
       response = self.client.post('/off-tour/match/', data={'surface': 'hard', **wrong})
       self.assertEqual(response.status_code, 200, wrong)
       self.assertIn('Διάλεξε έναν αντίπαλο.', response.text)
+      # A round button can't be let go of by hand, so of the two the name stays.
+      self.assertNotRegex(response.text, r'name="with"[^>]*checked')
+      self.assertIn('name="guest" value="%s"' % wrong.get('guest', ''), response.text)
     self.assertEqual(self.model.LiveMatch.query().count(), 0)
     # With somebody of their box, who watches as ever and doesn't count.
     kenji, _ = self.in_team(self.alice)
@@ -32208,6 +32252,32 @@ class AppTest(unittest.TestCase):
     # Not the one that is ahead, nor that of last year.
     self.assertEqual(count(self.alice), {'court': 2, 'gym': 1, 'matches': 0})
     self.assertEqual(count(self.bob), {'court': 2, 'gym': 0, 'matches': 0})
+
+  def test_the_trainings_of_two_accounts_that_were_one(self):
+    import off_tour
+
+    now = datetime.utcnow()
+    for days, user_db, others in (
+      (1, self.bob, (self.carol,)),
+      (2, self.carol, (self.bob, self.alice)),
+      (3, self.carol, (self.alice, self.bob)),
+    ):
+      off_tour.add(user_db, now + timedelta(days=days), [(db.key, '') for db in others])
+    self.login(self.admin)
+    data = {
+      'user_keys': ','.join(db.key.urlsafe().decode() for db in (self.alice, self.bob)),
+      'user_key': self.alice.key.urlsafe().decode(),
+      'name': 'Alice',
+      'email': 'alice@example.com',
+    }
+    self.assertEqual(self.client.post('/admin/user/merge/', data=data).status_code, 302)
+    alice, carol = self.alice.key, self.carol.key
+    found = sorted(self.model.Practice.query(), key=lambda db: db.starts_at)
+    self.assertEqual(
+      [(db.user_key, db.with_keys, db.roles) for db in found],
+      [(alice, [carol], ['']), (carol, [alice], ['']), (carol, [alice], [''])],
+    )
+    self.assertIn('Carol', self.page('/off-tour/alice/'))
 
   def test_the_first_name_of_a_guest(self):
     import off_tour

@@ -37,7 +37,7 @@
     # endif
 
     <h2><label for="offt-guest">{{_('Με καλεσμένο')}}</label></h2>
-    <input class="form-control input-lg" id="offt-guest" name="guest" value="{{guest}}" maxlength="{{name_max}}" autocomplete="off" placeholder="{{_('Μικρό όνομα')}}">
+    <input class="form-control input-lg" id="offt-guest" name="guest" value="{{guest}}" maxlength="{{name_max}}" autocomplete="off" placeholder="{{_('Μικρό όνομα')}}" {{'data-live-guest' if kind == 'match'}}>
     <p class="offt-note">{{_('Δεν χρειάζεται λογαριασμό. Το όνομα το βλέπουν όλοι, γι’ αυτό κρατάμε μόνο το μικρό.')}}</p>
 
     # if players

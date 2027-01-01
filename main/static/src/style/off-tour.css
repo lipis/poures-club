@@ -208,6 +208,9 @@
   font-weight: 700;
 }
 .offt-new {
+  > .form-control {
+    padding-inline: 16px;
+  }
   > h2 {
     margin: 24px 0 10px;
     text-align: left;
@@ -230,9 +233,14 @@
 .offt-at {
   display: grid;
   flex: 1 1 220px;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   margin: 0;
   font-weight: 700;
+  .form-control {
+    min-width: 0;
+    padding-inline: 16px;
+  }
 }
 .lo-else {
   max-width: 760px;

@@ -82,10 +82,10 @@ it goes through the same code as any other, and these keep it away from what is 
 - There is one at a time, and erase() takes all of it away: with the next one, when somebody
   deletes it, or by itself some hours later (close_forgotten()).
 
-One off the tour (LiveMatch.off_tour, off_tour.py) is played for real, by a member with a guest, with
-somebody of their box or with another member. It has all of the above, and it stays as it was
-counted, but it never counts: there is no saved match (LiveMatch.counts), no Slam and no bet, it
-makes nobody a fan, and only whoever has asked hears of it. One of the tour always comes first.
+One off the tour (LiveMatch.off_tour, off_tour.py) is played for real, by a member with a guest,
+with somebody of their box or with another member. It has all of the above, and it stays as it
+was counted, but it never counts: there is no saved match (LiveMatch.counts), no Slam and no bet,
+it makes nobody a fan, and only whoever has asked hears of it. One of the tour always comes first.
 """
 
 import collections
@@ -223,11 +223,11 @@ def unsettled():
 
 def by_themselves(now):
   """Those, however old, and whatever else has closed or ended by itself lately (KEPT), the
-  newest first."""
+  newest first. Nobody has to follow up one off the tour."""
   lately = model.LiveMatch.query(model.LiveMatch.created > now - KEPT).fetch()
   found = {live_db.key: live_db for live_db in [*unsettled(), *lately]}
   return sorted(
-    [db for db in found.values() if db.counts and any(one['by'] is None for one in db.log)],
+    [db for db in found.values() if not db.off_tour and any(one['by'] is None for one in db.log)],
     key=lambda live_db: live_db.created,
     reverse=True,
   )
@@ -521,7 +521,8 @@ def had(sets, now, is_on=True):
 def create(user_db, player_keys, surface, slam=None, sets=(0, 0), match_key=None, off_tour=False):
   """Opens a match. When somebody else does, the two players hear about it. slam: what
   slam_due() says. sets: those that they have already, when they started a while ago.
-  match_key: the saved match that goes on. off_tour: it counts for nothing. Returns the one that is on."""
+  match_key: the saved match that goes on. off_tour: it counts for nothing. Returns the one that
+  is on."""
   now = datetime.utcnow()
   live_db = put_next(
     model.LiveMatch,
@@ -1500,7 +1501,7 @@ def tell_followers(live_db, score, at=None):
   number, is_last = len(score.sets), score.sets_won == [score.to_win - 1] * 2
   if score.winner is not None:
     deferred.defer(push.live_over, live_db.key, **when)
-  elif not number or (is_last and not live_db.demo):
+  elif not number or (is_last and live_db.counts):
     return  # they hear from tell_if_on() that the last one begins
   elif memcache.add(_set_key(live_db, number), 1, time=24 * 3600):
     deferred.defer(push.live_set, live_db.key, number, **when)

@@ -78,7 +78,7 @@
           <ul class="offt-numbers" aria-label="{{year}}">
             <li><b>{{numbers.court}}</b> <span>{{_('στο γήπεδο')}}</span></li>
             <li><b>{{numbers.gym}}</b> <span>{{_('με γυμναστή')}}</span></li>
-            <li><b>{{numbers.matches}}</b> <span>{{_('ματς')}}</span></li>
+            <li><b>{{numbers.matches}}</b> <span>{{plural(numbers.matches, 'αγώνας', 'αγώνες')}}</span></li>
             <li class="offt-year">{{year}}</li>
           </ul>
         # endif
@@ -100,7 +100,7 @@
 
       <div class="offt-columns">
         <section class="offt-part">
-          <h2>{{_('Το πρόγραμμα')}}</h2>
+          <h2>{{_('Πρόγραμμα προπονήσεων')}}</h2>
           # for day, some in days
             <h3>{{off_tour_day(day)}}</h3>
             <ul class="offt-lines">
