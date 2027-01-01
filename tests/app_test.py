@@ -49250,9 +49250,11 @@ class AppTest(unittest.TestCase):
           self.assertNotIn('data-url="/tv/night/"', client.get('/big/night/').text, name)
           self.assertIsNone(client.get('/tv/room/?c=tennis').get_json()['match'] or None, name)
           self.assertNotIn('snapshot', self.ads_for(user_db), name)
-          # A huge screen that somebody at the table has signed in on is in the room with them.
+          # A huge screen that somebody at the table has signed in on is in the room with them: it
+          # is the clock, and from the first hand on the big table.
           url = client.get('/big/now/').get_json()['url']
-          self.assertEqual(url, room if user_db in table else '/big/tv/?c=tennis', name)
+          there = room + ('table/' if act in ('room', 'over') else '')
+          self.assertEqual(url, there if user_db in table else '/big/tv/?c=tennis', name)
         # And so is every screen of the room, which still has all of it.
         page = self.app.test_client().get(room + 'tv/').text
         self.assertIn('data-act="%s"' % act, page)
