@@ -354,7 +354,16 @@ The short list. If you want to change something here, talk about it first.
   decides. A founder who isn't in it has a word on who gets in.
 - **What is by invitation only is never on TV.** Poures TV has no private night, while it is on
   or after, not even for the club, a founder or an admin. Who is there has the screens of its own
-  room, and nobody else gets a picture, a line along the bottom or a notification of it.
+  room, and nobody else gets a picture, a line along the bottom or a notification of it. The one
+  exception is the day after a night with a name of its own.
+- **The day after a big night the news is who was there.** From the moment that it closes until
+  midnight Poures TV says who came and when, who left first, who stayed until the end and who was
+  missing, by name and without any money. So it says that only to the Poker club: the rest of the
+  crew and a visitor hear nothing of it. Nothing says where it was. Whoever was missing is anybody of
+  the club who didn't sit down, and not who had an invitation or what they answered.
+- **Whoever had an invitation to it hears all of it, for three days.** Also the best three, the
+  biggest win, the biggest loss, how long it was and how much went in, with the amounts. That goes
+  for whoever sat at the table too, in the club or not, as long as they are one of us.
 - **The chips are no secret.** They are too good to hide, so their page is for everybody. It
   says what they are and where to buy some, and not a word about who plays with them, when or
   where.

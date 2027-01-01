@@ -39,7 +39,7 @@
                 # for key, name in form.what.choices
                   ## We don't eat when we drink (site/bulldogs.ts).
                   <label>
-                    <input type="radio" name="what" value="{{key}}" {{'checked' if form.what.data == key}} data-at="{{eat if key == 'food' else was.at}}">
+                    <input type="radio" name="what" value="{{key}}" {{'checked' if form.what.data == key}} data-at="{{hours[key] if key in hours else was.at}}">
                     <span><img src="/p/img/bulldogs/{{'burger' if key == 'food' else key}}.svg" alt=""> {{name}}</span>
                   </label>
                 # endfor

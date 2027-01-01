@@ -16,7 +16,7 @@ Tennis always comes first; the rest are the undercard.
 | Trails | trail runs, hikes and mountains, from the same watches: who climbed the most, and how high each of us has been |
 | Snow | skis and snowboards in one club: who is on the lift, and when we go |
 | Agents | a page for the ones who play with AI, by invitation only |
-| Bulldogs | the regulars of a pub: who is in tonight, who eats next door, and a beer mat from every evening. Which pub it is, only they know |
+| Bulldogs | the regulars of a pub: who is in tonight, who eats or has a coffee next door, and a beer mat from every evening. Which pub it is, only they know |
 | Warcraft III | where it all started, in 2002 |
 
 Some more are only a name so far: padel, beach volley, 3 on 3.
@@ -1107,7 +1107,7 @@ in its room, and everybody else finds a street of New York at night, with shadow
 glass.
 
 The pub is on the left, and on its right is the smaller door of the same people, with burgers,
-brunch and lunch. The street has the season outside: snow in the winter, with lights, a tree and
+brunch and coffee. The street has the season outside: snow in the winter, with lights, a tree and
 two dogs in Santa hats in December only, then blossom, an open hydrant and pumpkins.
 
 - **One tap is all it takes.** The next seven days are glasses on a blackboard. Whoever taps
@@ -1119,10 +1119,16 @@ two dogs in Santa hats in December only, then blossom, an open hydrant and pumpk
   birthday, somebody's birthday as a dog, or else that it's a Thursday.
 - **The door on the right has a tap of its own.** It works like the glasses, with a burger for
   every day that gets a slice taller with each one who comes. Nobody has to say when or what: it
-  is an hour before the beers of that day, or else when it was the last time, and the hour says
-  whether it's brunch, lunch or a burger. What they cook there hangs on the page as a menu, with
+  is an hour before the beers of that day, or else when it was the last time. What they cook there hangs on the page as a menu, with
   where it is from and when it was like that. Whoever runs the club types it, or it comes in a
-  file. The next meal is on the blackboard of Poures TV too, for whoever may see it.
+  file. The next one is on the blackboard of Poures TV too, for whoever may see it.
+- **Coffee, brunch and the workspace have a tap each**, at the same door, and a day can
+  have all of them. Coffee is a cup on the blackboard, with one more puff of steam for everybody
+  who comes, and brunch is a pan, with one more egg. The workspace is for whoever brings a laptop. It has a button for the next day that has
+  something on, and the form of another day has it too. Each starts when it did the last time.
+- **There is a start and no end.** Nobody says how long they stay. All of a day stays on the page
+  until it's over, in the order that it happens, and what has started goes gray little by little,
+  or at once when the next thing starts. It can still be tapped.
 - **Everybody has seven birthdays a year,** because that's how dogs count: their own, and every
   seventh of a year after it. Whose is coming this week is on the blackboard, and an evening for
   one of those leaves a beer mat with a bone on it. None of it says how old anybody is.
@@ -1138,8 +1144,8 @@ two dogs in Santa hats in December only, then blossom, an open hydrant and pumpk
   graduation: ten evenings, and at least one of them with everybody who comes these days. The
   page says how many you still need and who you haven't had a beer with, and nobody types any of
   it. On top of the stairs is the god of the Bulldogs, and the only way there is a drink with
-  your name. Only the beers count for it, not the meals.
-- **Every evening leaves a beer mat, and so does every meal**: when it was, why, who was there,
+  your name. Only the beers count for it, and nothing from next door.
+- **Every evening leaves a beer mat, and so does everything next door**: when it was, why, who was there,
   and one line about what was said or decided, from anybody who was. Whoever forgot to tap has a
   week to say that they were there too, and an old one that nobody wrote down goes up at any
   time.
@@ -1149,11 +1155,11 @@ two dogs in Santa hats in December only, then blossom, an open hydrant and pumpk
 - **Everybody has an Elo for how regular they are**, one for all the evenings and one in each
   group. At every evening whoever came beats whoever didn't. Nobody loses a night from before
   they came or signed up, and nobody types any of it.
-- **The next days fade**, the further they are, so what is soon stands out.
 - **A last-minute one is by invitation.** Any member invites some of the others, for right now or
   for an hour of the next seven days. Only they see it, and nobody has to answer: whoever comes
-  checks in when they get there, from an hour before. It is gone from the page with its night, and
-  no glass, level or Elo tells that there was one.
+  checks in when they get there, from an hour before. It has a start and no end:
+  from then on it fades on the page, and six hours later it is gone. No glass, level or Elo tells
+  that there was one.
 - **Nobody runs a group, they vote.** Somebody suggests another name, day or hour, and the others
   have a week to say yes or no. A vote weighs as much as their Elo in that group. The majority
   changes it by itself, sooner than that if the votes that are missing can't matter any more.
