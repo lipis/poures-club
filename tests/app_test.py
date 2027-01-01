@@ -62506,8 +62506,9 @@ class AppTest(unittest.TestCase):
 
   def test_the_welcome_of_the_academy(self):
     """It plays by itself, and says what the page of the Academy says."""
+    import academy_friends
     import academy_store
-    from control.academy_welcome import SCENES
+    from control.academy_welcome import scenes_of
 
     path = '/academy/welcome/'
     scenes = lambda: re.split(r'<section class="aw-scene ', self.page(path))[1:]
@@ -62528,12 +62529,13 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('At the ski lift', page)
     self.assertIn('Καλώς ήρθες!', page)
     self.assertNotIn('data-tour-next', page)
-    found = scenes()
-    self.assertEqual(len(found), len(SCENES))
-    # A minute, and then the last one stays.
-    self.assertEqual(sum(seconds for _key, seconds in SCENES), 60)
-    self.assertEqual(SCENES[-1][1], 0)
-    by_key = {key: text for (key, _seconds), text in zip(SCENES, found, strict=True)}
+    found, rows = scenes(), scenes_of(academy_friends.read())
+    # A minute, with the friends in it or without them, and then the last one stays.
+    for has_friends in (False, True):
+      *minute, (last, seconds) = scenes_of(has_friends)
+      self.assertEqual(sum(seconds for _key, seconds in minute), 60)
+      self.assertEqual((last, seconds), ('end', 0))
+    by_key = {key: text for (key, _seconds), text in zip(rows, found, strict=True)}
     self.assertIn('Mia', by_key['people'])
     # Of whoever runs or rides only how many they are, and how far they have been.
     self.assertIn('data-count="61200"', by_key['people'])
@@ -62541,11 +62543,63 @@ class AppTest(unittest.TestCase):
       self.assertNotIn(name, page.split('<main', 1)[1].split('</main>')[0])
     self.assertNotIn('aw-news', by_key['tour'])  # there is no Slam
     self.make_slam(self.slam_players(3), name='Australian Poures')
-    self.assertIn('<b>Australian Poures</b>', scenes()[[key for key, _ in SCENES].index('tour')])
+    self.assertIn('<b>Australian Poures</b>', scenes()[[key for key, _ in rows].index('tour')])
     for lang in ('en', 'es', 'da', 'ru'):
       self.client.get('/lang/%s/' % lang)
       main = self.page(path).split('<main', 1)[1].split('</main>')[0]
       self.assertNotRegex(main, '[α-ωά-ώ]', lang)
+
+  def test_the_friends_of_the_academy_are_in_its_welcome(self):
+    """The clubs by name, and whoever links us with them only as a number."""
+    import academy_friends
+
+    def scenes():
+      main = self.page('/academy/welcome/').split('<main', 1)[1].split('</main>')[0]
+      found = dict(re.findall(r'<section class="aw-scene is-(\w+)(.*?)</section>', main, re.S))
+      seconds = re.findall(r'data-seconds="(\d+)"', main)
+      self.assertEqual(sum(map(int, seconds)), 60)
+      self.assertEqual(len(seconds), len(found))
+      return found
+
+    way = lambda: self.main_of('/academy/').split(' id="friends"')[-1].count('/academy/welcome/')
+    mia, ann = self.runs_the_athletes(), self.model.User.get_by('username', 'ann')
+    self.login(mia)
+    for club in academy_friends.read():
+      academy_friends.drop(club['id'])
+    self.assertNotIn('friends', scenes())
+    self.assertEqual(way(), 0)
+    names = ('Net Academy', 'Slope Club', 'Early Birds', 'Last Lap', 'Fifth Set')
+    one, two, *_rest = [self.befriend(name, 'They are from %s' % name) for name in names[:4]]
+    self.assertEqual(way(), 1)
+    self.links_us(one, 'Patricia Doe', 'Coach')
+    for club in (one, two):
+      self.links_us(club, '@ann')
+    for user_db in (mia, ann, None):
+      self.login(user_db) if user_db else self.sign_out()
+      found = scenes()
+      self.assertEqual(list(found).index('friends') + 1, list(found).index('people'))
+      friends = found['friends']
+      for name in names[:4]:
+        self.assertIn('They are from %s' % name, friends)
+      # Ann is in two of them, and is one.
+      self.assertEqual(re.findall(r'data-count="(\d+)"', friends), ['2'])
+      self.assertNotIn('Patricia', friends)
+      self.assertNotIn('Ann', friends)
+      self.assertNotIn('patch-check', friends)
+    # One more than the ones that fit, and one that signs.
+    self.login(mia)
+    self.befriend(names[4])
+    path = self.agreement(two)
+    self.sign_out()
+    self.client.post(path + 'sign/', data={'name': 'Pat'})
+    friends = scenes()['friends']
+    self.assertNotIn(names[4], friends)
+    self.assertEqual(re.findall(r'data-count="(\d+)"', friends), ['5', '2'])
+    self.assertRegex(friends, r'Slope Club\s*<span class="bi bi-patch-check-fill"')
+    self.assertEqual(friends.count('patch-check'), 1)
+    for lang in ('en', 'es', 'da', 'ru'):
+      self.client.get('/lang/%s/' % lang)
+      self.assertNotRegex(scenes()['friends'], '[α-ωά-ώ]', lang)
 
   def test_an_admin_opens_the_academy_with_a_place(self):
     self.login(self.admin)

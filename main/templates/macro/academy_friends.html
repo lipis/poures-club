@@ -120,6 +120,10 @@
       <header>
         <h2>{{_('Φίλοι της Academy')}} {% if all.clubs %}<small>{{all.clubs|length}}</small>{% endif %}</h2>
         <p>{{_('Άλλα club που τα πάμε καλά, και όσοι μας ενώνουν.')}}</p>
+        ## Whoever comes from one of them lands here first.
+        # if all.clubs
+          <a class="btn btn-default friend-tour" href="{{url_for('academy_welcome')}}"><span class="bi bi-play-fill" aria-hidden="true"></span> {{_('Η Academy σε ένα λεπτό')}}</a>
+        # endif
       </header>
       # if all.clubs
         <ul class="friend-cards">

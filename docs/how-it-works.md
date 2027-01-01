@@ -1389,10 +1389,11 @@ it at the bottom of every page.
   the tennis (Teams). Nobody picks them again. In the same way the instructor of the snow is
   whoever has the first seat in the Snow box of the owner, and is on the page of Snow too.
 - **Its welcome takes a minute** and plays by itself, at `/academy/welcome/`: the four sports, the
-  tennis tour, who waits for whoever is new, and where we stand that day. Four people at most have
-  their name in it: whoever runs the Academy, the coaches, and then its own team. There is nothing
-  to press but a pause. A button on the page of the Academy opens it, and so does one under every
-  call.
+  tennis tour, the clubs that it is friends with, who waits for whoever is new, and where we stand
+  that day. Four people at most have their name in it: whoever runs the Academy, the coaches, and
+  then its own team. The same goes for the clubs, and whoever links us with them is only a number.
+  There is nothing to press but a pause. A button on the page of the Academy opens it, another one
+  next to its friends, and one under every call.
 - **The page** has the four of them and the staff by name, and the rules of the house.
   Everybody else is a number there, or an animal: how many they are, how far they have been, and
   the best that they have done.
