@@ -6,10 +6,10 @@ top of theirs.
 
 A member of one club lands on that club's page. With more of them, or none
 with a page yet, the homepage lists their clubs and what is on in each. Whoever is in no
-club, so every new user, lands on the lobby (lobby.py), unless they are a fan of the tennis
-(fans.py): they came for that. User.tennis_first says who else opens on the ranking. Whoever is
-no member, and in somebody's box from outside, lands on a page of their own too (box.py), with
-the ranking next to it in the menu."""
+club, so every new user, lands on the lobby (lobby.py), also when they are a fan of something
+(fans.py). User.tennis_first says who opens on the ranking instead. Whoever is no member, and in
+somebody's box from outside, lands on a page of their own too (box.py), with the ranking next to it
+in the menu."""
 
 import collections
 from datetime import date, datetime
@@ -22,7 +22,6 @@ import bets
 import birthdays
 import club_elo
 import clubs
-import fans
 from i18n import gettext as _
 import meetings
 import model
@@ -42,6 +41,7 @@ ICONS = {
   clubs.TRAILS: 'triangle-fill',
   clubs.SNOW: 'snow2',
   clubs.BULLDOGS: 'cup-straw',
+  clubs.STUDIO: 'vinyl',
   clubs.WARCRAFT: 'controller',
 }
 ENDPOINTS = {key: 'club_%s' % key for key in ICONS}
@@ -61,9 +61,7 @@ HOME = Tab('welcome', 'Αρχική', 'house')
 
 def is_theirs(user_db):
   """Whether this member's homepage is about their clubs, not the ranking."""
-  if not user_db or user_db.tennis_first:
-    return False
-  return bool(user_db.club_tags_keys()) or not fans.in_section(user_db, fans.TENNIS)
+  return bool(user_db) and not user_db.tennis_first
 
 
 def go(endpoint):

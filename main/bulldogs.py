@@ -56,6 +56,7 @@ from datetime import time
 from datetime import timedelta
 import re
 import urllib.parse
+import uuid
 
 from google.appengine.ext import ndb
 
@@ -639,6 +640,48 @@ def pub(text=None):
     return None
   url = 'https://www.google.com/maps/search/?api=1&query=' + urllib.parse.quote_plus(text)
   return Pub(text.split(',')[0].strip(), url)
+
+
+POSTER_SIZES = 'full', 'small'  # of the poster: to look at, and for the page
+
+
+def poster():
+  """What hangs at the top of the page: {'version', 'width', 'height'}, None without one."""
+  return model.Config.get_master_db().bulldogs_poster or None
+
+
+def hang(full, small, size):
+  """In the place of the one before. full, small: its JPEGs. size: of the full one, in pixels."""
+  version = uuid.uuid4().hex
+  # The pictures first: one that hangs can always be shown.
+  images = zip(poster_keys(version), (full, small), strict=True)
+  ndb.put_multi([model.BulldogsPoster(key=key, data=data) for key, data in images])
+  _swap_poster({'version': version, 'width': size[0], 'height': size[1]})
+
+
+def take_down():
+  _swap_poster({})
+
+
+def _swap_poster(one):
+  config_db = model.Config.get_master_db()
+  before, config_db.bulldogs_poster = config_db.bulldogs_poster, one
+  config_db.put()
+  if before:
+    ndb.delete_multi(poster_keys(before['version']))
+
+
+def poster_keys(version):
+  return [ndb.Key(model.BulldogsPoster, '%s-%s' % (version, size)) for size in POSTER_SIZES]
+
+
+def poster_image(version, size):
+  """The JPEG of the one that hangs there, None for any other."""
+  one = poster()
+  if not one or one['version'] != version:
+    return None
+  image_db = model.BulldogsPoster.get_by_id('%s-%s' % (version, size))
+  return image_db and image_db.data
 
 
 def drink(member_dbs, name=None, recipe=''):

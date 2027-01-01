@@ -171,6 +171,7 @@ OF_CLUB = {
   clubs.MARATHON: 'run',
   clubs.CYCLING: 'bike',
   clubs.SNOW: 'ski',
+  clubs.STUDIO: 'guitar',
   clubs.WARCRAFT: 'orc',
   'padel': 'padel',
   'beach-volley': 'volley',

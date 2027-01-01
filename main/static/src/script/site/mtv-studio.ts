@@ -25,6 +25,7 @@ const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 const PAINTS = 5;
 const MTV = 'mtv';
+const YES = ['yes', 'deal']; // of a band, here and on its desk in the Studio (studio/desk.html)
 
 const clock = (at: number): string =>
   new Date(at).toLocaleTimeString([], {
@@ -292,7 +293,7 @@ const initBand = (page: HTMLElement): void => {
         const error = await save(url, values, token, failed);
         complain(error ?? failed, on);
         if (error !== '') on.setAttribute('aria-checked', String(!isOn));
-        else if (msSwitch !== 'yes') await showSongs();
+        else if (!YES.includes(msSwitch)) await showSongs();
         else {
           // A band that goes on the air with its own yes: the lights go on (mtv-pass.css).
           const isTheirs = isOn && document.querySelector('.bp-hall') !== null;

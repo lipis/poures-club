@@ -37,9 +37,11 @@ from main import app
 ###############################################################################
 # At the door of the studio
 ###############################################################################
-def runner_only(view, takes_bands=False):
+def runner_only(view, takes_bands=False, runs=None):
   """Anybody else hears that there is no such page. The view gets the ref of a band without the
-  pass that may be behind it in the address."""
+  pass that may be behind it in the address. runs(ref): who that is, if not whoever runs the
+  channel."""
+  runs = runs or (lambda _ref: mtv_acts.runs_it())
 
   @asking_once()
   def look(*args, **kwargs):
@@ -51,7 +53,7 @@ def runner_only(view, takes_bands=False):
       if not takes_bands or not mtv_acts.has_pass(at):
         flask.abort(404)
       flask.g.mtv_way, kwargs['ref'] = at, mtv_bands.ref_of(at)
-    elif not mtv_acts.runs_it():
+    elif not runs(at):
       flask.abort(404)
     if flask.request.method != 'POST':
       return look(*args, **kwargs)
@@ -65,14 +67,31 @@ def runner_only(view, takes_bands=False):
   return wrapper
 
 
+def for_it(ref):
+  """Whether whoever is looking does something for this band: they run the channel, or the Studio
+  that the band is in. That one has a page of its own (studio.py), and only what its buttons do is
+  here."""
+  return mtv_acts.runs_it() or (flask.request.method == 'POST' and mtv_acts.produces(ref))
+
+
 def band_too(view):
-  """What the band itself may do as well, with its pass."""
-  return runner_only(view, takes_bands=True)
+  """What the band itself may do as well, with its pass, and the Studio for it."""
+  return runner_only(view, takes_bands=True, runs=for_it)
+
+
+def studio_too(view):
+  """What the Studio may do as well, but not the band."""
+  return runner_only(view, runs=for_it)
 
 
 def is_band():
   """Whether it is the band itself that is here, with its pass."""
   return bool(flask.g.get('mtv_way'))
+
+
+def is_from_outside():
+  """Whether whoever runs the channel has to be told: it is the band, or the Studio for it."""
+  return is_band() or not mtv_acts.runs_it()
 
 
 def way(ref):

@@ -27,6 +27,7 @@ CITIES = [
   City('krakow', 'Kraków', 'pl', 50.061, 19.937, 'Τεράστια πλατεία και μπαρ στα υπόγεια'),
   City('ljubljana', 'Ljubljana', 'si', 46.056, 14.506, 'Μικρή και πράσινη, με τις Άλπεις δίπλα'),
   City('lugano', 'Lugano', 'ch', 46.004, 8.951, 'Λίμνη, βουνά και ιταλικό φαγητό'),
+  City('malaga', 'Málaga', 'es', 36.721, -4.421, 'Χωμάτινα γήπεδα, παραλία και σαρδέλες'),
   City('milan', 'Milan', 'it', 45.464, 9.19, 'Απεριτίβο στα κανάλια και San Siro'),
   City('munich', 'Munich', 'de', 48.137, 11.575, 'Μπιραρίες και οι Άλπεις μια ώρα δρόμος'),
   City('plovdiv', 'Plovdiv', 'bg', 42.150, 24.750, 'Ρωμαϊκό θέατρο και στενά με μπαρ'),
@@ -95,6 +96,7 @@ AIRPORTS = {
   'krakow': 'KRK',
   'ljubljana': 'LJU',
   'lugano': 'MIL',
+  'malaga': 'AGP',
   'milan': 'MIL',
   'munich': 'MUC',
   'plovdiv': 'SOF',
@@ -164,6 +166,14 @@ def catholic_easter(year):
   late = (a + 11 * moon + 22 * week) // 451
   month, day = divmod(moon + week - 7 * late + 114, 31)
   return datetime.date(year, month, day + 1)
+
+
+def weekends_in(month, today):
+  """The Thursdays of the long weekends of a month, '2030-02', that are still ahead."""
+  first = datetime.date.fromisoformat(month + '-01')
+  thursday = first + datetime.timedelta(days=(3 - first.weekday()) % 7)
+  days = [thursday + datetime.timedelta(weeks=week) for week in range(5)]
+  return [day for day in days if day.month == first.month and day > today]
 
 
 def weekends(day):

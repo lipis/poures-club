@@ -16,6 +16,7 @@ TRAILS = 'trails'
 # Skiing and snowboarding, under one name and with nothing that tells them apart.
 SNOW = 'snow'
 BULLDOGS = 'bulldogs'
+STUDIO = 'studio'
 POKER = 'poker'
 # Clubs with the personal records of their members' watches (garmin_club.py, trails.py).
 GARMIN = (MARATHON, CYCLING, TRAILS)
@@ -24,9 +25,9 @@ GARMIN = (MARATHON, CYCLING, TRAILS)
 BY_INVITATION = (AGENTS,)
 
 # (key, icon, name); icon is main/static/img/clubs/<icon>.svg
-# Tennis, poker, chess, agents, the endurance ones and the snow, the pub to sit down after them,
-# Warcraft III last, and after it the clubs with no page yet (Lipis, 2026-12-22, issue
-# 244). Tennis is the main event and always leads.
+# Tennis, poker, chess, agents, the endurance ones and the snow, the pub to sit down after them, the
+# Studio with its bands, Warcraft III last, and after it the clubs with no page yet (Lipis,
+# 2026-12-22, issue 244). Tennis is the main event and always leads.
 CLUBS = [
   (TENNIS, 'tennis', 'Τένις'),
   (POKER, 'poker', 'Πόκερ'),
@@ -37,6 +38,7 @@ CLUBS = [
   (TRAILS, 'trails', 'Trails'),
   (SNOW, 'snow', 'Χιόνι'),
   (BULLDOGS, 'bulldogs', 'Bulldogs'),
+  (STUDIO, 'studio', 'Studio'),
   (WARCRAFT, 'warcraft', 'Warcraft III'),
   ('padel', 'padel', 'Padel'),
   ('beach-volley', 'beach-volley', 'Beach volley'),

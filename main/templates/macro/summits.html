@@ -37,7 +37,9 @@
 
 ## How long until it starts.
 # macro left(row)
-  {%- if row.left -%}
+  {%- if row.open -%}
+    {{_('Ψηφίζουμε πότε')}}
+  {%- elif row.left -%}
     {{plural(row.left, 'Σε {n} μέρα', 'Σε {n} μέρες').format(n=row.left|num)}}
   {%- else -%}
     {{_('Τώρα')}}

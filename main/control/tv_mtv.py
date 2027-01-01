@@ -11,12 +11,14 @@ The other show is what is on when there is nothing to play, or when whoever runs
 taken the music off the air: the band is tuning. It looks like the test card of every channel.
 
 Along the bottom are the dedications, as on every music channel of the nineties. They are from
-vegetables to vegetables, so nobody of ours has to explain anything to anyone."""
+vegetables to vegetables, so nobody of ours has to explain anything to anyone. Between them are the
+bands, and where the ones of the Studio play next (studio.py)."""
 
 from datetime import datetime
 from datetime import UTC
 
 import band
+import gigs
 import i18n
 from i18n import gettext as _
 import mtv
@@ -24,6 +26,7 @@ import mtv_bands
 import mtv_desk
 from once import once
 import slam_store
+import studio
 import tv_desk
 
 from . import mtv_acts
@@ -203,8 +206,12 @@ def no_music(_viewer):
 
 def along_the_bottom():
   """What runs along the bottom of the channel: [(what it is about, the line)]."""
-  lines = []
+  lines, today = [], slam_store.today()
   for act in mtv_acts.acts():
+    date = studio.next_date(act.row.dates, today) if studio.is_out(act.row) else None
+    if date:
+      day = i18n.format_date(gigs.day_of(date), 'weekday')
+      lines.append((act.file['band'], '%s, %s' % (day, date['where'])))
     records = act.file['records']
     count = sum(len(record['songs']) for record in records)
     if act.is_whole and count > 1:

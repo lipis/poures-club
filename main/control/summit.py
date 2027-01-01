@@ -3,7 +3,8 @@ personal: whoever is in them (summit_crew.py) sees them all, and nobody else
 knows they exist. Whoever runs them writes them, and so do the admins.
 
 One that is ahead of us (summits.is_ahead) has the same page, with who comes in
-the place of who was there, and the plan. Its photos wait for its first day.
+the place of who was there, and the plan. Its photos wait for its first day. While they vote
+for its days (summit_days.py) that vote is there instead, and nobody is asked if they come.
 
 One that goes on over the years is told year by year (summits.by_year). On top of it is the
 photo of everybody from each year, side by side, and whoever was there gives those that are
@@ -183,7 +184,8 @@ def show(summit_db, user_dbs=None, numbers=None):
     'tagline': summit_db.tagline or '',
     'days': summits.days(summit_db.days),
     'ahead': ahead,
-    'left': max(0, (summit_db.starts - today).days) if ahead else None,
+    'open': summits.is_open(summit_db),
+    'left': max(0, (summit_db.starts - today).days) if ahead and summit_db.starts else None,
   }
 
 
@@ -365,7 +367,7 @@ def summit_coming(ref):
   keys = tapped_people(me, summit_db) or [me.key]
   user_dbs = [db for db in ndb.get_multi(keys) if db and can_open(db, summit_db)]
   comes = bool(flask.request.form.get('yes'))
-  if summits.is_ahead(summit_db, slam_store.today()):
+  if summits.is_ahead(summit_db, slam_store.today()) and not summits.is_open(summit_db):
     for user_db in user_dbs:
       if not comes and not summit_db.apart and not user_db.summits:
         user_db.summits = summit_crew.IN
@@ -446,6 +448,9 @@ class SummitForm(flask_wtf.FlaskForm):
   )
   starts = wtforms.DateField('Πρώτη μέρα', [wtforms.validators.Optional()])
   ends = wtforms.DateField('Τελευταία μέρα', [wtforms.validators.Optional()])
+  month = wtforms.SelectField(
+    'Ή ψηφίζουμε για τις μέρες', [wtforms.validators.Optional()], choices=[]
+  )
   tagline = wtforms.StringField(
     'Σε μια γραμμή',
     [wtforms.validators.Optional(), wtforms.validators.Length(max=80)],
@@ -504,7 +509,11 @@ class SummitForm(flask_wtf.FlaskForm):
 
   def validate(self, extra_validators=None):
     fine = super().validate(extra_validators)
-    if not self.year.data and not self.starts.data and not self.year.errors:
+    if self.month.data and self.starts.data:
+      self.month.errors = ['Ή τις μέρες ή τον μήνα.']
+      return False
+    when = self.year.data or self.starts.data or self.month.data
+    if not when and not self.year.errors:
       self.year.errors = ['Γράψε έστω τη χρονιά.']
       return False
     return fine
@@ -539,6 +548,7 @@ def form_data(summit_db):
   data |= {field: getattr(summit_db, field) for field in ('country', 'year', 'period', 'apart')}
   data['spot'] = '%s, %s' % (summit_db.lat, summit_db.lon) if summit_db.lat is not None else ''
   data['days'] = '\n'.join(summit_db.days)
+  data['month'] = summits.month_of(summit_db)
   data['user_keys'] = [key.id() for key in summit_db.user_keys]
   return data
 
@@ -557,12 +567,38 @@ def in_city(summit_db, city):
     summit_db.lat, summit_db.lon = city.lat, city.lon
 
 
+def months_to_vote(summit_db):
+  """[('2030-02', 'Φεβρουάριος 2030')] of the next twelve that have a weekend left, and the one
+  that they are voting for."""
+  today = slam_store.today()
+  ahead = [divmod(today.year * 12 + today.month - 1 + more, 12) for more in range(12)]
+  months = ['%d-%02d' % (year, month + 1) for year, month in ahead]
+  months = [month for month in months if summit_cities.weekends_in(month, today)]
+  now = summits.month_of(summit_db) if summit_db else ''
+  if now and now not in months:
+    months.insert(0, now)
+  return [(key, '%s %s' % (_(summits.MONTHS[int(key[5:]) - 1]), key[:4])) for key in months]
+
+
+def put_to_vote(summit_db, month):
+  """The weekends of this month, or none with ''. Saving the form again changes nothing."""
+  if month == summits.month_of(summit_db):
+    return
+  if month:
+    summits.to_vote(summit_db, summit_cities.weekends_in(month, slam_store.today()))
+  elif not summit_db.starts:
+    summit_db.weekends, summit_db.could = [], []
+
+
 def write(summit_db, form, user_dbs):
   """Puts in it what the form says. user_dbs: whoever could be ticked."""
+  month = form.month.data or ''
+  put_to_vote(summit_db, month)
   for field in SAME:
     setattr(summit_db, field, form[field].data)
-  summit_db.year = form.year.data or summit_db.year
-  summit_db.period = form.period.data or ''
+  if not month:
+    summit_db.year = form.year.data or summit_db.year
+    summit_db.period = form.period.data or ''
   if form.starts.data:
     on_days(summit_db, form.starts.data, form.ends.data)
   summit_db.days = day_lines(form.days.data)
@@ -590,10 +626,12 @@ def summit_form(summit_db=None):
   user_dbs = member_choices(summit_db)
   form.country.choices = [('', '–')] + summits.COUNTRIES
   form.period.choices = [('', '–')] + [(key, _(name)) for key, name in summits.PERIODS]
+  form.month.choices = [('', '–')] + months_to_vote(summit_db)
   form.user_keys.choices = [(db.key.id(), db.nickname or db.name) for db in user_dbs]
   if form.validate_on_submit():
     if not summit_db:
       year = form.starts.data.year if form.starts.data else form.year.data
+      year = int(form.month.data[:4]) if form.month.data else year
       summit_db = model.Summit(id=new_id(form.name.data, year), user_key=me.key)
     write(summit_db, form, user_dbs)
     return flask.redirect(flask.url_for('summit_view', ref=summit_db.key.id()))

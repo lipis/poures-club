@@ -38,6 +38,7 @@ def sitemap():
     more = [flask.url_for(room.endpoint) for room in ROOMS] + more
     if academy_friends.by_id(metrisis.ID):
       more.append(flask.url_for('academy_metrisis'))
+    more.append(flask.url_for('academy_malaga'))
   response = flask.make_response(
     flask.render_template(
       'sitemap.xml',

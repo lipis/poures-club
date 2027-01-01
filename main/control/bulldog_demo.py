@@ -412,6 +412,8 @@ class Rehearsal(Room):
   def menu(self):
     return bulldogs.menu(_('Η Πατάτα και το Πιρούνι'), _(DISHES), bulldogs.tonight(self.now))
 
+  poster = None  # the real one is for the real page
+
   def url(self, endpoint, **values):
     return flask.url_for(endpoint, demo=True, **values)
 

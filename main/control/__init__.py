@@ -42,6 +42,7 @@ from .tour import *
 from .google_photos import *
 from .summit import *
 from .summit_posters import *
+from .summit_days import *
 from .summit_vote import *
 from .summit_shirts import *
 from .summit_camp import *
@@ -99,6 +100,7 @@ from .snow import *
 from .mountain import *
 from .academy_now import *
 from .academy_calls import *
+from .malaga import *
 from .diplomas import *
 from .athletes import *
 from .athlete_details import *
@@ -172,5 +174,6 @@ from .tv_slams import *
 from .tv_mtv import *
 from .mtv_studio import *
 from .mtv_spots import *
+from .studio import *
 from .robots import *
 from . import notify

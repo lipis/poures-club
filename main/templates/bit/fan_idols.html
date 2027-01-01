@@ -1,16 +1,33 @@
 ## Whoever they came for, on their page (templates/fans.html): a face to tap, and another tap when
-## it is for nobody in particular any more.
-<section class="fan-idols" aria-labelledby="idols">
-  <h2 id="idols">{{_('Ποιο είναι το ίνδαλμά σου;')}}</h2>
-  <p>{{_('Θα το δει στη σελίδα του, και θα κάνει πως δεν το πρόσεξε.')}}</p>
-  <div class="fan-idols-row">
-    # for section, theirs in idols if theirs
-      {% call club.tap(section, url_for('fan_club')) %}
-        # for one in theirs
-          # set is_picked = idol_db and one.key == idol_db.key
-          <button class="fan-idol fan-{{section.key}}" name="idol" value="{{'' if is_picked else one.username}}" aria-pressed="{{'true' if is_picked else 'false'}}" title="{{one.name}}"><img src="{{one.avatar_url_size(128)}}" alt="" loading="lazy"> <b>{{one.nickname or one.name}}</b></button>
+## it is for nobody in particular any more. The bands have a row of their own, and there they can have
+## more than one.
+# if bands
+  <section class="fan-idols" aria-labelledby="bands">
+    <h2 id="bands">{{_('Ποιες μπάντες ακούς;')}}</h2>
+    <p>{{_('Όσες θες. Θα φωνάζεις το όνομά τους στη σελίδα τους.')}}</p>
+    <div class="fan-idols-row">
+      {% call club.tap(gates[-1].section, url_for('fan_club')) %}
+        # for ref, name, picture in bands
+          # set is_picked = ref in picked_bands
+          <button class="fan-idol fan-studio" name="{{'no_band' if is_picked else 'band'}}" value="{{ref}}" aria-pressed="{{'true' if is_picked else 'false'}}" title="{{name}}"><img src="{{picture}}" alt="" loading="lazy"> <b>{{name}}</b></button>
         # endfor
       {% endcall %}
-    # endfor
-  </div>
-</section>
+    </div>
+  </section>
+# endif
+# if idols|map('last')|select|list
+  <section class="fan-idols" aria-labelledby="idols">
+    <h2 id="idols">{{_('Ποιο είναι το ίνδαλμά σου;')}}</h2>
+    <p>{{_('Θα το δει στη σελίδα του, και θα κάνει πως δεν το πρόσεξε.')}}</p>
+    <div class="fan-idols-row">
+      # for section, theirs in idols if theirs
+        {% call club.tap(section, url_for('fan_club')) %}
+          # for one in theirs
+            # set is_picked = idol_db and one.key == idol_db.key
+            <button class="fan-idol fan-{{section.key}}" name="idol" value="{{'' if is_picked else one.username}}" aria-pressed="{{'true' if is_picked else 'false'}}" title="{{one.name}}"><img src="{{one.avatar_url_size(128)}}" alt="" loading="lazy"> <b>{{one.nickname or one.name}}</b></button>
+          # endfor
+        {% endcall %}
+      # endfor
+    </div>
+  </section>
+# endif

@@ -1,0 +1,40 @@
+## The vote for the days of a summit (control/summit_days.py): site/summits.ts swaps it in.
+# from 'bit/summit_vote_macros.html' import name_of, weekend_text
+<div data-vote-step="{{days.step}}">
+  <p class="vote-now" role="status">
+    <b>{{plural(days.voted, '1 ψήφισε', '{n} ψήφισαν').format(n=days.voted) if days.voted else _('Καμία ψήφος ακόμα')}}</b>
+    <span class="vote-waiting">{{_('Από Πέμπτη μέχρι Κυριακή')}}</span>
+  </p>
+  <div class="vote-weekends">
+    # for row in days.rows
+      <article class="vote-city {{'vote-city-mine' if row.mine}} {{'vote-city-first' if row.first}}">
+        <div class="vote-top">
+          <h3>{{weekend_text(row)|trim}}</h3>
+          <b class="vote-count">{{row.people|length}}</b>
+        </div>
+        <div class="vote-bar" aria-hidden="true"><i style="width: {{100 * row.people|length / (days.voted or 1)}}%"></i></div>
+        <div class="vote-faces">
+          # for db in row.people
+            <img class="avatar" src="{{db.avatar_url_size(64)}}" alt="{{name_of(db)}}" title="{{name_of(db)}}">
+          # endfor
+        </div>
+        <form class="vote-tap" method="POST" action="{{url_for('summit_days_vote', ref=days.ref)}}" hx-swap="show:none">
+          {{form.csrf_token}}
+          <input type="hidden" name="weekend" value="{{row.key}}">
+          # if row.mine
+            <button class="btn btn-primary" name="back" value="1" title="{{_('Πάρ’ την πίσω')}}"><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Η ψήφος σου')}}</button>
+          # else
+            <button class="btn btn-default"><span class="bi bi-hand-thumbs-up" aria-hidden="true"></span> {{_('Μπορώ')}}</button>
+          # endif
+        </form>
+        # if days.can_fix
+          <form class="vote-final" method="POST" action="{{url_for('summit_days_final', ref=days.ref)}}">
+            {{form.csrf_token}}
+            <input type="hidden" name="weekend" value="{{row.key}}">
+            <button>{{_('Κάν’ το οριστικό')}}</button>
+          </form>
+        # endif
+      </article>
+    # endfor
+  </div>
+</div>
