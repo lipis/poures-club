@@ -8286,7 +8286,8 @@ EN = {
   'Ανοίγει μόνο για το όνομα που γράφει. Αν είσαι εσύ, μπες με τον άλλο σου λογαριασμό.': 'It opens only for the name on it. If that’s you, sign in with your other account.',
   'Έχεις ένα συμβόλαιο': 'You have a contract',
   'Είναι μόνο για σένα. Πάτα για να το διαβάσεις.': 'It is only for you. Tap to read it.',
-  'Διάβασέ το ως το τέλος. Μετά υπογράφεις.': 'Read it to the end. Then you sign.',
+  'Είναι μόνο για σένα. Μπες με το Google σου για να το διαβάσεις.': 'It is only for you. Sign in with your Google account to read it.',
+  'Για:': 'For:',
   'Έχω ένα συμβόλαιο για σένα. Διάβασέ το ως το τέλος πριν υπογράψεις:': 'I have a contract for you. Read it to the end before you sign:',
   'Το συμβόλαιό σου σε περιμένει για υπογραφή.': 'Your contract is waiting for your signature.',
   'Υπέγραψα το συμβόλαιο.': 'I signed the contract.',
@@ -10201,7 +10202,6 @@ EN = {
   # The contract
   '{name} σε θέλει στην ομάδα': '{name} wants you on the team',
   'Σε θέλουμε στο επιτελείο': 'We want you on the staff',
-  'Διάβασε τους όρους και υπόγραψε.': 'Read the terms and sign.',
   'Συμβόλαιο': 'Contract',
   'Στην ομάδα': 'On the team',
   'Στην ομάδα: {name}': 'Team: {name}',

@@ -186,6 +186,16 @@ def brand():
   return config.BRAND_NAME
 
 
+@app.route('/og/contract.jpg')
+@app.route('/og/teams/<ref>.jpg')  # these two are still in some chats
+@app.route('/contract/<ref>/card.jpg')
+def og_contract(ref=None):
+  """The same for every contract (contracts.py), in the language that its page had (?l=)."""
+  with i18n.speaking(flask.request.args.get('l') or i18n.get_lang()):
+    word = i18n.gettext('Για:')
+  return jpg(drawn(og_cards.folder_card, word, brand()), 86400)
+
+
 @app.route('/og/page/<name>.png')
 def og_page(name):
   if name not in PAGES:

@@ -15,8 +15,8 @@ And I'm giving contracts to the different departments").
 4. Or they say "No, thanks". For QUIET nothing happens, so that they can change their mind. Then
    the job is nobody's again, and the CEO hears it.
 5. The link of a contract opens for one person. It says neither the job nor the name, and nobody
-   makes up another one (secret_pages.seal). In a chat it shows the paper, with the job on it only
-   if everybody may know that there is one (Branch.known).
+   makes up another one (secret_pages.seal). In a chat it is a closed folder, like every other
+   contract (contracts.py).
 6. An open position is a branch with nobody that the admins look for somebody for (Config.jobs).
    Whoever may have it finds it in /jobs/ and says "I want it", in as many words as they like, or
    tells the CEO about a job that nobody has thought of yet. One that not everybody may know of

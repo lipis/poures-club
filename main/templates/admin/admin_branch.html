@@ -97,9 +97,7 @@
       <div>
         <a class="btn btn-success btn-lg" href="{{letter.chat}}?text={{(letter.text ~ ' ' ~ letter.link)|urlencode}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp" aria-hidden="true"></span> Send it on WhatsApp</a>
         <button type="button" class="btn btn-default btn-lg" data-contract-send="{{letter.link}}" data-text="{{letter.text}}"><span class="bi bi-share" aria-hidden="true"></span> Share or copy the link</button>
-        # if not one.known
-          <p class="text-muted">Everybody in the chat sees the picture, so it doesn’t say which job it is.</p>
-        # endif
+        <p class="text-muted">Everybody in the chat sees the picture, so it says neither which job it is nor for whom.</p>
       </div>
     </div>
   </section>
@@ -160,7 +158,8 @@
 # endmacro
 
 # block admin_content
-  <div class="hire-desk {{'is-free' if not holder}}">
+  ## The Share of the bottom bar sends the contract too, and not this page.
+  <div class="hire-desk {{'is-free' if not holder}}" {{'data-share-link="%s" data-share-text="%s"'|safe|format(letter.link, letter.text) if letter}}>
     <div class="hire-desk-who">
       {{who()}}
       # if letter

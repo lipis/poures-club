@@ -113,9 +113,9 @@ Everything is under **Admin** in the account menu.
   you first, and nothing else from your contacts is kept.
 - **A club needs a captain.** Open it in Admin > Departments and tap the face of whoever
   gets it, one of its members. That is their contract, ready to go on WhatsApp with one more
-  tap, and its link opens for nobody else. Their phone tells them too, ten minutes later, so
-  there is time to undo it. Captains can hand over to somebody else themselves, with the same
-  ten minutes.
+  tap, and its link opens for nobody else. The chat sees a closed folder, and not which job it
+  is or for whom. Their phone tells them too, ten minutes later, so there is time to undo it.
+  Captains can hand over to somebody else themselves, with the same ten minutes.
 - **They have it, and it is still locked.** Whoever gets something to run does a few small
   steps first and signs their contract, and that opens it. Until then it stays with you, and
   the members don't see whose it is going to be. Admin > Departments says how far each of them

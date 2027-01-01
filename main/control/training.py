@@ -25,6 +25,7 @@ import training
 import util
 
 from main import app
+from .hiring import letter_of
 from .hiring import no_contract
 from .hiring import WantForm
 from .history import viewer
@@ -127,11 +128,13 @@ def branch_training(key):
   if told.get('no'):
     return no_contract('no', undo=flask.url_for('training_no', key=key, said='again'))
   asked, boss_db = hiring.asked_for(key, me) if mine else [], branches.listener()
+  holder_db = None if mine or branch.fixed else branch.holder()
   return flask.render_template(
     'training.html',
     html_class='training-page',
     title='Το συμβόλαιό σου',
     quiet=branch.quiet,
+    letter=letter_of(branch, holder_db) if holder_db else None,
     seen=training.progress(branch, me if mine else None),
     one=branch,
     mine=mine,

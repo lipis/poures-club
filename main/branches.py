@@ -87,8 +87,8 @@ class Branch:
   fixed = False
   # Nothing about it is said outside its own room, not even on their own pages.
   quiet = False
-  # Everybody may hear that there is such a job (hiring.py): it says so on the picture that a chat
-  # shows of its contract, and it can be an open position. For the rest that picture says nothing.
+  # Everybody may hear that there is such a job (hiring.py): it is on the tree of the crew, it can
+  # be an open position, and whoever has it gets a business card.
   known = False
   # Others may be looking at a phone, or at the top of a page. There its name isn't said, only
   # its title.

@@ -368,6 +368,8 @@ The short list. If you want to change something here, talk about it first.
   the email of somebody who is here already, only an admin learns whose.
 - A guest who plays off the tour hasn't signed up for anything, so the site keeps their first
   name alone, and that one is public.
+- **A contract goes around closed.** A chat sees that there is one, and never what it is for, who
+  sends it or whose it is, because there may be more people in there than the one who signs.
 - A diploma of the Academy is public, with its number and its day, and so is that somebody sits
   in a box without one. Whoever still waits for theirs is there for the members alone. A "not this
   time" is between the two of them and the admins.

@@ -10,6 +10,7 @@ from google.appengine.ext import ndb
 
 import academy_calls
 import config
+import contracts
 import diplomas
 import family
 import fans
@@ -131,7 +132,7 @@ def login_required(f):
       return f(*args, **kwargs)
     if flask.request.path.startswith('/api/'):
       return flask.abort(401)
-    return flask.redirect(flask.url_for('signin', next=flask.request.url))
+    return ask_who()
 
   return decorated_function
 
@@ -251,13 +252,26 @@ def player_required(f):
 ###############################################################################
 # Sign in stuff
 ###############################################################################
+def ask_who():
+  """Who is it? They come back here after it, or to where they were when they tapped something
+  that is only saved. A contract asks at its own address, because that is what a chat reads."""
+  is_page = flask.request.method in ('GET', 'HEAD')
+  if is_page and contracts.is_one(flask.request.path) and not current_outsider_db():
+    return contract_page(flask.request.url)
+  here = flask.request.url if is_page else flask.request.referrer
+  return flask.redirect(flask.url_for('signin', next=here))
+
+
 @app.route('/signin/')
 def signin():
   outsider_db = current_outsider_db()
   if outsider_db:  # what brought them here is for the members
     flask.flash(i18n.gettext('Αυτό είναι για τα μέλη. Οι ομάδες μόνο κοιτάνε.'), category='info')
     return flask.redirect(teams.BOX)
-  return signin_page(util.get_next_url())
+  next_url = util.get_next_url()
+  if contracts.is_one(urlsplit(next_url).path):
+    return contract_page(next_url)
+  return signin_page(next_url)
 
 
 def signin_page(next_url, **graph):
@@ -271,6 +285,22 @@ def signin_page(next_url, **graph):
     **urls_for_oauth(next_url),
     **graph,
   )
+
+
+def contract_page(next_url):
+  """The same for whoever has come to read a contract, whichever it is (contracts.py)."""
+  page = flask.render_template(
+    'auth/contract.html',
+    title='Συμβόλαιο',
+    html_class='auth',
+    next_url=next_url,
+    **urls_for_oauth(next_url),
+    **contracts.graph(),
+  )
+  response = flask.make_response(page)
+  response.headers['Cache-Control'] = 'private, no-store'
+  response.headers['X-Robots-Tag'] = 'noindex, nofollow'
+  return response
 
 
 ###############################################################################
@@ -356,7 +386,7 @@ def not_signed_in(message):
     # In already: they went back to Google's page after it, or tapped twice.
     return flask.redirect(util.is_trusted_url(next_url) or flask.url_for('welcome'))
   flask.flash(i18n.gettext(message), category='info')
-  is_theirs = path == teams.BOX or path.startswith(teams.CONTRACTS)
+  is_theirs = path == teams.BOX or contracts.is_one(path)
   if is_theirs or family.INVITATION.match(path) or answers_call():
     return flask.redirect(path)
   return flask.redirect(flask.url_for('signin', next=next_url or None))

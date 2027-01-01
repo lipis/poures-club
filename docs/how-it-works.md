@@ -137,8 +137,12 @@ Admin > Departments. While nobody has it, they run it.
   closes in the meantime.
 - **With the signature comes a business card,** next to the contract: their name, the job and the
   address of their page, on a picture to hand out from the phone.
-- **The admins have it ready to send**, as a link that opens only for that member. A chat
-  shows the paper with it, and nothing on it that isn't for everybody.
+- **The admins have it ready to send**, as a link that opens only for that member.
+- **Every contract goes around closed**, whatever it is for: a job, a seat in a box, the list, the
+  team of the Academy, its diploma, another club, the roster of Stoixismash. In a chat its link is
+  a folder with the name on it blacked out, and it doesn't say what is in there, who sends it or
+  whose it is. Whoever opens one that needs an account, and isn't signed in, finds the same folder
+  with one button, and the contract comes right after it.
 - **Open positions** are on `/jobs/`, and the page of the clubs leads there while there is
   one. Whoever may have it says "I want it", with a few words or with none, and anybody in the
   crew can say what else they would like to run. The answer is a line, or the contract.
@@ -1347,7 +1351,7 @@ member, with a second job, or somebody from outside.
    Somebody new can go straight into the seat as well. In tennis it also suggests somebody,
    one at a time and with a reason: the one who always beats them knows what is wrong.
 6. **The contract** has four terms and an address of its own, which the member sends,
-   because the site sends no email. Another member finds it in the header and on their
+   because the site sends no email. A chat sees only a closed folder. Another member finds it in the header and on their
    page too, and signs with one tap. Everybody else agrees and signs with Google, from
    that address or from the sign-in page with the email the member gave. Whoever has no
    diploma signs for that with the same tap, and the seat is theirs the moment that the

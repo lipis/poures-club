@@ -1,7 +1,8 @@
 ## The training for a part of the club (training.py): how far they are, the steps one under the
 ## other, and at the end the contract to sign (hiring.py). It goes on top of them once it is signed,
 ## and for whoever runs it already. mine: for whoever has it. An admin sees it as it is for them, and
-## the taps do nothing. my_card: the business card of whoever has signed.
+## the taps do nothing: what they share from here is the link that opens for its owner (letter).
+## my_card: the business card of whoever has signed.
 # extends 'base.html'
 # import 'macro/branch.html' as branch with context
 # import 'macro/hiring.html' as hiring with context
@@ -193,7 +194,7 @@
 # endmacro
 
 # block content
-  <div class="training">
+  <div class="training" {{'data-share-link="%s" data-share-text="%s"'|safe|format(letter.link, letter.text) if letter}}>
     <div class="training-side">
       <header class="training-top">
         # if not mine

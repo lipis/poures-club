@@ -47,6 +47,7 @@ import avatars
 import camps
 import clubs
 import config
+import contracts
 import diplomas
 import flags
 import google_contacts
@@ -1207,14 +1208,11 @@ def paper(scene, job=None, **more):
   the Academy, 'no', or why there is nothing to sign: 'hired', 'refused', 'over', 'taken' for
   somebody with no account, who may well be the one that signed it, or 'member' for one that is
   only for the list."""
-  picture = 'og_contract' if job else 'og_teams'
   return flask.render_template(
     'teams/contract.html',
     html_class='contract-page',
     title=_('Συμβόλαιο'),
-    share_title=wants_you(job) if job else None,
-    og_image=flask.url_for(picture, **({'ref': job.ref, 'l': i18n.get_lang()} if job else {})),
-    description=_('Διάβασε τους όρους και υπόγραψε.'),
+    **contracts.graph(),
     scene=scene,
     job=job,
     longest=teams.LONGEST,
@@ -1434,27 +1432,3 @@ def og_outsider(username):
     brand(),
   )
   return jpg(card, 3600, private=not is_for_all(outsider_db))
-
-
-@app.route('/og/teams/<ref>.jpg')
-def og_contract(ref):
-  """In the language that the page of it had (?l=)."""
-  contract_db = teams.on_paper(ref)
-  owner_db = member_of(contract_db) if contract_db else None
-  if not contract_db or (contract_db.user_key and not (owner_db and owner_db.active)):
-    flask.abort(404)
-  lang = flask.request.args.get('l')
-  if lang in i18n.LANGUAGES:
-    flask.g.lang = lang
-  job = teams.Job(contract_db, owner_db)
-  card = drawn(
-    og_cards.contract_card,
-    wants_you(job),
-    _('Συμβόλαιο'),
-    '%s · %s' % (_(job.role.name), _(job.sport_name)),
-    pinned(owner_db) if owner_db else [],
-    owner_db.nickname if owner_db else '',
-    '',
-    brand(),
-  )
-  return jpg(card, 3600, private=True)

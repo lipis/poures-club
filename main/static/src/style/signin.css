@@ -29,6 +29,23 @@
   }
 }
 
+/* A contract, with its folder from edge to edge (auth/contract.html). */
+.auth-folder {
+  padding-top: 0;
+  overflow: clip;
+  img {
+    display: block;
+    width: calc(100% + 56px);
+    max-width: none;
+    height: auto;
+    margin: 0 -28px 24px;
+    @media (--phone) {
+      width: calc(100% + 36px);
+      margin-inline: -18px;
+    }
+  }
+}
+
 .auth-head {
   text-align: center;
   margin-bottom: 24px;

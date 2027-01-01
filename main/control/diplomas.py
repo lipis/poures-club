@@ -133,7 +133,7 @@ def diploma(username):
   if not scene:
     if auth.account_db():
       flask.abort(404)
-    return flask.redirect(flask.url_for('signin', next=flask.request.url))  # it may be for them
+    return auth.ask_who()  # it may be for them
   jobs = teams.of_worker(worker_db)
   person = teams.person_of(worker_db, jobs, paper)
   is_boss = diplomas.signs(auth.current_user_db())
