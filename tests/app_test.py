@@ -50176,6 +50176,13 @@ class AppTest(unittest.TestCase):
       film = re.search('"film": "/p/(.*?)"', page)[1]
       self.assertTrue(os.path.exists(os.path.join(self.app.root_path, 'static', film)))
 
+  def test_tv_only_the_page_of_a_huge_screen_takes_no_taps(self):
+    # Other things are called is-big too, such as a front page or a photo, and they open.
+    path = os.path.join(os.path.dirname(self.config.__file__), 'static/src/style/big-screen.css')
+    with open(path, encoding='utf-8') as css:
+      rules = re.findall(r'^([^\s@/][^{]*) \{\n([^}]*)', css.read(), re.M)
+    self.assertEqual([who for who, what in rules if 'pointer-events' in what], ['html.is-big'])
+
   def test_tv_a_phone_is_the_remote_of_a_huge_screen(self):
     screen, other = self.app.test_client(), self.app.test_client()
     code, others = self.big_code(screen), self.big_code(other)
