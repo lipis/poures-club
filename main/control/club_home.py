@@ -40,6 +40,7 @@ ICONS = {
   clubs.MARATHON: 'stopwatch',
   clubs.CYCLING: 'bicycle',
   clubs.TRAILS: 'triangle-fill',
+  clubs.SNOW: 'snow2',
   clubs.BULLDOGS: 'cup-straw',
   clubs.STUDIO: 'vinyl',
   clubs.WARCRAFT: 'controller',

@@ -1,0 +1,28 @@
+## A coach of the Poures Academy, on its page and on that of the club that they coach. Import it
+## with context.
+# import 'macro/team.html' as team
+
+## As in the box where they sit (macro/team.html, seat): whoever hasn't signed yet has no page to
+## open, and only the members read who it is.
+# macro card(job)
+  # set who = worker_on(job)
+  # set on_snow = job.sport == 'snow'
+  <{{'a' if who else 'div'}} class="story-card academy-owner"{% if who %} href="{{url_for('player_profile', username=who.username)}}"{% endif %}>
+    # if who
+      <span class="team-photo"><img class="academy-face" src="{{who.avatar_url_size(256)}}" alt="" loading="lazy">{{team.unlicensed(who) if job.is_on}}</span>
+    # else
+      <span class="academy-face is-empty"><span class="bi bi-{{job.role.icon}}" aria-hidden="true"></span></span>
+    # endif
+    <span class="academy-owner-text">
+      <small>{{_('Εκπαιδευτής') if on_snow else _(job.role.name)}} · {{_(job.sport_name)}}</small>
+      <b>{{name_on(job)}} {{team.flag(job.worker or job.db)}}</b>
+      # if not job.is_on
+        <span>{{_(job.talks)}}</span>
+      # elif on_snow
+        <span>{{_('«Λύγισε τα γόνατα.» Το λέει από τον Δεκέμβρη μέχρι τον Απρίλη.')}}</span>
+      # else
+        <span>{{_('Φωνάζει από την κερκίδα, για το καλό μας.')}}</span>
+      # endif
+    </span>
+  </{{'a' if who else 'div'}}>
+# endmacro

@@ -1,7 +1,7 @@
 """The worlds of Panta Rhei: what each club makes of a member's life (Lipis,
 2026-12-23). Round numbers are nobody's; an Agent waits for a power of two, a
 poker player for four of a kind, a cyclist wants to know how far the Moon is,
-and on Trails a life goes up a metre a week. A world is what the club sees in
+and on Trails a life goes up a metre a week and in the Snow down. A world is what the club sees in
 today, and the marks of a life: the ones that went by and the ones it is coming
 to.
 
@@ -465,6 +465,46 @@ def trails_today(life):
 
 
 ###############################################################################
+# Snow: the same metre for every week, downhill
+###############################################################################
+# In metres, from the start to the finish.
+STREIF, LAUBERHORN, SARENNE = 3312, 4480, 16000
+TURN = 360  # degrees: one for every week, in the air
+TURNS = 8  # as many as there are before the Streif
+SNOW = [
+  *(
+    (
+      When(TURN * n, 'weeks'),
+      partial(_count, '{n} στροφές στον αέρα', n) if n > 1 else 'Μια στροφή στον αέρα',
+    )
+    for n in range(1, TURNS + 1)
+  ),
+  (When(1924, 'weeks'), 'Chamonix 1924, οι πρώτοι χειμερινοί Ολυμπιακοί'),
+  (When(1965, 'weeks'), '1965, το πρώτο snowboard: δύο σκι δεμένα μαζί'),
+  (When(1998, 'weeks'), 'Nagano 1998, το snowboard στους Ολυμπιακούς'),
+  (When(STREIF, 'weeks'), 'Η Streif στο Kitzbühel, από πάνω μέχρι κάτω'),
+  (When(LAUBERHORN, 'weeks'), 'Το Lauberhorn στο Wengen, πιο μακριά κατάβαση δεν έχει'),
+]
+
+
+def snow_today(life):
+  metres = life.weeks
+  number, what, line = _many(metres, 'μέτρο', 'μέτρα')
+  return Today(
+    number,
+    what,
+    _('Ένα για κάθε εβδομάδα ζωής, όλο κατηφόρα.'),
+    line,
+    distances=_shares(
+      metres,
+      ('snow2', 'Η Streif', STREIF),
+      ('snow2', 'Το Lauberhorn', LAUBERHORN),
+      ('snow2', 'Η Sarenne', SARENNE),
+    ),
+  )
+
+
+###############################################################################
 # Bulldogs: dog years, and what a beer mat knows
 ###############################################################################
 # Seven for each one of ours. They all have a birthday, so there is always one to drink to, and
@@ -658,6 +698,7 @@ WORLDS = {
   clubs.MARATHON: (_marathon_marks(), marathon_today),
   clubs.CYCLING: (_km_marks(), cycling_today),
   clubs.TRAILS: (TRAILS, trails_today),
+  clubs.SNOW: (SNOW, snow_today),
   clubs.BULLDOGS: (_dog_marks(), bulldogs_today),
   clubs.STUDIO: (_studio_marks(), studio_today),
   clubs.WARCRAFT: (WARCRAFT, warcraft_today),

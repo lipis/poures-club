@@ -13,6 +13,8 @@ WARCRAFT = 'warcraft3'
 MARATHON = 'marathon'
 CYCLING = 'cycling'
 TRAILS = 'trails'
+# Skiing and snowboarding, under one name and with nothing that tells them apart.
+SNOW = 'snow'
 BULLDOGS = 'bulldogs'
 STUDIO = 'studio'
 POKER = 'poker'
@@ -23,9 +25,9 @@ GARMIN = (MARATHON, CYCLING, TRAILS)
 BY_INVITATION = (AGENTS,)
 
 # (key, icon, name); icon is main/static/img/clubs/<icon>.svg
-# Tennis, poker, chess, agents, the endurance ones, the pub to sit down after them, the Studio with
-# its bands, Warcraft III last, and after it the clubs with no page yet (Lipis, 2026-12-22, issue
-# 244). Tennis is the main event and always leads.
+# Tennis, poker, chess, agents, the endurance ones and the snow, the pub to sit down after them, the
+# Studio with its bands, Warcraft III last, and after it the clubs with no page yet (Lipis,
+# 2026-12-22, issue 244). Tennis is the main event and always leads.
 CLUBS = [
   (TENNIS, 'tennis', 'Τένις'),
   (POKER, 'poker', 'Πόκερ'),
@@ -34,6 +36,7 @@ CLUBS = [
   (MARATHON, 'marathon', 'Μαραθώνιος'),
   (CYCLING, 'cycling', 'Ποδήλατο'),
   (TRAILS, 'trails', 'Trails'),
+  (SNOW, 'snow', 'Χιόνι'),
   (BULLDOGS, 'bulldogs', 'Bulldogs'),
   (STUDIO, 'studio', 'Studio'),
   (WARCRAFT, 'warcraft', 'Warcraft III'),

@@ -64,6 +64,12 @@ CLUBS = [
   ('marathon', 'Μαραθώνιος', 'Τα ρεκόρ μας στο τρέξιμο, από τα ρολόγια μας', '/clubs/marathon/'),
   ('cycling', 'Ποδήλατο', 'Τα ρεκόρ μας στο ποδήλατο, από τα ρολόγια μας', '/clubs/cycling/'),
   ('trails', 'Trails', 'Βουνά, trail και πεζοπορία. Μετράμε υψομετρικά.', '/clubs/trails/'),
+  (
+    'snow',
+    'Χιόνι',
+    'Σκι και snowboard, σε ένα club. Το χιόνι είναι το ίδιο.',
+    '/clubs/snow/',
+  ),
   ('bulldogs', 'Bulldogs', 'Οι θαμώνες. Μπίρα με κάθε αφορμή.', '/clubs/bulldogs/'),
   ('studio', 'Studio', 'Βγάζουμε μπάντες, με όλους τους δίσκους τους.', '/clubs/studio/'),
   ('warcraft', 'Warcraft III', 'Εκεί που ξεκίνησαν όλα, το {year}', '/clubs/warcraft3/'),

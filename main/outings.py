@@ -1,5 +1,5 @@
-"""Going out together: a run, a ride or a day on a mountain with whoever is up for it (Lipis,
-2026-12-30: "get off your phones, let's go for a run or a hike").
+"""Going out together: a run, a ride, a day on a mountain or one in the snow with whoever is
+up for it (Lipis, 2026-12-30: "get off your phones, let's go for a run or a hike").
 
 1. Whoever has the runners and the riders of the Academy says what, when and from where. The
    last one, a week later, is ready to go for one tap, and the form is there for the rest.
@@ -31,7 +31,7 @@ import model
 import push
 import slam_store
 
-RUN, RIDE, HIKE = 'run', 'ride', 'hike'
+RUN, RIDE, HIKE, SNOW = 'run', 'ride', 'hike', 'snow'
 # name: on its button. scene: how it is drawn (macro/academy_crew.html). icon: its picture.
 # clubs: whose phones hear of it, and whose pages have it. says: what it is about, in a message.
 # asks: the same as a question.
@@ -60,6 +60,14 @@ KINDS = {
     (*academy.CLUBS, clubs.TRAILS),
     'πάμε στο βουνό',
     'Πάμε στο βουνό;',
+  ),
+  SNOW: Kind(
+    'Χιόνι',
+    'snow',
+    '/p/img/clubs/snow.svg',
+    (clubs.SNOW,),
+    'πάμε στο χιόνι',
+    'Πάμε στο χιόνι;',
   ),
 }
 

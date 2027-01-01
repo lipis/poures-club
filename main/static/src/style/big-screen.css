@@ -1,8 +1,9 @@
 /* Poures TV on a huge screen (control/big_screen.py): what is in its frame, and the remote on the
    phone. The page around the frame has its own styles in it (templates/tv/big.html). */
 
-/* Nobody can press anything there, so nothing looks like it, and they read it from the sofa. */
-.is-big {
+/* Nobody can press anything there, so nothing looks like it, and they read it from the sofa.
+   Only the page itself: elsewhere is-big is just something big, which has to stay clickable. */
+html.is-big {
   cursor: none;
   pointer-events: none;
 }

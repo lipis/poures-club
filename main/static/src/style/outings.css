@@ -160,6 +160,14 @@
     --ground: var(--oc-green-6);
     --edge: var(--oc-green-8);
   }
+  &.is-snow {
+    --ground: var(--oc-white);
+    --edge: var(--oc-blue-1);
+    background: url('/p/img/christmas/snow.svg') 0 0 / 240px, linear-gradient(to top, var(--oc-blue-2), var(--oc-blue-5));
+    b {
+      background: var(--oc-blue-0);
+    }
+  }
   > li {
     position: relative;
     flex: 0 1 var(--big);

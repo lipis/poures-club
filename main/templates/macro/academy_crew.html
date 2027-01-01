@@ -1,8 +1,8 @@
 ## The potatoes of the Poures Academy (academy/home.html), one for each of its sports, out there
-## and not in a frame: scene('running'), scene('riding'), scene('tennis'). They stand at the
-## bottom of a drawing that a card cuts as wide as it is. Two more are for the days that nobody
+## and not in a frame: scene('running'), scene('riding'), scene('tennis'), scene('snow'). They stand
+## at the bottom of a drawing that a card cuts as wide as it is. Two more are for the days that nobody
 ## has a photo of yet (academy/own.html): scene('mountain') and scene('shop').
-# from 'macro/potato.html' import body, headband, helmet
+# from 'macro/potato.html' import beanie, body, headband, helmet
 
 # set ink = '#343a40'
 
@@ -60,8 +60,37 @@
   {{limb('M50 36Q62 34 63 16')}}
 # endmacro
 
+## On two planks, one a little ahead of the other, with the sticks behind.
+# macro skier(id)
+  <path d="M10 49L-6 73M62 45L44 76" fill="none" stroke-width="2.600"/><path d="M-7.500 68l5 3.500M41.500 71l6 3" fill="none" stroke-width="2"/>
+  {{limb('M41 48Q50 58 45 68')}}{{plank('M6 72H72Q80 72 83 65', '#1c7ed6')}}{{boot(46, 66)}}
+  {{limb('M14 37Q4 41 9 50')}}
+  {{limb('M25 48Q34 59 28 73')}}{{plank('M-10 78H56Q64 78 67 71', '#fa5252')}}{{boot(29, 72)}}
+  {{body(id)}}{{beanie('#15aabf', '#fff', '#fcc419')}}
+  {{limb('M48 39Q58 37 62 46')}}
+# endmacro
+
+## On one, sideways, with the arms wherever they are needed.
+# macro boarder(id)
+  {{limb('M14 36Q1 36-5 26')}}
+  {{limb('M23 47Q10 57 16 70')}}{{limb('M43 47Q57 57 50 70')}}
+  {{plank('M-9 66Q-5 75 4 75H62Q71 75 75 66', '#fcc419', 7.5)}}{{boot(17, 68)}}{{boot(51, 68)}}
+  {{body(id)}}{{helmet('#20c997', '#fff')}}
+  {{limb('M50 36Q63 36 69 26')}}
+# endmacro
+
+## d: the line that it makes on the snow.
+# macro plank(d, fill, wide=6.4)
+  <path d="{{d}}" fill="none" stroke-width="{{wide}}"/><path d="{{d}}" fill="none" stroke="{{fill}}" stroke-width="{{wide - 3.6}}"/>
+# endmacro
+
+## The boot of a ski or of a board, with the plank under 0, 0.
+# macro boot(x, y)
+  <path transform="translate({{x}} {{y}})" d="M-5-7.500H3.500V-3.500Q9-3 9 3H-5z" fill="#f1f3f5" stroke-width="2"/>
+# endmacro
+
 # macro potato_of(key, id)
-  {{runner(id) if key in ('running', 'mountain') else rider(id) if key == 'riding' else keeper(id) if key == 'shop' else player(id)}}
+  {{runner(id) if key in ('running', 'mountain') else rider(id) if key == 'riding' else skier(id) if key == 'snow' else boarder(id) if key == 'board' else keeper(id) if key == 'shop' else player(id)}}
 # endmacro
 
 ## One of them alone, on its way to somewhere (academy/athlete.html).
@@ -88,6 +117,13 @@
       <path d="M-60 130L66 34 122 84 206 8 286 88 332 58 470 136V160H-60z" fill="#adb5bd"/><path d="M206 8L176 35 192 45 206 36 222 47 236 38z" fill="#fff"/><path d="M66 34L44 51 60 55 68 48 84 50z" fill="#fff"/>
       <path d="M-60 116Q60 82 190 104 320 124 460 84V160H-60z" fill="#69db7c"/>
       <path d="M-60 128Q90 112 210 124 330 134 460 116V170H-60z" fill="#a9763f"/><path d="M96 146h16M182 152h20M276 144h14M146 138h9M240 136h11" stroke="#7a5228" stroke-width="3.5" stroke-linecap="round"/>
+    # elif key == 'snow'
+      ## One of them on two planks, one of them on one, and the pines have seen it all before.
+      <path d="M-60 92L34 34 78 66 168 6 250 76 318 30 470 96V160H-60z" fill="#a5d8ff"/><path d="M168 6L140 24.500 156 30 168 22 182 34 194 28z" fill="#fff"/><path d="M34 34L10 49 26 52 36 46 50 54 55 49z" fill="#fff"/><path d="M318 30L299 43 310 47 320 41 332 48 338 39z" fill="#fff"/>
+      # for x, y, size in [(20, 104, 1), (52, 112, 0.7), (338, 124, 0.75), (372, 126, 1.1), (200, 112, 0.6)]
+        <g transform="translate({{x}} {{y}}) scale({{size}})"><path d="M-3-6h6V6h-6z" fill="#495057"/><path d="M0-58L14-34H8L19-16H11L23 0H-23L-11-16H-19L-8-34H-14z" fill="#2b8a3e"/><path d="M0-58L10-41 3-44-2-38-10-41zM9-32l6 9.500-7-3-6 6-7-6-8 3L-9-32q9 4 18 0z" fill="#fff"/></g>
+      # endfor
+      <path d="M-60 92Q60 98 180 116 320 138 470 134V170H-60z" fill="#fff"/><path d="M-60 128Q90 122 220 142 330 156 470 150V170H-60z" fill="#d0ebff"/>
     # elif key == 'shop'
       <path d="M-60-10H460V132H-60z" fill="#ffe8cc"/><path d="M-60 128H460V170H-60z" fill="#ced4da"/><path d="M-60 128H460" stroke="#adb5bd" stroke-width="3"/>
       ## What is in the window, and the door.
@@ -103,8 +139,10 @@
       <g stroke-linecap="round"><path d="M318 72V128M318 76H460" stroke="#343a40" stroke-width="4"/><path d="M318 76H460" stroke="#fff" stroke-width="6"/><path d="M318 90H460M318 104H460M318 118H460M336 80V126M354 80V126M372 80V126M390 80V126" stroke="#fff" stroke-width="1.5" stroke-opacity=".9"/></g>
       <g transform="translate(280 40)"><path d="M-34 14L-14 5M-30 24L-13 11" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-opacity=".9"/><rect x="-9" y="-9" width="18" height="18" rx="9" fill="#d8f5a2" stroke="{{ink}}" stroke-width="2.4"/><path d="M-6-6q6 6 1 13M6-6q-6 6-1 13" fill="none" stroke="#fff" stroke-width="1.6"/></g>
     # endif
-    <g transform="translate({{'150 30' if key != 'riding' else '142 24'}}) scale(1.25)" stroke="{{ink}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      {{potato_of(key, 'crew-' ~ key)}}
-    </g>
+    # for who, place in ([('snow', '102 31) rotate(8'), ('board', '218 47) rotate(7')] if key == 'snow' else [(key, '142 24' if key == 'riding' else '150 30')])
+      <g transform="translate({{place}}) scale({{1.05 if key == 'snow' else 1.25}})" stroke="{{ink}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        {{potato_of(who, 'crew-' ~ who)}}
+      </g>
+    # endfor
   </svg>
 # endmacro

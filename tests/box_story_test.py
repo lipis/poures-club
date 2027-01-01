@@ -53,7 +53,7 @@ def changed(one, other):
 
 class BoxStoryTest(unittest.TestCase):
   def test_every_job_and_every_sport(self):
-    # Each job once, in the last sport that has it: all three sports have one of their own.
+    # Each job once, in the last sport that has it: every sport has one of their own.
     jobs = {key: sport for sport, keys in teams.SEATS.items() for key in keys}
     self.assertEqual(set(jobs), set(teams.ROLE))
     jobs |= {'main': 'tennis'}

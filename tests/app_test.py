@@ -254,7 +254,7 @@ class AppTest(unittest.TestCase):
 
     pages = [url for _, _, _, url in importlib.import_module('control.history').CLUBS if url]
     keys = [url.split('/')[2] for url in pages if url.startswith('/clubs/')]
-    self.assertEqual(len(keys), 9)
+    self.assertEqual(len(keys), 10)
     for key in keys:
       neo.clubs = [key]
       neo.put()
@@ -303,7 +303,7 @@ class AppTest(unittest.TestCase):
     # Tennis leads, with the top of its ranking. Some clubs have no page yet.
     links = re.findall(r'<a class="lobby-club-link" href="([^"]+)"', page)
     self.assertEqual(links[0], '/clubs/tennis/')
-    self.assertEqual(len(set(links)), 9)
+    self.assertEqual(len(set(links)), 10)
     for path in links:
       self.assertEqual(self.client.get(path).status_code, 200, path)
     top = page[page.index('class="lobby-top"') : page.index('class="lobby-door"')]
@@ -1267,8 +1267,8 @@ class AppTest(unittest.TestCase):
     icons = lambda page: re.findall(
       r'class="club-icon" src="/p/img/clubs/([\w-]+)\.svg"', page[page.index('id="clubs"') :]
     )
-    open_ones = ['tennis', 'chess', 'agents', 'marathon', 'cycling', 'trails', 'bulldogs']
-    open_ones += ['studio', 'warcraft']
+    open_ones = ['tennis', 'chess', 'agents', 'marathon', 'cycling', 'trails', 'snow']
+    open_ones += ['bulldogs', 'studio', 'warcraft']
     self.assertEqual(icons(page), open_ones + ['padel', 'beach-volley', '3on3'])
     self.assertEqual(icons(self.as_seen_by(self.bob, '/clubs/'))[:3], ['tennis', 'poker', 'chess'])
     self.client.get('/signout/')
@@ -2477,6 +2477,7 @@ class AppTest(unittest.TestCase):
       ('/clubs/marathon/', '/og/marathon.png'),
       ('/clubs/cycling/', '/og/cycling.png'),
       ('/clubs/trails/', '/og/trails.png'),
+      ('/clubs/snow/', '/og/snow.png'),
     ]:
       html = self.client.get(page).get_data(as_text=True)
       shown = re.search(r'<meta property="og:image" content="([^"]*)"', html).group(1)
@@ -2521,7 +2522,7 @@ class AppTest(unittest.TestCase):
     with mock.patch.object(og_image, 'render', wraps=og_image.render) as render:
       self.client.get('/og/page/clubs-page.png')
     self.assertEqual(render.call_args.kwargs['tiles'][0], 'tennis')
-    self.assertEqual(len(render.call_args.kwargs['tiles']), 9)
+    self.assertEqual(len(render.call_args.kwargs['tiles']), 10)
 
   def test_the_homepage_shares_all_the_clubs(self):
     from unittest import mock
@@ -2537,7 +2538,19 @@ class AppTest(unittest.TestCase):
       with mock.patch.object(og_image, 'render', wraps=og_image.render) as render:
         self.assertEqual(self.client.get(url).status_code, 200)
       self.assertIsNone(render.call_args.kwargs['theme'], url)
-      self.assertEqual(len(render.call_args.kwargs['around']), 9, url)
+      self.assertEqual(len(render.call_args.kwargs['around']), 10, url)
+
+  def test_every_club_is_in_the_pictures_of_all_of_them(self):
+    from unittest import mock
+
+    import og_image
+
+    for name, how in (('default', 'around'), ('clubs-page', 'tiles')):
+      with mock.patch.object(og_image, 'render', wraps=og_image.render) as render:
+        with mock.patch.object(og_image, '_paste_tiles') as paste:
+          self.client.get('/og/page/%s.png' % name)
+      drawn = [tile[0] for tile in paste.call_args.args[1]]
+      self.assertEqual(drawn, render.call_args.kwargs[how], name)
 
   def test_the_links_of_the_summits_say_nothing_to_a_chat(self):
     """The sign-in page is all that it finds, with what that says of any other page."""
@@ -12887,6 +12900,36 @@ class AppTest(unittest.TestCase):
       user_db.put()
     self.assertEqual(order('/', 'invited'), wanted)
 
+  def test_the_page_of_snow(self):
+    path = '/clubs/snow/'
+    chairs = lambda page: re.findall(r'<li class="snow-chair">.*?<b>([^<]+)</b>', page, re.S)
+    # Nobody yet: the lift goes round without anybody, and there is a door.
+    page = self.page(path)
+    self.assertIn('Το λιφτ γυρίζει άδειο', page)
+    self.assertEqual((chairs(page), page.count('is-empty')), ([], 3))
+    self.assertIn('id="join"', page)
+    for name in ('zoe', 'ian', 'yan'):
+      self.member_of(name, 'snow')
+    yan = self.model.User.get_by('username', 'yan')
+    yan.owns = ['snow']
+    yan.put()
+    page = self.page(path)
+    self.assertEqual(chairs(page), ['Yan', 'Ian', 'Zoe'])  # the captain first
+    self.assertEqual(page.count('<small>Yeti</small>'), 1)
+    self.assertNotIn('γυρίζει άδειο', page)
+    # Whoever is in it has no door, and hears who says when, once there is somebody to say it.
+    page = self.as_seen_by(yan, path)
+    self.assertNotIn('id="join"', page)
+    self.assertNotIn('Πότε πάμε;', page)
+    self.open_academy()
+    self.assertIn('Πότε πάμε;', self.as_seen_by(yan, path))
+    self.assertNotIn('Πότε πάμε;', self.as_seen_by(self.carol, path))
+    self.sign_out()
+    self.assertIn('href="/academy/#snow"', self.page(path))
+    card = self.page('/academy/').split('id="snow"', 1)[1].split('</section>')[0]
+    self.assertIn('<dd>3</dd>', card)
+    self.assertIn('href="/clubs/snow/"', card)
+
   def test_garmin_heroes_show_their_captain(self):
     for club, title, english in (
       ('marathon', 'Προπονητής', 'Coach'),
@@ -20905,6 +20948,25 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.wait(minutes=11), ['ann', 'pan', 'una'])
     self.assertEqual({heard.to: heard.title for heard in self.heard}['pan'], 'Πάμε στο βουνό;')
 
+  def test_a_day_in_the_snow(self):
+    mia = self.runs_the_athletes()
+    ann = self.model.User.get_by('username', 'ann')  # a runner, and so an animal
+    self.member_of('pan', 'snow')
+    self.login(mia)
+    self.start_clock('outings', 'control.outings')
+    out = self.goes_out(kind='snow', where='At the lift')
+    # The phones of that club ring, and of no other.
+    self.assertEqual(self.wait(minutes=11), ['pan'])
+    self.assertEqual(self.heard[-1].title, 'Πάμε στο χιόνι;')
+    # It is on the page of Snow, for the crew alone, and there they are all potatoes.
+    self.login(ann)
+    self.assertIn('At the lift', self.page('/clubs/snow/'))
+    self.assertNotIn('At the lift', self.page('/clubs/trails/'))
+    self.says_in(out, next='/clubs/snow/')
+    self.assertEqual(self.start_line(self.page('/clubs/snow/')), (['Mia', 'Ann'], 2))
+    self.sign_out()
+    self.assertNotIn('At the lift', self.page('/clubs/snow/'))
+
   def test_an_outing_that_nobody_heard_of_yet(self):
     mia = self.runs_the_athletes()
     self.login(mia)
@@ -28672,7 +28734,7 @@ class AppTest(unittest.TestCase):
     self.lock_doors()
     self.neo.garmin = 'MrAnderson'
     self.neo.put()
-    pages = ['/clubs/%s/' % key for key in ('chess', *clubs.GARMIN, 'warcraft3')]
+    pages = ['/clubs/%s/' % key for key in ('chess', *clubs.GARMIN, 'snow', 'warcraft3')]
     for user_db in (None, self.neo, self.bob):
       if user_db:
         self.login(user_db)
@@ -33129,7 +33191,7 @@ class AppTest(unittest.TestCase):
     neo = self.member_of('neo')  # signed in, and in no club
     everybody = {'news', 'movie', 'weather', 'wanted', 'watch', 'perfume', 'archive'}
     everybody |= {'chess', 'run', 'ride', 'air', 'vhs', 'agents', 'winner', 'poures', 'smash'}
-    everybody |= {'champion', 'title_match', 'regulars', 'crazy', 'figure', 'painting'}
+    everybody |= {'champion', 'title_match', 'regulars', 'lift', 'crazy', 'figure', 'painting'}
     everybody |= {'tonight', 'yacht', 'shine', 'shirt', 'car', 'gift', 'real'}
     everybody |= {'guess', 'mate', 'quiz', 'teletext', 'pair', 'useless', 'departures', 'postcard'}
     everybody |= {'excuses', 'stars', 'lost', 'interruption', 'fukitol', 'studio'}
@@ -33432,8 +33494,8 @@ class AppTest(unittest.TestCase):
       user_db.key.delete()
     self.bob.elo = float(self.config.START_ELO)
     self.bob.put()
-    always = {'watch', 'vhs', 'agents', 'regulars', 'winner', 'poures', 'smash', 'painting'}
-    always |= {'tonight', 'yacht', 'shine', 'shirt', 'real', 'company', 'studio'}
+    always = {'watch', 'vhs', 'agents', 'regulars', 'lift', 'winner', 'poures', 'smash'}
+    always |= {'painting', 'tonight', 'yacht', 'shine', 'shirt', 'real', 'company', 'studio'}
     # Nobody has ever played: there is still a riddle, and a potato with a suitcase.
     always |= {'quiz', 'teletext', 'useless', 'departures', 'postcard'}
     always |= {'excuses', 'stars', 'lost', 'interruption', 'fukitol'}
@@ -50472,6 +50534,13 @@ class AppTest(unittest.TestCase):
       film = re.search('"film": "/p/(.*?)"', page)[1]
       self.assertTrue(os.path.exists(os.path.join(self.app.root_path, 'static', film)))
 
+  def test_tv_only_the_page_of_a_huge_screen_takes_no_taps(self):
+    # Other things are called is-big too, such as a front page or a photo, and they open.
+    path = os.path.join(os.path.dirname(self.config.__file__), 'static/src/style/big-screen.css')
+    with open(path, encoding='utf-8') as css:
+      rules = re.findall(r'^([^\s@/][^{]*) \{\n([^}]*)', css.read(), re.M)
+    self.assertEqual([who for who, what in rules if 'pointer-events' in what], ['html.is-big'])
+
   def test_tv_a_phone_is_the_remote_of_a_huge_screen(self):
     screen, other = self.app.test_client(), self.app.test_client()
     code, others = self.big_code(screen), self.big_code(other)
@@ -61861,6 +61930,8 @@ class AppTest(unittest.TestCase):
           ('Η πιο μεγάλη διαδρομή', '236,4 χλμ.'),
         ],
         [('παίχτες', '2'), ('αγώνας φέτος', '1'), ('αγώνες από την αρχή', '2')],
+        # Nobody counts anything in the snow.
+        [('σανίδες στα πόδια', '1 ή 2'), ('τρόποι να πέσεις', '∞')],
       ],
     )
     self.assertIn('<b>61.200</b>', page)
@@ -61941,6 +62012,32 @@ class AppTest(unittest.TestCase):
     until = (day_in_greece() - timedelta(9)).isoformat()
     self.set_days(self.contract_at(address), (since, until))
     self.assertNotIn('Kenji', people())
+
+  def test_who_teaches_the_snow(self):
+    self.open_academy(tennis=self.bob)
+    title = 'Εκπαιδευτής · Χιόνι'
+    paths = '/academy/', '/clubs/snow/'
+    # In the first seat of the one who owns it, and not of the one who has the tennis.
+    self.hire(self.bob, sport='snow', name='Otto Out', country='de')
+    self.hire(self.alice, sport='snow', role='second', name='Sven Slice', country='se')
+    for path in paths:
+      self.assertNotIn(title, self.as_seen_by(self.carol, path))
+    # She isn't in the club, and has that box all the same.
+    self.assertIn('sport=snow', self.as_seen_by(self.alice, '/teams/'))
+    address = self.hire(self.alice, sport='snow', name='Flake McPow', country='ca')
+    for path in paths:
+      page = self.as_seen_by(self.carol, path)
+      self.assertIn(title, page)
+      self.assertIn('Flake McPow', page)
+      self.sign_out()
+      self.assertIn(title, self.page(path))
+      self.assertNotIn('Flake', self.page(path))
+    self.sign(address, name='Flake McPow')
+    self.pen(self.alice, self.outsider_named('Flake McPow'))
+    for path in paths:
+      page = self.main_of(path)
+      self.assertIn('href="/flake.mcpow/"', page)
+      self.assertIn('Λύγισε τα γόνατα', page)
 
   def test_who_runs_what_in_the_academy(self):
     self.runners_and_riders(day_in_greece())

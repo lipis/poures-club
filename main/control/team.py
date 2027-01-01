@@ -40,6 +40,7 @@ import flask_wtf
 import segno
 import wtforms
 
+import academy
 import auth
 import avatars
 import camps
@@ -510,6 +511,8 @@ def box_of(owner_db, jobs, people, only=None):
   else:
     theirs = {job.sport for job in mine + refusals} | {sport}
     theirs |= set(owner_db.club_tags_keys()) if owner_db else set()
+    # Whoever teaches the snow in the Academy sits in the box of its owner (control/academy.py).
+    theirs |= {clubs.SNOW} if owner_db and academy.manages(owner_db) else set()
     sports = [key for key in teams.SPORTS if key in theirs] or list(teams.SPORTS)
     sport = sport if sport in sports else sports[0]
   crew = crew_for(owner_db, sport, role, mine, jobs) if role else []

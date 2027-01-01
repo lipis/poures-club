@@ -66,6 +66,7 @@ ICONS = (
   'briefcase',
   'mic',
   'person-badge',
+  'life-preserver',
 )
 
 

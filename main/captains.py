@@ -21,6 +21,8 @@ TITLES = {
   clubs.MARATHON: ('Προπονητής', 'ο νέος προπονητής', 'προπονητή'),
   clubs.CYCLING: ('Αρχηγός του δρόμου', 'ο νέος αρχηγός του δρόμου', 'αρχηγό του δρόμου'),
   clubs.TRAILS: ('Οδηγός βουνού', 'ο νέος οδηγός βουνού', 'οδηγό βουνού'),
+  # Somebody has seen them up there, a little blurred.
+  clubs.SNOW: ('Yeti', 'ο νέος Yeti', 'Yeti'),
   # Of a pub, and what a dog calls its owner.
   clubs.BULLDOGS: ('Αφεντικό', 'το νέο αφεντικό', 'αφεντικό'),
   clubs.STUDIO: ('Παραγωγός', 'ο νέος παραγωγός', 'παραγωγό'),

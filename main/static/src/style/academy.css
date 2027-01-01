@@ -1,7 +1,7 @@
 /* The Poures Academy (academy/*.html). Its own page is as green as its logo, with a drawing for
    each sport. What it is run from is a blackboard with the plan on it in chalk, and cards. */
 
-/* The three potatoes (macro/academy_crew.html), as wide as their card. */
+/* The potatoes of the sports (macro/academy_crew.html), as wide as their card. */
 .academy-scene {
   display: block;
   width: 100%;
@@ -73,6 +73,17 @@
   display: grid;
   gap: 18px;
   margin-bottom: 18px;
+}
+/* One under the other, two and two, or the four of them in a row. */
+.academy-sports {
+  @media (--tablet-up) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @media (--desktop-up) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.academy-house {
   @media (--laptop-up) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -100,6 +111,16 @@
   &.is-tennis {
     --sport: var(--oc-teal-9);
     --sky: var(--oc-green-1);
+  }
+  /* It snows on this one (snow.css), but not on its words. */
+  &.is-snow {
+    --sport: var(--oc-blue-8);
+    --sky: var(--oc-blue-3);
+    position: relative;
+    > .snow-air {
+      bottom: auto;
+      height: 170px;
+    }
   }
   > .academy-scene {
     flex: none;
@@ -217,6 +238,9 @@
     font-weight: 800;
     line-height: 1.15;
     overflow-wrap: anywhere;
+    @media (--phone) {
+      font-size: 22px;
+    }
   }
   > span {
     color: var(--oc-gray-7);
