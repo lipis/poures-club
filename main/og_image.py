@@ -185,11 +185,11 @@ CLUB_TILES = 580, 100, 136, 12  # left, top, a small tile, gap
 
 def _club_tiles(img, keys):
   """A piece of each club's scene, the first one (tennis) twice the size. The rest go
-  next to it, up to four, and share the row under them, two there at least."""
+  next to it, up to four, and up to five share the row under them, two there at least."""
   left, top, size, gap = CLUB_TILES
   step = size + gap
   tiles = [(keys[0], left, top, size * 2 + gap, size * 2 + gap)]
-  beside, under = keys[1:5], keys[5:9]
+  beside, under = keys[1:5], keys[5:10]
   if len(under) == 1:
     beside, under = keys[1:4], keys[4:6]
   for index, key in enumerate(beside):
@@ -201,27 +201,36 @@ def _club_tiles(img, keys):
   _paste_tiles(img, tiles)
 
 
-ALL_CLUBS = 636, 65, 158, 13  # left, top, a tile, gap
+ALL_CLUBS = 636, 65, 500, 13  # left, top, the whole square, gap
 
 
 def _all_clubs(img, keys):
-  """The potato in the middle and the clubs around it, all the same size. There is
-  room for eight: with seven of them the last one is twice as wide, and with six the
-  first one too, so there is no hole."""
-  left, top, size, gap = ALL_CLUBS
+  """The potato in the middle and the clubs around it, all the same size. There is room for eight,
+  and with more of them for twelve, around a bigger potato. While a few are missing the last one is
+  twice as wide, and then the first one too and the one next to it, so there is no hole."""
+  left, top, side, gap = ALL_CLUBS
+  cells = 3 if len(keys) <= 8 else 4
+  size = (side - gap * (cells - 1)) // cells
   step = size + gap
-  spots = [(col, row) for row in range(3) for col in range(3) if (col, row) != (1, 1)]
-  wides = {len(keys) - 1: 8 - len(keys) > 0, 0: 8 - len(keys) > 1}
+  middle = range(1, cells - 1)
+  spots = [
+    (col, row)
+    for row in range(cells)
+    for col in range(cells)
+    if row not in middle or col not in middle
+  ]
+  keys = keys[: len(spots)]
+  wides = [len(keys) - 1, 0, 1][: len(spots) - len(keys)]
   tiles = []
-  for index, key in enumerate(keys[:8]):
+  for index, key in enumerate(keys):
     col, row = spots.pop(0)
     wide = size
-    if wides.get(index):
+    if index in wides:
       wide = size * 2 + gap
       spots.pop(0)
     tiles.append((key, left + col * step, top + row * step, wide, size))
   _paste_tiles(img, tiles)
-  img.alpha_composite(_logo(size), (left + step, top + step))
+  img.alpha_composite(_logo(step * len(middle) - gap), (left + step, top + step))
 
 
 def _paste_tiles(img, tiles):

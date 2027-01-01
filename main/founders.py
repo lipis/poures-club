@@ -43,6 +43,7 @@ WHERE = {
   clubs.TRAILS: '',
   clubs.SNOW: 'στο Χιόνι',
   clubs.BULLDOGS: 'στους Bulldogs',
+  clubs.STUDIO: 'στο Studio',
   clubs.WARCRAFT: 'στο Warcraft III',
   'padel': 'στο Padel',
   'beach-volley': 'στο Beach volley',

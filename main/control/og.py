@@ -26,6 +26,7 @@ import og_cards
 import og_image
 import races
 import slam_store
+import studio
 import teams
 import util
 
@@ -152,7 +153,7 @@ def og_station():
 
 @app.route('/og/fans.jpg')
 def og_fans():
-  line = 'Μία θύρα για το τένις, μία για το τρέξιμο, το ποδήλατο και το βουνό.'
+  line = 'Τρεις θύρες: για το τένις, για όσους τρέχουν, και για τις μπάντες.'
   return jpg(drawn(og_cards.fans_card, 'Poures Fan Club', line, brand()), 86400)
 
 
@@ -697,6 +698,42 @@ def og_bulldogs():
     ),
     3600,
   )
+
+
+@app.route('/og/studio.png')
+def og_studio():
+  return png(
+    og_image.render(
+      'Studio',
+      kicker='Club · Οι μπάντες μας',
+      subtitle='Όλοι οι δίσκοι τους, και οι συναυλίες που έρχονται.',
+      theme=club_keys.STUDIO,
+      brand=brand(),
+    ),
+    3600,
+  )
+
+
+@app.route('/og/studio/<string(length=8):ref>.jpg')
+def og_studio_band(ref):
+  """A band, with the sleeves of its newest records. Nobody hears of one that hasn't said yes."""
+  control = importlib.import_module('control.studio')
+  row = control.row_or_404(ref)
+  if not studio.is_out(row):
+    flask.abort(404)
+  acts = importlib.import_module('control.mtv_acts')
+  shelf = studio.discography(row.records, row.songs)
+  covers = acts.covers_of(ref, [record for record, _songs in shelf if record['cover']][:3])
+  songs = sum(len(songs) for _record, songs in shelf)
+  told = [
+    '%d %s' % (count, one if count == 1 else many)
+    for count, one, many in (
+      (len(shelf), 'δίσκος', 'δίσκοι'),
+      (songs, 'τραγούδι', 'τραγούδια'),
+    )
+    if count
+  ]
+  return jpg(drawn(og_cards.studio_band_card, row.name, ' · '.join(told), covers, brand()), 3600)
 
 
 @app.route('/og/records.png')

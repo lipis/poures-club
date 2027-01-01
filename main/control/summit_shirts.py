@@ -110,7 +110,7 @@ def rack_of(summit_db, me):
     summit_shirts.Trip(summit_db.name, when, year, *(here or (None, None)), len(there)),
     *styles_of(me, there, on_map=bool(here), founding=summit_db.founding),
     there,
-    summit_shirts.last_day(summit_db.starts) if waits else None,
+    summit_shirts.last_day(summit_db.starts) if waits and summit_db.starts else None,
     True,
     flask.url_for('summit_view', ref=summit_db.key.id()),
   )

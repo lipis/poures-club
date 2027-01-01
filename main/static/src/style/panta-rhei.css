@@ -86,6 +86,14 @@
     --brick: conic-gradient(from 270deg at 2px 50%, var(--thread) 90deg, transparent 0);
     --pattern: repeating-linear-gradient(var(--thread) 0 2px, transparent 2px 20px), var(--brick) 0 0 / 52px 40px, var(--brick) 26px 20px / 52px 40px;
   }
+  &[data-world='studio'] {
+    /* The grooves of a record. */
+    --from: color-mix(in srgb, var(--oc-grape-9) 58%, var(--oc-gray-9));
+    --to: var(--oc-gray-9);
+    --shine: var(--oc-orange-3);
+    --accent: var(--oc-grape-8);
+    --pattern: repeating-radial-gradient(ellipse 100% 108% at 88% 50%, transparent 0 9px, var(--thread) 9px 11px);
+  }
   &[data-world='warcraft3'] {
     --from: color-mix(in srgb, var(--oc-gray-9) 58%, var(--oc-indigo-9));
     --to: var(--oc-gray-9);

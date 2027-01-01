@@ -92,7 +92,9 @@ def ways(key):
       *academy,
     ],
     'poker': lambda: [club(clubs.POKER)],
-    'rooms': lambda: [club(clubs.BULLDOGS), club(clubs.AGENTS), club(clubs.WARCRAFT)],
+    'rooms': lambda: [
+      club(key) for key in (clubs.BULLDOGS, clubs.STUDIO, clubs.AGENTS, clubs.WARCRAFT)
+    ],
     'teams': lambda: [to('team_list', _('Οι ομάδες'))],
     'academy': lambda: academy,
     'tv': lambda: [

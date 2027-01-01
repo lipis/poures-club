@@ -8,6 +8,17 @@
   --scarf: var(--oc-indigo-7);
   --scarf-2: var(--oc-orange-5);
 }
+.fan-studio {
+  --scarf: var(--oc-pink-8);
+  --scarf-2: var(--oc-yellow-3);
+}
+/* Whoever is in two sections has a colour of each. */
+.fan-and-garmin {
+  --scarf-2: var(--oc-indigo-5);
+}
+.fan-and-studio {
+  --scarf-2: var(--oc-pink-5);
+}
 .fan-scarf,
 .fan-potato,
 .fan-cheer {
@@ -30,7 +41,7 @@
 }
 
 /* In the colours of the section, until it is on. */
-.btn-primary:is(.fan-tennis, .fan-garmin):not([aria-pressed='true']) {
+.btn-primary:is(.fan-tennis, .fan-garmin, .fan-studio):not([aria-pressed='true']) {
   border-color: var(--scarf);
   background: var(--scarf);
 }
@@ -372,12 +383,44 @@
   }
 }
 
+/* The stand over the gates, with all of them next to each other. */
+.fan-crowd {
+  position: relative;
+  margin: 0 0 24px;
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow);
+}
+.fan-count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+  position: relative;
+  margin: 0;
+  padding: 10px 26px 12px;
+  border-top: 10px solid var(--oc-gray-8);
+  background: var(--ui-card);
+  @media (--phone) {
+    padding: 10px 20px 12px;
+  }
+  b {
+    font-family: var(--font-family-display);
+    font-size: 22px;
+  }
+  small {
+    color: var(--ui-muted);
+    font-size: 14px;
+  }
+}
+
 /* The gates. */
 .fan-gates {
   display: grid;
   gap: 24px;
   @media (--desktop-up) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 .fan-gate {
@@ -461,18 +504,16 @@
     flex: none;
     width: 134px;
   }
-  .fan-scarf {
-    align-self: center;
-    width: 176px;
-    transform: rotate(-7deg);
+  @media (--desktop-up) {
+    padding: 0 22px 0 20px;
+    .fan-door {
+      width: 38%;
+    }
   }
   @media (max-width: 575px) {
     padding: 0 22px 0 20px;
     .fan-door {
       width: min(116px, 31vw);
-    }
-    .fan-scarf {
-      display: none;
     }
   }
 }

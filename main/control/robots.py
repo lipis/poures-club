@@ -34,6 +34,7 @@ def sitemap():
   more += [chess_url(one.user) for one in roster() if chess_url(one.user)]
   if academy_store.branch():
     more = [flask.url_for(room.endpoint) for room in ROOMS] + more
+    more.append(flask.url_for('academy_malaga'))
   response = flask.make_response(
     flask.render_template(
       'sitemap.xml',

@@ -546,6 +546,32 @@ def bulldogs_today(life):
 
 
 ###############################################################################
+# Studio: a life on records, one after the other
+###############################################################################
+ALBUM = 45  # minutes, as many as fit on the two sides
+ALBUMS = 100_000  # eight and a half years of them
+
+
+def _studio_marks():
+  albums = [
+    (When(minutes, 'minutes'), partial(_count, '{n} δίσκοι', ALBUMS * times))
+    for times, minutes in _steps(ALBUMS * ALBUM, 'minutes')
+  ]
+  return [
+    *albums,
+    (When(33, 'years', 122), '33⅓, όσες οι στροφές ενός δίσκου'),
+    (When(45, 'years'), '45, όσες οι στροφές ενός single'),
+    (When(78, 'years'), '78, όσες οι στροφές στο γραμμόφωνο'),
+  ]
+
+
+def studio_today(life):
+  number, what, line = _many(life.whole('minutes') // ALBUM, 'δίσκος', 'δίσκοι')
+  note = _('Σαράντα πέντε λεπτά ο καθένας, και κάποιος πρέπει να γυρίσει πλευρά.')
+  return Today(number, what, note, line)
+
+
+###############################################################################
 # Warcraft III: experience for every week, food for every year
 ###############################################################################
 # The experience a hero needs for level 2, 3... 10, and where the upkeep goes
@@ -674,6 +700,7 @@ WORLDS = {
   clubs.TRAILS: (TRAILS, trails_today),
   clubs.SNOW: (SNOW, snow_today),
   clubs.BULLDOGS: (_dog_marks(), bulldogs_today),
+  clubs.STUDIO: (_studio_marks(), studio_today),
   clubs.WARCRAFT: (WARCRAFT, warcraft_today),
   'padel': (_padel_marks(), padel_today),
   'beach-volley': (BEACH_VOLLEY, beach_volley_today),

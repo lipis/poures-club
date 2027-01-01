@@ -1,0 +1,97 @@
+## The summer camp of the Academy in Malaga (control/malaga.py): a day there, the clay, summer and
+## off season, the beaches, and nine coffees.
+# extends 'base.html'
+# import 'macro/malaga.html' as art
+
+# macro degrees(value, yes)
+{{value|num(1) if value % 1 else value|num}}{{'°' if yes}}
+# endmacro
+
+# block content
+  <div class="row history-page malaga">
+    <div class="col-xs-12">
+      <header class="malaga-hero">
+        <div class="malaga-hero-text">
+          <a class="malaga-home" href="{{url_for('academy_home', _anchor='camp')}}"><img src="/p/img/academy/mark.svg" alt=""> Poures Academy</a>
+          <h1>Poures Summer Camp</h1>
+          <p class="malaga-place"><span class="fi fi-es" aria-hidden="true"></span> {{_('Μάλαγα, Ισπανία')}}</p>
+          <p class="malaga-line">{{_(line)}}</p>
+          <p>{{_('Πότε είναι το επόμενο; Θα το γράψει ο πίνακας.')}}</p>
+        </div>
+        ## Whoever looks picks the hour, without a script.
+        <div class="malaga-day" role="radiogroup" aria-label="{{_('Μια μέρα εκεί')}}">
+          # for hour in malaga.DAY
+            <input class="pick-{{hour.key}}" type="radio" name="hour" id="hour-{{hour.key}}"{{' checked' if loop.first}}>
+          # endfor
+          {{art.scene()}}
+          <div class="malaga-hours">
+            # for hour in malaga.DAY
+              <label class="for-{{hour.key}}" for="hour-{{hour.key}}"><small>{{hour.at}}</small> <b>{{_(hour.name)}}</b></label>
+            # endfor
+          </div>
+          <div class="malaga-says">
+            # for hour in malaga.DAY
+              <p class="at-{{hour.key}}">{{_(hour.line)}}</p>
+            # endfor
+          </div>
+        </div>
+      </header>
+
+      <div class="malaga-two">
+        <section class="story-card malaga-clay">
+          <h2>{{_('Παντού χώμα')}}</h2>
+          <ul>
+            # for fact in malaga.CLAY
+              <li><b>{{fact.number}}</b> <span>{{_(fact.text)}}</span></li>
+            # endfor
+          </ul>
+        </section>
+
+        <section class="story-card malaga-year">
+          <h2>{{_('Καλοκαίρι και off season')}}</h2>
+          <p>{{_('Το καλοκαίρι κάνουμε camp. Και μόλις τελειώσει η σεζόν, εκεί στέλνουμε τους παίχτες μας. {n} ώρες ήλιο έχει ο χρόνος, κάποια θα βολεύει.', n=malaga.SUN|num)}}</p>
+          <table>
+            <thead><tr><td></td><th scope="col">{{_('Αύγουστος')}}</th><th scope="col">{{_('Δεκέμβριος')}}</th></tr></thead>
+            <tbody>
+              # for row in malaga.SEASONS
+                <tr><th scope="row"><span class="bi bi-{{row.icon}}" aria-hidden="true"></span> {{_(row.name)}}</th><td>{{degrees(row.summer, row.degrees)|trim}}</td><td>{{degrees(row.winter, row.degrees)|trim}}</td></tr>
+              # endfor
+            </tbody>
+          </table>
+        </section>
+      </div>
+
+      <h2 class="malaga-head">{{_('Τρεις παραλίες για αποθεραπεία')}}</h2>
+      <div class="malaga-beaches">
+        # for beach in malaga.BEACHES
+          <section class="story-card malaga-beach">
+            ## As wide as it is, next to the others.
+            <div class="malaga-strip" style="--wide: {{beach.width}}" aria-hidden="true"></div>
+            <h3 lang="es">{{beach.name}}</h3>
+            <small>{{_('{n} μ.', n=beach.length|num)}} × {{_('{n} μ.', n=beach.width|num)}}</small>
+            <p>{{_(beach.line)}}</p>
+          </section>
+        # endfor
+      </div>
+
+      <section class="story-card malaga-coffee">
+        <h2>{{_('Εννιά τρόποι να πεις «έναν καφέ»')}}</h2>
+        <p>{{_('Τους βάφτισε ένας καφετζής στο κέντρο, που βαρέθηκε να πετάει καφέδες. Διάλεξε πριν φτάσει ο σερβιτόρος.')}}</p>
+        <ol lang="es">
+          # for name, coffee in malaga.COFFEES
+            <li><span class="malaga-glass" style="--coffee: {{coffee}}%" aria-hidden="true"></span> <b>{{name}}</b></li>
+          # endfor
+        </ol>
+      </section>
+
+      <section class="malaga-brother">
+        <p lang="es">¡Hermano!</p>
+        <div>
+          <h2>{{_('Έτσι λένε εκεί τον αδερφό')}}</h2>
+          <p>{{_('Πολλοί από την παρέα έχουν εκεί σπίτι ή ρίζες. Οι υπόλοιποι έχουμε φίλους με σπίτι, που είναι ακόμα καλύτερο. Γι’ αυτό είμαστε φίλοι με την Ισπανία.')}}</p>
+        </div>
+      </section>
+      <p class="malaga-sources">{{_('Οι αριθμοί είναι από:')}} AEMET, seatemperature.net, spain.info, andalucia.com</p>
+    </div>
+  </div>
+# endblock

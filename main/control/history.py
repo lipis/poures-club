@@ -71,6 +71,7 @@ CLUBS = [
     '/clubs/snow/',
   ),
   ('bulldogs', 'Bulldogs', 'Οι θαμώνες. Μπίρα με κάθε αφορμή.', '/clubs/bulldogs/'),
+  ('studio', 'Studio', 'Βγάζουμε μπάντες, με όλους τους δίσκους τους.', '/clubs/studio/'),
   ('warcraft', 'Warcraft III', 'Εκεί που ξεκίνησαν όλα, το {year}', '/clubs/warcraft3/'),
   ('padel', 'Padel', '', None),
   ('beach-volley', 'Beach volley', '', None),

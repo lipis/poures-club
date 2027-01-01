@@ -26,7 +26,11 @@
             <p>{{row.when}}{{' · ' ~ row.place if row.place}}</p>
             {{cards.faces(row, 12)}}
           </div>
-          {{cards.coming(row, me, form, url_for('summit_list'))}}
+          # if row.open
+            <div class="summit-coming"><a class="btn btn-primary" href="{{url_for('summit_view', ref=row.id)}}#days"><span class="bi bi-calendar3" aria-hidden="true"></span> {{_('Πότε μπορείς;')}}</a></div>
+          # else
+            {{cards.coming(row, me, form, url_for('summit_list'))}}
+          # endif
         </section>
       # endfor
 

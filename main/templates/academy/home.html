@@ -1,6 +1,6 @@
 ## The page of the Poures Academy, for everybody (control/academy.py): its logo with the branch
-## that is open, its blackboard, the four sports, whoever runs or rides as the animals that they
-## are, the sauna, whoever runs it, the rules on the wall, the clubs that it is friends
+## that is open, its blackboard, the four sports, the summer camp, whoever runs or rides as the
+## animals that they are, whoever runs it, the rules on the wall, the clubs that it is friends
 ## with, and everybody of the staff.
 # extends 'base.html'
 # import 'macro/academy.html' as art
@@ -62,6 +62,20 @@
           </section>
         # endfor
       </div>
+
+      ## Every summer, and the big one is always there. Neither its days nor its address are here:
+      ## whoever runs the Academy has the blackboard for that.
+      <section class="story-card academy-camp" id="camp">
+        {{crew.scene('beach')}}
+        <div class="academy-camp-text">
+          <small>{{_('Εκτός σεζόν')}}</small>
+          <h2>Poures Summer Camp</h2>
+          <p class="academy-camp-place"><span class="fi fi-es" aria-hidden="true"></span> {{_('Μάλαγα, Ισπανία')}}</p>
+          <p>{{_('Κάθε καλοκαίρι η Academy κάνει camps, και το μεγάλο είναι στη Μάλαγα. Γι’ αυτό είμαστε φίλοι με την Ισπανία.')}}</p>
+          <p class="academy-camp-when">{{_('Πότε είναι το επόμενο; Θα το γράψει ο πίνακας.')}}</p>
+          <a class="academy-sport-more" href="{{url_for('academy_malaga')}}">{{_('Πάμε Μάλαγα;')}} <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
+        </div>
+      </section>
 
       # set animals = herd_animals()
       # if animals

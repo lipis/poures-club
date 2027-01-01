@@ -129,6 +129,7 @@
 @import './mtv-clip.css';
 @import './mtv-studio.css';
 @import './mtv-pass.css';
+@import './studio.css';
 @import './mtv-spots.css';
 @import './mtv-drop.css';
 @import './score-replay.css';
@@ -180,6 +181,7 @@
 @import './academy-house.css';
 @import './academy-now.css';
 @import './academy-calls.css';
+@import './academy-malaga.css';
 @import './academy-friends.css';
 @import './outings.css';
 @import './sauna.css';

@@ -5,10 +5,12 @@ stops. What is on goes by the clock and by nothing else (site/station-clock.ts),
 has it on hears the same: pips and the news on the hour, and then a song, a word, and a song.
 
 Nobody asks us for rights. Whoever wrote these has been dead for more than a century, and what we
-have done to them is ours: the notes are in site/station-songs.ts and site/radio-songs.ts. They are
-files, because a page that makes its music by itself stops when the phone goes in a pocket, and
-nobody would call that a radio. bin/radio_songs.mjs plays them once and keeps them in static/radio/,
-and writes in station_files.json what we have to know of each.
+have done to them is ours. Only the bands of the Studio are alive (studio.py): their songs come in
+between, whole, and because they have said so themselves. The notes of ours are in
+site/station-songs.ts and site/radio-songs.ts. They are files, because a page that makes its music by
+itself stops when the phone goes in a pocket, and nobody would call that a radio.
+bin/radio_songs.mjs plays them once and keeps them in static/radio/, and writes in
+station_files.json what we have to know of each.
 
 The voice belongs to the phone. Nothing that it says is a file, so it knows the news: the page has
 the words (control/station.py), in its own language and in English for a phone with no voice for it,
@@ -107,7 +109,7 @@ TALK = (
   'Η συνταγή της ημέρας. Πατάτες, βούτυρο, γάλα. Όπως χθες. Όπως αύριο.',
   'Ώρα για γυμναστική. Όρθιοι, μέχρι το ψυγείο, και πίσω. Τρία σετ.',
   'Ένας γείτονας μας ζήτησε να το χαμηλώσουμε. Το επόμενο είναι για εκείνον.',
-  'Μας ζητήσατε κάτι καινούργιο. Το πιο καινούργιο που έχουμε είναι του 1888.',
+  'Μας ζητήσατε κάτι καινούργιο. Το πιο καινούργιο από τα κλασικά μας είναι του 1888.',
   'Το ωροσκόπιο. Σήμερα όλα τα ζώδια θα ορκίζονται ότι ήταν άουτ.',
   'Μικρές αγγελίες. Πωλείται ρακέτα. Φταίει για όλα.',
   'Μια αφιέρωση, από το δεύτερο σερβίς στο πρώτο. Πάντα εδώ για σένα.',
