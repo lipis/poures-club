@@ -30,11 +30,13 @@ import io
 import uuid
 
 import flask
+from google.appengine.api import memcache
 from google.appengine.ext import ndb
 
 import band
 import branches
 import dj_sets
+import fans
 import gigs
 from i18n import gettext as _
 import model
@@ -42,6 +44,7 @@ import mtv_bands
 import mtv_desk
 import mtv_notify
 import photo
+import slam_store
 import studio
 import tracks
 import tv_guide
@@ -164,6 +167,7 @@ def change(ref, fn, is_gone=False):
   does whoever runs the channel when it was somebody else."""
   row = _change(ref, fn, is_gone)
   mtv_desk.touch()
+  memcache.delete(fans.MUSIC)
   if is_from_outside():
     mtv_notify.queue(row)
 
@@ -501,6 +505,7 @@ def mtv_studio_mp3(ref):
       'place': song.place,
       'video': '',
       'mp3': {'id': id, 'bytes': len(data)},
+      'came': slam_store.today().isoformat(),
     }
     row.records, songs = mtv_bands.with_song(
       row.records, songs, new, at=record, record=song.record, year=song.year
@@ -539,6 +544,7 @@ def mtv_studio_video(ref):
       'place': 0,
       'video': video,
       'mp3': None,
+      'came': slam_store.today().isoformat(),
     }
     year = mtv_bands.year_of(values.get('year'))
 

@@ -378,10 +378,11 @@ anything that needs a manual step in the Google Cloud console.
   the mentor, comes from `User.known()`, because they can pick another username too.
 - **A fan isn't a member, and may have no account.** Whether somebody is one goes through
   `fans.find()` and `fans.sections_of()`, never `User.fan`: that is only their number, which stays
-  after they leave, and also when they join the club that they were a fan of. `Fan.idol` stays too,
-  so ask `fans.idol_of()`. A new section is a line in `fans.SECTIONS`, its colours in `fans.css`,
+  after they leave, and also when they join the club that they were a fan of. `Fan.idol` and
+  `Fan.bands` stay too, so ask `fans.idol_of()` and `fans.bands_of()`. A new section is a line in `fans.SECTIONS`, its colours in `fans.css`,
   its gate in `fans.html`, and the last thing that happened there in `LATEST` of `control/fan.py`,
-  for the set in the header.
+  for the set in the header. What rings for it in the morning is in `FOR_FANS` of
+  `control/tv_bells.py`.
 - **Whoever comes from outside for a team has an account too** (`User.outsider`), but is no
   member. Whatever goes through everybody asks `User.members()`, never all the users, and
   `auth.login_required` doesn't let them in. What is theirs as well asks for

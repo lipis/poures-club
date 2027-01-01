@@ -3,10 +3,45 @@
 # import 'tv/bell.html' as bells
 
 ## The Poures Fan Club (control/fan.py): a gate for each of its sections (fans.py), as those of a
-## stadium, with whoever has come in through it on top. Whoever is a fan already finds their card
-## first.
+## stadium. Over them is the stand with everybody in it, whichever gate they have come through.
+## Whoever is a fan already finds their card first.
 
-## What is on the other side: the court, or the road to the mountain.
+## What each gate says. name: of what is behind it. why: of its number. gets: [(an icon, one thing
+## that they get for it)]. other: for whoever is on the other side of it.
+# set words = {
+  'tennis': {
+    'name': _('Τένις'),
+    'why': _('Σαράντα, όπως στο 40–0.'),
+    'gets': [
+      ('tv', _('Η TV πάνω σε κάθε σελίδα έχει πάντα το τελευταίο σκορ.')),
+      ('bell', _('Το κινητό σου χτυπάει όταν αρχίζει αγώνας και όταν βγαίνει αποτέλεσμα.')),
+      ('ticket-perforated', _('Ξεκινάς με {n} δωρεάν μάρκες στη Stoixismash, όχι με {few}.', n=chips.FAN, few=chips.GUEST)),
+    ],
+    'other': _('Εσύ είσαι στο γήπεδο. Αυτοί εδώ ήρθαν για σένα.'),
+  },
+  'garmin': {
+    'name': _('Τρέξιμο, ποδήλατο και βουνό'),
+    'why': _('Σαράντα δύο, όσα τα χιλιόμετρα του μαραθωνίου.'),
+    'gets': [
+      ('tv', _('Η TV πάνω σε κάθε σελίδα έχει πάντα το τελευταίο ρεκόρ.')),
+      ('bell', _('Το κινητό σου χτυπάει το πρωί, όταν κάποιος έχει κάνει νέο ρεκόρ.')),
+      ('smartwatch', _('Όλα όπως τα γράφουν τα ρολόγια μας.')),
+    ],
+    'other': _('Εσύ τρέχεις. Αυτοί εδώ ήρθαν για σένα.'),
+  },
+  'studio': {
+    'name': _('Οι μπάντες μας'),
+    'why': _('Σαράντα πέντε, όσες οι στροφές ενός single.'),
+    'gets': [
+      ('tv', _('Η TV πάνω σε κάθε σελίδα έχει πάντα τον τελευταίο δίσκο.')),
+      ('bell', _('Το κινητό σου χτυπάει σε κάθε νέο δίσκο, και μία εβδομάδα πριν από κάθε συναυλία.')),
+      ('music-note-list', _('Διάλεξε όσες μπάντες θες. Δεν ζηλεύουν.')),
+    ],
+    'other': _('Εσύ είσαι πίσω από την κονσόλα. Αυτοί εδώ ήρθαν για τις μπάντες σου.'),
+  },
+}
+
+## What is on the other side: the court, the stage, or the road to the mountain.
 # macro door(key)
   <svg class="fan-door" viewBox="0 0 120 150" aria-hidden="true">
     <path d="M4 150V34Q4 6 32 6h56q28 0 28 28v116z" fill="var(--oc-blue-1)"/>
@@ -22,6 +57,17 @@
         <path d="M36 72h48l46 82H-10zM43.500 72l-32 82M76.500 72l32 82M31 90h58M60 90v38" fill="none" stroke="var(--oc-white)" stroke-width="2"/>
         <path d="M12 96h96v18H12z" fill="var(--oc-gray-9)" fill-opacity=".5"/><path d="M12 96h96" stroke="var(--oc-white)" stroke-width="3.500"/><path d="M12 94v24M108 94v24" stroke="var(--oc-gray-9)" stroke-width="3"/>
         <rect x="70" y="77" width="7" height="7" rx="3.500" fill="var(--oc-lime-4)"/>
+      # elif key == 'studio'
+        <path d="M0 0h120v150H0z" fill="var(--oc-gray-9)"/>
+        <path d="M24 6L-8 112h54zM96 6l32 106H74z" fill="var(--oc-yellow-3)" fill-opacity=".34"/><path d="M60 0L30 112h60z" fill="var(--oc-pink-4)" fill-opacity=".4"/>
+        <path d="M0 108h120v42H0z" fill="var(--oc-orange-9)"/><path d="M0 108h120v7H0z" fill="var(--oc-orange-7)"/>
+        # for x in (10, 86)
+          <rect x="{{x}}" y="66" width="24" height="44" rx="3" fill="var(--oc-gray-8)" stroke="var(--oc-gray-6)" stroke-width="2"/><rect x="{{x + 5}}" y="71" width="14" height="12" rx="6" fill="var(--oc-gray-6)"/><rect x="{{x + 3}}" y="88" width="18" height="17" rx="8" fill="var(--oc-gray-6)"/>
+        # endfor
+        <path d="M60 58v50M48 110l12-7 12 7" fill="none" stroke="var(--oc-gray-4)" stroke-width="3.500" stroke-linecap="round"/><rect x="54" y="40" width="12" height="20" rx="6" fill="var(--oc-gray-3)"/><path d="M54 51h12" stroke="var(--oc-gray-6)" stroke-width="2.500"/>
+        # for x in range(4, 120, 16)
+          <path d="M{{x - 6}} 150v-{{(13, 18, 11, 16)[loop.index % 4]}}q6-9 13 0v20z" fill="var(--oc-gray-9)"/>
+        # endfor
       # else
         <rect x="80" y="18" width="22" height="22" rx="9" fill="var(--oc-yellow-4)"/>
         <path d="M-6 92L34 40l16 20 14-14 62 46z" fill="var(--oc-gray-6)"/><path d="M34 40l16 20-8 4-7-6-9 7-5-8zM64 46l22 16-9 3-7-5-8 4-6-10z" fill="var(--oc-white)"/>
@@ -49,47 +95,41 @@
       # include 'bit/fan_idols.html'
     # endif
 
+    <section class="fan-crowd" aria-label="{{_('Η κερκίδα')}}">
+      <div class="fan-stand">
+        # for one in stand
+          {{club.seat(one, 'all', fan_db, is_known, scarf_of(one))}}
+        # else
+          <p>{{_('Άδεια ακόμα. Διάλεξε θέση.')}}</p>
+        # endfor
+      </div>
+      # if count
+        <p class="fan-count"><span><b>{{count|num}}</b> {{'fan' if count == 1 else 'fans'}}</span> <small>{{_('Όλοι μαζί, από όποια θύρα κι αν μπήκαν.')}}</small></p>
+      # endif
+    </section>
+
     <div class="fan-gates">
       # for gate in gates
         # set section, key = gate.section, gate.section.key
+        # set said = words[key]
         <section class="fan-gate fan-{{key}}" id="{{key}}">
-          <div class="fan-stand">
-            # for one in gate.stand
-              {{club.seat(one, key, fan_db, is_known)}}
-            # else
-              <p>{{_('Άδεια ακόμα. Διάλεξε θέση.')}}</p>
-            # endfor
-          </div>
           <div class="fan-wall" aria-hidden="true">
             <span class="fan-no"><small>{{_('Θύρα')}}</small><b>{{section.gate}}</b></span>
-            {{club.scarf()}}
             {{door(key)}}
           </div>
           <div class="fan-gate-text">
             <div class="fan-gate-name">
-              <h2>{{_('Τένις') if key == 'tennis' else _('Τρέξιμο, ποδήλατο και βουνό')}}</h2>
-              # if gate.count
-                <span><b>{{gate.count|num}}</b> {{'fan' if gate.count == 1 else 'fans'}}</span>
-              # endif
+              <h2>{{said.name}}</h2>
             </div>
-            # if key == 'tennis'
-              <p>{{_('Σαράντα, όπως στο 40–0.')}}</p>
-              <ul>
-                <li><span class="bi bi-tv" aria-hidden="true"></span> {{_('Η TV πάνω σε κάθε σελίδα έχει πάντα το τελευταίο σκορ.')}}</li>
-                <li><span class="bi bi-bell" aria-hidden="true"></span> {{_('Το κινητό σου χτυπάει όταν αρχίζει αγώνας και όταν βγαίνει αποτέλεσμα.')}}</li>
-                <li><span class="bi bi-ticket-perforated" aria-hidden="true"></span> {{_('Ξεκινάς με {n} δωρεάν μάρκες στη Stoixismash, όχι με {few}.', n=chips.FAN, few=chips.GUEST)}}</li>
-              </ul>
-            # else
-              <p>{{_('Σαράντα δύο, όσα τα χιλιόμετρα του μαραθωνίου.')}}</p>
-              <ul>
-                <li><span class="bi bi-tv" aria-hidden="true"></span> {{_('Η TV πάνω σε κάθε σελίδα έχει πάντα το τελευταίο ρεκόρ.')}}</li>
-                <li><span class="bi bi-bell" aria-hidden="true"></span> {{_('Το κινητό σου χτυπάει το πρωί, όταν κάποιος έχει κάνει νέο ρεκόρ.')}}</li>
-                <li><span class="bi bi-smartwatch" aria-hidden="true"></span> {{_('Όλα όπως τα γράφουν τα ρολόγια μας.')}}</li>
-              </ul>
-            # endif
+            <p>{{said.why}}</p>
+            <ul>
+              # for icon, text in said.gets
+                <li><span class="bi bi-{{icon}}" aria-hidden="true"></span> {{text}}</li>
+              # endfor
+            </ul>
             <div class="fan-way">
               # if gate.is_inside
-                <p class="fan-other-side">{{_('Εσύ είσαι στο γήπεδο. Αυτοί εδώ ήρθαν για σένα.') if key == 'tennis' else _('Εσύ τρέχεις. Αυτοί εδώ ήρθαν για σένα.')}}</p>
+                <p class="fan-other-side">{{said.other}}</p>
               # elif gate.is_in
                 {{club.bell(section, 'btn btn-primary btn-lg')}}
               # else
@@ -104,7 +144,7 @@
             </div>
             # if is_known and gate.all
               <details>
-                <summary>{{_('Ποιοι είναι')}}</summary>
+                <summary>{{_('Ποιοι είναι')}} ({{gate.all|length}})</summary>
                 <ol>
                   # for one in gate.all
                     <li><b>{{one.fan.number}}</b> {% if one.user %}<a href="{{url_for('player_profile', username=one.user.username)}}">{{one.user.nickname}}</a>{% else %}{{_('Χωρίς λογαριασμό')}}{% endif %}{% if key == 'tennis' and one.fan.matches %} <small>{{one.fan.matches|length}} {{plural(one.fan.matches|length, 'αγώνας', 'αγώνες')}}</small>{% endif %}</li>

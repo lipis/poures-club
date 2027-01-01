@@ -51,11 +51,13 @@ const isLit = (bell: Element): boolean =>
 
 /** "It rings every day at 20:00, if there is anything new." */
 const sentence = (bell: HTMLElement): string => {
-  const {rings = '', live = '', match = '', fanTennis, fanGarmin} = words();
+  const {rings = '', live = '', match = '', ...rest} = words();
   const whens = wanted(bell).map((name) => {
     if (name === LIVE) return live;
-    if (name.startsWith(FAN))
-      return (name === 'fan:tennis' ? fanTennis : fanGarmin) || '';
+    if (name.startsWith(FAN)) {
+      const [first = '', ...letters] = name.slice(FAN.length);
+      return rest[`fan${first.toUpperCase()}${letters.join('')}`] || '';
+    }
     return name.startsWith(MATCH) ? match : hours.get(name) || '';
   });
   const list = new Intl.ListFormat(document.documentElement.lang);

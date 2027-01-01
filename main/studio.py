@@ -96,6 +96,16 @@ def years(records):
   return (found[0], found[-1]) if found else None
 
 
+def arrivals(records, songs):
+  """[(the day, a record)], the last day first: what a band has brought, one for every day that it
+  brought something. With more records on the same day it is the newest of them."""
+  days = {}
+  for record, its in discography(records, songs):
+    for day in {one.get('came') for one in its}:
+      days.setdefault(day, record)
+  return sorted(((day, record) for day, record in days.items() if day), key=lambda one: one[0])[::-1]
+
+
 def same(name, rows):
   """The band that somebody has typed the name of, when there is one already, or None."""
   wanted = tracks.plain(name)

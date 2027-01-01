@@ -1,6 +1,7 @@
 ## Nothing is on, and whoever looks is a fan: on their TV in the header is the last thing that
 ## happened (control/tv_header.fan_on()). It is a result, with the games of the sets if somebody
-## kept its score live, or a record. Its day is on the scarf of the section that it is from.
+## kept its score live, a record, or what a band did. Its day is on the scarf of the section that
+## it is from.
 # from 'macro/tune_in.html' import box
 # set last = on.last
 # set is_match = last.sides is defined
@@ -8,6 +9,10 @@
 # set letters = who|map('length')|max
 # if is_match
   # set label = _('Τελευταίος αγώνας: {names}, {score}', names=who|join(' – '), score=last.score)
+# elif last.kind == 'record'
+  # set label = _('Τελευταίος δίσκος: {name}, {title}', name=last.name, title=last.shown)
+# elif last.kind == 'concert'
+  # set label = _('Τελευταία συναυλία: {name}, {where}', name=last.name, where=last.shown)
 # else
   # set label = _('Τελευταίο ρεκόρ: {name}, {what} {value}', name=last.name, what=last.what, value=last.shown)
 # endif

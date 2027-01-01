@@ -29,6 +29,7 @@ from google.appengine.ext import ndb
 import band
 import clubs
 import config
+import fans
 import gigs
 from i18n import format_date
 from i18n import gettext as _
@@ -354,6 +355,7 @@ def change_dates(ref, fn):
     row.put()
 
   change()
+  memcache.delete(fans.MUSIC)
 
 
 @app.route('/clubs/studio/<ref>/desk/dates/', methods=['POST'])

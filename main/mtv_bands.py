@@ -21,8 +21,8 @@ free").
 
 A record is {'id', 'title', 'year': or 0, 'cover': the version of its picture or '', 'gone'}. A
 song is {'id', 'record': the id of its record, 'title', 's': seconds, 'place': its number on the
-record or 0, 'video': its id on YouTube or '', 'mp3': {'id', 'bytes'} or None, 'gone'}. They are two
-lists of model.MtvBand. 'gone' is for as long as it can be put back (gigs.BACK).
+record or 0, 'video': its id on YouTube or '', 'mp3': {'id', 'bytes'} or None, 'came': the day that it
+came here, which the first ones don't have, 'gone'}. They are two lists of model.MtvBand. 'gone' is for as long as it can be put back (gigs.BACK).
 
 Plain module: no App Engine imports. Tests in tests/mtv_bands_test.py."""
 
