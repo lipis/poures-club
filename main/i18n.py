@@ -10217,7 +10217,6 @@ EN = {
   # What it has on top for whoever picked them
   'Για τον πάγκο': 'For the bench',
   'Για ποιο;': 'What for?',
-  'Στείλε τη σελίδα': 'Send the page',
   'Πάρε την πίσω': 'Take it back',
   'Γράψε κάτι δικό σου': 'Write something of your own',
   'Κάναμε μια σελίδα για σένα. Για κάτι καλό που έκανες.': 'We made a page for you. For something good that you did.',

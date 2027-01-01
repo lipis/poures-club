@@ -9781,7 +9781,6 @@ ES = {
   # What it has on top for whoever picked them
   'Για τον πάγκο': 'Para el banquillo',
   'Για ποιο;': '¿Por cuál?',
-  'Στείλε τη σελίδα': 'Enviar la página',
   'Πάρε την πίσω': 'Retirarla',
   'Γράψε κάτι δικό σου': 'Escribe algo tuyo',
   'Κάναμε μια σελίδα για σένα. Για κάτι καλό που έκανες.': 'Hemos hecho una página para ti. Por algo bueno que has hecho.',

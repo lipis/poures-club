@@ -9782,7 +9782,6 @@ DA = {
   # What it has on top for whoever picked them
   'Για τον πάγκο': 'Til bænken',
   'Για ποιο;': 'For hvad?',
-  'Στείλε τη σελίδα': 'Send siden',
   'Πάρε την πίσω': 'Tag den tilbage',
   'Γράψε κάτι δικό σου': 'Skriv noget selv',
   'Κάναμε μια σελίδα για σένα. Για κάτι καλό που έκανες.': 'Vi har lavet en side til dig. For noget godt, du har gjort.',
