@@ -50,6 +50,7 @@ page of the night, `poker/room.html` a screen in the room, and `COUNT` in `poker
 The TV has them at two tables: `sides()` in there says who is a hero and who is a villain, and
 `stacks()` how many chips are drawn. The costumes that all of poker wears are in
 `poker_heroes.py`, and `macro/persona.html` draws them.
+What the phones at the table say while they play is in `poker_table_notify.py`.
 
 The small TV in the header is `control/tv_header.py`: what is on it, for whom, and where a tap
 leads. `poker_board.py` is what it says of a night of poker, and `site/tune-in.ts` asks again

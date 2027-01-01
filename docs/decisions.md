@@ -37,7 +37,8 @@ The short list. If you want to change something here, talk about it first.
   sent.
 - **Not everything is worth a notification.** The poker night happens anyway, so nobody
   gets one about a missing deck. Whoever looks sees it, and one tap says who brings it, theirs
-  or the host's.
+  or the host's. More money on the table is, or somebody who leaves it: only for whoever
+  still has some in the game.
 - **Everybody with their own deck, and nobody pushed.** What is missing has a link to where
   to get it, and that's all: nobody counts who always comes without.
 - **Strict about results and money, easy about the rest.** The pot, the places

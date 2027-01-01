@@ -357,13 +357,22 @@ class ExtrasTest(unittest.TestCase):
     self.assertEqual(tour.chips_for(2000), [(25, 8), (100, 8), (1000, 1)])
     self.assertEqual(tour.chips_for(3000), [(25, 8), (100, 8), (500, 2), (1000, 1)])
     self.assertEqual(tour.chips_for(500), [(25, 8), (100, 3)])
-    # A cash night (cents): no black, the rest green. 40 euros:
-    self.assertEqual(tour.chips_for(4000, black=False), [(25, 8), (100, 8), (500, 6)])
+    # A cash night (cents): 8 red, 8 blue, 4 green, the rest black. 50 euros first.
+    for euros, pile in (
+      (50, [(25, 8), (100, 8), (500, 4), (1000, 2)]),
+      (10, [(25, 8), (100, 8)]),
+      (20, [(25, 8), (100, 8), (500, 2)]),
+      (30, [(25, 8), (100, 8), (500, 4)]),
+      (40, [(25, 8), (100, 8), (500, 4), (1000, 1)]),
+      (100, [(25, 8), (100, 8), (500, 4), (1000, 7)]),
+    ):
+      self.assertEqual(tour.chips_for(euros * 100, cash=True), pile, euros)
     self.assertEqual(tour.chips_for(0), [])
     for amount in range(25, 20001, 25):
-      pile = tour.chips_for(amount)
-      self.assertEqual(sum(chip * count for chip, count in pile), amount, amount)
-      self.assertTrue(all(count > 0 for _chip, count in pile))
+      for cash in (False, True):
+        pile = tour.chips_for(amount, cash)
+        self.assertEqual(sum(chip * count for chip, count in pile), amount, amount)
+        self.assertTrue(all(count > 0 for _chip, count in pile))
     self.assertEqual(tour.chips_for(1510), tour.chips_for(1500))  # no chip under 25
 
 

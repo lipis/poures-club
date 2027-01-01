@@ -40005,6 +40005,157 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.get(url).status_code, 302)
     self.assertEqual(self.client.get(url + 'qr.svg').status_code, 404)
 
+  def table_hears(self):
+    """What has rung since the last time, a minute after the taps: [(who, title, body)]."""
+    del self.heard[:]
+    self.run_tasks()
+    return sorted((one.to, one.title, one.body) for one in self.heard)
+
+  def test_poker_the_table_hears_who_puts_more_in_and_who_leaves(self):
+    import poker
+
+    self.poker_players()
+    self.carol.clubs, self.carol.lang = ['poker'], 'en'
+    self.carol.put()
+    night_db = self.new_night()
+    url = '/poker/%d/' % night_db.key.id()
+    alice, bob, carol = ('u%d' % u.key.id() for u in (self.alice, self.bob, self.carol))
+    for user_db in (self.bob, self.carol, self.member_of('dave', 'poker')):
+      self.login(user_db)
+      self.act(url, do='in')
+    self.login(self.alice)
+    self.act(url, do='guest', name='Nikos')
+    # That is how every night starts, so it is no news. Dave is there and doesn't play.
+    for player in (alice, bob, carol, 'g1'):
+      self.act(url, do='buy', player=player, amount='20')
+    self.assertEqual(self.table_hears(), [])
+    # Bob tops up: whoever has money on the table hears it, each in their language.
+    self.login(self.bob)
+    self.act(url, do='buy', amount='10')
+    [task] = self.taskqueue.get_filtered_tasks()
+    left = task.eta_posix - datetime.now(UTC).timestamp()
+    self.assertGreater(left, poker.UNDO_SECONDS)  # he can't take it back by then
+    self.assertEqual(
+      self.table_hears(),
+      [
+        ('alice', 'Bob: top up 10\u00a0€', 'Pot: 90\u00a0€ · Παίζουν: 4'),
+        ('carol', 'Bob: top up 10\u00a0€', 'Pot: 90\u00a0€ · Playing: 4'),
+      ],
+    )
+    self.assertEqual({one.url.split('.club')[-1] for one in self.heard}, {url})
+    # A slip is never said, nor a tap that didn't go through.
+    self.act(url, do='buy', amount='20')
+    self.act(url, do='undo', n=night_db.key.get(use_cache=False).actions[-1]['n'])
+    self.act(url, do='buy', amount='500')
+    self.assertEqual(self.table_hears(), [])
+    # The host taps for a guest, and has no need to hear it.
+    self.login(self.alice)
+    self.act(url, do='out', player='g1', custom='0')
+    heard = self.table_hears()
+    self.assertEqual([who for who, _title, _body in heard], ['bob', 'carol'])
+    self.assertEqual(heard[0][1:], ('Nikos φεύγει με 0\u00a0€', 'Pot: 90\u00a0€ · Παίζουν: 3'))
+    self.assertEqual(heard[1][1], 'Nikos leaves with 0\u00a0€')
+    self.act(url, do='buy', player='g1', amount='30')
+    self.assertEqual(
+      self.table_hears()[0], ('bob', 'Nikos: rebuy 30\u00a0€', 'Pot: 120\u00a0€ · Παίζουν: 4')
+    )
+    # Whoever has left hears nothing more.
+    self.login(self.bob)
+    self.act(url, do='out', custom='45')
+    self.assertEqual([who for who, *_ in self.table_hears()], ['alice', 'carol'])
+    self.login(self.carol)
+    self.act(url, do='out', custom='0')
+    self.assertEqual([who for who, *_ in self.table_hears()], ['alice'])
+    # With nobody left there is nobody to tell, and a mistake that is put right is no news.
+    self.login(self.alice)
+    self.act(url, do='out', player='g1', custom='0')
+    self.act(url, do='out', custom='75')
+    self.act(url, do='close')
+    self.assertEqual(self.table_hears(), [])
+    self.act(url, do='reopen')
+    self.act(url, do='buy', player=bob, amount='10')
+    self.act(url, do='buy', player=carol, amount='10')
+    self.assertEqual(self.table_hears(), [])
+
+  def test_poker_the_table_of_a_tournament_hears_it_too(self):
+    self.poker_players()
+    self.carol.clubs = ['poker']
+    self.carol.put()
+    night_db = self.new_tournament()
+    url = '/poker/%d/' % night_db.key.id()
+    alice, bob, carol = ('u%d' % u.key.id() for u in (self.alice, self.bob, self.carol))
+    for user_db in (self.bob, self.carol):
+      self.login(user_db)
+      self.act(url, do='in')
+    self.login(self.alice)
+    guests = 'Nikos', 'Petros', 'Yorgos'
+    for name in guests:
+      self.act(url, do='guest', name=name)
+    for player in (alice, bob, carol, 'g1', 'g2', 'g3'):
+      self.act(url, do='buy', player=player, times='1')
+    self.act(url, do='start')
+    self.assertEqual(self.table_hears(), [])
+    titles = lambda: [(who, title) for who, title, _body in self.table_hears()]
+    # Out, and back in. Until nobody can come in any more, no place has its prize yet.
+    self.login(self.bob)
+    self.act(url, do='bust')
+    self.assertEqual(
+      self.table_hears(),
+      [(who, 'Bob βγήκε', 'Pot: 60\u00a0€ · Παίζουν: 5') for who in ('alice', 'carol')],
+    )
+    self.act(url, do='buy', times='2')
+    self.assertEqual(titles(), [(who, 'Bob: rebuy ×2 20\u00a0€') for who in ('alice', 'carol')])
+    # The most in one go is one piece of news.
+    self.login(self.alice)
+    self.act(url, do='level', level='4')
+    self.act(url, do='max')
+    both = 'Alice: rebuy ×2 + add-on 30\u00a0€'
+    self.assertEqual(titles(), [('bob', both), ('carol', both)])
+    self.act(url, do='next')
+    for player in ('g1', 'g2', 'g3'):
+      self.act(url, do='bust', player=player)
+    # The host has tapped for all three of them, and no place down there is paid.
+    self.assertEqual({title for _who, title in titles()}, {'%s βγήκε' % n for n in guests})
+    self.assertEqual(len(self.heard), 6)
+    self.act(url, do='payouts', place=['60', '30', '20'])
+    self.login(self.carol)
+    self.act(url, do='bust')
+    self.assertEqual(titles(), [(who, 'Carol φεύγει με 20\u00a0€') for who in ('alice', 'bob')])
+    # The last one in has won, and sees it.
+    self.login(self.bob)
+    self.act(url, do='bust')
+    self.assertEqual(self.table_hears(), [])
+
+  def test_poker_the_table_of_a_secret_night_hears_it_by_its_own_link(self):
+    import poker_notify
+
+    self.poker_players()
+    url, alice, bob = '/poker/2026/', *('u%d' % u.key.id() for u in (self.alice, self.bob))
+    # Nothing leaves a rehearsal.
+    night_db = self.new_year_night(real=False)
+    self.login(self.alice)
+    self.act(url, do='guest', user=self.bob.key.id())
+    self.act(url, do='yes', user=self.bob.key.id())
+    self.act(url, do='begin')
+    for _ in range(2):
+      self.act(url, do='buy', player=bob, amount='20')
+    self.assertEqual(len(night_db.key.get(use_cache=False).actions), 2)
+    self.assertEqual(self.table_hears(), [])
+    # The real one.
+    self.act(url, do='official')
+    self.act(url, do='yes', user=self.bob.key.id())
+    self.send_news(night_db)
+    self.assertIsNone(poker_notify.start(night_db, night_db.starts_at))
+    for player in (alice, bob):
+      self.act(url, do='buy', player=player, amount='50')
+    self.table_hears()
+    self.login(self.bob)
+    self.act(url, do='buy', amount='20')
+    self.assertEqual(
+      self.table_hears(), [('alice', 'Bob: top up 20\u00a0€', 'Pot: 120\u00a0€ · Παίζουν: 2')]
+    )
+    self.assertIn('/invitation/%s/?night=1' % night_db.token, self.heard[0].url)
+
   def test_poker_cash_night(self):
     from datetime import datetime
     from datetime import timedelta
@@ -40624,7 +40775,8 @@ class AppTest(unittest.TestCase):
     # The club's owner acts as host on every night.
     self.bob.owns = ['poker']
     self.bob.put()
-    self.act(url, do='max', max='50')
+    page = self.act(url, do='max', max='50')
+    self.assertEqual(piles_of(page), [(25, 8), (100, 8), (500, 4), (1000, 2)])  # on the felt
     self.bob.owns = []
     self.bob.put()
     self.login(self.alice)
@@ -46713,6 +46865,13 @@ class AppTest(unittest.TestCase):
       glasses = re.search('(?s)<ul class="table-glasses".*?</ul>', page)[0]
       return re.findall(r'(?s)<li title="([^"]*)">.*?class="drink is-(\w+)"', glasses)
 
+    def listed(page):
+      """The glasses next to the faces, in the list of who is at the table."""
+      drink = (
+        r'class="poker-drink" (?:role="img" title="([^"]*)"[^>]*)?>\s*<svg class="drink is-(\w+)"'
+      )
+      return re.findall(drink, page)
+
     def asks(page):
       return 'Το ποτήρι σου είναι άδειο.' in page
 
@@ -46722,6 +46881,8 @@ class AppTest(unittest.TestCase):
     for user_db, is_asked in ((self.alice, True), (self.bob, True), (self.admin, False)):
       page = reads(user_db)
       self.assertEqual((table(page), asks(page)), (empty, is_asked), user_db.username)
+      if user_db != self.bob:  # who reads the invitation, and has no list of them there
+        self.assertEqual(listed(page), [('', 'empty')] * 3)
       for what in ('bar-champagne', 'bar-cigar'):
         self.assertEqual(page.count('class="%s"' % what), 1)
     # What comes out of the bottle they bring, and one tap says something else.
@@ -46739,6 +46900,8 @@ class AppTest(unittest.TestCase):
     page = self.act(url, do='glass', thing='water')
     drinks = [('Alice: Νερό', 'water'), ('Bob: Κρασί', 'wine'), ('Nikos', 'empty')]
     self.assertEqual((table(page), asks(page)), (drinks, False))
+    in_list = [('Νερό', 'water'), ('Κρασί', 'wine'), ('', 'empty')]
+    self.assertEqual(listed(page), in_list)
     # The host sees it as they do, with nothing to tap.
     page = self.page('/poker/2026/invitation/?said=in')
     self.assertEqual(table(page), drinks)
@@ -46753,6 +46916,8 @@ class AppTest(unittest.TestCase):
     at(23, 30, 40)
     page = self.act(url, do='begin')
     self.assertEqual((fresh().status, table(page)), ('live', drinks))
+    self.assertEqual((listed(page), listed(reads(self.bob))), (in_list, in_list))
+    self.login(self.alice)
     self.assertEqual(table(self.act(url, do='glass', thing='vodka'))[0], ('Alice: Βότκα', 'vodka'))
     at(23, 50)
     for path in ('/tv/night/', '/room/%s/tv/' % self.room_key(night_db)):
@@ -46773,7 +46938,8 @@ class AppTest(unittest.TestCase):
     night_db = fresh()
     night_db.status = 'closed'
     night_db.put()
-    self.assertNotIn('table-bar', reads(self.alice))
+    page = reads(self.alice)
+    self.assertEqual(('table-bar' in page, listed(page)), (False, []))
 
   def test_poker_there_is_a_coin_in_the_pie_of_a_night_over_the_change_of_the_year(self):
     from unittest import mock
@@ -46856,7 +47022,8 @@ class AppTest(unittest.TestCase):
     self.assertIsNone(poker_notify.go_back(night_db))
     self.assertEqual(self.fresh(night_db).glasses, {})
     self.login(self.alice)
-    self.assertNotIn('table-bar', self.page('/poker/%s/' % self.new_night().ref))
+    page = self.page('/poker/%s/' % self.new_night().ref)
+    self.assertEqual(('table-bar' in page, 'poker-drink' in page), (False, False))
 
   def test_poker_the_night_begins_by_itself_when_the_phone_of_the_host_sleeps(self):
     import poker_notify
