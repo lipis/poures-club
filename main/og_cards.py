@@ -8,6 +8,7 @@ The words, the numbers and the faces go on top of it when somebody asks for it. 
 all JPEGs: a chat shows nothing over 600 KB. drawn() in control/og.py keeps each one.
 """
 
+import collections
 import io
 import itertools
 import os
@@ -20,6 +21,7 @@ from PIL import ImageFilter
 from PIL import ImageOps
 
 import flags
+from match_story import _even
 import og_image
 from og_image import HEIGHT
 from og_image import PAD
@@ -105,15 +107,15 @@ def _slope(top, bottom):
   )
 
 
-def _lines(draw, text, size, width, most=2, least=36):
+def _lines(draw, text, size, width, most=2, least=36, kind='bold'):
   """(the lines of a text, their font), as big as they go in so much room."""
   while True:
-    font = og_image._font('bold', size)
+    font = og_image._font(kind, size)
     rows = og_image._wrap(draw, text, font, width)
     if len(rows) <= most and max(draw.textlength(row, font=font) for row in rows) <= width:
       return rows, font
     if size <= least:
-      return [og_image._fit(draw, row, 'bold', size, width, size)[0] for row in rows[:most]], font
+      return [og_image._fit(draw, row, kind, size, width, size)[0] for row in rows[:most]], font
     size -= 4
 
 
@@ -123,27 +125,33 @@ def _header(img, brand, fill):
   ImageDraw.Draw(img).text((PAD + 72, 80), brand, font=font, fill=fill, anchor='lm')
 
 
-def _words(img, title, kicker, line, palette, brand, size=92, width=560, top=160, most=2):
+def _words(
+  img, title, kicker, line, palette, brand, size=92, width=560, top=160, most=2, by_hand=False
+):
   """The logo and the name, and under them a pill, a title and a few words. Returns where
-  they end. most: the lines of the title."""
+  they end. most: the lines of the title. by_hand: it and the words are in handwriting."""
   _header(img, brand, palette.title)
   draw = ImageDraw.Draw(img)
   y = top
   if kicker:
-    pill, font = og_image._fit(draw, og_image._caps(kicker), 'bold', 22, width, 18)
+    pill, font = og_image._fit(draw, og_image._caps(kicker), 'bold', 22, width - 36, 18)
     og_image._pill(draw, PAD, y, pill, font, palette.accent, palette.accent_text, height=44)
     y += 70
-  rows, font = _lines(draw, title, size, width, most)
+  rows, font = _lines(draw, title, size, width, most, kind='hand' if by_hand else 'bold')
   # By their baselines: a row with no tall letter in it would go up to the one before it.
   base = y - font.getbbox(rows[0], anchor='ls')[1]
   leading = round(font.size * 1.04)
   for n, row in enumerate(rows):
     draw.text((PAD, base + leading * n), row, font=font, fill=palette.title, anchor='ls')
   y += leading * len(rows) + 18
-  font = og_image._font('medium', 32)
-  for row in og_image._wrap(draw, line, font, width)[:3]:
-    draw.text((PAD, y), row, font=font, fill=palette.muted, anchor='lt')
-    y += 44
+  if line:
+    kind, size = ('hand', 44) if by_hand else ('medium', 32)
+    rows, font = _lines(draw, line, size, width, most=3, least=24, kind=kind)
+    if ' '.join(rows) == line:  # all of it is there
+      rows = _even(draw, line, font, width)
+    for row in rows:
+      draw.text((PAD, y), row, font=font, fill=palette.muted, anchor='lt')
+      y += round(font.size * 1.375)
   return y
 
 
@@ -456,19 +464,24 @@ MIDDLE = WIDTH // 2, 366
 INK = mix(GRAY_9, YELLOW_9, 0.3)
 
 
+def _leaning(img, middle, rows):
+  """Words that lean the way of what they are written on, drawn twice as big for smooth edges:
+  [(text, font, colour, left, top, which part of it is there)]."""
+  words = Image.new('RGBA', (WIDTH * 2, HEIGHT * 2), (*GRAY_9, 0))
+  draw = ImageDraw.Draw(words)
+  for text, font, colour, x, y, anchor in rows:
+    draw.text((x * 2, y * 2), text, colour, font, anchor)
+  words = words.rotate(LEANS, Image.BICUBIC, center=(middle[0] * 2, middle[1] * 2))
+  img.alpha_composite(words.resize(SIZE, Image.LANCZOS))
+
+
 def _envelope(name, rows, lights):
-  """One of its two drawings with words on it that lean the way it does, drawn twice as
-  big for smooth edges: [(text, font, colour, how low)]. lights: the string of the
-  holidays over it."""
+  """One of its two drawings with words on it: [(text, font, colour, how low)]. lights: the
+  string of the holidays over it."""
   img = _open(name)
   if lights:
     img.alpha_composite(_open('lights.png'))
-  words = Image.new('RGBA', (WIDTH * 2, HEIGHT * 2), (*GRAY_9, 0))
-  draw = ImageDraw.Draw(words)
-  for text, font, colour, y in rows:
-    draw.text((WIDTH, y * 2), text, colour, font, 'mm')
-  words = words.rotate(LEANS, Image.BICUBIC, center=(MIDDLE[0] * 2, MIDDLE[1] * 2))
-  img.alpha_composite(words.resize(SIZE, Image.LANCZOS))
+  _leaning(img, MIDDLE, [(*row[:3], WIDTH // 2, row[3], 'mm') for row in rows])
   return og_image.jpeg(img)
 
 
@@ -632,22 +645,27 @@ def diploma_card(kicker, certifies, says, name, work, number, who, boss, academy
 
 
 ###############################################################################
-# The contract of whoever runs a part of the club (hiring.py), with the picture of its page
+# A contract: closed, for the link of any of them (contracts.py), and open, for the jobs that
+# wait for somebody (hiring.py)
 ###############################################################################
+FOLDER = WIDTH // 2, 345  # what it leans around
+LABEL = 556, 478  # where the word before the name ends, on its line
 SHEET = 900, 1140  # the paper of a contract, twice as big as it gets
 GRAY_3 = (222, 226, 230)  # oc-gray-3
 GRAY_4 = (206, 212, 218)  # oc-gray-4
 
 
-def _mark_of(job):
-  """The picture of a job: that of its page, which og/ has in the same place."""
-  _title, _name, icon = job
-  name = icon.replace('/p/img/', '').removesuffix('.svg')
-  path = os.path.join(og_image.ASSETS, name + '.png')
-  return Image.open(path).convert('RGBA') if os.path.exists(path) else og_image._logo(240)
+def folder_card(word, brand):
+  """What a chat shows of every contract. Nobody can tell which one it is: it is closed, and the
+  name on it is blacked out. word: what is written before that name."""
+  img = _open('folder.webp')
+  _header(img, brand, WHITE)
+  word, font = og_image._fit(ImageDraw.Draw(img), word, 'hand', 136, 330, 80)
+  _leaning(img, FOLDER, [(word, font, GRAY_9, *LABEL, 'rs')])
+  return og_image.jpeg(img)
 
 
-def _signed_sheet(heading, here, job, boss, brand):
+def _signed_sheet(heading, here, boss, brand):
   """The same paper as on the page (macro/hiring.html): the CEO has signed it, and there is room
   for one more."""
   wide, tall = SHEET
@@ -659,17 +677,12 @@ def _signed_sheet(heading, here, job, boss, brand):
   draw.text((left + 82, 85), brand, GRAY_9, og_image._font('bold', 38), 'lm')
   for y in (140, 149):
     draw.line([left, y, right, y], GRAY_4, 3)
-  mark = ImageOps.contain(_mark_of(job) if job else og_image._logo(240), (180, 180), Image.LANCZOS)
-  sheet.alpha_composite(mark, (left + (180 - mark.width) // 2, 200 + (180 - mark.height) // 2))
-  x, room = left + 220, right - left - 220
-  rows, font = _lines(draw, job[0] if job else brand, 74, room, least=40)
-  y = 290 - (len(rows) * font.size + (56 if job else 0)) // 2
+  sheet.alpha_composite(og_image._logo(180), (left, 200))
+  rows, font = _lines(draw, brand, 74, right - left - 220, least=40)
+  y = 290 - len(rows) * font.size // 2
   for row in rows:
-    draw.text((x, y), row, GRAY_9, font, 'la')
+    draw.text((left + 220, y), row, GRAY_9, font, 'la')
     y += round(font.size * 1.06)
-  if job:
-    text, font = og_image._fit(draw, job[1], 'medium', 42, room, 26)
-    draw.text((x, y + 14), text, GRAY_6, font, 'la')
   for n, share in enumerate((0.92, 0.7, 0.98, 0.6, 0.84, 0.76)):
     y = 462 + 62 * n
     draw.rounded_rectangle(
@@ -696,12 +709,11 @@ def _signed_sheet(heading, here, job, boss, brand):
   return sheet
 
 
-def hired_card(title, line, heading, here, job, boss, brand):
-  """The link of a contract (hiring.py), which everybody in the chat sees: job is (title,
-  department, its picture), None when nobody may hear which one it is. boss: the CEO. here: what
-  the little flag says where they sign."""
+def hired_card(title, line, heading, here, boss, brand):
+  """The page with the open positions. boss: the CEO. here: what the little flag says where
+  somebody signs."""
   img = _slope(BLUE_9, GRAY_9)
-  sheet = _signed_sheet(heading, here, job, boss, brand)
+  sheet = _signed_sheet(heading, here, boss, brand)
   sheet = ImageOps.expand(sheet, 4, (*WHITE, 0))  # so that its edges are as smooth as the rest
   sheet = sheet.rotate(-4, Image.BICUBIC, expand=True)
   sheet = sheet.resize((sheet.width // 2, sheet.height // 2), Image.LANCZOS)
@@ -1169,6 +1181,38 @@ def academy_card(name, place, line, brand):
   _put(img, _open('academy.png', 520), 636, 118)
   palette = Palette(LIME_3, GRAY_9, WHITE, mix(TEAL_9, WHITE, 0.84))
   _words(img, name, place, line, palette, brand, size=88, width=540)
+  return og_image.jpeg(img)
+
+
+###############################################################################
+# A drawing with the words of its page on the left. Each is og/pages/<name>.svg, and says in there
+# what it is of.
+###############################################################################
+SCENES_VERSION = 1  # goes up when the look of any of these changes
+
+# size: of the title, at the most. width: of the words, up to where the drawing begins. by_hand:
+# in chalk.
+Scene = collections.namedtuple('Scene', 'palette size width by_hand', defaults=(False,))
+AT_THE_ACADEMY = Palette(LIME_3, GRAY_9, WHITE, mix(TEAL_9, WHITE, 0.84))
+SCENES = {
+  'malaga': Scene(Palette(YELLOW_4, RED_9, WHITE, YELLOW_1), 84, 410),
+  'metrisis': Scene(Palette(LIME_3, GRAY_9, WHITE, BLUE_1), 96, 470),
+  'sauna': Scene(Palette(ORANGE_3, GRAY_9, WHITE, GRAY_4), 84, 410),
+  'welcome': Scene(AT_THE_ACADEMY, 92, 450),
+  'team': Scene(AT_THE_ACADEMY, 92, 460),
+  'press': Scene(AT_THE_ACADEMY, 88, 440),
+  'out': Scene(Palette(None, None, WHITE, YELLOW_1), 128, 500, by_hand=True),
+  'mountain': Scene(Palette(YELLOW_4, BLUE_9, WHITE, BLUE_1), 84, 550),
+  'off-tour': Scene(Palette(LIME_4, GRAY_9, WHITE, BLUE_1), 92, 430),
+  'support': Scene(Palette(None, None, WHITE, BLUE_1), 88, 440),
+}
+
+
+def scene_card(name, title, kicker, line, brand):
+  scene = SCENES[name]
+  img = _open(name + '.webp')
+  size, width, by_hand = scene.size, scene.width, scene.by_hand
+  _words(img, title, kicker, line, scene.palette, brand, size, width, most=3, by_hand=by_hand)
   return og_image.jpeg(img)
 
 

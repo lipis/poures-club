@@ -1,0 +1,25 @@
+## Behind the link of a contract, for whoever isn't signed in (contracts.py): the folder of the chat
+## that brought them here, still closed, and the button that opens it. It never says whose it is.
+# extends 'base.html'
+# import 'macro/utils.html' as utils
+
+# block content
+  <div class="auth-page">
+    <div class="auth-card auth-folder">
+      <img src="{{og_image}}" width="1200" height="630" alt="">
+      <div class="auth-head">
+        <h1>{{share_title}}</h1>
+        <p>{{_('Είναι μόνο για σένα. Μπες με το Google σου για να το διαβάσεις.')}}</p>
+      </div>
+      {{utils.signin_button('Google', 'google', google_signin_url if config.CONFIG_DB.has_google else gae_signin_url)}}
+    </div>
+    <p class="auth-note">
+      <span class="bi bi-shield-check"></span>
+      {{_('Το Google μας λέει μόνο το όνομα, το email και τη φωτογραφία σου.')}}
+    </p>
+    <p class="auth-note">
+      <span class="bi bi-headset"></span>
+      {{_('Δεν μπορείς να μπεις;')}} <a href="{{url_for('support_home', about='')}}">{{_('Μίλα με το support.')}}</a>
+    </p>
+  </div>
+# endblock

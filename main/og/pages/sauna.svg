@@ -1,0 +1,45 @@
+<!-- The sauna of the Academy (/academy/sauna/): scene() of templates/macro/sauna.html.
+     sauna.webp is this, a browser screenshot of 1200x630. The words go on top (SCENES in
+     main/og_cards.py). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs><linearGradient id="panel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#343a40"/><stop offset="1" stop-color="#212529"/></linearGradient></defs>
+  <svg x="520" y="0" width="680" height="630" viewBox="70 -72 316 292.800"><path d="M-200-160H600V190H-200z" fill="#e8a765"/><path d="M-200 -118H600M-200 -94H600M-200 -70H600M-200 -46H600M-200 -22H600M-200 2H600M-200 26H600M-200 50H600M-200 74H600M-200 98H600" stroke="#c98343" stroke-width="2.5"/>
+    <path d="M-200 158H600V230H-200z" fill="#a9692f"/><g stroke="#343a40" stroke-width="2.4" stroke-linejoin="round"><path d="M112 100H300V112H112z" fill="#ffd8a8"/><path d="M84 134H300V146H84z" fill="#ffe8cc"/></g>
+    <path d="M124 112v22M288 112v22M98 146v24M288 146v24" stroke="#a9692f" stroke-width="8"/>
+    <g stroke="#343a40" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <g transform="translate(128 29) scale(1.1)">    <path d="M25 48Q20 58 27 62L27 73" fill="none" stroke-width="4.2"/>
+  <path d="M41 48Q50 58 43 62L43 73" fill="none" stroke-width="4.2"/>
+    <path d="M14 38Q4 46 14 54" fill="none" stroke-width="4.2"/>
+      <g transform="rotate(-12 32 33)"><defs><path id="sauna-one-spud" d="M10.5 34c-1.2-9.5 5-18 15-19.5 6-.9 9.5 2.6 14.5 2.3 8.5-.5 14.5 5 14.5 13.2 0 9.5-8 16.5-18 17.5-6.5.7-10-1.3-15.5-1.5-6.3-.3-9.8-5.5-10.5-12z"/><clipPath id="sauna-one-clip"><use href="#sauna-one-spud"/></clipPath></defs><use href="#sauna-one-spud" fill="#ffa94d"/>
+    <g clip-path="url(#sauna-one-clip)"><use href="#sauna-one-spud" fill="#ffc078" transform="translate(-2.5 -3)"/><path d="M16.5 29c1-5 4.5-8.5 9.5-9.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".75"/>
+    <path transform="rotate(-10 46 24.5)" d="M44 24.5q2 1.8 4 0" fill="none" stroke="#e8590c" stroke-width="1.7" stroke-linecap="round"/>
+    <path transform="rotate(20 23.5 41.5)" d="M21.5 41.5q2 1.8 4 0" fill="none" stroke="#e8590c" stroke-width="1.7" stroke-linecap="round"/>
+    <g transform="rotate(12 32 33)"><path d="M8 25.5l12 2M56 25.5l-12 2" stroke="#343a40" stroke-width="2.4" stroke-linecap="round"/><path d="M29.5 28.5q2.5-1.5 5 0" fill="none" stroke="#343a40" stroke-width="2.4" stroke-linecap="round"/><path d="M18.5 26h11.5v4.5a4.5 4.5 0 0 1-4.5 4.5h-2.5a4.5 4.5 0 0 1-4.5-4.5z" fill="#212529" stroke="#343a40" stroke-width="1.6" stroke-linejoin="round"/><path d="M34 26h11.5v4.5a4.5 4.5 0 0 1-4.5 4.5h-2.5a4.5 4.5 0 0 1-4.5-4.5z" fill="#212529" stroke="#343a40" stroke-width="1.6" stroke-linejoin="round"/><path d="M21.5 31.5l3-3.5M37 31.5l3-3.5" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".8"/><path d="M27 40.5c3.5 2.4 8 1.8 10.5-1.5" fill="none" stroke="#343a40" stroke-width="2.2" stroke-linecap="round"/></g></g>
+    <use href="#sauna-one-spud" fill="none" stroke="#343a40" stroke-width="3" stroke-linejoin="round"/></g>
+  <path d="M14 20Q24 12 31-7 46 2 51 14 32 10 14 20z" fill="#dee2e6"/><path d="M9 24Q32 7 57 17L55 22Q32 14 12 29z" fill="#ced4da"/><path d="M27 6l5-2.500M26 11l7-3" fill="none" stroke="#868e96" stroke-width="1.6"/>
+    <path d="M50 37Q61 45 51 54" fill="none" stroke-width="4.2"/>
+</g>
+      <g transform="translate(212 29) scale(1.1)">    <path d="M25 48Q20 58 27 62L27 73" fill="none" stroke-width="4.2"/>
+  <path d="M41 48Q50 58 43 62L43 73" fill="none" stroke-width="4.2"/>
+    <path d="M14 38Q4 46 14 54" fill="none" stroke-width="4.2"/>
+      <g transform="rotate(-12 32 33)"><defs><path id="sauna-two-spud" d="M10.5 34c-1.2-9.5 5-18 15-19.5 6-.9 9.5 2.6 14.5 2.3 8.5-.5 14.5 5 14.5 13.2 0 9.5-8 16.5-18 17.5-6.5.7-10-1.3-15.5-1.5-6.3-.3-9.8-5.5-10.5-12z"/><clipPath id="sauna-two-clip"><use href="#sauna-two-spud"/></clipPath></defs><use href="#sauna-two-spud" fill="#ffa94d"/>
+    <g clip-path="url(#sauna-two-clip)"><use href="#sauna-two-spud" fill="#ffc078" transform="translate(-2.5 -3)"/><path d="M16.5 29c1-5 4.5-8.5 9.5-9.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".75"/>
+    <path transform="rotate(-10 46 24.5)" d="M44 24.5q2 1.8 4 0" fill="none" stroke="#e8590c" stroke-width="1.7" stroke-linecap="round"/>
+    <path transform="rotate(20 23.5 41.5)" d="M21.5 41.5q2 1.8 4 0" fill="none" stroke="#e8590c" stroke-width="1.7" stroke-linecap="round"/>
+    <g transform="rotate(12 32 33)"><path d="M8 25.5l12 2M56 25.5l-12 2" stroke="#343a40" stroke-width="2.4" stroke-linecap="round"/><path d="M29.5 28.5q2.5-1.5 5 0" fill="none" stroke="#343a40" stroke-width="2.4" stroke-linecap="round"/><path d="M18.5 26h11.5v4.5a4.5 4.5 0 0 1-4.5 4.5h-2.5a4.5 4.5 0 0 1-4.5-4.5z" fill="#212529" stroke="#343a40" stroke-width="1.6" stroke-linejoin="round"/><path d="M34 26h11.5v4.5a4.5 4.5 0 0 1-4.5 4.5h-2.5a4.5 4.5 0 0 1-4.5-4.5z" fill="#212529" stroke="#343a40" stroke-width="1.6" stroke-linejoin="round"/><path d="M21.5 31.5l3-3.5M37 31.5l3-3.5" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".8"/><path d="M27 40.5c3.5 2.4 8 1.8 10.5-1.5" fill="none" stroke="#343a40" stroke-width="2.2" stroke-linecap="round"/></g></g>
+    <use href="#sauna-two-spud" fill="none" stroke="#343a40" stroke-width="3" stroke-linejoin="round"/></g>
+  <path d="M14 20Q24 12 31-7 46 2 51 14 32 10 14 20z" fill="#dee2e6"/><path d="M9 24Q32 7 57 17L55 22Q32 14 12 29z" fill="#ced4da"/><path d="M27 6l5-2.500M26 11l7-3" fill="none" stroke="#868e96" stroke-width="1.6"/>
+    <path d="M50 37Q61 45 51 54" fill="none" stroke-width="4.2"/>
+</g>
+      <path d="M94 110l14-22" stroke-width="4"/><path d="M76 112h28l-4 22H80z" fill="#a9692f"/><path d="M77.500 119h25" stroke-width="1.800"/>
+    </g>
+    <g transform="translate(316 98)">  <g stroke="#343a40" stroke-width="2.4" stroke-linejoin="round">
+      <path d="M14-34q-9-10 0-20t0-20M32-30q-9-10 0-20t0-20M50-34q-9-10 0-20t0-20" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-opacity=".75"/>
+    <path d="M6-4q0-12 11-12 5-10 15-8 9-3 14 8 12 0 12 12z" fill="#868e96"/><path d="M17-16q9 1 9 12M46-16q-10 1-10 12" fill="none"/>
+    <rect x="0" y="-4" width="64" height="56" rx="6" fill="#495057"/><rect x="12" y="10" width="40" height="26" rx="4" fill="#fd7e14"/>
+      <path d="M20 35q-2-10 6-16 1 6 6 2 2-4 1-8 10 6 11 22z" fill="#ffe066" stroke="none"/>
+    <path d="M8 52v8M56 52v8" stroke-width="5"/>
+  </g>
+</g></svg>
+  <path d="M0 0H520V630H0z" fill="url(#panel)"/>
+</svg>

@@ -26,10 +26,12 @@ import util
 from i18n import gettext as _
 
 from main import app
+from .academy import branch_or_404
 from .academy import may_or_404
-from .academy import picture_url
 from .athletes import herd
 from .history import viewer
+from .og import scene
+from .og import scene_url
 from .team import TeamTapForm
 from .team import tapped_or_400
 
@@ -94,11 +96,18 @@ def academy_out():
     html_class='academy-page',
     title='Πάμε έξω;',
     description=_('Το κινητό μένει στην τσέπη.'),
-    og_image=picture_url(),
+    og_image=scene_url('og_out'),
     is_crew=outings.sees(me),
     me=me,
     runs=academy.runs_garmin(me),
   )
+
+
+@app.route('/og/academy/out.jpg')
+def og_out():
+  """Also of the calls that go out on WhatsApp (academy_calls.py)."""
+  branch_or_404()
+  return scene('out', 'Πάμε έξω;', '', 'Το κινητό μένει στην τσέπη.')
 
 
 @app.route('/academy/out/<int:outing_id>/', methods=['GET', 'POST'])

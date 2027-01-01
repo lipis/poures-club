@@ -195,25 +195,34 @@ class CardsTest(unittest.TestCase):
     )
     self.assertTrue(80 <= left < right < 700)
 
-  def test_the_contract_of_whoever_runs_something(self):
-    words = {'title': 'Έχεις ένα συμβόλαιο', 'here': 'Εδώ', 'job': None, 'boss': 'Al'}
+  def test_the_folder_of_every_contract(self):
+    # Only the word on its label is of a language, and the label is all that it needs.
+    empty = og_cards.folder_card('', BRAND)
+    for word in ('Για:', 'For:', 'Para:', 'Til:', 'Для:', LONG):
+      left, top, right, bottom = self.changed(empty, og_cards.folder_card(word, BRAND))
+      self.assertTrue(360 < left < right < 590 and 400 < top < bottom < 530, word)
+
+  def test_the_words_of_a_scene_stay_out_of_its_drawing(self):
+    for name, scene in og_cards.SCENES.items():
+      kicker = LONG if scene.palette.accent else ''
+      empty = og_cards.scene_card(name, '.', '', '', BRAND)
+      for title, line in (('Poures', LONG * 9), (LONG, ' '.join([LONG] * 9)), ('Η ομάδα ' * 9, '')):
+        full = og_cards.scene_card(name, title, kicker, line, BRAND)
+        left, top, right, bottom = self.changed(empty, full)
+        self.assertTrue(70 < left < right <= 84 + scene.width, (name, title, right))
+        self.assertTrue(130 < top < bottom < 610, (name, title, top, bottom))
+
+  def test_the_contract_that_waits_for_somebody(self):
+    words = {'title': 'Προσλαμβάνουμε', 'here': 'Εσύ;', 'boss': 'Al'}
 
     def draw(**more):
-      title, here, job, boss = {**words, **more}.values()
-      return og_cards.hired_card(title, 'Ως το τέλος.', 'Συμβόλαιο', here, job, boss, BRAND)
+      title, here, boss = {**words, **more}.values()
+      return og_cards.hired_card(title, 'Ψάχνουμε κόσμο.', 'Συμβόλαιο', here, boss, BRAND)
 
-    nobody = draw()
-    # Which job it is goes on the paper, that has the right half to itself.
-    for job in (
-      ('Αρχηγός', 'Τένις', '/p/img/clubs/tennis.svg'),
-      (LONG, LONG, '/p/img/academy/mark.svg'),
-      ('Αρχηγός', LONG, 'cup-hot'),  # no picture of its own
-    ):
-      left, _, right, _ = self.changed(nobody, draw(job=job))
-      self.assertTrue(640 < left < right, job)
+    # The paper has the right half to itself, and the words the left one.
     for more in ({'boss': LONG}, {'boss': ''}, {'here': LONG}):
-      self.assertGreater(self.changed(nobody, draw(**more))[0], 640, more)
-    left, _, right, _ = self.changed(nobody, draw(title=LONG * 2))
+      self.assertGreater(self.changed(draw(), draw(**more))[0], 640, more)
+    left, _, right, _ = self.changed(draw(), draw(title=LONG * 2))
     self.assertTrue(80 <= left < right < 700)
 
   def test_the_postcards_of_the_finals(self):

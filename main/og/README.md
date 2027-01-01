@@ -41,22 +41,20 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
   founders' photos in their player card.
 - `trophy.png`: Bootstrap Icons' `trophy-fill.svg` (MIT) in white at 320px,
   for the poster of a Slam's draw (`slam_poster.py`), which tints it.
-- `headset.png`: Bootstrap Icons' `headset.svg` (MIT) in blue at 240px, for the
-  share image of the contract of the support, next to `stoixismash.png`.
 - `races/*.png`: the Bootstrap Icons (MIT) of the four Warcraft III races in
   `races.py` (`shield-fill`, `hammer`, `snow2`, `moon-stars-fill`) in white
   at 160px, for the banners of the Warcraft III share image (`og_scenes.py`).
 - `bet/*.png`: the drawings on the share images of the bets (`main/bet_places.py`).
 - `legends/*.jpg`: the photos on the share images of the hidden tributes;
   credits and licences in `static/img/legends/README.md`.
-- `stoixismash.png`, `academy/mark.png`, `tv/logo.png`: `static/img/stoixismash.svg`,
-  `static/img/academy/mark.svg` and `static/img/tv/logo.svg` at 240px, for the share image of a
-  contract (`hired_card()` in `og_cards.py`), next to the ones of the clubs and the pieces.
+- `academy/mark.png`: `static/img/academy/mark.svg` at 240px, for the picture of a diploma
+  (`diploma_card()` in `og_cards.py`).
 - `pages/*`: the drawings on the share images of `og_cards.py`, which says where
   each comes from. An SVG next to a PNG is its source: 660px wide for the teapot,
   500 for the TV, 400 for the egg and the padlock, 104 for the small eggs, 440 for the clipboard of
   the teams, 640 for the watermark of the business cards. The envelope and the lights say how they
-  are taken in their own SVG.
+  are taken in their own SVG, and so do the folder of the contracts and every drawing of `SCENES`:
+  a 1200x630 browser screenshot of it, as a WebP picture (quality 92).
   `fans.webp` is `cheer()` and two rows of `fan()` of `templates/macro/fans.html`, a 1200x630
   browser screenshot with nothing behind it, as a WebP picture (quality 88).
   `station.webp` is `studio()` of `templates/macro/station.html` with the light of its sign on,
@@ -141,6 +139,11 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
 Agents shows. It is not drawn here: it is a 1200x630 browser screenshot of `offer()` in
 `templates/agents/art.html` over their green rain, saved as JPG. Take it again
 whenever that drawing changes, and raise the `v` in `control/invite.py`.
+
+`static/img/lounge/` has what the link of `/lobby/` shows, one for each season: a 1200x630 browser
+screenshot of its room (`templates/lobby/room.html`) as a visitor finds it, without what hangs under
+the TV, saved as JPG. Take all four again when the room changes, and raise the `v` in
+`control/lobby.py`.
 
 `static/img/tv/mtv.jpg` is what the link of Poures MTV shows: a 1200x630 browser screenshot of
 `logo()` in `templates/macro/mtv.html`, with the name of the channel next to it, saved as JPG.

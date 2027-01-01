@@ -526,6 +526,11 @@ class AppTest(unittest.TestCase):
         page = self.page('/')
       self.assertIn('class="lounge-room" data-season="%s"' % season, page)
       self.assertEqual('room-tree' in page, tree, day)
+      # A chat sees the same room.
+      shown = re.search('og:image" content="http://localhost/p/([^"?]+)', page)[1]
+      self.assertEqual(shown, 'img/lounge/%s.jpg' % season)
+      static = os.path.join(os.path.dirname(__file__), '..', 'main', 'static')
+      self.assertTrue(os.path.exists(os.path.join(static, shown)))
     # The TV on its wall is on, and there is no other one on the page.
     self.assertIn('class="lobby-tv"', page)
     self.assertEqual(page.count('id="tv"'), 1)
@@ -19625,12 +19630,14 @@ class AppTest(unittest.TestCase):
           self.assertEqual(ours.findall(said), [], (url, who))
       self.assertGreater(seen, 30)
       for url in addresses:
-        # Without an account the last two ask who it is, whatever is in the address.
-        ask = not user_db and 'branches' in url
-        said = 302 if ask else 404
-        if url.startswith('/admin/') and user_db and not user_db.admin:
+        said, response = 404, self.client.get(url)
+        if not user_db and 'branches' in url:
+          # Without an account the last two ask who it is, whatever is in the address.
+          said = 302 if url.startswith('/admin/') else 200
+          self.assertEqual(ours.findall(response.text.replace(url, '')), [], url)
+        elif url.startswith('/admin/') and user_db and not user_db.admin:
           said = 403  # as for every address in there
-        self.assertEqual(self.client.get(url).status_code, said, (url, who))
+        self.assertEqual(response.status_code, said, (url, who))
       for tail in ('name/', 'name/back/', 'name/yes/', 'name/no/', 'name/undo/'):
         self.assertEqual(self.client.post('/annex/' + tail).status_code, 404, (tail, who))
     # The one who gives it does, so this would notice.
@@ -22309,7 +22316,8 @@ class AppTest(unittest.TestCase):
     self.client.get('/lang/el/')
     self.client.post(self.FRIENDS + 'metrisis/off/')
     self.assertEqual([one['name'] for one in academy_friends.read()], ['One'])
-    self.assertEqual(self.client.get(self.METRISIS).status_code, 404)
+    for path in (self.METRISIS, '/og/academy/metrisis.jpg'):
+      self.assertEqual(self.client.get(path).status_code, 404, path)
     self.assertNotIn(self.METRISIS, self.page('/academy/') + self.page('/sitemap.xml'))
     self.assertNotIn('value="measure"', self.page(self.BENCH))
 
@@ -22905,7 +22913,7 @@ class AppTest(unittest.TestCase):
         response = self.client.post(path + tap, data={'step': 'members'})
         self.assertEqual(response.status_code, 404, tap)
     self.sign_out()
-    self.assertIn('/signin/', self.client.get(path).location)
+    self.assertIn('auth-folder', self.page(path))
 
   def test_whoever_may_do_it_anyway_is_never_locked_out(self):
     """An admin who gets something, and a founder who gets a club."""
@@ -22967,7 +22975,7 @@ class AppTest(unittest.TestCase):
       for lang in i18n.LANGUAGES[1:]:
         self.client.get('/lang/%s/' % lang)
         page = self.training_page(branch.key)
-        main = page[page.index('<div class="training">') : page.index('<footer')]
+        main = page[page.index('<div class="training"') : page.index('<footer')]
         self.assertNotRegex(main, '[α-ωά-ώ]', (branch.key, lang))
       self.client.get('/lang/el/')
 
@@ -22999,7 +23007,10 @@ class AppTest(unittest.TestCase):
     self.assertIn(said, page)
     self.assertIn(link.replace('/', '%2F').rstrip('%2F'), page.replace('/', '%2F'))
     self.assertIn('You have a contract', page)
-    self.assertIn('src="%scard.jpg?v=' % link, page)
+    self.assertIn('src="/og/contract.jpg?l=en&amp;v=', page)
+    # The Share of the bottom bar sends the same, from here and from the contract as she has it.
+    for path in ('/admin/branches/tennis/', '/branches/tennis/'):
+      self.assertIn('data-share-link="http://localhost%s"' % link, self.page(path))
     at = slam_store.to_local(self.now + timedelta(minutes=10)).strftime('%H:%M')
     self.assertIn('Their phone tells them too, at %s' % at, page)
     # Once she has it open nothing has to tell her, and it can still go out again.
@@ -23047,19 +23058,13 @@ class AppTest(unittest.TestCase):
       self.assertNotIn('Τένις', page)
       self.assertIn('href="/signout/?next=%s"' % link, page)
 
-    # Whoever isn't signed in is asked who they are, and a chat has something to show.
-    self.sign_out()
-    response = self.client.get(link)
-    page = response.text
-    self.assertEqual(response.headers['Cache-Control'], 'private, no-store')
-    self.assertIn('noindex', response.headers['X-Robots-Tag'])
-    self.assertIn('og:title" content="Έχεις ένα συμβόλαιο"', page)
-    card = re.search(r'og:image" content="http://localhost([^"]+)"', page)[1]
-    self.assertTrue(card.startswith(link + 'card.jpg?v='), card)
-    self.assertIn('<img class="auth-picture" src="%s"' % card, page)
-    self.assertRegex(page, r'href="/signin/\w+/\?[^"]*next=http://localhost%s"' % link)
-    self.assertNotIn('Alice', page)
-    self.assertNotIn('Αρχηγός', page)
+    # Whoever isn't signed in is asked who they are, in the language of whoever it is for.
+    holder_db = self.stored(self.alice)
+    for lang, title in (('da', 'Du har fået en kontrakt'), ('el', 'Έχεις ένα συμβόλαιο')):
+      holder_db.lang = lang
+      holder_db.put()
+      self.sign_out()
+      self.assertIn('og:title" content="%s"' % title, self.page(link))
 
     # It isn't theirs any more.
     self.login(self.admin)
@@ -23070,32 +23075,92 @@ class AppTest(unittest.TestCase):
     # Nobody makes up another one.
     for wrong in ('/contract/x/', '/contract/%s/' % ('a' * 13), link[:-1] + 'a/'):
       self.assertEqual(self.client.get(wrong).status_code, 404, wrong)
-      self.assertEqual(self.client.get(wrong + 'card.jpg').status_code, 404, wrong)
 
-  def test_the_picture_of_a_contract_says_only_what_everybody_may_know(self):
-    import branches
-    import clubs
-    import hiring
-    import og_cards
-    import og_image
+  def contracts_of_every_kind(self):
+    """{the address of one contract of each kind: what may not be read on it by others}"""
+    self.the_listener()
+    self.with_diplomas()
+    self.login(self.admin)
+    self.give('tennis', self.bob, learnt=False)
+    return {
+      self.contract_link('tennis'): ('Bob', 'Τένις', 'Αρχηγός'),
+      '/branches/tennis/': ('Bob', 'Τένις', 'Αρχηγός'),
+      self.hire(self.carol, name='Ingrid Smash', country='no'): None,
+      self.enlist(self.carol, name='Kenji Drop', country='jp'): None,
+      self.for_the_academy(name='Nils Ahl', country='se'): None,
+      self.agreement(self.befriend()): None,
+      self.joins().username.join(('/academy/diploma/', '/')): ('Zico', 'Academy'),
+      '/stoixismash/contract/': ('Stoixismash', 'μάρκες'),
+    }
 
-    drawn, logo = {}, og_image._logo(240).tobytes()
-    for key, branch in branches.BRANCHES.items():
-      if branch.known:  # its picture has a copy in main/og/
-        mark = og_cards._mark_of(('', '', branch.icon))
-        self.assertNotEqual(mark.tobytes(), logo, key)
-      with self.app.test_request_context('/'):
-        ref = hiring.ref_of(branch, self.alice)
-      response = self.client.get('/contract/%s/card.jpg' % ref)
-      self.assertEqual(response.mimetype, 'image/jpeg', key)
-      self.assertLess(len(response.data), 200000, key)  # WhatsApp takes up to 600 KB
-      drawn[key] = response.data
-    secret = {key for key, branch in branches.BRANCHES.items() if not branch.known}
-    self.assertLessEqual(set(clubs.CLOSED), secret)
-    self.assertIn('poker', secret)
-    # Of the others there is one picture, so nobody can tell which it is.
-    self.assertEqual(len({drawn[key] for key in secret}), 1)
-    self.assertEqual(len(set(drawn.values())), len(drawn) - len(secret) + 1)
+  def test_a_chat_sees_one_folder_for_every_contract(self):
+    def seen_by_a_chat(path):
+      """What is read of it there, and the picture, in the language of each page."""
+      response = self.client.get(path)
+      self.assertEqual(response.status_code, 200, path)
+      self.assertIn('noindex', response.text + response.headers.get('X-Robots-Tag', ''), path)
+      meta = re.findall(r'<meta (?:property|name)="([\w:]+)" content="([^"]*)"', response.text)
+      return {name: says for name, says in meta if re.search('title|description|image', name)}
+
+    kinds = self.contracts_of_every_kind()
+    self.sign_out()
+    told = [seen_by_a_chat(path) for path in kinds]
+    for path, one in zip(kinds, told):
+      self.assertEqual(one, told[0], path)
+    self.assertEqual(told[0]['og:title'], 'Έχεις ένα συμβόλαιο')
+    self.assertEqual(told[0]['og:description'], 'Είναι μόνο για σένα. Πάτα για να το διαβάσεις.')
+    picture = told[0]['og:image'].replace('http://localhost', '').replace('&amp;', '&')
+    card = self.client.get(picture)
+    self.assertEqual((card.status_code, card.mimetype), (200, 'image/jpeg'))
+    self.assertLess(len(card.data), 200000)  # WhatsApp takes up to 600 KB
+    # The links that went out before this still find a picture, and it is the same one.
+    for old in ('/og/teams/x.jpg', '/contract/x/card.jpg'):
+      self.assertEqual(self.client.get(old).data, card.data, old)
+    # In every language it is the same for all of them, and only the word on it is another.
+    cards = set()
+    for lang in ('en', 'es', 'da', 'ru'):
+      self.client.get('/lang/%s/' % lang)
+      told = [seen_by_a_chat(path) for path in kinds if 'contract/' not in path[:10]]
+      self.assertTrue(all(one == told[0] for one in told), lang)
+      cards.add(self.client.get('/og/contract.jpg?l=' + lang).data)
+    self.assertEqual(len(cards - {card.data}), 4)
+
+  def test_who_has_come_to_read_a_contract(self):
+    kinds = {path: hides for path, hides in self.contracts_of_every_kind().items() if hides}
+    self.sign_out()
+    made_up = '/branches/nothing/', '/academy/diploma/nobody.here/'
+
+    def asks(path, said=()):
+      """Before they have signed in, at its own address, and nothing of what is in it."""
+      response = self.client.get(path)
+      self.assertEqual(response.status_code, 200, path)
+      self.assertEqual(response.headers['Cache-Control'], 'private, no-store')
+      self.assertEqual(response.headers['X-Robots-Tag'], 'noindex, nofollow')
+      main = response.text.partition('<div class="auth-page">')[2].partition('<footer')[0]
+      back = re.search(r'href="/signin/\w+/\?[^"]*next=http://localhost([^"&]+)', main)
+      for word in said:
+        self.assertNotIn(word, main, path)
+      self.assertIn('Έχεις ένα συμβόλαιο', main)
+      return back[1], main.replace(path, '')
+
+    first = asks('/branches/tennis/')[1]
+    for path, hides in {**kinds, **dict.fromkeys(made_up, ())}.items():
+      # It looks the same whichever it is, and for one that isn't there.
+      self.assertEqual(asks(path, hides), (path, first))
+      # From the sign-in page too, and that one is the same as always for the rest.
+      page = self.page('/signin/?next=' + path)
+      self.assertIn('og:title" content="Έχεις ένα συμβόλαιο"', page, path)
+    for path in ('/', '/teams/', '/admin/branches/tennis/', '/stoixismash/', '/branches/'):
+      self.assertIn('/og/page/default.png', self.page('/signin/?next=' + path), path)
+    self.assertIn('/signin/', self.client.get('/admin/branches/tennis/').location)
+    # What is tapped there is saved only for whoever is in, and brings them back to the page.
+    answer = self.client.post(
+      '/branches/tennis/sign/', headers={'Referer': 'http://localhost/branches/tennis/'}
+    )
+    self.assertEqual(unquote(answer.location), '/signin/?next=http://localhost/branches/tennis/')
+    # Somebody of the teams is in already, and none of these is for them.
+    self.as_outsider(self.in_team(self.bob)[0])
+    self.assertIn('/signin/', self.client.get('/branches/tennis/').location)
 
   def test_nobody_sees_whose_it_is_before_they_sign(self):
     """Not even who has just been given it, and by whom: they can still say no."""
@@ -28658,7 +28723,7 @@ class AppTest(unittest.TestCase):
     # What they had as a visitor comes along when they sign.
     with self.client.session_transaction() as session:
       session.clear()
-    self.assertEqual(self.client.get('/stoixismash/contract/').status_code, 302)
+    self.assertNotIn('Υπογράφω', self.page('/stoixismash/contract/'))
     self.put_chips(self.alice, self.bob, 30)
     self.login(neo)
     self.assertIn('Υπογράφω', self.page('/stoixismash/contract/'))
@@ -57904,10 +57969,8 @@ class AppTest(unittest.TestCase):
   def test_the_pictures_of_the_teams(self):
     kenji, _ = self.in_team(self.bob)
     self.second_job(self.bob, self.carol, role='press')
-    address = self.hire(self.alice, name='Luigi Freno', country='it')
-    listed = self.enlist(self.alice, name='Tina Abs', country='de')
     self.sign_out()
-    for path in ('/teams/', '/kenji.drop/', address, listed):
+    for path in ('/teams/', '/kenji.drop/'):
       page = self.page(path)
       picture = re.search(r'property="og:image" content="https?://[^/]+([^"]+)"', page)[1]
       response = self.client.get(picture.replace('&amp;', '&'))
@@ -57915,7 +57978,6 @@ class AppTest(unittest.TestCase):
       self.assertLess(len(response.data), 600 * 1024)
     self.assertEqual(self.client.get('/og/outsider/bob.jpg').status_code, 404)
     self.assertEqual(self.client.get('/og/player/kenji.drop.png').status_code, 404)
-    self.assertEqual(self.client.get('/og/teams/nothing.jpg').status_code, 404)
 
   def test_deleted_and_merged_accounts_with_teams(self):
     from api.v1.user import delete_user_dbs
@@ -59128,7 +59190,8 @@ class AppTest(unittest.TestCase):
     """What whoever looks reads on the paper of somebody, None when it isn't for them."""
     self.as_anybody(who)
     page = self.client.get('/academy/diploma/%s/' % self.stored(user_db).username)
-    return page.text.split('</header>', 1)[1] if page.status_code == 200 else None
+    is_read = page.status_code == 200 and 'auth-folder' not in page.text
+    return page.text.split('</header>', 1)[1] if is_read else None
 
   def staff_of_academy(self, who=None):
     """{whoever is on the page of the Academy: whether they have the mark}, for who looks."""
@@ -59512,8 +59575,7 @@ class AppTest(unittest.TestCase):
     picture = '/og/diploma/zico.falta.jpg'
     for who, reads in ((zico, True), (self.alice, True), (self.admin, True), (self.bob, False)):
       self.assertEqual(bool(self.on_paper(who, zico)), reads, who.username)
-    self.sign_out()  # it may be for them
-    self.assertIn('/signin/', self.client.get('/academy/diploma/zico.falta/').location)
+    self.assertIsNone(self.on_paper(None, zico))  # it may be for them
     self.assertEqual(self.client.get(picture).status_code, 404)
     self.pen(self.alice, zico)
     for who in (None, neo, self.bob, self.admin):
@@ -64413,6 +64475,45 @@ class AppTest(unittest.TestCase):
     page = self.page('/academy/')
     self.assertIn('id="page-qr" data-world="academy"', page)
     self.assert_drawn({'academy'}, 'page-qr.css', "[data-world='%s']")
+
+  def test_the_pages_with_a_drawing_for_the_chats(self):
+    """It has the words of its page on it, in the language that the page had."""
+    import html
+    import io
+
+    from PIL import Image
+    import og_cards
+
+    names = ('malaga', 'metrisis', 'out', 'press', 'sauna', 'team', 'welcome')
+    pages = {'/academy/%s/' % name: '/og/academy/%s.jpg' % name for name in names}
+    # There while the Academy is.
+    for address in (*pages, *pages.values()):
+      self.assertEqual(self.client.get(address).status_code, 404, address)
+    self.open_academy()
+    self.login(self.alice)
+    call = self.call_out()
+    self.sign_out()
+    pages['/clubs/snow/mountains/3-5-pigadia/'] = '/og/mountain/3-5-pigadia.jpg'
+    pages['/off-tour/'] = '/og/off-tour.jpg'
+    pages['/support/'] = '/og/support.jpg'
+    self.assertEqual(len(pages), len(og_cards.SCENES))
+    self.assertEqual(self.client.get('/og/mountain/nowhere.jpg').status_code, 404)
+    pages[call] = pages['/academy/out/']
+    seen = set()
+    for lang in ('en', 'el'):
+      self.client.get('/lang/%s/' % lang)
+      for page, picture in pages.items():
+        with self.subTest(page, lang=lang):
+          address = re.search('og:image" content="http://localhost([^"]+)"', self.page(page))[1]
+          self.assertEqual(address.partition('&')[0], '%s?l=%s' % (picture, lang))
+          response = self.client.get(html.unescape(address))
+          self.assertEqual(response.content_type, 'image/jpeg')
+          self.assertLess(len(response.data), 600 * 1024)
+          self.assertEqual(Image.open(io.BytesIO(response.data)).size, (1200, 630))
+          seen.add(response.data)
+    self.assertEqual(len(seen), 2 * len(og_cards.SCENES))
+    # In Greek by now, and the address still says it in the language that it has.
+    self.assertIn(self.client.get('/og/support.jpg?l=en').data, seen)
 
   def test_the_first_coach_is_on_the_page_of_the_academy(self):
     self.open_academy(tennis=self.bob)

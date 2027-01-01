@@ -11,6 +11,7 @@ import academy
 import academy_friends
 import academy_store
 import club_notify
+import contracts
 import metrisis
 import model
 import outings
@@ -22,7 +23,6 @@ from i18n import gettext as _
 from main import app
 from .academy import branch_or_404
 from .academy import may_or_404
-from .academy import picture_url
 from .history import viewer
 from .team import TeamTapForm
 from .team import tapped_or_400
@@ -181,8 +181,7 @@ def academy_agreement(secret):
     'academy/agreement.html',
     html_class='academy-join diploma-page',
     title=_('Σύμφωνο συνεργασίας'),
-    description='Poures Academy',
-    og_image=picture_url() if club else '',
+    **contracts.graph(),
     branch=academy_store.branch(),
     paper=paper,
     our_day=day,

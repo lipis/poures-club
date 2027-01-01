@@ -160,7 +160,8 @@ The virtual match on the court of triangles is no live match, and nothing in the
 the court in `site/virtual-court.ts` and the players in `site/virtual-player.ts`. A change to what
 happens on the court needs new `MATCHES`, and a test says so.
 
-The contract at the end of a training is in `hiring.py`, with the jobs that are open.
+The contract at the end of a training is in `hiring.py`, with the jobs that are open. What a chat
+and whoever isn't signed in see of any contract, this one or another, is in `contracts.py`.
 
 The pass of `/box/` is drawn for Instagram in `box_story.py`.
 
@@ -286,12 +287,19 @@ anything that needs a manual step in the Google Cloud console.
 - **What one member says to another isn't news of the club.** Its notification says who it is
   from, `push.send(..., by=...)`, because two people may not want to hear from each other for a
   while.
+- **A new page gets a share picture of its own**, or a chat shows that of the whole site for it. The
+  short way is a drawing with the words of the page next to it: an SVG in `og/pages/`, a line in
+  `og_cards.SCENES`, and a route with `scene()` of `control/og.py` next to the page.
 - **A share picture has the same door as its page**, and with it goes
   `jpg(..., private=True)`, so that nothing on the way keeps it. They are drawn in
   `og_image.py`, `og_cards.py` and `og_live.py`, 1200x630 and under 600 KB, or
   WhatsApp shows nothing.
 - **A chat keeps the first picture of a link that it gets.** So nothing goes on it that
   changes by the minute, such as a live score. That is for a story: `live_story.py`.
+- **The link of a contract gives nothing away.** All of them show the same closed folder. Whatever
+  else gets signed here has its address in `contracts.PAGE` and its preview from
+  `contracts.graph()`, and asks whoever isn't signed in with `auth.ask_who()`, which does it at
+  that same address. On `/signin/` a chat would read nothing but the sign-in page.
 - **A name goes into a headline as it is**, with no article and for whoever it is. A new
   one is a line in `headlines.py`, with its translations like any other text.
 - **A page that covers the header**, as the slides of the tour do, includes
@@ -457,8 +465,8 @@ anything that needs a manual step in the Google Cloud console.
   the one that it is a part of (`under`). A step that they do for real right there has a
   template of its `own`, and no "I did it". With `known` everybody may hear of it: it is on the
   tree of the crew too (`control/organization.py`, where `PAGES` says which page its seat leads
-  to), it can be an open position, whoever signs for it has a business card
-  (`og_cards.business_card()`), and the share image of its contract says which job it is.
+  to), it can be an open position, and whoever signs for it has a business card
+  (`og_cards.business_card()`).
   When the code lets them do more or less than before, their rules change with it, and they are
   asked to sign again. When the way a seat is given changes, or who decides something, its
   article in `statutes.py` changes too.

@@ -26,7 +26,6 @@ from .academy import COACHED
 from .academy import MOTTO
 from .academy import branch_or_404
 from .academy import first_coach
-from .academy import picture_url
 from .academy import sports
 from .academy import squad
 from .academy_friends import people_of
@@ -34,6 +33,8 @@ from .academy_friends import shown as our_friends
 from .academy_house import people_now
 from .diplomas import academy_people
 from .history import viewer
+from .og import scene
+from .og import scene_url
 from .outings import outings_for
 from .slam import current_slam
 
@@ -128,8 +129,7 @@ def academy_welcome():
     html_class='tour-page',
     title='Καλώς ήρθες στην Poures Academy',
     description=i18n.gettext(MOTTO),
-    og_image=picture_url(),
-    og_image_alt='Poures Academy',
+    og_image=scene_url('og_academy_welcome'),
     branch=branch,
     me=me,
     scenes=scenes_of(friends),
@@ -144,3 +144,9 @@ def academy_welcome():
     totals=totals(found),
     today=today,
   )
+
+
+@app.route('/og/academy/welcome.jpg')
+def og_academy_welcome():
+  branch_or_404()
+  return scene('welcome', 'Καλώς ήρθες!', 'Poures Academy', 'Τέσσερα σπορ, μία στέγη')

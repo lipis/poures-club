@@ -25,6 +25,7 @@ import bet
 import bets
 import branches
 import clubs
+import contracts
 import eggs
 import legends
 import model
@@ -260,7 +261,7 @@ def for_a_few(me):
     who = 'Only you and whoever you gave it to'
     pages.append(Page('The door', url, 'door-closed', image, who=who, ways=[menu], link=''))
   if way_to_pact():
-    who, image = 'Only you and whoever you have it with', og_page_url('default')
+    who, image = 'Only you and whoever you have it with', contracts.graph()['og_image']
     pages.append(
       Page('The word', flask.url_for('pact'), 'sign-stop', image, who=who, ways=[menu], link='')
     )

@@ -1,0 +1,14 @@
+<!-- The blackboard of /academy/out/ and of the calls that it sends, with what is out there in
+     chalk. out.webp is this, a browser screenshot of 1200x630. The words go on top (SCENES in
+     main/og_cards.py). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs><radialGradient id="board" cx=".34" cy=".3" r="1"><stop stop-color="#1f6b52"/><stop offset="1" stop-color="#14453a"/></radialGradient></defs>
+  <path d="M0 0H1200V630H0z" fill="#c98343"/><path d="M0 0L30 30V600L0 630zM1200 0L1170 30V600L1200 630z" fill="#a9692f"/><path d="M0 0H1200L1170 30H30z" fill="#e8a765"/>
+  <rect x="28" y="28" width="1144" height="574" rx="10" fill="#0b2f26"/><rect x="34" y="34" width="1132" height="562" rx="8" fill="url(#board)"/>
+  <g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".88">
+    <path d="M622 486L772 284 826 348 914 212 1086 470"/><path d="M878 268l20 22 18-18 22 24 16-20"/><path d="M746 320l16 16 14-14 16 12"/>
+    <path d="M1022 150q24-28 56-14 30 18 20 48-14 30-48 24-34-10-28-58zM1000 104l14 16M1066 78v22M1128 104l-16 16M1140 172h-22M996 202l16-10"/>
+    <path d="M1040 556v-16M1012 540h56l-18-28h12l-22-38-22 38h12zM1100 566v-16M1066 550h68l-21-32h13l-26-46-26 46h13z"/>
+  </g>
+  <g fill="none" stroke="#ffe066" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M610 548Q700 492 790 524 890 556 930 496 962 440 908 388 874 344 906 284" stroke-dasharray="24 22"/><path d="M884 304L912 266 930 310"/><path d="M588 532l26 30M614 532l-26 30"/></g>
+</svg>

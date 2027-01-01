@@ -24,6 +24,7 @@ import auth
 import branch_talk
 import branches
 import club_notify
+import contracts
 import i18n
 import model
 import pacts
@@ -189,6 +190,7 @@ def pact_page():
       'pact.html',
       html_class='pact-page',
       title='Safe word',
+      **contracts.graph(),
       quiet=True,
       stage=stage,
       me_db=me,
