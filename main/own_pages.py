@@ -56,6 +56,7 @@ GIVEN = {
 
 def pages_of(user_db):
   """The endpoints of the pages of somebody."""
+  secret_pages.look_up([*GIVEN, secret_pages.key_of_athlete(user_db.key)])
   given = [page for key, page in GIVEN.items() if secret_pages.is_about(key, user_db)]
   return PAGES.get(user_db.known_as, []) + given + athlete_pages.on_profile(user_db)
 

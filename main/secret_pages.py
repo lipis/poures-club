@@ -169,6 +169,11 @@ def saved():
   return {key: page_db for key, page_db in found.items() if is_there(key, page_db)}
 
 
+def look_up(keys):
+  """Asks for the files of these pages in one go, for whoever needs each of them next."""
+  ndb.get_multi([ndb.Key(model.SecretPage, key) for key in keys])
+
+
 def is_there(key, page_db):
   """Whether the page is one: whoever is picked can also be left out again."""
   return key in PAGES or bool(is_given(key) and page_db and page_db.user_key)
