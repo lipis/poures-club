@@ -11,7 +11,7 @@
     # if night_name
       <button class="is-night" name="on" value="room" aria-pressed="{{(on == 'room')|tojson}}">
         <b class="tv-key"><span class="bi bi-suit-spade-fill" aria-hidden="true"></span></b>
-        <span>{{night_name}}{% if airs %} <small>{{_('Το Poures TV αρχίζει στις {time}', time=airs.strftime('%H:%M'))}}</small>{% endif %}</span>
+        <span>{{night_name}} <small>{{_('Το Poures TV αρχίζει στις {time}', time=airs.strftime('%H:%M')) if airs else _('Το τραπέζι, σε όλη την οθόνη')}}</small></span>
       </button>
     # endif
     <button name="on" value="zapping" aria-pressed="{{(on == 'zapping')|tojson}}">

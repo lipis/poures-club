@@ -40,13 +40,13 @@ Every feature starts with a comment on top of its file that says how it works an
 Read that first: `guide.py`, `branches.py`, `training.py`, `support.py`, `thoughts.py`, `rating.py`,
 `live_score.py`, `fans.py`, `match_story.py`, `press.py`, `slams.py`, `slam_race.py`, `bets.py`,
 `slips.py`, `chips.py`, `poker.py`, `poker_tour.py`, `poker_persona.py`, `poker_career.py`,
-`announcer.py`, `clubs.py`, `invites.py`, `tennis_profile.py`, `chess_profile.py`, `chess_tour.py`,
+`big_table.py`, `announcer.py`, `clubs.py`, `invites.py`, `tennis_profile.py`, `chess_profile.py`, `chess_tour.py`,
 `chess_title.py`, `camps.py`, `teams.py`, `diplomas.py`, `academy.py`, `animals.py`, `flow.py`,
 `bulldogs.py`, `instagram.py`, `push.py`, `branch_tree.py`, `statutes.py` and `shares.py`.
 
 From the big button of a poker night to its first cards there are ten minutes, on every screen:
 `count()` in `poker_notify.py` starts them, `poker/night_count.html` and `site/poker.ts` are the
-page of the night, `poker/room.html` a tablet in the room, and `COUNT` in `poker_tv.py` the TV.
+page of the night, `poker/room.html` a screen in the room, and `COUNT` in `poker_tv.py` the TV.
 The TV has them at two tables: `sides()` in there says who is a hero and who is a villain, and
 `stacks()` how many chips are drawn. The costumes that all of poker wears are in
 `poker_heroes.py`, and `macro/persona.html` draws them.
@@ -92,7 +92,9 @@ What the big nights are called is in `poker_store.SPECIALS`, and their logo, PSO
 `control/tv_programme.py` puts all of it on a page, `tv_desk.py` is what somebody has changed
 by hand, and `control/tv_owner.py` the control room that they do it from. `site/tv-window.ts`
 takes the picture out of the browser, and `control/big_screen.py` puts it on a huge screen, with
-a phone for its remote. A TV stays on for hours, so `site/tv-dress.ts` puts the
+a phone for its remote. In the room of a poker night that screen has the big table instead: what
+is on it is in `big_table.py`, `control/table_screen.py` says which night and for whom, and
+`poker/big_tv.html` is the button on the page of the night. A TV stays on for hours, so `site/tv-dress.ts` puts the
 styles of a new version on it while it plays. Its script is the old one until somebody loads
 the page again. `tv_follows.py` is who follows what, and `control/tv_bells.py` is what their
 phones say. `audience.py` counts who is watching now, and `tv_ratings.py` keeps how many they
@@ -338,10 +340,12 @@ anything that needs a manual step in the Google Cloud console.
   the page has only the hours of any week. The kinds that somebody can bring from anywhere else
   are in `OTHERS`. What goes in a glass on the table and in which colour is in there too, in
   `DRINKS` and `COLOURS`, and every kind has its own glass in `macro/poker_glasses.html`.
-- **The clock for the tablets of a poker night** (`templates/poker/room.html`) is a page on its
-  own, written the way it was in 2015: old tablets have to run it. No arrow functions, no `let`,
-  no `gap` in there, and a test looks. It takes nothing from the rest of the site, so a change
-  to the styles doesn't reach it either.
+- **The screens in the room of a poker night** are two pages on their own: the big table of any
+  night (`templates/poker/big_table.html`), and the clock of a special one until the cards are
+  dealt (`templates/poker/room.html`). They are written the way it was in 2015, because old
+  tablets and old TVs have to run them. No arrow functions, no `let`, no `gap` in there, and a
+  test looks. They take nothing from the rest of the site, so a change to the styles doesn't
+  reach them either.
 - **The page of a huge screen** (`templates/tv/big.html`) is written the same way, because a TV
   has the browser of the year that it was made in. It only holds a frame and never loads again:
   then the screen wouldn't be full any more, and nobody is there to press the button. What is in

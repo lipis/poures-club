@@ -104,11 +104,14 @@ def to_utc(value):
 ###############################################################################
 # Finding nights
 ###############################################################################
+def latest():
+  """The newest nights first, demos and rehearsals too."""
+  return model.PokerNight.query().order(-model.PokerNight.starts_at).fetch(LIST)
+
+
 def recent():
   """The newest nights first, demos and rehearsals left out."""
-  query = model.PokerNight.query().order(-model.PokerNight.starts_at)
-  nights = query.fetch(LIST)
-  return [night_db for night_db in nights if not night_db.demo and not night_db.rehearsal]
+  return [night_db for night_db in latest() if not night_db.demo and not night_db.rehearsal]
 
 
 def rehearsals(user_db):
