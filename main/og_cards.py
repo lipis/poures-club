@@ -1228,6 +1228,111 @@ def herd_card(title, line, brand):
 
 
 ###############################################################################
+# Something good that an athlete did (deeds.py): their number on a track, with the lights on
+###############################################################################
+END = 830, 300  # where all the lanes go
+LANE = 236  # how wide one is at the bottom
+MEDAL = 118
+
+
+def _stadium(ground, line):
+  """The track at night, from the start of it."""
+  sky, floor = mix(BLACK, BLUE_9, 0.2), mix(BLACK, ground, 0.72)
+  img = _slope(mix(BLACK, BLUE_9, 0.08), sky)
+  lights = Image.new('L', SIZE, 0)
+  draw = ImageDraw.Draw(lights)
+  for x, to in ((90, (120, 640)), (1130, (420, 1180))):
+    draw.polygon([(x - 14, 0), (x + 14, 0), (to[1], 640), (to[0], 640)], fill=58)
+  img.paste(mix(WHITE, YELLOW_4, 0.3), (0, 0), lights.filter(ImageFilter.GaussianBlur(26)))
+  draw = ImageDraw.Draw(img)
+  # Whoever is watching has a phone.
+  draw.rectangle((0, END[1] - 78, WIDTH, END[1]), fill=mix(BLACK, BLUE_9, 0.12))
+  for n in range(230):
+    x, y = (n * 337) % WIDTH, END[1] - 70 + (n * 53) % 62
+    shine = mix(BLACK, YELLOW_2, 0.35 + (n * 29) % 60 / 100)
+    draw.rectangle((x, y, x + 2 + n % 3, y + 3 + n % 3), fill=shine)
+  draw.rectangle((0, END[1], WIDTH, HEIGHT), fill=floor)
+  shade = Image.new('L', SIZE, 0)
+  ImageDraw.Draw(shade).rectangle((0, END[1], WIDTH, END[1] + 90), fill=150)
+  img.paste(mix(BLACK, ground, 0.3), (0, 0), shade.filter(ImageFilter.GaussianBlur(50)))
+  draw = ImageDraw.Draw(img)
+  draw.rectangle((0, END[1] - 4, WIDTH, END[1]), fill=mix(BLACK, line, 0.7))
+  big = Image.new('L', (WIDTH * 2, (HEIGHT - END[1]) * 2), 0)
+  draw = ImageDraw.Draw(big)
+  for n in range(-6, 7):
+    x = END[0] + n * LANE
+    draw.polygon([(END[0] * 2, 0), (x * 2 - 11, big.height), (x * 2 + 11, big.height)], fill=225)
+  # Where the words go they are only a hint.
+  fade = Image.linear_gradient('L').rotate(90).resize(big.size)
+  fade = fade.point(lambda v: 34 + min(max((v - 120) * 4, 0), 221))
+  lines = ImageChops.multiply(big, fade).resize((WIDTH, HEIGHT - END[1]), Image.LANCZOS)
+  img.paste(line, (0, END[1]), lines)
+  return img
+
+
+def _medal(size):
+  """With a potato's head on it, as every coin has somebody."""
+  big = size * 4
+  img = Image.new('RGBA', (big, big), (*YELLOW_6, 0))
+  draw = ImageDraw.Draw(img)
+  draw.rounded_rectangle((0, 0, big - 1, big - 1), big * 0.36, fill=YELLOW_9)
+  edge = big * 0.05
+  draw.rounded_rectangle((edge, edge, big - edge, big - edge), big * 0.32, fill=YELLOW_4)
+  edge = big * 0.13
+  draw.rounded_rectangle((edge, edge, big - edge, big - edge), big * 0.25, fill=YELLOW_6)
+  img = img.resize((size, size), Image.LANCZOS)
+  mark = og_image._logo(size * 5 // 8)
+  img.alpha_composite(mark, ((size - mark.width) // 2, (size - mark.height) // 2))
+  return img
+
+
+def deed_card(name, number, unit, what, on_wheels, photo, brand):
+  """Somebody with a medal, and what it is for. number: '' when it is only in words."""
+  # The wood of a velodrome, dark enough for the number.
+  wood = mix(BLACK, mix(ORANGE_9, YELLOW_6, 0.4), 0.66)
+  ground, line = (wood, mix(CYAN_9, WHITE, 0.3)) if on_wheels else (ORANGE_9, WHITE)
+  img = _stadium(ground, line)
+  side, left, top = 300, WIDTH - PAD - 316, 84
+  middle, low = left + side // 2, top + side + 74
+  draw = ImageDraw.Draw(img)
+  for x, fill in ((-1, ORANGE_7), (1, mix(CYAN_9, WHITE, 0.2))):
+    far = middle + x * 128
+    draw.polygon([(far - 34, 0), (far + 34, 0), (middle + 30, low), (middle - 30, low)], fill=fill)
+  frame = Image.new('RGBA', (side + 16, side + 16), (*WHITE, 255))
+  frame.putalpha(og_image._rounded_mask(side + 16, 62))
+  _put(img, frame, left - 8, top - 8, shade=150)
+  img.alpha_composite(og_image.avatar(side, photo, name, radius=56), (left, top))
+  _put(img, _medal(MEDAL), middle - MEDAL // 2, low - 24, shade=150, drop=8)
+  _header(img, brand, WHITE)
+  draw, wide = ImageDraw.Draw(img), left - PAD - 60
+  # A long name on two lines, before it gets too small to read.
+  small, names = og_image._font('bold', 40), [name]
+  if draw.textlength(name, font=small) > wide:
+    names = og_image._wrap(draw, name, small, wide)[:2]
+  for n, row in enumerate(names):
+    text, font = og_image._fit(draw, row, 'bold', 64 if len(names) == 1 else 40, wide, 28)
+    draw.text((PAD, 178 + 46 * n - 23 * (len(names) - 1)), text, font=font, fill=WHITE, anchor='lm')
+  if not number:
+    size = 74
+    while size > 40 and len(og_image._wrap(draw, what, og_image._font('hand', size), wide)) > 3:
+      size -= 4
+    font = og_image._font('hand', size)
+    for n, row in enumerate(og_image._wrap(draw, what, font, wide)[:5]):
+      draw.text((PAD, 322 + round(size * 1.2) * n), row, font=font, fill=WHITE, anchor='lt')
+    return og_image.jpeg(img)
+  small = og_image._font('bold', 62)
+  room = draw.textlength(unit, font=small) + 20 if unit else 0
+  text, font = og_image._fit(draw, number, 'bold', 214, wide - room, 90)
+  draw.text((PAD - 6, 488), text, font=font, fill=YELLOW_4, anchor='ls')
+  if unit:
+    after = PAD + 14 + draw.textlength(text, font=font)
+    draw.text((after, 488), unit, font=small, fill=YELLOW_4, anchor='ls')
+  text, font = og_image._fit(draw, what, 'bold', 46, wide, 30)
+  draw.text((PAD, 556), text, font=font, fill=WHITE, anchor='lm')
+  return og_image.jpeg(img)
+
+
+###############################################################################
 # One brush, two ways: the canvas of picasso.html, a screenshot of it 500px wide the way
 # he would paint the potato and one of 300px the way we do. New ones when OURS or HIS
 # change in picasso.py.

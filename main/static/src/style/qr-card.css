@@ -299,6 +299,19 @@
     font-weight: 800;
   }
 }
+.qr-card[data-look='deed'] {
+  --sky: linear-gradient(var(--oc-black), color-mix(in srgb, var(--oc-blue-9) 34%, var(--oc-black)) 70%);
+  --from: color-mix(in srgb, var(--oc-orange-9) 78%, var(--oc-black));
+  --to: var(--oc-black);
+  --eye: var(--oc-orange-8);
+  --tag-at: 112;
+  --words-at: 230;
+  --link-at: 1384;
+  /* In lamps, as everything on a screen like that. */
+  .qr-card-tags > span {
+    transform: none;
+  }
+}
 .qr-card[data-look='year'] {
   --sky: linear-gradient(color-mix(in srgb, var(--oc-indigo-9) 55%, var(--oc-black)), var(--oc-indigo-8) 52%, var(--oc-grape-6) 86%);
   --from: var(--oc-indigo-9);

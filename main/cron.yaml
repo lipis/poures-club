@@ -82,7 +82,8 @@ cron:
     timezone: Europe/Athens
   # What waits for whoever runs a part of the club and came without anybody doing
   # anything, like a new record (branch_desk.tell_all). Quiet on most days. The calls to
-  # run or to ride whose time is over go (academy_calls.forget_old).
+  # run or to ride whose time is over go (academy_calls.forget_old), and an athlete with a page
+  # hears of what they did on this day (control/athlete_page.on_this_day).
   - description: branches
     url: /admin/cron/branches/
     schedule: every day 10:20

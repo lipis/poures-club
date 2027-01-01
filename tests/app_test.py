@@ -19272,7 +19272,7 @@ class AppTest(unittest.TestCase):
     job = '/admin/cron/branches/'
     self.assertEqual(self.client.get(job).status_code, 403)
     morning = self.client.get(job, headers={'X-Appengine-Cron': 'true'})
-    self.assertEqual(morning.text, 'cron.branches told=1 calls_over=0')
+    self.assertEqual(morning.text, 'cron.branches told=1 calls_over=0 years_ago=0')
     self.assertEqual(heard(), [('bob', 'Καφέδες', 'latte, mocha', '/clubs/')])
     with open(os.path.join(os.path.dirname(__file__), '..', 'main', 'cron.yaml')) as jobs:
       self.assertIn(
@@ -61239,6 +61239,679 @@ class AppTest(unittest.TestCase):
     self.login(self.alice)
     sheet = self.main_of(self.BENCH + 'ann/')
     self.assertRegex(sheet, r'class="academy-animal" href="/ann/"')
+
+  ###############################################################################
+  # Something good that an athlete did (athlete_pages.py)
+  ###############################################################################
+  def on_the_track(self):
+    """Mia runs the Academy, and the clock stands still. She is signed in."""
+    import athlete_pages
+
+    mia = self.runs_the_athletes()
+    self.stop_the_clock(athlete_pages, 'control.athlete_page')
+    self.login(mia)
+    return mia
+
+  def athlete(self, name):
+    return self.model.User.get_by('username', name)
+
+  def tap_athlete(self, name, do='', **data):
+    """What whoever is signed in does about the page of an athlete: '' gives them one."""
+    path = '%spage/%d/%s' % (self.BENCH, self.athlete(name).key.id(), do and do + '/')
+    return self.client.post(path, data=data)
+
+  def deed_page(self, name):
+    """The address of their page, None for whoever has none."""
+    import athlete_pages
+
+    page_db = athlete_pages.page_of(self.athlete(name))
+    return self.at(page_db.key.id()) if page_db else None
+
+  def who_could(self):
+    """The card on the bench: (those in front, the rest, those who have one), each as {name: what
+    it says about them}."""
+    page = self.main_of(self.BENCH)
+    card = page.split('id="pages"')[1].split('</section>')[0] if 'id="pages"' in page else ''
+    front, _tag, given = card.partition('class="deed-given"')
+    front, _tag, others = front.partition('<details')
+    words = lambda part: ' '.join(re.sub('<[^>]+>', ' ', part).split())
+    named = lambda parts: {
+      re.search(r'<b>\s*(?:<a[^>]*>)?([^<]+)<', part)[1].strip(): words('<' + part)
+      for part in parts
+    }
+    return (
+      *(named(part.split('<li>')[1:]) for part in (front, others)),
+      named(given.split('<a ')[1:]),
+    )
+
+  def seen(self, path, *user_dbs):
+    """Whether each of them gets in, None being a visitor."""
+    codes = []
+    for user_db in user_dbs:
+      self.login(user_db) if user_db else self.sign_out()
+      codes.append(self.client.get(path).status_code == 200)
+    return codes
+
+  def test_an_athlete_gets_a_page_with_one_tap(self):
+    import secret_pages
+
+    self.on_the_track()
+    first, others, given = self.who_could()
+    # A new record goes first, and then whoever is the best at something. Whoever shows nothing is
+    # further down, and nobody picks themselves.
+    self.assertEqual(list(first), ['Ann', 'Ian', 'Rob'])
+    self.assertIn('5 χλμ. 20:06 Νέο ρεκόρ Φτιάξε σελίδα', first['Ann'])
+    self.assertNotIn('Νέο ρεκόρ', first['Rob'] + first['Ian'])
+    self.assertEqual(sorted(others), ['Hid', 'Una', 'Wil'])
+    self.assertEqual(given, {})
+    self.assertIsNone(self.deed_page('ann'))
+    response = self.tap_athlete('ann')
+    page = self.deed_page('ann')
+    self.assertEqual((response.status_code, response.location), (302, page))
+    words = page.strip('/').split('-')
+    self.assertIn(words[0], secret_pages.FIRST)
+    self.assertIn(words[1], secret_pages.SECOND)
+    # Nothing had to be filled in.
+    html = self.page(page)
+    self.assertIn('Η σελίδα είναι έτοιμη. Ann: το μαθαίνει σε δέκα λεπτά.', html)
+    self.assertIn('action="%spage/%d/back/"' % (self.BENCH, self.athlete('ann').key.id()), html)
+    hero = html.split('<header class="deed-hero')[1].split('</header>')[0]
+    for text in ('Επιλογή της Academy', '>Ann<', '20:06', '5 χλμ.', '#1 από 3', 'href="/ann/"'):
+      self.assertIn(text, hero)
+    stage = html.split('data-deed ')[1].split('</section>')[0]
+    self.assertIn('data-to="5.0"', stage)
+    self.assertIn('data-seconds="1206.4"', stage)
+    self.assertEqual(re.findall(r'data-deed-at="(\d+)', stage), ['20', '40', '60', '80'])
+    board = html.split('deed-board')[1].split('</section>')[0]
+    self.assertIn('Στα πέντε χιλιόμετρα δεν μένει τίποτα για μετά.', board)
+    self.assertIn('Poures Academy, ', board)
+    self.assertEqual(html.split('zoo-records')[1].split('</section>')[0].count('<li>'), 5)
+    self.assertIn('60.000', html.split('deed-totals')[1].split('</section>')[0])
+    # In another tab from before it is one more way to it.
+    self.assertEqual(self.tap_athlete('ann').location, page)
+    self.assertEqual(self.model.SecretPage.query().count(), 1)
+    first, _others, given = self.who_could()
+    self.assertEqual((list(first), list(given)), (['Ian', 'Rob'], ['Ann']))
+    self.assertIn('20:06 Το μαθαίνει σε λίγο', given['Ann'])
+
+  def test_who_gives_an_athlete_a_page(self):
+    from unittest import mock
+
+    mia = self.on_the_track()
+    for who, name, code in (
+      (mia, 'mia', 404),  # nobody picks themselves
+      (mia, 'tom', 404),  # not one of hers
+      (mia, 'alice', 404),
+      (self.bob, 'ann', 404),
+      (self.athlete('ann'), 'ann', 404),
+      (None, 'ann', 404),
+      (self.admin, 'mia', 302),
+      (self.admin, 'rob', 302),
+    ):
+      self.login(who) if who else self.sign_out()
+      self.assertEqual(self.tap_athlete(name).status_code, code, (who, name))
+    # What is there is theirs to change either way, and never of whoever has it.
+    for do in ('edit', 'back', 'again'):
+      self.login(mia)
+      self.assertEqual(self.tap_athlete('mia', do).status_code, 404)
+      self.assertEqual(self.tap_athlete('ian', do).status_code, 302 if do == 'back' else 404)
+      self.login(self.athlete('rob'))
+      self.assertEqual(self.tap_athlete('rob', do).status_code, 404)
+    self.assertEqual(
+      [bool(self.deed_page(name)) for name in ('mia', 'rob', 'ann')], [True, True, False]
+    )
+    # A tap and nothing else.
+    self.login(mia)
+    path = '%spage/%d/' % (self.BENCH, self.athlete('ann').key.id())
+    for do in ('', 'edit/', 'back/', 'again/'):
+      self.assertIn(self.client.get(path + do).status_code, (404, 405))
+    with mock.patch.dict(self.app.config, WTF_CSRF_ENABLED=True):
+      self.assertEqual(self.tap_athlete('ann').status_code, 400)
+    self.assertIsNone(self.deed_page('ann'))
+    # Without an owner there is no Academy, and nobody who picks. Whoever has a page keeps it.
+    self.login(self.admin)
+    page = self.deed_page('rob')
+    self.give('academy', None)
+    self.assertEqual(self.tap_athlete('ann').status_code, 404)
+    self.assertEqual(self.seen(page, self.athlete('rob'), mia), [True, False])
+
+  def test_an_athlete_hears_of_their_page(self):
+    mia, ann = self.on_the_track(), self.athlete('ann')
+    self.tap_athlete('ann')
+    page = self.deed_page('ann')
+    bar = 'class="own-page" href="%s"' % page
+    # For ten minutes only whoever picked them knows.
+    self.assertEqual(self.later(9), [])
+    self.assertNotIn(bar, self.as_seen_by(ann, '/ann/'))
+    self.assertEqual(self.later(1), [('ann', 'Έχεις δική σου σελίδα')])
+    [heard] = self.heard
+    self.assertEqual(heard.body, 'Για αυτό: 5 χλμ., 20:06. Τη δείχνεις στους άλλους μόνο αν θες.')
+    self.assertEqual(heard.url, page)
+    own = self.as_seen_by(ann, '/ann/')
+    self.assertEqual(own.count(bar), 1)
+    self.assertLess(own.index(bar), own.index('class="zoo-guide"'))  # right under their photo
+    self.assertIn('Οι άλλοι δεν τη βλέπουν εδώ.', own)
+    for user_db in (None, self.bob, self.athlete('rob')):
+      self.login(user_db) if user_db else self.sign_out()
+      self.assertNotIn(page, self.page('/ann/'))
+    # The admins find it there too, and whoever picked them in the room.
+    self.assertIn(bar, self.as_seen_by(self.admin, '/ann/'))
+    self.assertNotIn(bar, self.as_seen_by(mia, '/ann/'))
+    self.assertIn('Ιδιωτική ακόμα', self.who_could()[2]['Ann'])
+    # Taken back in time, nobody hears of it.
+    self.tap_athlete('rob')
+    self.later(5)
+    self.tap_athlete('rob', 'back')
+    self.assertEqual(self.later(10), [])
+    # And again: once, and only ten minutes after the last time.
+    self.tap_athlete('rob')
+    self.later(5)
+    self.tap_athlete('rob', 'back')
+    self.tap_athlete('rob')
+    self.assertEqual(self.later(5), [])
+    self.assertEqual(self.later(5), [('rob', 'Έχεις δική σου σελίδα')])
+    # One about whoever runs them, from an admin: not even the room gives it away before that.
+    self.login(self.admin)
+    self.tap_athlete('mia')
+    self.assertIn('Mia', self.who_could()[2])
+    self.login(mia)
+    self.assertNotIn('Mia', self.who_could()[2])
+    self.assertEqual(self.later(10), [('mia', 'Έχεις δική σου σελίδα')])
+    self.assertIn('Mia', self.who_could()[2])
+    # In their own language, and in plain words for whoever shows nothing.
+    una = self.athlete('una')
+    una.lang, una.lang_picked = 'en', True
+    una.put()
+    self.tap_athlete('una')
+    self.assertEqual(self.later(10), [('una', 'You have a page of your own')])
+    self.assertIn('For something good that you did.', self.heard[0].body)
+
+  def test_whom_the_page_of_an_athlete_is_for(self):
+    """Until they show it to everybody: them, whoever may pick, and whoever has a link."""
+    mia, ann = self.on_the_track(), self.athlete('ann')
+    self.tap_athlete('ann')
+    self.later(10)
+    page, everybody = self.deed_page('ann'), (None, self.bob, self.athlete('rob'))
+    switch = '/profile/page/athlete-%d/' % ann.key.id()
+    paths = page, page + 'link.jpg'
+    for path in paths:
+      self.assertEqual(self.seen(path, ann, mia, self.admin), [True] * 3)
+      self.assertEqual(self.seen(path, *everybody), [False] * 3)
+    # As it is in the code it leads nowhere, for them neither.
+    self.login(ann)
+    self.assertEqual(self.client.get('/@athlete-%d/' % ann.key.id()).status_code, 404)
+    private = self.page(page)
+    self.assertIn('Ιδιωτική: τη βλέπεις εσύ, η Academy, οι admin και όποιος έχει πάρει', private)
+    self.assertIn('action="%s"' % switch, private)
+    self.assertNotIn('deed-strip', private)
+    self.assertEqual(self.for_search(page), (False, False))
+    # A link opens it for whoever gets it, and gives nothing else away.
+    self.login(mia)
+    strip = self.page(page).split('deed-strip"')[1].split('</section>')[0]
+    said = unquote(re.search(r'href="(https://wa\.me/[^"]+)"', strip)[1])
+    self.assertIn('Κάναμε μια σελίδα για σένα. Για αυτό: 5 χλμ., 20:06.', said)
+    link = re.search(r'http://localhost(%s-\w{8}/)' % page[:-1], said)[1]
+    self.assertEqual(self.seen(link, *everybody), [True] * 3)
+    self.assertNotIn('"%s"' % page, self.page(link))
+    self.assertNotIn('secret-bar', self.page(link))
+    # The switch is theirs alone.
+    for user_db in (mia, self.admin, self.bob):
+      self.login(user_db)
+      self.assertNotIn('action="%s"' % switch, self.page(page))
+      self.client.post(switch, data={'open': '1'})
+    self.assertEqual(self.seen(page, *everybody), [False] * 3)
+    photo = lambda: self.client.post('/profile/photo/ann/').json
+    self.assertEqual(photo(), {})
+    self.login(ann)
+    self.client.post(switch, data={'open': '1'})
+    self.assertEqual(self.seen(page, *everybody), [True] * 3)
+    self.sign_out()
+    self.assertIn('class="own-page" href="%s"' % page, self.page('/ann/'))
+    self.assertEqual(self.for_search(page), (True, True))
+    self.assertEqual(photo(), {'url': page})
+    self.assertIn('href="%s"' % page, self.programme()[0]['figures'])
+    self.login(mia)
+    self.assertIn('Τη βλέπουν όλοι.', self.who_could()[2]['Ann'])
+    # And back.
+    self.login(ann)
+    self.client.post(switch, data={'open': '0'})
+    self.assertEqual(self.seen(page, *everybody), [False] * 3)
+    self.assertNotIn(page, self.page('/ann/') + self.page('/sitemap.xml'))
+    self.assertNotIn(page, self.programme()[0]['figures'])
+
+  def test_the_page_of_an_athlete_is_taken_back(self):
+    mia, ann = self.on_the_track(), self.athlete('ann')
+    self.tap_athlete('ann')
+    self.tap_athlete('ann', 'edit', said='Bravo')
+    self.later(10)
+    page, switch = self.deed_page('ann'), '/profile/page/athlete-%d/' % ann.key.id()
+    self.login(ann)
+    self.client.post(switch, data={'open': '1'})
+    self.login(mia)
+    self.assertEqual(self.tap_athlete('ann', 'back').location, self.BENCH + '#pages')
+    html = self.page(self.BENCH)
+    self.assertIn('Ann: η σελίδα δεν υπάρχει πια.', html)
+    self.assertIn('Ann', self.who_could()[0])
+    self.assertEqual(self.seen(page, None, ann, mia, self.admin), [False] * 4)
+    self.sign_out()
+    self.assertNotIn(page, self.page('/ann/') + self.page('/sitemap.xml'))
+    self.assertEqual(self.client.post('/profile/photo/ann/').json, {})
+    self.login(ann)
+    self.assertNotIn(page, self.page('/ann/'))
+    self.assertNotEqual(self.client.post(switch, data={'open': '1'}).status_code, 200)
+    # Undo: as it was, for whoever could see it.
+    self.login(mia)
+    again = '%spage/%d/again/' % (self.BENCH, ann.key.id())
+    self.assertIn('action="%s"' % again, html)
+    self.assertEqual(self.client.post(again).location, page)
+    self.assertIn('Bravo', self.page(page))
+    self.assertEqual(self.seen(page, None, ann), [True] * 2)
+    # Picked again, it is a new one at the same place.
+    self.login(mia)
+    self.tap_athlete('ann', 'back')
+    self.assertEqual(self.tap_athlete('ann').location, page)
+    self.assertNotIn('Bravo', self.page(page))
+    self.assertEqual(self.seen(page, None, self.bob), [False] * 2)
+    # The one of somebody who never had any.
+    self.login(mia)
+    self.assertEqual(self.tap_athlete('rob', 'again').status_code, 404)
+
+  def test_what_the_page_of_an_athlete_is_for(self):
+    mia = self.on_the_track()
+    self.tap_athlete('ann')
+    page = self.deed_page('ann')
+    number = lambda: re.search(r'class="deed-number"[^>]*>([^<]*)', self.page(page))[1].strip()
+    chips = lambda: re.findall(
+      r'name="deed" value="(\w+)" aria-pressed="(\w+)"', self.page(page).split('</section>')[0]
+    )
+    # What they did: the best of it, and everything together.
+    self.assertEqual(
+      chips(), [('3', 'true'), ('6', 'false'), ('5', 'false'), ('4', 'false'), ('all', 'false')]
+    )
+    self.assertEqual(self.tap_athlete('ann', 'edit', deed='6').location, page)
+    self.assertEqual(number(), '2:58:56')
+    self.assertIn(('6', 'true'), chips())
+    self.assertIn('Τα τελευταία δύο τα τρέχει το κεφάλι.', self.page(page))
+    self.assertIn('is-wall', self.page(page))
+    self.tap_athlete('ann', 'edit', deed='all')
+    self.assertEqual(number(), '60.000')
+    self.assertNotIn('data-seconds', self.page(page))
+    # Something that isn't theirs is the best that is.
+    self.tap_athlete('ann', 'edit', deed='9')
+    self.assertEqual(number(), '20:06')
+    # From the bench it can be for any of them right away.
+    self.tap_athlete('ian', deed='8')
+    self.assertIn('236,4', self.page(self.deed_page('ian')))
+    self.assertIn('is-wheels', self.page(self.deed_page('ian')))
+
+    # A word on the blackboard, by whoever wrote it. It stays with another number.
+    board = lambda: self.page(page).split('deed-board')[1].split('</section>')[0]
+    self.tap_athlete('ann', 'edit', said=' Είκοσι\n λεπτά <b>και κάτι</b> ')
+    self.tap_athlete('ann', 'edit', deed='6')
+    self.assertIn('Είκοσι λεπτά &lt;b&gt;και κάτι&lt;/b&gt;</p>', board())
+    self.assertIn('Mia, ', board())
+    self.assertEqual(number(), '2:58:56')
+    self.login(self.admin)
+    self.tap_athlete('ann', 'edit', said='Bravo')
+    self.assertIn('Admin, ', board())
+    # Only words, for whoever has it. They don't write there.
+    self.login(self.athlete('ann'))
+    self.assertIn('Bravo</p>', board())
+    self.assertNotIn('<form', board())
+    self.login(mia)
+    self.tap_athlete('ann', 'edit', said='  ')
+    self.assertIn('Τα τελευταία δύο τα τρέχει το κεφάλι.', board())
+    self.assertIn('Poures Academy, ', board())
+
+  def test_the_page_of_an_athlete_says_what_the_clubs_do(self):
+    import garmin_club
+
+    self.on_the_track()
+    self.tap_athlete('ann', deed='6')
+    page, data = self.deed_page('ann'), garmin_club._cache[garmin_club.RECORDS_PATH]
+    self.assertIn('2:58:56', self.page(page))
+    # Faster than ever, and the page knows.
+    data['people']['ann-g']['6'] = {
+      'value': 10199,
+      'date': day_in_greece().isoformat(),
+      'race': True,
+    }
+    html = self.page(page)
+    self.assertIn('2:49:59', html.split('<header class="deed-hero')[1].split('</header>')[0])
+    path = html.split('deed-path')[1].split('</section>')[0]
+    self.assertEqual(re.findall('<b>([^<]+)</b>', path)[-2:], ['2:49:59', '…'])
+    self.assertEqual(path.count('is-it'), 1)
+    # What they hide there isn't here either.
+    data['people']['ann-g'], data['totals'] = {}, {}
+    html = self.page(page)
+    self.assertIn('Κάτι καλό έγινε εδώ.', html)
+    for part in ('deed-number', 'data-deed ', 'deed-path', 'zoo-records', 'deed-totals', '2:49:59'):
+      self.assertNotIn(part, html)
+    # Of a club that they left there is nothing.
+    self.tap_athlete('ian', deed='8')
+    page, ian = self.deed_page('ian'), self.athlete('ian')
+    self.assertIn('Στην ίδια κλίμακα', self.page(page))
+    ian.clubs = ['marathon']
+    ian.put()
+    html = self.page(page)
+    self.assertNotIn('236,4', html)
+    self.assertNotIn('Στην ίδια κλίμακα', html)
+    self.assertIn('30:04', html)
+
+  def test_the_page_of_an_athlete_remembers_what_they_were(self):
+    import garmin_club
+
+    self.on_the_track()
+    self.tap_athlete('ann', deed='6')
+    page, data = self.deed_page('ann'), garmin_club._cache[garmin_club.RECORDS_PATH]
+    theirs = data['people']['ann-g']
+    before = lambda: re.findall(
+      r'Όταν έγινε η σελίδα: ([^<]+)<|data-deed-ghost="([^"]+)"', self.page(page)
+    )
+    self.assertEqual(before(), [])
+    # Slower, or as fast to the second, is nothing to race with.
+    for value in (10900, theirs['6']['value'] - 0.1):
+      theirs['6'] = theirs['6'] | {'value': value}
+      self.assertEqual(before(), [], value)
+    theirs['6'] = theirs['6'] | {'value': 10199}
+    race = [('2:58:56', ''), ('', '95.0')]
+    self.assertEqual(before(), race)
+    # The same once more, or a word on the blackboard, and it is still the one of that day.
+    self.tap_athlete('ann', 'edit', deed='6')
+    self.tap_athlete('ann', 'edit', said='Bravo')
+    self.assertEqual(before(), race)
+    # For something else it starts again from today, and what they did in all grows by itself.
+    self.tap_athlete('ann', 'edit', deed='all')
+    self.assertEqual(before(), [])
+    data['totals']['ann-g'] = {'lifetime': 80000000}
+    self.assertEqual(before(), [('60.000 χλμ.', ''), ('', '75.0')])
+    self.tap_athlete('ann', 'edit', deed='6')
+    self.assertEqual(before(), [])
+
+  def test_what_an_athlete_did_comes_back_on_the_day(self):
+    import garmin_club
+
+    self.on_the_track()
+    ann, today = self.athlete('ann'), day_in_greece()
+    records = garmin_club._cache[garmin_club.RECORDS_PATH]['people']['ann-g']
+    # Every fourth year has all the days that this one has.
+    was = lambda years, days=0: (
+      today.replace(year=today.year - years) + timedelta(days)
+    ).isoformat()
+
+    def morning():
+      self.heard.clear()
+      job = self.client.get('/admin/cron/branches/', headers={'X-Appengine-Cron': 'true'})
+      self.assertIn('years_ago=', job.text)
+      return [
+        (heard.to, heard.title, heard.body, heard.url)
+        for heard in self.heard
+        if heard.title.startswith(('Σαν', 'On this'))
+      ]
+
+    records['6'] = records['6'] | {'date': was(4)}
+    self.tap_athlete('ann', deed='6')
+    page, chip = self.deed_page('ann'), 'Σαν σήμερα, %s' % was(4)[:4]
+    self.assertIn('is-today">%s<' % chip, self.page(page))
+    # Not before they know that there is a page.
+    self.assertEqual(morning(), [])
+    self.later(10)
+    body = 'Μαραθώνιος, 2:58:56. Παίζει ξανά, στη σελίδα σου.'
+    self.assertEqual(morning(), [('ann', chip, body, page)])
+    ann.lang, ann.lang_picked = 'en', True
+    ann.put()
+    self.assertEqual(morning()[0][1], 'On this day in %s' % was(4)[:4])
+    # On another day, or for something else of theirs, there is nothing to say.
+    for day in (was(4, 1), was(4, -1), today.isoformat()):
+      records['6'] = records['6'] | {'date': day}
+      self.assertEqual(morning(), [], day)
+      self.assertNotIn('is-today', self.page(page))
+    records['6'] = records['6'] | {'date': was(8)}
+    self.assertEqual(len(morning()), 1)
+    self.tap_athlete('ann', 'edit', deed='all')
+    self.assertEqual(morning(), [])
+    self.tap_athlete('ann', 'edit', deed='6')
+    self.tap_athlete('ann', 'back')
+    self.assertEqual(morning(), [])
+
+  def test_the_medal_of_an_athlete_in_the_herd(self):
+    """Only of whoever shows their page to everybody."""
+    mia, ann = self.on_the_track(), self.athlete('ann')
+
+    def medals():
+      """Who has one in the herd, and in the row of it on the profile of somebody else."""
+      return [
+        [
+          name
+          for name in ('Ann', 'Rob', 'Ian')
+          for part in parts
+          if 'zoo-medal' in part and name in part
+        ]
+        for parts in (
+          self.page(path).split(before)[1].split('</ul>')[0].split('<li>')
+          for path, before in (('/athletes/', 'zoo-cards'), ('/rob/', '<nav class="zoo-herd"'))
+        )
+      ]
+
+    self.tap_athlete('ann')
+    self.tap_athlete('rob')
+    self.later(10)
+    self.assertEqual(medals(), [[], []])
+    self.login(ann)
+    self.client.post('/profile/page/athlete-%d/' % ann.key.id(), data={'open': '1'})
+    self.sign_out()
+    self.assertEqual(medals(), [['Ann'], ['Ann']])
+    self.login(mia)
+    self.tap_athlete('ann', 'back')
+    self.assertEqual(medals(), [[], []])
+
+  def test_a_page_for_whoever_shows_nothing(self):
+    self.on_the_track()
+    una = self.athlete('una')
+    self.tap_athlete('una')
+    self.later(10)
+    page = self.deed_page('una')
+    self.assertNotIn('Για ποιο;', self.page(page))  # there is nothing to pick from
+    self.assertIn('Κάτι καλό έγινε εδώ.', self.page(page))
+    # How to get more on it is only for them.
+    self.assertNotIn('deed-join', self.page(page))
+    html = self.as_seen_by(una, page)
+    self.assertIn('href="/clubs/marathon/#join"', html.split('deed-join')[1])
+    self.assertIn('id="qr-card" data-look="deed"', html)
+    # It fills up by itself, for what they did the best.
+    una.garmin = 'mia-g'
+    una.put()
+    html = self.page(page)
+    self.assertNotIn('deed-join', html)
+    self.assertEqual(html.split('zoo-records')[1].split('</section>')[0].count('<li>'), 2)
+
+  def test_the_picture_of_the_page_of_an_athlete(self):
+    import html
+    import io
+
+    from PIL import Image
+
+    self.on_the_track()
+    pictures = set()
+
+    def picture(name):
+      page = self.page(self.deed_page(name))
+      url = html.unescape(re.search('og:image" content="http://localhost([^"]+)', page)[1])
+      response = self.client.get(url)
+      self.assertEqual(response.mimetype, 'image/jpeg')
+      self.assertIn('private', response.headers['Cache-Control'])
+      self.assertLess(len(response.data), 600 * 1024)
+      self.assertEqual(Image.open(io.BytesIO(response.data)).size, (1200, 630))
+      pictures.add(response.data)
+      return url
+
+    for name in ('ann', 'rob', 'una'):
+      self.tap_athlete(name)
+      picture(name)
+    self.assertEqual(len(pictures), 3)
+    # Another number is another picture, with an address that no chat has kept.
+    before = picture('ann')
+    self.tap_athlete('ann', 'edit', deed='all')
+    self.assertNotEqual(picture('ann'), before)
+    self.assertEqual(len(pictures), 4)
+
+  def test_the_qr_card_of_an_athlete(self):
+    mia, ann = self.on_the_track(), self.athlete('ann')
+    self.tap_athlete('ann')
+    self.later(10)
+    page = self.deed_page('ann')
+    self.assertIsNone(self.qr_link(page))
+    self.login(self.admin)
+    self.assertIsNone(self.qr_link(page))
+    self.login(ann)
+    link = self.qr_link(page)
+    self.assertRegex(link, '^%s-[a-z2-9]{8}/$' % page[:-1])
+    self.assertEqual(self.seen(link, None, self.bob), [True] * 2)
+    self.login(mia)  # she needs no seal
+    self.assertEqual(self.client.get(link).location, page)
+    self.assert_drawn(['deed'], 'qr-card.css', ".qr-card[data-look='%s']")
+    self.login(ann)
+    self.client.post('/profile/page/athlete-%d/' % ann.key.id(), data={'open': '1'})
+    self.assertEqual(self.qr_link(page), page)
+
+  def test_the_athletes_in_the_hidden_pages(self):
+    mia, ann = self.on_the_track(), self.athlete('ann')
+    self.tap_athlete('ann')
+    self.tap_athlete('rob')
+    page, other = self.deed_page('ann'), self.deed_page('rob')
+    self.login(self.admin)
+    card = lambda: next(
+      part for part in self.page('/admin/hidden/').split('class="hidden-page"') if page in part
+    )
+    self.assertIn('What they did', card())
+    who = (
+      'Only Ann, the Academy, the admins and whoever was sent a link, until Ann makes it public<'
+    )
+    self.assertIn(who, card())
+    self.assertIn(page + 'link.jpg?v=', card())
+    self.assertEqual(self.hidden_links('/admin/').count(page), 1)
+    # One about an admin is there for them once they have heard of it.
+    ann.admin = True
+    ann.put()
+    self.login(ann)
+    self.assertIn(other, self.hidden_links())
+    self.assertNotIn(page, self.hidden_links())
+    self.later(10)
+    self.assertIn(page, self.hidden_links())
+    self.assertIn('Only the Academy, the admins, you and whoever was sent a link', card())
+    # Another address, that nobody else has, and the old one is gone.
+    self.login(self.admin)
+    move = '/admin/hidden/athlete-%d/' % ann.key.id()
+    for words in ('potato', other):
+      self.client.post(move, data={'words': words})
+      self.assertEqual(self.deed_page('ann'), page)
+    self.client.post(move, data={'words': 'Fluffy moose'})
+    self.assertEqual(self.deed_page('ann'), '/fluffy-moose/')
+    self.assertEqual(self.client.get(page).status_code, 404)
+    self.assertIn('20:06', self.page('/fluffy-moose/'))
+    # It keeps it when it is taken back and given again, and nobody else gets it meanwhile.
+    self.login(mia)
+    self.tap_athlete('ann', 'back')
+    self.tap_athlete('ann')
+    self.assertEqual(self.deed_page('ann'), '/fluffy-moose/')
+    # Whoever has none isn't there to be moved.
+    self.login(self.admin)
+    for key in ('athlete-%d' % self.athlete('ian').key.id(), 'athlete-1', 'athlete-'):
+      moved = self.client.post('/admin/hidden/%s/' % key, data={'words': 'sleepy-moose'})
+      self.assertEqual(moved.status_code, 404, key)
+      self.assertEqual(self.client.post('/admin/hidden/%s/member/' % key).status_code, 404, key)
+
+  def test_merge_keeps_the_page_of_an_athlete(self):
+    from api.v1.user import delete_user_dbs
+
+    def merge(one_db, other_db):
+      """Into the first of them."""
+      self.login(self.admin)
+      data = {
+        'user_keys': ','.join(u.key.urlsafe().decode() for u in (one_db, other_db)),
+        'user_key': one_db.key.urlsafe().decode(),
+        'name': one_db.name,
+        'username': one_db.username,
+        'email': one_db.email,
+      }
+      self.assertEqual(self.client.post('/admin/user/merge/', data=data).status_code, 302)
+
+    mia, ann = self.on_the_track(), self.athlete('ann')
+    self.tap_athlete('ann')
+    self.tap_athlete('ann', 'edit', said='Bravo')
+    page = self.deed_page('ann')
+    self.later(10)
+    merge(self.carol, ann)
+    self.assertEqual(self.deed_page('carol'), page)
+    self.assertEqual(self.model.SecretPage.query().count(), 1)
+    html = self.as_seen_by(self.stored(self.carol), page)
+    self.assertIn('>Carol<', html)
+    self.assertIn('Bravo', html)
+    # What somebody wrote stays theirs.
+    self.assertIn('Mia, ', html.split('deed-board')[1])
+    merge(self.bob, mia)
+    self.login(self.admin)
+    self.assertIn('Bob, ', self.page(page).split('deed-board')[1])
+    # A member goes, and their page with them.
+    delete_user_dbs([self.bob.key])
+    self.assertIn('Poures Academy, ', self.page(page).split('deed-board')[1])
+    delete_user_dbs([self.carol.key])
+    self.assertEqual(self.client.get(page).status_code, 404)
+    self.assertEqual(self.model.SecretPage.query().count(), 0)
+
+  def test_no_second_page_about_the_same_runs(self):
+    """In the code there are some of them already. Nobody hears of a private one here."""
+    import road
+
+    mia = self.on_the_track()
+    rider = self.member_of(road.RIDER, 'marathon', garmin='rob-g')
+    name = rider.nickname
+    everybody = lambda: [one for part in self.who_could() for one in part]
+    button = lambda: 'page/%d/' % rider.key.id() in self.page('%s%s/' % (self.BENCH, road.RIDER))
+    self.assertIn(name, everybody())
+    self.share('road')
+    self.login(mia)
+    self.assertNotIn(name, everybody())
+    self.share('road', False)
+    self.assertIn(name, everybody())
+    self.assertFalse(button())  # there are no records in the only club that they are in
+    rider.clubs = ['cycling']
+    rider.put()
+    self.assertTrue(button())
+    self.share('road')
+    self.assertFalse(button())
+
+  def test_the_sheet_of_an_athlete_leads_to_their_page(self):
+    mia = self.on_the_track()
+    sheet = lambda name: self.main_of('%s%s/' % (self.BENCH, name))
+    self.assertIn('Φτιάξε ειδική σελίδα', sheet('ann'))
+    self.assertNotIn('ειδική σελίδα', sheet('mia'))
+    self.tap_athlete('ann')
+    self.assertIn('class="deed-open" href="%s"' % self.deed_page('ann'), sheet('ann'))
+    self.assertNotIn('Φτιάξε ειδική σελίδα', sheet('ann'))
+    # An admin may pick whoever runs it as well.
+    self.login(self.admin)
+    self.assertIn('Φτιάξε ειδική σελίδα', sheet('mia'))
+    self.tap_athlete('mia')
+    self.login(mia)
+    self.assertNotIn('deed-open', sheet('mia'))
+
+  def test_the_pages_of_the_athletes_in_every_language(self):
+    import i18n
+    import deeds
+
+    self.on_the_track()
+    for name, key in (('ann', '6'), ('ian', '9'), ('rob', '8'), ('una', None)):
+      self.tap_athlete(name, **({'deed': key} if key else {}))
+      self.assert_in_every_language(self.deed_page(name))
+    self.assert_in_every_language(self.BENCH, self.BENCH + 'ann/')
+    self.tap_athlete('ann', 'edit', deed=deeds.ALL)
+    self.assert_in_every_language(self.deed_page('ann'))
+    self.later(10)
+    self.login(self.athlete('una'))
+    self.assert_in_every_language(self.deed_page('una'))
+    for words in i18n.WORDS.values():
+      self.assertLessEqual({*deeds.names().values()}, words.keys())
 
   ###############################################################################
   # The support (support.py)

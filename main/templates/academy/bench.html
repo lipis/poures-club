@@ -6,6 +6,7 @@
 # import 'macro/academy_now.html' as who with context
 # import 'macro/academy_calls.html' as call with context
 # import 'macro/outing.html' as out with context
+# import 'macro/deed.html' as good with context
 
 # block content
   <div class="row history-page academy-desk">
@@ -43,6 +44,8 @@
           {{desk.send(*derby.send)}}
         </section>
       # endif
+
+      {{good.card(pages)}}
 
       # for key, name, cards in groups if cards
         <section class="academy-group" id="{{key}}">

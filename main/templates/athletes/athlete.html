@@ -4,6 +4,7 @@
 # extends 'base.html'
 # import 'macro/academy_desk.html' as desk with context
 # import 'macro/athlete_animal.html' as zoo
+# import 'macro/athlete_records.html' as board with context
 # import 'macro/athlete_scene.html' as land
 # import 'macro/sub_3.html' as three
 
@@ -55,6 +56,12 @@
         # endif
       </header>
 
+      ## Right under their photo, and not once more with the rest of member_more.html.
+      # if not plays
+        # include 'bit/own_pages.html'
+        # set own_pages = []
+      # endif
+
       # include 'bit/fan_bench.html'
 
       # if sub_3
@@ -105,32 +112,7 @@
       # endif
 
       # if records
-        <section class="zoo-records" aria-labelledby="records">
-          <h2 id="records">{{_('Τα ρεκόρ')}}</h2>
-          <ul>
-            # for row in records
-              <li>
-                <a class="story-card" href="{{row.url}}">
-                  <span class="zoo-record-name"><span class="bi bi-{{row.icon}}" aria-hidden="true"></span> {{row.name}}</span>
-                  <span class="zoo-record-tags">
-                    <span class="zoo-place place-{{row.place if row.place <= 3 else 'other'}}">{{_('#{place} από {n}', place=row.place, n=row.of)}}</span>
-                    # if row.race
-                      <span class="zoo-place is-race" title="{{_('Κούρσα')}}"><span class="bi bi-flag-fill" aria-hidden="true"></span> <span class="zoo-race-word">{{_('Κούρσα')}}</span></span>
-                    # endif
-                  </span>
-                  <b>{{row.shown}}</b>
-                  <small>{{row.pace}}</small>
-                  <span class="zoo-record-when">
-                    {{row.date|date_text if row.date}}
-                    # if row.activity
-                      <span>{{row.activity}}</span>
-                    # endif
-                  </span>
-                </a>
-              </li>
-            # endfor
-          </ul>
-        </section>
+        {{board.records(records)}}
       # endif
 
       # if not plays
@@ -143,7 +125,7 @@
           <h2><a href="{{url_for('athletes')}}">{{_('Το κοπάδι')}} <span class="bi bi-chevron-right" aria-hidden="true"></span></a></h2>
           <ul>
             # for other, here in herd
-              <li><a href="{{athlete_url(other.member)}}"{% if here %} aria-current="page"{% endif %}>{{zoo.animal(other.animal.key, 'herd-%d'|format(loop.index))}} <span>{{other.member.nickname or other.member.name}}</span></a></li>
+              <li><a href="{{athlete_url(other.member)}}"{% if here %} aria-current="page"{% endif %}>{{zoo.animal(other.animal.key, 'herd-%d'|format(loop.index))}} <span>{{other.member.nickname or other.member.name}}{{zoo.medal() if other.member.key in medals}}</span></a></li>
             # endfor
           </ul>
         </nav>

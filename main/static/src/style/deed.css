@@ -1,0 +1,943 @@
+/* The page of an athlete who did something good (athletes/page.html): the start of a track at
+   night, whoever got the medal, and what they did once more (site/deed.ts). On wheels the track
+   is made of wood. At the end is the card where they are picked (macro/deed.html). */
+
+.deed {
+  --ground: color-mix(in srgb, var(--oc-orange-9) 72%, var(--oc-black));
+  --line: var(--oc-white);
+  --run: var(--oc-orange-6);
+  --wheel: var(--oc-cyan-6);
+  &.is-wheels {
+    --ground: color-mix(in srgb, color-mix(in srgb, var(--oc-orange-9) 55%, var(--oc-yellow-6)) 62%, var(--oc-black));
+    --line: var(--oc-cyan-6);
+  }
+  h2 {
+    margin: 0 0 14px;
+    font-size: clamp(25px, 2.7vw, 40px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    text-align: left;
+    text-wrap: balance;
+  }
+}
+
+/* The one with the medal ------------------------------------------------------ */
+.deed-hero {
+  --floor: 43%; /* where the track begins, from the bottom */
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  overflow: hidden;
+  margin: 12px 0 18px;
+  border-radius: 22px;
+  background:
+    radial-gradient(60% 90% at 12% 0, color-mix(in srgb, var(--oc-yellow-1) 24%, transparent), transparent 70%),
+    radial-gradient(50% 90% at 92% 0, color-mix(in srgb, var(--oc-yellow-1) 22%, transparent), transparent 70%),
+    linear-gradient(var(--oc-black), color-mix(in srgb, var(--oc-blue-9) 32%, var(--oc-black)) 57%);
+  color: var(--oc-white);
+  @media (--phone) {
+    --floor: 50%;
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 8px;
+    border-radius: 18px;
+  }
+  &::before {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: var(--floor);
+    border-top: 3px solid color-mix(in srgb, var(--line) 70%, transparent);
+    background: linear-gradient(color-mix(in srgb, var(--ground) 45%, var(--oc-black)), var(--ground) 45%);
+  }
+  .history-kicker {
+    border-radius: 8px;
+    background: var(--oc-yellow-4);
+  }
+  h1 {
+    margin: 16px 0 0;
+    color: inherit;
+    /* No word is ever cut in two. */
+    font-size: min(clamp(34px, 4.6vw, 72px), 174cqi / var(--longest));
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1.02;
+    text-align: left;
+    overflow-wrap: break-word;
+    text-wrap: balance;
+  }
+  h1 a {
+    color: inherit;
+  }
+  /* Without a number there is only the name, at the start of the lanes. */
+  &.is-quiet {
+    --floor: 34%;
+    h1 {
+      font-size: min(clamp(40px, 6vw, 92px), 174cqi / var(--longest));
+    }
+  }
+}
+.deed-crowd,
+.deed-lanes {
+  position: absolute;
+  right: 0;
+  left: 0;
+  width: 100%;
+}
+.deed-crowd {
+  bottom: calc(var(--floor) + 6px);
+  height: 90px;
+  fill: var(--oc-yellow-2);
+  /* Nobody holds a phone in front of the name. */
+  @media (--tablet-up) {
+    mask-image: linear-gradient(90deg, rgb(0 0 0 / 30%) 40%, var(--oc-black) 60%);
+  }
+  > path {
+    opacity: 0.4;
+    animation: deed-phones 5s ease-in-out infinite alternate;
+    &.is-1 {
+      animation-delay: -1.7s;
+    }
+    &.is-2 {
+      animation-delay: -3.4s;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+}
+@keyframes deed-phones {
+  to {
+    opacity: 0.85;
+  }
+}
+/* Where the words are, the lanes are only a hint. */
+.deed-lanes {
+  bottom: 0;
+  height: var(--floor);
+  fill: var(--line);
+  mask-image: linear-gradient(90deg, rgb(0 0 0 / 14%) 45%, rgb(0 0 0 / 88%) 75%);
+  @media (--phone) {
+    mask-image: linear-gradient(rgb(0 0 0 / 40%), rgb(0 0 0 / 14%) 40%);
+  }
+}
+.deed-hero-text {
+  position: relative;
+  z-index: 1;
+  align-self: end;
+  container-type: inline-size;
+  padding: 34px 20px 30px 36px;
+  @media (--phone) {
+    padding: 14px 18px 20px;
+  }
+}
+.history-page .deed-number {
+  margin: 10px 0 0;
+  color: var(--oc-yellow-4);
+  font-family: var(--font-family-display);
+  font-size: min(200px, 158cqi / var(--letters));
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.05em;
+  line-height: 1;
+  white-space: nowrap;
+  > small {
+    font-size: 0.34em;
+    letter-spacing: -0.02em;
+  }
+}
+.history-page .deed-what {
+  margin: 6px 0 0;
+  font-family: var(--font-family-display);
+  font-size: clamp(22px, 2.4vw, 36px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.deed-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  > li {
+    max-width: 100%;
+    padding: 5px 12px;
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--oc-black) 34%, transparent);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    &.is-today {
+      background: var(--oc-yellow-4);
+      color: var(--oc-gray-9);
+    }
+  }
+}
+
+.deed-medalist {
+  --side: clamp(190px, 25vw, 340px);
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  width: calc(var(--side) + 92px);
+  padding: 62px 0 34px;
+  @media (--phone) {
+    --side: min(46vw, 190px);
+    order: -1;
+    width: 100%;
+    padding: 34px 0 0;
+  }
+}
+.deed-photo {
+  position: relative;
+  width: var(--side);
+  height: var(--side);
+  border: 8px solid var(--oc-white);
+  border-radius: 20%;
+  background: var(--oc-gray-3);
+  object-fit: cover;
+  box-shadow: 0 18px 40px -8px color-mix(in srgb, var(--oc-black) 70%, transparent);
+  @media (--phone) {
+    border-width: 5px;
+  }
+}
+.deed-ribbon {
+  position: absolute;
+  top: 0;
+  width: var(--side);
+  height: calc(100% - 80px);
+  .deed-medalist > & {
+    overflow: visible;
+  }
+  .is-run {
+    fill: var(--oc-orange-7);
+  }
+  .is-ride {
+    fill: color-mix(in srgb, var(--oc-cyan-9) 80%, var(--oc-white));
+  }
+  @media (--phone) {
+    height: calc(100% - 40px);
+  }
+}
+.deed-medal {
+  --wide: calc(var(--side) * 0.38);
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--wide);
+  height: var(--wide);
+  margin-top: calc(var(--side) * 0.13);
+  border: calc(var(--wide) * 0.05) solid var(--oc-yellow-9);
+  border-radius: 36%;
+  background:
+    linear-gradient(135deg, transparent 40%, color-mix(in srgb, var(--oc-white) 70%, transparent) 48%, transparent 56%) 100% 0 / 300% 100% no-repeat,
+    linear-gradient(135deg, var(--oc-yellow-3), var(--oc-yellow-6) 55%, var(--oc-yellow-4));
+  box-shadow: 0 10px 22px -4px color-mix(in srgb, var(--oc-black) 60%, transparent);
+  transform-origin: 50% -60%;
+  animation: deed-medal 5s ease-in-out infinite;
+  > img {
+    width: 64%;
+    border-radius: 24%;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@keyframes deed-medal {
+  0%,
+  100% {
+    background-position: 100% 0, 0 0;
+    rotate: -2.5deg;
+  }
+  50% {
+    background-position: 0 0, 0 0;
+    rotate: 2.5deg;
+  }
+}
+
+/* Once more, from the start ---------------------------------------------------- */
+.deed-stage {
+  overflow: hidden;
+  margin: 0 0 18px;
+  border-radius: 22px;
+  background: var(--oc-gray-9);
+  color: var(--oc-white);
+  @media (--phone) {
+    border-radius: 18px;
+  }
+}
+.deed-land {
+  position: relative;
+  overflow: hidden;
+  height: clamp(230px, 27vw, 420px);
+  user-select: none;
+  touch-action: manipulation;
+  > .animal-scene {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+}
+/* From the start to the finish. Whatever stands on it is at so many % of it (--at), and on a
+   mountain it is as high as it is far (--up). */
+.deed-way {
+  --up: 0;
+  position: absolute;
+  inset: 0 9% 8% 7%;
+  @media (--phone) {
+    inset: 0 13% 8% 11%;
+  }
+  .is-climb & {
+    --up: 0.56;
+    bottom: 0;
+  }
+  > span {
+    position: absolute;
+    bottom: calc(var(--at) * var(--up) * 1%);
+    left: calc(var(--at) * 1%);
+  }
+}
+.deed-mountain {
+  position: absolute;
+  right: -30%;
+  bottom: 0;
+  left: 0;
+  width: 130%;
+  height: 56%;
+  overflow: visible;
+}
+.deed-sign {
+  display: grid;
+  justify-items: center;
+  translate: -50%;
+  &::after {
+    content: '';
+    width: 4px;
+    height: clamp(16px, 2.4vw, 34px);
+    background: var(--oc-gray-8);
+  }
+  > b {
+    padding: 1px 9px 2px;
+    border: 2px solid var(--oc-gray-8);
+    border-radius: 7px;
+    background: var(--oc-white);
+    color: var(--oc-gray-9);
+    font-size: clamp(12px, 1.25vw, 18px);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.35;
+    white-space: nowrap;
+    transition: background-color 0.2s;
+  }
+  &.is-behind > b {
+    background: var(--oc-yellow-4);
+  }
+  /* Up there they are on the side that everybody comes from. */
+  .is-climb & > b {
+    translate: -36%;
+  }
+}
+/* Where the legs find out. Whoever goes through it takes the sign down too. */
+.deed-sign.is-wall {
+  --brick: clamp(15px, 1.9vw, 27px);
+  &::after {
+    content: none;
+  }
+  > b {
+    translate: 0 calc(var(--brick) * -2.4);
+    transition: translate 0.5s cubic-bezier(0.5, 0, 0.9, 0.6), rotate 0.5s, background-color 0.2s;
+  }
+  &.is-behind:not(.is-over) > b {
+    rotate: -9deg;
+    translate: 0 4px;
+  }
+}
+.deed-wall {
+  position: absolute;
+  bottom: 0;
+  width: calc(var(--brick) * 2);
+  height: calc(var(--brick) * 2.4);
+  > i {
+    position: absolute;
+    bottom: calc(var(--row) * var(--brick) * 0.6);
+    left: calc((var(--side) + (var(--row) - 1.5) * 0.12) * var(--brick));
+    width: var(--brick);
+    height: calc(var(--brick) * 0.6);
+    border: 1.5px solid var(--oc-gray-9);
+    border-radius: 3px;
+    background: var(--oc-red-7);
+    transition: transform 0.55s cubic-bezier(0.3, 0, 0.7, 1);
+  }
+  .is-behind:not(.is-over) > & > i {
+    transform: translate(calc(var(--far) * 0.55 * var(--brick)), calc(var(--row) * 0.6 * var(--brick))) rotate(var(--turn));
+  }
+  /* It has never seen anything like it. */
+  .is-over > & > i {
+    animation: deed-clap 0.3s calc((3 - var(--row)) * 70ms) ease-out 4 alternate;
+  }
+}
+@keyframes deed-clap {
+  to {
+    transform: translateY(calc(var(--row) * -4px));
+  }
+}
+/* The finish line, and a flag on a mountain. */
+.deed-end {
+  translate: -50%;
+  width: clamp(70px, 9.5vw, 138px);
+  height: clamp(108px, 14vw, 206px);
+  border: solid var(--oc-gray-8);
+  border-width: 0 5px;
+  border-radius: 6px 6px 0 0;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 -5px auto;
+    height: clamp(18px, 2.2vw, 32px);
+    border: 2px solid var(--oc-gray-9);
+    border-radius: 6px;
+    background: conic-gradient(var(--oc-gray-9) 25%, var(--oc-white) 0 50%, var(--oc-gray-9) 0 75%, var(--oc-white) 0) 0 0 / 14px 14px;
+  }
+  .is-climb & {
+    width: 6px;
+    height: clamp(92px, 11vw, 150px);
+    border-width: 0 0 0 5px;
+    border-radius: 0;
+    &::before {
+      inset: 0 auto auto 0;
+      width: clamp(36px, 5vw, 70px);
+      height: clamp(24px, 3.2vw, 46px);
+    }
+  }
+  > i {
+    position: absolute;
+    top: 10%;
+    left: 50%;
+    width: 9px;
+    height: 13px;
+    border-radius: 2px;
+    background: var(--oc-yellow-4);
+    opacity: 0;
+    &:nth-child(3n) {
+      background: var(--oc-pink-5);
+    }
+    &:nth-child(3n + 1) {
+      background: var(--oc-cyan-4);
+    }
+  }
+  .is-cheering & > i {
+    animation: deed-confetti 2.6s calc(var(--n) * 45ms) ease-out both;
+  }
+}
+@keyframes deed-confetti {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0);
+  }
+  35% {
+    opacity: 1;
+    transform: translate(calc(var(--x) * 2px), calc(var(--y) * -1.1px)) rotate(var(--turn));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--x) * 3px), calc(var(--y) * 2px)) rotate(calc(var(--turn) * 2));
+  }
+}
+.deed-runner {
+  --high: 0;
+  translate: -50% calc(var(--high) * -80%);
+  width: clamp(104px, 13vw, 196px);
+  aspect-ratio: 136 / 114;
+  > svg {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  > .deed-bike {
+    overflow: visible;
+  }
+  .is-climb & {
+    width: clamp(78px, 9vw, 136px);
+    rotate: -10deg;
+    transform-origin: 50% 100%;
+    @media (--phone) {
+      rotate: -20deg;
+    }
+  }
+  .is-on & {
+    animation: deed-run 0.3s ease-in-out infinite alternate;
+  }
+  /* Whoever they were on the day of the page, with the number of that day. */
+  &.is-ghost {
+    animation-delay: -0.17s;
+    > svg {
+      opacity: 0.45;
+    }
+    > b {
+      position: absolute;
+      right: 70%; /* clear of the finish line, on a phone too */
+      bottom: 100%;
+      padding: 1px 9px 2px;
+      border-radius: 7px;
+      background: color-mix(in srgb, var(--oc-gray-9) 75%, transparent);
+      color: var(--oc-white);
+      font-size: clamp(12px, 1.25vw, 18px);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.35;
+      white-space: nowrap;
+    }
+  }
+}
+@keyframes deed-run {
+  from {
+    transform: translateY(0) rotate(-2.5deg);
+  }
+  to {
+    transform: translateY(-7%) rotate(3deg);
+  }
+}
+/* On two wheels nobody jumps up and down. */
+.is-wheels .is-on .deed-runner {
+  animation-name: deed-ride;
+}
+@keyframes deed-ride {
+  from {
+    transform: rotate(-1deg);
+  }
+  to {
+    transform: rotate(1.4deg);
+  }
+}
+.is-on .deed-wheel {
+  animation: deed-wheel 0.5s linear infinite;
+}
+@keyframes deed-wheel {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.deed-panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 26px;
+  align-items: center;
+  padding: 16px 22px;
+  @media (--phone) {
+    gap: 12px 16px;
+    padding: 14px;
+  }
+  > .clock24 {
+    font-size: clamp(30px, 4.2vw, 62px);
+  }
+}
+.deed-far {
+  font-size: clamp(17px, 1.6vw, 22px);
+  > b {
+    font-family: var(--font-family-display);
+    font-size: clamp(30px, 3.6vw, 54px);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.03em;
+  }
+}
+.deed-play {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 18px 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--oc-yellow-4);
+  color: var(--oc-gray-9);
+  font-size: 16px;
+  font-weight: 700;
+  &:hover {
+    background: var(--oc-yellow-3);
+  }
+  @media (--phone) {
+    font-size: 15px;
+  }
+}
+
+/* The way here -------------------------------------------------------------------- */
+.deed-path {
+  margin: 0 0 30px;
+  > ol {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(172px, 1fr));
+    gap: 26px 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    @media (--phone) {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+  }
+  li {
+    --dot: var(--run);
+    position: relative;
+    display: grid;
+    align-content: start;
+    padding: 22px 14px 0 0;
+    border-top: 4px solid var(--oc-gray-3);
+    line-height: 1.3;
+    @media (--phone) {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0 12px;
+      align-items: baseline;
+      margin-left: 9px;
+      padding: 0 0 20px 24px;
+      border-top: 0;
+      border-left: 4px solid var(--oc-gray-3);
+    }
+    &::before {
+      content: '';
+      position: absolute;
+      top: -11px;
+      left: 0;
+      width: 18px;
+      height: 18px;
+      border: 4px solid var(--oc-white);
+      border-radius: 7px;
+      background: var(--dot);
+      box-shadow: 0 0 0 2px var(--dot);
+      @media (--phone) {
+        top: 2px;
+        left: -11px;
+      }
+    }
+    > small {
+      color: var(--oc-gray-6);
+      font-size: 14px;
+      @media (--phone) {
+        grid-column: 1;
+      }
+    }
+    > b {
+      font-family: var(--font-family-display);
+      font-size: clamp(24px, 2.2vw, 32px);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      @media (--phone) {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        align-self: center;
+      }
+    }
+    > span {
+      color: var(--oc-gray-8);
+      font-size: 15px;
+    }
+  }
+  .is-ride {
+    --dot: var(--wheel);
+  }
+  .is-it {
+    > b {
+      padding: 1px 9px 2px;
+      justify-self: start;
+      margin-left: -9px;
+      border-radius: 9px;
+      background: var(--oc-yellow-4);
+    }
+    @media (--phone) {
+      > b {
+        justify-self: end;
+        margin-right: -9px;
+      }
+    }
+  }
+  .is-next {
+    --dot: var(--oc-gray-4);
+    border-style: dashed;
+    border-width: 4px 0 0;
+    @media (--phone) {
+      border-width: 0 0 0 4px;
+      padding-bottom: 4px;
+    }
+  }
+}
+
+.deed-scale {
+  > div {
+    margin-top: 12px;
+    > i {
+      position: relative;
+      display: block;
+      overflow: hidden;
+      min-width: 6px;
+      height: 34px;
+      border-radius: 8px;
+      background: var(--run);
+    }
+    /* Another marathon is done. */
+    u {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      margin-left: -1.5px;
+      background: var(--oc-white);
+    }
+    > b {
+      font-size: 18px;
+    }
+    > span {
+      color: var(--oc-gray-6);
+    }
+  }
+  .is-ride > i {
+    background: var(--wheel);
+  }
+  > p {
+    margin: 14px 0 0;
+    font-size: 17px;
+  }
+}
+
+.deed-totals {
+  margin: 26px 0 28px;
+  > ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 18px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    @media (--phone) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  li {
+    color: var(--oc-gray-7);
+    font-size: 15px;
+    line-height: 1.35;
+    text-wrap: pretty;
+    &.is-all b {
+      color: var(--oc-orange-8);
+    }
+  }
+  b {
+    display: block;
+    color: var(--oc-gray-9);
+    font-family: var(--font-family-display);
+    font-size: clamp(34px, 4.2vw, 64px);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1.08;
+  }
+}
+
+.history-page .deed-animal.story-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 18px;
+  align-items: center;
+  color: var(--ui-text);
+  &:hover,
+  &:focus {
+    border-color: var(--oc-teal-6);
+    text-decoration: none;
+  }
+  > .animal {
+    width: clamp(84px, 10vw, 130px);
+  }
+  small,
+  b,
+  span > span {
+    display: block;
+  }
+  small {
+    color: var(--oc-gray-6);
+    font-size: 14px;
+  }
+  b {
+    font-family: var(--font-family-display);
+    font-size: 24px;
+    line-height: 1.2;
+  }
+}
+
+/* For whoever may pick -------------------------------------------------------------- */
+.deed-strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 14px;
+  border: 1px dashed var(--oc-teal-5);
+  border-radius: 12px;
+  background: var(--oc-teal-0);
+  > p {
+    margin: 0;
+    color: var(--oc-gray-8);
+    font-size: 14px;
+    > .bi {
+      color: var(--oc-teal-7);
+    }
+  }
+  > form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+}
+.deed-for {
+  font-weight: 700;
+}
+/* A long name goes on a second line. */
+.deed-strip .pick-chip {
+  max-width: 100%;
+  min-height: 34px;
+  text-align: left;
+  white-space: normal;
+  border: 1px solid var(--oc-gray-4);
+  background: var(--oc-white);
+  > b {
+    color: var(--oc-gray-9);
+    white-space: nowrap;
+  }
+  &.is-picked {
+    border-color: var(--oc-yellow-6);
+    background: var(--oc-yellow-4);
+    color: var(--oc-gray-9);
+  }
+}
+.deed-strip-do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  .btn-link {
+    padding-right: 0;
+    padding-left: 0;
+    color: var(--oc-gray-7);
+  }
+}
+
+/* On the bench. The rows are those of .academy-waiting, which are a grid on a phone. */
+.deed-card {
+  li > form {
+    grid-column: 2 / -1;
+    margin: 0;
+  }
+  > details {
+    margin-top: 10px;
+    > summary {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      min-height: 44px;
+      font-weight: 700;
+      list-style: none;
+      cursor: pointer;
+      &::-webkit-details-marker {
+        display: none;
+      }
+    }
+    &[open] > summary > .bi {
+      rotate: 180deg;
+    }
+  }
+}
+.deed-card .academy-news-text small {
+  > .academy-number {
+    color: var(--oc-gray-9);
+  }
+  &.deed-new {
+    color: var(--oc-orange-8);
+    font-weight: 700;
+  }
+}
+.deed-card > h3 {
+  margin: 18px 0 8px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.deed-given {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  @media (--phone) {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+    .academy-face {
+      width: 38px;
+      height: 38px;
+    }
+  }
+  > a {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    max-width: 100%;
+    padding: 6px 14px 6px 6px;
+    @media (--phone) {
+      gap: 8px;
+      padding-right: 8px;
+    }
+    border: 1px solid var(--oc-gray-3);
+    border-radius: 14px;
+    color: var(--ui-text);
+    line-height: 1.25;
+    &:hover,
+    &:focus {
+      border-color: var(--oc-teal-6);
+      text-decoration: none;
+    }
+    b,
+    small {
+      display: block;
+    }
+    b {
+      overflow-wrap: anywhere;
+    }
+    small {
+      color: var(--oc-gray-7);
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+}
+/* On the sheet: next to their animal. */
+.deed-open {
+  display: inline-flex;
+  gap: 9px;
+  align-items: center;
+  min-height: 44px;
+  margin: 16px 0 0;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--oc-yellow-4);
+  color: var(--oc-gray-9);
+  font-size: 16px;
+  font-weight: 700;
+  vertical-align: top;
+  &:hover,
+  &:focus {
+    background: var(--oc-yellow-3);
+    color: var(--oc-gray-9);
+    text-decoration: none;
+  }
+}
+.academy-pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  align-items: center;
+}

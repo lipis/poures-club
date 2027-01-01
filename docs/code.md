@@ -133,7 +133,8 @@ The pass of `/box/` is drawn for Instagram in `box_story.py`.
 How the app gets on an iPhone is in `iphone.py`.
 
 What whoever runs the Academy has in their room is in `branch_desk.py`, `newcomers.py`,
-`academy_calls.py`, `outings.py` and `blackboard.py`.
+`academy_calls.py`, `outings.py` and `blackboard.py`. The page that an athlete gets there for
+something good that they did is in `athlete_pages.py`, and what it can be for in `deeds.py`.
 
 The guide, one page with a drawing for everything, is in `guide.py` and `control/guide.py`. Its
 drawings are files of Excalidraw in `drawings/`, and `bin/guide_drawings.mjs` makes the pictures
@@ -410,5 +411,6 @@ anything that needs a manual step in the Google Cloud console.
   write in the repository whose it is or where it is. What such a page says comes in a file,
   from the form at the bottom of the page or with `bin/page_file.py`. The script only leaves
   it at the door of the site, with a signature, and it goes on the page when whoever may add
-  it says so in the admin (`control/page_files.py`).
+  it says so in the admin (`control/page_files.py`). The pages of the athletes make themselves,
+  and need no file.
 - **Python packages**: `uv add`, then the `uv export` line in `pyproject.toml`.

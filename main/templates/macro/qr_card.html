@@ -317,6 +317,30 @@
   # endfor
 # endmacro
 
+## The big screen of a stadium at night, with the crowd in front of it and the lanes further down.
+# macro deed()
+  <path d="M-500 1480h2080v1300H-500z" fill="color-mix(in srgb, var(--oc-orange-9) 72%, var(--oc-black))"/>
+  <path d="{% for n in range(-9, 10) %}M{{540 + n * 34 - 2}} 1560L{{540 + n * 330 - 13}} 2780h26L{{540 + n * 34 + 2}} 1560z{% endfor %}" fill="var(--oc-white)" opacity=".8"/>
+  <g class="qr-lights" fill="var(--oc-yellow-1)"><path d="M-20-150L-700 1500H420L60-150z" opacity=".13"/><path d="M1100-150L1780 1500H660L1020-150z" opacity=".13"/></g>
+  # for x in (-20, 900)
+    <path d="M{{x + 92}}-40v1560h16V-40z" fill="var(--oc-gray-7)"/><rect x="{{x}}" y="-190" width="200" height="164" rx="22" fill="var(--oc-gray-8)"/>
+    <path d="{% for n in range(12) %}M{{x + 16 + 44 * (n % 4)}} {{48 * (n // 4) - 174}}h36v36h-36z{% endfor %}" fill="var(--oc-yellow-1)" stroke="var(--oc-yellow-1)" stroke-width="4" stroke-linejoin="round"/>
+  # endfor
+  <path d="M190 1440h54v200h-54zM836 1440h54v200h-54z" fill="var(--oc-gray-7)"/>
+  <rect x="42" y="50" width="996" height="1462" rx="46" fill="var(--oc-black)" opacity=".5"/>
+  <rect x="42" y="34" width="996" height="1462" rx="46" fill="var(--oc-gray-9)" stroke="var(--oc-gray-6)" stroke-width="12"/>
+  ## Its lamps, where nothing is written.
+  <path d="{% for y in (74, 1470) %}{% for x in range(84, 1010, 24) %}M{{x}} {{y}}v0{% endfor %}{% endfor %}{% for y in range(98, 1470, 24) %}M72 {{y}}v0M1008 {{y}}v0{% endfor %}" fill="none" stroke="var(--oc-orange-5)" stroke-width="9" stroke-linecap="round" class="qr-glow"/>
+  <rect x="104" y="494" width="872" height="872" rx="26" fill="var(--oc-white)"/>
+  ## Whoever is watching has a phone.
+  <path d="M-500 2780V1650{% for x in range(-500, 1600, 100) %}q6-{{50 + (x * 7) % 34}} 46-{{50 + (x * 7) % 34}}t54 {{50 + (x * 7) % 34}}{% endfor %}V2780z" fill="color-mix(in srgb, var(--oc-blue-9) 20%, var(--oc-black))"/>
+  <g class="qr-phones" fill="var(--oc-yellow-1)">
+    # for x, y, turn in ((36, 1640, -8), (210, 1590, 7), (384, 1622, -4), (590, 1586, 5), (742, 1630, 9), (906, 1592, -6), (1050, 1634, 4), (-120, 1600, 6), (1190, 1600, -7), (130, 1730, 6), (310, 1790, -7), (520, 1716, 8), (690, 1800, -5), (880, 1740, 6), (1010, 1830, -8), (60, 1880, -4), (450, 1900, 5), (790, 1920, -6))
+      <rect x="{{x - 11}}" y="{{y - 20}}" width="22" height="40" rx="5" transform="rotate({{turn}} {{x}} {{y}})"/>
+    # endfor
+  </g>
+# endmacro
+
 ## What opens it, on a page without the bar of macro/secret.html.
 # macro button()
   # if has_card()
@@ -328,7 +352,7 @@
 ## two of (icon, words). line: what is under the name, ours if there is nothing. link: from a
 ## page that says itself whose it is (my_year.html), what the code opens.
 # macro card(look, name, tags=[], line='', link='')
-  # set scene = {'champ': champ, 'runs': runs, 'road': road, 'duo': duo, 'rafters': rafters, 'band': band, 'bus': bus, 'bet': bet, 'foodie': foodie, 'dj': dj, 'radio': radio, 'year': year}
+  # set scene = {'champ': champ, 'runs': runs, 'road': road, 'duo': duo, 'rafters': rafters, 'band': band, 'bus': bus, 'bet': bet, 'foodie': foodie, 'dj': dj, 'radio': radio, 'year': year, 'deed': deed}
   # set code = card_code(link)
   # if code
     <dialog class="qr-card" id="qr-card" data-look="{{look}}" data-share-code aria-labelledby="qr-card-name">

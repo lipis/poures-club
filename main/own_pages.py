@@ -13,12 +13,15 @@ A page whose member isn't in the code comes to the profile of whoever has it
 (secret_pages.member_of()). The one of a band has a small stage there in place of the bar
 (bit/band_stage.html).
 
+And an athlete who did something good has one that is in no code at all (athlete_pages.py).
+
 Each has a QR code on a card drawn for it, and only its member finds the button that opens
 it (macro/qr_card.html).
 
 A new one needs its line here, its name in control/hidden_page.py, for the list in the
 admin, and its card."""
 
+import athlete_pages
 import bet
 import champ
 import duo
@@ -53,8 +56,9 @@ GIVEN = {
 
 def pages_of(user_db):
   """The endpoints of the pages of somebody."""
+  secret_pages.look_up([*GIVEN, secret_pages.key_of_athlete(user_db.key)])
   given = [page for key, page in GIVEN.items() if secret_pages.is_about(key, user_db)]
-  return PAGES.get(user_db.known_as, []) + given
+  return PAGES.get(user_db.known_as, []) + given + athlete_pages.on_profile(user_db)
 
 
 def on_profile(user_db, viewer_db, is_public):

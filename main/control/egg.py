@@ -8,6 +8,7 @@ import importlib
 
 import flask
 
+import athlete_pages
 import auth
 import clubs
 import eggs
@@ -63,6 +64,8 @@ def pages_for(user_db):
   rows = []
   for page, name in names.items():
     if page not in public and not secret_pages.always_sees(page, user_db):
+      continue
+    if athlete_pages.is_surprise(page, user_db):
       continue
     owner_db = model.User.known(name)
     if owner_db and owner_db.active:

@@ -3,6 +3,7 @@
 # extends 'base.html'
 # import 'macro/academy_desk.html' as desk with context
 # import 'macro/athlete_animal.html' as zoo
+# import 'macro/deed.html' as good with context
 
 # block content
   <div class="row history-page academy-desk">
@@ -18,11 +19,14 @@
           # if km
             <ul class="academy-counts"><li><b>{{km|num}}</b> {{_('χλμ. στο κοντέρ')}}</li></ul>
           # endif
-          ## Their own page, with what everybody sees.
+          ## Their own page, with what everybody sees, and the one for something good that they did.
           # set card = athlete_card(member)
-          # if card
-            <a class="academy-animal" href="{{card.url}}">{{zoo.animal(card.animal.key)}} <span><small>{{_('Στο κοπάδι')}}</small> <b>{{_(card.animal.name)}}</b></span> <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
-          # endif
+          <div class="academy-pages">
+            # if card
+              <a class="academy-animal" href="{{card.url}}">{{zoo.animal(card.animal.key)}} <span><small>{{_('Στο κοπάδι')}}</small> <b>{{_(card.animal.name)}}</b></span> <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
+            # endif
+            {{good.button(member)}}
+          </div>
           # if gaps
             <a class="academy-gap" href="{{url_for('athlete_edit', username=member.username, next=request.path)}}"><span class="bi bi-pencil-fill" aria-hidden="true"></span> {{_('Λείπουν ακόμα: {what}', what=gaps)}}</a>
           # endif

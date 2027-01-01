@@ -20,6 +20,7 @@ import poker_address
 import poker_house
 import poker_persona
 import press
+import secret_pages
 import stream_store
 import support
 import teams
@@ -116,6 +117,7 @@ def delete_user_dbs(user_db_keys):
   academy_calls.forget(user_db_keys)
   outings.forget(user_db_keys)
   blackboard.forget(user_db_keys)
+  secret_pages.forget(user_db_keys)
   bets.forget_guests([user_key.id() for user_key in user_db_keys])
   branch_talk.forget(user_db_keys)
   support.forget(user_db_keys)
