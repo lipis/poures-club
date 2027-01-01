@@ -150,7 +150,8 @@ Everything is under **Admin** in the account menu.
   tap and of everything after it. Ask the two on WhatsApp, then write down how it went, put
   the saved result right, or say **All good**. One that never started stays there for 30
   days.
-- **A poker night was deleted.** It can come back for 30 days, from Admin > Poker.
+- **A poker night was deleted.** It can come back for 30 days, from Admin > Poker. The captain
+  of the club finds it in the back room too.
 - **The Elo looks odd.** Look at Admin > Elo check, then run the recalibration from
   the Admin home. It takes a while and changes nothing that was right.
 

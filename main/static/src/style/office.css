@@ -358,6 +358,47 @@
   }
 }
 
+/* The nights that somebody deleted, and can come back. */
+.office-bin {
+  margin: 0 0 28px;
+  > h2 {
+    margin: 0 0 6px;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    text-align: left;
+  }
+  > p {
+    margin: 0 0 10px;
+    color: var(--ui-muted);
+  }
+  > ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-top: 1px solid var(--ui-border);
+    > .bi {
+      color: var(--ui-accent);
+      font-size: 22px;
+      text-align: center;
+    }
+    b {
+      display: block;
+    }
+    small {
+      color: var(--ui-muted);
+      font-size: 14px;
+    }
+  }
+}
+
 /* Whatever they can do from there, one tap each. */
 .office-tools {
   > h2 {

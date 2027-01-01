@@ -120,6 +120,26 @@
           </ul>
         </section>
       # endif
+
+      ## What somebody deleted, for the owner and the admins: one tap and it is back.
+      # if bin
+        <section class="office-bin" id="bin">
+          <h2>{{_('Στο καλάθι')}}</h2>
+          <p>{{_('Όποια βραδιά σβήστηκε γυρίζει με ένα πάτημα, για {n} μέρες.', n=keep_days)}}</p>
+          <ul>
+            # for deleted in bin
+              <li>
+                <span class="bi bi-{{deleted.night.kind|poker_icon}}" aria-hidden="true"></span>
+                <span><b>{{night_name(deleted.night) or kind_labels[deleted.night.kind]}}</b> <small>{{night_when(deleted.night)}}</small></span>
+                <form method="POST" action="{{url_for('poker_restore', deleted_id=deleted.key.id())}}">
+                  {{tap.csrf_token}}
+                  <button class="btn btn-default btn-loading">{{_('Φέρ’ την πίσω')}}</button>
+                </form>
+              </li>
+            # endfor
+          </ul>
+        </section>
+      # endif
     </div>
   </div>
 # endblock
