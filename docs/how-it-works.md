@@ -58,7 +58,7 @@ whoever wants in, and whoever has the club.
 
 **There is one lobby for all the clubs**, and whoever is new starts from it. It is a shelter in
 the mountains that follows the season: outside its window there is snow, blossom, sun on the lake
-or leaves that fall, and inside a tree until the holidays are over.
+or leaves that fall, and inside a tree at Christmas.
 
 - **The TV on its wall plays Poures TV**, and shows you what you may see of it everywhere else.
 - **The sofa is for hanging out.** Nobody is on it by themselves. One tap sits you down, and then

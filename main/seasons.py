@@ -52,8 +52,8 @@ def season(today):
 
 def shelter(today):
   """How the lobby of the clubs is today (lobby/room.html): a shelter in the mountains, with the
-  season outside its window, and the tree in it until the holidays are over."""
-  return {'season': season(today), 'holidays': christmas(today)}
+  season outside its window, and a tree in it at Christmas."""
+  return {'season': season(today), 'at_christmas': christmas(today)}
 
 
 def new_year(today):

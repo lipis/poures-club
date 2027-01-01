@@ -3,7 +3,7 @@
 ## (lobby/tv.html lies over its screen), a sofa, and a table with something of the clubs on it. On a
 ## special night (evening) the table is laid with the champagne and the sushi: a tap
 ## on the bottle opens it (site/lounge.ts), and at midnight there are fireworks outside. The tree and
-## the stockings are there in the holidays (holidays). Every colour is in lounge.css, or here next to
+## the stockings are there at Christmas (at_christmas). Every colour is in lounge.css, or here next to
 ## its season.
 # from 'macro/potato.html' import potato
 # from 'macro/sushi.html' import piece
@@ -150,15 +150,15 @@
       # endfor
       # endif
       <rect x="74" y="246" width="252" height="20" rx="5" class="room-wood"/>
-      # if holidays
+      # if at_christmas
       ## What hangs on it.
       <g stroke="var(--oc-gray-8)" stroke-width="2.500" stroke-linejoin="round"><path d="M112 268h24v26q0 8 10 12 10 5 6 14-6 9-20 4-20-6-20-22z" fill="var(--oc-red-7)"/><rect x="108" y="264" width="32" height="12" rx="5" fill="var(--oc-gray-0)"/><path d="M264 268h24v34q0 16-20 22-14 5-20-4-4-9 6-14 10-4 10-12z" fill="var(--oc-green-8)"/><rect x="260" y="264" width="32" height="12" rx="5" fill="var(--oc-gray-0)"/></g>
       # endif
       {{candle(112, 246, 30)}}{{candle(134, 246, 20)}}{{candle(286, 246, 26)}}
-      <rect x="164" y="152" width="72" height="84" rx="6" fill="var(--oc-yellow-6)"/><rect x="171" y="159" width="58" height="70" rx="4" fill="var(--oc-yellow-0)"/><svg x="172" y="162" width="56" height="64" viewBox="0 -6 64 70">{{potato('', 'room-frame')}}</svg>{% if holidays %}<image href="/p/img/christmas/santa-hat.svg" x="170" y="151" width="42" height="36" transform="rotate(-14 191 169)"/>{% endif %}
+      <rect x="164" y="152" width="72" height="84" rx="6" fill="var(--oc-yellow-6)"/><rect x="171" y="159" width="58" height="70" rx="4" fill="var(--oc-yellow-0)"/><svg x="172" y="162" width="56" height="64" viewBox="0 -6 64 70">{{potato('', 'room-frame')}}</svg>{% if at_christmas %}<image href="/p/img/christmas/santa-hat.svg" x="170" y="151" width="42" height="36" transform="rotate(-14 191 169)"/>{% endif %}
     </g>
 
-    # if holidays
+    # if at_christmas
     ## The tree and its presents on the other side.
     <rect x="900" y="90" width="330" height="420" fill="url(#room-light)" class="room-warm"/>
     <g class="room-tree" transform="translate(202 74) scale(.85)">

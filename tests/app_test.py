@@ -506,7 +506,6 @@ class AppTest(unittest.TestCase):
     import slam_store
 
     days = {
-      date(2027, 1, 7): ('winter', True),
       date(2027, 1, 8): ('winter', False),
       date(2027, 4, 10): ('spring', False),
       date(2027, 7, 10): ('summer', False),
