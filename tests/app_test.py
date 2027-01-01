@@ -63074,6 +63074,9 @@ class AppTest(unittest.TestCase):
     # The tennis has nobody yet, and it isn't hers.
     self.assertIn('Γενικός διευθυντής', page)
     self.assertNotIn('Κρατάς ρακέτα;', page)
+    # Where the summer camp is, for everybody.
+    self.assertIn('Poures Summer Camp', page)
+    self.assertIn('Μάλαγα, Ισπανία', page)
     # Of the rest only how many they are and how far they have been.
     for name in ('ann', 'rob', 'ian', 'mia', 'hid', 'una', 'bob', 'carol'):
       self.assertNotIn('/%s/' % name, page)
@@ -63112,6 +63115,23 @@ class AppTest(unittest.TestCase):
     self.sign_out()
     self.google('rena@example.com')
     self.assertNotIn('/academy/', self.page('/family/'))
+
+  def test_the_summer_camp_in_malaga(self):
+    path = '/academy/malaga/'
+    self.sign_out()
+    self.assertEqual(self.client.get(path).status_code, 404)
+    self.open_academy()
+    self.sign_out()
+    self.assertIn('href="%s"' % path, self.main_of('/academy/'))
+    page = self.main_of(path)
+    self.assertEqual(page.count('type="radio"'), 4)
+    self.assertEqual(page.count(' checked'), 1)
+    for shown in ('<td>30,8°</td><td>17,5°</td>', '<td>23°</td><td>17°</td>', '2.905', '1.200 μ.'):
+      self.assertIn(shown, page)
+    # Nobody by name, not even whoever runs it.
+    self.assertNotIn('/alice/', page)
+    self.assertEqual(self.for_search(path), (True, True))
+    self.assert_in_every_language(path)
 
   def test_the_picture_of_the_academy(self):
     import io

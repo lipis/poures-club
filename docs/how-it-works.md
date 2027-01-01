@@ -1429,6 +1429,10 @@ it at the bottom of every page.
 - **The coach of the players** is whoever has the first seat in the box of the one who runs
   the tennis (Teams). Nobody picks them again. In the same way the instructor of the snow is
   whoever has the first seat in the Snow box of the owner, and is on the page of Snow too.
+- **Every summer it has camps,** and the main one, the Poures Summer Camp, is in Málaga. That is why
+  we are friends with Spain. The camp has a page of its own, `/academy/malaga/`: a day there, hour
+  by hour, the clay, the beaches, summer and off season in numbers, and how to order a coffee. The
+  days of the next one go on the blackboard.
 - **The page** has the four of them and the staff by name, and the rules of the house.
   Everybody else is a number there, or an animal: how many they are, how far they have been, and
   the best that they have done.
