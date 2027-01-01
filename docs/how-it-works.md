@@ -73,7 +73,8 @@ It is at `/lobby/` for everybody, so the crew can go and sit with the new ones.
 
 Two of them are special:
 
-- **Tennis** is the ranking, and whoever is in it is on it. Whoever leaves keeps their
+- **Tennis** is the ranking. Whoever is in it can play, bet and enter Slams, and their first win
+  gives them a place on it. Whoever leaves keeps their
   history, and their page says "Retired".
 - **Agents** is by invitation only. Any of its members can call you, and after your yes the
   captain has the last word.
@@ -194,6 +195,9 @@ a week.
 It's the classic Elo of chess with two rules of our own:
 
 - Everyone starts at 1500, and K is 32.
+- **You have to beat somebody to get in.** Until their first win a new player is under the
+  ranking, one win away: their matches count and their Elo moves, but they have no number. A
+  draw is not a win. Whoever played before 2027 is in already.
 - **Every set counts.** A 2-1 is two wins and a loss. A 1-1 is fine too.
 - **A whole day is rated at once**, with the Elo everyone had that morning. The
   order of the matches doesn't matter.
@@ -1139,6 +1143,20 @@ two dogs in Santa hats in December only, then blossom, an open hydrant and pumpk
   and one line about what was said or decided, from anybody who was. Whoever forgot to tap has a
   week to say that they were there too, and an old one that nobody wrote down goes up at any
   time.
+- **Different people have different days, and every group has its own.** Any member starts one,
+  with a name, a day and an hour, and the others sign up by themselves. Nobody has to come: as
+  soon as one of them taps that day it's on, and the rest of the group hears of it.
+- **Everybody has an Elo for how regular they are**, one for all the evenings and one in each
+  group. At every evening whoever came beats whoever didn't. Nobody loses a night from before
+  they came or signed up, and nobody types any of it.
+- **The next days fade**, the further they are, so what is soon stands out.
+- **A last-minute one is by invitation.** Any member invites some of the others, for right now or
+  for an hour of the next seven days. Only they see it, and nobody has to answer: whoever comes
+  checks in when they get there, from an hour before. It is gone from the page with its night, and
+  no glass, level or Elo tells that there was one.
+- **Nobody runs a group, they vote.** Somebody suggests another name, day or hour, and the others
+  have a week to say yes or no. A vote weighs as much as their Elo in that group. The majority
+  changes it by itself, sooner than that if the votes that are missing can't matter any more.
 - **Whoever called it and whoever runs the club** call it off, and take that back. Until it's
   over any member changes its hour and its reason.
 

@@ -831,6 +831,160 @@
   }
 }
 
+/* The groups with a night of their own -------------------------------------------------------- */
+.dogs-packs {
+  margin-bottom: 28px;
+  > ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+
+.dogs-packs-head {
+  margin-bottom: 14px;
+  > a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    font-weight: 700;
+  }
+}
+
+.dogs-pack {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow);
+  h3 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 800;
+    overflow-wrap: anywhere;
+  }
+  p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.dogs-pack .dogs-pencil {
+  margin-block: -10px;
+}
+
+/* The further away, the more it fades. Whatever somebody is on is there in full. */
+.dogs-page .dogs-week li,
+.dogs-pack.is-private {
+  opacity: calc(1 - var(--away, 0) * 0.07);
+  &:hover,
+  &:focus-within {
+    opacity: 1;
+  }
+}
+
+.dogs-page .dogs-pack-when {
+  color: var(--ui-muted);
+}
+
+.dogs-page .dogs-pack-next {
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--oc-gray-1);
+  &.is-on {
+    background: var(--oc-yellow-1);
+  }
+}
+
+.dogs-pack-crew {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin: 14px 0;
+  padding: 0;
+  list-style: none;
+  li {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }
+  .dogs-face {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+  }
+  span {
+    min-width: 0;
+    line-height: 1.15;
+  }
+  b {
+    font-size: 13.5px;
+    overflow-wrap: anywhere;
+  }
+  small {
+    display: block;
+    color: var(--ui-muted);
+    font-size: 12px;
+  }
+}
+
+.is-private .dogs-pack-crew {
+  li:not(.is-here) .dogs-face {
+    filter: grayscale(1);
+    opacity: 0.6;
+  }
+  .is-here small {
+    color: var(--oc-teal-8);
+  }
+}
+
+.dogs-pack-taps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+}
+
+.dogs-vote {
+  margin-top: 10px;
+  padding: 11px 12px;
+  border: 2px dashed var(--oc-teal-4);
+  border-radius: 10px;
+  small {
+    color: var(--ui-muted);
+    font-size: 13px;
+  }
+  form {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .btn {
+    min-width: 72px;
+    min-height: 40px;
+  }
+}
+
+/* Yes from the left, no from the right, and the ones who haven't voted in between. */
+.dogs-scale {
+  display: block;
+  height: 10px;
+  margin: 8px 0 6px;
+  border-radius: 4px;
+  background: linear-gradient(to right, var(--oc-teal-6) var(--yes), transparent 0), linear-gradient(to left, var(--oc-red-5) var(--no), transparent 0), var(--oc-gray-2);
+}
+
 /* The shelf ---------------------------------------------------------------------------------- */
 .dogs-shelf {
   --glass: 44px;

@@ -294,6 +294,7 @@ class AppTest(unittest.TestCase):
 
     self.alice.birthday = slam_store.today()
     self.alice.put()
+    self.no_first_win()
     self.submit(self.alice, self.alice, self.bob, 2, 1)
     self.run_tasks()
     neo = self.member_of('neo')
@@ -922,6 +923,15 @@ class AppTest(unittest.TestCase):
       for task in tasks:
         deferred.run(task.payload)
     self.fail('tasks never finished')
+
+  def no_first_win(self):
+    """Everybody is on the ranking with their first match, as whoever played before the rule of the
+    first win (rating.winless). For a test that is about something else."""
+    from unittest import mock
+
+    off = mock.patch.object(self.config, 'FIRST_WIN_SINCE', date.max)
+    off.start()
+    self.addCleanup(off.stop)
 
   def submit(
     self, user_db, player1, player2, sets1, sets2, day=None, match_id=None, surface='hard', **more
@@ -3719,6 +3729,7 @@ class AppTest(unittest.TestCase):
     # Bulldogs finds the others.
     rooms = {'/slam/new/', '/stoixismash/office/', '/clubs/chess/arbiter/', '/tv/control/'}
     rooms.add('/clubs/bulldogs/demo/evenings/new/')
+    rooms |= {'/clubs/bulldogs/demo/%s/new/' % what for what in ('packs', 'meetups')}
     rooms.add('/summits/new/')  # and whoever runs the summits finds this one
     rooms.add('/support/desk/')  # and whoever answers there this one
     rooms.add('/family/days/')  # and the form of a big day is under the years it goes in
@@ -11146,6 +11157,7 @@ class AppTest(unittest.TestCase):
     import headlines
     import i18n
 
+    self.no_first_win()
     self.submit(self.alice, self.alice, self.bob, 2, 1, surface='clay')
     match_id = self.model.Match.query().get().key.id()
     url = '/match/%d/' % match_id
@@ -15842,6 +15854,209 @@ class AppTest(unittest.TestCase):
     self.now += timedelta(days=1)
     self.assertIn('6 μέσα', self.page(demo))
 
+  def test_bulldogs_a_group_has_its_own_night(self):
+    self.start_bulldogs()
+    club, new = '/clubs/bulldogs/', '/clubs/bulldogs/packs/new/'
+    self.login(self.fido)
+    self.assertIn('Σταθερές βραδιές', self.page(club))
+    self.page(new)
+    pack = dict(name='The Thursday pack', weekday='3', at='20:30')
+    self.assertIn('Βάλε ένα όνομα.', self.client.post(new, data={**pack, 'name': ' '}).text)
+    self.assertEqual(self.client.post(new, data=pack).status_code, 302)
+    pack_db = self.model.Pack.query().get()
+    of = '%spacks/%d/' % (club, pack_db.key.id())
+    page = self.page(club)
+    for text in ('The Thursday pack', 'Κάθε Πέμπτη, 20:30', 'κανείς ακόμα', '1.500'):
+      self.assertIn(text, page)
+    self.assertEqual(self.later(minutes=5), [])
+    # The others sign up, and only they hear when somebody is in.
+    page = self.as_seen_by(self.laika, club)
+    self.assertIn('Γράψε με κι εμένα', page)
+    self.client.post(of + 'join/')
+    self.tap_glass(self.fido)
+    evening_db = self.evening()
+    self.assertEqual(evening_db.starts_at, datetime(2027, 1, 7, 18, 30))
+    self.assertEqual((evening_db.why, evening_db.pack_keys), ('The Thursday pack', [pack_db.key]))
+    self.assertEqual(self.later(minutes=3), [('laika', 'Fido: πάμε;')])
+    self.assertEqual(self.heard[0].body, 'Απόψε, 20:30. The Thursday pack')
+    self.assertIn('1 μέσα. Fido', self.as_seen_by(self.rex, club))
+    # Laika didn't come: a little less regular, in the group and overall once they have come.
+    self.now = datetime(2027, 1, 8, 10)
+    page = self.page(club)
+    self.assertIn('1.516', page)
+    self.assertIn('1.484', page)
+    self.assertIn('1.500 Elo', page)
+    # Somebody who isn't in the group changes nothing, and neither does a stranger.
+    self.assertEqual(self.client.get(of).status_code, 403)
+    for user_db in (self.neo, self.alice):
+      self.login(user_db)
+      for path in (of, new):
+        self.assertEqual(self.client.get(path).status_code, 403, path)
+      for path in ('join/', 'leave/', 'vote/'):
+        self.assertEqual(self.client.post(of + path).status_code, 403, path)
+      self.assertNotIn('Thursday', self.page(club))
+    self.login(self.fido)
+    self.assertEqual(self.client.get(club + 'packs/99/').status_code, 404)
+
+  def test_bulldogs_a_group_votes(self):
+    self.start_bulldogs()
+    club = '/clubs/bulldogs/'
+    self.login(self.fido)
+    pack = dict(name='The pack', weekday='3', at='21:00')
+    self.client.post(club + 'packs/new/', data=pack)
+    key = self.model.Pack.query().get().key
+    of, now_is = '%spacks/%d/' % (club, key.id()), lambda: key.get(use_cache=False)
+    for user_db in (self.laika, self.rex):
+      self.login(user_db)
+      self.client.post(of + 'join/')
+    self.login(self.fido)
+    self.page(of)
+    self.client.post(of, data={**pack, 'name': 'The wolves', 'at': '20:00'})
+    self.assertEqual((now_is().name, now_is().idea['name']), ('The pack', 'The wolves'))
+    asks = [('laika', 'The pack: ψηφίζουμε'), ('rex', 'The pack: ψηφίζουμε')]
+    self.assertEqual(self.later(minutes=3), asks)
+    self.assertEqual(self.heard[0].body, 'The wolves, 20:00')
+    page = self.as_seen_by(self.laika, club)
+    self.assertIn('Fido λέει να το αλλάξουμε:', page)
+    self.assertIn('Λείπουν 2 ψήφοι.', page)
+    about = re.search('name="about" value="([^"]*)"', page)[1]
+    self.client.post(of + 'vote/', data={'say': 'yes', 'about': about})
+    self.assertEqual((now_is().name, now_is().at.hour, now_is().idea), ('The wolves', 20, None))
+    changed = [(name, 'The wolves: το αλλάξαμε') for name in ('fido', 'laika', 'rex')]
+    self.assertEqual(self.later(minutes=1), changed)
+    # Nobody says anything for a week, and one yes is more than nothing.
+    self.client.post(of, data={**pack, 'name': 'The wolves', 'weekday': '4', 'at': '20:00'})
+    self.later(minutes=3)
+    self.assertEqual(now_is().weekday, 3)
+    self.assertEqual(self.later(minutes=7 * 24 * 60), changed)
+    self.assertEqual(self.heard[0].body, 'Παρασκευή')
+    self.assertEqual(now_is().weekday, 4)
+    # Out of it, with a way back.
+    page = self.client.post(of + 'leave/', follow_redirects=True).text
+    self.assertIn('Βγήκες: The wolves.', page)
+    self.assertNotIn(self.laika.key, now_is().crew_keys)
+    self.client.post(of + 'join/')
+    self.assertIn(self.laika.key, now_is().crew_keys)
+    # Two accounts of the same one.
+    import packs
+
+    packs.move(self.laika.key, [self.fido.key])
+    self.assertEqual(now_is().crew_keys.count(self.laika.key), 1)
+    self.assertEqual(now_is().user_key, self.laika.key)
+
+  def test_bulldogs_a_last_minute_one_is_by_invitation(self):
+    self.start_bulldogs()
+    zed = self.member_of('zed', 'bulldogs')
+    self.subscribe(zed)
+    club, new = '/clubs/bulldogs/', '/clubs/bulldogs/meetups/new/'
+    self.login(self.fido)
+    self.assertNotIn('value="%s"' % self.fido.key.id(), self.page(new))
+    now = dict(who=[str(self.laika.key.id())], day='2027-01-07', at='now', why='A free table')
+    for wrong, says in (
+      ({'who': []}, 'Διάλεξε έναν τουλάχιστον.'),
+      ({'day': '2027-01-14'}, 'Διάλεξε άλλη μέρα.'),
+      ({'day': '2027-01-08'}, 'είναι μόνο για σήμερα.'),
+    ):
+      self.assertIn(says, self.client.post(new, data={**now, **wrong}).text)
+    self.assertEqual(self.client.post(new, data=now).status_code, 302)
+    meetup_db = self.model.Meetup.query().get()
+    of, now_is = (
+      '%smeetups/%d/' % (club, meetup_db.key.id()),
+      (lambda: meetup_db.key.get(use_cache=False)),
+    )
+    self.assertEqual(now_is().here_keys, [self.fido.key])
+    self.assertEqual(self.later(minutes=3), [('laika', 'Fido σε καλεί')])
+    self.assertEqual(self.heard[0].body, 'Bulldogs: Τώρα. A free table')
+    # Nobody else ever hears of it, whatever they run.
+    for user_db in (zed, self.rex, self.admin, self.neo):
+      self.assertNotIn('A free table', self.as_seen_by(user_db, club), user_db.username)
+      for path in ('here/', 'off/', 'back/'):
+        status = self.client.post(of + path, data={'here': '1'}).status_code
+        self.assertIn(status, (403, 404), (user_db.username, path))
+    self.assertEqual(now_is().here_keys, [self.fido.key])
+    # Whoever comes checks in, and the same tap takes it back.
+    page = self.as_seen_by(self.laika, club)
+    self.assertIn('Fido σε καλεί: A free table', page)
+    self.assertIn('Check-in</button>', page)
+    self.client.post(of + 'here/', data={'here': '1'})
+    self.assertEqual(now_is().here_keys, [self.fido.key, self.laika.key])
+    self.assertIn('Είσαι εδώ', self.page(club))
+    self.client.post(of + 'here/')
+    self.assertEqual(now_is().here_keys, [self.fido.key])
+    self.client.post(of + 'off/')  # it isn't theirs
+    self.assertIsNone(now_is().off_at)
+    self.assertNotIn('Elo', self.as_seen_by(self.fido, club))
+    # Off, and back on.
+    page = self.client.post(of + 'off/', follow_redirects=True).text
+    self.assertIn('meetups/%d/back/' % meetup_db.key.id(), page)
+    self.assertEqual(self.later(minutes=3), [('laika', 'Ακυρώθηκε')])
+    self.assertNotIn('A free table', self.as_seen_by(self.laika, club))
+    self.login(self.fido)
+    self.client.post(of + 'back/')
+    self.assertEqual(self.later(), [('laika', 'Τελικά πάμε')])
+    # It goes with its night.
+    self.assertIn('A free table', self.as_seen_by(self.laika, club))
+    self.now = datetime(2027, 1, 8, 10)
+    self.assertNotIn('A free table', self.page(club))
+
+  def test_bulldogs_a_last_minute_one_for_another_day(self):
+    self.start_bulldogs()
+    club = '/clubs/bulldogs/'
+    who = [str(self.laika.key.id()), str(self.rex.key.id())]
+    self.login(self.fido)
+    later = dict(who=who, day='2027-01-09', at='20:00', why='')
+    self.client.post(club + 'meetups/new/', data=later)
+    meetup_db = self.model.Meetup.query().get()
+    self.assertEqual((meetup_db.starts_at, meetup_db.here_keys), (datetime(2027, 1, 9, 18), []))
+    heard = [('laika', 'Fido σε καλεί'), ('rex', 'Fido σε καλεί')]
+    self.assertEqual(self.later(minutes=3), heard)
+    self.assertEqual(self.heard[0].body, 'Bulldogs: Σάββατο, 20:00')
+    self.assertIn('Check-in όταν φτάσεις, από τις 19:00.', self.as_seen_by(self.laika, club))
+    here = '%smeetups/%d/here/' % (club, meetup_db.key.id())
+    key = meetup_db.key
+    self.client.post(here, data={'here': '1'})
+    self.assertEqual(key.get(use_cache=False).here_keys, [])
+    self.now = datetime(2027, 1, 9, 17, 5)
+    self.client.post(here, data={'here': '1'})
+    self.assertEqual(key.get(use_cache=False).here_keys, [self.laika.key])
+    # A slip that is called off at once is no news at all.
+    self.login(self.fido)
+    self.client.post(club + 'meetups/new/', data={**later, 'at': '23:00'})
+    slip = self.model.Meetup.query(self.model.Meetup.key != key).get()
+    self.client.post('%smeetups/%d/off/' % (club, slip.key.id()))
+    self.assertEqual(self.later(minutes=5), [])
+    # Two accounts of the same one.
+    import meetups
+
+    meetups.move(self.fido.key, [self.laika.key])
+    found = key.get(use_cache=False)
+    self.assertEqual((found.invited_keys, found.here_keys), ([self.rex.key], [self.fido.key]))
+
+  def test_bulldogs_the_groups_of_the_demo(self):
+    self.start_bulldogs()
+    self.login(self.rex)
+    demo = '/clubs/bulldogs/demo/'
+    page = self.page(demo)
+    self.assertIn('Η αγέλη του φούρνου', page)
+    self.assertIn('Πουρές λέει να το αλλάξουμε:', page)
+    about = re.search('name="about" value="([^"]*)"', page)[1]
+    self.client.post(demo + 'packs/2/vote/', data={'say': 'no', 'about': about})
+    self.assertIn('Λείπει μία ψήφος.', self.page(demo))
+    self.client.post(demo + 'packs/1/leave/')
+    self.assertIn('Γράψε με κι εμένα', self.page(demo))
+    self.client.post(demo + 'packs/new/', data=dict(name='Three', weekday='1', at='20:00'))
+    self.assertIn('<h3>Three', self.page(demo))
+    self.assertIn('Νιόκι σε καλεί: Περίσσεψε τραπέζι', self.page(demo))
+    self.client.post(demo + 'meetups/1/here/', data={'here': '1'})
+    self.assertIn('Είσαι εδώ', self.page(demo))
+    data = dict(who=['potato-3'], day='2027-01-08', at='20:00', why='Trying')
+    self.client.post(demo + 'meetups/new/', data=data)
+    self.assertIn('Τους κάλεσες εσύ: Trying', self.page(demo))
+    self.client.post(demo + 'meetups/2/off/')
+    self.assertNotIn('Trying', self.page(demo))
+    self.assertEqual(self.model.Pack.query().count() + self.model.Meetup.query().count(), 0)
+    self.assertEqual(self.later(minutes=8 * 24 * 60), [])
+
   def test_bulldogs_the_demo_fits_in_a_cookie(self):
     """With the longest words on every page of it that they can write on."""
     import random
@@ -15855,6 +16070,12 @@ class AppTest(unittest.TestCase):
       (days, '') for days in (-4, -9, -14, -20, -27, -33, -41, -48, -55, -62, -69, -76, 0, 2, 16)
     ]
     pages += [(days, '-food') for days in (-6, -23, -37, 0, 3)] * 2
+    for n in range(4):
+      pack = dict(name=words(40), weekday='1', at='20:00')
+      self.client.post(demo + 'packs/new/', data=pack)
+      everybody = ['potato-%d' % number for number in range(1, 10)]
+      data = dict(who=everybody, day='2027-01-08', at='20:00', why=words(60))
+      self.client.post(demo + 'meetups/new/', data=data)
     for days, door in pages:
       day, why = (date(2027, 1, 7) + timedelta(days=days)).isoformat() + door, words(60)
       note = {} if days >= 0 else {'note': words(120)}
@@ -15890,6 +16111,10 @@ class AppTest(unittest.TestCase):
     self.assertIn('Lunch', self.page(page))
     forms = ['evenings/new/', 'evenings/new/?old=1', 'evenings/2027-01-07/', 'evenings/2027-01-08/']
     forms.append('evenings/2027-01-10-food/')
+    self.client.post(page + 'packs/new/', data=dict(name='The pack', weekday='2', at='20:00'))
+    data = dict(who=[str(self.laika.key.id())], day='2027-01-09', at='20:00')
+    self.client.post(page + 'meetups/new/', data=data)
+    forms += ['meetups/new/', 'packs/new/', 'packs/%d/' % self.model.Pack.query().get().key.id()]
     paths = [page, demo, page + 'manage/', *(page + form for form in forms)]
     for lang in i18n.LANGUAGES[1:]:
       for user_db, theirs in ((self.rex, paths), (self.laika, paths[:1]), (self.neo, paths[:1])):
@@ -22654,6 +22879,37 @@ class AppTest(unittest.TestCase):
     # Every title has its English.
     for title, _new, _whom in captains.TITLES.values():
       self.assertTrue(title.isascii() or title in i18n.EN, title)
+
+  def test_the_first_win_opens_the_ranking(self):
+    from unittest import mock
+
+    def fresh(user_db):
+      return user_db.key.get(use_cache=False, use_memcache=False)
+
+    today = day_in_greece()
+    with mock.patch.object(self.config, 'FIRST_WIN_SINCE', today - timedelta(5)):
+      # Alice was there before the rule, Bob wasn't.
+      self.submit(self.admin, self.carol, self.alice, 2, 0, day=today - timedelta(9))
+      self.submit(self.admin, self.carol, self.bob, 2, 0, day=today - timedelta(1))
+      self.assertEqual((fresh(self.carol).place, fresh(self.alice).place), (1, 2))
+      bob = fresh(self.bob)
+      self.assertTrue(bob.needs_win and bob.is_player)
+      self.assertIsNone(bob.place)
+      self.assertLess(bob.elo, self.config.START_ELO)
+      self.assertIn('winless', self.client.get('/').get_data(as_text=True))
+      self.assertIn('Μία νίκη μακριά', self.client.get('/bob/').get_data(as_text=True))
+
+      self.submit(self.admin, self.bob, self.carol, 2, 1)
+      bob = fresh(self.bob)
+      self.assertFalse(bob.needs_win)
+      self.assertIsNotNone(bob.place)
+      self.assertNotIn('winless', self.client.get('/').get_data(as_text=True))
+
+      # Without that match they are one win away again.
+      match_db = self.model.Match.query(self.model.Match.date == today).get()
+      self.client.post('/%d/delete/' % match_db.key.id())
+      self.run_tasks()
+      self.assertTrue(fresh(self.bob).needs_win)
 
   def test_tennis_is_the_ranking(self):
     self.login(self.admin)
@@ -49076,6 +49332,7 @@ class AppTest(unittest.TestCase):
     """For whoever has the channel. What they are called is where they stand on the ranking, and
     their face is nowhere but in the photo of their own profile."""
     kenji, _contract = self.in_team(self.alice)
+    self.no_first_win()
     self.submit(self.admin, self.alice, self.bob, 2, 0)
     self.submit(self.admin, self.alice, self.carol, 2, 0)
     self.assertNotIn('chaser', self.ads_for(self.bob))  # nobody has it
@@ -61811,6 +62068,7 @@ class AppTest(unittest.TestCase):
     today = day_in_greece()
     self.runners_and_riders(today)
     self.play(self.alice, self.bob, 2, 1)
+    self.no_first_win()
     self.submit(self.alice, self.alice, self.carol, 2, 0, day=today.replace(year=today.year - 1))
     self.open_academy()
     self.sign_out()

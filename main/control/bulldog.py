@@ -36,6 +36,7 @@ import config
 import i18n
 from i18n import gettext as _
 import model
+import packs
 import seasons
 import slam_store
 import util
@@ -104,6 +105,10 @@ class Room:
     return bulldogs.everything(self.book)
 
   @functools.cached_property
+  def packs(self):
+    return packs.alive(self.book.packs())
+
+  @functools.cached_property
   def pub(self):
     return bulldogs.pub()
 
@@ -116,10 +121,18 @@ class Room:
     return bulldogs.menu()
 
   @functools.cached_property
+  def older(self):
+    return bulldogs.older(self.evenings, self.now)
+
+  @functools.cached_property
+  def elo(self):
+    """{key: how regular they are} of whoever has ever come."""
+    return packs.overall(self.older, self.members)
+
+  @functools.cached_property
   def standings(self):
     """How far each of us has come. The god is whoever has their name in our drink."""
-    older_dbs = bulldogs.older(self.evenings, self.now)
-    return bulldogs.standings(self.members, older_dbs, self.drink.of if self.drink else None)
+    return bulldogs.standings(self.members, self.older, self.drink.of if self.drink else None)
 
   def people(self):
     """{key: whoever was ever at one}, also those that have left the club since."""
@@ -257,7 +270,7 @@ def owner_of(room):
 
 
 def shelf_of(room):
-  older_dbs = bulldogs.older(room.evenings, room.now) if bulldogs.can_see(room.me) else []
+  older_dbs = room.older if bulldogs.can_see(room.me) else []
   return bulldogs.shelf(room.members, older_dbs)
 
 
@@ -282,9 +295,12 @@ def about(room):
 
 def page(room):
   """For whoever is in."""
+  from .bulldog_meetups import meetup_rows  # they import this module
+  from .bulldog_packs import pack_rows
+
   now, people = room.now, room.people()
   coming = [row(db, room, people) for db in bulldogs.coming(room.evenings, now)]
-  older = [row(db, room, people) for db in bulldogs.older(room.evenings, now)]
+  older = [row(db, room, people) for db in room.older]
   # The next day with something on is the one at the top, with what each of the two doors has.
   day = coming[0]['day'] if coming else bulldogs.tonight(now)
   beers, meal = (
@@ -317,6 +333,8 @@ def page(room):
     more_eating=more_eating,
     waits=bool(beers and room.drink and room.drink.of in beers['going']),
     week=days,
+    packs=pack_rows(room, coming),
+    meetups=meetup_rows(room),
     shelf=shelf_of(room),
     takes=bulldogs.LEVELS,
     standings=room.standings,
@@ -376,12 +394,31 @@ def bulldogs_in(day, demo):
     return flask.redirect(room.home)
   if not bulldogs.get(room.book, day, food) and not may_call(room, day, food):
     return flask.redirect(room.home)  # from a page that was open for days
-  at = bulldogs.mealtime(room.evenings, day) if food else bulldogs.usual(room.evenings, day)
-  start = bulldogs.start_of(day, at, room.now)
-  evening_db, called = bulldogs.come(room.book, day, room.me, start, room.now, food=food)
+  come_in(room, day, food)
+  return flask.redirect(room.home)
+
+
+def come_in(room, day, food=False):
+  """In, without a question. On the day of a group of theirs (packs.py) the evening that they
+  call has its hour and its name, but for a birthday, which is for all of us."""
+  ours, why = [] if food else packs.of_day(room.packs, day, room.me), ''
+  if ours:
+    at = ours[0].at
+    why = '' if bulldogs.birthdays_on(day, room.members) else ours[0].name
+  else:
+    at = bulldogs.mealtime(room.evenings, day) if food else bulldogs.usual(room.evenings, day)
+  evening_db, called = bulldogs.come(
+    room.book,
+    day,
+    room.me,
+    bulldogs.start_of(day, at, room.now),
+    room.now,
+    why=why,
+    food=food,
+    packs=[db.key for db in ours],
+  )
   if called:
     room.tell(bulldogs_notify.called, evening_db)
-  return flask.redirect(room.home)
 
 
 @twice('/evenings/<day>/off/', methods=['POST'])
@@ -527,8 +564,9 @@ def bulldogs_new(demo):
   values, start = answers(form, day), bulldogs.start_of(day, hour_of(form), room.now)
   what, why, note = (values.get(name, '') for name in ('what', 'why', 'note'))
   food = what == bulldogs.FOOD
+  ours = [] if food else [db.key for db in packs.of_day(room.packs, day, room.me)]
   evening_db, called = bulldogs.come(
-    room.book, day, room.me, start, room.now, '' if food else what, why, food
+    room.book, day, room.me, start, room.now, '' if food else what, why, food, ours
   )
   if not called and food:
     flask.flash(_('Εκείνη τη μέρα έχουμε ήδη φαγητό.'), category='warning')

@@ -13,6 +13,8 @@
     {{box.finals(user_db)}}
   # elif user_db.sets_total and not user_db.is_player
     <span class="history-kicker player-retired" title="{{_('Δεν είναι πια στην κατάταξη. Οι αγώνες του μένουν στην ιστορία.')}}">🏁 {{_('Αποσυρμένος')}}</span>
+  # elif user_db.needs_win
+    <span class="history-kicker" title="{{_('Με την πρώτη νίκη μπαίνει στην κατάταξη')}}">{{_('Μία νίκη μακριά')}}</span>
   # elif match_dbs and not user_db.place
     <span class="history-kicker">{{_('Εκτός κατάταξης')}}</span>
   # elif not match_dbs

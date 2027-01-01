@@ -70,7 +70,7 @@ def by_elo(rows):
 
 def tennis():
   """The top of the ranking, as the ranking has it."""
-  ranked = [db for db in model.User.by_rank() if db.elo > 0 and db.seen]
+  ranked = [db for db in model.User.by_rank() if db.elo > 0 and db.seen and not db.needs_win]
   return by_elo([(db, db.elo) for db in ranked])[:TOP]
 
 
