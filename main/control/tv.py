@@ -73,6 +73,9 @@ PARADE = (
 )
 
 
+VIRTUAL = 'virtual'  # in the place of the ref of an old match
+
+
 def on_air():
   """The match on the channel: the one with the most people in the stand, or the demo. When nobody
   plays the last one stays on for a little longer, with its winner and the confetti, and then it
@@ -112,12 +115,13 @@ def dressed_for():
   return look or '', slam_db.name if look and look == own else ''
 
 
-def tv_set(channel=None, spots=(), is_page=False, again_db=None, in_window=False):
+def tv_set(channel=None, spots=(), is_page=False, again_db=None, in_window=False, is_virtual=False):
   """What the set asks for (tv/set.html), wherever it stands: the channel that it opens on,
   what one can turn it to, the match that is on, and the first ads if the page has them
   already. is_page: it has a page of its own, which shows that match itself. again_db: a live
   match that they came to see again, before the channel. in_window: it is in the small window,
-  and stays there on every channel."""
+  and stays there on every channel. is_virtual: they came for the match under construction
+  (tv_virtual.py)."""
   user_db, night, (look, event) = live.me_db(), poker_tv.on_now(), dressed_for()
   live_db, channel = None if night else on_air(), channel or tv_guide.CHANNELS[0]
   in_crew = bool(user_db and user_db.in_crew)
@@ -138,15 +142,19 @@ def tv_set(channel=None, spots=(), is_page=False, again_db=None, in_window=False
     # It changes by itself, but whoever comes to the address of another channel has picked it.
     'is_zapping': channel == tv_guide.CHANNELS[0],
     # After it, whatever is on by then is news.
-    'on': '' if again_db else state_of(live_db),
+    'on': '' if again_db or is_virtual else state_of(live_db),
     'is_on': bool(night or (live_db and live_db.is_open)),
     'asked': tv_programme.Ready(tv_shows.SHOWS['replay'], [*tv_shows.whole(again_db)])
     if again_db
+    else virtual()
+    if is_virtual
     else None,
     # The same thing, alone in a small window. None: this is the one.
     'window': None
     if in_window
-    else flask.url_for('tv_window', again=again_db.ref if again_db else None),
+    else flask.url_for(
+      'tv_window', again=again_db.ref if again_db else VIRTUAL if is_virtual else None
+    ),
     'live': score_on_set(live_db) if live_db and not is_page else None,
     'points': [] if channel.key == tv_guide.KIDS else tv_programme.pulse().points,
     'look': look,
@@ -156,6 +164,12 @@ def tv_set(channel=None, spots=(), is_page=False, again_db=None, in_window=False
     # The members see their name in front of it (audience.py).
     'is_seen': bool(user_db) and not live_store.is_member(user_db),
   }
+
+
+def virtual():
+  """The match under construction, as the programme has it."""
+  viewer = tv_programme.viewer_of(False, False)
+  return tv_programme.ready_of(tv_shows.SHOWS[VIRTUAL], viewer)
 
 
 def eve(today):
@@ -201,7 +215,13 @@ def tv_again(ref):
   return channel_page(tv_guide.CHANNELS[0], live_db)
 
 
-def screen_of(channel, live_db=None, again_db=None, in_window=False):
+@app.route('/tv/virtual/')
+def tv_virtual():
+  """The match under construction (tv_virtual.py), and after it the first channel goes on."""
+  return channel_page(tv_guide.CHANNELS[0], is_virtual=True)
+
+
+def screen_of(channel, live_db=None, again_db=None, in_window=False, is_virtual=False):
   """What a page needs for its screen: that of a match (tv/match.html), or of a channel
   (tv/set.html)."""
   user_db, now = live.me_db(), datetime.utcnow()
@@ -215,7 +235,9 @@ def screen_of(channel, live_db=None, again_db=None, in_window=False):
     'part': markupsafe.Markup(live.part(live_db, user_db, now, place=place)) if live_db else None,
     'is_keeping': live_db and not in_window and live.keeps_from_the_start(user_db, live_db),
     'stage': live_stage,
-    'tv': tv_set(channel, spots, is_page=True, again_db=again_db, in_window=in_window),
+    'tv': tv_set(
+      channel, spots, is_page=True, again_db=again_db, in_window=in_window, is_virtual=is_virtual
+    ),
     'again_db': again_db,
     'form': live.LiveForm(),
   }
@@ -244,24 +266,26 @@ def tv_window():
   user_db, args = live.me_db(), flask.request.args
   mine = tv_guide.channels_for(bool(user_db and user_db.in_crew))
   channel = next((one for one in mine if one.key == args.get('c')), tv_guide.CHANNELS[0])
-  again_db = live_store.by_ref(args.get('again') or '')
+  is_virtual = args.get('again') == VIRTUAL
+  again_db = None if is_virtual else live_store.by_ref(args.get('again') or '')
   again_db = again_db if again_db and tv_replay.can_see(again_db) else None
-  is_free = channel == tv_guide.CHANNELS[0] and not again_db and not poker_tv.on_now()
+  is_first = channel == tv_guide.CHANNELS[0]
+  is_free = is_first and not again_db and not is_virtual and not poker_tv.on_now()
   live_db = (match_in_window() or on_air()) if is_free else None
   return flask.render_template(
     'tv/window.html',
     title=title_of(channel, again_db),
     is_big=flask.request.endpoint == BIG,
-    **screen_of(channel, live_db, again_db, in_window=True),
+    **screen_of(channel, live_db, again_db, in_window=True, is_virtual=is_virtual),
   )
 
 
 @asking_once()
-def channel_page(channel, again_db=None):
+def channel_page(channel, again_db=None, is_virtual=False):
   """A channel, and under it what is played and what was. A match goes on the first one."""
   user_db, now = live.me_db(), datetime.utcnow()
   is_first = channel == tv_guide.CHANNELS[0]
-  live_db = on_air() if is_first and not again_db else None
+  live_db = on_air() if is_first and not again_db and not is_virtual else None
   # The header has no need to say what the page shows already (live.seen_here).
   flask.g.on_air = live_db.ref if live_db else ''
   runs = live_store.runs_club(user_db)
@@ -289,7 +313,7 @@ def channel_page(channel, again_db=None):
     my_fan=live.ticket_of(user_db),
     me_db=user_db,
     **shared(channel),
-    **screen_of(channel, live_db, again_db),
+    **screen_of(channel, live_db, again_db, is_virtual=is_virtual),
   )
 
 

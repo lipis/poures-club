@@ -37321,6 +37321,50 @@ class AppTest(unittest.TestCase):
       self.assertNotIn('data-live="watch"', page)
     self.assertIn('data-live="watch"', self.tv('/tv/').text)
 
+  def test_the_match_under_construction(self):
+    """Two potatoes play until there is a match of ours to play again, and nobody can take it for a
+    live one (control/tv_virtual.py)."""
+    import i18n
+    import slam_store
+    import tv_desk
+
+    live_dbs = self.model.LiveMatch.query().count()
+    shows, rest = self.programme()
+    [channel] = [one for one in rest['channels'] if one['key'] == 'tennis']
+    self.assertEqual([z['shows'][0] for z in channel['zones'] if z['start'] == 16], ['virtual'])
+    today = slam_store.today().toordinal()
+    self.assertIn('data-replay="/tv/virtual/%d/film/?v=el" data-virtual' % today, shows['virtual'])
+    for lang in i18n.LANGUAGES:
+      self.client.set_cookie('lang', lang)
+      response = self.client.get('/tv/virtual/%d/film/' % today)
+      self.assertEqual(response.status_code, 200)
+      text = response.get_data(as_text=True)
+      for sign in ('VIRTUAL', 'NOT LIVE', 'UNDER CONSTRUCTION'):
+        self.assertIn(sign, text)
+      self.assertNotIn('live-on', text)
+      if lang != 'el':
+        self.assertNotRegex(text, '[α-ωά-ώ]')
+      film = json.loads(re.search(r'data-vm-film>(.*?)</script>', text, re.S)[1])
+      self.assertEqual(text.count('data-vm-page'), sum(len(one['pages']) for one in film['scenes']))
+      big = {one['big']['what'] for one in film['scenes'] if one['big']}
+      self.assertLessEqual({'break', 'set', 'match'}, big)
+      self.assertEqual(sum(one['winner'] is not None for one in film['scenes']), 1)
+      # The desk lets it go on to its end.
+      self.assertLess(timedelta(seconds=film['length']), tv_desk.LONGEST)
+    self.client.set_cookie('lang', 'el')
+    self.assertEqual(self.client.get('/tv/virtual/%d/film/' % (today + 5)).status_code, 404)
+    # It has a page, which opens with it, and it goes out of that into the small window.
+    page = self.tv('/tv/virtual/').text
+    self.assertIn('<template data-tv-show="virtual"', page)
+    self.assertIn('data-tv-pop="/tv/window/?again=virtual"', page)
+    self.assertIn('data-tv-show="virtual"', self.tv('/tv/window/?again=virtual').text)
+    self.assertNotIn('data-tv-show="virtual"', self.tv('/tv/window/').text)
+    self.assertIn('href="/tv/virtual/"', self.tv('/tv/').text)
+    # Whoever has the desk puts it on, and nothing of it is saved.
+    tv_desk.put_on('virtual', self.carol)
+    self.assertEqual(self.programme()[1]['special']['show'], 'virtual')
+    self.assertEqual(self.model.LiveMatch.query().count(), live_dbs)
+
   def test_the_desk_of_poures_tv(self):
     """What goes in and what goes out, for whoever decides it."""
     import tv_desk
@@ -37393,8 +37437,8 @@ class AppTest(unittest.TestCase):
     # A moment later, so that every set that is on starts together.
     self.assertTrue(timedelta(seconds=18) < start - before < timedelta(seconds=25))
     self.assertNotEqual(self.room()['tag'], tag)
-    self.assertEqual(tv_desk.special(start + timedelta(minutes=29))['show'], 'vhs')
-    self.assertIsNone(tv_desk.special(start + timedelta(minutes=30)))
+    self.assertEqual(tv_desk.special(start + timedelta(minutes=39))['show'], 'vhs')
+    self.assertIsNone(tv_desk.special(start + timedelta(minutes=40)))
     # It ends before that if somebody says so, or takes it out.
     tv_desk.back(self.bob)
     self.assertIsNone(self.programme()[1]['special'])

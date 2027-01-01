@@ -37,7 +37,7 @@ PLAIN = 'plain'  # the mood of a day without a cup
 MOODS = (seasons.FINALS, *seasons.LOOKS.values(), PLAIN)
 # A show that somebody puts on begins in so many seconds, when every set has heard of it.
 SOON = timedelta(seconds=20)
-LONGEST = timedelta(minutes=30)  # and after that nobody turns to it any more
+LONGEST = timedelta(minutes=40)  # and after that nobody turns to it any more
 
 
 ###############################################################################

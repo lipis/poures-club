@@ -461,7 +461,10 @@ last record or the last thing from a band on it.
     counted all of them. It takes some minutes, with a fast forward that lets go by itself
     when a set or the match is about to end. The finals of the Slams come first. The list of
     them doesn't say who won. A match without its points is never called a replay: it has a
-    score, and that is news.
+    score, and that is news. Until there is one, two potatoes have that hour: they play a virtual
+    match, with faults, breaks and tie-breaks as in a real one, and its numbers at every change of
+    ends. Their court is in 3D, made of triangles and still under construction, and the screen says
+    all the time that nothing of it is live. It is also at `/tv/virtual/`, at any time.
 18. **The kids' channel** has a potato that dances, counts, hides and goes to bed before
     nine. There are no ads on it, no bets and nobody by name, nobody has to know how to read,
     and nothing asks them for anything. On the last day of the year it counts down to midnight

@@ -154,6 +154,12 @@ makes files of them.
 The score of a Slam match that is played again, over the page that somebody is on, is in
 `control/score_replay.py`, and `site/score-replay.ts` plays it.
 
+The virtual match on the court of triangles is no live match, and nothing in the datastore.
+`virtual_match.py` plays it, shot by shot, and says where the ball and the two are at every second,
+`control/tv_virtual.py` adds the scoreboard, and `site/virtual-match.ts` plays that by the clock, with
+the court in `site/virtual-court.ts` and the players in `site/virtual-player.ts`. A change to what
+happens on the court needs new `MATCHES`, and a test says so.
+
 The contract at the end of a training is in `hiring.py`, with the jobs that are open. What a chat
 and whoever isn't signed in see of any contract, this one or another, is in `contracts.py`.
 

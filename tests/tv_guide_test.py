@@ -76,22 +76,29 @@ class TvGuideTest(unittest.TestCase):
 
   def test_without_a_replay_the_show_before_goes_on(self):
     tennis = tv_guide.BY_KEY[tv_guide.TENNIS]
-    needed = {'replay', 'classics'}
+    needed = {'replay', 'classics', 'virtual'}
     self.assertEqual({zone.needs for zone in tennis.zones} - {None}, needed)
     for day in DAYS:
       zones = zones_of(tennis, day, None, lambda name: name not in needed)
       self.assertFalse(needed & {name for zone in zones for name in zone.shows})
       self.assertEqual([zone.start for zone in zones], [0, 6, 9, 11, 13, 15, 17, 19, 20, 21, 23])
 
+  def test_the_match_under_construction_waits_for_a_real_one(self):
+    tennis = tv_guide.BY_KEY[tv_guide.TENNIS]
+    for day in DAYS:
+      self.assertEqual(zone_at(tennis, day, 16).shows[0], 'replay')
+      zones = zones_of(tennis, day, None, lambda name: name != 'replay')
+      self.assertEqual([zone.shows[0] for zone in zones if zone.start == 16], ['virtual'])
+
   def test_the_header_has_only_what_it_says(self):
     """The names of a day, for the TV in the header (control/tv_header.py)."""
     tennis, monday = tv_guide.BY_KEY[tv_guide.TENNIS], datetime(2026, 6, 1, 16, 59)
-    no_replay = lambda name: name != 'replay'  # noqa: E731
+    no_replay = lambda name: name not in ('replay', 'virtual')  # noqa: E731
     at = lambda on: tv_guide.zone_at(tennis, monday, on).title  # noqa: E731
     self.assertEqual((at(bool), at(no_replay)), ('Ξανά, από την αρχή', 'Απόγευμα με παπαράτσι'))
     hours = tv_guide.hours(tennis, no_replay, str.upper)
     self.assertEqual({name for hour in hours for name in hour}, {'start', 'title', 'days', 'date'})
-    self.assertEqual(len(hours), len(tennis.zones) - 1)
+    self.assertEqual(len(hours), len(tennis.zones) - 2)
     self.assertIn({'start': 20, 'title': 'ΤΟ ΔΕΛΤΊΟ ΤΩΝ ΟΚΤΏ', 'days': None, 'date': None}, hours)
     self.assertIn({'start': 21, 'title': 'ΠΑΤΑΤΙΚΉ ΚΥΡΙΑΚΉ', 'days': [0], 'date': None}, hours)
     # The last hours before a night have a name of their own, by the moment and not by the hour.

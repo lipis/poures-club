@@ -1,0 +1,143 @@
+/* The match under construction on Poures TV (templates/tv/virtual.html): the colours of its court,
+   which site/virtual-court.ts reads from here, and the signs that say that it isn't a real one.
+   The scoreboard, the line and the numbers are those of a match that is played again
+   (tv-replay.css, live-stage.css). */
+
+.vm {
+  --vm-sky-top: var(--oc-gray-9);
+  --vm-sky-low: var(--oc-indigo-9);
+  --vm-court-0: var(--oc-blue-9);
+  --vm-court-1: var(--oc-blue-7);
+  --vm-ground-0: color-mix(in srgb, var(--oc-indigo-9) 55%, var(--oc-gray-9));
+  --vm-ground-1: color-mix(in srgb, var(--oc-teal-9) 75%, var(--oc-gray-9));
+  --vm-stand-0: color-mix(in srgb, var(--oc-indigo-9) 70%, var(--oc-gray-9));
+  --vm-stand-1: color-mix(in srgb, var(--oc-indigo-6) 70%, var(--oc-gray-9));
+  --vm-wall-0: color-mix(in srgb, var(--oc-teal-9) 60%, var(--oc-gray-9));
+  --vm-wall-1: color-mix(in srgb, var(--oc-teal-9) 80%, var(--oc-gray-9));
+  --vm-wire: var(--oc-cyan-3);
+  --vm-line: var(--oc-white);
+  --vm-work: var(--oc-orange-5);
+  --vm-tape: var(--oc-yellow-4);
+  --vm-ball: var(--oc-lime-4);
+  --vm-ink: var(--oc-gray-9);
+  --vm-skin-0: var(--oc-yellow-3);
+  --vm-skin-1: var(--oc-orange-4);
+  background: var(--oc-gray-9);
+  .vm-court {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  /* One sees that they go on building behind the numbers. */
+  .ls {
+    padding-top: calc(var(--edge) + 3.4em);
+    background: color-mix(in srgb, var(--tv-paper) 74%, transparent);
+    -webkit-backdrop-filter: blur(5px);
+    backdrop-filter: blur(5px);
+  }
+  /* The numbers have the names on them too, and need the room. */
+  &:has(.ls.is-on) :is(.rp-board, .vm-built) {
+    opacity: 0;
+  }
+  :is(.rp-board, .vm-built) {
+    transition: opacity 0.4s;
+  }
+}
+.vm-sign {
+  background: var(--oc-orange-5);
+  small {
+    margin-left: 0.35em;
+    padding-left: 0.5em;
+    border-left: 2px solid currentColor;
+    font-size: 1em;
+  }
+  [data-racing] & .bi-cone-striped {
+    display: none;
+  }
+}
+/* A tape of a building site, and how far they have got. */
+.vm-built {
+  position: absolute;
+  z-index: 2;
+  right: var(--edge);
+  bottom: calc(var(--reel) + var(--edge));
+  margin: 0;
+  padding: 0.35em 0.7em 0.35em 1.9em;
+  overflow: hidden;
+  border-radius: 0.5em;
+  background:
+    repeating-linear-gradient(-45deg, var(--oc-yellow-4) 0 0.5em, var(--oc-gray-9) 0.5em 1em) 0 0 / 1.3em 100% no-repeat,
+    color-mix(in srgb, var(--tv-paper) 90%, transparent);
+  color: var(--oc-white);
+  font-family: var(--font-family-display);
+  font-size: clamp(11px, 1.1cqw, 20px);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  b {
+    display: inline-block;
+    min-width: 2.2em;
+    color: var(--oc-yellow-4);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+}
+/* An ace, or how fast that serve was. */
+.vm-toast {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(var(--reel) + var(--edge));
+  left: var(--edge);
+  margin: 0;
+  padding: 0.25em 0.6em;
+  border-radius: 0.4em;
+  background: color-mix(in srgb, var(--tv-paper) 88%, transparent);
+  color: var(--oc-white);
+  font-family: var(--font-family-display);
+  font-size: clamp(15px, 2cqw, 36px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  animation: vm-in 0.25s ease-out;
+  &[hidden] {
+    display: none;
+  }
+  span {
+    font-size: 0.6em;
+    opacity: 0.75;
+  }
+  &.is-loud {
+    background: var(--lit);
+    color: var(--oc-gray-9);
+    font-style: italic;
+  }
+}
+@keyframes vm-in {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+}
+
+/* Under the set, where there are no replays yet. */
+.tv-again-court.is-virtual {
+  background: var(--oc-blue-8);
+  svg {
+    stroke: color-mix(in srgb, var(--oc-cyan-3) 70%, transparent);
+  }
+}
+
+@container replay (max-width: 520px) {
+  .vm-built {
+    font-size: 10px;
+  }
+  .vm .ls {
+    padding-top: 40px;
+  }
+}
+
+/* The button that shuts the big screen of the control room is in that corner. */
+.tc-screen .vm-sign {
+  margin-right: 44px;
+}

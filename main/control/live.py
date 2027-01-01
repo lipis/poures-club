@@ -350,8 +350,17 @@ def stat_rows(score, number=None):
   """The statistics of the match, or of one of its sets, as the page writes them:
   [(group, [row])], where a row has the name, what each side shows and how long its
   bar is."""
+  return [
+    (_(STAT_GROUPS[group]), [stat_row(key, _(STATS[key]), values, of) for key, values, of in rows])
+    for group, rows in live_score.stats(score, number)
+  ]
 
-  def side_of(values, of, side):
+
+def stat_row(key, name, values, of):
+  """One line of them. values: of the two. of: out of how many, or None for how they stand next to
+  each other."""
+
+  def side_of(side):
     value = values[side]
     if of is None:
       total = sum(values)
@@ -361,15 +370,9 @@ def stat_rows(score, number=None):
     text = '%d%%' % round(part) if out_of else '–'
     return {'text': text, 'small': '%d/%d' % (value, out_of), 'part': part}
 
-  found = []
-  for group, rows in live_score.stats(score, number):
-    lines = []
-    for key, values, of in rows:
-      mine, theirs = side_of(values, of, 0), side_of(values, of, 1)
-      best = None if mine['part'] == theirs['part'] else int(mine['part'] < theirs['part'])
-      lines.append({'key': key, 'name': _(STATS[key]), 'sides': [mine, theirs], 'best': best})
-    found.append((_(STAT_GROUPS[group]), lines))
-  return found
+  mine, theirs = side_of(0), side_of(1)
+  best = None if mine['part'] == theirs['part'] else int(mine['part'] < theirs['part'])
+  return {'key': key, 'name': name, 'sides': [mine, theirs], 'best': best}
 
 
 def stat_tabs(score):
