@@ -1,0 +1,47 @@
+## The match under construction (control/tv_virtual.py). The court is a canvas that
+## site/virtual-court.ts draws, and the rest is as in any match: the scoreboard and the line of one
+## that is played again (live/again.html), and the numbers of a break (live/scenes.html). What plays
+## it is site/virtual-match.ts, which finds its data by a name of their own: the player of the other
+## matches, in a page that is older than this, has to leave it alone.
+# import 'live/again.html' as again
+# import 'live/scenes.html' as scenes
+# set show = {'sides': sides}
+<div class="rp-in vm-in">
+  <div class="live-stage">
+    <canvas class="vm-court" role="img" aria-label="{{_('Ένα γήπεδο από τρίγωνα, υπό κατασκευή')}}"></canvas>
+    <p class="live-call is-quiet" data-rp-says><span></span></p>
+    <p class="vm-toast" data-vm-toast aria-hidden="true" hidden><b></b> <span></span></p>
+    <section class="ls" data-vm-intro>
+      {{scenes.faces(show, 'VIRTUAL MATCH', 'NOT LIVE')}}
+      <p class="ls-note">{{_('Στο σερβίς: {name}', name=server)}}</p>
+      <p class="ls-note">{{_('Κανείς δεν παίζει τώρα, και δεν μετράει πουθενά.')}}</p>
+    </section>
+    # for page in film.pages
+      <section class="ls" data-vm-page>
+        {{scenes.faces(show, page.title, page.sub)}}
+        # if page.big
+          <div class="ls-big">
+            # for number in page.big
+              <span class="{{'is-best' if number == page.big|max}}">{{number}}</span>
+            # endfor
+          </div>
+        # endif
+        # if page.rows
+          <div class="ls-rows">{{scenes.bars(page.rows)}}</div>
+        # endif
+        # if page.note
+          <p class="ls-note">{{page.note}}</p>
+        # endif
+      </section>
+    # endfor
+    <div class="live-confetti" aria-hidden="true" data-rp-party hidden>{% for piece in range(28) %}<i style="--n: {{piece}}"></i>{% endfor %}</div>
+  </div>
+  <div class="rp-noise" aria-hidden="true"></div>
+
+  {{again.board('rp-board', sides, {'name': 'VIRTUAL', 'round': 'UNDER CONSTRUCTION'}, film.sets, clock=true)}}
+  <p class="rp-sign vm-sign"><span class="bi bi-cone-striped" aria-hidden="true"></span><span class="bi bi-fast-forward-fill" aria-hidden="true"></span> <span>VIRTUAL <small>NOT LIVE</small></span></p>
+  <p class="vm-built" aria-hidden="true">UNDER CONSTRUCTION <b data-vm-built></b></p>
+
+  {{again.line(film.parts, film.length)}}
+  <script type="application/json" data-vm-film>{{data|tojson}}</script>
+</div>

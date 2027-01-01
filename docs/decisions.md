@@ -171,6 +171,9 @@ The short list. If you want to change something here, talk about it first.
   score, and that is news. It is never called a replay. The one next to the result of a match
   is only for the Slams, and it is the score and nothing else: with the court and the ball a
   match is on Poures TV.
+- **What nobody has played can't be taken for live.** Until there is a match of ours to play again,
+  two potatoes play one on a court that they are still building, "so everybody will know that it's
+  not live in any way". It says so for as long as it is on, and none of us is in it.
 - **A joke on Poures TV can't be taken for news.** What hurts somebody, why they stopped and
   where they are is what they have said themselves, or a rumour that says so.
 - **Poures TV is about us, and what is real is only an aside.** "We're building our own thing."

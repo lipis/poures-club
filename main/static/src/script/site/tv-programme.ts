@@ -30,12 +30,13 @@ import {wear} from './tv-dress';
 import {type Hours, zoneAt, zonesOn} from './tv-guide';
 import {Hat} from './tv-hat';
 import {MARK, REAL} from './tv-real';
-import {prepare, Replay} from './tv-replay';
+import {type Played, prepare, Replay} from './tv-replay';
 import {hush, playIn} from './tv-sound';
 import {see} from './tv-tally';
 import {seatOf, showWatching} from './tv-watching';
 import {connect, isOut, isWindow, ZAPPING} from './tv-window';
 import {Zapping} from './tv-zapping';
+import {VirtualMatch} from './virtual-match';
 
 const TENNIS = 'tennis';
 const KIDS = 'kids';
@@ -126,6 +127,10 @@ const kindOf = (spot: HTMLElement): string =>
 /** Which of its scenes is a match that is played again. */
 const filmOf = ({scenes}: Show): number =>
   scenes.findIndex((one) => one.querySelector('[data-replay]'));
+
+/** One of ours, or the one on the court of triangles. */
+const played = (host: HTMLElement, at = 0): Played =>
+  'virtual' in host.dataset ? new VirtualMatch(host, at) : new Replay(host, at);
 
 /** There is not one ad on two of the channels. */
 const isBare = ({key}: Channel): boolean => key === KIDS || key === MTV;
@@ -392,7 +397,7 @@ class Player {
   private stop: (() => void) | null = null;
   private struck = 0; // the last midnight that was on
   private called = 0; // and the last show that somebody put on by hand
-  private replay: Replay | null = null; // the match that is played again in this scene
+  private replay: Played | null = null; // the match that is played again in this scene
   private late = 0; // seconds that this scene has been on already
   private music: Mtv | null = null; // on its own channel
   isAsked = false; // they came for this show alone, and not for the channel
@@ -585,7 +590,7 @@ class Player {
   }
 
   /** The seconds that are left change with every tap on fast forward. */
-  private follow(replay: Replay): void {
+  private follow(replay: Played): void {
     const now = Date.now();
     const {scenes, seconds} = this.show;
     this.until = replay.isOver ? now : now + replay.left * 1000;
@@ -732,7 +737,7 @@ class Player {
     const kids = spot?.querySelector<HTMLElement>('.kids-count');
     if (kids) this.stop = runKidsCountdown(kids);
     const again = spot?.querySelector<HTMLElement>('[data-replay]');
-    if (again) this.replay = new Replay(again, this.late);
+    if (again) this.replay = played(again, this.late);
     this.late = 0;
     const music = spot?.querySelector<HTMLElement>('[data-mtv]');
     if (music) {
@@ -1700,7 +1705,7 @@ export const initPreview = (root: HTMLElement): void => {
   const scenes = inside ? all('.tv-spot', inside.content) : [];
   let next = 0;
   let until = 0;
-  let replay: Replay | null = null;
+  let replay: Played | null = null;
   const play = (): void => {
     if (!root.isConnected) return; // it was in a box that they have shut
     if (!scenes.length || document.hidden) return;
@@ -1712,7 +1717,7 @@ export const initPreview = (root: HTMLElement): void => {
     until = Date.now() + secondsOf(scene) * 1000;
     tube.play(scene);
     const again = scene.querySelector<HTMLElement>('[data-replay]');
-    replay = again && new Replay(again);
+    replay = again && played(again);
   };
   root.addEventListener('click', (event) => {
     const target = event.target as Element;
