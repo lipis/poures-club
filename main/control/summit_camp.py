@@ -130,6 +130,14 @@ def times_been(summit_dbs):
   return collections.Counter(key for db in summit_dbs for key in db.user_keys)
 
 
+def said_of(summit_db):
+  """The keys of whoever has said if they come or, while it has no days, when they can."""
+  if summits.is_open(summit_db):
+    user_ids = {user_id for could in summits.could(summit_db).values() for user_id in could}
+    return {ndb.Key(model.User, user_id) for user_id in user_ids}
+  return {*summit_db.user_keys, *summit_db.out_keys}
+
+
 def by_name(user_db):
   return (user_db.nickname or user_db.name).lower()
 
@@ -186,9 +194,9 @@ def summit_camp():
   ahead = [
     {
       **show(db, users, numbers),
-      'silent': [one for one in crew_dbs if one.key not in (*db.user_keys, *db.out_keys)],
+      'silent': [one for one in crew_dbs if one.key not in said_of(db)],
       'asked': db.asked == today,
-      'going': db.starts <= today,
+      'going': bool(db.starts and db.starts <= today),
       'shirts': len(wishes_of(rack_of(db, me))),
     }
     for db in ahead_dbs
@@ -208,7 +216,7 @@ def summit_camp():
     me=me,
     ahead=ahead,
     vote=vote_now(me),
-    potato=way_up(max(0, 1 - first['left'] / CLIMB) if first else 0),
+    potato=way_up(max(0, 1 - first['left'] / CLIMB) if first and not first['open'] else 0),
     trail=TRAIL,
     crew=crew_of(crew_dbs, been),
     outside=outside_of(crew_dbs, been),
@@ -360,14 +368,15 @@ def asks_today(summit_key):
 @app.route('/summits/<ref>/ask/', methods=['POST'])
 @writers_only
 def summit_ask(ref):
-  """Whoever hasn't said if they come hears it."""
+  """Whoever hasn't said if they come, or when they can, hears it."""
   tapped_or_400()
   summit_db, me = get_summit(ref), auth.current_user_db()
   if summits.is_ahead(summit_db, slam_store.today()) and not summit_db.apart:
-    said = {me.key, *summit_db.user_keys, *summit_db.out_keys}
+    said = {me.key, *said_of(summit_db)}
+    ask = push.summit_days_wait if summits.is_open(summit_db) else push.summit_asks
     user_dbs = [db for db in summit_crew.everybody(all_summits()) if db.key not in said]
     if user_dbs and asks_today(summit_db.key):
-      heard = [db for db in user_dbs if push.summit_asks(db, ref)]
+      heard = [db for db in user_dbs if ask(db, ref)]
       phones(heard, [db for db in user_dbs if db not in heard])
   return back_to('#' + ref)
 

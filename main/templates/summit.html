@@ -142,6 +142,17 @@
         </div>
       </header>
 
+      # set days = summit_days(db)
+      # if days
+        <section class="story-card" id="days">
+          <h2>{{_('Πότε μπορείς;')}}</h2>
+          <p class="muted">{{_('Ψήφισε όσες ημερομηνίες σου κάνουν, και άλλαξε γνώμη όποτε θες.')}}</p>
+          <div data-vote-live="{{url_for('summit_days_live', ref=row.id)}}">
+            # include 'bit/summit_days.html'
+          </div>
+        </section>
+      # endif
+
       ## One of everybody from each year, side by side (summits.together). Those that are
       ## missing come from whoever has them.
       # if together
@@ -204,9 +215,10 @@
 
       <div class="{{'summit-wall' if row.number}}">
       <div class="summit-told">
+      # if row.people or not row.open
       <section class="story-card">
         <h2>{{_('Ποιοι έρχονται') if row.ahead else _('Ποιοι ήταν εκεί')}} {% if row.ahead and row.people %}<small>{{row.people|length}}</small>{% endif %}</h2>
-        # if row.ahead
+        # if row.ahead and not row.open
           {{cards.coming(row, me, form, url_for('summit_view', ref=row.id))}}
         # endif
         # if row.people
@@ -254,6 +266,7 @@
         </div>
         # endif
       </section>
+      # endif
 
       # if db.plan and row.ahead
         <section class="story-card" id="plan">

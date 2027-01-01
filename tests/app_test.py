@@ -54026,6 +54026,100 @@ class AppTest(unittest.TestCase):
     # Only its last yes counts, from the day before it was over.
     self.assertEqual(said()[1], ['Erin'])
 
+  def test_a_summit_waits_for_the_vote_for_its_days(self):
+    import slam_store
+
+    self.summits_with_a_boss()
+    self.mock_webpush()
+    self.subscribe(self.bob)
+    self.login(self.carol)
+    today = slam_store.today()
+    month = (today.replace(day=1) + timedelta(days=45)).strftime('%Y-%m')
+    name = {'name': 'malaga'}
+    both = {**name, 'month': month, 'starts': month + '-10'}
+    self.assertIn('Ή τις μέρες ή τον μήνα.', self.client.post('/summits/new/', data=both).text)
+    where = self.client.post('/summits/new/', data={**name, 'month': month}).location
+    ref = where.split('/')[2]
+    self.assertEqual(ref, 'malaga-' + month[:4])
+    summit_db = self.summit(ref)
+    self.assertEqual((summit_db.country, summit_db.starts), ('es', None))
+    self.assertEqual((summit_db.year, summit_db.period), (int(month[:4]), str(int(month[5:]))))
+    days = summit_db.weekends
+    self.assertIn(len(days), (4, 5))
+    for day in days:
+      self.assertEqual((day[:7], date.fromisoformat(day).weekday()), (month, 3))
+
+    def tap(path='', **data):
+      return self.client.post('%sdays/%s' % (where, path), data=data).status_code
+
+    def could():
+      return [one.split('/')[0] for one in self.summit(ref).could]
+
+    # It is ahead of us, and everybody who is in votes for as many as they like.
+    self.login(self.bob)
+    page = self.page('/summits/')
+    self.assertLess(page.index('id="%s"' % ref), page.index('class="summit-cards"'))
+    self.assertIn('Ψηφίζουμε πότε', page)
+    self.assertNotIn('malaga', self.page('/history/'))
+    page = self.page(where)
+    self.assertEqual(page.count('Μπορώ</button>'), len(days))
+    self.assertNotIn('id="photos"', page)
+    self.assertNotIn('Κάν’ το οριστικό', page)
+    self.client.post(where + 'coming/', data={'yes': '1'})
+    self.assertEqual(self.summit(ref).user_keys, [])
+    for day in (days[0], days[0], days[1]):  # a tap that arrives twice
+      self.assertEqual(tap(weekend=day), 302)
+    self.assertEqual(could(), days[:2])
+    self.assertEqual(tap(weekend='2020-01-02'), 400)
+    tap(weekend=days[0], back='1')
+    self.assertEqual(could(), [days[1]])
+    self.assertEqual(tap('final/', weekend=days[1]), 404)
+    step = re.search(r'data-vote-step="(\w+)"', self.page(where))[1]
+    self.assertEqual(self.client.get(where + 'days/live/?step=' + step).status_code, 204)
+
+    # Whoever hasn't voted hears it, and not of what.
+    self.login(self.carol)
+    self.assertIn(step, self.page(where))
+    tap(weekend=days[2])
+    self.assertEqual(self.client.get(where + 'days/live/?step=' + step).status_code, 200)
+    self.assertIn('Δεν έχουν ψηφίσει', self.page('/summits/camp/'))
+    self.subscribe(self.admin)
+    self.heard.clear()
+    self.client.post(where + 'ask/')
+    [heard] = self.heard
+    self.assertEqual((heard.to, heard.url, heard.title), ('admin', where, 'Πότε μπορείς;'))
+    # Saving the form as it is keeps the votes.
+    self.client.post(where + 'edit/', data={**name, 'month': month, 'tagline': 'Clay'})
+    self.assertEqual(len(could()), 2)
+
+    # The last word. Bob comes, and Carol, who can't, hasn't said.
+    tap('final/', weekend=days[1])
+    tap('final/', weekend=days[2])  # only the first one counts
+    summit_db, thursday = self.summit(ref), date.fromisoformat(days[1])
+    self.assertEqual((summit_db.starts, summit_db.ends), (thursday, thursday + timedelta(days=3)))
+    self.assertEqual(summit_db.user_keys, [self.bob.key])
+    page = self.page(where)
+    self.assertNotIn('data-vote-live', page)
+    self.assertIn('Ποιοι έρχονται', page)
+    self.assertEqual(tap(weekend=days[0]), 302)
+    self.assertEqual(len(could()), 2)
+    # It opens again with the votes as they were, and then for the others.
+    tap('open/')
+    self.assertIsNone(self.summit(ref).starts)
+    self.assertEqual(len(could()), 2)
+    self.assertIn('data-vote-live', self.page(where))
+    tap('final/', weekend=days[2])
+    self.assertEqual(self.summit(ref).user_keys, [self.carol.key])
+    self.assertEqual(self.statuses(self.bob, ref + '/'), [200])
+
+    # For everybody else there is no such thing.
+    self.login(self.carol)
+    tap('open/')
+    dave = self.make_user('dave')
+    self.assertEqual(self.statuses(dave, ref + '/', ref + '/days/live/'), [404, 404])
+    self.login(dave)
+    self.assertEqual(tap(weekend=days[0]), 404)
+
   def test_out_of_the_vote_comes_a_summit(self):
     first, second = self.vote_with_a_guest_star()[:2]
     waits = 'next-%s' % first[:4]
