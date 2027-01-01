@@ -12683,7 +12683,7 @@ class AppTest(unittest.TestCase):
         page = self.page(sky)
       self.assertEqual(get.call_count, 1)
     self.assertEqual(page.count('<li'), 7)
-    self.assertIn('12 cm', page)
+    self.assertIn('12 cm', re.sub(r'<[^>]+>', '', page))
     self.assertIn('mt-windy', page)
     self.assertNotIn('data-mountain-weather', self.page(path))
     for lang in ('en', 'es', 'da', 'ru', 'el'):

@@ -120,17 +120,23 @@
     background: var(--oc-blue-1);
   }
   @media (--phone) {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
+    grid-template-columns: minmax(min-content, 1fr) repeat(4, auto);
+    gap: 4px 6px;
     li {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 22px 60px 52px 74px;
-      gap: 4px;
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid; /* as wide as the longest of the week, in every row */
+      gap: normal;
       padding: 8px;
       text-align: left;
       > .bi {
         font-size: 22px;
       }
+    }
+  }
+  @media (width < 360px) {
+    .mt-unit {
+      display: none; /* before the name of a day has to go */
     }
   }
 }
@@ -420,6 +426,9 @@ button.mt-leg {
   }
   .mt-links {
     margin-top: auto;
+  }
+  .btn {
+    white-space: normal; /* long in Russian, for a small phone */
   }
 }
 

@@ -26,8 +26,8 @@
           # endif
           <span class="bi bi-{{one.icon}}" role="img" aria-label="{{_(one.sky)}}" title="{{_(one.sky)}}"></span>
           <span class="mt-temps"><b>{{one.high}}°</b> {{one.low}}°</span>
-          <span class="mt-fresh">{% if one.snow %}<span class="bi bi-snow2" aria-hidden="true"></span> {{one.snow}} cm{% endif %}</span>
-          <small {{'class="is-windy"'|safe if one.is_windy}}><span class="bi bi-wind" aria-hidden="true"></span> {{one.gusts}} km/h</small>
+          <span class="mt-fresh">{% if one.snow %}<span class="bi bi-snow2" aria-hidden="true"></span> {{one.snow}}<span class="mt-unit"> cm</span>{% endif %}</span>
+          <small {{'class="is-windy"'|safe if one.is_windy}}><span class="bi bi-wind" aria-hidden="true"></span> {{one.gusts}}<span class="mt-unit"> km/h</span></small>
         </li>
       # endfor
     </ol>
