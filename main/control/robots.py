@@ -35,6 +35,7 @@ def sitemap():
   if academy_store.branch():
     more.append(flask.url_for('academy_welcome'))
     more = [flask.url_for(room.endpoint) for room in ROOMS] + more
+    more.append(flask.url_for('academy_malaga'))
   response = flask.make_response(
     flask.render_template(
       'sitemap.xml',
