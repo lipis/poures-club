@@ -200,6 +200,12 @@ The short list. If you want to change something here, talk about it first.
   it next to it. Nothing of ours lies over the picture, and we keep no copy. Or it is
   an MP3, after one more yes of the band, to all of the song this time. A phone gets only the
   seconds that it plays next, and only in a premiere is a song on from its start to its end.
+- **Poures Radio plays what belongs to everybody.** Whoever wrote it has been dead for more than a
+  century, and the remix is ours, so we owe nobody anything and nobody has to ask us. The songs are
+  the same for all of us, at the same second, because that is what makes it a radio and not a list.
+- **Poures Radio talks as if somebody else was in the room.** What it says about us is what a visitor
+  finds on Poures TV, and nothing of a closed club, whoever is listening. The voice is the phone's
+  own: a voice that we had made would be somebody's, and it wouldn't know the news.
 - **"You own a band, sing your music here if you're up to share it for free."** Nobody pays and
   nobody gets paid. A band says itself how it is on Poures MTV, how it is announced and what the
   world should know about it, and under what it says of itself is its own name. When it takes its

@@ -6,15 +6,22 @@
 /** What it may have to say, by what it is for. */
 type Words = Record<'call' | 'mash' | 'quiet' | 'time' | 'wrong', string>;
 
-const PLACES: Record<string, string> = {el: 'el-GR', en: 'en-GB'};
+export const PLACES: Record<string, string> = {
+  el: 'el-GR',
+  en: 'en-GB',
+  es: 'es-ES',
+  da: 'da-DK',
+  ru: 'ru-RU',
+};
 // The names of the voices that suit an umpire, where there is one of them.
 const UMPIRES = /nestoras|nikos|stefanos|daniel|arthur|george|uk english male/i;
 
 const voices = (): SpeechSynthesisVoice[] =>
   'speechSynthesis' in window ? window.speechSynthesis.getVoices() : [];
 
-/** The best voice of this phone for a language, which it calls el-GR, el_GR or ell-GRC. */
-const umpire = (lang: string): SpeechSynthesisVoice | undefined => {
+/** The best voice of this phone for a language, which it calls el-GR, el_GR or ell-GRC. The radio
+ * has the same one (station-voice.ts). */
+export const umpire = (lang: string): SpeechSynthesisVoice | undefined => {
   const isIt = new RegExp(`^${lang}[a-z]?([-_]|$)`, 'i');
   const found = voices().filter((voice) => isIt.test(voice.lang));
   return (

@@ -84,7 +84,7 @@ export class Band {
 
   /** late: the seconds after which a note comes back. */
   constructor(
-    private readonly context: AudioContext,
+    private readonly context: BaseAudioContext,
     speaker: AudioNode,
     late: number,
   ) {

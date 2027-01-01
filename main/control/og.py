@@ -144,6 +144,12 @@ def og_tv():
   return jpg(drawn(og_cards.tv_card, 'Poures TV', line, brand()), 86400)
 
 
+@app.route('/og/radio.jpg')
+def og_station():
+  line = 'Τραγούδια άνω των εκατό ετών, σε δικά μας remix. Τα νέα, στις ακριβώς.'
+  return jpg(drawn(og_cards.station_card, 'Poures Radio', line, brand()), 86400)
+
+
 @app.route('/og/fans.jpg')
 def og_fans():
   line = 'Μία θύρα για το τένις, μία για το τρέξιμο, το ποδήλατο και το βουνό.'

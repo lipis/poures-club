@@ -59,6 +59,8 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
   are taken in their own SVG.
   `fans.webp` is `cheer()` and two rows of `fan()` of `templates/macro/fans.html`, a 1200x630
   browser screenshot with nothing behind it, as a WebP picture (quality 88).
+  `station.webp` is `studio()` of `templates/macro/station.html` with the light of its sign on, 690x630,
+  and its left side fades. `static/img/poures-radio.png` is the same, for the locked screen of a phone.
   `guide.webp` is the drawing on top of the guide (`drawings/cover.excalidraw`) with its words in
   Greek, a browser screenshot of `.book-cover` 650px wide with nothing behind it, as a WebP
   picture without loss. Take it again when that drawing changes.

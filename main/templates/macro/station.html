@@ -1,0 +1,60 @@
+# import 'macro/potato.html' as tato
+
+## The studio of Poures Radio (templates/station.html): the foam on its wall, whoever is at the
+## microphone, and what stands on the desk. In og/pages/ it is on the share image as well.
+# macro studio()
+  <svg class="st-scene" viewBox="0 0 420 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <pattern id="st-foam" width="56" height="56" patternUnits="userSpaceOnUse">
+        # for x, y in [(0, 0), (28, 28)]
+          # for n in range(4)
+            <path class="is-foam" d="M{{x + n * 7}} {{y}}h3.5v28h-3.5z"/>
+          # endfor
+        # endfor
+        # for x, y in [(28, 0), (0, 28)]
+          # for n in range(4)
+            <path class="is-foam" d="M{{x}} {{y + n * 7}}v3.5h28v-3.5z"/>
+          # endfor
+        # endfor
+      </pattern>
+    </defs>
+    <rect x="-200" y="-400" width="820" height="670" fill="url(#st-foam)"/>
+
+    ## The sign over the door. Its light goes on with the sound.
+    <g class="st-sign" transform="translate(270 34)">
+      <rect width="118" height="42" rx="8"/><text x="59" y="29" text-anchor="middle">ON AIR</text>
+    </g>
+
+    ## The arm comes from behind the desk.
+    <g class="st-arm">
+      <path d="M352 262V214L300 128 236 170"/><path class="is-joint" d="M352 222v-12M302 133l-6-9"/>
+    </g>
+
+    <g class="st-head">
+      <g transform="translate(40 66) scale(3.05)">
+        {{tato.body('station-host')}}
+        <g stroke="#343a40" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 28Q4 -3 34 -4 62 -3 58 27" fill="none" stroke-width="5.500"/><path d="M8 28Q4 -3 34 -4 62 -3 58 27" fill="none" stroke="var(--oc-teal-4)" stroke-width="2.500"/>
+          <rect x="2" y="23" width="10" height="17" rx="4.500" fill="var(--oc-teal-6)"/><rect x="53" y="22" width="10" height="17" rx="4.500" fill="var(--oc-teal-6)"/>
+        </g>
+      </g>
+    </g>
+
+    ## The microphone, in front of its mouth, in the ring that it hangs in.
+    <g class="st-mic" transform="translate(206 176) rotate(-18)">
+      <rect x="-26" y="-38" width="52" height="70" rx="24" class="is-ring"/>
+      <rect x="-17" y="-46" width="34" height="74" rx="16" class="is-case"/>
+      <path class="is-net" d="M-16 -28h32M-17 -18h34M-17 -8h34M-8 -45v44M0 -46v45M8 -45v44"/>
+      <path class="is-band" d="M-17 2h34v8h-34z"/>
+    </g>
+    <g class="st-voice"><path d="M168 236q-9 7-10 17"/><path d="M182 246q-5 5-6 13"/></g>
+
+    ## The desk, with what nobody starts the day without.
+    <path class="is-desk" d="M-200 262h820v58h-820z"/><path class="is-edge" d="M-200 262h820v7h-820z"/>
+    <g class="st-mug" transform="translate(28 226)">
+      <path class="is-steam" d="M14 -10q-6-7 0-13t0-13M28 -10q-6-7 0-13t0-13"/>
+      <path class="is-handle" d="M40 12h8q7 0 7 8t-7 8h-8"/><path class="is-mug" d="M0 0h42v34q0 8-8 8H8q-8 0-8-8z"/>
+      <path class="is-mash" d="M3 1Q5 -9 14 -6 20 -14 28 -6 38 -8 39 1z"/>
+    </g>
+  </svg>
+# endmacro

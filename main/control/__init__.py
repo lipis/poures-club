@@ -116,6 +116,7 @@ from .tv_replay import *
 from .tv_bells import *
 from .tv_owner import *
 from .tv_ratings import *
+from .station import *
 from .dinner_news import *
 from .tv_bets import *
 from .gigs import *

@@ -94,6 +94,7 @@ def ways(key):
     'tv': lambda: [
       to('tv_home', _('Άνοιξε την τηλεόραση')),
       to('big_page', _('Σε μεγάλη οθόνη'), alone=True),
+      to('station_page', 'Poures Radio'),
     ],
     'pocket': lambda: [to('pwa_install_page', _('Εγκατάσταση εφαρμογής'))],
     'support': lambda: [to('support_home', 'Support')],

@@ -49777,6 +49777,88 @@ class AppTest(unittest.TestCase):
       self.assertNotIn(session['big']['id'], page)
     return code
 
+  # Poures Radio (control/station.py) -------------------------------------------
+  def test_station_the_page_has_all_that_it_plays(self):
+    import html
+
+    import station
+
+    page = self.page('/radio/')
+    show = json.loads(html.unescape(re.search("data-station='([^']*)'", page).group(1)))
+    self.assertEqual([song['key'] for song in show['songs']], [*station.SONGS])
+    self.assertEqual(show['news']['pips'], station.PIPS)
+    self.assertEqual(show['told'], '/radio/news/')
+    # It can say everything in the language of the page, and in English.
+    lines = [song['says'] for song in show['songs']] + show['talk'] + [show['hello'], show['quiet']]
+    self.assertEqual({tuple(lang for lang, _line in one) for one in lines}, {('el', 'en')})
+    self.assertEqual(page.count('data-st-song='), len(station.SONGS))
+    # Whoever looks for it finds it.
+    self.assertIn('href="/radio/"', self.page('/'))
+    self.assertIn('href="/radio/"', self.page('/tv/'))
+    self.assertIn('/radio/</loc>', self.page('/sitemap.xml'))
+    self.assertIn('/og/radio.jpg', page)
+    self.assertEqual(self.client.get('/og/radio.jpg').mimetype, 'image/jpeg')
+    for lang in ('en', 'es', 'da', 'ru'):
+      self.client.set_cookie('lang', lang)
+      body = self.page('/radio/').split('<div class="st"', 1)[1].split('<footer', 1)[0]
+      self.assertNotRegex(body, '[α-ωά-ώ]', lang)
+      wanted = [[lang], ['en']] if lang != 'en' else [['en']]
+      show = json.loads(html.unescape(re.search("data-station='([^']*)'", body).group(1)))
+      self.assertEqual([[one] for one, _line in show['hello']], wanted)
+
+  def test_station_reads_the_news_to_everybody(self):
+    def told(path='/radio/news/'):
+      response = self.client.get(path)
+      self.assertIn('no-store', response.headers['Cache-Control'])
+      return response.get_json()
+
+    self.assertEqual(told(), {'on': None, 'news': []})
+    self.alice.nickname = 'Αλίκη'
+    self.alice.put()
+    self.submit(self.admin, self.alice, self.bob, 2, 1)
+    self.client.get('/signout/')
+    first = told()['news'][0]
+    self.assertEqual(
+      first,
+      [
+        ['el', 'Τένις. Κέρδισε Αλίκη, με Bob, 2–1.'],
+        ['en', 'Tennis. Aliki won, against Bob, 2–1.'],
+      ],
+    )
+    # It is the same for whoever was there, because others hear it too.
+    self.login(self.bob)
+    self.assertEqual(told()['news'][0], first)
+    # A match that is on comes before all of it.
+    live_db = self.open_live()
+    self.live_tap(live_db, 'serve-0')
+    on = told()['on']
+    self.assertEqual(on[0], ['el', 'Στο γήπεδο τώρα, Αλίκη – Bob. Μόλις ξεκίνησαν.'])
+    self.live_tap(live_db, 'game-0', 'game-0', 'game-1')
+    on = told()['on']
+    self.assertEqual(on[0], ['el', 'Στο γήπεδο τώρα, Αλίκη – Bob. Το σκορ, 2–1.'])
+    self.assertEqual(on[1], ['en', 'On court now, Aliki – Bob. The score, 2–1.'])
+
+  def test_station_says_nothing_of_a_poker_night(self):
+    import clubs
+    from control import tv_spots
+
+    self.alice.clubs = ['tennis', 'poker']
+    self.alice.put()
+    self.new_night(place='Kalamaria')
+    self.submit(self.admin, self.alice, self.bob, 2, 1)
+    for user_db in (None, self.alice, self.admin):
+      self.client.get('/signout/')
+      if user_db:
+        self.login(user_db)
+      said = json.dumps(self.client.get('/radio/news/').get_json(), ensure_ascii=False)
+      self.assertIn('Bob', said)
+      self.assertNotRegex(said, 'Kalamaria|[Pp]oker|[Ππ]όκερ')
+    # And nobody has put a kind of news on it that could.
+    control = importlib.import_module('control.station')
+    kinds = {kind.name: kind for kind in tv_spots.KINDS}
+    self.assertFalse({*control.KINDS} - {*kinds})
+    self.assertNotIn(clubs.POKER, {kinds[name].club for name in control.KINDS})
+
   def test_tv_a_huge_screen_has_the_picture_and_one_button(self):
     page, response = self.page('/big/'), self.client.get('/big/')
     self.assertIn('no-store', response.headers['Cache-Control'])
