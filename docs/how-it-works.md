@@ -907,8 +907,8 @@ member can host.
   comes out of their bottle, or what they say with one tap, and water is a drink too. Whoever has
   said nothing has an empty one and is asked, before the cards and in the middle of them. A
   bottle of champagne and a cigar are on the felt as well. It is the same table on the page of
-  the night, on the invitation and on Poures TV. In the list of who is at the table the glass is
-  next to their face.
+  the night, on the invitation and on the TV in the room. In the list of who is at the table the
+  glass is next to their face.
 - They can bring **a tablet** too, if they don't mind: one tap, and there is one more for the
   clock and for Poures TV. Then they can try right away whether the clock works on it.
 - **Any tablet is a screen of the night.** It scans a code, or somebody types a short address
@@ -931,7 +931,11 @@ member can host.
   everybody who is coming rings with good luck and their name, and the page of the night fills
   with confetti. Whoever runs the night can see it all before, and that tells nobody. If the
   video doesn't play, or that device is asleep by then, the night starts without it.
-- **Whoever watches it at home sees two final tables**, heroes against villains. The heroes sit
+- **It is on no TV outside its own room.** The night is by invitation only, so Poures TV doesn't
+  have it, for nobody: not while it is on, not in the line along the bottom and not after. No
+  phone rings to say that it has begun, but for the ones of who is coming. The screens of the room
+  are for whoever is there.
+- **On those there are two final tables**, heroes against villains. The heroes sit
   on a roof over Manhattan, in their costumes. The villains are down in the cellar, without
   theirs and under the names of their other life. Who sits where comes from the real tables
   when there are two, and else every second one is a villain. Three people or fewer are all

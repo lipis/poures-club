@@ -5,6 +5,10 @@ It is for the Poker club, for whoever is at the table and for every founder, in 
 not (Lipis, 2026-12-30). Everybody else has the usual programme of the channel (tv.py), and
 nothing tells them that there is another one.
 
+A night by invitation only is never on it, for nobody (poker_store.is_on_tv()), and so far every
+special night is one. Such a night is only on the screens in its own room (room_screen.py), which
+draw it with what is here.
+
 There is one page, and it asks for what is new every few seconds (/tv/night/). It has no
 button that does anything to the game. There is no money on it, and no real name of anybody
 at the table, for no viewer: a TV can hang on a wall.
