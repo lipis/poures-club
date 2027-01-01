@@ -347,7 +347,7 @@ svg:is(.drink, .bar-champagne) {
   }
 }
 
-/* Next to the faces in the list of who is at the table (poker/night_cash.html) --------- */
+/* Next to the faces of who is at the table (poker/night_cash.html) ---------------------- */
 .poker-drink {
   flex: none;
   width: 24px;
