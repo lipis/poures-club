@@ -40842,6 +40842,14 @@ class AppTest(unittest.TestCase):
     night_db.actions[0]['at'] = first.strftime('%Y-%m-%dT%H:%M:%S')
     night_db.put()
 
+  def at_two_tables(self, night_db):
+    """As if the seats were dealt with more people, and the last of these is at table 2."""
+    night_db = self.fresh(night_db)
+    for n, player in enumerate(night_db.players):
+      player['seat'] = n + 1
+    night_db.players[-1]['seat'] = 11
+    night_db.put()
+
   def test_poker_a_cash_night_is_one_table_with_my_own_place_first(self):
     self.poker_players()
     night_db = self.new_night()
@@ -40910,6 +40918,10 @@ class AppTest(unittest.TestCase):
       if player == 'g1':
         self.act(url, do='guest', name='Nikos')
       self.act(url, do='buy', amount='20', **({'player': player} if player else {}))
+    # At a single table nobody is asked, however late it is.
+    self.play_since(night_db, 200)
+    self.assertIsNone(offer(self.page(url)))
+    self.at_two_tables(night_db)
     self.play_since(night_db, 88)
     self.assertIsNone(offer(self.page(url)))
     before = step()
@@ -40920,7 +40932,7 @@ class AppTest(unittest.TestCase):
     page = self.client.get(url + 'live/?step=' + before).get_data(as_text=True)
     self.assertIn('Μιάμιση ώρα στις ίδιες θέσεις', page)
     since = offer(page)[1]
-    self.assertEqual(seats(), [None] * 3)  # it is only an offer
+    self.assertEqual(seats(), [1, 2, 11])  # it is only an offer
     # Whoever can't deal them hears nothing of it, and can't say no for the table.
     self.login(self.bob)
     self.assertIsNone(offer(self.page(url)))
@@ -40938,11 +40950,15 @@ class AppTest(unittest.TestCase):
     self.assertEqual(seats(), dealt)
     self.assertEqual(self.fresh(night_db).pot, 6000)
 
-    # An hour and a half after that it is back. "Not now" leaves them all where they are.
+    # An hour and a half after that it is back, if they are still two tables. "Not now" leaves
+    # them all where they are.
     late_db = self.fresh(night_db)
     late_db.seated = datetime.utcnow() - timedelta(minutes=90)
     late_db.actions[0]['at'] = '2026-12-26T19:00:00'
     late_db.put()
+    self.assertIsNone(offer(self.page(url)))
+    self.at_two_tables(night_db)
+    dealt = seats()
     page = self.act(url, do='stay', offer=offer(self.page(url))[1])
     self.assertIsNone(offer(page))
     self.assertEqual(seats(), dealt)
@@ -40970,8 +40986,9 @@ class AppTest(unittest.TestCase):
     for player in ('u%d' % self.alice.key.id(), 'g1', 'g2'):
       self.act(url, do='buy', player=player, amount='20')
     edit = url + 'edit/?seats=1'
-    self.assertNotIn(edit, self.page(url))
     self.play_since(night_db, 91)
+    self.assertNotIn(edit, self.page(url))  # a single table
+    self.at_two_tables(night_db)
     page = self.page(url)
     self.assertIn('href="%s"' % edit, page)
     self.assertNotIn('name="do" value="seats"', page)
@@ -40979,12 +40996,13 @@ class AppTest(unittest.TestCase):
     self.assertRegex(self.page(edit), r'name="seats" value="y"\s+checked')
     self.assertNotRegex(self.page(url + 'edit/'), r'name="seats" value="y"\s+checked')
     seats = lambda: [player['seat'] for player in self.fresh(night_db).players]  # noqa: E731
-    self.assertEqual(seats(), [None] * 3)
+    self.assertEqual(seats(), [1, 2, 11])
     form = {'starts_at': '2027-01-01T02:00', 'blinds': '0.25/0.50', 'max_buy_in': '50'}
     self.client.post(edit, data=dict(form, seats='y'))
     self.assertEqual(sorted(seats()), [1, 2, 3])
     self.assertNotIn(edit, self.page(url))
     # "Not now" is right on the page.
+    self.at_two_tables(night_db)
     self.play_since(night_db, 200)
     late_db = self.fresh(night_db)
     late_db.seated = None

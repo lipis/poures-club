@@ -833,10 +833,11 @@ member can host.
 - The site keeps the pot, the clock, the blinds, who is out and who gets paid.
   A night closes only when the money adds up. One that everybody forgot closes
   by itself a day after the last tap.
-- After an hour and a half on the same seats of a cash game, whoever runs the night is offered
-  **new ones**: one tap deals them at random, and "Not now" leaves everybody where they are for
-  another hour and a half. Nobody moves before that tap, and the pot stays as it is. On a special
-  night the tap leads to its edit page, where its seats are dealt.
+- When a cash game has more than one table, whoever runs the night is offered **new seats** after
+  an hour and a half on the same ones: one tap deals them at random, over all the tables, and "Not
+  now" leaves everybody where they are for another hour and a half. Nobody moves before that tap,
+  and the pot stays as it is. On a special night the tap leads to its edit page, where its seats
+  are dealt. At a single table nobody is asked.
 - Once it's closed, whoever lives there plays **one hand against Gus Hansen**, or the
   host when it was nobody's place: a real hand of the 2007 Aussie Millions, in the seat
   of whoever was up against him, with their cards and chips. One move, and Gus plays
