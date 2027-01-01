@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.join(ROOT, 'main'))
 
 import flags  # noqa: E402
 import poker_cast  # noqa: E402
+import poker_heroes  # noqa: E402
 import poker_hands  # noqa: E402
 import poker_promo  # noqa: E402
 
@@ -64,16 +65,46 @@ class PokerCastTest(unittest.TestCase):
       for card in cards:
         self.assertIn(card, poker_hands.DECK)
 
-  def test_all_of_them_can_be_drawn(self):
+  def face(self, name):
+    """The macro that draws one of them."""
     env = jinja2.Environment(
-      loader=jinja2.FileSystemLoader(os.path.join(ROOT, 'main', 'templates', 'macro')),
+      loader=jinja2.FileSystemLoader(os.path.join(ROOT, 'main', 'templates')),
       line_statement_prefix='#',
       line_comment_prefix='##',
       undefined=jinja2.StrictUndefined,
       autoescape=True,
     )
     env.globals['_'] = lambda text, **values: text
-    face = env.get_template('persona.html').module.face
+    return env.get_template('macro/%s' % name).module.face
+
+  def test_each_of_them_is_a_hero(self):
+    heroes = poker_heroes.HEROES
+    self.assertEqual(set(heroes), set(poker_cast.BY_KEY))
+    for name in ('name', 'power'):
+      self.assertEqual(len({getattr(hero, name) for hero in heroes.values()}), len(CAST), name)
+    for key, hero in heroes.items():
+      self.assertIn(hero.part('mask').kind, poker_heroes.MASKS, key)
+      self.assertIn(hero.part('suit').kind, poker_heroes.SUITS, key)
+      self.assertTrue(hero.sign or len(hero.emblem) <= 2, key)
+      # A plate at the table has no room for more, and there is no money in any of it.
+      self.assertLessEqual(len(hero.name), 16, key)
+      self.assertLessEqual(len(hero.power), 60, key)
+      self.assertNotRegex(hero.name + hero.power, r'[€$£]|[α-ωΑ-Ω]', key)
+      self.assertNotIn(hero.name, {persona.nick for persona in CAST})
+    # Every kind of mask and of suit is on somebody, or nobody needs it.
+    worn = {hero.part(name).kind for hero in heroes.values() for name in ('mask', 'suit')}
+    self.assertEqual(worn, {*poker_heroes.MASKS, *poker_heroes.SUITS})
+
+  def test_all_of_the_heroes_can_be_drawn(self):
+    face = self.face('hero.html')
+    drawn = {persona.key: str(face(persona, poker_heroes.of(persona))) for persona in CAST}
+    self.assertEqual(len(set(drawn.values())), len(CAST))
+    for key, svg in drawn.items():
+      self.assertNotRegex(svg, '<circle|None', key)
+      self.assertIn('is-hero', svg)
+
+  def test_all_of_them_can_be_drawn(self):
+    face = self.face('persona.html')
     drawn = {persona.key: str(face(persona)) for persona in CAST}
     self.assertEqual(len(set(drawn.values())), len(CAST))
     # What they wear shows: a kind that nobody can draw would be as good as not there. Any

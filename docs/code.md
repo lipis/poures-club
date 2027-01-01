@@ -47,6 +47,8 @@ Read that first: `guide.py`, `branches.py`, `training.py`, `support.py`, `though
 From the big button of a poker night to its first cards there are ten minutes, on every screen:
 `count()` in `poker_notify.py` starts them, `poker/night_count.html` and `site/poker.ts` are the
 page of the night, `poker/room.html` a tablet in the room, and `COUNT` in `poker_tv.py` the TV.
+The TV has them at two tables: `sides()` in there says who is a hero and who is a villain, and
+`stacks()` how many chips are drawn. The costumes are in `poker_heroes.py` and `macro/hero.html`.
 
 The small TV in the header is `control/tv_header.py`: what is on it, for whom, and where a tap
 leads. `poker_board.py` is what it says of a night of poker, and `site/tune-in.ts` asks again

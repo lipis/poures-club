@@ -1,9 +1,10 @@
 ## The cellar under the pub, and what else its cameras see (control/poker_tv.py):
-## the table, the back door with everybody who keeps watch, the street, the board with the
+## the two final tables, the one of the heroes on a roof, the back door with everybody who keeps watch, the street, the board with the
 ## odds and the file of each of the old gang. The pictures are as in tv/night/art.html, and
 ## which of them show at which moment is up to site/poker-tv.ts.
-# from 'macro/chips.html' import INKS
+# from 'macro/chips.html' import INKS, stack
 # import 'macro/persona.html' as cast
+# import 'macro/hero.html' as heroes
 # import 'tv/night/art.html' as art
 # from 'macro/poker_boss.html' import boss
 # import 'macro/psop.html' as psop
@@ -69,11 +70,36 @@
   </svg>
 # endmacro
 
+## Where the heroes play: a roof, with all of New York behind it and their sign in the sky. Their
+## capes dry on a line, between the stairs and the water tower.
+# macro roof()
+  <svg class="nt-art" viewBox="0 0 1600 900" aria-hidden="true">
+    {{art.sky('nt-sky-roof')}}
+    <rect class="nt-moon" x="428" y="96" width="84" height="84" rx="37"/>
+    {{art.skyline('nt-far-roof')}}
+    <path class="nt-beam" d="M772 640L684 190H916L828 640z"/>
+    <path class="nt-signal" d="M664 196Q652 92 800 86 948 92 936 196 926 292 800 298 674 292 664 196z"/><path d="M800 106C872 160 890 186 878 218 866 246 826 246 812 218L826 276H774L788 218C774 246 734 246 722 218 710 186 728 160 800 106z" fill="{{INK}}"/>
+    <g {{LINE|safe}}>
+      <path d="M1068 620L1092 470M1232 620L1208 470M1078 560H1222M1092 470L1222 560M1208 470L1078 560" fill="none" stroke-width="11"/><path d="M1066 310H1234L1224 470H1076z" fill="#d9480f"/><path d="M1108 312L1112 468M1150 312V468M1192 312L1188 468" fill="none" stroke-width="4"/><path d="M1070 350H1230M1074 430H1226" fill="none" stroke="#868e96" stroke-width="7"/><path d="M1052 312L1150 226 1248 312z" fill="#495057"/>
+      <path d="M352 640V400H520V640z" fill="#868e96"/><path d="M336 400L350 372H522L536 400z" fill="#495057"/><path d="M392 640V446H480V640z" fill="#c92a2a"/><path d="M464 544v18" stroke-width="9"/>
+      <path d="M520 392Q790 460 1068 372" fill="none" stroke-width="5"/>
+      # for x, y, fill in [(566, 406, '#f03e3e'), (656, 417, '#228be6'), (884, 412, '#ffd43b'), (976, 396, '#40c057')]
+        <path d="M{{x}} {{y}}H{{x + 52}}L{{x + 66}} {{y + 88}}Q{{x + 46}} {{y + 74}} {{x + 27}} {{y + 90}} {{x + 8}} {{y + 74}} {{x - 12}} {{y + 88}}z" fill="{{fill}}" stroke-width="5"/>
+      # endfor
+      <path d="M-900 600H2500V900H-900z" fill="#a61e4d"/><path d="M-900 580H2500V612H-900z" fill="#ced4da"/>
+      # for n in range(-4, 13)
+        <path d="M{{n * 200}} 640h100M{{n * 200 + 100}} 672h100" fill="none" stroke="#c2255c" stroke-width="9"/>
+      # endfor
+    </g>
+    <path class="nt-snow" d="M-900 582Q-300 560 300 576T1300 570 2500 578V592Q1700 584 1100 594T-100 590 -900 594z" fill="#f8f9fa"/>
+  </svg>
+# endmacro
+
 ## The table, over the knees of everybody who sits at it, and who deals.
-# macro felt()
+# macro felt(is_roof=false)
   <svg class="nt-art" viewBox="0 0 1600 900" aria-hidden="true">
     <g stroke="{{INK}}" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
-      <ellipse cx="800" cy="950" rx="830" ry="286" class="nt-rail"/><path d="M12 880Q120 672 800 672T1588 880" fill="none" stroke="#e8590c" stroke-width="7"/>
+      <ellipse cx="800" cy="950" rx="830" ry="286" class="nt-rail"/><path d="M12 880Q120 672 800 672T1588 880" fill="none" class="nt-rail-edge" stroke-width="7"/>
       <ellipse cx="800" cy="962" rx="762" ry="236" class="nt-felt"/><ellipse cx="800" cy="970" rx="640" ry="176" fill="none" stroke="#8ce99a" stroke-width="4" opacity=".5"/>
     </g>
     ## Whatever is in the middle: nobody at home knows how much, and nobody asks.
@@ -88,36 +114,56 @@
         <g transform="translate({{732 + n * 34}} 790) skewX(-6)"><path d="M0 0h28l3 30H-3z" fill="#fff"/><path d="M4 4h20l2 22H2z" fill="#e03131" stroke="none"/><path d="M10 15q4-7 8 0-4 7-8 0z" fill="#ffd43b" stroke="none"/></g>
       # endfor
     </g>
-    ## The dealer, from behind: a potato that has seen everything and says nothing.
+    ## The dealer, from behind: a potato that has seen everything and says nothing. The one on the
+    ## roof has a cape too.
     <g class="nt-dealer" stroke="{{INK}}" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
-      <path d="M690 960Q684 886 744 878H856Q916 886 910 960z" fill="#212529"/>
+      <path d="M690 960Q684 886 744 878H856Q916 886 910 960z" fill="{{'#e03131' if is_roof else '#212529'}}"/>
       <path d="M740 866C734 816 762 786 804 786 848 786 868 820 862 866 856 900 832 912 800 912 764 912 744 896 740 866z" fill="#ffa94d"/>
-      <path d="M738 832Q800 802 864 832L862 850Q800 822 740 850z" fill="#2b8a3e"/><path d="M776 880q6-6 14-4M822 874q8 2 10 8" fill="none" stroke="#e8590c" stroke-width="5"/>
+      <path d="M738 832Q800 802 864 832L862 850Q800 822 740 850z" fill="{{'#364fc7' if is_roof else '#2b8a3e'}}"/><path d="M776 880q6-6 14-4M822 874q8 2 10 8" fill="none" stroke="#e8590c" stroke-width="5"/>
     </g>
   </svg>
 # endmacro
 
-## A plate at the table: who it is, how often they went for more, and what they pay.
+## A plate at the table: who it is, and what they pay.
 # macro plate(row)
-  <span class="nt-plate" style="--letters: {{row.persona.nick.split()|map('length')|max}}; --name: {{row.persona.nick|length}}"><b>{{row.persona.nick}}</b>{% if row.state == 'in' and row.odds %}<small>{{row.odds}}</small>{% endif %}</span>
+  <span class="nt-plate" style="--letters: {{row.name.split()|map('length')|max}}; --name: {{row.name|length}}"><b>{{row.name}}</b>{% if row.state == 'in' and row.odds %}<small>{{row.odds}}</small>{% endif %}</span>
 # endmacro
 
-## And next to it a glass, on a night with their own drinks.
-# macro bullets(row)
-  <span class="nt-bullets" aria-hidden="true">{% for n in range([row.bullets, 7]|min) %}<i class="chip-{{[25, 100, 1000, 500][(row.n + loop.index0) % 4]}}"></i>{% endfor %}{% if 'glass' in row %}{{bar.glass(row.glass, 24)}}{% if row.coin %}{{bar.coin(20)}}{% endif %}{% endif %}</span>
+## Their chips (poker_tv.stacks()), and next to them a glass, on a night with their own drinks.
+# macro chips(row)
+  <span class="nt-chips" aria-hidden="true">{% if row.stack %}{{stack(row.stack, row.n)}}{% endif %}{% if 'glass' in row %}{{bar.glass(row.glass, 24)}}{% if row.coin %}{{bar.coin(20)}}{% endif %}{% endif %}</span>
 # endmacro
 
-## Everybody at the table. cookie: where the owner is right now, if anywhere.
-# macro table(show)
-  <div class="nt-set nt-table" style="--of: {{show.table|length or 1}}">
-    {{cellar(show.pub)}}
-    # if show.cookie and show.cookie.out and show.cookie.out.place != 'crowd'
+## Whoever somebody is tonight, in their costume or as they have always been.
+# macro face(row)
+  {{heroes.face(row.persona, row.hero) if row.hero else cast.face(row.persona)}}
+# endmacro
+
+## Both of the final tables, as two pictures of a comic, or the only one while there are so few of
+## them.
+# macro tables(show)
+  # set good, bad = show.table|selectattr('hero')|list, show.table|rejectattr('hero')|list
+  # if bad
+    <div class="nt-halves">
+      <div class="nt-half is-heroes" id="nt-heroes"><div class="nt-scene">{{table(show, good, true, false)}}</div><p class="nt-caption"><b>THE HEROES</b> <span>FINAL TABLE 1, OVER MANHATTAN</span></p></div>
+      <div class="nt-half is-villains" id="nt-villains"><div class="nt-scene">{{table(show, bad, false)}}</div><p class="nt-caption"><b>THE VILLAINS</b> <span>FINAL TABLE 2, UNDER BROOKLYN</span></p></div>
+    </div>
+  # else
+    {{table(show, good, true)}}
+  # endif
+# endmacro
+
+## Everybody at one of the tables. cookie: where the owner is right now, if anywhere.
+# macro table(show, rows, is_roof, has_owner=true)
+  <div class="nt-set nt-table {{'is-roof' if is_roof}}" style="--of: {{rows|length or 1}}">
+    {{roof() if is_roof else cellar(show.pub)}}
+    # if has_owner and show.cookie and show.cookie.out and show.cookie.out.place != 'crowd'
       <button type="button" class="nt-owner is-{{show.cookie.out.place}}" data-nt-owner aria-label="?" tabindex="-1">{{owner()}}</button>
     # endif
     <ol class="nt-seats">
-      # for row in show.table
+      # for row in rows
         <li class="nt-seat is-{{row.state}}" id="nt-seat-{{row.n}}" style="--at: {{loop.index0}}">
-          <span class="nt-head">{{cast.face(row.persona)}}</span>
+          <span class="nt-head">{{face(row)}}</span>
           # if row.state == 'out'
             <em>{{'MASHED' if row.mashed else 'GONE HOME'}}</em>
           # elif row.state == 'due'
@@ -126,16 +172,18 @@
         </li>
       # endfor
     </ol>
-    {{felt()}}
+    {{felt(is_roof)}}
     # if show.pours
-      <span class="nt-bar {{'is-apart' if show.table|length > 7}}" aria-hidden="true">{{bar.champagne()}}{{bar.cigar(burnt=show.burnt)}}</span>
+      <span class="nt-bar {{'is-apart' if rows|length > 7}}" aria-hidden="true">{{bar.champagne()}}{{bar.cigar(burnt=show.burnt)}}</span>
     # endif
     <ol class="nt-seats is-front" aria-hidden="true">
-      # for row in show.table
-        <li class="nt-seat is-{{row.state}}" id="nt-plate-{{row.n}}" style="--at: {{loop.index0}}">{{bullets(row)}}{{plate(row)}}</li>
+      # for row in rows
+        <li class="nt-seat is-{{row.state}}" id="nt-plate-{{row.n}}" style="--at: {{loop.index0}}">{{chips(row)}}{{plate(row)}}</li>
       # endfor
     </ol>
-    <div class="nt-lamp" aria-hidden="true"><svg viewBox="0 0 460 260"><path d="M230 0V96" stroke="{{INK}}" stroke-width="7"/><g {{LINE|safe}}><path d="M196 96h68l12 26h-92z" fill="#495057"/><path d="M184 122h92q94 26 112 92H72q18-66 112-92z" fill="#2b8a3e"/><path d="M72 214h316v14H72z" fill="#ffd43b"/></g><path d="M196 142q-52 20-70 54" fill="none" stroke="#8ce99a" stroke-width="7" stroke-linecap="round"/></svg></div>
+    # if not is_roof
+      <div class="nt-lamp" aria-hidden="true"><svg viewBox="0 0 460 260"><path d="M230 0V96" stroke="{{INK}}" stroke-width="7"/><g {{LINE|safe}}><path d="M196 96h68l12 26h-92z" fill="#495057"/><path d="M184 122h92q94 26 112 92H72q18-66 112-92z" fill="#2b8a3e"/><path d="M72 214h316v14H72z" fill="#ffd43b"/></g><path d="M196 142q-52 20-70 54" fill="none" stroke="#8ce99a" stroke-width="7" stroke-linecap="round"/></svg></div>
+    # endif
   </div>
 # endmacro
 
@@ -215,7 +263,7 @@
     </svg>
     <div class="nt-ride" aria-hidden="true">
       # if who
-        <span class="nt-rider">{{cast.face(who)}}</span>
+        <span class="nt-rider">{{face(who)}}</span>
       # endif
       {{art.taxi('AVE P')}}
     </div>
@@ -228,23 +276,29 @@
     <p class="nt-title">THE LINE</p>
     <ol>
       # for row in show.line
-        <li class="is-{{row.state}}"><b>{{row.persona.nick}}</b><i></i><span>{{row.odds if row.state == 'in' or show.act == 'count' else '–' if row.state == 'due' else 'MASHED' if row.mashed else 'HOME'}}</span></li>
+        <li class="is-{{row.state}} {{'is-hero' if row.hero}}"><b>{{row.name}}</b><i></i><span>{{row.odds if row.state == 'in' or show.act == 'count' else '–' if row.state == 'due' else 'MASHED' if row.mashed else 'HOME'}}</span></li>
       # endfor
     </ol>
     <p class="nt-heat" role="img" aria-label="{{show.heat}}/5">{% for n in range(5) %}<svg viewBox="0 0 40 40" class="{{'is-lit' if n < show.heat}}" aria-hidden="true"><path d="M20 3l5 12 13 1-10 8 3 13-11-7-11 7 3-13L2 16l13-1z"/></svg>{% endfor %}</p>
   </div>
 # endmacro
 
-## What they have on one of them, in a drawer downtown.
+## What they have on one of them, in a drawer downtown. Of a hero they know who it really is, and
+## they have told nobody.
 # macro file(row)
-  <article class="nt-file" id="nt-file-{{row.n}}" data-nt-file>
-    <div class="nt-mug" style="--letters: {{row.persona.nick.split()|map('length')|max}}"><span>{{cast.face(row.persona)}}</span><p><b>{{row.persona.nick}}</b></p><em aria-hidden="true">{{{'in': 'BACK IN TOWN', 'due': 'WANTED', 'out': 'MASHED' if row.mashed else 'GONE HOME'}[row.state]}}</em></div>
+  <article class="nt-file {{'is-hero' if row.hero}}" id="nt-file-{{row.n}}" data-nt-file>
+    <div class="nt-mug" style="--letters: {{row.persona.nick.split()|map('length')|max}}"><span>{{face(row)}}</span><p><b>{{row.persona.nick}}</b></p><em aria-hidden="true">{{{'in': 'ON DUTY' if row.hero else 'BACK IN TOWN', 'due': 'ON THE WAY' if row.hero else 'WANTED', 'out': 'MASHED' if row.mashed else 'GONE HOME'}[row.state]}}</em></div>
     <div class="nt-facts">
-      <p class="nt-case">FILE No. {{row.case}}</p>
-      <p class="nt-name">{{row.persona.first}} {{row.persona.last}}</p>
-      <p class="nt-from"><small>FROM</small> <span class="fi fi-{{row.persona.flag}}" aria-hidden="true"></span> {{row.country}}</p>
+      <p class="nt-case">{{'SECRET ' if row.hero}}FILE No. {{row.case}}</p>
+      # if row.hero
+        <p class="nt-name">{{row.hero.name}}</p>
+        <p class="nt-from"><small>A.K.A.</small> <span class="fi fi-{{row.persona.flag}}" aria-hidden="true"></span> {{row.persona.short}}</p>
+      # else
+        <p class="nt-name">{{row.persona.short}}</p>
+        <p class="nt-from"><small>FROM</small> <span class="fi fi-{{row.persona.flag}}" aria-hidden="true"></span> {{row.country}}</p>
+      # endif
       <p class="nt-holds"><small>HAND</small> {% for card in row.persona.cards %}<span class="nt-card {{'is-red' if card.red}}" role="img" aria-label="{{card.name}}">{{card.rank}}<span class="bi bi-suit-{{card.suit}}-fill" aria-hidden="true"></span></span>{% endfor %} <i>{{row.persona.called}}</i></p>
-      <p class="nt-press">{{row.press[0]}}</p>
+      <p class="nt-press">{{row.hero.power if row.hero else row.press[0]}}</p>
     </div>
   </article>
 # endmacro
@@ -255,13 +309,22 @@
     <div class="nt-psop">{{psop.logo('psop-roll')}}</div>
     <p class="nt-champ">{{show.year - 1}} MAIN EVENT</p>
     <h3>{{'LAST SEEN IN A TAXI, WITH ALL THE CHIPS'}}</h3>
-    <p class="nt-champ">{{'%s “%s” %s'|format(show.champion.persona.first, show.champion.persona.nick, show.champion.persona.last) if show.champion else 'NOBODY'}}</p>
+    <p class="nt-champ">{{'NOBODY' if not show.champion else show.champion.hero.name if show.champion.hero else show.champion.persona.name}}</p>
+    # if show.champion and show.champion.hero
+      <p>Also known as {{show.champion.persona.name}}.</p>
+    # endif
     # if not show.champion
       <p>They all went home even. It has never happened before.</p>
     # endif
-    <h3>THE OLD GANG</h3>
-    # for row in show.table if row.state != 'due'
-      <p>{{row.persona.nick}} <b>as {{'themselves' if loop.index is odd else 'usual'}}</b></p>
+    <h3>THE HEROES</h3>
+    # for row in show.table if row.hero and row.state != 'due'
+      <p>{{row.name}} <b>as {{row.persona.nick}}</b></p>
+    # endfor
+    # for row in show.table if not row.hero and row.state != 'due'
+      # if loop.first
+        <h3>THE VILLAINS</h3>
+      # endif
+      <p>{{row.name}} <b>as {{'themselves' if loop.index is odd else 'usual'}}</b></p>
     # endfor
     # if not show.is_theirs
       <h3>LOOKOUTS</h3>

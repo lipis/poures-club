@@ -34,6 +34,9 @@
   @container tube (max-aspect-ratio: 17/20) {
     --wide: 500;
   }
+  @container tube (max-aspect-ratio: 13/20) {
+    --wide: 380;
+  }
 }
 .nt-set {
   position: absolute;
@@ -690,9 +693,13 @@
   }
 }
 .nt-seats.is-front .nt-seat {
-  /* In a crowd every other name is a whole plate lower, on a straighter line. */
+  /* In a crowd every other name is a whole plate lower, on a straighter line. The rest go up
+     to the heads, which are as small as the step is, so that their chips have a place too. */
   --bend: calc(0.00026 - var(--crowd) * 0.00011);
-  top: calc((662 + var(--bend) * var(--off) * var(--off) + mod(var(--at), 2) * var(--crowd) * 72) * var(--s));
+  --row: calc(mod(var(--at), 2) * 72 - (1 - mod(var(--at), 2)) * (108 - var(--step)) * 1.5);
+  top: calc((662 + var(--bend) * var(--off) * var(--off) + var(--crowd) * var(--row)) * var(--s));
+  /* So the chips of whoever sits over them never cover a name. */
+  z-index: mod(var(--at), 2);
   display: flex;
   flex-direction: column-reverse;
   align-items: center;
@@ -735,15 +742,108 @@
     color: var(--oc-gray-5);
   }
 }
-/* A chip for every time that they went for more, one of the club's own (poures-chips.css). */
-.nt-bullets {
+/* Their chips, in towers (macro/chips.html), and their glass. In a crowd there is another name
+   right under them. */
+.nt-chips {
   display: flex;
+  align-items: flex-end;
+  justify-content: center;
   margin-top: calc(5 * var(--s));
-  i {
-    width: calc(26 * var(--s));
-    height: calc(26 * var(--s));
-    margin-left: calc(-9 * var(--s));
-    background: var(--chip-face) center / contain no-repeat;
+  .chip-stack {
+    flex: none;
+    height: calc((62 - var(--crowd) * 22) * var(--s));
+  }
+}
+
+/* The two final tables, next to each other like in a comic. ------------------------- */
+.nt-halves {
+  position: absolute;
+  inset: 0;
+  background: var(--oc-white);
+}
+.nt-half {
+  position: absolute;
+  overflow: hidden;
+  container: tube / size;
+  background: var(--oc-black);
+  &.is-heroes {
+    inset: 0 48% 0 0;
+    clip-path: polygon(0 0, 100% 0, 96% 100%, 0 100%);
+  }
+  &.is-villains {
+    inset: 0 0 0 48.6%;
+    clip-path: polygon(7.6% 0, 100% 0, 100% 100%, 3.6% 100%);
+  }
+}
+/* One under the other, where there is more room that way. */
+@container tube (max-aspect-ratio: 1/1) {
+  .nt-halves > .nt-half {
+    clip-path: none;
+    &.is-heroes {
+      inset: 0 0 50.4% 0;
+    }
+    &.is-villains {
+      inset: 50.4% 0 0 0;
+    }
+  }
+}
+.nt-caption {
+  position: absolute;
+  top: 2.4cqh;
+  left: 2cqw;
+  display: grid;
+  margin: 0;
+  padding: 0.25em 0.6em 0.3em;
+  border: 0.14em solid var(--oc-gray-9);
+  background: var(--oc-yellow-4);
+  color: var(--oc-gray-9);
+  font-family: var(--font-family-display);
+  font-size: clamp(8px, min(4.6cqh, 4.8cqw), 34px);
+  line-height: 1.1;
+  b {
+    font-weight: 800;
+  }
+  span {
+    font-size: 0.56em;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .is-villains & {
+    background: var(--oc-red-7);
+    color: var(--oc-white);
+    /* Next to the heroes its corner is cut off. */
+    @container tube (max-aspect-ratio: 1/1) {
+      left: 9cqw;
+    }
+  }
+  @container tube (max-height: 260px) {
+    span {
+      display: none;
+    }
+  }
+}
+.nt-beam {
+  fill: color-mix(in srgb, var(--oc-yellow-2) 26%, transparent);
+}
+.nt-signal {
+  fill: var(--oc-yellow-3);
+  @media (prefers-reduced-motion: no-preference) {
+    animation: nt-neon 9s infinite;
+  }
+}
+.nt-rail-edge {
+  stroke: var(--oc-orange-8);
+}
+.is-roof {
+  .nt-rail {
+    fill: var(--oc-indigo-9);
+  }
+  .nt-rail-edge {
+    stroke: var(--oc-yellow-5);
+  }
+  .nt-felt {
+    fill: var(--oc-blue-8);
   }
 }
 .nt-dealer {
@@ -1108,9 +1208,13 @@
   span {
     color: var(--oc-yellow-3);
   }
+  .is-hero b {
+    color: var(--oc-blue-3);
+  }
   .is-out {
     color: var(--oc-gray-6);
     b {
+      color: inherit;
       text-decoration: line-through;
       text-decoration-thickness: 0.08em;
     }
@@ -1233,6 +1337,7 @@
   font-weight: 700;
 }
 .nt-name {
+  text-wrap: balance;
   font-family: var(--font-family-display);
   font-size: 2.1em;
   font-weight: 800;

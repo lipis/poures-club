@@ -6,3 +6,18 @@
 # macro pile(value, count)
   <span class="chip-pile chip-{{value}}" aria-hidden="true">{{'<i></i>'|safe * count}}</span>
 # endmacro
+
+## A stack of them from its side, in towers of six at most. seed: which colours come first.
+# macro stack(count, seed=0)
+  # set towers = (count + 5) // 6
+  <svg class="chip-stack" viewBox="0 0 {{towers * 32 + 4}} 64" style="--towers: {{towers}}" aria-hidden="true"><g stroke="#212529" stroke-width="2.600" stroke-linejoin="round">
+    # for tower in range(towers)
+      # set fill, mark = INKS[[25, 100, 1000, 500][(seed + tower) % 4]]
+      # set x = 18 + tower * 32
+      # for n in range([count - tower * 6, 6]|min)
+        # set y = 53 - n * 8
+        <path d="M{{x - 15}} {{y - 4}}v7Q{{x}} {{y + 11}} {{x + 15}} {{y + 3}}v-7" fill="{{fill}}"/><path d="M{{x - 5}} {{y + 1}}v6M{{x + 6}} {{y + 1}}v6" stroke="{{mark}}" stroke-width="3.600"/><ellipse cx="{{x}}" cy="{{y - 4}}" rx="15" ry="5.500" fill="{{fill}}"/>
+      # endfor
+    # endfor
+  </g></svg>
+# endmacro
