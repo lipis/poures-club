@@ -5,7 +5,8 @@ one the character that they are out here (poker_persona.py). All of that is on t
 the clubs too, for everybody.
 
 One tap on a club asks its captain to let them in, and another takes it back, without
-leaving the lobby (club_join.py). Whoever was called finds it on top (invites.py).
+leaving the lobby (club_join.py). Whoever was called finds it on top (invites.py). Under the
+clubs is the other way in, for whoever would sit in a player's box and not play (box.py).
 
 User.in_lobby says who is new. A founder or an admin who is in no club lands here as
 well."""
@@ -25,6 +26,7 @@ import model
 from once import asking_once
 import poker_persona
 import poker_store
+import teams
 
 from . import club_home
 from .club_join import door_of
@@ -129,6 +131,9 @@ def lobby(user_db):
     title='Αρχική',
     called=called(user_db, stands),
     rows=rows(user_db, stands),
+    # Not while a captain thinks about them, or waits for them: that comes first.
+    can_join=teams.looks_around(user_db)
+    and not any(stand.how in ('called', 'waits') for stand in stands.values()),
     viewer_db=user_db,
     birthday_rows=club_home.birthday_rows(user_db),
   )

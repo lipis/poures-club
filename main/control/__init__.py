@@ -89,6 +89,7 @@ from .tracer import *
 from .bulldog import *
 from .bulldog_demo import *
 from .team import *
+from .box import *
 from .tennis import *
 from .camps import *
 from .academy import *

@@ -101,8 +101,8 @@ class ForSeatTest(unittest.TestCase):
 
 
 class ForWorkerTest(unittest.TestCase):
-  def why(self, user_db, *jobs, finalists=()):
-    ((_who, text),) = said(scout.for_worker([user_db], jobs, TODAY, finalists))
+  def why(self, user_db, *jobs, finalists=(), **how):
+    ((_who, text),) = said(scout.for_worker([user_db], jobs, TODAY, finalists, **how))
     return text
 
   def test_why_a_player(self):
@@ -123,6 +123,19 @@ class ForWorkerTest(unittest.TestCase):
     self.assertIn('Πάει στα Finals', self.why(quiet, job(quiet, coach, 'press'), finalists={5}))
     self.assertNotIn('Finals', self.why(quiet, job(quiet, coach), finalists={5}))
     self.assertNotIn('Finals', self.why(quiet, finalists={6}))
+
+  def test_an_empty_bench_is_for_the_coaches_alone(self):
+    """An agent or a press officer has other reasons."""
+    recent, coach = TODAY - timedelta(3), user(9, clubs=(), outsider=True)
+    loses = user(1, rank=4, seen=recent, streak=-3)
+    for one in (loses, user(2, rank=1, seen=recent), user(3, rank=4, seen=recent)):
+      self.assertNotIn('προπονητή', self.why(one, for_coach=False, finalists={1, 2, 3}))
+    text = '3 ήττες στη σειρά. Κάποιος πρέπει να τις εξηγήσει στον τύπο.'
+    self.assertEqual(self.why(loses, for_coach=False), text)
+    self.assertEqual(self.why(loses, job(loses, coach), for_coach=False), text)
+    # And whoever loses is still the first one.
+    ideas = scout.for_worker([user(3, rank=1, seen=recent), loses], [], TODAY, for_coach=False)
+    self.assertEqual(ideas[0].who, loses)
 
   def test_everybody_is_there_and_the_ones_in_need_first(self):
     seen = TODAY - timedelta(3)

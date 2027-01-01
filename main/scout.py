@@ -77,8 +77,8 @@ def for_seat(role, crew, fits, met):
   return _varied(ideas + [Idea(one, *_staff(one)) for one in fits])[:MOST]
 
 
-def _player(user_db, jobs, today, in_finals):
-  is_alone = not any(job.is_coach for job in jobs)
+def _player(user_db, jobs, today, in_finals, for_coach):
+  is_alone = for_coach and not any(job.is_coach for job in jobs)
   streak = user_db.streak or 0
   days = (today - user_db.last_match).days if user_db.last_match else 0
   if streak <= -ROW and is_alone:
@@ -88,6 +88,9 @@ def _player(user_db, jobs, today, in_finals):
     return 'Πάει στα Finals χωρίς προπονητή. Πρόλαβε.', {}, 95
   if user_db.place == 1 and is_alone:
     return 'Το No. 1 παίζει χωρίς προπονητή.', {}, 90
+  if streak <= -ROW and not for_coach:
+    text = '{n} ήττες στη σειρά. Κάποιος πρέπει να τις εξηγήσει στον τύπο.'
+    return text, {'n': -streak}, 80 - streak
   if days >= AWAY:
     return 'Έχει να παίξει {n} μέρες. Κάποιος πρέπει να πάρει τηλέφωνο.', {'n': days}, 70
   if streak >= ROW:
@@ -97,14 +100,15 @@ def _player(user_db, jobs, today, in_finals):
   return 'Έχει μια θέση και για σένα.', {}, 10
 
 
-def for_worker(player_dbs, jobs, today, finalists=()):
+def for_worker(player_dbs, jobs, today, finalists=(), for_coach=True):
   """[Idea] for whoever looks for a player, who: a model.User, and all of them, as whoever
   taps can want any. jobs: everybody's in tennis that are on. finalists: the ids of whoever
-  plays the Poures Finals."""
+  plays the Poures Finals. for_coach: whoever looks is one, and not an agent, say."""
   boxes = collections.defaultdict(list)
   for job in jobs:
     boxes[job.user.key].append(job)
   ideas = [
-    Idea(db, *_player(db, boxes[db.key], today, db.key.id() in finalists)) for db in player_dbs
+    Idea(db, *_player(db, boxes[db.key], today, db.key.id() in finalists, for_coach))
+    for db in player_dbs
   ]
   return _varied(ideas)

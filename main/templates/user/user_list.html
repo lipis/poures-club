@@ -120,6 +120,9 @@
                 # if user_db.outsider
                   {{box.flag(user_db)}}
                 # endif
+                # if user_db.is_walk_on
+                  <span class="ul-badge" title="They added themselves, and nobody has hired them yet. Only the members see them.">Walk-on</span>
+                # endif
                 # if current_user.id == user_db.key.id()
                   <span class="ul-badge you">You</span>
                 # endif

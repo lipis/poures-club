@@ -254,7 +254,7 @@ def signin():
   outsider_db = current_outsider_db()
   if outsider_db:  # what brought them here is for the members
     flask.flash(i18n.gettext('Αυτό είναι για τα μέλη. Οι ομάδες μόνο κοιτάνε.'), category='info')
-    return flask.redirect(flask.url_for('player_profile', username=outsider_db.username))
+    return flask.redirect(teams.BOX)
   return signin_page(util.get_next_url())
 
 
@@ -354,7 +354,8 @@ def not_signed_in(message):
     # In already: they went back to Google's page after it, or tapped twice.
     return flask.redirect(util.is_trusted_url(next_url) or flask.url_for('welcome'))
   flask.flash(i18n.gettext(message), category='info')
-  if family.INVITATION.match(path) or path.startswith(teams.CONTRACTS) or answers_call():
+  is_theirs = path == teams.BOX or path.startswith(teams.CONTRACTS)
+  if is_theirs or family.INVITATION.match(path) or answers_call():
     return flask.redirect(path)
   return flask.redirect(flask.url_for('signin', next=next_url or None))
 
@@ -466,8 +467,11 @@ OUTSIDER = 'outsider'  # flask.session[OUTSIDER]: the id of their User
 # flask.session[SIGNS], while Google asks who they are: the contract they agreed to, the
 # flag they picked on it, if the member didn't know, and their language.
 SIGNS = 'contract-signs'
+# flask.session[JOINS], for as long: that they put themselves in the list (control/box.py), with
+# their sport, what they do there, their flag and their language.
+JOINS = 'box-joins'
 # flask.session[SIGNER]: who Google said they are (signer_of), for as long as they read a
-# contract. Only their signature makes them an account.
+# contract, or think about the list. Only their signature makes them an account.
 SIGNER = 'contract-signer'
 
 
@@ -558,13 +562,41 @@ def sign_contract(ref, signer, flag, lang):
   come_in_as_outsider(user_db)
 
 
+def join_staff(signer, sport, role, flag, lang, user_db=None):
+  """They put themselves in the list that everybody hires from, and are in. Whoever has an
+  account in the lobby leaves it with that. signer: what Google says about them, None for
+  whoever is signed in there already (user_db). Nothing happens to a member, and whoever is
+  in the list only comes in."""
+  if signer:
+    user_db, is_outside = account_of(signer)
+    if not is_outside:
+      return
+  is_new = not user_db or not user_db.outsider
+  if is_new:
+    name = user_db.name if user_db else signer['name']
+    user_db = teams.walk_on(user_db, name, flag, lang, sport, role)
+  if signer:
+    keep(user_db, signer)
+  user_db.put()
+  if is_new:
+    task.new_outsider_notification(user_db)
+  come_in_as_outsider(user_db)
+
+
+def go_to_lobby(user_db):
+  """They are off the list again (teams.walk_off), and in with the same account."""
+  leave_outsider()
+  flask_login.login_user(FlaskUser(user_db), remember=True)
+
+
 def outsider_sign_in(auth_id, email, verified, name, picture=''):
-  """The response for whoever is in a team from outside, and for whoever has a contract to
-  sign. None for everybody else, and for the members: what they agreed to counts, and they
-  go on to it through their own door."""
+  """The response for whoever is in a team from outside, for whoever has a contract to sign,
+  and for whoever puts themselves in the list. None for everybody else, and for the members:
+  what they agreed to counts, and they go on to it through their own door."""
   next_url = flask.session.get('auth-params', {}).get('next')
   path = urlsplit(next_url or '').path
   ref, flag, lang = flask.session.pop(SIGNS, None) or ('', '', '')
+  joins = flask.session.pop(JOINS, None)
   signer = signer_of(auth_id, email, verified, name, picture)
   user_db, is_outside = account_of(signer)
   agreed = path == teams.address(ref) and teams.is_open(ref)
@@ -574,6 +606,9 @@ def outsider_sign_in(auth_id, email, verified, name, picture=''):
     return None
   if agreed:
     sign_contract(ref, signer, flag, lang)
+    return flask.redirect(path)
+  if joins and path == teams.BOX:
+    join_staff(signer, *joins)
     return flask.redirect(path)
 
   # The contract they came from, or one that waits for them.
@@ -586,8 +621,10 @@ def outsider_sign_in(auth_id, email, verified, name, picture=''):
     user_db.put()
     come_in_as_outsider(user_db)
     if not to and path in ('', '/'):  # from nowhere in particular
-      to = flask.url_for('player_profile', username=user_db.username)
+      to = teams.BOX
     return flask.redirect(to or util.is_trusted_url(next_url))
+  if not to and path == teams.BOX and not user_db:
+    to = path  # they haven't said what they do yet
   if to:
     # Reading a contract doesn't make anybody a member either.
     flask.session[SIGNER] = signer
