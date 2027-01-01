@@ -57,6 +57,13 @@ from outside, or is a member with a second job.
     (Person.looks). A contract takes it down, and it is up again when they part: there is
     nothing to turn on or off.
 
+15. The Academy has a team of its own (2027-01-01: "Let the academy be able to hire
+    and send contracts to anyone"). Its owner sends the contract (Contract.for_academy), to a
+    member, to somebody of the staff or to somebody new, and whichever box they are in stays
+    as it is. Their signature is for the diploma too, if they have none. They are in the team
+    for as long as they have the diploma and nobody has ended it (house), and nobody hires
+    them off the list with a contract that is the Academy's (claim).
+
 As with every invitation (invites.py), what is taken back within QUIET nobody hears of.
 A yes goes out at once. The pages are in control/team.py, and the one of whoever comes from
 outside in control/box.py."""
@@ -146,6 +153,14 @@ WANTED = [
   'Δεκτοί και συγγενείς.',
   'Άμεση πρόσληψη, αργή πληρωμή.',
   'Βιογραφικά μόνο σε χαρτοπετσέτα.',
+]
+
+# What the contract with the Academy itself says (Contract.for_academy).
+HOUSE_TERMS = [
+  'Δουλεύεις για την Academy, όποιο box κι αν έχεις.',
+  'Όποιος αθλητής σε φωνάξει, είναι δικός σου για μία ώρα.',
+  'Αν σε θέλει και παίχτης για το box του, του λες ό,τι θέλεις.',
+  'Φεύγεις όποτε θέλεις. Χωρίζουμε πάντα σαν φίλοι.',
 ]
 
 FIRST_YEAR = 1900  # an earlier one is still being typed
@@ -344,6 +359,18 @@ def of_worker(worker_db):
   return [job for job in jobs if job.user]
 
 
+def house(jobs):
+  """Whoever works for the Academy itself now. jobs: everything(). While the Academy has taken the
+  diploma of somebody back, they aren't there."""
+  found = [job for job in jobs if job.db.for_academy and job.is_on and job.worker]
+  return [job for job in found if not diplomas.lacks(job.worker)]
+
+
+def house_offers(jobs):
+  """The contracts of the Academy that nobody has signed yet."""
+  return [job for job in jobs if job.db.for_academy and job.is_open]
+
+
 def applicants(user_db):
   """Whoever wants a seat in their box, for them to answer."""
   query = model.Contract.query(model.Contract.user_key == user_db.key)
@@ -460,7 +487,7 @@ def staff(jobs):
   offers = [
     Person(job.db.career.sport, job.db.career.role, [], offer=job)
     for job in jobs
-    if job.db.by_key and job.is_open and not job.is_agreed
+    if job.db.by_key and job.is_open and not job.is_agreed and not job.db.for_academy
   ]
   for person in offers:
     person.is_coming = has_rule
@@ -507,6 +534,8 @@ def decides(user_db, contract_db):
   whose = contract_db.user_key or contract_db.by_key
   if not user_db:
     return False
+  if contract_db.for_academy:  # also of one that the owner before them sent
+    return user_db.admin or diplomas.signs(user_db)
   if user_db.admin or whose == user_db.key:
     return True
   return not contract_db.user_key and diplomas.signs(user_db)
@@ -539,7 +568,7 @@ def can_sign(user_db, contract_db):
     return True
   if contract_db.user_key:
     return contract_db.user_key != user_db.key
-  return diplomas.lacks(user_db)
+  return contract_db.for_academy or diplomas.lacks(user_db)
 
 
 def newcomer(user_db, name, country, lang):
@@ -734,12 +763,20 @@ def add(by_db, sport, role, who, now):
   return _made(mine, now, by_key=by_db.key, career=career, sport=sport, role=role, **who)
 
 
+def add_to_house(owner_db, sport, role, who, now):
+  """The owner of the Academy wants somebody for its own team. who: as in ask()."""
+  mine = model.Contract.query(model.Contract.by_key == owner_db.key).fetch()
+  mine = [db for db in mine if db.for_academy]
+  what = {'by_key': owner_db.key, 'for_academy': True, 'sport': sport, 'role': role}
+  return _made(mine, now, **what, **who)
+
+
 def claim(ref, user_db, sport, role, now):
   """A member hires somebody from the list who hasn't signed yet: the contract is theirs
   from now on, at the same address. None when somebody else was faster."""
 
   def step(contract_db):
-    if contract_db.user_key:
+    if contract_db.user_key or contract_db.for_academy:
       return False
     contract_db.populate(user_key=user_db.key, sport=sport, role=role, changed=now, told='')
 
@@ -856,9 +893,11 @@ def _earlier(contract_db, worker_db, role):
   if not worker_db.key:
     return []
   theirs = model.Contract.query(model.Contract.worker_key == worker_db.key)
-  what = contract_db.user_key, contract_db.sport, role
+  what = contract_db.user_key, contract_db.for_academy, contract_db.sport, role
   return [
-    db for db in theirs if db.periods and not db.gone and (db.user_key, db.sport, db.role) == what
+    db
+    for db in theirs
+    if db.periods and not db.gone and (db.user_key, db.for_academy, db.sport, db.role) == what
   ]
 
 
@@ -874,7 +913,8 @@ def _sign(asked, worker_db, now, role=None, has_read=True):
   and what is on it of the Academy as well."""
   ref, role = asked.key.id(), role or asked.role
   lacks = diplomas.lacks(worker_db)
-  is_on = not lacks or not asked.user_key  # for the list there is nothing more to it
+  # For the list there is nothing more to it, and house() asks for the diploma by itself.
+  is_on = not lacks or not asked.user_key
   earlier = _earlier(asked, worker_db, role) if is_on else []
   periods = _from_today(earlier, now) if is_on else []
   if worker_db.outsider:
@@ -1051,8 +1091,10 @@ def forget(user_keys):
     for prop in (model.Contract.user_key, model.Contract.worker_key):
       ndb.delete_multi(model.Contract.query(prop == user_key).fetch(keys_only=True))
     added = model.Contract.query(model.Contract.by_key == user_key).fetch()
-    ndb.delete_multi([db.key for db in added if not db.user_key])
-    hired = [db for db in added if db.user_key]
+    # Whoever works for the Academy stays, whoever owns it.
+    stays = {db.key for db in added if db.user_key or (db.for_academy and db.periods)}
+    ndb.delete_multi([db.key for db in added if db.key not in stays])
+    hired = [db for db in added if db.key in stays]
     for contract_db in hired:
       contract_db.populate(by_key=None, email='')
     ndb.put_multi(hired)
@@ -1162,7 +1204,8 @@ def news(ref, at, left=False):
   contract_db = _change(ref, (ASKED, NO, ON, LEFT), step)
   if not contract_db:
     return False
-  whose_db = (contract_db.user_key or contract_db.by_key).get()
+  whose_key = contract_db.user_key or contract_db.by_key
+  whose_db = whose_key.get() if whose_key else diplomas.owner()
   worker_key = contract_db.worker_key
   job = Job(
     contract_db,
@@ -1173,7 +1216,7 @@ def news(ref, at, left=False):
     to_db = job.worker if contract_db.applied else whose_db
   elif left:
     to_db = whose_db
-  elif not job.user and not job.is_open:
+  elif not job.user and not job.is_open and not contract_db.for_academy:
     return False  # that they are in the list is no news to them
   else:
     to_db = wanted_db(contract_db) if job.is_open else job.worker
@@ -1195,6 +1238,8 @@ def text(job, to_member, is_new=False, has_waited=False):
   has_waited: they had, and now they have the diploma too."""
   _ = i18n.gettext
   what = '%s · %s' % (_(job.role.name), _(job.sport_name))
+  if job.db.for_academy:
+    return house_text(job, to_member, what)
   if to_member:
     if job.state == NO:
       if job.db.agreed:
@@ -1232,6 +1277,25 @@ def text(job, to_member, is_new=False, has_waited=False):
   return _('{name} σε θέλει πίσω', name=job.user.nickname), what, url
 
 
+def house_text(job, to_owner, what):
+  """The same about the Academy's own team. to_owner: to whoever sent the contract."""
+  _ = i18n.gettext
+  if to_owner:
+    url = flask.url_for('academy_staff')
+    if job.state == NO:
+      return _('Το συμβόλαιο γύρισε χωρίς υπογραφή'), what, url
+    who = with_flag(job.worker)
+    if job.is_over:
+      return _('Χωρίζουμε σαν φίλοι.'), '%s · %s' % (who, what), url
+    return _('{name} υπέγραψε', name=who), what, url
+  if job.is_open:
+    return _('Η Poures Academy σε θέλει στην ομάδα της'), what, address(job.ref)
+  url = flask.url_for('academy_team')
+  if job.is_over:
+    return _('Χωρίζουμε σαν φίλοι.'), 'Poures Academy · %s' % what, url
+  return _('Η Poures Academy σε θέλει πίσω'), what, url
+
+
 def daily():
   """Every morning. A new personal record of a runner or a rider goes to their team,
   whatever is over goes for good, with the name and the email in it, and whoever has only the
@@ -1245,7 +1309,7 @@ def daily():
   def is_over(db):
     if db.gone:
       return now >= db.modified + QUIET
-    is_done = db.periods and not db.user_key
+    is_done = db.periods and not db.user_key and not db.for_academy
     return (state(db) == NO and now >= db.changed + KEPT) or (is_done and now >= db.changed + QUIET)
 
   over = {db.key for db in contract_dbs if is_over(db)}

@@ -152,6 +152,16 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.diploma-contract .hire-signatures {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  > div {
+    display: flex;
+    flex-direction: column;
+  }
+  > div:nth-child(2) {
+    grid-column: 2;
+  }
+}
 .diploma-contract {
   h1 {
     margin: 0;
@@ -624,7 +634,8 @@
     font-weight: 800;
     text-align: left;
   }
-  .box-panel-columns + h3 {
+  .box-panel-columns + h3,
+  .crew-faces + h3 {
     margin-top: 22px;
   }
   .btn-block {

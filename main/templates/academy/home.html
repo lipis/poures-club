@@ -5,23 +5,12 @@
 # import 'macro/academy.html' as art
 # import 'macro/academy_coach.html' as coaching with context
 # import 'macro/academy_crew.html' as crew
-# import 'macro/academy_desk.html' as parts with context
+# import 'macro/academy_house.html' as house with context
 # import 'macro/blackboard.html' as chalk with context
 # import 'macro/diploma.html' as papers with context
 # import 'macro/athlete_animal.html' as zoo
 # import 'macro/outing.html' as out with context
 # import 'macro/snow.html' as snow
-
-# macro owner(user_db, area, line)
-  <a class="story-card academy-owner" href="{{url_for('player_profile', username=user_db.username)}}">
-    {{parts.face(user_db, 192)}}
-    <span class="academy-owner-text">
-      <small>{{_(academy_title(user_db))}} · {{area}}</small>
-      <b>{{parts.name(user_db)}}</b>
-      <span>{{line}}</span>
-    </span>
-  </a>
-# endmacro
 
 # block content
   <div class="row history-page academy">
@@ -46,6 +35,7 @@
           # endif
         </div>
       </header>
+      {{house.rooms()}}
       {{chalk.board(blackboard())}}
       {{out.cards(outings_for())}}
 
@@ -85,10 +75,8 @@
 
       <div class="academy-house">
         <div class="academy-people">
-          {{owner(branch.owner, _('Γενικός διευθυντής'), _('Ο Garmin των Πουρέδων.') ~ ' ' ~ _('Όποιος τρέχει ή κάνει ποδήλατο έχει ήδη σχέδιο. Μπορεί να μην το ξέρει ακόμα.'))}}
-          # if branch.tennis
-            {{owner(branch.tennis, _('Τένις'), _('Κρατάς ρακέτα; Ψάχνει ήδη με ποιον θα παίξεις.'))}}
-          # endif
+          {{house.boss(branch)}}
+          {{house.partner(branch) if branch.tennis}}
           # for coach in coaches
             {{coaching.card(coach)}}
           # endfor

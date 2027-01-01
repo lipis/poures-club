@@ -1,0 +1,70 @@
+## Who is who in the Poures Academy (control/academy_house.py): whoever runs it, whoever has one of its
+## sports, its own team, and everybody else of the staff.
+# extends 'base.html'
+# import 'macro/academy_coach.html' as coaching with context
+# import 'macro/academy_house.html' as house with context
+# import 'macro/diploma.html' as papers with context
+
+# block content
+  <div class="row history-page academy">
+    <div class="col-xs-12">
+      <header class="history-hero academy-head">
+        <div class="history-kicker"><img src="/p/img/academy/mark.svg" alt=""> Poures Academy {{branch.place}}</div>
+        <h1>{{_('Η ομάδα')}}</h1>
+        <p>{{_('Κάποιος φωνάζει, κάποιος μετράει κάμψεις και κάποιος λέει «ουδέν σχόλιο».')}}</p>
+      </header>
+      {{house.rooms()}}
+
+      <div class="house-tree">
+        <section class="house-level is-top">
+          <h2>{{_('Η διοίκηση')}}</h2>
+          {{house.boss(branch)}}
+        </section>
+        # if branch.tennis or coaches
+          <section class="house-level">
+            <h2>{{_('Οι υπεύθυνοι')}}</h2>
+            <div class="house-heads">
+              {{house.partner(branch) if branch.tennis}}
+              # for coach in coaches
+                {{coaching.card(coach)}}
+              # endfor
+            </div>
+          </section>
+        # endif
+        <section class="house-level" id="team">
+          <h2>{{_('Δουλεύουν για την Academy')}}</h2>
+          <div class="house-groups">
+            # for title, jobs, role in groups
+              <section class="story-card house-group">
+                <h3>{{_(title)}}</h3>
+                # if jobs
+                  <ul>
+                    # for job in jobs
+                      # if is_me(job.worker)
+                        {% call house.member(job) %}
+                          <form method="POST" action="{{url_for('team_work', ref=job.ref, step='leave')}}">
+                            {{tap.csrf_token}}
+                            <button type="submit" class="btn btn-link">{{_('Φεύγω')}}</button>
+                          </form>
+                        {% endcall %}
+                      # else
+                        {{house.member(job)}}
+                      # endif
+                    # endfor
+                  </ul>
+                # else
+                  <p class="house-wanted"><span class="bi bi-{{role.icon}}" aria-hidden="true"></span> <span><b>{{_('Ζητείται')}}</b> {{_(wanted_line(role))}}</span></p>
+                # endif
+              </section>
+            # endfor
+          </div>
+          # if hires
+            <a class="btn btn-primary" href="{{url_for('academy_staff')}}#hire"><span class="bi bi-person-plus-fill" aria-hidden="true"></span> {{_('Πρόσλαβε κάποιον')}}</a>
+          # endif
+        </section>
+      </div>
+
+      {{papers.staff(people)}}
+    </div>
+  </div>
+# endblock

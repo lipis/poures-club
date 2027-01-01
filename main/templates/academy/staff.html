@@ -2,6 +2,7 @@
 ## somebody new, and everybody of the staff, with a diploma or without. A card opens the paper.
 # extends 'base.html'
 # import 'macro/academy_desk.html' as desk with context
+# import 'macro/academy_house.html' as parts with context
 # import 'macro/diploma.html' as papers with context
 # import 'macro/team.html' as box
 
@@ -21,6 +22,18 @@
       {{caller()}}
     </ul>
   </section>
+# endmacro
+
+## A tap on one of them sends the contract, for what is picked above.
+# macro faces(title, user_dbs)
+  # if user_dbs
+    <h3>{{title}}</h3>
+    <div class="crew-faces">
+      # for user_db in user_dbs
+        <button type="submit" class="crew-face" name="person" value="u{{user_db.key.id()}}"><img src="{{user_db.avatar_url_size(128)}}" alt="" loading="lazy"> <span>{{user_db.nickname}}</span></button>
+      # endfor
+    </div>
+  # endif
 # endmacro
 
 # block content
@@ -47,7 +60,7 @@
       <details class="story-card diploma-hire" id="hire" {{'open' if typed}}>
         <summary>
           <span class="bi bi-person-plus-fill" aria-hidden="true"></span>
-          <span><b>{{_('Πρόσλαβε κάποιον')}}</b> <small>{{_('Προπονητή, γυμναστή, ατζέντη ή όποιον άλλο χρειάζεται ένα box.')}}</small></span>
+          <span><b>{{_('Πρόσλαβε κάποιον')}}</b> <small>{{_('Προπονητή, γυμναστή ή όποιον άλλο θέλεις στην ομάδα της Academy, σε όποιο box κι αν είναι.') if is_boss else _('Προπονητή, γυμναστή, ατζέντη ή όποιον άλλο χρειάζεται ένα box.')}}</small></span>
           <span class="bi bi-chevron-down" aria-hidden="true"></span>
         </summary>
         <form method="POST" action="{{url_for('team_add', at=at)}}">
@@ -64,19 +77,37 @@
                 <p class="team-wrong" role="alert">{{_(typed.error)}}</p>
               # endif
               <button type="submit" class="btn btn-primary btn-block"><span class="bi bi-pen" aria-hidden="true"></span> {{_('Φτιάξε το συμβόλαιο')}}</button>
-              <p class="academy-small">{{_('Φεύγει με την υπογραφή σου. Μόλις μπει και η δεύτερη, είναι δίπλωμα.') if is_boss else _('Μόλις το υπογράψουν και οι δύο, είναι δίπλωμα.')}}</p>
+              <p class="academy-small">{{_('Φεύγει με την υπογραφή σου. Μόλις μπει και η δεύτερη, είναι στην ομάδα, με δίπλωμα.') if is_boss else _('Μόλις το υπογράψουν και οι δύο, είναι δίπλωμα.')}}</p>
             </div>
           </div>
-          # if members
-            <h3>{{_('Ή κάποιον από εμάς')}}</h3>
-            <div class="crew-faces">
-              # for member_db in members
-                <button type="submit" class="crew-face" name="person" value="u{{member_db.key.id()}}"><img src="{{member_db.avatar_url_size(128)}}" alt="" loading="lazy"> <span>{{member_db.nickname}}</span></button>
-              # endfor
-            </div>
-          # endif
+          {{faces(_('Ή κάποιον από το επιτελείο'), free)}}
+          {{faces(_('Ή κάποιον από εμάς'), members)}}
         </form>
       </details>
+
+      # if house or offers
+        {% call group('house', _('Η ομάδα της Academy'), house|length) %}
+          # for job in house
+            <li class="story-card house-row">
+              {% call parts.member(job, 'div') %}
+                <form method="POST" action="{{url_for('team_step', ref=job.ref, step='end', at=at)}}">
+                  {{tap.csrf_token}}
+                  <button type="submit" class="btn btn-default btn-sm">{{_('Λύση συνεργασίας')}}</button>
+                </form>
+              {% endcall %}
+            </li>
+          # endfor
+          # for job in offers
+            <li>
+              <a class="story-card diploma-row" href="{{job_edit_url(job)}}">
+                <span class="staff-face">{% if job.worker %}<img src="{{job.worker.avatar_url_size(192)}}" alt="" loading="lazy">{% else %}<span class="bi bi-{{job.role.icon}}" aria-hidden="true"></span>{% endif %}{{box.flag(job.worker or job.db)}}</span>
+                <span class="academy-who"><b>{{name_on(job)}}</b> {{box.work(job)}} <small class="diploma-row-said">{{_('Το συμβόλαιο έφυγε')}}</small></span>
+                <span class="bi bi-chevron-right" aria-hidden="true"></span>
+              </a>
+            </li>
+          # endfor
+        {% endcall %}
+      # endif
 
       # if done
         {% call group('done', _('Με δίπλωμα'), done|length) %}
