@@ -9,6 +9,9 @@
 ## 2015, as in poker/room.html: no let, no arrows, no gap, no min(). tests/app_test.py checks that.
 ## One that is too old for the channel has a clock.
 ##
+## The page of a poker night has it in a frame of its own, when somebody fills the screen from there
+## (site/poker-full.ts). Then that frame is what is full, and the button has been pressed already.
+##
 ## A line can't begin with a # here (that is a statement), so everything goes by its class.
 <html lang="{{get_lang()}}">
 <head>
@@ -221,8 +224,12 @@
       ///////////////////////////////////////////////////////////////////////////
       // The button
       ///////////////////////////////////////////////////////////////////////////
-      var opened = Date.now(), until = opened + FIRST, moved = opened, spot = '';
-      function isFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+      var isIn = window.parent !== window, outer = document;
+      try { if (isIn) outer = window.parent.document; } catch (error) { /* not one of ours */ }
+      var opened = Date.now(), until = isIn ? 0 : opened + FIRST, moved = opened, spot = '';
+      function isFull() {
+        return !!(document.fullscreenElement || document.webkitFullscreenElement || outer.fullscreenElement || outer.webkitFullscreenElement);
+      }
       function fill() {
         var how = root.requestFullscreen || root.webkitRequestFullscreen;
         if (!how || isFull()) return;

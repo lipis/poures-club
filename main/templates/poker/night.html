@@ -146,6 +146,10 @@
       # endif
       # if room and room.is_soon
         {{big_tv.button(_('Στη μεγάλη τηλεόραση'))}}
+        ## Its place on anything wider than a phone (big-screen.css).
+        # if room.is_up
+          {{big_tv.full(room)}}
+        # endif
       # endif
     </header>
 

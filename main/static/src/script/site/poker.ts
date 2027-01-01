@@ -12,6 +12,7 @@ import {showClock} from './clock24';
 import {celebrate, showDeal} from './deal-show';
 import {initGus, showGus} from './gus';
 import {seeBag} from './night-left';
+import {isPokerFull} from './poker-full';
 
 export const initPoker = (): void => {
   const root = document.querySelector<HTMLElement>('[data-poker]');
@@ -452,6 +453,7 @@ export const initPoker = (): void => {
       'dialog[open]:not(#poker-qr, #big-tv)',
     );
     if (polling || waiting || asking || document.hidden || typing()) return;
+    if (isPokerFull()) return; // the next page would take the whole screen away
     if (catchUp()) return;
     polling = true;
     const before = taps;

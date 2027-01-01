@@ -95,6 +95,7 @@ import {initPicks} from './picks';
 import {initPlaceLetter} from './place-letter';
 import {initPoker, initPokerForm, initPokerNames} from './poker';
 import {initPokerDoor} from './poker-door';
+import {initPokerFull} from './poker-full';
 import {initPokerTv} from './poker-tv';
 import {initPouresChips} from './poures-chips';
 import {initProfile} from './profile';
@@ -258,6 +259,7 @@ export const initPage = (): void => {
   initPush();
   initPoker();
   initPokerForm();
+  initPokerFull();
   initPokerNames();
   initPolaroid();
   initPouresChips();

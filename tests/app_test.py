@@ -49610,6 +49610,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(visitor.get(link).status_code, 404)
 
   def test_poker_any_tablet_is_a_screen_of_a_special_night(self):
+    from control import table_screen
     import poker_notify
 
     night_db = self.tv_night('Nikos')
@@ -49682,6 +49683,11 @@ class AppTest(unittest.TestCase):
       )
     with self.room_at(2026, 12, 31, 21, 30):
       self.assertTrue(says()['tv'])
+    # The page of the night has the button for the whole screen from then on, and not before:
+    # a huge screen would have the channel.
+    night_db = self.fresh(night_db)
+    for hour, is_up in ((20, False), (21, True)):
+      self.assertEqual(table_screen.is_up(night_db, datetime(2026, 12, 31, hour, 30)), is_up)
     # The host's big button is a moment on all of them.
     night_db = self.fresh(night_db)
     self.assertIsNone(poker_notify.start(night_db, datetime(2027, 1, 1, 0, 7)))
@@ -50003,8 +50009,12 @@ class AppTest(unittest.TestCase):
     for user_db, sees in ((self.alice, True), (self.bob, True), (self.carol, False)):
       self.login(user_db)
       html = self.client.get(url).get_data(as_text=True)
-      for part in ('class="big-tv-button"', 'name="room" value="%s"' % key):
+      for part in ('class="big-tv-button"', 'name="room" value="%s"' % key, 'class="big-tv-here"'):
         self.assertEqual(part in html, sees, user_db.username)
+      # The whole screen is one tap away, and without a script a tab of its own.
+      (form,) = re.findall('<form class="big-tv-here"[^>]*>', html) or ['']
+      for part in ('action="/big/"', 'target="_blank"', 'data-poker-full'):
+        self.assertEqual(part in form, sees, user_db.username)
     # On a computer that is plugged in a TV it opens right there, also when nobody is signed in.
     laptop = self.app.test_client()
     self.assertEqual(laptop.post('/big/', data={'room': '2' * 8}).status_code, 404)
