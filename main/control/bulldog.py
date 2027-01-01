@@ -1,9 +1,16 @@
 """The page of the Bulldogs (bulldogs.py). For its members and the admins it is what's on at the
-pub, with one tap for everything. The rest of us find the front of a pub with its lights on, and
-nothing about when somebody is in there, who, or where it is.
+pub and at the smaller door with the food, with one tap for everything. The rest of us find the
+front of the two with their lights on, and nothing about when somebody is in there, who, or
+where it is.
 
-Whoever runs the club types in its room which pub it is (bulldogs_pub), and on the poster of
-our own drink what that is called and what's in it (bulldogs_drink).
+They stand in New York, next to each other, and the city has the season outside (seasons.py,
+Lipis, 2026-12-31: "put them in New York", "depending on the season"). street.svg is there the
+whole year, and over it goes the one of the season, with the lights of the holidays or not.
+
+Whoever runs the club types in its room which pub it is (bulldogs_pub), on the poster of our own
+drink what that is called and what's in it (bulldogs_drink), and on the menu what it says over
+the small door and what they cook there (bulldogs_menu). A whole menu is a lot to type on a
+phone, so that also comes in a file (put_doors).
 
 The demo is the same page with made-up regulars, for whoever runs the club and the admins
 (bulldog_demo.py). Its addresses have a /demo/ in them and everything else is the same: a page
@@ -29,9 +36,12 @@ import config
 import i18n
 from i18n import gettext as _
 import model
+import seasons
+import slam_store
 import util
 
 from main import app
+from . import page_files
 from .history import viewer
 from .summit import can_read
 
@@ -39,23 +49,34 @@ LONGEST = 120  # letters, for the name and the street of the pub
 OLDEST = date(2002, 1, 1)
 SHOWN = 12  # beer mats, before the button for the rest
 FACES = 5  # on a beer mat
+TALLEST = 4  # the slices of a burger on the blackboard
+SMALL_DOOR = 'Burgers'  # what it says over it, until somebody has typed its name
 
 # When one can start: every half hour from the late morning.
 HOURS = [time(n // 2, n % 2 * 30) for n in range(22, 48)]
 
-# Where somebody stands in the drawing of the pub, (x, y, width) in its 720 x 480: the door is
-# for whoever runs the club, then the ground floor from the middle, then upstairs.
-DOOR = (331, 302, 38)
+# Where somebody stands in the drawing of the street, (x, y, width) in its 800 x 600. At the pub
+# the door is for whoever runs the club, then the ground floor from the middle, then upstairs.
+DOOR = (239, 358, 38)
 WINDOWS = (
-  (178, 326, 46),
-  (420, 326, 46),
-  (125, 326, 46),
-  (480, 326, 46),
-  (231, 326, 46),
-  (72, 326, 46),
-  (272, 126, 56),
-  (100, 126, 56),
-  (444, 126, 56),
+  (104, 393, 48),
+  (312, 393, 48),
+  (52, 393, 48),
+  (364, 393, 48),
+  (156, 393, 48),
+  (201, 206, 50),
+  (333, 130, 50),
+  (201, 130, 50),
+  (333, 206, 50),
+)
+# And next door: at the window, at the door, and two on the roof next to the burger.
+TABLES = (
+  (520, 394, 48),
+  (468, 394, 48),
+  (572, 394, 48),
+  (643, 398, 36),
+  (455, 203, 42),
+  (640, 203, 42),
 )
 
 
@@ -89,6 +110,10 @@ class Room:
   @functools.cached_property
   def drink(self):
     return bulldogs.drink(self.members)
+
+  @functools.cached_property
+  def menu(self):
+    return bulldogs.menu()
 
   @functools.cached_property
   def standings(self):
@@ -127,9 +152,10 @@ def room_for(demo):
   return room
 
 
-def day_or_404(text):
+def page_or_404(text):
+  """(day, whether it is the food) of a page of the book."""
   try:
-    return datetime.strptime(text, '%Y-%m-%d').date()
+    return bulldogs.read_page(text)
   except ValueError:
     flask.abort(404)
 
@@ -138,11 +164,13 @@ def day_or_404(text):
 # What the page shows
 ###############################################################################
 def row(evening_db, room, people):
-  """An evening, as the page shows it to this member."""
+  """An evening or a meal, as the page shows it to this member."""
   day, me, now = bulldogs.day_of(evening_db), room.me, room.now
   mat, title = bulldogs.label(evening_db, room.members, now, room.hush)
   return {
+    'page': evening_db.key.id(),
     'day': day,
+    'food': bulldogs.is_food(evening_db),
     'when': bulldogs.when_text(evening_db, now),
     'at': bulldogs.to_local(evening_db.starts_at),
     'coming': bulldogs.is_coming(evening_db, now),
@@ -151,8 +179,10 @@ def row(evening_db, room, people):
     'title': title,
     'note': bulldogs.said(evening_db, room.hush)[2],
     'going': [people[key] for key in evening_db.going_keys if key in people],
-    # Whoever graduated there.
-    'locals': [one.user for one in room.standings if one.since == day],
+    # Whoever graduated there. It takes beers, so never at a meal of the same day.
+    'locals': [
+      one.user for one in room.standings if one.since == day and not bulldogs.is_food(evening_db)
+    ],
     'is_in': me.key in evening_db.going_keys,
     # The others don't know yet: a tap more and it never happened.
     'fresh': evening_db.user_key == me.key and now < evening_db.created + bulldogs.QUIET,
@@ -162,23 +192,31 @@ def row(evening_db, room, people):
   }
 
 
-def week(room, by_day):
-  """The days that are one tap away, each with its glass: as full as the club will be there."""
+def week(room, rows):
+  """The days that are one tap away, each with its glass and its burger. The glass is as full as
+  the club will be there, and the burger is as tall as they are."""
   first, cells = bulldogs.tonight(room.now), []
+  by_page = {one['page']: one for one in rows}
+
+  def door(day, food):
+    page = bulldogs.page_of(day, food)
+    one = by_page.get(page)
+    count = len(one['going']) if one else 0
+    return {'page': page, 'day': day, 'count': count, 'is_in': bool(one) and one['is_in']}
+
   for n in range(bulldogs.WEEK):
     day = first + timedelta(days=n)
-    one = by_day.get(day)
-    count = len(one['going']) if one else 0
+    pub, food = door(day, False), door(day, True)
+    share = pub['count'] / max(1, len(room.members))
     cells.append(
       {
-        'day': day,
+        **pub,
         'when': bulldogs.day_text(day, room.now),
         'short': bulldogs.short_day(day),
-        'count': count,
-        'level': round(max(0.25, min(1, count / max(1, len(room.members)))), 2) if count else 0,
-        'is_in': bool(one) and one['is_in'],
+        'level': round(max(0.25, min(1, share)), 2) if pub['count'] else 0,
         'birthday': util.names_of(bulldogs.birthdays_on(day, room.members)),
         'dog': util.names_of(bulldogs.dog_birthdays_on(day, room.members)),
+        'food': {**food, 'tall': min(TALLEST, food['count'])},
       }
     )
   return cells
@@ -193,13 +231,24 @@ def in_windows(one, owner_db):
   return seen, max(0, len(rest) - len(WINDOWS))
 
 
+def at_tables(one):
+  """The same for whoever eats."""
+  going = one['going'] if one else []
+  return list(zip(going, TABLES)), max(0, len(going) - len(TABLES))
+
+
 @app.route('/clubs/bulldogs/')
 def club_bulldogs():
   room = Room()
   if bulldogs.can_see(room.me):
     return page(room)
   return flask.render_template(
-    'club_bulldogs.html', room=room, inside=False, shelf=shelf_of(room), **about(room)
+    'club_bulldogs.html',
+    room=room,
+    inside=False,
+    small_door=bulldogs.on_two_lines(SMALL_DOOR),
+    shelf=shelf_of(room),
+    **about(room),
   )
 
 
@@ -214,13 +263,19 @@ def shelf_of(room):
 
 def about(room):
   """What the page has for everybody, and what a chat says about it."""
+  today = slam_store.today()
   return {
+    'season': seasons.season(today),
+    'holidays': seasons.christmas(today),
     'html_class': 'clubs-page',
     'title': 'Bulldogs',
     'share_title': _('Bulldogs: οι θαμώνες των Πουρέδων | {brand}', brand=config.BRAND_NAME),
     'description': _('Ένα μαγαζί μάς ξέρει όλους με το μικρό μας. Ποιο είναι, το λέμε μόνο μέσα.'),
     'og_image': flask.url_for('og_bulldogs'),
-    'og_image_alt': _('Μια παμπ τη νύχτα με αναμμένα φώτα, και ένα μπουλντόγκ στην πόρτα.'),
+    'og_image_alt': _(
+      'Μια παμπ τη νύχτα στη Νέα Υόρκη, δίπλα της ένα μαγαζί με ένα τεράστιο burger στη στέγη, '
+      'και ένα μπουλντόγκ σε κάθε πόρτα.'
+    ),
     'owner': owner_of(room),
   }
 
@@ -230,9 +285,16 @@ def page(room):
   now, people = room.now, room.people()
   coming = [row(db, room, people) for db in bulldogs.coming(room.evenings, now)]
   older = [row(db, room, people) for db in bulldogs.older(room.evenings, now)]
-  first = bulldogs.tonight(now)
+  # The next day with something on is the one at the top, with what each of the two doors has.
+  day = coming[0]['day'] if coming else bulldogs.tonight(now)
+  beers, meal = (
+    next((one for one in coming if one['day'] == day and one['food'] == food), None)
+    for food in (False, True)
+  )
   owner_db = owner_of(room)
-  seen, more = in_windows(coming[0] if coming else None, owner_db)
+  seen, more = in_windows(beers, owner_db)
+  eating, more_eating = at_tables(meal)
+  days = week(room, coming + older)
   return flask.render_template(
     'club_bulldogs.html',
     room=room,
@@ -240,13 +302,21 @@ def page(room):
     is_member=bulldogs.is_member(room.me),
     runs=bulldogs.runs(room.me),
     tap=flask_wtf.FlaskForm(),
-    tonight=first,
-    next=coming[0] if coming else None,
-    plans=coming[1:],
+    pages=(bulldogs.page_of(day), bulldogs.page_of(day, True)),
+    small_door=bulldogs.on_two_lines(
+      room.menu.name if room.menu and room.menu.name else SMALL_DOOR
+    ),
+    beers=beers,
+    meal=meal,
+    # A meal that is over keeps its page, so there is no other one to call that day.
+    has_eaten=not meal and any(one['page'] == bulldogs.page_of(day, True) for one in older),
+    plans=[one for one in coming if one is not beers and one is not meal],
     seen=seen,
     more=more,
-    waits=bool(coming and room.drink and room.drink.of in coming[0]['going']),
-    week=week(room, {one['day']: one for one in coming}),
+    eating=eating,
+    more_eating=more_eating,
+    waits=bool(beers and room.drink and room.drink.of in beers['going']),
+    week=days,
     shelf=shelf_of(room),
     takes=bulldogs.LEVELS,
     standings=room.standings,
@@ -277,6 +347,12 @@ def tapped_or_400():
     flask.abort(400)
 
 
+def may_call(room, day, food):
+  """A tap calls one within the week, or on a day that has something on at the other door."""
+  away = (day - bulldogs.tonight(room.now)).days
+  return 0 <= away < bulldogs.WEEK or away > 0 and bool(bulldogs.get(room.book, day, not food))
+
+
 def twice(rule, **options):
   """The address of a page and the one that it has in the demo."""
 
@@ -290,19 +366,19 @@ def twice(rule, **options):
 @twice('/evenings/<day>/in/', methods=['POST'])
 @auth.login_required
 def bulldogs_in(day, demo):
-  """One tap on a day: in, or out again. The first one calls the evening."""
-  room, day = room_for(demo), day_or_404(day)
+  """One tap on a day: in, or out again. The first one calls the evening, or the meal."""
+  room, (day, food) = room_for(demo), page_or_404(day)
   tapped_or_400()
   if not bulldogs.is_member(room.me):
     flask.abort(403)
   if not flask.request.form.get('going'):
-    bulldogs.leave(room.book, day, room.me, room.now)
+    bulldogs.leave(room.book, day, room.me, room.now, food)
     return flask.redirect(room.home)
-  first = bulldogs.tonight(room.now)
-  if not bulldogs.get(room.book, day) and not 0 <= (day - first).days < bulldogs.WEEK:
+  if not bulldogs.get(room.book, day, food) and not may_call(room, day, food):
     return flask.redirect(room.home)  # from a page that was open for days
-  start = bulldogs.start_of(day, bulldogs.usual(room.evenings, day), room.now)
-  evening_db, called = bulldogs.come(room.book, day, room.me, start, room.now)
+  at = bulldogs.mealtime(room.evenings, day) if food else bulldogs.usual(room.evenings, day)
+  start = bulldogs.start_of(day, at, room.now)
+  evening_db, called = bulldogs.come(room.book, day, room.me, start, room.now, food=food)
   if called:
     room.tell(bulldogs_notify.called, evening_db)
   return flask.redirect(room.home)
@@ -312,18 +388,18 @@ def bulldogs_in(day, demo):
 @auth.login_required
 def bulldogs_off(day, demo):
   """Called off. Whoever did it can take that back."""
-  room, day = room_for(demo), day_or_404(day)
+  room, (day, food) = room_for(demo), page_or_404(day)
   tapped_or_400()
-  evening_db = bulldogs.get(room.book, day)
+  evening_db = bulldogs.get(room.book, day, food)
   if not evening_db:
     return flask.redirect(room.home)
   if not bulldogs.can_fix(room.me, evening_db):
     flask.abort(403)
-  bulldogs.call_off(room.book, day, room.me, room.now)
+  bulldogs.call_off(room.book, day, room.me, room.now, food)
   util.flash_undo(
     _('Ακυρώθηκε: {date}.', date=i18n.format_date(day, 'weekday')),
     _('Αναίρεση'),
-    room.url('bulldogs_back', day=day.isoformat()),
+    room.url('bulldogs_back', day=evening_db.key.id()),
   )
   if bulldogs.is_coming(evening_db, room.now):
     room.tell(bulldogs_notify.off, evening_db, room.me)
@@ -333,9 +409,9 @@ def bulldogs_off(day, demo):
 @twice('/evenings/<day>/back/', methods=['POST'])
 @auth.login_required
 def bulldogs_back(day, demo):
-  room, day = room_for(demo), day_or_404(day)
+  room, (day, food) = room_for(demo), page_or_404(day)
   tapped_or_400()
-  evening_db, heard = bulldogs.back_on(room.book, day, room.me, room.now)
+  evening_db, heard = bulldogs.back_on(room.book, day, room.me, room.now, food)
   if not evening_db:
     flask.flash(_('Δεν έγινε. Δοκίμασε ξανά.'), category='danger')
   elif heard and bulldogs.is_coming(evening_db, room.now):
@@ -392,6 +468,10 @@ def open_form(room, day, evening_db=None):
   form.what.choices = [
     (key, _(name)) for key, name in bulldogs.WHAT if key != bulldogs.SUMMIT or not room.hush
   ]
+  if not evening_db:
+    form.what.choices.append((bulldogs.FOOD, _('Φαγητό')))
+  elif bulldogs.is_food(evening_db):
+    form.note.label.text = _('Τι έμεινε από εκείνο το τραπέζι;')
   if flask.request.method == 'GET':
     form.day.data = day
     for name, answer in was.items():
@@ -442,15 +522,20 @@ def bulldogs_new(demo):
   if not old:
     del form.there, form.note
   if not form.validate_on_submit():
-    return form_page(room, form, was, old=old)
+    return form_page(room, form, was, old=old, eat=hour_text(bulldogs.mealtime(room.evenings, day)))
   day = form.day.data
   values, start = answers(form, day), bulldogs.start_of(day, hour_of(form), room.now)
   what, why, note = (values.get(name, '') for name in ('what', 'why', 'note'))
-  evening_db, called = bulldogs.come(room.book, day, room.me, start, room.now, what, why)
-  if not called:
+  food = what == bulldogs.FOOD
+  evening_db, called = bulldogs.come(
+    room.book, day, room.me, start, room.now, '' if food else what, why, food
+  )
+  if not called and food:
+    flask.flash(_('Εκείνη τη μέρα έχουμε ήδη φαγητό.'), category='warning')
+  elif not called:
     flask.flash(_('Εκείνη τη μέρα έχουμε ήδη μάζωξη.'), category='warning')
   elif old:
-    bulldogs.change(room.book, day, {'note': note}, *who_was_there(form, room))
+    bulldogs.change(room.book, day, {'note': note}, *who_was_there(form, room), food)
   else:
     room.tell(bulldogs_notify.called, evening_db)
   return flask.redirect(room.home)
@@ -460,8 +545,8 @@ def bulldogs_new(demo):
 @auth.login_required
 def bulldogs_evening(day, demo):
   """What it is, why and when. Once it has started, who is there and what is left of it."""
-  room, day = room_for(demo), day_or_404(day)
-  evening_db = bulldogs.get(room.book, day)
+  room, (day, food) = room_for(demo), page_or_404(day)
+  evening_db = bulldogs.get(room.book, day, food)
   if not evening_db:
     flask.abort(404)
   may = {
@@ -472,13 +557,14 @@ def bulldogs_evening(day, demo):
   }
   if not any(may.values()):
     flask.abort(403)
+  may['what'] = may['what'] and not food  # its hour says that
   form, was = open_form(room, day, evening_db)
   for name in (name for name, can in may.items() if not can):
     del form[name]
   if not form.validate_on_submit():
     return form_page(room, form, was, evening_db)
   evening_db, started_at = bulldogs.change(
-    room.book, day, answers(form, day), *who_was_there(form, room)
+    room.book, day, answers(form, day), *who_was_there(form, room), food
   )
   if not evening_db:
     flask.abort(404)  # called off in the meantime
@@ -494,7 +580,8 @@ def faces_of(room, evening_db):
   return list({db.key: db for db in (*user_dbs, *gone)}.values())
 
 
-def form_page(room, form, was, evening_db=None, old=False):
+def form_page(room, form, was, evening_db=None, old=False, eat=''):
+  """eat: the hour for whoever picks the food, until they have picked one."""
   one = row(evening_db, room, room.people()) if evening_db else None
   if one:
     title = i18n.format_date(one['day'], 'weekday')
@@ -509,6 +596,7 @@ def form_page(room, form, was, evening_db=None, old=False):
     was=was,
     one=one,
     old=old,
+    eat=eat,
     faces=faces_of(room, evening_db) if 'there' in form else [],
     tap=flask_wtf.FlaskForm(),
     can_call_off=bool(evening_db) and bulldogs.can_fix(room.me, evening_db),
@@ -580,6 +668,58 @@ def bulldogs_drink():
   else:
     flask.flash(_('Δεν έγινε. Δοκίμασε ξανά.'), category='danger')
   return flask.redirect(flask.url_for('club_bulldogs'))
+
+
+class MenuForm(flask_wtf.FlaskForm):
+  """What it says over the small door, and what they cook there (bulldogs.menu)."""
+
+  name = wtforms.StringField(
+    validators=[wtforms.validators.Optional(), wtforms.validators.Length(max=bulldogs.DOOR)],
+    filters=[util.strip_filter],
+  )
+  dishes = wtforms.StringField(
+    validators=[wtforms.validators.Optional(), wtforms.validators.Length(max=bulldogs.MENU)],
+    filters=[util.strip_filter, lambda text: (text or '').replace('\r\n', '\n')],
+  )
+
+
+@app.route('/clubs/bulldogs/menu/', methods=['POST'])
+@auth.login_required
+def bulldogs_menu():
+  """From the menu itself. What they have typed is what the place has today."""
+  if not bulldogs.runs(viewer()):
+    flask.abort(403)
+  form = MenuForm()
+  if form.validate_on_submit():
+    config_db = model.Config.get_master_db()
+    dishes = form.dishes.data or ''
+    if dishes != config_db.bulldogs_menu:
+      config_db.populate(bulldogs_menu=dishes, bulldogs_menu_day=slam_store.today())
+    config_db.bulldogs_food = form.name.data or ''
+    config_db.put()
+  else:
+    flask.flash(_('Δεν έγινε. Δοκίμασε ξανά.'), category='danger')
+  return flask.redirect(flask.url_for('club_bulldogs') + '#menu')
+
+
+@page_files.takes(bulldogs.CLUB, bulldogs.runs, 64 * 1024, 'This is not a file of the Bulldogs.')
+def put_doors(file):
+  """{'food', 'menu', 'day'}: what the menu says and when it was like that. 'pub' counts only for
+  as long as nobody has typed one."""
+  longest = {'food': bulldogs.DOOR, 'menu': bulldogs.MENU, 'pub': LONGEST}
+  texts = {name: str(file.get(name) or '').strip() for name in longest}
+  menu = bulldogs.menu(texts['food'], texts['menu'], date.fromisoformat(str(file.get('day'))))
+  if not menu or not menu.groups or any(len(texts[name]) > longest[name] for name in longest):
+    raise ValueError('Not a menu')
+  config_db = model.Config.get_master_db()
+  config_db.populate(
+    bulldogs_food=menu.name,
+    bulldogs_menu=menu.text,
+    bulldogs_menu_day=menu.day,
+    bulldogs_pub=config_db.bulldogs_pub or texts['pub'],
+  )
+  config_db.put()
+  return 'The small door has its menu: %d dishes.' % sum(len(dishes) for _, dishes in menu.groups)
 
 
 @app.template_global()

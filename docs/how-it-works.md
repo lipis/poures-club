@@ -15,7 +15,7 @@ Tennis always comes first; the rest are the undercard.
 | Marathon, Cycling | rankings of the members' personal records, from their watches |
 | Trails | trail runs, hikes and mountains, from the same watches: who climbed the most, and how high each of us has been |
 | Agents | a page for the ones who play with AI, by invitation only |
-| Bulldogs | the regulars of a pub: who is in tonight, and a beer mat from every evening. Which pub it is, only they know |
+| Bulldogs | the regulars of a pub: who is in tonight, who eats next door, and a beer mat from every evening. Which pub it is, only they know |
 | Warcraft III | where it all started, in 2002 |
 
 Some more are only a name so far: padel, beach volley, 3 on 3.
@@ -1022,8 +1022,12 @@ point, the longest trail run, the longest hike, and all the climbing together.
 
 Some of us are regulars at the same pub, and it's where we celebrate, hold our meetings and
 take the big decisions. Which one it is they only say inside: whoever runs the club writes it
-in its room, and everybody else finds the front of a pub at night, with shadows behind the
+in its room, and everybody else finds a street of New York at night, with shadows behind the
 glass.
+
+The pub is on the left, and on its right is the smaller door of the same people, with burgers,
+brunch and lunch. The street has the season outside: snow in the winter, with lights, a tree and
+two dogs in Santa hats until 7 January, then blossom, an open hydrant and pumpkins.
 
 - **One tap is all it takes.** The next seven days are glasses on a blackboard. Whoever taps
   one first calls that evening, and nobody has to say yes to it. The next ones are in, and
@@ -1032,12 +1036,19 @@ glass.
   when the hour changes, when it's off or back on, and in the morning of the day.
 - **It needs no reason.** Whoever has one writes it down. When nobody does it's somebody's
   birthday, somebody's birthday as a dog, or else that it's a Thursday.
+- **The door on the right has a tap of its own.** It works like the glasses, with a burger for
+  every day that gets a slice taller with each one who comes. Nobody has to say when or what: it
+  is an hour before the beers of that day, or else when it was the last time, and the hour says
+  whether it's brunch, lunch or a burger. What they cook there hangs on the page as a menu, with
+  where it is from and when it was like that. Whoever runs the club types it, or it comes in a
+  file. The next meal is on the blackboard of Poures TV too, for whoever may see it.
 - **Everybody has seven birthdays a year,** because that's how dogs count: their own, and every
   seventh of a year after it. Whose is coming this week is on the blackboard, and an evening for
   one of those leaves a beer mat with a bone on it. None of it says how old anybody is.
-- **Whoever is in is at a window of the pub**, and the captain is at its door.
-- **Everybody has a glass on the shelf**, as full as the last ten evenings saw them. Whoever
-  looks from outside sees them all full.
+- **Whoever is in is at a window**, of the pub or of the smaller door, and the captain is at the
+  door of the pub.
+- **Everybody has a glass on the shelf**, as full as the last ten evenings at the pub saw them.
+  Whoever looks from outside sees them all full.
 - **There is a drink with one of us in its name.** It has a poster inside, and whoever runs the
   club writes on it what it's called and, once somebody tells us, what's in it. Whoever has
   their name in it has that on the shelf in the place of a beer.
@@ -1046,10 +1057,11 @@ glass.
   graduation: ten evenings, and at least one of them with everybody who comes these days. The
   page says how many you still need and who you haven't had a beer with, and nobody types any of
   it. On top of the stairs is the god of the Bulldogs, and the only way there is a drink with
-  your name.
-- **Every evening leaves a beer mat**: when it was, why, who was there, and one line about what
-  was said or decided, from anybody who was. Whoever forgot to tap has a week to say that they
-  were there too, and an old one that nobody wrote down goes up at any time.
+  your name. Only the beers count for it, not the meals.
+- **Every evening leaves a beer mat, and so does every meal**: when it was, why, who was there,
+  and one line about what was said or decided, from anybody who was. Whoever forgot to tap has a
+  week to say that they were there too, and an old one that nobody wrote down goes up at any
+  time.
 - **Whoever called it and whoever runs the club** call it off, and take that back. Until it's
   over any member changes its hour and its reason.
 

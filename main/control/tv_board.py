@@ -1,8 +1,9 @@
 """The blackboard outside the pub of the Bulldogs, an ad of Poures TV: what is on tonight.
 
-Whoever may see their evenings (bulldogs.py) reads the next one: the day, the hour and why, as
-on their page. Never who comes or where it is, and one about a summit is an evening like the
-rest, because a TV can hang on a wall. When nobody has called one it says how little that takes.
+Whoever may see their evenings (bulldogs.py) reads the next one, or the next meal at the small
+door: the day, the hour and why, as on their page. Never who comes or where it is, and one about
+a summit is an evening like the rest, because a TV can hang on a wall. When nobody has called one
+it says how little that takes.
 
 Everybody else reads the special of the day, one for each day of the week. No such evening was
 ever called, and it shows: that there are real ones, or when, is nothing for out here."""
@@ -36,36 +37,38 @@ BIG_DAYS = {
   (12, 31): ('clock', 'Αντίστροφη μέτρηση', 'Ξεκινάμε από τις έξι, για σιγουριά.'),
   (1, 1): ('fizz', 'Καλή χρονιά', 'Πείτε το σιγά, παρακαλώ.'),
 }
-# What the real ones have, by what they are (bulldogs.WHAT).
-DRAWN = {bulldogs.PARTY: 'dog', bulldogs.MEETING: 'notes'}
+# What the real ones have, by their beer mat (bulldogs.label).
+DRAWN = {
+  bulldogs.PARTY: 'dog',
+  bulldogs.BONE: 'dog',
+  bulldogs.MEETING: 'notes',
+  bulldogs.BRUNCH: 'egg',
+  bulldogs.LUNCH: 'burger',
+  bulldogs.BURGER: 'burger',
+}
 
 
 def special_of(day):
   return BIG_DAYS.get((day.month, day.day)) or SPECIALS[day.weekday()]
 
 
-def next_evening(viewer, now):
-  """The one that is on or comes next, once a slip of whoever called it isn't one any more."""
-  found = bulldogs.next_up(now)
-  if found and now < (found.created or now) + bulldogs.QUIET:
-    return None
-  return found
-
-
 def real_one(evening_db, viewer, now):
-  members = bulldogs.members()
   when = bulldogs.when_text(evening_db, now)
   hour = f'{bulldogs.to_local(evening_db.starts_at):%H:%M}'
-  reason = bulldogs.reason(evening_db, members, now, hush=True)
-  is_in = viewer.member_db and viewer.member_db.key in evening_db.going_keys
-  foot = _('Είσαι μέσα.') if is_in else _('Πάτα το ποτήρι σου και είσαι μέσα.')
+  mat, reason = bulldogs.label(evening_db, bulldogs.members(), now, hush=True)
+  if viewer.member_db and viewer.member_db.key in evening_db.going_keys:
+    foot = _('Είσαι μέσα.')
+  elif bulldogs.is_food(evening_db):
+    foot = _('Πάτα το burger σου και είσαι μέσα.')
+  else:
+    foot = _('Πάτα το ποτήρι σου και είσαι μέσα.')
   return dict(
     news='Bulldogs: %s, %s. %s' % (when, hour, reason),
     when=when,
     hour=hour,
     title=reason,
     foot=foot if clubs.BULLDOGS in viewer.clubs else '',
-    drawn=DRAWN.get(bulldogs.kind_of(evening_db, members, hush=True), 'beers'),
+    drawn=DRAWN.get(mat, 'beers'),
   )
 
 
@@ -73,7 +76,7 @@ def real_one(evening_db, viewer, now):
 def tonight(viewer):
   sees = bulldogs.can_see(viewer.member_db)
   now = datetime.utcnow()
-  evening_db = next_evening(viewer, now) if sees else None
+  evening_db = bulldogs.next_up(now, heard=True) if sees else None
   why = _('Το βλέπεις γιατί ο πίνακας είναι έξω από την πόρτα.')
   if clubs.BULLDOGS in viewer.clubs:
     why = _('Το βλέπεις γιατί είσαι από τους θαμώνες.')

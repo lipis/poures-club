@@ -1,4 +1,5 @@
-## The pieces of the Bulldogs' page (control/bulldog.py): the front of the pub, a glass, a face.
+## The pieces of the Bulldogs' page (control/bulldog.py): the street with its two doors, a glass, a
+## burger, a face.
 # import 'macro/potato.html' as spud
 
 ## Somebody's face. The made-up ones of the demo are potatoes, drawn once (sprites).
@@ -18,28 +19,47 @@
   </svg>
 # endmacro
 
-## The pub at night. name is over its door, and seen are the ones who are in there, each at
-## their window: [(who, (x, y, width))] in the 720 x 480 of the drawing. Without them there are
-## only shadows behind the glass, for whoever isn't to know. long: our own drink waits on the
-## barrel, next to the beers.
-# macro front(name, seen=(), more=0, shadows=false, long=false)
-  # set size = [34, 640 / (name|length + 1)]|min
+## The two of them at night, next to each other in New York: the pub on the left and on the right
+## the smaller one, with the food. pub and food are what it says over each door, food on two
+## lines. seen and eating are the ones who are in there, each at their window: [(who, (x, y,
+## width))] in the 800 x 600 of the drawing. Without them there are only shadows behind the glass,
+## for whoever isn't to know. long: our own drink waits on the barrel, between the beers.
+# macro street(season, holidays, pub, food, seen=(), more=0, eating=(), more_eating=0, shadows=false, long=false)
+  # set size = [34, 540 / (pub|length + 1)]|min
+  # set widest = food|map('length')|max
+  # set letters = [25 if food[1] else 36, 270 / (widest + 0.5)]|min
   <div class="dogs-front" aria-hidden="true">
-    <img class="dogs-house" src="/p/img/bulldogs/front.svg" alt="" width="720" height="480">
-    <svg class="dogs-name" viewBox="0 0 720 480"><text x="300" y="{{(245 + size * 0.36)|round(1)}}" font-size="{{size|round(1)}}" text-anchor="middle">{{name}}</text></svg>
+    <span class="dogs-city"></span>
+    # for part in ['', '-' ~ season] + (['-christmas'] if holidays else [])
+      <img class="dogs-house" src="/p/img/bulldogs/street{{part}}.svg" alt="" width="800" height="600">
+    # endfor
+    <span class="dogs-air"></span>
+    <svg class="dogs-name" viewBox="0 0 800 600" text-anchor="middle">
+      <text x="234" y="{{(301 + size * 0.36)|round(1)}}" font-size="{{size|round(1)}}">{{pub}}</text>
+      # for line in food if line
+        <text class="is-{{loop.index}}" x="576" y="{{(289 + letters * (0.36 + (loop.index0 - (loop.length - 1) / 2) * 1.1))|round(1)}}" font-size="{{letters|round(1)}}">{{line}}</text>
+      # endfor
+    </svg>
     # if shadows
-      <img class="dogs-shadows" src="/p/img/bulldogs/shadows.svg" alt="" width="720" height="480">
+      <img class="dogs-shadows" src="/p/img/bulldogs/shadows.svg" alt="" width="800" height="600">
     # endif
-    # for who, spot in seen
+    # for who, spot in seen|list + eating|list
       <span class="dogs-spot" style="--x: {{spot[0]}}; --y: {{spot[1]}}; --w: {{spot[2]}}; --n: {{loop.index0}}" title="{{who.nickname or who.name}}">{{face(who)}}</span>
     # endfor
     # if more
       <span class="dogs-more">+{{more}}</span>
     # endif
+    # if more_eating
+      <span class="dogs-more is-food">+{{more_eating}}</span>
+    # endif
     # if long
       <span class="dogs-waits">{{glass(1, 'long')}}</span>
     # endif
+    # if eating or shadows
+      <svg class="dogs-steam" viewBox="0 0 60 50"><path d="M12 48q-7-8 0-16t0-16"/><path d="M30 44q-7-8 0-16t0-16"/><path d="M48 48q-7-8 0-16t0-16"/></svg>
+    # endif
     <img class="dogs-sign" src="/p/img/bulldogs/sign.svg" alt="" width="124" height="160">
+    <img class="dogs-cab" src="/p/img/bulldogs/cab.svg" alt="" width="268" height="86">
   </div>
 # endmacro
 
@@ -49,27 +69,38 @@
   <span class="dogs-glass{{' is-' ~ look if look}}" style="--level: {{level}}" aria-hidden="true"></span>
 # endmacro
 
+## A slice for each of the ones who eat, and only its outline when nobody does. tall: 0 to 4.
+# macro burger(tall)
+  <img class="dogs-burger" src="/p/img/bulldogs/burger-{{tall}}.svg" alt="" width="54" height="62">
+# endmacro
+
+## Which of the two doors it is, in front of a line.
+# macro door(one)
+  <img class="dogs-door" src="/p/img/bulldogs/{{one.mat if one.food else 'beers'}}.svg" alt="" width="24" height="24">
+# endmacro
+
 ## Next to whoever has a birthday as a dog.
 # macro bone()
   <svg class="dogs-bone" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.3h7a2.1 2.1 0 1 1 2.5 1.7 2.1 2.1 0 1 1-2.5 1.7h-7a2.1 2.1 0 1 1-2.5-1.7 2.1 2.1 0 1 1 2.5-1.7z"/></svg>
 # endmacro
 
-## The tap that puts them in one, and out of it again. look: the classes of the button.
-# macro answer(room, one, tap, yes, look='btn btn-primary', on='btn btn-default')
-  <form class="dogs-answer" method="POST" action="{{room.url('bulldogs_in', day=one.day.isoformat())}}" hx-swap="innerHTML show:none">
+## The tap that puts them in one, and out of it again. look: the classes of the button. A one with
+## nothing but its page is still to be called.
+# macro answer(room, one, tap, yes, look='btn btn-primary', on='btn btn-default', icon=none)
+  <form class="dogs-answer" method="POST" action="{{room.url('bulldogs_in', day=one.page)}}" hx-swap="innerHTML show:none">
     {{tap.csrf_token}}
     # if one.is_in
-      <button class="{{on}} is-in" aria-pressed="true" title="{{_('Πάτα για να το πάρεις πίσω')}}"><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Είσαι μέσα') if one.coming else _('Ήσουν κι εσύ')}}</button>
+      <button class="{{on}} is-in" aria-pressed="true" title="{{_('Πάτα για να το πάρεις πίσω')}}"><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Ήσουν κι εσύ') if not one.coming else _('Πεινάς') if one.food else _('Είσαι μέσα')}}</button>
     # else
       <input type="hidden" name="going" value="1">
-      <button class="{{look}}" aria-pressed="false">{{yes}}</button>
+      <button class="{{look}}" aria-pressed="false">{% if icon %}<img src="/p/img/bulldogs/{{icon}}.svg" alt="" width="28" height="28"> {% endif %}{{yes}}</button>
     # endif
   </form>
 # endmacro
 
 # macro pencil(room, one)
   # if one.can_change
-    <a class="dogs-pencil" href="{{room.url('bulldogs_evening', day=one.day.isoformat())}}" title="{{_('Αλλαγή')}}" aria-label="{{_('Αλλαγή')}}: {{one.day|date_text('weekday')}}"><span class="bi bi-pencil" aria-hidden="true"></span></a>
+    <a class="dogs-pencil" href="{{room.url('bulldogs_evening', day=one.page)}}" title="{{_('Αλλαγή')}}" aria-label="{{_('Αλλαγή')}}: {{one.day|date_text('weekday')}}"><span class="bi bi-pencil" aria-hidden="true"></span></a>
   # endif
 # endmacro
 

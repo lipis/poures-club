@@ -18,6 +18,8 @@ class SeasonsTest(unittest.TestCase):
     self.assertTrue(seasons.poker_christmas('club_poker', date(2027, 12, 31)))
     self.assertTrue(seasons.poker_christmas('club_poker', date(2027, 1, 7)))
     self.assertFalse(seasons.poker_christmas('club_poker', date(2027, 1, 8)))
+    days = (date(2026, 11, 30), date(2026, 12, 1), date(2027, 1, 7), date(2027, 1, 8))
+    self.assertEqual(list(map(seasons.christmas, days)), [False, True, True, False])
 
   def test_christmas_is_for_poker_pages(self):
     for endpoint in ('club_poker', 'rules_poker', 'poker_night', 'poker_new', 'poker_clock'):

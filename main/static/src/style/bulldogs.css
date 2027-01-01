@@ -1,5 +1,6 @@
-/* The Bulldogs' page (club_bulldogs.html): the front of the pub at night, the week on its
-   blackboard, everybody's glass on a shelf and a wall of beer mats. */
+/* The Bulldogs' page (club_bulldogs.html): the pub at night and the smaller door with the food
+   on its right, on a street of New York that has the season outside. Then the week on the
+   blackboard, everybody's glass on a shelf, the menu and a wall of beer mats. */
 
 .dogs-page {
   --paint: color-mix(in srgb, var(--oc-red-9) 58%, var(--oc-gray-9));
@@ -30,15 +31,38 @@
   position: absolute;
 }
 
-/* The top: the words and, next to them or under them, the pub. */
+/* The top: the words and, next to them or under them, the street. The sky is that of the season,
+   dark enough for the words whatever it is. */
 .history-page .dogs-hero {
+  --sky: color-mix(in srgb, var(--oc-indigo-9) 34%, var(--oc-gray-9));
+  --far: color-mix(in srgb, var(--oc-indigo-8) 52%, var(--oc-gray-9));
+  --walk: var(--oc-gray-7);
+  --kerb: var(--oc-gray-6);
+  --pavement: url('/p/img/bulldogs/pavement.svg') calc(2000px - 6.875cqw);
+  --side: 18px;
   isolation: isolate;
   display: grid;
   gap: 8px;
-  padding: 28px 18px 0;
-  background: linear-gradient(165deg, color-mix(in srgb, var(--oc-indigo-9) 34%, var(--oc-gray-9)), color-mix(in srgb, var(--oc-red-9) 26%, var(--oc-gray-9)));
+  padding: 28px var(--side) 0;
+  background: linear-gradient(var(--sky), var(--far));
+  &.is-winter {
+    --walk: var(--oc-gray-2);
+    --kerb: var(--oc-white);
+    --pavement: url('/p/img/bulldogs/pavement-winter.svg') 2000px;
+  }
+  &.is-spring {
+    --far: color-mix(in srgb, var(--oc-grape-7) 56%, var(--oc-gray-9));
+  }
+  &.is-summer {
+    --sky: color-mix(in srgb, var(--oc-indigo-9) 58%, var(--oc-gray-9));
+    --far: color-mix(in srgb, var(--oc-pink-8) 58%, var(--oc-gray-9));
+  }
+  &.is-autumn {
+    --far: color-mix(in srgb, var(--oc-orange-9) 46%, var(--oc-gray-9));
+  }
   @media (--tablet-up) {
-    padding: 36px 32px 0;
+    --side: 32px;
+    padding-top: 36px;
   }
   @media (--laptop-up) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
@@ -50,35 +74,51 @@
   }
 }
 
+/* The words are over whatever goes on behind them, and end over the pavement. */
 .dogs-hello {
+  position: relative;
+  z-index: 2;
   min-width: 0;
   @media (--laptop-up) {
     align-self: center;
-    padding-bottom: 36px;
+    padding-bottom: 108px;
   }
 }
 
+/* The drawing goes to the edges of the card, where the street goes on. */
 .dogs-front {
   position: relative;
   align-self: end;
-  width: calc(100% + 36px);
-  margin: 0 -18px;
+  width: calc(100% + 2 * var(--side));
+  margin: 0 calc(-1 * var(--side));
   container-type: inline-size;
-  @media (--tablet-up) {
-    width: 100%;
-    max-width: 720px;
-    margin: 0 auto;
+  @media (--laptop-up) {
+    width: calc(100% + var(--side));
+    margin-left: 0;
   }
 }
 
-/* The pavement goes on, past the end of the drawing. */
+/* The pavement and the road go on, past the end of the drawing. Under it they are plain. */
 .dogs-front::before {
   position: absolute;
   inset: auto -2000px 0;
   z-index: -1;
-  height: 10%;
-  background: linear-gradient(var(--oc-gray-9) 0 6%, var(--oc-gray-7) 0 29%, var(--oc-gray-8) 0 33%, var(--oc-gray-7) 0);
+  height: 20.667%;
+  background: linear-gradient(transparent 8.1%, var(--oc-gray-9) 0 10.5%, var(--walk) 0 41.9%, var(--kerb) 0 48.4%, var(--oc-gray-8) 0) 2000px 0 / 100% 100% no-repeat, var(--pavement) 0 / auto 100% repeat-x;
   content: '';
+}
+
+/* The skyline of the club's New York, with its tower between the burger and the tree. It is
+   as far as the street is, but not behind the words. */
+.dogs-city {
+  position: absolute;
+  inset: auto -2000px 19%;
+  z-index: -1;
+  height: 45cqw;
+  background: url('/p/img/nyc/manhattan.svg') calc(2000px - 11.5cqw) 0 / 261cqw 45cqw repeat-x;
+  @media (--laptop-up) {
+    mask: linear-gradient(90deg, transparent calc(2000px - 20cqw), black 2000px);
+  }
 }
 
 .dogs-house,
@@ -89,6 +129,7 @@
   height: auto;
 }
 
+.dogs-house + .dogs-house,
 .dogs-shadows,
 .dogs-name {
   position: absolute;
@@ -102,14 +143,140 @@
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  .is-1 {
+    fill: var(--oc-white);
+  }
+}
+
+/* What is in the air over the houses, and not over any words or faces: snow until the spring,
+   petals, fireflies, leaves. Two layers of a tile that falls by itself and starts again. */
+.dogs-air {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  mask: linear-gradient(transparent, black 12%);
+  pointer-events: none;
+  @media (--laptop-up) {
+    inset: -40px 0 0 -90px;
+    mask: linear-gradient(90deg, transparent, black 110px);
+  }
+  &::before,
+  &::after {
+    position: absolute;
+    inset: -240px 0 0;
+    background: var(--falls) 0 0 / 240px;
+    opacity: 0.6;
+    animation: dogs-fall 24s linear infinite;
+    content: '';
+  }
+  &::after {
+    inset: -340px 0 0;
+    background-position: 110px 40px;
+    background-size: 340px;
+    opacity: 0.95;
+    animation: dogs-fall-near 17s linear infinite;
+  }
+  .is-winter & {
+    --falls: url('/p/img/christmas/snow.svg');
+  }
+  .is-spring & {
+    --falls: url('/p/img/bulldogs/petals.svg');
+  }
+  .is-autumn & {
+    --falls: url('/p/img/bulldogs/leaves.svg');
+  }
+  .is-summer &::before,
+  .is-summer &::after {
+    inset: 45% 0 12%;
+    background: radial-gradient(1.8px 1.8px at 24px 30px, var(--oc-yellow-3) 99%, transparent), radial-gradient(1.8px 1.8px at 150px 74px, var(--oc-yellow-3) 99%, transparent), radial-gradient(1.8px 1.8px at 92px 118px, var(--oc-yellow-3) 99%, transparent);
+    background-size: 210px 140px;
+    animation: dogs-glow 2.8s ease-in-out infinite alternate;
+  }
+  .is-summer &::after {
+    background-position: 100px 60px;
+    animation-delay: -1.7s;
+  }
+}
+@keyframes dogs-fall {
+  to {
+    transform: translateY(240px);
+  }
+}
+@keyframes dogs-fall-near {
+  to {
+    transform: translateY(340px);
+  }
+}
+@keyframes dogs-glow {
+  from {
+    opacity: 0.1;
+  }
+}
+
+/* One of the taxis of the city, with a dog at its window. */
+.dogs-cab {
+  position: absolute;
+  bottom: 1.4%;
+  left: 5%;
+  width: 29%;
+  height: auto;
+  animation: dogs-ride 19s linear infinite;
+  @media (--laptop-up) {
+    left: -62%;
+  }
+}
+@keyframes dogs-ride {
+  from {
+    transform: translateX(calc(-40cqw - 620px));
+  }
+  70%,
+  to {
+    transform: translateX(170cqw);
+  }
+}
+
+/* It's hot up there as long as somebody eats. */
+.dogs-steam {
+  position: absolute;
+  top: 16.5%;
+  left: 66%;
+  width: 8.4%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--oc-white);
+  stroke-linecap: round;
+  stroke-width: 4.5;
+  path {
+    opacity: 0.55;
+    animation: dogs-steam 3.6s ease-in-out infinite;
+    &:nth-child(2) {
+      animation-delay: -1.2s;
+    }
+    &:nth-child(3) {
+      animation-delay: -2.4s;
+    }
+  }
+}
+@keyframes dogs-steam {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  45% {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
 }
 
 /* Somebody at their window. */
 .dogs-spot {
   position: absolute;
-  top: calc(var(--y) / 480 * 100%);
-  left: calc(var(--x) / 720 * 100%);
-  width: calc(var(--w) / 720 * 100%);
+  top: calc(var(--y) / 600 * 100%);
+  left: calc(var(--x) / 800 * 100%);
+  width: calc(var(--w) / 800 * 100%);
   aspect-ratio: 1;
   animation: dogs-in 0.5s calc(var(--n) * 60ms) both;
   .dogs-face {
@@ -128,29 +295,33 @@
 
 .dogs-more {
   position: absolute;
-  top: 79%;
-  left: 8%;
+  top: 75.4%;
+  left: 7.4%;
   padding: 0.4cqw 1.6cqw;
   border-radius: 1.4cqw;
   background: var(--oc-gray-9);
   color: var(--oc-yellow-4);
-  font-size: 3.4cqw;
+  font-size: 3.2cqw;
   font-weight: 800;
+  &.is-food {
+    left: 59.2%;
+    color: var(--oc-lime-4);
+  }
 }
 
 /* Our own drink on the barrel, between the two beers. */
 .dogs-waits {
-  --glass: 4.4cqw;
+  --glass: 3.5cqw;
   position: absolute;
-  bottom: calc(120 / 480 * 100%);
-  left: calc(618 / 720 * 100%);
+  bottom: calc(172 / 600 * 100%);
+  left: calc(13 / 800 * 100%);
 }
 
 .dogs-sign {
   position: absolute;
-  top: calc(130 / 480 * 100%);
-  left: calc(572 / 720 * 100%);
-  width: calc(124 / 720 * 100%);
+  top: calc(130 / 600 * 100%);
+  left: calc(48 / 800 * 100%);
+  width: calc(99 / 800 * 100%);
   height: auto;
   transform-origin: 50% 0;
   animation: dogs-swing 5s ease-in-out infinite alternate;
@@ -188,20 +359,61 @@
   }
 }
 
-.history-page .dogs-hero .dogs-when {
-  margin: 0 0 2px;
+.dogs-when {
+  display: flex;
+  align-items: center;
+  gap: 0 6px;
+  min-height: 44px;
   color: var(--oc-yellow-4);
   font-size: 17px;
   font-weight: 700;
   b {
     font-weight: 800;
   }
+  .dogs-pencil {
+    margin-left: 4px;
+    @media (--phone) {
+      margin-left: auto;
+    }
+  }
+}
+
+/* And the food of the same day, on a line of its own. */
+.dogs-also {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 6px;
+  .dogs-door {
+    width: 30px;
+    height: 30px;
+  }
+  .dogs-in {
+    @media (--phone) {
+      flex: 1;
+    }
+    b {
+      color: var(--oc-lime-4);
+    }
+  }
+}
+
+.dogs-door {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  vertical-align: -0.35em;
 }
 
 .history-page .dogs-hero .dogs-in,
 .history-page .dogs-hero .dogs-hush {
   margin: 6px 0 0;
   font-size: 15px;
+}
+
+.history-page .dogs-hero .dogs-also .dogs-in {
+  margin: 0;
 }
 
 .history-page .dogs-hero .dogs-hush {
@@ -234,31 +446,53 @@
   }
 }
 
+/* A button for each door, as wide as each other. */
 .dogs-taps {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+  max-width: 400px;
   margin-top: 16px;
 }
 
 .dogs-go {
-  min-width: 170px;
-  padding: 14px 26px;
+  --tap: var(--oc-yellow-4);
+  --tap-end: var(--oc-yellow-6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  min-height: 56px;
+  padding: 6px 12px;
   border: 0;
   border-radius: 14px;
-  background: linear-gradient(var(--oc-yellow-4), var(--oc-yellow-6));
+  background: linear-gradient(var(--tap), var(--tap-end));
   color: var(--oc-gray-9);
   font-size: 19px;
   font-weight: 800;
+  line-height: 1.12;
+  white-space: normal;
+  @media (--phone) {
+    font-size: 17px;
+  }
+  &.is-food {
+    --tap: var(--oc-lime-4);
+    --tap-end: var(--oc-lime-6);
+  }
   &:hover,
   &:focus {
-    background: var(--oc-yellow-3);
+    background: var(--tap);
     color: var(--oc-gray-9);
   }
   &.is-in {
-    background: color-mix(in srgb, var(--oc-yellow-4) 16%, transparent);
-    box-shadow: inset 0 0 0 2px var(--oc-yellow-4);
-    color: var(--oc-yellow-3);
+    background: color-mix(in srgb, var(--tap) 16%, color-mix(in srgb, var(--oc-gray-9) 45%, transparent));
+    box-shadow: inset 0 0 0 2px var(--tap);
+    color: var(--tap);
+  }
+  img {
+    flex: none;
   }
 }
 
@@ -324,16 +558,7 @@
   }
 }
 
-/* The week and the shelf, next to each other where there is room ---------------------------- */
-.dogs-room {
-  display: grid;
-  gap: 18px;
-  margin-bottom: 28px;
-  @media (--laptop-up) {
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  }
-}
-
+/* The week, and next to it whatever else there is to say about it ---------------------------- */
 .dogs-board {
   min-width: 0;
   padding: 18px 10px 14px;
@@ -346,7 +571,8 @@
   @media (--tablet-up) {
     padding: 22px 22px 18px;
   }
-  h2 {
+  h2,
+  h3 {
     margin: 0 0 14px;
     color: var(--oc-white);
     font-family: var(--font-family-hand);
@@ -354,6 +580,10 @@
     font-weight: 400;
     letter-spacing: 0;
     text-align: center;
+  }
+  h3 {
+    margin: 12px 0 2px;
+    font-size: 25px;
   }
 }
 
@@ -405,12 +635,50 @@
   .is-bone .dogs-day {
     color: var(--oc-orange-3);
   }
+  &.is-food {
+    [aria-pressed='true'],
+    .is-in .dogs-cell {
+      background: color-mix(in srgb, var(--oc-lime-4) 18%, transparent);
+      box-shadow: inset 0 0 0 2px var(--oc-lime-4);
+      color: var(--oc-lime-1);
+    }
+  }
+}
+
+/* The row is as high as the tallest one of the week. */
+.dogs-burger {
+  width: calc(var(--glass) * 1.18);
+  height: auto;
+  aspect-ratio: 54 / var(--high);
+  object-fit: cover;
+  object-position: 50% 100%;
 }
 
 .dogs-board {
   --glass: 28px;
   @media (--tablet-up) {
     --glass: 40px;
+  }
+}
+
+/* On the page it has two halves, where there is room: the week, and what is on. With nothing
+   on, the week is in the middle. The tour has only the glasses (tour.css). */
+.dogs-page .dogs-board {
+  margin-bottom: 28px;
+  @media (--tablet-up) {
+    --glass: 46px;
+  }
+  @media (--laptop-up) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    gap: 0 44px;
+    padding: 24px 32px 22px;
+  }
+  &.is-bare {
+    @media (--laptop-up) {
+      grid-template-columns: minmax(0, 620px);
+      justify-content: center;
+    }
   }
 }
 
@@ -470,7 +738,7 @@
   list-style: none;
   li {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 0 4px;
     padding: 9px 0;
@@ -501,13 +769,12 @@
     color: var(--oc-yellow-2);
     font-size: 15px;
   }
-  .dogs-pencil {
+  .dogs-do {
+    display: flex;
     grid-column: 2;
     grid-row: 1 / span 2;
-  }
-  .dogs-answer {
-    grid-column: 3;
-    grid-row: 1 / span 2;
+    align-items: center;
+    gap: 4px;
   }
   /* The taps go next to the names, or under them where these need the room. */
   @media (--phone) {
@@ -522,12 +789,15 @@
       order: 1;
     }
     p.dogs-in {
-      flex: 1 1 5.6em;
+      flex: 1 1 auto;
       order: 0;
       min-width: 5.6em;
     }
     p:first-child {
       order: -1;
+    }
+    .dogs-do {
+      margin-top: 4px;
     }
   }
 }
@@ -567,21 +837,18 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  margin-bottom: 0;
+  margin-bottom: 28px;
   padding: 20px 18px 12px;
   border: 1px solid var(--ui-border);
   border-radius: 14px;
   background: var(--ui-card);
   box-shadow: var(--ui-shadow);
-  .dogs-menu + & {
-    margin-bottom: 28px;
-  }
   @media (--tablet-up) {
     padding: 24px 26px 16px;
   }
   ul {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
     flex: 1;
     align-content: space-evenly;
     margin: 14px 0 0;
@@ -1066,6 +1333,130 @@
   }
 }
 
+/* The menu of the small door, as in a diner: a band of tiles over the paper and what they cook in
+   columns. On a phone the dishes run on, one after the other ---------------------------------- */
+.dogs-diner {
+  --cook: color-mix(in srgb, var(--oc-orange-9) 88%, var(--oc-red-9));
+  position: relative;
+  margin-bottom: 28px;
+  padding: 40px 18px 18px;
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  background: conic-gradient(var(--oc-gray-9) 25%, var(--oc-white) 0 50%, var(--oc-gray-9) 0 75%, var(--oc-white) 0) 0 0 / 24px 24px repeat-x, var(--oc-yellow-0);
+  box-shadow: var(--ui-shadow);
+  color: var(--oc-gray-9);
+  @media (--tablet-up) {
+    padding: 46px 32px 24px;
+  }
+  > header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    img {
+      flex: none;
+      @media (--tablet-up) {
+        width: 84px;
+        height: 84px;
+      }
+    }
+    > div {
+      min-width: 0;
+    }
+    p {
+      margin: 0;
+      color: var(--oc-gray-7);
+      font-size: 14px;
+      font-weight: 700;
+    }
+    h2 {
+      color: var(--cook);
+      font-size: min(28px, 7.4vw);
+      line-height: 1.05;
+      overflow-wrap: anywhere;
+      text-wrap: balance;
+      @media (--tablet-up) {
+        font-size: 42px;
+      }
+    }
+  }
+  /* Room for the pencil. */
+  &:has(> details) > header > div {
+    padding-right: 44px;
+  }
+  > details {
+    form {
+      display: grid;
+      gap: 8px;
+      max-width: 560px;
+      margin-top: 14px;
+    }
+    summary {
+      position: absolute;
+      top: 32px;
+      right: 8px;
+      list-style: none;
+      cursor: pointer;
+    }
+    &[open] .dogs-pencil {
+      display: none;
+    }
+  }
+  /* What they write takes the place of what they read. */
+  &:has([open]) :is(.dogs-groups, .dogs-source) {
+    display: none;
+  }
+}
+
+.dogs-groups {
+  display: grid;
+  gap: 16px 32px;
+  margin-top: 18px;
+  @media (--tablet-up) {
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    margin-top: 22px;
+  }
+  h3 {
+    margin: 0 0 6px;
+    padding-bottom: 5px;
+    border-bottom: 3px solid var(--cook);
+    font-size: 19px;
+    font-weight: 800;
+  }
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  li {
+    overflow-wrap: anywhere;
+    @media (--tablet-up) {
+      padding: 3px 0;
+    }
+    @media (--phone) {
+      display: inline-block;
+      &:not(:last-child)::after {
+        margin-right: 0.3em;
+        color: var(--cook);
+        content: ' ·';
+      }
+    }
+  }
+}
+
+.dogs-source {
+  margin: 16px 0 0;
+  color: var(--oc-gray-7);
+  font-size: 13px;
+  a {
+    margin-left: 6px;
+    color: inherit;
+    text-decoration: underline;
+  }
+}
+
 /* The beer mats ------------------------------------------------------------------------------ */
 .dogs-wall-head {
   display: flex;
@@ -1102,8 +1493,11 @@
 }
 
 .dogs-menu {
-  @media (--tablet-up) {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+  @media (--laptop-up) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  @media (--desktop-up) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
 
@@ -1146,6 +1540,13 @@
     --mat: var(--oc-blue-0);
     --rim: var(--oc-blue-5);
     --ink: var(--oc-blue-9);
+  }
+  &.is-burger,
+  &.is-brunch,
+  &.is-lunch {
+    --mat: var(--oc-lime-0);
+    --rim: var(--oc-lime-6);
+    --ink: color-mix(in srgb, var(--oc-lime-9) 82%, var(--oc-gray-9));
   }
   &.is-decisions,
   &.is-summit {
@@ -1288,7 +1689,7 @@
   }
 }
 
-/* On a phone the three stand next to each other, with the picture over the word. */
+/* On a phone three stand next to each other, with the picture over the word. */
 .dogs-what {
   @media (--phone) {
     display: grid;
@@ -1319,7 +1720,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   .dogs-sign,
-  .dogs-spot {
-    animation: none;
+  .dogs-spot,
+  .dogs-cab,
+  .dogs-steam path,
+  .dogs-air::before,
+  .dogs-air::after {
+    animation: none !important;
   }
 }

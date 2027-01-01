@@ -99,6 +99,8 @@ ABOUT = {
   'radio': ('The radio', 'broadcast', ''),
   annex.KEY: ('The door', 'door-closed', ''),
   tv_photos.KEY: ('Photos on Poures TV', 'camera', ''),
+  # The page of a club, which is here only for what comes in a file.
+  clubs.BULLDOGS: ('the Bulldogs', '', ''),
 }
 ATHLETE = 'What they did', '', ''
 # Some have names in their file, which the code doesn't know: {key: what gives the file}.
