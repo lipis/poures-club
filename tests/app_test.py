@@ -4279,7 +4279,8 @@ class AppTest(unittest.TestCase):
     addresses = {self.at(key): name for key, name in secret_pages.members().items()}
     given = [addresses[self.at(key)] for key in ('band', 'dj', 'radio')]
     self.assertEqual(given, ['alice', 'bob', 'carol'])
-    seen = self.walk().values()
+    with self.tv_at(12, day=20):  # the channel has its programme, and not the special night
+      seen = self.walk().values()
     self.assertGreater(len(seen), 30)
     channels = [path for path, text in seen if ' data-tv-page' in text]
     self.assertIn('/tv/', channels)
@@ -34050,7 +34051,8 @@ class AppTest(unittest.TestCase):
       self.assertRegex(page, r'Poker night</span>\s*<b class="tw-count">2<')
       self.assertIn('<b data-tv-total>3</b>', page)
     self.assertEqual(self.day_on_tv(), ((0, 0), {}))
-    self.assertNotIn('Poker', self.tv('/admin/tv/watching/', self.admin).text)
+    with self.tv_at(12, day=20):
+      self.assertNotIn('Poker', self.tv('/admin/tv/watching/', self.admin).text)
 
   def test_the_year_changes_in_every_club(self):
     """Two minutes before midnight the TV goes round all of them, with the same time for each. A
@@ -40397,7 +40399,8 @@ class AppTest(unittest.TestCase):
     self.assertEqual(sorted(news), ['admin', 'carol'])
     self.assertEqual(news['admin']['title'], 'Έχεις πρόσκληση')
     # Theirs is next to the night: a letter on the Poker page, a button on the night.
-    self.assertIn('class="tune-in-next', page_of('/'))
+    with self.tv_at(12):  # before it begins
+      self.assertIn('class="tune-in-next', page_of('/'))
     self.assertIn('<a href="%s">' % invitation, page_of('/clubs/poker/').split('poker-letter"')[1])
     self.assertEqual(self.client.get(news['admin']['url']).location, invitation)
     page = page_of()
@@ -46072,7 +46075,9 @@ class AppTest(unittest.TestCase):
     # Any other hour is only an hour.
     form = {'starts_at': '2027-01-01T21:00', 'blinds': '0.25/0.50', 'max_buy_in': '50'}
     self.client.post(url + 'edit/', data=form)
-    for page in pages():
+    with self.tv_at(12):  # the TV in the header says what is on, and that has an hour too
+      found = pages()
+    for page in found:
       self.assertIn('21:00', page)
       for word in ('μεσάνυχτα', 'το πρωί', 'moon-stars'):
         self.assertNotIn(word, page)
@@ -46245,10 +46250,14 @@ class AppTest(unittest.TestCase):
       self.login(user_db)
       return self.act(url, **data)
 
+    def look(path='/rules/'):
+      """That page at noon, before the night and its channel begin."""
+      with self.tv_at(12):
+        return self.client.get(path).get_data(as_text=True)
+
     def box(user_db, path='/rules/'):
       self.login(user_db)
-      page = self.client.get(path).get_data(as_text=True)
-      found = re.search(r'<a class="tune-in-next ?(.*?)".*?bi-(\w+)-fill.*?</a>', page)
+      found = re.search(r'<a class="tune-in-next ?(.*?)".*?bi-(\w+)-fill.*?</a>', look(path))
       return found and (found[1], found[2])
 
     # A rehearsal is the host's alone, whoever is clicked in it.
@@ -46271,7 +46280,7 @@ class AppTest(unittest.TestCase):
 
     # It leads to the night and says nothing of it, not even what it is.
     self.login(self.bob)
-    page = self.client.get('/rules/').get_data(as_text=True)
+    page = look()
     part = re.search(r'<a class="tune-in-next.*?</a>', page)[0]
     self.assertIn('href="/poker/2026/#bag"', part)
     self.assertIn('title="Πρόσκληση"', part)
@@ -46283,11 +46292,11 @@ class AppTest(unittest.TestCase):
     asks = 'data-asks="%s"' % night_db.key.get(use_cache=False).made
     self.assertIn(asks, part)
     self.login(self.carol)
-    page = self.client.get('/rules/').get_data(as_text=True)
+    page = look()
     self.assertNotIn('data-asks', page)  # she hasn't answered
     self.assertIn('href="/poker/2026/"', page)
     tap(self.bob, do='pack', thing='tablet')
-    page = self.client.get('/rules/').get_data(as_text=True)
+    page = look()
     self.assertNotIn('data-asks', page)
     self.assertIn('href="/poker/2026/"', page)
 
