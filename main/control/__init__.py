@@ -117,6 +117,7 @@ from .tv_replay import *
 from .tv_bells import *
 from .tv_owner import *
 from .tv_ratings import *
+from .station import *
 from .dinner_news import *
 from .tv_bets import *
 from .gigs import *
@@ -133,6 +134,7 @@ from .room_screen import *
 from .table_screen import *
 from .big_screen import *
 from .lounge import *
+from .lobby import *
 from .poures_chips import *
 from .card_back import *
 from .poker_house import *

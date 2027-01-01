@@ -9,6 +9,10 @@ The short list. If you want to change something here, talk about it first.
 - **Tennis first.** The other clubs never push it off the front page. A member
   who doesn't play tennis lands on their own clubs instead, and whoever is new in the
   lobby, with tennis on top.
+- **One lobby for all the clubs.** Whoever is new hangs out in the same room, whichever club they
+  came for, and it is the one that the guests of a special night come to. It is always a shelter
+  in the mountains with the season outside its window, and Poures TV is always on in it. Nobody
+  hears there of anything that they aren't called to.
 - **Every club has a door, and the fan club has gates.** Nobody gets into a club without a yes
   from whoever has it. To be a fan takes one tap and nobody's yes, and it changes nothing for the
   clubs: a fan never counts as a member. What they get for it is more of what everybody can see
@@ -204,6 +208,12 @@ The short list. If you want to change something here, talk about it first.
   it next to it. Nothing of ours lies over the picture, and we keep no copy. Or it is
   an MP3, after one more yes of the band, to all of the song this time. A phone gets only the
   seconds that it plays next, and only in a premiere is a song on from its start to its end.
+- **Poures Radio plays what belongs to everybody.** Whoever wrote it has been dead for more than a
+  century, and the remix is ours, so we owe nobody anything and nobody has to ask us. The songs are
+  the same for all of us, at the same second, because that is what makes it a radio and not a list.
+- **Poures Radio talks as if somebody else was in the room.** What it says about us is what a
+  visitor finds on Poures TV, and nothing of a closed club, whoever is listening. The voice is the
+  phone's own: a voice that we had made would be somebody's, and it wouldn't know the news.
 - **"You own a band, sing your music here if you're up to share it for free."** Nobody pays and
   nobody gets paid. A band says itself how it is on Poures MTV, how it is announced and what the
   world should know about it, and under what it says of itself is its own name. When it takes its
@@ -325,6 +335,8 @@ The short list. If you want to change something here, talk about it first.
   Nothing of the poker club ever goes out with one.
 - Members see the day and month of a birthday, and new users don't. The year, and the
   hour if you gave it, are for you and the admins, unless you open your Panta Rhei page.
+- Somebody new is on the sofa of the lobby only after their own tap. Then whoever has an account
+  sees their name and photo there, and a visitor hears only how many they are.
 - The notebook of a player is for them, for whoever sits in their box and for the admins.
   That somebody asked them for a seat, and what they said, stays between the two.
 - **What goes on downstairs stays downstairs.** The poker club is a closed one: who is in

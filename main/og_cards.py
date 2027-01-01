@@ -52,6 +52,7 @@ YELLOW_9 = (230, 119, 0)  # oc-yellow-9
 LIME_3 = (192, 235, 117)  # oc-lime-3
 GREEN_1 = (211, 249, 216)  # oc-green-1
 GREEN_5 = (81, 207, 102)  # oc-green-5
+TEAL_4 = (56, 217, 169)  # oc-teal-4
 TEAL_8 = (9, 146, 104)  # oc-teal-8
 BLUE_4 = (77, 171, 247)  # oc-blue-4
 GRAY_1 = (241, 243, 245)  # oc-gray-1
@@ -204,6 +205,15 @@ def tv_card(title, line, brand):
   _put(img, _open('tv.png').rotate(-5, Image.BICUBIC, expand=True), 672, 40)
   palette = Palette(LIME_4, GRAY_9, WHITE, BARS[0])
   _words(img, title, '', line, palette, brand, size=104, width=560, top=216, most=1)
+  return og_image.jpeg(img)
+
+
+def station_card(title, line, brand):
+  """The studio of the radio (og/pages/station.webp), as it is on its page while somebody listens."""
+  img = _slope(mix(BLACK, BLUE_9, 0.46), mix(BLACK, BLUE_9, 0.3))
+  img.alpha_composite(_open('station.webp'), (WIDTH - 690, 0))
+  palette = Palette(None, None, WHITE, TEAL_4)
+  _words(img, title, '', line, palette, brand, size=88, width=480, top=190, most=2)
   return og_image.jpeg(img)
 
 

@@ -1,20 +1,20 @@
 # extends 'base.html'
 # import 'macro/club_join.html' as joining
 # from 'macro/persona.html' import portrait
-# import 'macro/support.html' as support with context
 
-## The homepage of whoever is in no club, so of every new user (control/lobby.py): where
-## they are, whoever wants them in a club, and all the clubs with whoever is first in each.
-## Tennis leads, with its first three.
+## The lobby of all the clubs (control/lobby.py): the homepage of whoever is in none, so of every
+## new user, and /lobby/ for the rest. The room, its reception and its sofa (lobby/part.html),
+## whoever wants them in a club, a door for each club with whoever is first in it, and what there is
+## to do in the meantime. Tennis leads, with its first three.
 
 ## One tap asks for a club and another takes it back, and the lobby stays where it is. A yes
 ## that is all theirs to give (opens) takes them to the club.
 # macro door(club)
   # if club.how == 'called'
-    <a class="lobby-door my-club-when" href="{{url_for('club_invitation', key=club.key)}}"><span class="bi bi-envelope-fill" aria-hidden="true"></span> {{_('Έχεις πρόσκληση')}}</a>
+    <a class="lobby-door lobby-waits" href="{{url_for('club_invitation', key=club.key)}}"><span class="bi bi-envelope-fill" aria-hidden="true"></span> {{_('Έχεις πρόσκληση')}}</a>
   # elif club.key in by_invitation
     # if club.how == 'waits'
-      <a class="lobby-door my-club-when" href="{{url_for('club_invitation', key=club.key)}}"><span class="bi bi-door-closed" aria-hidden="true"></span> {{_('Περιμένεις στην πόρτα')}}</a>
+      <a class="lobby-door lobby-waits" href="{{url_for('club_invitation', key=club.key)}}"><span class="bi bi-door-closed" aria-hidden="true"></span> {{_('Περιμένεις στην πόρτα')}}</a>
     # endif
   # elif club.how == 'shut'
     <span class="lobby-door">{{_('Μπορείς να ξαναζητήσεις στις {date}.', date=club.again|date_text('day'))}}</span>
@@ -23,7 +23,7 @@
       {{club_tap_form().csrf_token}}
       <input type="hidden" name="back" value="lobby">
       # if club.how == 'waits'
-        <span class="my-club-when" role="status"><span class="bi bi-door-closed" aria-hidden="true"></span> {{_('Περιμένεις στην πόρτα')}}</span>
+        <span class="lobby-waits" role="status"><span class="bi bi-door-closed" aria-hidden="true"></span> {{_('Περιμένεις στην πόρτα')}}</span>
         <button type="submit" class="btn btn-default" name="off" value="1" aria-label="{{_(club.name)}}: {{_('Τελικά όχι')}}">{{_('Τελικά όχι')}}</button>
       # else
         # set says = _('Μπες στο club') if club.opens else _('Ζήτα να μπεις')
@@ -34,22 +34,12 @@
 # endmacro
 
 # block content
-  # set tv = tv_set()
-  # include 'tv/set.html'
-  # include 'live/on_homepage.html'
-  <section class="home-me">
-    <a class="home-me-who" href="{{url_for('profile')}}">
-      <img src="{{viewer_db.avatar_url_size(96)}}" alt="">
-      <span>
-        <span class="hello">{{_('Γεια σου, {name}', name=viewer_db.nickname or viewer_db.name)}}</span>
-        <span class="lobby-where">{{_('Είσαι στο lobby. Ζήτα να μπεις σε όποιο club θέλεις και ο αρχηγός του αποφασίζει.') if clubs_open() else _('Είσαι στο lobby. Τα club είναι κλειδωμένα προς το παρόν, αλλά κοιτάς όσο θες.')}}</span>
-      </span>
-    </a>
-  </section>
-
-  # with fan_keys = ['tennis', 'garmin']
-    # include 'bit/fan_strip.html'
-  # endwith
+  <div class="lounge lobby" data-lounge="{{url_for('lobby_page')}}">
+    # include 'lobby/room.html'
+    <div class="lounge-part" data-lounge-part hx-boost="false">
+      # include 'lobby/part.html'
+    </div>
+  </div>
 
   # for key, icon, door in called
     <section class="home-door club-invite">
@@ -58,24 +48,17 @@
     </section>
   # endfor
 
-  # if birthday_rows
-    <aside class="club-home-cards">
-      # include 'bit/birthdays.html'
-    </aside>
-  # endif
-
   <div class="home-section-title">
-    <h2>{{_('Ποιος είναι πρώτος στα club μας')}}</h2>
+    <h2>{{_('Διάλεξε πόρτα')}}</h2>
   </div>
-  <div class="my-clubs lobby-clubs">
+  <div class="lobby-doors">
     # for club in rows
       # set first = club.first[0] if club.first|length == 1
       # set top = club.first if club.first|length > 1
-      ## All of the card opens the page of the club, but for the button.
-      <div class="my-club {{'lobby-main' if loop.first}}">
+      <div class="lobby-club {{'lobby-main' if loop.first}}">
         <img class="club-icon" src="/p/img/clubs/{{club.icon}}.svg" alt="">
-        <span class="my-club-text">
-          <b class="my-club-name">{% if club.url %}<a class="my-club-link" href="{{club.url}}">{{_(club.name)}}</a>{% else %}{{_(club.name)}}{% endif %}</b>
+        <span class="lobby-sign">
+          <b>{% if club.url %}<a class="lobby-club-link" href="{{club.url}}">{{_(club.name)}}</a>{% else %}{{_(club.name)}}{% endif %}</b>
           # if first
             <span class="lobby-first">
               # if first.persona
@@ -85,7 +68,7 @@
               # endif
             </span>
           # else
-            <span class="my-club-on">{{_(club.detail, year=config.FOUNDED_YEAR)}}</span>
+            <span>{{_(club.detail, year=config.FOUNDED_YEAR)}}</span>
           # endif
         </span>
         # if first
@@ -104,22 +87,32 @@
             # endfor
           </span>
         # endif
-        # if club.url
-          <span class="bi bi-chevron-right my-club-go" aria-hidden="true"></span>
-        # endif
         {{door(club)}}
       </div>
     # endfor
   </div>
 
-  # if can_join
-    <a class="support-ask lobby-box" href="{{url_for('box_home')}}">
-      <span class="lobby-box-icon" aria-hidden="true"><span class="bi bi-person-badge"></span></span>
-      <span><b>{{_('Ψάχνεις παίχτη;')}}</b> <small>{{_(box_way_in())}}</small></span>
-      <span class="bi bi-chevron-right" aria-hidden="true"></span>
-    </a>
+  <div class="lobby-meanwhile">
+    <h2>{{_('Όσο περιμένεις')}}</h2>
+    # with fan_keys = ['tennis', 'garmin']
+      # include 'bit/fan_strip.html'
+    # endwith
+    # if can_join
+      <a class="support-ask" href="{{url_for('box_home')}}">
+        <span class="lobby-box-icon" aria-hidden="true"><span class="bi bi-person-badge"></span></span>
+        <span><b>{{_('Ψάχνεις παίχτη;')}}</b> <small>{{_(box_way_in())}}</small></span>
+        <span class="bi bi-chevron-right" aria-hidden="true"></span>
+      </a>
+    # endif
+  </div>
+
+  # set tv = true
+  # include 'live/on_homepage.html'
+  # if birthday_rows
+    <aside class="club-home-cards">
+      # include 'bit/birthdays.html'
+    </aside>
   # endif
-  {{support.ask('', _('Κόλλησες;'), _('Μίλα με το support.'))}}
 
   # include 'bit/club_home_cards.html'
 # endblock

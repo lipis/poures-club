@@ -34,6 +34,8 @@ import poker
 import poker_address
 import poker_store
 import poker_tv as acts
+import seasons
+import slam_store
 import util
 
 from . import live
@@ -241,6 +243,7 @@ def lounge_page(key, guest_id=None):
         quiet=True,
         midnight=epoch(poker_store.midnight(night_db)),
         year=night_db.key.id(),
+        **seasons.shelter(slam_store.today()),
         **context,
       )
     )

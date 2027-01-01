@@ -1,37 +1,52 @@
-"""The lobby: where the site opens for whoever is in no club, so for every new user
-(Lipis, 2026-12-27: "just have one dashboard for the new users, and we'll decide later").
-It says where they are, and has every club next to whoever is first in it, or for a closed
-one the character that they are out here (poker_persona.py). All of that is on the pages of
-the clubs too, for everybody.
+"""The lobby of all the clubs: where the site opens for whoever is in none, so for every new user
+(Lipis, 2026-12-27: "just have one dashboard for the new users, and we'll decide later"). It is
+the same room that the guests of a special night come to (lounge.py), on any other day.
 
-One tap on a club asks its captain to let them in, and another takes it back, without
-leaving the lobby (club_join.py). Whoever was called finds it on top (invites.py). Under the
-clubs is the other way in, for whoever would sit in a player's box and not play (box.py).
+It has the reception, that says where they are and answers what they ask (support.py), the sofa
+with whoever hangs out there (sofa.py), and a door for every club, next to whoever is first in it,
+or for a closed one the character that they are out here (poker_persona.py). All of that is on the
+pages of the clubs too, for everybody.
 
-User.in_lobby says who is new. A founder or an admin who is in no club lands here as
-well."""
+One tap on a door asks its captain to let them in, and another takes it back, without leaving the
+lobby (club_join.py). Whoever was called finds it on top (invites.py). Under the doors is what
+there is to do in the meantime: Poures TV, the fan club, and the other way in, for whoever would
+sit in a player's box and not play (box.py).
+
+User.in_lobby says who is new. A founder or an admin who is in no club lands here as well, and
+/lobby/ is for everybody: the crew comes by to say hello, and a visitor has a look. Nobody hears
+there of a closed club or of an evening that they aren't called to: whoever is on the list of a
+special night has it on their own lobby, and the rest not a word."""
 
 import collections
 from datetime import datetime
 
 import flask
+import flask_wtf
 
+import auth
 import chess_club
 import club_elo
 import clubs
 import i18n
 import invites
+import lounge
 import meetings
 import model
 from once import asking_once
 import poker_persona
 import poker_store
+import seasons
+import slam_store
+import sofa
 import teams
 
+from main import app
 from . import club_home
+from . import live
 from .club_join import door_of
 from .history import CLUBS
 from .history import garmin_members
+from .lounge import key_of
 from .watch import rankings
 
 # Whoever is on top of a club, with the number that put them there and what it counts.
@@ -91,9 +106,17 @@ FIRST = {
 }
 
 
+def how_they_stand(user_db, key, stand):
+  return {
+    'how': stand.how,
+    'again': stand.again and meetings.to_local(stand.again),
+    'opens': stand.how == 'out' and invites.opens(user_db, key),
+  }
+
+
 def rows(user_db, stands):
   """The clubs that they hear of, tennis first, and how they stand with each
-  (invites.stands())."""
+  (invites.stands()). A visitor stands with none: for them each door is the way to its page."""
   details = {icon: detail for icon, _name, detail, _url in CLUBS}
   return [
     {
@@ -104,9 +127,7 @@ def rows(user_db, stands):
       # Some are only a name so far, and have no page.
       'url': club_home.url_of(key) if club_home.page_of(key) != 'clubs' else None,
       'first': FIRST[key]() if key in FIRST else [],
-      'how': stands[key].how,
-      'again': stands[key].again and meetings.to_local(stands[key].again),
-      'opens': stands[key].how == 'out' and invites.opens(user_db, key),
+      **(how_they_stand(user_db, key, stands[key]) if stands else {'how': None}),
     }
     for key, icon, name in poker_store.known_clubs(user_db)
   ]
@@ -122,18 +143,93 @@ def called(user_db, stands):
   ]
 
 
+###############################################################################
+# The page
+###############################################################################
+def is_live():
+  """A tap or a question of site/lounge.ts, that wants only its part of the page back."""
+  return bool(flask.request.headers.get('X-Live'))
+
+
+def ticket_of(user_db, now):
+  """The special night that they are on the list of, for the sofa there (lounge.py): when it is
+  and the number of their coat. None for everybody else, who hears nothing of it."""
+  night_db = poker_store.special_night(now) if user_db else None
+  if not night_db or night_db.status == 'closed' or night_db.rehearsal:
+    return None
+  lounge_db = lounge.of(night_db)
+  guest = lounge.member(lounge.coming(lounge_db), user_db)
+  if not guest or poker_store.at_table(user_db, night_db):
+    return None
+  return {
+    'when': poker_store.when_text(night_db),
+    'number': lounge.number(lounge_db, guest),
+    'url': flask.url_for('lounge_page', key=key_of(night_db)),
+  }
+
+
+def part(user_db, now):
+  """What changes while the page is open: the reception and the sofa."""
+  return {
+    'sofa': sofa.seen_by(user_db, now),
+    'ticket': ticket_of(user_db, now),
+    'can_sit': sofa.can_sit(user_db),
+    'viewer_db': user_db,
+  }
+
+
 @asking_once()
 def lobby(user_db):
-  stands = invites.stands(user_db, datetime.utcnow())
+  now = datetime.utcnow()
+  stands = invites.stands(user_db, now) if user_db else None
   return flask.render_template(
     'lobby.html',
-    html_class='club-home',
-    title='Αρχική',
-    called=called(user_db, stands),
+    html_class='lounge-page lobby-page',
+    title='Lobby' if not user_db or user_db.in_crew else 'Αρχική',
+    called=called(user_db, stands) if user_db else [],
     rows=rows(user_db, stands),
     # Not while a captain thinks about them, or waits for them: that comes first.
-    can_join=teams.looks_around(user_db)
+    can_join=bool(user_db)
+    and teams.looks_around(user_db)
     and not any(stand.how in ('called', 'waits') for stand in stands.values()),
-    viewer_db=user_db,
+    **seasons.shelter(slam_store.today()),
     birthday_rows=club_home.birthday_rows(user_db),
+    **part(user_db, now),
   )
+
+
+TAPS = {'sit': sofa.sit, 'stand': sofa.stand}
+
+
+class SofaForm(flask_wtf.FlaskForm):
+  """Only the CSRF token, for as long as the page may stay open on a phone."""
+
+  class Meta:
+    csrf_time_limit = 7 * 24 * 60 * 60  # seconds
+
+
+@app.route('/lobby/', methods=['GET', 'POST'])
+def lobby_page():
+  user_db, now = auth.current_user_db(), datetime.utcnow()
+  if auth.current_outsider_db():
+    return club_home.go('box_home')  # they have a place of their own
+  if flask.request.method == 'POST':
+    if not user_db:
+      flask.abort(401)
+    do = flask.request.form.get('do')
+    if do not in TAPS or not SofaForm().validate_on_submit():
+      flask.abort(400)
+    TAPS[do](user_db, now)
+    if not is_live():
+      return flask.redirect(flask.url_for('lobby_page'))
+  if is_live():
+    sofa.is_here(user_db)
+    return live.no_store(
+      flask.make_response(flask.render_template('lobby/part.html', **part(user_db, now)))
+    )
+  return lobby(user_db)
+
+
+app.jinja_env.globals.update(
+  sofa_form=SofaForm, on_the_sofa=lambda: len(sofa.seats(datetime.utcnow()))
+)

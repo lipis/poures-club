@@ -9,9 +9,15 @@
 
 # block content
   <div class="lounge" data-lounge="{{url}}" data-midnight="{{midnight}}" data-cheers="{{_('Στην υγειά μας!')}}">
-    # include 'lounge/room.html'
+    # with evening = true
+      # include 'lobby/room.html'
+    # endwith
     <div class="lounge-part" data-lounge-part hx-boost="false">
       # include 'lounge/part.html'
     </div>
+    ## Whoever is in no club has the rest of the lobby too, on any other day.
+    # if not (current_user.id > 0 and current_user.user_db.in_crew)
+      <p class="lounge-on"><a class="btn btn-link" href="{{url_for('lobby_page')}}">{{_('Δες και τα club μας')}} <span class="bi bi-chevron-right" aria-hidden="true"></span></a></p>
+    # endif
   </div>
 # endblock

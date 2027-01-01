@@ -31,7 +31,11 @@ export interface Shot {
 }
 
 /** What is heard from there on. */
-export type Heard = (context: AudioContext, out: AudioNode, at: number) => void;
+export type Heard = (
+  context: BaseAudioContext,
+  out: AudioNode,
+  at: number,
+) => void;
 export type Cue = [step: string, at: number, heard: Heard];
 
 export interface Film {

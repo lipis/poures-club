@@ -17,11 +17,14 @@ export type Song = {
   play: (band: Band, n: number, at: number, long: number) => void;
 };
 
-type Tune = {notes: [at: number, pitch: number, long: number][]; long: number};
+export type Tune = {
+  notes: [at: number, pitch: number, long: number][];
+  long: number;
+};
 
 /** Notes one after the other, and after a colon how many steps one is long when that isn't one.
  * A dash is a breath. */
-const tune = (...lines: string[]): Tune => {
+export const tune = (...lines: string[]): Tune => {
   const found: Tune = {notes: [], long: 0};
   for (const word of lines.join(' ').split(' ')) {
     const [note, times] = word.split(':');
@@ -34,7 +37,7 @@ const tune = (...lines: string[]): Tune => {
 };
 
 /** Whatever of a tune begins in this step of it: how late, how high and how many steps long. */
-const each = (
+export const each = (
   {notes, long}: Tune,
   n: number,
   play: (late: number, pitch: number, steps: number) => void,
@@ -45,9 +48,9 @@ const each = (
   }
 };
 
-const pitches = (notes: string): number[] => notes.split(' ').map(hertz);
+export const pitches = (notes: string): number[] => notes.split(' ').map(hertz);
 const FIFTH = 1.5;
-const steady = (beats: number, steps: number) => (): number =>
+export const steady = (beats: number, steps: number) => (): number =>
   60 / beats / steps;
 
 // Seikilos, nearly 2,000 years ago ----------------------------------------------------

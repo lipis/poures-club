@@ -31,7 +31,7 @@ Some more are only a name so far: padel, beach volley, 3 on 3.
 | Member | in a club | see what is only for the crew too, like the birthdays and Panta Rhei |
 | Player | a member of the Tennis club | log matches, bet, enter Slams, play for any country |
 | Captain | one per club | run that club: who gets in, its members, its events, a message to everybody |
-| Founder | was there at the start | whatever a captain can, in every club (in Poker, once they are in it) |
+| Founder | was there at the start | whatever a captain can, in every club (in Poker, once they are in it, and without the back door and the bin) |
 | Admin | runs the site: at least two, never more than three | everything in [admin.md](admin.md) |
 | Team, from outside | not in the crew: behind a player with a contract, or on the list and looking for one | watch, starting from a page of their own, build their own profile, and ask a player for a seat in their box once they have the diploma of the Academy |
 
@@ -56,6 +56,20 @@ whoever wants in, and whoever has the club.
 - **There is no other way in.** Nobody is put in a club, nobody answers for themselves, and
   a watch opens nothing: its records come after. While a club has no captain, its door is for
   the founders and the admins.
+
+**There is one lobby for all the clubs**, and whoever is new starts from it. It is a shelter in
+the mountains that follows the season: outside its window there is snow, blossom, sun on the lake
+or leaves that fall, and inside a tree at Christmas.
+
+- **The TV on its wall plays Poures TV**, and shows you what you may see of it everywhere else.
+- **The sofa is for hanging out.** Nobody is on it by themselves. One tap sits you down, and then
+  whoever has an account sees your name and photo, with a light while you are there. Another tap
+  takes you off it, and so does a week, or the club that lets you in. A visitor hears only how
+  many you are.
+- **The reception** says where you are, and the support is one tap away.
+- **Every club has a door**, with whoever is first in it, and one tap knocks.
+
+It is at `/lobby/` for everybody, so the crew can go and sit with the new ones.
 
 Two of them are special:
 
@@ -563,6 +577,26 @@ the last record on it.
     pill for whoever lost again. It is half a tennis ball and half a potato, and it says on the
     screen that it isn't a medicine. They say something else every time.
 
+## Poures Radio
+
+The same club for whoever has their hands full, at `/radio/`. It plays all day, for everybody, and
+one tap turns it on.
+
+1. **Everybody hears the same thing at the same moment.** What is on goes by the clock, so nobody is
+   behind or ahead, and whoever turns it off and on again is where all the others are.
+2. **It plays only what has turned a hundred**, from a song that was written on a tombstone almost
+   two thousand years ago to one from 1888, and never as it was: there is techno, drum & bass,
+   italo disco and a belly dance. The remixes are ours. No song comes again before three others.
+3. **On the hour there are pips and the news**: what happened in the clubs, as any visitor would
+   find it on the site. Between two songs somebody at the microphone says what comes next, and
+   before that one more piece of news or something that isn't true at all. While a match is being
+   played live, the score comes before everything else.
+4. **The voice is the one of their phone**, in the language that they have the site in, and in
+   English when the phone can't speak that one. What it says is written next to the potato as well,
+   and one button leaves only the music.
+5. **It goes on** on every other page, with a small bar at the bottom, and with the screen of the
+   phone locked. It stops when they stop it, or when they put on anything else with music.
+
 ## Stoixismash
 
 Every bet is here, on one page: `/stoixismash/`. You bet on your own sets for a dinner, or
@@ -756,7 +790,8 @@ The page of the Finals has a postcard from everybody who plays:
   the places is ours, not theirs, and there is a missed call for every day without a match.
 - **The page asks for one thing at a time,** and a tap does it: an answer to whoever wants a
   seat in the box, the place, the flag, a coach. The rest of the players are asked too, and
-  for the last one they can take the seat of somebody's coach themselves.
+  for the last one they can ask for the seat of somebody's coach themselves, once they have the
+  diploma of the Academy.
 
 In the last two weeks before the draw the Finals are on the homepage of tennis as well, and
 whoever plays has them next to their name on their profile and in the teams, until they are
@@ -816,7 +851,8 @@ The nights themselves are Texas Hold'em at home: cash games, freezeouts and rebu
 member can host.
 
 - Everyone at the table follows the night on their phone and taps for
-  themselves. The host can tap for anyone.
+  themselves. The host can tap for anyone. Leaving is one button, and it says with
+  how much: in a cash game that is 0 €, until they change it.
 - So can the captain, the founders who are in the club and the admins. Until a night
   closes they can also give it to another host, link a guest to the account they made,
   and delete it, with money in it too.
@@ -965,7 +1001,7 @@ member can host.
   table, and never how much.
 - Whoever is coming hears it once on the day, while the shops are still open, with what they
   said that they bring.
-- **Whoever comes only for the company has a lobby**, with a sofa, a fire, champagne and sushi.
+- **Whoever comes only for the company has the lobby**, with champagne and sushi on its table.
   Whoever runs the night sends its link, shows it as a QR code, or writes the name of somebody
   who has no phone with them. It needs no account: one tap says that they come, and another one
   which sushi to keep for them. They are on a list of their own next to the players, so they
@@ -983,7 +1019,8 @@ member can host.
 
 **The chips are our own**, the same on the site and, once somebody makes them, on the table:
 red 25, white and blue 100, green 500, black 1000. One side is the potato of the logo, the
-other one is purée. A night shows in piles what everybody starts with, and the free chips of
+other one is purée. A night shows in piles what everybody starts with. In a cash game that is the
+most that they can buy in for, in cents: 50 € are 8, 8, 4 and 2 of them. The free chips of
 Stoixismash lie in the same piles. They have a page for everybody, with a small link at the
 bottom of the site: each of them in 3D, to toss like a coin, all of them in their case and what
 each stack starts with. Whoever has a place without a deck, chips or a mat finds the shop for it

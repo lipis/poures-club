@@ -52,6 +52,15 @@
             </span>
             <span class="bi bi-chevron-right"></span>
           </a>
+          # set seats = on_the_sofa()
+          <a href="{{url_for('lobby_page')}}">
+            <span class="bi bi-door-open"></span>
+            <span class="clubs-next-text">
+              <b>Lobby</b>
+              <small>{{_('Στον καναπέ: {n}', n=seats) if seats else _('Τζάκι, TV και καναπές για τους καινούριους')}}</small>
+            </span>
+            <span class="bi bi-chevron-right"></span>
+          </a>
           <a href="{{url_for('team_list')}}">
             <span class="bi bi-people"></span>
             <span class="clubs-next-text">
