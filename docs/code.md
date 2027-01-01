@@ -168,6 +168,9 @@ Who the Academy is, its own team and its press room are in `control/academy_hous
 of somebody on that team has no member on it and `Contract.for_academy`, and `teams.house()` is who
 they are now.
 
+The welcome of the Academy, that plays by itself, is in `control/academy_welcome.py`: a scene is a
+line in `SCENES` and a picture in `academy/welcome.html`, and `site/academy-welcome.ts` is the clock.
+
 What whoever runs the Academy has in their room is in `branch_desk.py`, `newcomers.py`,
 `academy_calls.py`, `outings.py` and `blackboard.py`. The clubs that it is friends with, and who
 links us with them, are in `academy_friends.py`, and what we say about Málaga is in `malaga.py`.

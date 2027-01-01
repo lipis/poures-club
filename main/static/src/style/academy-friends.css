@@ -22,6 +22,12 @@
     }
   }
 }
+.friend-tour {
+  min-height: 44px;
+  margin-bottom: 14px;
+  color: var(--oc-teal-9);
+  font-weight: 700;
+}
 .friend-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(350px, 100%), 1fr));

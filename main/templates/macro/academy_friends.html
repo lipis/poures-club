@@ -122,6 +122,8 @@
         <p>{{_('Άλλα club που τα πάμε καλά, και όσοι μας ενώνουν.')}}</p>
       </header>
       # if all.clubs
+        ## Whoever comes from one of them lands here first.
+        <a class="btn btn-default friend-tour" href="{{url_for('academy_welcome')}}"><span class="bi bi-play-fill" aria-hidden="true"></span> {{_('Η Academy σε ένα λεπτό')}}</a>
         <ul class="friend-cards">
           # for club in all.clubs
             {{card(all, club)}}

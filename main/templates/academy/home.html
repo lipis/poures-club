@@ -34,6 +34,7 @@
             </div>
           # endif
           {{friendly.line(friends)}}
+          <a class="btn btn-default academy-hero-tour" href="{{url_for('academy_welcome')}}"><span class="bi bi-play-fill" aria-hidden="true"></span> {{_('Η Academy σε ένα λεπτό')}}</a>
           # if desk
             <a class="btn btn-default academy-hero-desk" href="{{url_for(desk.endpoint)}}"><span class="bi bi-clipboard-check" aria-hidden="true"></span> {{_(desk.whose)}}</a>
           # endif

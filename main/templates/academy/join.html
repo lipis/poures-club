@@ -70,6 +70,7 @@
             <li><span class="bi bi-phone" aria-hidden="true"></span> {{_('Το κινητό μένει στην τσέπη.')}}</li>
           </ul>
           {{friendly.line(academy_friends())}}
+          <a class="btn btn-link btn-block" href="{{url_for('academy_welcome')}}"><span class="bi bi-play-fill" aria-hidden="true"></span> {{_('Η Academy σε ένα λεπτό')}}</a>
         </div>
         ## The first one to come to.
         {{out.cards(outings_for(call.clubs[0])) if is_inside}}
