@@ -15000,6 +15000,8 @@ class AppTest(unittest.TestCase):
         'pub/',
         'drink/',
         'menu/',
+        'poster/',
+        'poster/down/',
         'demo/again/',
       )
       for path in taps:
@@ -15261,6 +15263,59 @@ class AppTest(unittest.TestCase):
     # What they have typed about the pub stays.
     put_on(pub='The Cat', food='The Pot')
     self.assertEqual((typed().bulldogs_pub, typed().bulldogs_food), (self.PUB, 'The Pot'))
+
+  def test_bulldogs_a_poster_hangs_at_the_top(self):
+    import io
+
+    from PIL import Image
+
+    self.start_bulldogs()
+    club = '/clubs/bulldogs/'
+    count = lambda: self.model.BulldogsPoster.query().count()
+
+    def hang(color='red'):
+      out = io.BytesIO()
+      Image.new('RGB', (1000, 1400), color).save(out, 'PNG')
+      out.seek(0)
+      return self.client.post(club + 'poster/', data={'poster': (out, 'a')})
+
+    def pictures():
+      return re.findall(r'/clubs/bulldogs/poster/\w+-(?:full|small)\.jpg', self.page(club))
+
+    self.login(self.fido)
+    self.assertEqual((hang().status_code, count()), (403, 0))
+    self.assertNotIn('data-dogs-hang', self.page(club))
+    self.login(self.rex)
+    self.assertIn('Κρέμασε μια αφίσα', self.page(club))
+    self.assertEqual((hang().status_code, count()), (302, 2))
+    first = pictures()
+    self.assertEqual(len(first), 2)
+    self.assertNotIn('Κρέμασε μια αφίσα', self.page(club))
+    # Another one takes its place, and something that is no picture changes nothing.
+    hang('blue')
+    small, full = pictures()
+    self.assertEqual((count(), self.client.get(first[0]).status_code), (2, 404))
+    self.client.post(club + 'poster/', data={'poster': (io.BytesIO(b'bone'), 'a')})
+    self.assertEqual(pictures(), [small, full])
+    # The regulars see it and can't touch it.
+    self.login(self.fido)
+    self.assertEqual(pictures(), [small, full])
+    self.assertNotIn('data-dogs-hang', self.page(club))
+    for path in (small, full):
+      response = self.client.get(path)
+      self.assertEqual(response.mimetype, 'image/jpeg')
+      self.assertIn('private', response.headers['Cache-Control'])
+    self.assertEqual(self.client.post(club + 'poster/down/').status_code, 403)
+    # Nobody else hears of it, not even by its address.
+    for user_db in (None, self.neo):
+      self.login(user_db) if user_db else self.sign_out()
+      self.assertEqual(pictures(), [])
+      self.assertNotIn('dogs-hung', self.page(club))
+      self.assertEqual(self.client.get(full).status_code, 404)
+    self.login(self.rex)
+    self.assertNotIn('dogs-hung', self.page(club + 'demo/'))
+    self.client.post(club + 'poster/down/')
+    self.assertEqual((pictures(), count()), ([], 0))
 
   def test_bulldogs_the_street_has_the_season_outside(self):
     self.start_bulldogs()

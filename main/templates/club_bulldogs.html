@@ -546,6 +546,37 @@
   </section>
 # endmacro
 
+## The poster at the top, on its strings from the edge of the picture. A tap brings it close, and
+## whoever runs the club changes it there.
+# macro hung(poster)
+  <button class="dogs-hung" type="button" data-ask="dogs-poster" aria-haspopup="dialog" aria-label="{{_('Αφίσα')}}">
+    <img src="{{url_for('bulldogs_poster', version=poster.version, size='small')}}" alt="" width="{{poster.width}}" height="{{poster.height}}">
+  </button>
+# endmacro
+
+# macro close_up(poster)
+  <dialog class="ask dogs-close-up" id="dogs-poster" style="--shape: {{'%.4f'|format(poster.width / poster.height)}}" aria-label="{{_('Αφίσα')}}">
+    <button type="button" data-ask-close aria-label="{{_('Κλείσιμο')}}"><img src="{{url_for('bulldogs_poster', version=poster.version, size='full')}}" alt="" width="{{poster.width}}" height="{{poster.height}}" loading="lazy"></button>
+    # if runs and not room.demo
+      <div>
+        {{hang_form(_('Άλλη αφίσα'))}}
+        <form method="POST" action="{{url_for('bulldogs_unhang')}}" hx-swap="innerHTML show:none">
+          {{tap.csrf_token}}
+          <button><span class="bi bi-trash3" aria-hidden="true"></span> {{_('Κατέβασέ τη')}}</button>
+        </form>
+      </div>
+    # endif
+  </dialog>
+# endmacro
+
+## It goes up as soon as they have picked it (site/bulldogs.ts).
+# macro hang_form(says)
+  <form class="dogs-hang" method="POST" action="{{url_for('bulldogs_hang')}}" enctype="multipart/form-data" hx-swap="innerHTML show:none" data-dogs-hang>
+    {{tap.csrf_token}}
+    <label><span class="bi bi-image" aria-hidden="true"></span> {{says}}<input class="sr-only" type="file" name="poster" accept="image/*"></label>
+  </form>
+# endmacro
+
 # macro drink_form(name, inside=())
   <form method="POST" action="{{url_for('bulldogs_drink')}}" hx-swap="innerHTML show:none">
     {{tap.csrf_token}}
@@ -650,6 +681,9 @@
       # endif
       <header class="history-hero dogs-hero is-{{season}}">
         <div class="dogs-hello">
+          # if inside and room.poster
+            {{hung(room.poster)}}
+          # endif
           <div class="history-kicker">{{_('Οι θαμώνες')}}</div>
           <h1>Bulldogs</h1>
           # if not inside
@@ -668,6 +702,9 @@
               <a href="{{room.pub.url}}" target="_blank" rel="noopener"><span class="bi bi-geo-alt-fill" aria-hidden="true"></span> {{_('Πού είναι')}}</a>
             # endif
             # if inside and runs and not room.demo
+              # if not room.poster
+                {{hang_form(_('Κρέμασε μια αφίσα'))}}
+              # endif
               <a href="{{url_for('bulldogs_demo')}}"><span class="bi bi-cone-striped" aria-hidden="true"></span> Demo</a>
             # endif
           </nav>
@@ -685,6 +722,9 @@
           {{dogs.street(season, holidays, 'Bulldogs', small_door, shadows=true)}}
         # endif
       </header>
+      # if inside and room.poster
+        {{close_up(room.poster)}}
+      # endif
 
 ## The admins see all of it without being regulars, so the door is on their page as well.
       # if not is_member

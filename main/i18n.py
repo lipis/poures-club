@@ -4212,6 +4212,8 @@ EN = {
   'Τις παίρνουμε όλοι μαζί. Το πρωί τις ξαναλέμε.': 'We make them all together. In the morning we talk them over again.',
   'Στη διπλανή πόρτα. Οι μπίρες περιμένουν.': 'Right next door. The beers will wait.',
   'Ξεκινάει πρωινό και τελειώνει μεσημέρι.': 'It starts as breakfast and ends in the afternoon.',
+  'Κρέμασε μια αφίσα': 'Hang a poster',
+  'Άλλη αφίσα': 'Another poster',
   'Θαμώνας κι εσύ;': 'A regular too?',
   'Χτύπα και σου ανοίγει το αφεντικό.': 'Knock, and the top dog lets you in.',
   'Χτύπα και σου ανοίγουμε.': 'Knock, and we let you in.',

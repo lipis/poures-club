@@ -45,6 +45,9 @@ class Config(model.Base, model.ConfigAuth):
   bulldogs_food = ndb.StringProperty(default='', indexed=False)
   bulldogs_menu = ndb.TextProperty(default='')
   bulldogs_menu_day = ndb.DateProperty(indexed=False)
+  # And the poster that hangs at the top of their page (bulldogs.hang): {'version', 'width',
+  # 'height'}, or nothing. Its picture is a BulldogsPoster.
+  bulldogs_poster = ndb.JsonProperty(default={})
   # Last time the ranking was recalculated (daily cron or Admin > Run now)
   rank_calculated = ndb.DateTimeProperty(verbose_name='Ranking calculated')
   # Phone notifications (push.py): the club's own VAPID key pair, made on the

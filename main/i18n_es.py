@@ -3836,6 +3836,8 @@ ES = {
   'Τις παίρνουμε όλοι μαζί. Το πρωί τις ξαναλέμε.': 'Las tomamos entre todos. Por la mañana las volvemos a hablar.',
   'Στη διπλανή πόρτα. Οι μπίρες περιμένουν.': 'En la puerta de al lado. Las cervezas esperan.',
   'Ξεκινάει πρωινό και τελειώνει μεσημέρι.': 'Empieza como desayuno y acaba a mediodía.',
+  'Κρέμασε μια αφίσα': 'Cuelga un cartel',
+  'Άλλη αφίσα': 'Otro cartel',
   'Θαμώνας κι εσύ;': '¿Tú también eres de la casa?',
   'Χτύπα και σου ανοίγει το αφεντικό.': 'Llama y te abre el amo.',
   'Χτύπα και σου ανοίγουμε.': 'Llama y te abrimos.',

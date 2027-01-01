@@ -424,7 +424,7 @@ The short list. If you want to change something here, talk about it first.
   door (`doors.py`).
 - Which pub the Bulldogs go to, when, and who is in there is for them alone. So is the door next
   to it, with the food. Their names, the street and what they cook are typed on the site or come
-  in a file, and are nowhere in the code.
+  in a file, and are nowhere in the code. Neither is the picture of the poster that hangs there.
 - A last-minute one of the Bulldogs is for whoever invites and whoever is invited. Whoever runs
   the club and the admins aren't told that there is one either.
 - The photo of somebody's poker place is for whoever is invited to a night there, until

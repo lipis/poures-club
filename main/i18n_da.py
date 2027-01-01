@@ -3836,6 +3836,8 @@ DA = {
   'Τις παίρνουμε όλοι μαζί. Το πρωί τις ξαναλέμε.': 'Dem tager vi sammen. Næste morgen tager vi dem op igen.',
   'Στη διπλανή πόρτα. Οι μπίρες περιμένουν.': 'Lige ved siden af. Øllene venter.',
   'Ξεκινάει πρωινό και τελειώνει μεσημέρι.': 'Det starter som morgenmad og slutter om eftermiddagen.',
+  'Κρέμασε μια αφίσα': 'Hæng en plakat op',
+  'Άλλη αφίσα': 'En anden plakat',
   'Θαμώνας κι εσύ;': 'Er du også stamgæst?',
   'Χτύπα και σου ανοίγει το αφεντικό.': 'Bank på, så lukker flokføreren dig ind.',
   'Χτύπα και σου ανοίγουμε.': 'Bank på, så lukker vi dig ind.',
