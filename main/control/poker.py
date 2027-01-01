@@ -42,6 +42,7 @@ import poker_news
 import poker_notify
 import poker_stats
 import poker_store
+import poker_table_notify
 import poker_tour
 import push
 import qr_code
@@ -2016,12 +2017,14 @@ def tap(night_db, user_db, what, form, host, now):
       return 'not-yours'
     cents = amount_cents(form)
     by = me or player['id']
+    made = []
 
     def money_tap(db):
       if poker_store.waits_start(db):
         return 'no-start'
       if poker.tapped(db.actions, player['id'], form.get('seen')):
         return poker.TAPPED
+      first = poker.next_number(db.actions)
       if what == 'buy':
         _action, error = poker.add_money(
           db.players, db.actions, player['id'], cents, poker_store.max_now(db, now), by, now
@@ -2030,9 +2033,13 @@ def tap(night_db, user_db, what, form, host, now):
         _action, error = poker.cash_out(db.players, db.actions, player['id'], cents, by, now)
       if not error and db.status == 'open':
         db.status = 'live'
+      made[:] = range(first, poker.next_number(db.actions))
       return error
 
-    return poker_store.change(night_db, money_tap)[1]
+    night_db, error = poker_store.change(night_db, money_tap)
+    if not error:
+      poker_table_notify.queue(night_db, made)
+    return error
 
   if what == 'undo':
     number = form.get('n', type=int)
@@ -2100,10 +2107,12 @@ def tour_tap(night_db, user_db, what, form, host, now, me, player_id):
       return 'not-yours'
     by = me or player['id']
     times = form.get('times', type=int) or 1
+    made = []
 
     def money_tap(db):
       if poker.tapped(db.actions, player['id'], form.get('seen')):
         return poker.TAPPED
+      first = poker.next_number(db.actions)
       clock = poker_tour.normalize(db.clock, db.setup, now)
       if db.deal:
         return poker.CLOSED
@@ -2123,9 +2132,13 @@ def tour_tap(night_db, user_db, what, form, host, now, me, player_id):
         _action, error = poker_tour.bust(db.players, db.actions, player['id'], by, now)
       if not error and db.status == 'open':
         db.status = 'live'
+      made[:] = range(first, poker.next_number(db.actions))
       return error
 
-    return poker_store.change(night_db, money_tap)[1]
+    night_db, error = poker_store.change(night_db, money_tap)
+    if not error:
+      poker_table_notify.queue(night_db, made)
+    return error
 
   if what == 'undo':
     number = form.get('n', type=int)
