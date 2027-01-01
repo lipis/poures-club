@@ -11,6 +11,7 @@ from .match_photo import MatchPhoto
 from .match_quote import MatchQuote
 from .live_match import LiveMatch
 from .live_match import LiveCrowd
+from .practice import Practice
 from .fan import Fan
 from .deleted_live import DeletedLive
 from .day import Day

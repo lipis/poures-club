@@ -7,7 +7,9 @@ as a replay" (Lipis, the same day). So there is no list of them to keep. A match
 itself the moment that it is saved, and stops being one if somebody puts its score right by hand.
 
 The finals of the Slams and of the year come first and have an hour of their own, and the rest
-are the last ones that were live. How one is played again is in control/tv_replay.py."""
+are the last ones that were live. One off the tour (off_tour.py) is never saved, and can be played
+again from its own page: the channel has only those of the tour. How one is played again is in
+control/tv_replay.py."""
 
 import collections
 from datetime import timedelta
@@ -46,7 +48,8 @@ def is_one(live_db):
 
   # Once, until somebody touches it: there are many of them on a page.
   has_all = match_cache.cached('replay:' + live_db.ref, count, extra=live_db.step)
-  return has_all and bool(live_db.demo or saved(live_db))
+  is_off_tour = live_db.off_tour and live_db.status == 'over'
+  return has_all and bool(live_db.demo or is_off_tour or saved(live_db))
 
 
 def finals():

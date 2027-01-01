@@ -1,0 +1,249 @@
+/* Off the tour (templates/off_tour/): the schedule of the trainings and what was played. */
+.history-page .offt-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px;
+  background: linear-gradient(135deg, var(--oc-blue-8) 0%, var(--oc-gray-9) 100%);
+  > div {
+    flex: 1 1 320px;
+    min-width: 0;
+  }
+  h1 {
+    overflow-wrap: anywhere;
+  }
+}
+.offt-hero-face {
+  width: 128px;
+  height: 128px;
+  border-radius: 24px;
+  object-fit: cover;
+  @media (--phone) {
+    width: 84px;
+    height: 84px;
+    border-radius: 18px;
+  }
+}
+.offt-do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  .btn {
+    flex: 0 1 auto;
+    @media (--phone) {
+      flex: 1 1 100%;
+    }
+  }
+}
+.offt-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  > li {
+    display: grid;
+    align-content: center;
+    min-width: 92px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--oc-white) 12%, transparent);
+    font-size: 13px;
+  }
+  b {
+    font-family: var(--font-family-display);
+    font-size: 30px;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+  > .offt-year {
+    min-width: 0;
+    background: none;
+    font-weight: 800;
+  }
+}
+.offt-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 32px;
+  @media (--desktop-up) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.offt-part {
+  margin-bottom: 28px;
+  > h2 {
+    margin: 0 0 12px;
+    text-align: left;
+    font-weight: 800;
+  }
+  > h3 {
+    margin: 18px 0 8px;
+    color: var(--ui-muted);
+    font-size: 15px;
+    font-weight: 700;
+  }
+}
+.offt-lines {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.offt-line {
+  --offt-tint: var(--oc-teal-6);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-left: 4px solid var(--offt-tint);
+  border-radius: 14px;
+  background: var(--ui-card);
+  box-shadow: inset 0 0 0 1px var(--ui-border);
+  &.is-gym {
+    --offt-tint: var(--oc-orange-6);
+  }
+  &.is-match {
+    --offt-tint: var(--oc-blue-6);
+  }
+}
+.offt-when {
+  flex: 0 0 76px;
+  time {
+    display: block;
+    font-family: var(--font-family-display);
+    font-size: 18px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  small {
+    color: var(--ui-muted);
+  }
+}
+.offt-who {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+}
+.offt-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: inherit;
+  line-height: 1.25;
+  > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  small {
+    display: block;
+    color: var(--ui-muted);
+  }
+}
+.offt-face {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  object-fit: cover;
+}
+.offt-with {
+  color: var(--ui-muted);
+  font-weight: 800;
+  @media (--phone) {
+    display: none;
+  }
+}
+.offt-now {
+  padding: 3px 9px;
+  border-radius: 8px;
+  color: var(--oc-white);
+  background: var(--oc-teal-8);
+  font-size: 12px;
+  font-weight: 800;
+}
+.offt-score {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: inherit;
+  > span:not(.bi) {
+    display: grid;
+    color: var(--ui-muted);
+    font-family: var(--font-family-display);
+    font-size: 17px;
+    line-height: 1.25;
+    text-align: center;
+  }
+  b {
+    font-weight: 500;
+  }
+  .is-best {
+    color: var(--oc-teal-8);
+    font-weight: 800;
+  }
+}
+.offt-off {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  color: var(--ui-muted);
+}
+.offt-empty,
+.offt-note {
+  color: var(--ui-muted);
+  font-size: 15px;
+}
+.offt-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  font-weight: 700;
+}
+.offt-new {
+  > .form-control {
+    padding-inline: 16px;
+  }
+  > h2 {
+    margin: 24px 0 10px;
+    text-align: left;
+    font-size: 18px;
+    font-weight: 800;
+    label {
+      margin: 0;
+      font-weight: inherit;
+    }
+  }
+  .lo-player small {
+    color: var(--ui-muted);
+    font-size: 12px;
+    line-height: 1.2;
+  }
+}
+.offt-note {
+  margin: 8px 0 0;
+}
+.offt-at {
+  display: grid;
+  flex: 1 1 220px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  margin: 0;
+  font-weight: 700;
+  .form-control {
+    min-width: 0;
+    padding-inline: 16px;
+  }
+}
+.lo-else {
+  max-width: 760px;
+  margin: -16px auto 40px;
+  font-size: 16px;
+}

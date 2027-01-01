@@ -94,6 +94,7 @@ from .bulldog_packs import *
 from .team import *
 from .box import *
 from .tennis import *
+from .off_tour import *
 from .camps import *
 from .academy import *
 from .snow import *

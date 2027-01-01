@@ -18,7 +18,10 @@ class LiveMatch(model.Base):
   a Match that somebody has written down goes on live (live_store.convert()).
 
   A demo is a virtual match, which whoever runs Tennis can start: it plays itself (live_demo.py),
-  has no number, and never counts for anything."""
+  has no number, and never counts for anything.
+
+  One off the tour (off_tour.py) is real, with everything that a live match has, and it never
+  becomes a Match either."""
 
   # Its id too: 1, 2, 3..., so that the address stays short and its QR code easy to
   # scan from the other side of the net. A demo has none.
@@ -26,6 +29,7 @@ class LiveMatch(model.Base):
   user_key = ndb.KeyProperty(kind=model.User)  # who opened it
   # The two sides, in the order it was opened. Unlike in a Match they never swap.
   player1_key = ndb.KeyProperty(kind=model.User, required=True)
+  # Off the tour the second one may be a guest: a key with only their name (former.guest_key()).
   player2_key = ndb.KeyProperty(kind=model.User, required=True)
   surface = ndb.StringProperty(default='hard', choices=['hard', 'clay', 'grass'])
   # Player 1's chance to win a set by the Elo of the two when it was opened, for
@@ -48,6 +52,7 @@ class LiveMatch(model.Base):
   match_key = ndb.KeyProperty(kind=model.Match)  # what it became
   told = ndb.BooleanProperty(default=False)  # the members heard that it is on
   demo = ndb.BooleanProperty(default=False)
+  off_tour = ndb.BooleanProperty(default=False)
   length = ndb.StringProperty(default='')  # of a demo, one of live_demo.LENGTHS
   actions = ndb.JsonProperty(default=[])
   step = ndb.IntegerProperty(default=0)
@@ -68,8 +73,13 @@ class LiveMatch(model.Base):
   @property
   def sign(self):
     """What it says wherever it shows, on a page, in a picture and on a phone: nobody takes a
-    virtual one for real."""
-    return 'VIRTUAL' if self.demo else 'LIVE'
+    virtual one for real, or one off the tour for one that counts."""
+    return 'VIRTUAL' if self.demo else 'OFF TOUR' if self.off_tour else 'LIVE'
+
+  @property
+  def counts(self):
+    """It becomes a saved match when it ends, with the Elo and all the rest."""
+    return not self.demo and not self.off_tour
 
   @property
   def player_keys(self):

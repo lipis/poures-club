@@ -82,7 +82,7 @@
     <div class="ll-tvs">
       # for show in shows
         <a class="ll-tv" href="{{live_url(show.live_db)}}" data-surface="{{show.live_db.surface}}" data-look="{{show.live_db.look}}" data-live-tv="{{url_for('live_tv', ref=show.live_db.ref)}}">
-          <span class="ll-tv-top"><span class="live-on"><i></i> LIVE</span><span><span class="bi bi-eye-fill" aria-hidden="true"></span> {{show.viewers}}</span></span>
+          <span class="ll-tv-top">{{board.on_air(show.live_db)}}<span><span class="bi bi-eye-fill" aria-hidden="true"></span> {{show.viewers}}</span></span>
           {{board.board(show)}}
         </a>
       # endfor

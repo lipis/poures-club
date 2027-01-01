@@ -336,6 +336,8 @@ def slam_text(live_db):
 
 def sign_of(live_db):
   """What the boards behind the court say: the Slam, or the club."""
+  if live_db.off_tour:
+    return live_db.sign
   return sign(live_db.slam['name']) if live_db.look else 'POURES CLUB'
 
 
@@ -422,7 +424,9 @@ def chance_line(score, wide=600, high=160):
 
 
 def before(live_db):
-  """How often the two had met before this one, and the sets of each."""
+  """How often the two had met before this one, and the sets of each. That is for the tour."""
+  if live_db.off_tour:
+    return {'count': 0, 'sets': [0, 0], 'last': None}
   dbs = former.members(live_db.player_keys)
   match_dbs, mine, theirs = importlib.import_module('control.h2h').h2h_record(*dbs)
   older = [match_db for match_db in match_dbs if match_db.key != live_db.match_key]
@@ -1211,7 +1215,8 @@ def picture_title(live_db, seen):
       prize = bet_places.FOODS[bet_places.PLACES[place].food].prize
       return 'The Bet · %s' % _(prize)
   day = slam_store.local_date(seen['score'].started or live_db.created)
-  return '%s · %s' % (i18n.surface_name(live_db.surface), i18n.format_date(day))
+  title = '%s · %s' % (i18n.surface_name(live_db.surface), i18n.format_date(day))
+  return 'Off tour · %s' % title if live_db.off_tour else title
 
 
 def short_link(live_db):
@@ -1697,13 +1702,17 @@ def _live_now():
   if not live_dbs:
     return None
   user_db, now = me_db(), datetime.utcnow()
-  live_db = max(live_dbs, key=lambda one: (is_keeper(user_db, one), len(live_store.here(one))))
+
+  def place(one):
+    return is_keeper(user_db, one), not one.off_tour, len(live_store.here(one))
+
+  live_db = max(live_dbs, key=place)
   viewers = len(audience.of_match(live_db))
   # It opens the chair for whoever keeps the score, and the stand for the rest.
   is_mine = is_keeper(user_db, live_db)
   url = flask.url_for('live_chair', ref=live_db.ref) if is_mine else live_url(live_db)
   seen = show(live_db, now)
-  playing = playing_in([db for db in live_dbs if not db.demo], now)
+  playing = playing_in([db for db in live_dbs if db.counts], now)
   parts = [live_db.ref, live_store.version(live_db, now), str(viewers), *playing]
   return dict(
     seen,
@@ -1735,7 +1744,7 @@ def undecided(live_dbs, now):
 def is_keeper(user_db, live_db):
   """The score of this match is theirs to keep: the two players, the umpire or, with nobody in
   the chair, whoever opened it or counts."""
-  if live_db.demo:
+  if live_db.demo or live_store.only_watches(user_db):
     return False
   counters = [] if live_db.has_umpire else [live_db.user_key, live_store.counter_key(live_db)]
   keys = live_db.player_keys + counters

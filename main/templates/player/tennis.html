@@ -66,6 +66,11 @@
             ## Money on a match says no more here: not everybody sees it.
             <a class="pick-chip player-chip" href="{{bet_url(bet)}}"><span class="bi bi-fork-knife"></span> {{_('Στοίχημα')}} · {{stage_text(bet)|trim if bet.place else _('Σε εξέλιξη')}}</a>
           # endif
+          # if user_db.is_player
+            ## Their trainings and what they play with guests (off_tour.py): all of it on a page
+            ## of its own, because this one is about the tour.
+            <a class="pick-chip player-chip" href="{{url_for('off_tour_player', username=user_db.username)}}"><span class="bi bi-stopwatch" aria-hidden="true"></span> Off tour</a>
+          # endif
           # include 'bit/player_chips.html'
         </div>
       {% endcall %}

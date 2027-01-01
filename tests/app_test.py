@@ -27230,12 +27230,12 @@ class AppTest(unittest.TestCase):
     """What the court sends."""
     import slips
 
-    players = [self.stored(pick), self.stored(other)]
+    players = [self.stored(player) or player for player in (pick, other)]
     sides = slips.sides(slips.live_of(players), players)
     return {
-      'player1': pick.username,
-      'player2': other.username,
-      'pick': pick.username,
+      'player1': slips.name_of(pick),
+      'player2': slips.name_of(other),
+      'pick': slips.name_of(pick),
       'euros': euros,
       'percent': sides[0].percent if sides else 50,
       'with': friend.username,
@@ -32785,6 +32785,616 @@ class AppTest(unittest.TestCase):
     self.assertEqual(here(page), ['kenji.drop', 'carol'])
     self.assertRegex(page, r'<li><img[^>]*> Kenji Drop\s+<span class="team-flag fi fi-jp"')
 
+  # Off the tour (off_tour.py) -----------------------------------------------------
+  def off_tour(self, by=None, guest='', who=(), **more):
+    """A match off the tour that somebody starts now."""
+    self.login(by or self.alice)
+    data = {'with': [db.key.id() for db in who], 'guest': guest, 'surface': 'clay', **more}
+    response = self.client.post('/off-tour/match/', data=data)
+    self.assertEqual(response.status_code, 302, response.text[-2000:])
+    number = int(re.search(r'/live/(\d+)/chair/$', response.location).group(1))
+    return self.model.LiveMatch.get_by_id(number)
+
+  def training(self, by, at, guest='', who=()):
+    """Puts one on the schedule of somebody, at this hour in Greece."""
+    self.login(by)
+    data = {
+      'with': [db.key.id() for db in who],
+      'guest': guest,
+      'at': at.strftime('%Y-%m-%dT%H:%M'),
+    }
+    return self.client.post('/off-tour/training/', data=data)
+
+  def test_a_match_with_a_guest_counts_for_nothing(self):
+    import former
+    import live_store
+
+    self.mock_webpush()
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    self.run_tasks()
+    self.subscribe(self.bob, self.carol)
+    self.heard.clear()
+    elos, saved, visitor = self.elos(), self.saved_matches(), self.app.test_client()
+    live_db = self.off_tour(guest='  maria Papadopoulou 6999 ')
+    self.assertTrue(live_db.off_tour)
+    # Of somebody from outside there is a first name, here and in the datastore.
+    self.assertEqual(live_db.player2_key, former.guest_key('Maria'))
+    self.assertEqual(live_db.slam, {})
+    # The same one again, also once more with a small letter: it is on already.
+    self.assertEqual(self.off_tour(guest='maria').key, live_db.key)
+    self.live_tap(live_db, 'serve-0', *['point-0'] * 3)
+    self.live_ago(live_db, minutes=5)
+    for page in ('/live/1/', '/live/1/live/', '/tv/', '/', '/off-tour/', '/tv/window/'):
+      with self.subTest(page), self.assertNoLogs(self.app.logger, 'ERROR'):
+        text = visitor.get(page).text
+        self.assertIn('Maria', text)
+        self.assertNotIn('Papadopoulou', text)
+    self.login(self.bob)
+    for page in ('/live/1/', '/tv/', '/', '/stoixismash/', '/live/1/chair/', '/off-tour/'):
+      with self.subTest(page), self.assertNoLogs(self.app.logger, 'ERROR'):
+        self.assertEqual(self.client.get(page).status_code, 200)
+    for picture in ('share.jpg', 'story.jpg', 'qr.svg'):
+      self.assertEqual(visitor.get('/live/1/' + picture).status_code, 200, picture)
+    # Whoever watches gets a ticket, as on the tour, and the ranking has no ball on anybody.
+    self.assertIn('Tennis fan No. 1<', visitor.post('/live/1/watch/').text)
+    self.assertNotRegex(visitor.get('/').text, r'<tr class="[^"]*is-playing')
+    self.live_tap(live_db, 'set-0-64', 'set-0-62', by=self.alice)
+    for picture in ('share.jpg', 'story.jpg'):
+      self.assertEqual(visitor.get('/live/1/' + picture).status_code, 200, picture)
+    self.client.post('/live/1/act/', data={'do': 'save'})
+    self.run_tasks()
+    live_db = self.fresh(live_db)
+    self.assertEqual((live_db.status, live_db.match_key, live_db.unsettled), ('over', None, False))
+    self.assertEqual((self.elos(), self.saved_matches()), (elos, saved))
+    self.assertEqual({one.title for one in self.heard}, {'OFF TOUR: Alice 2–0 Maria'})
+    self.assertEqual(live_store.finished(), [])
+    # It is with the others off the tour, and nowhere on the page of the tour.
+    for page in ('/off-tour/', '/off-tour/alice/'):
+      self.assertIn('href="/live/1/"', visitor.get(page).text)
+    self.assertNotIn('/live/1/', visitor.get('/off-tour/bob/').text)
+    self.assertNotIn('Maria', visitor.get('/alice/').text)
+    # And its player goes on with it, or deletes it, whatever it has.
+    self.login(self.alice)
+    self.client.post('/live/1/act/', data={'do': 'still'})
+    self.assertEqual(self.fresh(live_db).status, 'on')
+    self.client.post('/live/1/act/', data={'do': 'drop'})
+    self.assertIsNone(self.fresh(live_db))
+
+  def test_off_the_tour_and_on_it_at_once(self):
+    import live_store
+
+    live_db = self.off_tour(who=(self.bob,))
+    self.assertIsNone(live_store.of_players([self.alice.key, self.bob.key]))
+    tour_db = self.open_live()
+    self.assertNotEqual(tour_db.key, live_db.key)
+    # That of the tour comes first, whoever watches the other one.
+    live_store.here(live_db, 'v:somebody')
+    self.assertEqual(live_store.on_channel().key, tour_db.key)
+    self.live_tap(live_db, 'set-0-60', 'set-0-60')
+    self.live_tap(tour_db, 'set-1-60', 'set-1-60')
+    self.submit(self.alice, self.alice, self.bob, 0, 2)
+    self.run_tasks()
+    self.assertEqual(self.saved_matches(), ['Bob 2–0 Alice'])
+    self.assertEqual(self.fresh(live_db).status, 'on')
+    # Forgotten, it ends by itself and waits for nobody.
+    self.live_ago(live_db, hours=4)
+    live_store.close_forgotten(datetime.utcnow())
+    live_db = self.fresh(live_db)
+    self.assertEqual((live_db.status, live_db.unsettled), ('over', False))
+    self.assertEqual(live_store.by_themselves(datetime.utcnow()), [])
+    self.assertEqual(self.saved_matches(), ['Bob 2–0 Alice'])
+
+  def test_who_hears_of_a_match_off_the_tour(self):
+    """Everybody who hears of one on the tour: that it's on, its last set, and how it went some
+    minutes after the end. Whoever follows it hears every set."""
+    sent = self.mock_webpush()
+    visitor = self.app.test_client()
+    self.as_fan('tennis', client=visitor)
+    self.follow_as_they_are('fan', 'fan:tennis', client=visitor)
+    self.subscribe(self.alice, self.bob)
+    live_db = self.off_tour(guest='maria')
+    self.follow('blue', 'live')
+    self.follow('red', 'match:1')
+    self.rang(sent)
+    self.live_tap(live_db, 'serve-0', *['game-0'] * 3, by=self.alice)
+    self.live_ago(live_db, minutes=20)
+    self.live_tap(live_db, 'game-0')
+    everybody, on = ('blue', 'bob', 'fan', 'red'), 'OFF TOUR: Alice – Maria'
+    says = (on, '4–0 · Μπες στην κερκίδα')
+    self.assertEqual(self.rang(sent), [(phone, *says) for phone in everybody])
+    self.live_tap(live_db, *['game-0'] * 2)
+    self.assertEqual(self.rang(sent), [('red', on, '6–0 · Το σετ το πήρε: Alice')])
+    self.live_ago(live_db, minutes=30)
+    self.live_tap(live_db, *['game-1'] * 6)
+    says = (on, '6–0, 0–6 · Παίζουν το τελευταίο σετ')
+    self.assertEqual(self.rang(sent), [(phone, *says) for phone in everybody])
+    self.live_ago(live_db, minutes=30)
+    self.live_tap(live_db, *['game-1'] * 6)
+    says = ('OFF TOUR: Maria 2–1 Alice', '0–6, 6–0, 6–0 · Game, set & match')
+    self.assertEqual(self.rang(sent), [('red', *says)])
+    self.live_tap(live_db, 'save')
+    self.assertEqual(self.rang(sent), [(phone, *says) for phone in ('bob', 'fan')])
+    # Put on again and ended as it was, it is no news. With another result it is.
+    self.live_tap(live_db, 'still', 'save')
+    self.assertEqual(self.rang(sent), [])
+    self.live_tap(live_db, 'still', 'undo', 'undo', *['game-0'] * 7, 'save')
+    says = ('OFF TOUR: Alice 2–1 Maria', '6–0, 0–6, 7–5 · Game, set & match')
+    self.assertEqual(self.rang(sent), [(phone, *says) for phone in ('bob', 'fan')])
+
+  def guest_match(self):
+    """Alice has an Elo and plays with a guest off the tour, and Carol and Dave watch. (Maria,
+    Dave, the match)"""
+    import former
+
+    self.submit(self.alice, self.alice, self.bob, 2, 0)
+    self.run_tasks()
+    live_db = self.off_tour(guest='maria')
+    self.live_tap(live_db, 'serve-0', by=self.alice)
+    return former.Guest(former.guest_key('Maria')), self.make_user('dave'), live_db
+
+  def test_money_on_a_match_with_a_guest(self):
+    """Only the match doesn't count: the euros are as real as on the tour."""
+    maria, dave, live_db = self.guest_match()
+    elos, saved = self.elos(), self.saved_matches()
+    # Nobody knows how good she is, so they start at the same chance. It changes as they play.
+    self.assertEqual(live_db.chance, 0.5)
+    self.login(self.carol)
+    page = self.page('/stoixismash/')
+    self.assertIn('OFF TOUR', re.search('class="smash-live".*?</a>', page, re.S)[0])
+    self.assertEqual(
+      re.findall(r'name="pick" value="(.+?)" data-percent="(\d+)"', page),
+      [
+        ('alice', '50'),
+        ('guest:Maria', '50'),
+      ],
+    )
+    self.assertIn('το στοίχημα μετράει κανονικά', page)
+    names = re.findall(r'name="with" value="(\w+)"', page)
+    self.assertEqual({*names}, {'admin', 'bob', 'dave'})
+    page = self.page('/live/1/')
+    for two in ('alice/guest:Maria', 'guest:Maria/alice'):
+      self.assertIn('href="/stoixismash/%s/"' % two, page)
+      self.assertEqual(self.client.get('/stoixismash/%s/' % two).status_code, 200)
+    self.about_slips()
+    self.ask(self.carol, dave, maria, self.alice, 20)
+    [slip_db] = self.saved_slips()
+    go = slip_db.goes[0]
+    self.assertEqual((go.pick_key, go.live_key), (maria.key, live_db.key))
+    self.assertEqual((go.starter_euros, go.taker_euros, go.percent), (20, 20, 50))
+    url = '/stoixismash/#slip-%d' % slip_db.key.id()
+    title = 'OFF TOUR: Carol σε προκαλεί στο Stoixismash'
+    [told] = self.about_slips()
+    self.assertEqual((told.to, told.title, told.url), ('dave', title, url))
+    self.assertIn('Maria', told.body)
+    self.login(self.carol)
+    self.assertIn('OFF%20TOUR', re.search(r'https://wa\.me/[^"]+', self.page('/stoixismash/'))[0])
+    self.tap(dave, slip_db, 'yes')
+    [told] = self.about_slips()
+    self.assertEqual((told.to, told.title), ('carol', 'OFF TOUR: Dave: Μέσα!'))
+    self.assertIn('40 €', told.body)
+    # It's on the page of the match, on that of the bets and on the channel.
+    page = self.page('/live/1/')
+    self.assertIn('/stoixismash/#slip-%d' % slip_db.key.id(), page)
+    page = self.page('/stoixismash/')
+    self.assertRegex(page, r'(?s)id="slip-%d".*?OFF TOUR.*?"/live/1/"' % slip_db.key.id())
+    for user_db in (dave, self.bob):
+      self.login(user_db)
+      ads = self.ads_for(user_db, self.fresh(live_db))
+      self.assertEqual(ads['coupons'].show['pot'], 40)
+      self.assertEqual('smash' in ads, user_db is self.bob)  # he has none on it yet
+    # It pays by what they have counted, some minutes after the end, as with a saved one.
+    self.end_live(0, 2, live_db)
+    shown = self.shown_slip(slip_db)
+    self.assertEqual((shown.stage, shown.score, shown.winner), ('won', [2, 0], 0))
+    told = {one.to: one.title for one in self.about_slips()}
+    self.assertEqual(
+      told,
+      {
+        'carol': 'OFF TOUR: Τα παίρνεις όλα, 40 €!',
+        'dave': 'OFF TOUR: Carol τα παίρνει όλα, 40 €',
+      },
+    )
+    self.login(dave)
+    page = self.page('/stoixismash/')
+    self.assertIn('Maria <span class="text-nowrap">2–0</span> Alice', page)
+    self.assertIn('href="/live/1/"', page)
+    # Nothing else has moved.
+    self.assertEqual((self.elos(), self.saved_matches()), (elos, saved))
+    # They play on, and now Alice has won. Everybody on it hears that too.
+    taps = ['still', 'undo', 'undo', *['set-0-61'] * 2, 'save']
+    self.live_tap(live_db, *taps, by=self.alice)
+    shown = self.shown_slip(slip_db)
+    self.assertEqual((shown.stage, shown.score, shown.winner), ('won', [1, 2], 1))
+    told = {one.to: one.title for one in self.about_slips()}
+    self.assertEqual(told['dave'], 'OFF TOUR: Τα παίρνεις όλα, 40 €!')
+
+  def test_bets_on_the_tour_and_off_it_at_once(self):
+    """Two members can have one of each on. Each has its own bets, and the pages of the tour only
+    those of the tour."""
+    import bets
+    import slips
+
+    dave = self.make_user('dave')
+    self.submit(self.alice, self.alice, self.bob, 2, 0)
+    self.run_tasks()
+    off_db = self.off_tour(who=(self.bob,))
+    self.live_tap(off_db, 'serve-0')
+    self.assertGreater(off_db.chance, 0.5)  # the Elo knows both of them
+    off = self.slip_on(self.carol, dave, self.alice, self.bob)
+    self.assertGreater(off.goes[0].percent, 50)
+    self.login(self.carol)
+    page = self.page('/alice/bob/')
+    self.assertNotIn('#slip-', page)
+    self.assertNotIn('class="slip-side"', page)
+    # Now they play one for the ranking too, and their names mean whichever had the last tap.
+    tour_db = self.open_live()
+    self.live_tap(tour_db, 'serve-0')
+    self.live_ago(off_db, minutes=2)
+    self.assertEqual(slips.live_of([self.alice, self.bob]).key, tour_db.key)
+    self.login(self.carol)
+    page = self.page('/stoixismash/')
+    self.assertEqual(page.count('class="slip-off-tour"'), 2)  # over the court and on the coupon
+    self.assertLess(page.index('aria-current="page"'), page.index('class="slip-off-tour"'))
+    # With Dave she waits for the other one to end, but with somebody else she is free.
+    self.ask(self.carol, dave, self.alice, self.bob)
+    self.assertEqual(len(self.saved_slips()), 1)
+    on = self.slip_on(self.carol, self.admin, self.alice, self.bob)
+    self.assertEqual([one.goes[0].live_key for one in (off, on)], [off_db.key, tour_db.key])
+    self.login(self.carol)
+    for page, there, not_there in (
+      ('/alice/bob/', on, off),
+      ('/live/%s/' % tour_db.ref, on, off),
+      ('/live/%s/' % off_db.ref, off, on),
+    ):
+      text = self.page(page)
+      self.assertIn('#slip-%d"' % there.key.id(), text, page)
+      self.assertNotIn('#slip-%d"' % not_there.key.id(), text, page)
+    # Each of them ends with its own match, and a dinner only counts the sets of the tour.
+    bet_db = self.put_on(self.alice, self.bob)
+    self.about_slips()
+    self.end_live(0, 2, off_db)
+    self.assertEqual([self.slip_stage(one) for one in (off, on)], ['won', 'on'])
+    self.assertEqual(self.shown_slip(off).winner, 1)
+    self.assertEqual({told.to for told in self.about_slips()}, {'carol', 'dave'})
+    self.end_live(2, 0, tour_db)
+    self.assertEqual([self.slip_stage(one) for one in (off, on)], ['won', 'won'])
+    self.assertEqual(self.shown_slip(on).winner, 0)
+    self.assertEqual({told.to for told in self.about_slips()}, {'carol', 'admin'})
+    [dinner] = [bet for bet in bets.everything() if bet.db.key == bet_db.key]
+    self.assertEqual(dinner.now['sets'], [4, 0])
+
+  def test_chips_on_a_match_with_a_guest(self):
+    maria, _dave, live_db = self.guest_match()
+    visitor = self.app.test_client()
+    self.assertIn('href="/stoixismash/alice/guest:Maria/?chips=1"', visitor.get('/live/1/').text)
+    page = visitor.get('/stoixismash/guest:Maria/alice/?chips=1').text
+    self.assertIn('OFF TOUR', page)
+    self.assertNotIn('€', page)
+    have = self.chips_of(visitor)
+    self.put_chips(maria, self.alice, 40, client=visitor)
+    [bet_db] = self.chip_bets()
+    self.assertEqual((bet_db.pick_key, bet_db.live_key), (maria.key, live_db.key))
+    self.assertEqual((bet_db.chips, bet_db.house), (40, 40))
+    self.assertEqual(self.chips_of(visitor), have - 40)
+    # Whoever plays has none on it, as anywhere.
+    self.put_chips(self.alice, maria, 40, by=self.alice)
+    self.assertEqual(len(self.chip_bets()), 1)
+    self.end_live(0, 2, live_db)
+    self.assertEqual(self.chips_of(visitor), have + 40)
+    page = visitor.get('/stoixismash/?chips=1').text
+    coupon = re.search(r'<article class="slip is-chips is-won">.*?</article>', page, re.S)[0]
+    self.assertIn('OFF TOUR', coupon)
+    self.assertIn('href="/live/1/"', coupon)
+    # Whatever somebody types there is a name, or nobody.
+    for name in ('guest:', 'guest:maria', 'guest:Maria 7', 'guest:<b>', 'guest:Nobody', 'nobody'):
+      with self.subTest(name), self.assertNoLogs(self.app.logger, 'ERROR'):
+        page = visitor.get('/stoixismash/alice/%s/' % name)
+        self.assertLess(page.status_code, 500)
+        self.assertNotIn('smash-form', page.text)
+        form = {'player1': 'alice', 'player2': name, 'pick': name, 'euros': 10, 'percent': 50}
+        self.assertEqual(visitor.post('/stoixismash/chips/', data=form).status_code, 302)
+    self.assertEqual(len(self.chip_bets()), 1)
+
+  def test_money_on_a_match_with_the_coach(self):
+    dave, (kenji, _job) = self.make_user('dave'), self.in_team(self.alice)
+    live_db = self.off_tour(who=(kenji,))
+    self.live_tap(live_db, 'serve-0')
+    self.login(self.carol)
+    self.assertIn('href="/stoixismash/kenji.drop/alice/"', self.page('/live/1/'))
+    self.ask(self.carol, kenji, kenji, self.alice)  # he plays, and he isn't in the club either
+    self.assertEqual(self.saved_slips(), [])
+    slip_db = self.slip_on(self.carol, dave, kenji, self.alice)
+    self.end_live(0, 2, live_db)
+    self.assertEqual(self.shown_slip(slip_db).winner, 0)
+
+  def test_a_match_that_somebody_has_a_bet_on_stays(self):
+    """Off the tour its players delete it whenever they like, but not the way out of a bet."""
+    maria, dave, live_db = self.guest_match()
+    drop = lambda: self.client.post('/live/1/act/', data={'do': 'drop'})
+    slip_db = self.slip_on(self.carol, dave, maria, self.alice)
+    self.login(self.alice)
+    self.assertIn('value="drop"', self.page('/live/1/chair/'))  # nobody has won a set yet
+    self.live_tap(live_db, 'set-1-60')
+    self.assertNotIn('value="drop"', self.page('/live/1/chair/'))
+    drop()
+    self.end_live(0, 1, live_db)
+    self.assertNotIn('value="drop"', self.page('/live/1/'))
+    drop()
+    self.assertEqual((self.fresh(live_db).status, self.slip_stage(slip_db)), ('over', 'won'))
+    # Whoever runs Tennis still can, and everybody has their own back.
+    self.login(self.admin)
+    drop()
+    self.assertIsNone(self.fresh(live_db))
+    self.assertEqual(self.slip_stage(slip_db), 'void')
+    for user_db in (self.carol, self.alice):
+      self.login(user_db)
+      page = self.page('/stoixismash/')
+      self.assertIn('Ο καθένας τα δικά του', page)
+      coupon = page.split('id="slip-%d"' % slip_db.key.id())[1].split('</article>')[0]
+      self.assertIn('class="slip-match" href="/off-tour/"', coupon)
+    # They play again, and nobody has anything on that one.
+    live_db = self.off_tour(guest='maria')
+    self.live_tap(live_db, 'set-0-60')
+    self.assertIn('value="drop"', self.page('/live/%s/chair/' % live_db.ref))
+    self.assertEqual(self.slip_stage(slip_db), 'void')
+
+  def test_a_bet_on_a_match_that_never_started(self):
+    """Everybody has their own back, and nothing leads to a page that isn't there any more."""
+    import former
+
+    dave, live_db = self.make_user('dave'), self.off_tour(guest='μαρία')
+    maria = former.Guest(live_db.player2_key)
+    self.login(self.carol)
+    [court] = re.findall(r'href="(/stoixismash/[^"/]+/alice/)"', self.page('/live/1/'))
+    self.assertIn('name="pick" value="guest:Μαρία"', self.page(court))
+    slip_db = self.slip_on(self.carol, dave, maria, self.alice)
+    self.put_chips(maria, self.alice, 10, by=self.carol)
+    self.assertEqual(self.chips_of(), 990)
+    self.live_ago(live_db, hours=5)
+    self.client.get('/admin/cron/live-forgotten/', headers={'X-Appengine-Cron': 'true'})
+    self.assertEqual(self.fresh(live_db).status, 'cancelled')
+    self.assertEqual((self.slip_stage(slip_db), self.chips_of()), ('void', 1000))
+    for page in ('/stoixismash/', '/stoixismash/?chips=1'):
+      self.assertNotIn('href="/live/1/"', self.page(page))
+
+  def test_what_else_is_around_a_match_off_the_tour(self):
+    """The radio, the control room of Stoixismash, and its replay when it's over."""
+    import live_demo
+    import live_store
+    import replays
+
+    _maria, dave, live_db = self.guest_match()
+    visitor = self.app.test_client()
+    said = visitor.get('/radio/news/').get_json()['on']
+    line = 'Εκτός tour. Στο γήπεδο τώρα, Alice – Maria. Μόλις ξεκίνησαν.'
+    self.assertEqual(said[0], ['el', line])
+    dave.owns_smash = True
+    dave.put()
+    self.login(dave)
+    page = self.page('/stoixismash/office/')
+    self.assertIn('OFF TOUR', page)
+    self.assertIn('<b>Maria</b>', page)
+    live_db = self.fresh(live_db)
+    live_db.actions = live_demo.play(datetime.utcnow() - timedelta(hours=1), 0.5, 4)
+    live_db.put()
+    self.assertNotIn('/tv/replay/1/', visitor.get('/live/1/').text)
+    live_store.finish(live_db, live_store.by_of(self.alice))
+    self.run_tasks()
+    self.assertIn('href="/tv/replay/1/"', visitor.get('/live/1/').text)
+    page = visitor.get('/tv/replay/1/').text
+    self.assertIn('Off tour', page)
+    self.assertIn('Maria', page)
+    self.assertEqual(replays.known(), [])  # the channel has only those of the tour
+
+  def test_the_bets_off_the_tour_read_in_every_language(self):
+    import i18n
+
+    maria, dave, live_db = self.guest_match()
+    self.put_chips(maria, self.alice, 10, by=self.carol)
+    self.ask(self.carol, dave, maria, self.alice)
+    pages = ['/', '/live/1/', '/tv/', '/off-tour/', '/off-tour/alice/']
+    pages += ['/stoixismash/', '/stoixismash/?chips=1', '/stoixismash/alice/guest:Maria/']
+    for is_over in (False, True):
+      if is_over:
+        self.tap(dave, self.saved_slips()[0], 'yes')
+        self.end_live(0, 2, live_db)
+      for user_db in (self.bob, self.carol, dave):
+        self.login(user_db)
+        self.page('/stoixismash/')  # what the last tap said
+        for lang in i18n.LANGUAGES[1:]:
+          self.client.get('/lang/%s/' % lang)
+          for path in pages:
+            page = self.page(path).replace('Ελληνικά', '')
+            self.assertNotRegex(page, '[α-ωά-ώ]', '%s %s' % (lang, path))
+
+  def test_a_training_is_no_match(self):
+    """Nobody bets on it, the channel doesn't show it and no phone rings for it."""
+    import slips
+
+    kenji, _job = self.in_team(self.alice)
+    self.subscribe(self.bob, self.carol, kenji)
+    self.run_tasks()
+    self.heard.clear()
+    self.training(self.alice, datetime.utcnow() + timedelta(hours=2), 'maria', (kenji,))
+    self.run_tasks()
+    self.assertEqual(self.model.Practice.query().count(), 1)
+    self.assertEqual({one.to for one in self.heard} & {'bob', 'carol'}, set())
+    self.assertEqual(slips.live_matches(), [])
+    self.login(self.carol)
+    for page in ('/off-tour/', '/off-tour/alice/'):
+      text = self.page(page).split('<footer')[0]
+      self.assertIn('Kenji', text)
+      self.assertNotRegex(text, 'href="/(stoixismash|live)/')
+    self.assertIn('Το ταμείο ανοίγει μόλις αρχίσει', self.page('/stoixismash/?euros=10'))
+
+  def test_nobody_follows_up_a_match_off_the_tour(self):
+    live_db = self.off_tour(guest='maria')
+    self.live_tap(live_db, 'set-0-60')
+    live_db = self.end_by_itself(live_db)
+    self.assertEqual((live_db.status, live_db.unsettled), ('over', False))
+    self.assertEqual(self.forget_live(self.new_demo()), 'over')
+    # The admins have the virtual one there as ever, and nothing to say about this.
+    page = self.page('/admin/forgotten/')
+    self.assertIn('Virtual', page)
+    self.assertNotIn('Maria', page)
+    # They delete it and bring it back like any other.
+    self.follow_up(live_db, 'delete')
+    row = self.page('/admin/forgotten/').split('id="deleted"')[1]
+    self.assertIn('Alice – Maria', row)
+    self.assertNotIn('Maria', self.page('/off-tour/'))
+    self.follow_up(live_db, 'restore')
+    self.assertIn('Maria', self.page('/off-tour/'))
+    self.assertEqual(self.saved_matches(), [])
+
+  def test_who_plays_off_the_tour(self):
+    neo = self.member_of('neo', 'poker')
+    for path in ('/off-tour/match/', '/off-tour/training/'):
+      self.client.get('/signout/')
+      self.assertIn('/signin/', self.client.get(path).location)
+      self.login(neo)
+      self.assertEqual(self.client.get(path).status_code, 403)
+      self.login(self.alice)
+      page = self.page(path)
+      self.assertIn('name="guest"', page)
+      self.assertNotIn('value="%d"' % neo.key.id(), page)
+    # One opponent, and nobody that isn't there to pick.
+    for wrong in (
+      {},
+      {'guest': '123 !'},
+      {'with': [self.bob.key.id()], 'guest': 'Maria'},
+      {'with': [neo.key.id()]},
+      {'with': [self.alice.key.id()]},
+    ):
+      response = self.client.post('/off-tour/match/', data={'surface': 'hard', **wrong})
+      self.assertEqual(response.status_code, 200, wrong)
+      self.assertIn('Διάλεξε έναν αντίπαλο.', response.text)
+      # A round button can't be let go of by hand, so of the two the name stays.
+      self.assertNotRegex(response.text, r'name="with"[^>]*checked')
+      self.assertIn('name="guest" value="%s"' % wrong.get('guest', ''), response.text)
+    self.assertEqual(self.model.LiveMatch.query().count(), 0)
+    # With somebody of their box, who watches as ever and doesn't count.
+    kenji, _ = self.in_team(self.alice)
+    live_db = self.off_tour(who=(kenji,))
+    self.as_outsider(kenji)
+    page = self.page('/live/1/')
+    self.assertNotIn('/live/1/chair/', page)
+    self.assertIn('Kenji Drop', page)
+    self.client.post('/live/1/act/', data={'do': 'serve-0', 'seen': live_db.step})
+    self.assertEqual(self.fresh(live_db).actions, [])
+
+  def test_the_trainings_of_a_player(self):
+    import off_tour
+
+    kenji, _ = self.in_team(self.alice)
+    day = datetime.combine(day_in_greece() + timedelta(days=1), time(18))
+    response = self.training(self.alice, day, 'nikos pappas', (kenji, self.bob))
+    self.assertEqual(response.location, '/off-tour/alice/')
+    visitor = self.app.test_client()
+    for page in ('/off-tour/', '/off-tour/alice/', '/off-tour/bob/'):
+      text = visitor.get(page).text
+      for words in ('18:00', 'Αύριο', 'Kenji Drop', 'Πρώτος προπονητής', 'Nikos', 'bob'):
+        self.assertIn(words, text, page)
+      self.assertNotIn('pappas', text)
+      self.assertNotIn('/off-tour/training/', text)  # only whose it is takes it out
+    self.assertNotIn('18:00', visitor.get('/off-tour/carol/').text)
+    self.assertIn('href="/off-tour/alice/"', visitor.get('/alice/').text)
+    self.assertEqual(visitor.get('/off-tour/kenji.drop/').status_code, 404)
+    self.assertEqual(visitor.get('/off-tour/nobody/').status_code, 404)
+
+    # The next one is a week later, unless they say otherwise.
+    self.login(self.alice)
+    week = (day + timedelta(days=7)).strftime('%Y-%m-%dT%H:%M')
+    self.assertIn('value="%s"' % week, self.page('/off-tour/training/'))
+    for at, who, words in (
+      (day, (kenji,), off_tour.TWICE),
+      (day + timedelta(days=90), (kenji,), off_tour.WHEN),
+      (day - timedelta(days=90), (kenji,), off_tour.WHEN),
+      (day + timedelta(days=1), (), off_tour.WHO),
+    ):
+      self.assertIn(words, self.training(self.alice, at, who=who).text)
+    bad = {'guest': 'Eva', 'at': 'soon'}
+    self.assertIn(off_tour.WHEN, self.client.post('/off-tour/training/', data=bad).text)
+    self.assertEqual(self.model.Practice.query().count(), 1)
+
+    # Out with one tap of hers, and back with one more.
+    url = '/off-tour/training/%d/' % self.model.Practice.query().get().key.id()
+    self.login(self.bob)
+    self.assertEqual(self.client.post(url).status_code, 403)
+    self.assertEqual(self.client.get(url).status_code, 405)
+    self.login(self.alice)
+    self.assertIn('action="%s"' % url, self.page('/off-tour/alice/'))
+    self.client.post(url)
+    self.assertNotIn('Kenji', visitor.get('/off-tour/').text)
+    self.client.post(url + 'on/')
+    self.assertIn('Kenji', visitor.get('/off-tour/').text)
+
+  def test_what_a_player_has_done_off_the_tour(self):
+    import off_tour
+
+    kenji, _ = self.in_team(self.alice)
+    self.second_job(self.alice, self.bob, role='fitness')
+    now = datetime(2027, 6, 20, 12)
+    people = [db for db in off_tour.box(self.fresh(self.alice))]
+    self.assertEqual([one.role.key for one in people], ['main', 'fitness'])
+    for days, some in (
+      (3, people),
+      (2, people[1:]),
+      (1, people[:1]),
+      (-1, people[:1]),
+      (200, people),
+    ):
+      picks = [(one.who.key, one.role.key) for one in some]
+      off_tour.add(self.alice, now - timedelta(days=days), picks)
+    count = lambda user_db: off_tour.numbers(
+      user_db, off_tour.of_player(user_db), [], now, lambda at: at.date()
+    )
+    # Not the one that is ahead, nor that of last year.
+    self.assertEqual(count(self.alice), {'court': 2, 'gym': 1, 'matches': 0})
+    self.assertEqual(count(self.bob), {'court': 2, 'gym': 0, 'matches': 0})
+
+  def test_the_trainings_of_two_accounts_that_were_one(self):
+    import off_tour
+
+    now = datetime.utcnow()
+    for days, user_db, others in (
+      (1, self.bob, (self.carol,)),
+      (2, self.carol, (self.bob, self.alice)),
+      (3, self.carol, (self.alice, self.bob)),
+    ):
+      off_tour.add(user_db, now + timedelta(days=days), [(db.key, '') for db in others])
+    self.login(self.admin)
+    data = {
+      'user_keys': ','.join(db.key.urlsafe().decode() for db in (self.alice, self.bob)),
+      'user_key': self.alice.key.urlsafe().decode(),
+      'name': 'Alice',
+      'email': 'alice@example.com',
+    }
+    self.assertEqual(self.client.post('/admin/user/merge/', data=data).status_code, 302)
+    alice, carol = self.alice.key, self.carol.key
+    found = sorted(self.model.Practice.query(), key=lambda db: db.starts_at)
+    self.assertEqual(
+      [(db.user_key, db.with_keys, db.roles) for db in found],
+      [(alice, [carol], ['']), (carol, [alice], ['']), (carol, [alice], [''])],
+    )
+    self.assertIn('Carol', self.page('/off-tour/alice/'))
+
+  def test_the_first_name_of_a_guest(self):
+    import off_tour
+
+    for typed, name in (
+      ('maria', 'Maria'),
+      ('  Μαρία   Παπαδοπούλου', 'Μαρία'),
+      ('Jean-Luc P.', 'Jean-Luc'),
+      ("o'neil", "O'neil"),
+      ('maria@example.com', 'Mariaexamplecom'[: off_tour.NAME_MAX]),
+      ('<b>x</b>', 'Bxb'),
+      ('6999', ''),
+      ('', ''),
+      (None, ''),
+      ('a' * 50, 'A' + 'a' * (off_tour.NAME_MAX - 1)),
+    ):
+      self.assertEqual(off_tour.first_name(typed), name, typed)
+
   def tuned_in(self, path, client=None):
     """Where the TV in the header of that page leads while something is on it: the only way, or
     all of those that it asks about. None while nothing is, and then it only opens the
@@ -37227,6 +37837,14 @@ class AppTest(unittest.TestCase):
     # Any other match is on a normal court.
     other = self.whole_match(self.alice, self.carol)
     self.assertNotIn('ct-look', self.tv('/tv/replay/%s/film/' % other.ref).text)
+
+  def test_a_replay_with_somebody_who_has_left(self):
+    live_db = self.whole_match(self.alice, self.carol)
+    self.carol.key.delete()
+    ndb.get_context().clear_cache()
+    page = self.tv('/tv/replay/%s/' % live_db.ref)
+    self.assertEqual(page.status_code, 200)
+    self.assertIn('Πρώην μέλος', page.text)
 
   def test_a_very_full_programme_never_switches_the_tv_off(self):
     """memcache takes a megabyte and no more, and the programme grows with all that we do."""

@@ -499,7 +499,10 @@ def played_for(match_db):
 
 def playing_for(live_db):
   """The place (bet_places.py) of the bet that a live match is for, or None. While they play
-  that is the one they have on, and then the one that it counted for."""
+  that is the one they have on, and then the one that it counted for. Nothing is for one off the
+  tour."""
+  if live_db.off_tour:
+    return None
   if live_db.status == 'over':
     match_db = live_db.match_key.get() if live_db.match_key else None
     played = played_for(match_db) if match_db else None

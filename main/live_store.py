@@ -81,6 +81,12 @@ it goes through the same code as any other, and these keep it away from what is 
   nobody owes anything.
 - There is one at a time, and erase() takes all of it away: with the next one, when somebody
   deletes it, or by itself some hours later (close_forgotten()).
+
+One off the tour (LiveMatch.off_tour, off_tour.py) is played for real, by a member with a guest,
+with somebody of their box or with another member. It has everything that is around one of the
+tour: the stand and its fans, the bets, and the phones that ring when it is on and when it is
+over (push.off_tour_over()). Only it never counts. It stays as it was counted, with no saved match
+(LiveMatch.counts), no Elo, no ranking and no Slam, and one of the tour always comes first.
 """
 
 import collections
@@ -98,6 +104,7 @@ from google.appengine.ext import ndb
 import club_notify
 import clubs
 import config
+import former
 import live_demo
 import live_score
 import match_cache
@@ -107,6 +114,7 @@ import rating
 import seasons
 import slam_store
 import slams
+import slips
 import task
 
 LIST = 30  # how many finished ones the page lists
@@ -181,7 +189,7 @@ def on_channel():
   live_dbs = on()
   if len(live_dbs) < 2:
     return live_dbs[0] if live_dbs else None
-  return max(live_dbs, key=lambda live_db: len(here(live_db)))
+  return max(live_dbs, key=lambda live_db: (not live_db.off_tour, len(here(live_db))))
 
 
 def closed():
@@ -204,7 +212,7 @@ def just_ended(now):
 
 def finished():
   query = model.LiveMatch.query().order(-model.LiveMatch.created)
-  return [db for db in query.fetch(LIST) if db.status == 'over' and not db.demo]
+  return [db for db in query.fetch(LIST) if db.status == 'over' and db.counts]
 
 
 def demo():
@@ -218,11 +226,11 @@ def unsettled():
 
 def by_themselves(now):
   """Those, however old, and whatever else has closed or ended by itself lately (KEPT), the
-  newest first."""
+  newest first. Nobody has to follow up one off the tour."""
   lately = model.LiveMatch.query(model.LiveMatch.created > now - KEPT).fetch()
   found = {live_db.key: live_db for live_db in [*unsettled(), *lately]}
   return sorted(
-    [db for db in found.values() if any(one['by'] is None for one in db.log)],
+    [db for db in found.values() if not db.off_tour and any(one['by'] is None for one in db.log)],
     key=lambda live_db: live_db.created,
     reverse=True,
   )
@@ -271,10 +279,11 @@ def so_far(live_db, now):
   return [action for action in live_db.actions if not live_db.demo or action['at'] <= until]
 
 
-def of_players(player_keys):
-  """The match these two have on right now, if any, or the one that they forgot."""
+def of_players(player_keys, off_tour=False):
+  """The match these two have on right now, if any, or the one that they forgot. off_tour: only
+  one of those, and otherwise never."""
   for live_db in open_ones():
-    if set(live_db.player_keys) == set(player_keys):
+    if live_db.off_tour == off_tour and set(live_db.player_keys) == set(player_keys):
       return live_db
   return None
 
@@ -301,7 +310,7 @@ def runs_club(user_db):
 def in_charge(user_db, live_db):
   """Can always keep the score, and end the match. When it is over that is putting it
   right, and the players can as with any other match (match_my.can_change_match)."""
-  if not user_db or not user_db.key or not user_db.active:
+  if not user_db or not user_db.key or not user_db.active or only_watches(user_db):
     return False
   if live_db.demo or runs_club(user_db):
     return runs_club(user_db)
@@ -340,6 +349,7 @@ def can_appoint(user_db, live_db):
   if live_db.demo or runs_club(user_db):
     return runs_club(user_db)
   is_theirs = user_db and user_db.active and user_db.key in live_db.player_keys
+  is_theirs = is_theirs and not only_watches(user_db)
   return bool(is_theirs) or is_umpire(user_db, live_db)
 
 
@@ -499,9 +509,13 @@ def slam_due(player_keys, prefer=None, match_id=None):
   return None
 
 
-def set_chance(player_keys):
-  """The first one's chance to win a set, by their Elo now."""
-  mine, theirs = [db.elo if db else 0 for db in ndb.get_multi(player_keys)]
+def set_chance(player_keys, off_tour=False):
+  """The first one's chance to win a set, by their Elo now. off_tour: one of them may have none,
+  and then neither is ahead."""
+  player_dbs = former.there(player_keys)
+  if off_tour and not all(slips.can_be_picked(player_db) for player_db in player_dbs):
+    return 0.5
+  mine, theirs = [db.elo if db else 0 for db in player_dbs]
   return round(rating.probability(theirs, mine), 4)
 
 
@@ -511,10 +525,11 @@ def had(sets, now, is_on=True):
   return {'kind': live_score.HAD, 'at': live_score.stamp(now), 'sets': list(sets), 'on': is_on}
 
 
-def create(user_db, player_keys, surface, slam=None, sets=(0, 0), match_key=None):
+def create(user_db, player_keys, surface, slam=None, sets=(0, 0), match_key=None, off_tour=False):
   """Opens a match. When somebody else does, the two players hear about it. slam: what
   slam_due() says. sets: those that they have already, when they started a while ago.
-  match_key: the saved match that goes on. Returns the one that is on."""
+  match_key: the saved match that goes on. off_tour: it counts for nothing. Returns the one that
+  is on."""
   now = datetime.utcnow()
   live_db = put_next(
     model.LiveMatch,
@@ -523,9 +538,10 @@ def create(user_db, player_keys, surface, slam=None, sets=(0, 0), match_key=None
     player2_key=player_keys[1],
     surface=surface,
     token=new_token(),
-    chance=set_chance(player_keys),
+    chance=set_chance(player_keys, off_tour),
     slam=slam,
     match_key=match_key,
+    off_tour=off_tour,
     actions=[dict(had(sets, now), n=1, surface=surface)] if any(sets) else [],
     touched=now,
   )
@@ -545,7 +561,11 @@ def first_of(live_db):
   one stays."""
   forget()
   pair, match_key = set(live_db.player_keys), live_db.match_key
-  same = [db for db in open_ones() if set(db.player_keys) == pair and db.match_key == match_key]
+  same = [
+    db
+    for db in open_ones()
+    if set(db.player_keys) == pair and db.match_key == match_key and db.off_tour == live_db.off_tour
+  ]
   first_db = min([live_db, *same], key=lambda db: db.number)
   if first_db.key != live_db.key:
     erase(live_db)
@@ -659,7 +679,7 @@ def happened(live_db, what, by=None, after=None, **more):
     'after': len(live_db.actions) if after is None else after,
   }
   live_db.log = [*live_db.log, {**one, **more}]
-  live_db.unsettled = by is None
+  live_db.unsettled = by is None and not live_db.off_tour
 
 
 def by_of(user_db):
@@ -932,6 +952,8 @@ def finish(live_db, by=None, written=None, counts=None, slam_id=None):
     if not live_db.demo:
       memcache.set(LAST_KEY, live_db.key.id(), time=int(ENCORE.total_seconds()))
     deferred.defer(push.live_over, live_db.key, _countdown=SURE)
+    if live_db.off_tour:
+      deferred.defer(push.off_tour_over, live_db.key, _countdown=club_notify.MATCH_DELAY)
   if not live_db.match_key:
     return None, None, None
   prefer = slam_id or (live_db.slam or {}).get('id')
@@ -1021,7 +1043,7 @@ def _finish(live_key, match_id, by, written=None):
   live_db.status = 'over'
   live_db.ended = score.at or live_db.touched or now
   live_db.step += 1
-  if (score.sets or live_db.match_key) and not live_db.demo:
+  if (score.sets or live_db.match_key) and live_db.counts:
     live_db.match_key = ndb.Key(model.Match, match_id)
   if is_late:
     happened(live_db, 'fixed', by, match=match_id)
@@ -1051,7 +1073,7 @@ def days_of(live_db, now):
 def has_no_end(live_db):
   """Nobody has said yet how it ended: they play, or it has closed or ended by itself."""
   is_left = live_db.status == 'over' and live_db.unsettled
-  return not live_db.demo and (live_db.is_open or is_left)
+  return live_db.counts and (live_db.is_open or is_left)
 
 
 def written_down(match_db, now, live_db=None):
@@ -1234,7 +1256,7 @@ def close_forgotten(now):
     score = score_of(live_db, now)
     if now - last_touch(live_db, score) < STILL:
       is_won = close_if_quiet(live_db.key, now=now) and score.winner is not None
-      saved += is_won and not live_db.demo
+      saved += is_won and live_db.counts
     elif live_db.demo:
       erase(live_db)
     elif is_empty(live_db, score):
@@ -1310,10 +1332,13 @@ def put_right(match_db, by):
 ###############################################################################
 def can_delete(user_db, live_db):
   """Whoever runs Tennis can delete any of them, whenever it was. The two players and whoever
-  opened it can too, until there is a finished set: from then on it is for the ranking."""
+  opened it can too, until there is a finished set: from then on it is for the ranking. One off the
+  tour isn't, so they always can, but for one that somebody has a bet on."""
   if runs_club(user_db):
     return True
   is_saved = live_db.match_key or score_of(live_db).sets
+  if live_db.off_tour:
+    return in_charge(user_db, live_db) and not (is_saved and slips.has_bets(live_db))
   return live_db.is_open and not is_saved and in_charge(user_db, live_db)
 
 

@@ -29,6 +29,7 @@ import meetups
 import member_views
 import model
 import my_year
+import off_tour
 import outings
 import packs
 import pacts
@@ -528,6 +529,7 @@ def user_merge():
     packs.move(merged_user_db.key, deprecated_keys)
     secret_pages.move(merged_user_db.key, deprecated_keys)
     summit_crew.move(merged_user_db.key, deprecated_keys)
+    off_tour.move(merged_user_db.key, deprecated_keys)
     annex_guests.merge(merged_user_db.key.id(), [k.id() for k in deprecated_keys])
     branch_talk.forget(deprecated_keys, kept=merged_user_db.key)
     support.forget(deprecated_keys, kept=merged_user_db.key)

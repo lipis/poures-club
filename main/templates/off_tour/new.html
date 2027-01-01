@@ -1,0 +1,66 @@
+# extends 'base.html'
+## Off the tour (control/off_tour.py): a match that starts now, against one of them, or a
+## training, with as many as they like. First whoever sits in their box.
+
+# macro pick(one)
+  <label class="lo-player">
+    <input type="{{'radio' if kind == 'match' else 'checkbox'}}" name="with" value="{{one.who.key.id()}}" {{'checked' if one.who.key.id() in picked}}>
+    <img src="{{one.who.avatar_url_size(160)}}" alt="" loading="lazy">
+    <span>{{one.who.nickname}}</span>
+    # if one.role
+      <small>{{_(one.role.name)}}</small>
+    # endif
+  </label>
+# endmacro
+
+# block content
+  <form class="live-open offt-new" method="POST">
+    {{tap.csrf_token}}
+    # if kind == 'match'
+      <h1>{{_('Με ποιον παίζεις;')}}</h1>
+      <p class="lo-how">{{_('Live σκορ, κερκίδα, Poures TV και στοιχήματα, όπως πάντα. Μόνο που δεν μετράει πουθενά.')}}</p>
+    # else
+      <h1>{{_('Με ποιον προπονείσαι;')}}</h1>
+      <p class="lo-how">{{_('Το ποιος και το πότε το βλέπουν όλοι. Το τι κάνατε μένει μεταξύ σας.')}}</p>
+    # endif
+    # if error
+      <p class="alert alert-danger" role="alert">{{error}}</p>
+    # endif
+
+    # if box
+      <h2>{{_('Από το box σου')}}</h2>
+      <div class="lo-players">
+        # for one in box
+          {{pick(one)}}
+        # endfor
+      </div>
+    # endif
+
+    <h2><label for="offt-guest">{{_('Με καλεσμένο')}}</label></h2>
+    <input class="form-control input-lg" id="offt-guest" name="guest" value="{{guest}}" maxlength="{{name_max}}" autocomplete="off" placeholder="{{_('Μικρό όνομα')}}" {{'data-live-guest' if kind == 'match'}}>
+    <p class="offt-note">{{_('Δεν χρειάζεται λογαριασμό. Το όνομα το βλέπουν όλοι, γι’ αυτό κρατάμε μόνο το μικρό.')}}</p>
+
+    # if players
+      <h2>{{_('Από το club')}}</h2>
+      <div class="lo-players">
+        # for player_db in players
+          {{pick({'who': player_db, 'role': none})}}
+        # endfor
+      </div>
+    # endif
+
+    <div class="lo-foot">
+      # if kind == 'match'
+        <div class="lo-surface" role="radiogroup" aria-label="{{_('Επιφάνεια')}}">
+          # for name in ('hard', 'clay', 'grass')
+            <label class="is-{{name}}"><input type="radio" name="surface" value="{{name}}" {{'checked' if surface == name}}><span>{{surface_name(name)}}</span></label>
+          # endfor
+        </div>
+        <button class="btn btn-primary btn-lg"><span class="bi bi-broadcast" aria-hidden="true"></span> {{_('Ξεκίνα τον αγώνα')}}</button>
+      # else
+        <label class="offt-at">{{_('Πότε')}} <input class="form-control input-lg" type="datetime-local" name="at" value="{{at}}" required></label>
+        <button class="btn btn-primary btn-lg"><span class="bi bi-calendar-plus" aria-hidden="true"></span> {{_('Βάλ’ την στο πρόγραμμα')}}</button>
+      # endif
+    </div>
+  </form>
+# endblock

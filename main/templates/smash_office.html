@@ -100,7 +100,7 @@
       <h2>{{_('Παίζουν τώρα')}}</h2>
       # for two, live_db, each, euros in matches
         <a class="office-match" href="{{live_url(live_db)}}">
-          <span class="smash-live">{{on_air(live_db)}} <span>{{slip_score(live_db, two)}}</span></span>
+          <span class="smash-live">{{on_air(live_db, alone=true)}} <span>{{slip_score(live_db, two)}}</span></span>
           # for n in (0, 1)
             <span class="office-side">{{small_face(two[n])}} <b>{{two[n].nickname}}</b> <strong>{{each[n][0]|num}} {{chip(each[n][0])}}</strong></span>
           # endfor

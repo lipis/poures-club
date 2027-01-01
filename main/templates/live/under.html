@@ -5,7 +5,7 @@
 # import 'tv/screen.html' as tv
 # from 'macro/slip.html' import on_match, sides as smash_sides, sign as smash_sign with context
 ## A Table (control/slip.py), or None.
-# set table = slips_on_demo(live_db) if live_db.demo else slips_on_match(sides[0].db, sides[1].db) if on else none
+# set table = slips_on_live(live_db) if on or live_db.demo else none
 ## The same with free chips, for everybody else (chips.py).
 # set for_chips = chip_sides(live_db) if on and not table else none
 # if can_tap
@@ -72,6 +72,9 @@
 </div>
 # if live_db.demo
   <p class="live-note">{{_('Εικονικός αγώνας: παίζεται μόνος του και δεν μετράει πουθενά.')}}</p>
+# endif
+# if live_db.off_tour
+  <p class="live-note">{{_('Εκτός tour: ούτε Elo, ούτε κατάταξη. Τα στοιχήματα παίζουν κανονικά.')}} <a href="{{url_for('off_tour')}}">{{_('Όλα τα εκτός tour')}} <span class="bi bi-chevron-right" aria-hidden="true"></span></a></p>
 # endif
 <div data-live-ticket data-keep id="live-stub">
   # if ticket_db

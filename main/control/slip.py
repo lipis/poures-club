@@ -5,14 +5,14 @@ bet.py) or euros of two others on a live match (slips.py). The free chips (chips
 same court. The contract and the control room of its owner are in smash_office.py.
 
 The bets on a demo (live_store.py) are here too, marked as what they are. They never count
-together with the real ones: WORLDS."""
+together with the real ones: WORLDS. Those on a match off the tour (off_tour.py) do, and only say
+where they belong."""
 
 import collections
 from datetime import datetime
 import urllib.parse
 
 import flask
-from google.appengine.ext import ndb
 import itsdangerous
 
 import auth
@@ -20,8 +20,10 @@ import bets
 import chips
 import club_notify
 import fans
+import former
 import live_store
 import model
+import off_tour
 import poker_tour
 import push
 import slips
@@ -99,7 +101,7 @@ def _table(me_db, all_slips, shown, live_db):
   if in_chips:
     sides = chip_sides(live_db)
   elif live_db:
-    players = ndb.get_multi(live_db.player_keys)
+    players = former.there(live_db.player_keys)
     if not slips.problem(all_slips, me_db, players, live_db):
       sides = slips.sides(live_db, players)
   asks = [one for one in shown if slips.waits_for(one, me_db)]
@@ -117,26 +119,32 @@ def on_homepage(live_db=None):
 
 
 def on_match(first_db, second_db):
-  """What these two play now: its sides, and the slips on it that wait or are on."""
-  me_db = auth.current_user_db()
+  """What these two play now on the tour: its sides, and the slips on it that wait or are on."""
+  me_db, keys = auth.current_user_db(), {first_db.key, second_db.key}
   if not slips.can_see(me_db):
     return None
-  all_slips, players = slips.everything(), [first_db, second_db]
+  all_slips = slips.everything()
   shown = [
     one
     for one in slips.seen_by(all_slips, me_db)
-    if one.stage in slips.LIVE and {p.key for p in one.players} == {p.key for p in players}
+    if one.stage in slips.LIVE and not one.sign and {p.key for p in one.players} == keys
   ]
-  return _table(me_db, all_slips, shown, slips.live_of(players))
+  return _table(me_db, all_slips, shown, live_store.of_players(keys))
 
 
-def on_demo(live_db):
-  """The same for the page of a demo, and how they went: it has no other page for that."""
+def on_live(live_db):
+  """The same for the page of a live match, whichever it is. That of a demo has how they went too:
+  there is no other page for that."""
   me_db = auth.current_user_db()
-  if not slips.can_see(me_db, demo=True):
+  if not slips.can_see(me_db, live_db.demo):
     return None
-  all_slips = slips.everything(demo=True)
-  return _table(me_db, all_slips, slips.seen_by(all_slips, me_db), live_db)
+  all_slips = slips.everything(live_db.demo)
+  shown = [
+    one
+    for one in slips.seen_by(all_slips, me_db)
+    if live_db.demo or (one.stage in slips.LIVE and slips.is_on(one, live_db))
+  ]
+  return _table(me_db, all_slips, shown, live_db)
 
 
 def bet_between(first_db, second_db):
@@ -159,7 +167,8 @@ def whatsapp(shown):
   doesn't see their phone. The link is the page with the yes and the no."""
   me_db, friend_db = auth.current_user_db(), shown.friend
   chat = friend_db.whatsapp_url() if me_db.sees_phone_of(friend_db) else ''
-  text = 'Stoixismash! %s %s%s' % (push.slip_offer(shown), util.site_root(), slip_url(shown))
+  offer = push.slip_signed(shown, push.slip_offer(shown))
+  text = 'Stoixismash! %s %s%s' % (offer, util.site_root(), slip_url(shown))
   return '%s?text=%s' % (chat or 'https://wa.me/', urllib.parse.quote(text, safe=''))
 
 
@@ -183,7 +192,7 @@ app.jinja_env.globals.update(
   slip_whatsapp=whatsapp,
   slips_on_homepage=on_homepage,
   slips_on_match=on_match,
-  slips_on_demo=on_demo,
+  slips_on_live=on_live,
   chip_sides=chip_sides,
   bet_between=bet_between,
   is_dinner=is_dinner,
@@ -193,9 +202,18 @@ app.jinja_env.globals.update(
 ###############################################################################
 # The page
 ###############################################################################
-def _players(*usernames):
-  """The two of a match by their usernames, or None."""
-  player_dbs = [model.User.get_by('username', name) if name else None for name in usernames]
+def _player(name):
+  """Whoever slips.name_of() means, or None."""
+  if not name or not name.startswith(former.GUEST):
+    return model.User.get_by('username', name) if name else None
+  guest = name.removeprefix(former.GUEST)
+  is_name = guest and off_tour.first_name(guest) == guest
+  return former.Guest(former.guest_key(guest)) if is_name else None
+
+
+def _players(*names):
+  """The two of a match by their names, or None."""
+  player_dbs = [_player(name) for name in names]
   if not all(player_dbs) or player_dbs[0].key == player_dbs[1].key:
     return None
   return player_dbs
@@ -268,12 +286,12 @@ def stoixismash(username1=None, username2=None):
   def url_of(way):
     """The same page for another one of the ways, and for the same match."""
     if players and way != DINNER:
-      return _court(*players, **({CHIPS: 1} if way == CHIPS else {}))
+      return court_url(*players, **({CHIPS: 1} if way == CHIPS else {}))
     return flask.url_for('stoixismash', **{way: stakes.START if way == EUROS else 1})
 
   friends = []
   if sides and not in_chips:
-    friends = slips.friends(all_slips[is_demo], me_db, players, is_demo)
+    friends = slips.friends(all_slips[is_demo], me_db, live_db)
   seen = [one for some in all_slips.values() for one in slips.seen_by(some, me_db)]
   waiting, big, on, over, album = _lists(me_db, [*seen, *all_bets])
   return flask.render_template(
@@ -359,7 +377,7 @@ def _matches_now():
   """[(the two of a match, the favorite first, and the match)] of all that are on."""
   found = []
   for live_db in slips.live_matches():
-    players = ndb.get_multi(live_db.player_keys)
+    players = former.there(live_db.player_keys)
     if all(players):
       sides = slips.sides(live_db, players)
       if sides and sides[1].percent > sides[0].percent:
@@ -368,13 +386,13 @@ def _matches_now():
   return found
 
 
-def _court(pick_db, other_db, **more):
-  return flask.url_for(
-    'stoixismash', username1=pick_db.username, username2=other_db.username, **more
-  )
+def court_url(pick_db, other_db, **more):
+  """The page with the match of these two on the court, and the first of them picked."""
+  first, second = slips.name_of(pick_db), slips.name_of(other_db)
+  return flask.url_for('stoixismash', username1=first, username2=second, **more)
 
 
-app.jinja_env.globals['slip_court'] = _court
+app.jinja_env.globals['slip_court'] = court_url
 
 
 ###############################################################################
@@ -406,9 +424,9 @@ def stoixismash_new():
   """Money on one of the two, and a friend who has to say yes."""
   me_db, form = _whoever_taps(), flask.request.form
   players = _players(form.get('player1'), form.get('player2'))
-  if not players or form.get('pick') not in [player_db.username for player_db in players]:
+  if not players or form.get('pick') not in map(slips.name_of, players):
     return _look_again()
-  players.sort(key=lambda player_db: player_db.username != form.get('pick'))
+  players.sort(key=lambda player_db: slips.name_of(player_db) != form.get('pick'))
   live_db, euros = slips.live_of(players, demo=True), form.get('euros', type=int) or 0
   is_demo = _is_demo(live_db)
   if live_db and not slips.can_see(me_db, is_demo):
@@ -420,7 +438,7 @@ def stoixismash_new():
   if problem in (slips.OFF, slips.SHUT, slips.OUT):
     return _shut()
   who, seen = form.get('with'), form.get('percent', type=int)
-  every = slips.friends(all_slips, me_db, players, is_demo)
+  every = slips.friends(all_slips, me_db, live_db)
   free = [user_db for user_db, first in every if not first]
   friend_db = next((user_db for user_db in free if user_db.username == who), None)
   side = None if problem else slips.sides(live_db, players)[0]
@@ -430,7 +448,7 @@ def stoixismash_new():
     or not slips.is_same(seen, side.percent)
     or not 1 <= euros <= stakes.most(seen)
   ):
-    return _look_again(_court(*players, euros=euros, **{'with': who}))
+    return _look_again(court_url(*players, euros=euros, **{'with': who}))
   slip_db = slips.start(me_db, friend_db, side._replace(percent=seen), euros, live_db)
   club_notify.queue_slip(slip_db, 'asked')
   text = _('Το κουπόνι έφυγε. Περιμένει ένα ναι: {name}.', name=friend_db.nickname)
@@ -445,9 +463,9 @@ def stoixismash_chips():
     flask.abort(400)
   players = _players(form.get('player1'), form.get('player2'))
   back = flask.url_for('stoixismash', chips=1)
-  if not players or form.get('pick') not in [player_db.username for player_db in players]:
+  if not players or form.get('pick') not in map(slips.name_of, players):
     return _look_again(back)
-  players.sort(key=lambda player_db: player_db.username != form.get('pick'))
+  players.sort(key=lambda player_db: slips.name_of(player_db) != form.get('pick'))
   live_db, code = slips.live_of(players, demo=True), guest()
   mine = chips.of(chips.who_is(me_db, code), _is_demo(live_db))
   problem = chips.problem(mine, me_db, players, live_db)
@@ -459,7 +477,7 @@ def stoixismash_chips():
   side = None if problem else slips.sides(live_db, players)[0]
   have = chips.count(me_db, fans.find(me_db), mine)
   if not side or not slips.is_same(seen, side.percent) or not 1 <= many <= have:
-    return _look_again(_court(*players, chips=1, euros=many))
+    return _look_again(court_url(*players, chips=1, euros=many))
   if not me_db:
     code = code or chips.new_guest()
   who = chips.who_is(me_db, code)[0]

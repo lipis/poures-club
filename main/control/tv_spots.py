@@ -75,6 +75,7 @@ from .club_home import url_of
 from .h2h import h2h_record
 from .history import garmin_members
 from .progress import elo_history
+from .slip import court_url
 from .watch import rankings
 
 # Days. A result is news for so long, and whoever hasn't played for RUSTY gets oiled.
@@ -832,14 +833,13 @@ def smash(viewer):
     return _for_chips(live_db)
   url, players, plays = flask.url_for('stoixismash'), [], False
   if live_db and live_db.status == 'on':
-    players = former.members(live_db.player_keys)
-    plays = me_db.key in live_db.player_keys
-    if not slips.sides(live_db, players):
+    sides = slips.sides(live_db)
+    if not sides:
       return None
+    players, plays = [side.player for side in sides], me_db.key in live_db.player_keys
     if not plays and slips.problem(slips.everything(live_db.demo), me_db, players, live_db):
       return None
-    names = {'username%d' % n: db.username for n, db in enumerate(players, 1)}
-    url = flask.url_for('stoixismash', **names)
+    url = court_url(*players)
   if players:
     why = (
       _('Το βλέπεις γιατί ποντάρουν πάνω σου.')

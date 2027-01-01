@@ -450,9 +450,9 @@ def _slip_page(shown):
   return '%s#%s' % (flask.url_for('stoixismash'), tag), tag
 
 
-def _slip_title(shown, title):
-  """One on a demo says so before anything else."""
-  return 'VIRTUAL: %s' % title if shown.is_demo else title
+def slip_signed(shown, text):
+  """One on a match that doesn't count says so before anything else."""
+  return '%s: %s' % (shown.sign, text) if shown.sign else text
 
 
 def _slip_match(shown):
@@ -482,7 +482,7 @@ def slip_asked(shown):
     title = _('{name} σε προκαλεί στο Stoixismash', name=shown.starter.nickname)
     body = slip_offer(shown)
     url, tag = _slip_page(shown)
-  title = _slip_title(shown, title)
+  title = slip_signed(shown, title)
   return send(shown.friend, title, body, url, tag=tag, by=shown.starter.key)
 
 
@@ -498,7 +498,7 @@ def slip_answered(shown):
       title = _('{name}: Μέσα!', name=name)
       body = _('{match}. Παίζεται για {n} €.', match=_slip_match(shown), n=shown.pot)
     url, tag = _slip_page(shown)
-  title = _slip_title(shown, title)
+  title = slip_signed(shown, title)
   return send(shown.starter, title, body, url, tag=tag, by=shown.friend.key)
 
 
@@ -519,7 +519,7 @@ def slip_settled(shown, user_db):
     else:
       title = _('{name} τα παίρνει όλα, {n} €', name=other_db.nickname, n=shown.pot)
     url, tag = _slip_page(shown)
-  return send(user_db, _slip_title(shown, title), body, url, tag=tag)
+  return send(user_db, slip_signed(shown, title), body, url, tag=tag)
 
 
 def smash_signed(user_db, owner_db):
@@ -755,14 +755,12 @@ def fans_of(player_keys, but=()):
 
 def club_match(match_key):
   import club_notify
-  import tv_follows
 
   club_notify.ensure_config()
   _ = i18n.gettext
   match_db = match_key.get()
   if not match_db or match_db.is_on:
     return
-  fans = fans_of([match_db.player1_key, match_db.player2_key])
   player1_db, player2_db = ndb.get_multi([match_db.player1_key, match_db.player2_key])
   if not player1_db or not player2_db:
     return
@@ -771,7 +769,6 @@ def club_match(match_key):
   a, b = (player1_db, player2_db) if winner_first else (player2_db, player1_db)
   sets_a, sets_b = sorted([match_db.player1_sets, match_db.player2_sets], reverse=True)
   diff = (match_db.elo1_diff if winner_first else match_db.elo2_diff) or 0
-  heard = tv_follows.who_heard_the_end(match_db)
 
   def says():
     title = '%s %s-%s %s' % (a.nickname, sets_a, sets_b, b.nickname)
@@ -784,11 +781,20 @@ def club_match(match_key):
       )
     return title, body, flask.url_for('match_view', match_id=match_db.key.id())
 
+  tell_the_end([a.key, b.key], match_db.live_key, says, 'club-match-%s' % match_db.key.id())
+
+
+def tell_the_end(player_keys, live_key, says, tag):
+  """How a match of these two went, to everybody who hears that: the members, and the fans of the
+  tennis. But not on a phone that has heard it while it was live, as live_key."""
+  import tv_follows
+
+  fans, heard = fans_of(player_keys), tv_follows.who_heard_the_end(live_key)
   for user_db in fans:
     with in_lang(user_db):
       title, body, url = says()
-    send(user_db, title, body, url, tag='club-match-%s' % match_db.key.id(), but=heard)
-  tv_follows.tell_the_result(match_db, says, {user_db.key for user_db in fans})
+    send(user_db, title, body, url, tag=tag, but=heard)
+  tv_follows.tell_the_result(live_key, says, tag, {user_db.key for user_db in fans})
 
 
 def tell_of_live(live_key, find, text, url, again=False):
@@ -802,7 +808,7 @@ def tell_of_live(live_key, find, text, url, again=False):
   live_db = live_key.get()
   if not live_db or not live_db.is_open:
     return []
-  player_dbs = ndb.get_multi(live_db.player_keys)
+  player_dbs = former.there(live_db.player_keys)
   if not all(player_dbs):
     return []
   heard = []
@@ -978,7 +984,7 @@ def _live_now(live_key):
 
   club_notify.ensure_config()
   live_db = live_key.get(use_cache=False)
-  player_dbs = ndb.get_multi(live_db.player_keys) if live_db else []
+  player_dbs = former.there(live_db.player_keys) if live_db else []
   if not player_dbs or not all(player_dbs):
     return None, None, []
   return live_db, live_store.score_of(live_db, datetime.utcnow()), player_dbs
@@ -1011,29 +1017,19 @@ def live_set(live_key, number):
 
 def live_over(live_key):
   """How it ended, to the same, and nobody follows it any more. A demo is never saved, so the
-  members hear it from here (club_match()), and so does whoever has a bet on it."""
+  members hear it from here (club_match()), and so does whoever has a bet on it. One off the tour
+  isn't either, and that is for off_tour_over()."""
   import club_notify
-  import live_score
   import tv_follows
 
   live_db, score, player_dbs = _live_now(live_key)
-  is_won = bool(live_db) and score.winner is not None
   # Somebody has taken back the last point, or put it on again.
-  if not live_db or not (is_won or live_db.status == 'over'):
+  if not live_db or (score.winner is None and live_db.status != 'over'):
     return
   name, mine = tv_follows.MATCH % live_db.ref, score.sets_won
-  first = int(mine[1] > mine[0])
 
   def says():
-    a, b = player_dbs[first], player_dbs[1 - first]
-    title = '%s %d–%d %s' % (a.nickname, mine[first], mine[1 - first], b.nickname)
-    title = '%s: %s' % (live_db.sign, title) if live_db.demo else title
-    sets = ', '.join(
-      '%d–%d' % (games[first], games[1 - first])
-      for games, _one, _side in live_score.shown_sets(score)
-    )
-    body = '%s · Game, set & match' % sets if is_won else sets
-    return title, body, flask.url_for('live_watch', ref=live_db.ref)
+    return _result(live_db, score, player_dbs)
 
   heard = tv_follows.tell_of_match(live_db, says, name) if any(mine) else []
   tv_follows.heard_the_end(live_db, heard)
@@ -1045,7 +1041,46 @@ def live_over(live_key):
         title, body, url = says()
       again, tag = user_db.key == live_db.user_key, 'live-%s' % live_db.ref
       send(user_db, title, body, url, tag=tag, ttl=1800, again=again, but=heard)
-    club_notify.tell_settled_demo()
+    club_notify.tell_settled_on(live_db)
+
+
+def _result(live_db, score, player_dbs):
+  """How it ended, with the winner first: a title, what goes under it, and its address."""
+  import live_score
+
+  mine = score.sets_won
+  first = int(mine[1] > mine[0])
+  a, b = player_dbs[first], player_dbs[1 - first]
+  title = '%s %d–%d %s' % (a.nickname, mine[first], mine[1 - first], b.nickname)
+  sets = ', '.join(
+    '%d–%d' % (games[first], games[1 - first])
+    for games, _one, _side in live_score.shown_sets(score)
+  )
+  return (
+    title if live_db.counts else '%s: %s' % (live_db.sign, title),
+    sets if score.winner is None else '%s · Game, set & match' % sets,
+    flask.url_for('live_watch', ref=live_db.ref),
+  )
+
+
+def off_tour_over(live_key):
+  """What follows a saved match follows one off the tour too, which never becomes one: some time
+  after its end (live_store.finish()) everybody hears how it went, and so does whoever has a bet on
+  it. If the two play on after that, it is news again with another result."""
+  import club_notify
+
+  live_db, score, player_dbs = _live_now(live_key)
+  if not live_db or live_db.status != 'over' or not any(score.sets_won):
+    return
+  news = 'live:over:%s:%d-%d' % (live_db.key.id(), *score.sets_won)
+  if not memcache.add(news, 1, time=24 * 3600):
+    return
+
+  def says():
+    return _result(live_db, score, player_dbs)
+
+  tell_the_end(live_db.player_keys, live_key, says, 'live-%s' % live_db.ref)
+  club_notify.tell_settled_on(live_db)
 
 
 ###############################################################################

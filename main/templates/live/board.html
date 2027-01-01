@@ -61,7 +61,7 @@
         # if show.slam
           {{show.slam.name}} · {{show.slam.round}}
         # else
-          {{config.BRAND_NAME}}
+          {{'Off tour' if show.live_db.off_tour else config.BRAND_NAME}}
         # endif
       </span>
       # if viewers is not none
@@ -80,7 +80,9 @@
   </div>
 # endmacro
 
-## The sign of a match that is on. A virtual one says so.
-# macro on_air(live_db)
-  <span class="live-on {{'is-demo' if live_db.demo}}"><i></i> {{live_db.sign}}</span>
+## The sign of a match that is on. A virtual one says so. One off the tour is as live as any, and
+## its scoreboard says what it is. alone: there is none next to this.
+# macro on_air(live_db, alone=false)
+  # set is_off_tour = alone and live_db.off_tour
+  <span class="live-on {{'is-demo' if live_db.demo}} {{'is-off-tour' if is_off_tour}}"><i></i> {{'LIVE' if live_db.off_tour and not is_off_tour else live_db.sign}}</span>
 # endmacro

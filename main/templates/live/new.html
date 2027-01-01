@@ -30,6 +30,10 @@
     </div>
   </form>
 
+  # if can_off_tour()
+    <p class="lo-else">{{_('Παίζεις με καλεσμένο ή για προπόνηση;')}} <a href="{{url_for('off_tour_match')}}">{{_('Παίξε εκτός tour')}} <span class="bi bi-chevron-right" aria-hidden="true"></span></a></p>
+  # endif
+
   # set demo = live_demo_form()
   # if demo
     <section class="live-open is-demo" id="virtual">

@@ -33,7 +33,8 @@
     <section class="live-panel live-chance">
       <h2>{{_('Πιθανότητες')}}</h2>
       {{scenes.chance(show, line)}}
-      <p class="live-note">{{_('Ξεκινάνε από το Elo των δύο και αλλάζουν όσο παίζουν.')}}</p>
+      ## Off the tour somebody may have no Elo.
+      <p class="live-note">{{_('Ξεκινάνε στο 50–50 και αλλάζουν όσο παίζουν.') if live_db.off_tour and live_db.chance == 0.5 else _('Ξεκινάνε από το Elo των δύο και αλλάζουν όσο παίζουν.')}}</p>
     </section>
   # endif
 
@@ -44,13 +45,16 @@
         <a class="live-face"{{player_href(side.db)}}>
           <img src="{{side.photo}}" alt="">
           <b>{% if side.flag %}<span class="fi fi-{{side.flag}}" aria-hidden="true"></span> {% endif %}{{side.name}}</b>
-          # if side.db.place
+          # if side.db.place and not live_db.off_tour
             <small>#{{side.db.place}} · Elo {{side.db.elo|round|int}}</small>
           # endif
         </a>
         # if loop.first
           <div class="live-met">
-            # if before.count
+            # if live_db.off_tour
+              <strong>Off tour</strong>
+              <span>{{_('Δεν μετράει πουθενά')}}</span>
+            # elif before.count
               <strong>{{before.sets|join('–')}}</strong>
               <span>{{_('σε σετ')}} · {{before.count}} {{plural(before.count, 'αγώνας', 'αγώνες')}}</span>
             # else
