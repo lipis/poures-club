@@ -1,0 +1,94 @@
+# import 'macro/google_photos.html' as google with context
+# import 'macro/tracks.html' as listen
+## The records of a band and the songs on each (tv/studio_band.html), and the same on its desk in the
+## Studio (studio/desk.html, at_studio). Whatever they touch is saved at once (site/mtv-studio.ts).
+## runs_channel: whether it has the switches of Poures MTV. is_first: that band has its songs in a
+## file of its own.
+
+## A song. line: a Line of control/mtv_studio.py.
+# macro song(line)
+  # set url = url_for('mtv_studio_song', ref=ref, id=line.id)
+  <li class="ms-song sg-host {{'is-off' if not line.is_on}} {{'is-waiting' if line.waits and not line.video}}">
+    # if line.sound
+      # set sound = {'video': '', 'src': line.sound ~ '0-' ~ (line.s + 1) ~ '.mp3', 'seconds': line.s, 'loud': '', 'title': line.title}
+      {{listen.listen(sound, 'ms-play', ' ')}}
+    # elif line.video
+      <a class="ms-play" href="https://www.youtube.com/watch?v={{line.video}}" target="_blank" rel="noopener" aria-label="YouTube: {{line.title}}"><span class="bi bi-youtube" aria-hidden="true"></span></a>
+    # else
+      <span class="ms-play"><span class="bi bi-file-earmark-music" aria-hidden="true"></span></span>
+    # endif
+    <span class="ms-what">
+      # if is_first
+        <b>{{line.title}}</b>
+      # else
+        <textarea class="ms-over" name="title" rows="1" maxlength="{{titles}}" autocomplete="off" aria-label="{{_('Τίτλος')}}" data-ms-save data-url="{{url}}">{{line.title}}</textarea>
+      # endif
+      <small>{{clock(line.s)}}{% if line.sound %} · {{_('Το MP3 περιμένει το ναι') if line.waits and is_first else 'MP3'}}{% endif %}{% if line.video %} · YouTube{% endif %}</small>
+    </span>
+    # if is_band and not line.is_on and not at_studio
+      <span class="ms-lamp">{{_('Εκτός αέρα')}}</span>
+    # elif runs_channel and line.id in stars
+      <button type="button" class="ms-star" data-ask="premiere-ask" data-ms-star="{{line.id}}" data-title="{{line.title}}" aria-haspopup="dialog" title="{{_('Παγκόσμια πρεμιέρα')}}" aria-label="{{_('Παγκόσμια πρεμιέρα: {title}', title=line.title)}}"><span class="bi bi-stars" aria-hidden="true"></span> <span>{{_('Πρεμιέρα')}}</span></button>
+    # endif
+    # if runs_channel
+      <button type="button" class="ms-on" role="switch" aria-checked="{{'true' if line.is_on else 'false'}}" data-ms-switch="on" data-url="{{url}}" aria-label="{{_('Στον αέρα: {title}', title=line.title)}}"><span class="switch" aria-hidden="true"></span></button>
+    # endif
+    # if not is_first
+      <form method="POST" action="{{url_for('mtv_studio_down', ref=ref, kind='song', id=line.id)}}">
+        {{form.csrf_token}}
+        # if at_studio
+          <input type="hidden" name="desk" value="studio">
+        # endif
+        <button class="ms-out btn-loading" title="{{_('Βγάλε το')}}" aria-label="{{_('Βγάλε το: {title}', title=line.title)}}"><span class="bi bi-trash3" aria-hidden="true"></span></button>
+      </form>
+    # endif
+  </li>
+# endmacro
+
+<div class="ms-shelf" data-ms-shelf>
+  # for record, lines in shelf
+    <section class="ms-record ms-paint" data-paint="{{loop.index0 % 5}}">
+      <header>
+        <span class="ms-sleeve">
+          {{listen.disc()}}
+          # if record.picture
+            <img src="{{record.picture}}" alt="" loading="lazy">
+          # else
+            <span class="ms-type" style="--letters: {{record.title.split()|map('length')|max}}; --words: {{record.title.split()|length}}" aria-hidden="true">{% for word in record.title.split() %}<span>{{word}}</span> {% endfor %}</span>
+          # endif
+        </span>
+        <div>
+          # if is_first
+            <h3>{{record.title}}</h3>
+            # if record.year
+              <small>{{record.year}}</small>
+            # endif
+          # else
+            # set at = url_for('mtv_studio_record', ref=ref, id=record.id)
+            <textarea class="ms-over ms-title" name="title" rows="1" maxlength="{{titles}}" autocomplete="off" aria-label="{{_('Δίσκος')}}" data-ms-save data-url="{{at}}">{{record.title}}</textarea>
+            <div class="ms-row">
+              <input class="ms-over ms-year" name="year" value="{{record.year or ''}}" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="{{_('Χρονιά')}}" aria-label="{{_('Χρονιά')}}" data-ms-save data-url="{{at}}">
+              # if not is_band
+                {{google.button('mtv-cover/' ~ ref ~ '.' ~ record.id, _('Εξώφυλλο') if not record.picture else _('Άλλο εξώφυλλο'), 'btn-default', 'btn-sm')}}
+              # endif
+              <form method="POST" action="{{url_for('mtv_studio_down', ref=ref, kind='record', id=record.id)}}">
+                {{form.csrf_token}}
+                # if at_studio
+                  <input type="hidden" name="desk" value="studio">
+                # endif
+                <button class="ms-out btn-loading" title="{{_('Βγάλε τον δίσκο')}}" aria-label="{{_('Βγάλε τον δίσκο: {title}', title=record.title)}}"><span class="bi bi-trash3" aria-hidden="true"></span></button>
+              </form>
+            </div>
+          # endif
+        </div>
+      </header>
+      <ul>
+        # for line in lines
+          {{song(line)}}
+        # endfor
+      </ul>
+    </section>
+  # else
+    <p class="ms-empty">{{_('Κανένα τραγούδι ακόμα. Και οι Beatles έτσι ξεκίνησαν.')}}</p>
+  # endfor
+</div>

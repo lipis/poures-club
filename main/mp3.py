@@ -25,9 +25,9 @@ Frame = collections.namedtuple('Frame', 'at end seconds')
 # marks: the byte that each second begins at, and at the end the one after the last. The rest is
 # what the file says about itself: what it is called, on which record, in which year that came out
 # and which one of it this is. '' and 0 for what it doesn't say. part: the second of it that its band
-# wants to be heard first (PART), or None.
+# wants to be heard first (PART), or None. cover: the picture of its record, as it is in there.
 Song = collections.namedtuple(
-  'Song', 'seconds marks title record year place part', defaults=('', '', 0, 0, None)
+  'Song', 'seconds marks title record year place part cover', defaults=('', '', 0, 0, None, b'')
 )
 # Where the ID3 tag has them. The names with three letters are of its version 2.2.
 FIELDS = {
@@ -43,6 +43,8 @@ FIELDS = {
 }
 OWN = b'TXXX'  # a field with a name of its own
 PART = 'PART'  # and that one's
+COVERS = b'APIC', b'PIC'
+PICTURES = b'\xff\xd8\xff', b'\x89PNG\r\n'  # what a JPEG begins with, and a PNG
 
 
 def frame_at(data, at):
@@ -100,6 +102,12 @@ def texts_of(raw):
   return [' '.join(text.replace('\ufeff', '').split()) for text in texts]
 
 
+def picture_of(raw):
+  """The JPEG or the PNG in a field of the ID3 tag. What comes before it only says what it is."""
+  found = [at for at in (raw.find(sign) for sign in PICTURES) if at >= 0]
+  return raw[min(found) :] if found else b''
+
+
 def written(data):
   """What the ID3 tag says about it, by the names of FIELDS."""
   if data[:3] != b'ID3':
@@ -117,6 +125,8 @@ def written(data):
       about, *said = texts_of(content)
       if about.upper() == PART and said and said[0].isdecimal():
         found['part'] = int(said[0])
+    elif name in COVERS:
+      found.setdefault('cover', picture_of(content))
     at += head + size
   return found
 
@@ -148,6 +158,7 @@ def read(data):
     first_number(about.get('year', '')),
     first_number(about.get('place', '')),
     about.get('part'),
+    about.get('cover', b''),
   )
 
 

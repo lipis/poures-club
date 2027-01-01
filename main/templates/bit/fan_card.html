@@ -4,7 +4,7 @@
   <div class="fan-card-face">{{club.fan('fan-me', me_db.avatar_url_size(192) if me_db else '')}}</div>
   <div class="fan-card-text">
     <small>POURES FAN CLUB</small>
-    <strong>{{me_db.nickname or me_db.name if me_db else mine|map(attribute='name')|join(' & ') ~ ' fan'}}</strong>
+    <strong>{{me_db.nickname or me_db.name if me_db else fan_names(mine) ~ ' fan'}}</strong>
     <ul>
       # for section in mine
         <li class="fan-{{section.key}}"><b>{{_('Θύρα')}} {{section.gate}}</b> {{_('από τις {date}', date=days[section.key]|date_text('day'))}}</li>
@@ -12,6 +12,9 @@
       # if fan_db.matches
         <li>{{_('{n} αγώνες live', n=fan_db.matches|length) if fan_db.matches|length > 1 else _('1 αγώνας live')}}</li>
       # endif
+      # for row in my_bands
+        <li class="is-idol fan-studio"><a href="{{url_for('studio_band', ref=row.key.id())}}#fans"><span class="bi bi-music-note-beamed" aria-hidden="true"></span> {{row.name}}!</a></li>
+      # endfor
       # if idol_db
         <li class="is-idol"><a href="{{url_for('player_profile', username=idol_db.username)}}#fans" title="{{_('Το ίνδαλμά σου')}}"><img src="{{idol_db.avatar_url_size(64)}}" alt=""> {{idol_db.nickname or idol_db.name}}!</a></li>
       # endif

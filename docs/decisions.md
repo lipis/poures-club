@@ -20,6 +20,9 @@ The short list. If you want to change something here, talk about it first.
   from whoever has it. To be a fan takes one tap and nobody's yes, and it changes nothing for the
   clubs: a fan never counts as a member. What they get for it is more of what everybody can see
   already, and nothing that is only for the crew.
+- **The fans are one crowd.** Whoever came for the tennis and whoever came for a band sit in the same
+  stand, mixed, and that is what there is to see from the outside. With an account and no club all
+  of them start in the lobby, and nobody on the ranking.
 - **As few options as possible.** The site works out what it can (the date, who,
   the usual values) and asks only the rest. No settings pages; a number that
   rarely changes is a constant in the code.
@@ -212,12 +215,21 @@ The short list. If you want to change something here, talk about it first.
   have said yes to that one song, nobody can say it in their place, and they can take it back. The
   channel plays 30 seconds of it, and only for whoever has tapped it. On Poures MTV a song is the
   video that the band itself has put on YouTube, in the player of YouTube, with the way to all of
-  it next to it. Nothing of ours lies over the picture, and we keep no copy. Or it is
-  an MP3, after one more yes of the band, to all of the song this time. A phone gets only the
-  seconds that it plays next, and only in a premiere is a song on from its start to its end.
-- **Poures Radio plays what belongs to everybody.** Whoever wrote it has been dead for more than a
-  century, and the remix is ours, so we owe nobody anything and nobody has to ask us. The songs are
-  the same for all of us, at the same second, because that is what makes it a radio and not a list.
+  it next to it. Nothing of ours lies over the picture, and we keep no copy. Or it is an MP3, after
+  one more yes of the band, to all of the song this time. A phone gets only the seconds that it
+  plays next, and only in a premiere is a song on from its start to its end. Whole songs at any
+  time are for the Studio and the radio, and take the yes of the band to exactly that.
+- **Poures Radio plays what belongs to everybody, and the bands of the Studio.** Whoever wrote the
+  first has been dead for more than a century, and the remix is ours, so we owe nobody anything and
+  nobody has to ask us. The bands have said yes to it themselves. They come in between, six in an
+  hour at most, and never instead of the rest. All of it is the same for all of us, at the same
+  second, because that is what makes it a radio and not a list.
+- **The Studio takes no money and promises none.** What it has to give is a page, a TV and a radio.
+  The music stays the band's own, all of it: one tap takes it back, from everywhere and at once.
+  The yes to the Studio is one for whole songs, so it includes the one for Poures MTV, which plays
+  parts. The one for the channel says nothing about the Studio.
+- **A band brings its music once.** Poures MTV and the Studio have the same records, the same songs
+  and the same pass, so nobody uploads anything twice and no record is in two versions.
 - **Poures Radio talks as if somebody else was in the room.** What it says about us is what a
   visitor finds on Poures TV, and nothing of a closed club, whoever is listening. The voice is the
   phone's own: a voice that we had made would be somebody's, and it wouldn't know the news.
@@ -406,9 +418,12 @@ The short list. If you want to change something here, talk about it first.
 - What somebody puts on a bet or on a live match, wins or owes is for signed-in tennis people.
   The bill of a dinner, with who puts what, is for whoever is at the table. The waiter sees only
   its total, with a link that nobody can guess.
-- The pass of a band is a link, and whoever has it is the band: we don't ask who they are. It
-  opens the page of that band in the studio of Poures MTV and nothing else, and a new pass closes
-  the one before it.
+- The pass of a band is a link, and whoever has it is the band: we don't ask who they are. It opens
+  the page of that band in the studio of Poures MTV, and its desk when it is in the Studio, and
+  nothing else. A new pass closes the one before it.
+- A band of the Studio is out there only once it has said yes. Until then whoever runs the club
+  sees its page and hears its songs, and so does whoever has the channel, and to everybody else
+  there is no such page.
 - Whoever comes to a dinner without being on the site has a link that opens that dinner
   and nothing else. Their phone is for the two who invited them, and goes when it's over.
 - The page of the Academy has nobody by name but whoever runs it and its staff, and for the
@@ -466,8 +481,8 @@ The short list. If you want to change something here, talk about it first.
   with them.
 - Anybody can watch a live match, and be in the fan club. Only the members see who else is
   watching and who the fans are; to the rest they are a number. About a fan the site keeps
-  nothing but that number, what they are a fan of, their idol, what they watched and when they
-  last came, until they sign in. Of an umpire who isn't on the site it keeps only
+  nothing but that number, what they are a fan of, their idol and their bands, what they watched
+  and when they last came, until they sign in. Of an umpire who isn't on the site it keeps only
   the name, and not the number that the chair was sent to.
 - The same goes for the channels of Poures TV and for the World Championship of chess: the
   members see who is watching, the rest only how many, and whoever is signed in reads there

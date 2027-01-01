@@ -25,6 +25,7 @@ TITLES = {
   clubs.SNOW: ('Yeti', 'ο νέος Yeti', 'Yeti'),
   # Of a pub, and what a dog calls its owner.
   clubs.BULLDOGS: ('Αφεντικό', 'το νέο αφεντικό', 'αφεντικό'),
+  clubs.STUDIO: ('Παραγωγός', 'ο νέος παραγωγός', 'παραγωγό'),
   clubs.WARCRAFT: ('Πολέμαρχος', 'ο νέος πολέμαρχος', 'πολέμαρχο'),
 }
 

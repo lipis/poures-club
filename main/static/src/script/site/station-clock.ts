@@ -5,23 +5,29 @@
 // it is a song, a word from the studio, a song, and so on until the next pips. Songs never come out
 // at an hour exactly, so there is one too many and each of them stops a few seconds early: their
 // ends fade, and somebody begins to talk then anyway.
+//
+// A song of a band of the Studio is a guest in there (control/studio.py). The server says which
+// ones an hour has and at which place each comes, and it plays from its first second to its last:
+// then there are a few less of the others, and only those stop early.
 import {orderOf} from './mtv-order';
 
 /** s: seconds of the file. */
 export type Long = {key: string; s: number};
+/** hour: since 1970. place: which one of its hour it is, from 0. */
+export type Guest = Long & {hour: number; place: number};
 /** pips: the seconds of the news before the hour. rests: so many of them take turns. */
 export type Station = {
   songs: Long[];
+  guests?: Guest[];
   news: {s: number; pips: number};
   rests: Long[];
 };
-/** key: its file. song: which one plays, or comes after this. was: the one before, unless it was in
- * another hour. count: how many there were before it, since for ever. starts and ends: in ms. */
+/** key: its file. song: the key of the one that plays, or comes after this. count: how many there
+ * were before it, since for ever. starts and ends: in ms. */
 export type Turn = {
   kind: 'news' | 'song' | 'rest';
   key: string;
-  song: number;
-  was: number;
+  song: string;
   count: number;
   starts: number;
   ends: number;
@@ -41,49 +47,91 @@ const HOUR = SECONDS * 1000;
 const APART = 3; // songs at least, before the same one comes again
 const ROUNDS = 50; // more than an hour has, of rounds and of turns
 const TURNS = 500;
+const EARLY = 8; // seconds at most, and by then a song fades (bin/radio_songs.mjs)
+const TRIES = 6; // other orders for an hour with guests, of so many rounds each
+const APIECE = 8;
+/** So many of the songs of the station are on before a guest. */
+const before = ({place}: Guest): number => 1 + place * 2;
 
 /** The rest before the nth song of an hour. */
 const restOf = ({rests}: Station, hour: number, n: number): Long =>
   rests[(hour + n) % rests.length];
 
-/** The songs of an hour, each round of all of them in another order, until it is full. early: so
- * many seconds too long they are, for each of them. */
-const drawn = (
+/** An hour: its songs one after the other, and early: so many seconds too long the ones of the
+ * station are, for each of them. */
+type Drawn = {order: Long[]; early: number};
+
+/** The songs of an hour, each round of all of them in another order and the guests in between, until
+ * it is full. since: the first of its rounds. */
+const filled = (
   station: Station,
   hour: number,
-): {order: number[]; early: number} => {
+  since: number,
+  guests: Guest[],
+): Drawn => {
   const {songs, news} = station;
-  const order: number[] = [];
+  const order: Long[] = [];
   let long = news.s;
+  let own = 0;
+  const put = (song: Long): void => {
+    if (order.length) long += restOf(station, hour, order.length).s;
+    long += song.s;
+    order.push(song);
+  };
   for (let round = 0; long < SECONDS && round < ROUNDS; round += 1) {
-    for (const song of orderOf(songs.length, hour * ROUNDS + round)) {
+    for (const nth of orderOf(songs.length, since + round)) {
+      const guest = guests.find((one) => before(one) === own);
+      if (guest && long < SECONDS) put(guest);
       if (long >= SECONDS) break;
-      if (order.length) long += restOf(station, hour, order.length).s;
-      long += songs[song].s;
-      order.push(song);
+      put(songs[nth]);
+      own += 1;
     }
   }
-  return {order, early: (long - SECONDS) / order.length};
+  return {order, early: (long - SECONDS) / own};
+};
+
+/** With guests there are less songs to stop early, and some orders would stop them too early. Then
+ * it is another order, and when none of them will do the last guest has to wait for another hour. */
+const drawn = (station: Station, hour: number): Drawn => {
+  const guests = (station.guests ?? []).filter((one) => one.hour === hour);
+  for (; guests.length; guests.pop()) {
+    for (let nth = 0; nth < TRIES; nth += 1) {
+      const since = hour * ROUNDS + nth * APIECE;
+      const found = filled(station, hour, since, guests);
+      if (found.early <= EARLY) return found;
+    }
+  }
+  return filled(station, hour, hour * ROUNDS, []);
 };
 
 /** The first songs of an hour are none of the last ones of the hour before. */
-const songsOf = (
-  station: Station,
-  hour: number,
-): {order: number[]; early: number} => {
+const songsOf = (station: Station, hour: number): Drawn => {
+  const {songs} = station;
   const {order, early} = drawn(station, hour);
-  const count = station.songs.length;
+  const isOwn = (song: Long): boolean => songs.includes(song);
+  const own = order.filter(isOwn);
+  const count = songs.length;
   const apart = Math.min(APART, Math.floor(count / 3));
-  const last = apart ? drawn(station, hour - 1).order.slice(-apart) : [];
+  const last = apart
+    ? drawn(station, hour - 1)
+        .order.filter(isOwn)
+        .slice(-apart)
+    : [];
   for (let n = 0; n < apart; n += 1) {
-    if (!last.includes(order[n])) continue;
+    if (!last.includes(own[n])) continue;
     // Not with one of the end of this round, because the next round counts on those.
-    const other = order.findIndex(
+    const other = own.findIndex(
       (song, at) => at >= apart && at < count - apart && !last.includes(song),
     );
-    if (other > 0) [order[n], order[other]] = [order[other], order[n]];
+    if (other > 0) [own[n], own[other]] = [own[other], own[n]];
   }
-  return {order, early};
+  let nth = 0;
+  const swapped = order.map((song) => {
+    if (!isOwn(song)) return song;
+    nth += 1;
+    return own[nth - 1];
+  });
+  return {order: swapped, early};
 };
 
 /** All the turns of an hour, which begins with its pips. */
@@ -93,24 +141,23 @@ export const hourOf = (station: Station, hour: number): Turn[] => {
   const starts = hour * HOUR - news.pips * 1000;
   const turns: Turn[] = [];
   let long = 0;
-  const add = (n: number, kind: Turn['kind'], key: string, s: number): void => {
+  const add = (kind: Turn['kind'], song: Long, {key, s}: Long): void => {
     const at = Math.round(starts + long * 1000);
     long += s;
     turns.push({
       kind,
       key,
-      song: order[n],
-      was: n ? order[n - 1] : -1,
+      song: song.key,
       count: hour * TURNS + turns.length,
       starts: at,
       ends: Math.round(starts + long * 1000),
     });
   };
   for (const [n, song] of order.entries()) {
-    const rest = restOf(station, hour, n);
-    if (n) add(n, 'rest', rest.key, rest.s);
-    else add(n, 'news', 'news', news.s);
-    add(n, 'song', songs[song].key, songs[song].s - early);
+    if (n) add('rest', song, restOf(station, hour, n));
+    else add('news', song, {key: 'news', s: news.s});
+    const {key, s} = song;
+    add('song', song, {key, s: songs.includes(song) ? s - early : s});
   }
   return turns;
 };

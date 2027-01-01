@@ -50,6 +50,21 @@ class Mp3Test(unittest.TestCase):
       with self.subTest(seconds=seconds):
         self.assertAlmostEqual(mp3.read(frames).seconds, seconds, delta=0.1)
 
+  def test_the_cover_that_is_in_it(self):
+    picture = b'\xff\xd8\xff\xe0 a picture'
+    png = b'\x89PNG\r\n another one'
+    jpeg = field(b'APIC', b'\0image/jpeg\0\x03Front\0' + picture)
+    for tag, cover in (
+      (a_tag(jpeg), picture),
+      (a_tag(field(b'APIC', b'\0image/png\0\x03\0' + png) + jpeg), png),  # the first one
+      (a_tag(field(b'APIC', b'\0-->\0\x03\0https://example.com/a.jpg')), b''),
+      (a_tag(field(b'TIT2', b'\x03Soap')), b''),
+      (b'', b''),
+    ):
+      song = mp3.read(tag + an_mp3(20))
+      self.assertEqual(song.cover, cover)
+      self.assertAlmostEqual(song.seconds, 20, delta=0.1)
+
   def test_where_each_second_begins(self):
     data = a_tag(b'\xff\xfb' * 300) + (USUAL + LONGER) * 400
     song = mp3.read(data)

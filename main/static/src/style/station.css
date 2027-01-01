@@ -423,6 +423,39 @@
     vertical-align: -0.1em;
   }
 }
+/* The bands of the Studio, under what comes next. */
+.st-bands {
+  p {
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+  p a {
+    font-weight: 700;
+  }
+  h2 a {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    color: inherit;
+  }
+  img {
+    flex: none;
+  }
+}
+@media (--laptop-up) {
+  .st-rest:has(.st-bands) {
+    grid-template-rows: auto 1fr;
+  }
+  .st-bands {
+    grid-row: 2;
+  }
+  .st-bands + .st-songs {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+  }
+}
 .st-songs {
   li {
     grid-template-columns: 52px minmax(0, 1fr) auto;
