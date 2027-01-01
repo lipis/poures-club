@@ -93,13 +93,13 @@ class EloTest(unittest.TestCase):
 
   def test_of_a_group_and_overall(self):
     pack_db = Paper(A, B, C).only
-    page = lambda day, *keys, food=False, **more: model.Evening(
-      key=bulldogs.key_of(day, food), going_keys=list(keys), starts_at=NOW, **more
+    page = lambda day, *keys, door='', **more: model.Evening(
+      key=bulldogs.key_of(day, door), going_keys=list(keys), starts_at=NOW, **more
     )
     older = [
       page(THURSDAY - timedelta(days=1), B),
       page(THURSDAY - WEEK, A, B, pack_keys=[pack_db.key]),
-      page(THURSDAY - WEEK, C, food=True),
+      page(THURSDAY - WEEK, C, door='food'),
     ]
     members = [user(key) for key in (A, B, C)]
     found = packs.in_pack(pack_db, older, members)

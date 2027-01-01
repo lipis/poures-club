@@ -37,12 +37,12 @@ def meetup_rows(room):
 
 
 def meetup_row(meetup_db, room, people):
-  me, day = room.me.key, meetups.day_of(meetup_db)
+  me = room.me.key
   return {
     'id': meetup_db.key.id(),
     'when': when_text(meetup_db, room.now),
     'at': hour_text(bulldogs.to_local(meetup_db.starts_at)),
-    'away': (day - bulldogs.tonight(room.now)).days,
+    'faded': round(meetups.faded(meetup_db, room.now), 2),
     'why': meetup_db.why,
     'by': people.get(meetup_db.user_key),
     'is_mine': me == meetup_db.user_key,
