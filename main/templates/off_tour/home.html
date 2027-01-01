@@ -1,0 +1,138 @@
+# extends 'base.html'
+## All that is off the tour (control/off_tour.py): what is on now, the schedule, and what was
+## played. Of everybody, or of one player (user_db). It is for everybody to see.
+# import 'live/board.html' as board
+# import 'macro/team.html' as box
+
+# macro face(who)
+  <img class="offt-face" src="{{who.avatar_url_size(96)}}" alt="" loading="lazy">
+# endmacro
+
+## Somebody who trains with them. A guest has only a name.
+# macro person(one)
+  <{{'a' if one.who.username else 'span'}} class="offt-person"{% if one.who.username %} href="{{url_for('player_profile', username=one.who.username)}}"{% endif %}>
+    {{face(one.who)}}
+    <span><b>{{one.who.nickname}}</b> {{box.flag(one.who)}}
+      <small>{% if one.role %}<span class="bi bi-{{one.role.icon}}" aria-hidden="true"></span> {{_(one.role.name)}}{% elif one.who.username %}{{_('Παίχτης')}}{% elif not one.who.former %}{{_('Φιλική συμμετοχή')}}{% endif %}</small>
+    </span>
+  </{{'a' if one.who.username else 'span'}}>
+# endmacro
+
+## ahead: on the schedule, under the name of its day.
+# macro line(one, ahead=false)
+  <li class="offt-line is-{{one.kind}} {{'is-on' if one.is_on}}">
+    <div class="offt-when">
+      # if ahead
+        <time>{{one.at.strftime('%H:%M')}}</time>
+      # else
+        <time>{{one.at.date()|date_text('tiny')}}</time>
+      # endif
+      <small>{{'Gym' if one.kind == 'gym' else _('Αγώνας') if one.kind == 'match' else _('Προπόνηση')}}</small>
+    </div>
+    <div class="offt-who">
+      <{{'a' if one.user.username else 'span'}} class="offt-person is-player"{% if one.user.username %} href="{{url_for('off_tour_player', username=one.user.username)}}"{% endif %}>
+        {{face(one.user)}}
+        <span><b>{{one.user.nickname}}</b> {{box.flag(one.user)}}</span>
+      </{{'a' if one.user.username else 'span'}}>
+      <span class="offt-with" aria-hidden="true">{{'v' if one.kind == 'match' else '+'}}</span>
+      # for other in one.there
+        {{person(other)}}
+      # endfor
+    </div>
+    # if one.is_on
+      <span class="offt-now">{{_('Τώρα')}}</span>
+    # endif
+    # if one.url
+      <a class="offt-score" href="{{one.url}}" aria-label="{{_('Όλος ο αγώνας')}}">
+        # for numbers, won in one.score
+          <span>{% for number in numbers %}<b class="{{'is-best' if won == loop.index0}}">{{number}}</b>{% endfor %}</span>
+        # endfor
+        <span class="bi bi-chevron-right" aria-hidden="true"></span>
+      </a>
+    # elif one.remove
+      <form method="POST" action="{{one.remove}}">
+        {{tap.csrf_token}}
+        <button class="btn btn-link offt-off" title="{{_('Βγάλ’ την')}}" aria-label="{{_('Βγάλ’ την')}}"><span class="bi bi-x-lg" aria-hidden="true"></span></button>
+      </form>
+    # endif
+  </li>
+# endmacro
+
+# block content
+  <div class="row history-page">
+    <div class="col-xs-12">
+      <header class="history-hero offt-hero">
+        {% if user_db %}<img class="offt-hero-face" src="{{user_db.avatar_url_size(240)}}" alt="">{% endif %}
+        <div>
+          <div class="history-kicker">Off tour</div>
+          <h1>{{user_db.nickname if user_db else _('Εκτός tour')}}</h1>
+          <p>{{_('Προπονήσεις και ματς που δεν μετράνε: ούτε Elo, ούτε κατάταξη, ούτε στοιχήματα. Μόνο ο ιδρώτας είναι αληθινός.')}}</p>
+          # if can_add
+            <div class="offt-do">
+              <a class="btn btn-primary btn-lg" href="{{url_for('off_tour_match')}}"><span class="bi bi-broadcast" aria-hidden="true"></span> {{_('Ματς τώρα')}}</a>
+              <a class="btn btn-default btn-lg" href="{{url_for('off_tour_training')}}"><span class="bi bi-calendar-plus" aria-hidden="true"></span> {{_('Βάλε προπόνηση')}}</a>
+            </div>
+          # endif
+        </div>
+        # if numbers
+          <ul class="offt-numbers" aria-label="{{year}}">
+            <li><b>{{numbers.court}}</b> <span>{{_('στο γήπεδο')}}</span></li>
+            <li><b>{{numbers.gym}}</b> <span>{{_('με γυμναστή')}}</span></li>
+            <li><b>{{numbers.matches}}</b> <span>{{_('ματς')}}</span></li>
+            <li class="offt-year">{{year}}</li>
+          </ul>
+        # endif
+      </header>
+
+      # if shows
+        <section class="offt-part">
+          <h2>{{_('Παίζονται τώρα')}}</h2>
+          <div class="ll-tvs">
+            # for show in shows
+              <a class="ll-tv" href="{{live_url(show.live_db)}}" data-surface="{{show.live_db.surface}}" data-look="" data-live-tv="{{url_for('live_tv', ref=show.live_db.ref)}}">
+                <span class="ll-tv-top">{{board.on_air(show.live_db)}}</span>
+                {{board.board(show)}}
+              </a>
+            # endfor
+          </div>
+        </section>
+      # endif
+
+      <div class="offt-columns">
+        <section class="offt-part">
+          <h2>{{_('Το πρόγραμμα')}}</h2>
+          # for day, some in days
+            <h3>{{off_tour_day(day)}}</h3>
+            <ul class="offt-lines">
+              # for one in some
+                {{line(one, ahead=true)}}
+              # endfor
+            </ul>
+          # else
+            <p class="offt-empty">{{_('Κανείς δεν έχει κλείσει προπόνηση. Ο αντίπαλος το βλέπει κι αυτό.')}}</p>
+          # endfor
+        </section>
+
+        <section class="offt-part">
+          <h2>{{_('Τι έγινε')}}</h2>
+          # if lines
+            <ul class="offt-lines">
+              # for one in lines
+                {{line(one)}}
+              # endfor
+            </ul>
+          # else
+            <p class="offt-empty">{{_('Τίποτα ακόμα. Κάποιος θα πει ότι ξεκουράζεται.')}}</p>
+          # endif
+        </section>
+      </div>
+
+      # if user_db
+        <p class="offt-more">
+          <a href="{{url_for('player_profile', username=user_db.username)}}"><span class="bi bi-trophy" aria-hidden="true"></span> {{_('Στο tour')}}</a>
+          <a href="{{url_for('off_tour')}}"><span class="bi bi-people" aria-hidden="true"></span> {{_('Όλοι οι παίχτες εκτός tour')}}</a>
+        </p>
+      # endif
+    </div>
+  </div>
+# endblock

@@ -386,7 +386,7 @@ def sides(live_db, players=None):
   """The two of a live match with their chances as it stands, or None while the till is shut:
   it's too late in it, it's over, or as good as, or nobody counts any more. players: the two, in
   the order that they are wanted."""
-  if not live_db or live_db.status != 'on':
+  if not live_db or live_db.status != 'on' or live_db.off_tour:
     return None
   players = players or ndb.get_multi(live_db.player_keys)
   if not all(can_be_picked(player_db) for player_db in players):
@@ -409,11 +409,12 @@ def sides(live_db, players=None):
 
 
 def live_matches():
-  """The ones that are on now, and the demo at the end."""
+  """The ones that are on now and count, and the demo at the end."""
   import live_store  # which needs club_notify, which needs this
 
   demo_db = live_store.demo_open()
-  return live_store.on() + ([demo_db] if demo_db and demo_db.status == 'on' else [])
+  on_dbs = [live_db for live_db in live_store.on() if live_db.counts]
+  return on_dbs + ([demo_db] if demo_db and demo_db.status == 'on' else [])
 
 
 def live_of(players, demo=False):

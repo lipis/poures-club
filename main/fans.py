@@ -207,9 +207,9 @@ def unpick(user_db):
 
 def watches(user_db, live_db):
   """The fan who watches this match, a new one if it is their first time. None for the Tennis
-  club's own people and in a demo. A match that is over makes no new fans: the ticket is for
+  club's own people, in a demo and off the tour. A match that is over makes no new fans: the ticket is for
   whoever was there. It brings back nobody who has left."""
-  if live_db.demo or (user_db and user_db.is_player):
+  if not live_db.counts or (user_db and user_db.is_player):
     return None
   is_on = live_db.status == 'on'
   if not is_on and not find(user_db):

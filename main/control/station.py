@@ -106,7 +106,7 @@ def news():
 def on_court():
   """The match that is on, with its score at this moment, or None."""
   live_db = live_store.on_channel()
-  if not live_db or live_db.demo:
+  if not live_db or not live_db.counts:
     return None
   seen = live.show(live_db)
   score = ', '.join('%d–%d' % tuple(numbers) for numbers, _small, _won in seen['columns'])

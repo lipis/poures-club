@@ -38,7 +38,7 @@ few members, put them in Tennis and log some matches. Your data is in
 
 Every feature starts with a comment on top of its file that says how it works and why.
 Read that first: `guide.py`, `branches.py`, `training.py`, `support.py`, `thoughts.py`, `rating.py`,
-`live_score.py`, `fans.py`, `match_story.py`, `press.py`, `slams.py`, `slam_race.py`, `bets.py`,
+`live_score.py`, `off_tour.py`, `fans.py`, `match_story.py`, `press.py`, `slams.py`, `slam_race.py`, `bets.py`,
 `slips.py`, `chips.py`, `poker.py`, `poker_tour.py`, `poker_persona.py`, `poker_career.py`,
 `big_table.py`, `announcer.py`, `clubs.py`, `invites.py`, `tennis_profile.py`, `chess_profile.py`, `chess_tour.py`,
 `chess_title.py`, `camps.py`, `teams.py`, `diplomas.py`, `academy.py`, `animals.py`, `flow.py`,
@@ -277,6 +277,10 @@ anything that needs a manual step in the Google Cloud console.
   somebody else has just said waits for a second tap (`live_score.already()`). Nothing
   about the score is saved but the taps: `live_score.replay()` works out the rest. What
   happens to the match besides them goes in its log (`live_store.happened()`).
+- **A live match may count for nothing.** A virtual one and one off the tour never become a saved
+  match, and `LiveMatch.counts` says so. One off the tour may have a guest in it, whose key has
+  nobody behind it (`former.guest_key()`): get the two with `former.members()`, never with
+  `key.get()`.
 - **A deleted live match waits on the side**, with the match that is saved of it
   (`live_store.delete()`), so that `live_store.restore()` can put everything back. Whatever a
   live match starts to leave somewhere else has to go and to come back with it.

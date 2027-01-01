@@ -90,6 +90,12 @@ The short list. If you want to change something here, talk about it first.
 - **In a live match only who won it counts**, every point, game or set in the order they
   were played, whichever somebody has the time for. Not how they won it: no first and
   second serve, no aces.
+- **Off the tour nothing counts.** A match with a guest and a training have everything around
+  them that a live match has, and the tour doesn't know that they happened: "nothing interferes".
+  They have pages of their own, and the tour has one link to those.
+- **A training is public, and what happens in it isn't.** "We're public figures": everybody sees
+  who trains with whom and when. What they worked on, where, and an injury have no place to be
+  written in.
 - **A voice reads out what the umpire says, and only to whoever watches.** It is there
   once they turn the sound on, with the ball and the hands of the people. It speaks Greek
   on the Greek pages and English on the others, and the screen writes it in English for
@@ -320,6 +326,8 @@ The short list. If you want to change something here, talk about it first.
   sign, and what they write in their profile is up to them. Until then their name is for
   the members and their email for whoever typed it, and both go once they answer. If it is
   the email of somebody who is here already, only an admin learns whose.
+- A guest who plays off the tour hasn't signed up for anything, so the site keeps their first
+  name alone, and that one is public.
 - A diploma of the Academy is public, with its number and its day, and so is that somebody sits
   in a box without one. Whoever still waits for theirs is there for the members alone. A "not this
   time" is between the two of them and the admins.

@@ -95,6 +95,8 @@ Table = collections.namedtuple('Table', 'me sides in_chips asks shown')
 
 
 def _table(me_db, all_slips, shown, live_db):
+  if live_db and live_db.off_tour:
+    live_db = None  # nobody bets on a training
   sides, in_chips = None, bool(live_db) and not slips.can_see(me_db, live_db.demo)
   if in_chips:
     sides = chip_sides(live_db)

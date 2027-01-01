@@ -782,6 +782,15 @@ def club_match(match_key):
   tv_follows.tell_the_result(match_db, says, {user_db.key for user_db in fans})
 
 
+def players_of(live_db):
+  """The two, a guest off the tour too, and None for one who is gone."""
+  keys = live_db.player_keys
+  return [
+    db or (former.stand_in(key) if former.is_guest(key) else None)
+    for key, db in zip(keys, ndb.get_multi(keys))
+  ]
+
+
 def tell_of_live(live_key, find, text, url, again=False):
   """The members that find(live_db) names hear something about a live match that isn't
   over: text(live_db, names) in their language, a title and what goes under it, and
@@ -793,7 +802,7 @@ def tell_of_live(live_key, find, text, url, again=False):
   live_db = live_key.get()
   if not live_db or not live_db.is_open:
     return []
-  player_dbs = ndb.get_multi(live_db.player_keys)
+  player_dbs = players_of(live_db)
   if not all(player_dbs):
     return []
   heard = []
@@ -969,7 +978,7 @@ def _live_now(live_key):
 
   club_notify.ensure_config()
   live_db = live_key.get(use_cache=False)
-  player_dbs = ndb.get_multi(live_db.player_keys) if live_db else []
+  player_dbs = players_of(live_db) if live_db else []
   if not player_dbs or not all(player_dbs):
     return None, None, []
   return live_db, live_store.score_of(live_db, datetime.utcnow()), player_dbs
@@ -1018,7 +1027,7 @@ def live_over(live_key):
   def says():
     a, b = player_dbs[first], player_dbs[1 - first]
     title = '%s %d–%d %s' % (a.nickname, mine[first], mine[1 - first], b.nickname)
-    title = '%s: %s' % (live_db.sign, title) if live_db.demo else title
+    title = title if live_db.counts else '%s: %s' % (live_db.sign, title)
     sets = ', '.join(
       '%d–%d' % (games[first], games[1 - first])
       for games, _one, _side in live_score.shown_sets(score)

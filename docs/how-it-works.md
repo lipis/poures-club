@@ -1142,6 +1142,27 @@ two dogs in Santa hats in December only, then blossom, an open hydrant and pumpk
 - **Whoever called it and whoever runs the club** call it off, and take that back. Until it's
   over any member changes its hour and its reason.
 
+## Off the tour
+
+Tennis that counts for nothing: no Elo, no ranking, no records, no Slam, no bets, and no
+head-to-head. It has a page of its own, `/off-tour/`, and one for each player, which the
+tennis profile only links to. Everybody can see them.
+
+1. **A match.** A player of the club plays a guest, somebody from their box or another player.
+   It has all that a live match has: the score, the chair, the stands, the pictures and Poures
+   TV. Everywhere it says OFF TOUR, and a match of the tour comes before it. When it ends it
+   stays as it was counted, and nobody becomes a fan for watching it.
+2. **A guest** needs no account. Everybody sees who plays, so the site keeps their first name
+   and nothing else.
+3. **A training** is a day, an hour and who is there: the coaches, the fitness coach and the
+   partner of the player's box, other players, guests. It goes on the schedule up to two
+   months before, or is written down up to a month later. With only the fitness coach it is the
+   gym, and otherwise it is on court.
+4. **Who and when is public, and nothing else is there to tell.** There is no place to write
+   where it is, what they worked on, or that somebody is hurt.
+5. **The player decides about theirs**, and whoever runs Tennis about all of them. One tap takes
+   a training out, and one more brings it back.
+
 ## The tennis profile
 
 Whoever plays has a page about their tennis, like the ATP's: the flag, this year next to

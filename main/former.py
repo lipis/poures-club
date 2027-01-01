@@ -5,6 +5,9 @@ Elo and records stay, so the other players' history is untouched. Wherever
 those matches show a name, `member(key)` hands back this stand-in instead of
 None: "Former member", a gray avatar, and no page to link to (username is
 None, so templates leave the link out).
+
+Somebody who plays off the tour without being on the site (off_tour.py) is a stand-in too, a
+`Guest`. There is nothing of them in the datastore but their first name, which is their key.
 """
 
 import i18n
@@ -49,6 +52,9 @@ class FormerMember:
 
   avatar_url = property(avatar_url_size)
 
+  def fallback_avatar_url(self, size=None):
+    return None  # the share pictures draw the initials
+
   def has_photo(self):
     return False
 
@@ -66,12 +72,42 @@ class FormerMember:
     return hash(('former', self.key))
 
 
+GUEST = 'guest:'  # what the id of their key starts with. That of a member is a number
+
+
+class Guest(FormerMember):
+  """Somebody from outside who came to play. They have no account, and no page."""
+
+  former = False
+
+  @property
+  def name(self):
+    return self.key.id()[len(GUEST) :]
+
+  nickname = name
+
+
+def guest_key(name):
+  from google.appengine.ext import ndb
+
+  return ndb.Key('User', GUEST + name)
+
+
+def is_guest(key):
+  return isinstance(key.id(), str) and key.id().startswith(GUEST)
+
+
+def stand_in(key):
+  """For a key that has nobody behind it."""
+  return Guest(key) if is_guest(key) else FormerMember(key)
+
+
 def member(key):
   """The member for a key, or the "Former member" stand-in if they're gone.
   None stays None (no key, nobody)."""
   if key is None:
     return None
-  return key.get() or FormerMember(key)
+  return key.get() or stand_in(key)
 
 
 def members(keys):
@@ -79,4 +115,4 @@ def members(keys):
   from google.appengine.ext import ndb
 
   keys = list(keys)
-  return [db or FormerMember(key) for key, db in zip(keys, ndb.get_multi(keys))]
+  return [db or stand_in(key) for key, db in zip(keys, ndb.get_multi(keys))]

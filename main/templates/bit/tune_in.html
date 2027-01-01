@@ -18,6 +18,8 @@
     <span class="tune-in-roll">
       # if hold
         <span class="tune-in-stake"><b>ON</b> <b>HOLD</b></span>
+      # elif live.live_db.off_tour
+        <span class="tune-in-live is-off-tour"><b>OFF</b> <b>TOUR</b></span>
       # else
         <span class="tune-in-live"><i></i> {{live.live_db.sign}}</span>
       # endif
