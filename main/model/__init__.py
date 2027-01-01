@@ -27,6 +27,7 @@ from .chip_bet import DemoChipBet
 from .branch_note import BranchNote
 from .branch_desk import BranchDesk
 from .academy_call import AcademyCall
+from .academy_friends import AcademyFriends
 from .support_talk import SupportDevice
 from .support_talk import SupportTalk
 from .thoughts import Thoughts

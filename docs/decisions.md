@@ -387,7 +387,8 @@ The short list. If you want to change something here, talk about it first.
   the one before it.
 - Whoever comes to a dinner without being on the site has a link that opens that dinner
   and nothing else. Their phone is for the two who invited them, and goes when it's over.
-- The page of the Academy has nobody by name but whoever runs it and its staff. Whoever
+- The page of the Academy has nobody by name but whoever runs it and its staff, and for the
+  crew whoever links us with a friendly club. Whoever
   runs it knows how the others run and ride only from what the site shows to everybody.
 - The owner of the Academy fills in the everyday details of its athletes: what we call them,
   their birthday, their phone and their Garmin. Never how they sign in, their photo, their
@@ -406,6 +407,14 @@ The short list. If you want to change something here, talk about it first.
   finds a door that says nothing about it. Who came is forgotten in a month.
 - What the blackboard of the Academy says is for everybody. The photo on it is of the crew and
   for the crew, and nobody else hears that there is one.
+- The clubs that the Academy is friends with are for everybody, and nobody is a friend before
+  whoever runs the Academy has written so. Our external consultants there have signed nothing with
+  us, so only the crew reads their names, and everybody else hears how many they are. One of us who
+  is there can take themselves off.
+- A partnership agreement with another club is a paper between friends: no money, and either of the
+  two ends it. Whoever has its link signs for their club, and we don't ask who they are. That we are
+  partners is for everybody. The paper and the names on it are for whoever runs the Academy and for
+  whoever has the link, and go when it ends.
 - Garmin records count only if they are public there, and so do the last twelve months. No
   public, no data. The file of an Apple Watch or of Strava is read on the member's own
   device: only their runs, their rides, their hikes and the total of the rest leave it, never

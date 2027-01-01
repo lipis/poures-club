@@ -1,4 +1,5 @@
 # extends 'base.html'
+# import 'macro/academy_friends.html' as friendly with context
 # import 'macro/club_join.html' as joining
 
 ## An invitation to a club (control/invite.py): who wants them in, a yes or a no, and what
@@ -26,6 +27,7 @@
     # else
       {{joining.at_door(key, door)}}
     # endif
+    {{friendly.line(academy_friends()) if key in academy_sports}}
     <nav class="club-letter-links">
       # if has_page
         <a href="{{club_url}}">{{_('Δες το club')}}</a>

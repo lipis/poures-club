@@ -1337,6 +1337,15 @@ it at the bottom of every page.
 - **Its page has a blackboard.** The owner writes on it, right there on the page, or puts up one
   of our ideas, and it wipes itself in two weeks. It has room for one photo of the crew too, from
   Google Photos, and only the crew sees that one.
+- **It has friends.** The owner writes on its page which other clubs we are good friends with, with
+  a line and a link for each, and who our external consultants are there: one of us who is in both,
+  or somebody of theirs. It is a title and opens no door here. Everybody sees the clubs, and so does
+  whoever is invited to Tennis, Marathon, Cycling or Snow, or called on WhatsApp. Only the crew sees
+  the names of the people.
+- **A friend can become a partner club.** The owner signs a partnership agreement and sends its link
+  on WhatsApp. Somebody of the other club signs there with their name and no account, or says "not
+  this time". With both signatures the page says that they are a partner, and since when. Without an
+  answer the link closes in a month, and either of the two can end it at any time.
 - **Something good gets a page.** The owner picks an athlete with one tap, for a record that is
   on the site anyway, and the page makes itself: them with a medal, what they did once more from
   the start, and everything that came before it. A word on its blackboard is up to the owner, who
