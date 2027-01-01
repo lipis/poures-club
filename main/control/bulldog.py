@@ -176,6 +176,7 @@ def row(evening_db, room, people):
     'when': bulldogs.when_text(evening_db, now),
     'at': bulldogs.to_local(evening_db.starts_at),
     'coming': bulldogs.is_coming(evening_db, now),
+    'faded': bulldogs.faded(evening_db, room.evenings, now),
     'by': people.get(evening_db.user_key),
     'mat': mat,
     'title': title,
@@ -205,7 +206,13 @@ def week(room, rows):
     page = bulldogs.page_of(day, door)
     one = by_page.get(page)
     count = len(one['going']) if one else 0
-    return {'page': page, 'day': day, 'count': count, 'is_in': bool(one) and one['is_in']}
+    return {
+      'page': page,
+      'day': day,
+      'count': count,
+      'is_in': bool(one) and one['is_in'],
+      'faded': one['faded'] if one else 0,
+    }
 
   for n in range(bulldogs.WEEK):
     day = first + timedelta(days=n)
@@ -294,9 +301,12 @@ def page(room):
   that_day = {one['door']: one for one in coming if one['day'] == day}
   beers = that_day.get(bulldogs.PUB)
   rest = [one for one in that_day.values() if one is not beers]
+  # Without beers the one on top is what comes next, or else the last one that has started.
+  ahead = [one for one in rest if not one['faded']]
+  top = beers or next(iter(ahead or rest[-1:]), None)
   owner_db = owner_of(room)
   seen, more = in_windows(beers, owner_db)
-  eating, more_eating = at_tables(rest)
+  eating, more_eating = at_tables([one for one in rest if one['faded'] < 1])
   days = week(room, coming + older)
   return flask.render_template(
     'club_bulldogs.html',
@@ -305,16 +315,14 @@ def page(room):
     is_member=bulldogs.is_member(room.me),
     runs=bulldogs.runs(room.me),
     tap=flask_wtf.FlaskForm(),
-    # A tap for each of them. One that is over keeps its page, so there is no other one that day.
     doors=[
-      (door, that_day.get(door) or {'page': bulldogs.page_of(day, door)})
-      for door in bulldogs.DOORS
-      if all(one['page'] != bulldogs.page_of(day, door) for one in older)
+      (door, that_day.get(door) or {'page': bulldogs.page_of(day, door)}) for door in bulldogs.DOORS
     ],
     small_door=bulldogs.on_two_lines(
       room.menu.name if room.menu and room.menu.name else SMALL_DOOR
     ),
     beers=beers,
+    top=top,
     rest=rest,
     plans=[one for one in coming if one['day'] != day],
     seen=seen,

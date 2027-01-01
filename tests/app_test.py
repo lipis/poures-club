@@ -15085,15 +15085,17 @@ class AppTest(unittest.TestCase):
     self.assertFalse(self.evening().off_key)
     self.client.post('%sevenings/%s/back/' % (club, meal))
     self.assertIn('Two of them', self.page(club))
-    # Three hours later it is a beer mat, and the pub is still open.
+    # Once the beers start it goes gray, and whoever forgot can still tap it.
     self.now = datetime(2027, 1, 7, 21, 40)
     page = self.page(club)
-    self.assertEqual(re.findall(r'class="dogs-mat is-(\w+)"', page), ['burger'])
+    self.assertIn('class="dogs-also is-food" data-past style="--faded: 1"', page)
     self.assertIn('<b>Τώρα</b> <span>21:00</span>', page)
-    self.assertNotIn('Πεινάω!', page)
+    self.assertIn('Πεινάω!', self.as_seen_by(self.laika, club))
     # The glasses on the shelf don't count it.
     self.now = datetime(2027, 1, 8, 10)
-    self.assertEqual(self.page(club).count('1 στις 1'), 1)
+    page = self.page(club)
+    self.assertEqual(re.findall(r'class="dogs-mat is-(\w+)"', page), ['beers', 'burger'])
+    self.assertEqual(page.count('1 στις 1'), 1)
 
   def test_bulldogs_coffee_brunch_and_work(self):
     """Each has a tap of its own, and a day can have all of them."""
@@ -15895,7 +15897,7 @@ class AppTest(unittest.TestCase):
     ]
     pages += [(days, '-food') for days in (-23, 0)] * 2
     pages += [(days, '-brunch') for days in (-6, -37, 3)] * 2
-    pages += [(1, '-coffee'), (4, '-work')]
+    pages += [(0, '-coffee'), (4, '-work')]
     for days, door in pages:
       day, why = (date(2027, 1, 7) + timedelta(days=days)).isoformat() + door, words(60)
       note = {} if days >= 0 else {'note': words(120)}

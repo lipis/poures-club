@@ -61,9 +61,9 @@
 # endmacro
 
 ## The next one, and the buttons that matter: one for each of bulldogs.DOORS. What is on at the pub
-## is the headline, with the rest of that day on a line each under it.
+## is the headline, with the rest of that day on a line each under it, gray once it's behind us.
 # macro next_card()
-  # set one = beers or rest|first
+  # set one = top
   <section class="dogs-next">
     # if one
       <div class="dogs-when"><b>{{one.when}}</b> <span>{{one.at.strftime('%H:%M')}}</span> {{dogs.pencil(room, one)}}</div>
@@ -72,8 +72,8 @@
       # if one.note
         <p class="dogs-note">{{one.note}}</p>
       # endif
-      # for other in (rest if beers else rest[1:])
-        <div class="dogs-also is-{{other.door}}">
+      # for other in rest if other.page != one.page
+        <div class="dogs-also is-{{other.door}}"{{dogs.past(other)}}>
           {{dogs.door(other)}}
           <p class="dogs-in"><b>{{other.at.strftime('%H:%M')}} {{other.title}}, {{how_many(other.going|length, other.door)}}</b> {{dogs.names(other.going)}}</p>
           {{dogs.pencil(room, other)}}
@@ -116,7 +116,7 @@
       <h2>{{_('Πότε πάμε;')}}</h2>
       <ol class="dogs-week">
         # for cell in week
-          <li class="{{'is-in' if cell.is_in}} {{'is-on' if cell.count}} {{'is-party' if cell.birthday else 'is-bone' if cell.dog}}">{{day_tap(cell, day_glass(cell), '')}}</li>
+          <li class="{{'is-in' if cell.is_in}} {{'is-on' if cell.count}} {{'is-party' if cell.birthday else 'is-bone' if cell.dog}}"{{dogs.past(cell)}}>{{day_tap(cell, day_glass(cell), '')}}</li>
         # endfor
       </ol>
       # for door, title, high in (('food', _('Πεινάς;'), (43, 43, 46, 57, 60)), ('coffee', _('Καφέ;'), (36, 50, 50, 50, 50)), ('brunch', _('Brunch;'), (34, 34, 34, 34, 34)))
@@ -124,7 +124,7 @@
         <h3>{{title}}</h3>
         <ol class="dogs-week is-{{door}}" style="--high: {{high[cells|map(attribute='tall')|max]}}">
           # for cell in cells
-            <li class="{{'is-in' if cell.is_in}} {{'is-on' if cell.count}}">{{day_tap(cell, day_dish(cell, door), door)}}</li>
+            <li class="{{'is-in' if cell.is_in}} {{'is-on' if cell.count}}"{{dogs.past(cell)}}>{{day_tap(cell, day_dish(cell, door), door)}}</li>
           # endfor
         </ol>
       # endfor

@@ -88,7 +88,7 @@
 ## The tap that puts them in one, and out of it again. look: the classes of the button. A one with
 ## nothing but its page is still to be called.
 # macro answer(room, one, tap, yes, look='btn btn-primary', on='btn btn-default', icon=none)
-  <form class="dogs-answer" method="POST" action="{{room.url('bulldogs_in', day=one.page)}}" hx-swap="innerHTML show:none">
+  <form class="dogs-answer"{{past(one) if one.coming}} method="POST" action="{{room.url('bulldogs_in', day=one.page)}}" hx-swap="innerHTML show:none">
     {{tap.csrf_token}}
     # if one.is_in
       <button class="{{on}} is-in" aria-pressed="true" title="{{_('Πάτα για να το πάρεις πίσω')}}"><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Ήσουν κι εσύ') if not one.coming else {'food': _('Πεινάς'), 'coffee': _('Πίνεις καφέ'), 'brunch': _('Τρως μαζί μας')}.get(one.door, _('Είσαι μέσα'))}}</button>
@@ -103,6 +103,11 @@
   # if one.can_change
     <a class="dogs-pencil" href="{{room.url('bulldogs_evening', day=one.page)}}" title="{{_('Αλλαγή')}}" aria-label="{{_('Αλλαγή')}}: {{one.day|date_text('weekday')}}"><span class="bi bi-pencil" aria-hidden="true"></span></a>
   # endif
+# endmacro
+
+## How gray it is, inside the tag of what is on that day (bulldogs.faded).
+# macro past(one)
+{%- if one.faded %} data-past style="--faded: {{one.faded}}"{% endif -%}
 # endmacro
 
 # macro names(users)

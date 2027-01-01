@@ -30,6 +30,8 @@ there, beers, meetings, summits, whatever. It's so they have a special dedicated
    at the same door, each with a tap and a page of its own, so a day can have all of them
    (DOORS). They don't go by the beers, but only by the last time. Brunch is breakfast and the
    meal after it, so there is no other name until the burgers.
+   Nobody says how long they stay. All of a day is on the page until it ends, and what has
+   started goes gray, the sooner the more there is after it (faded).
 10. The pub has a drink of ours, with one of us in its name. Whoever runs the club types what
    it's called and, as soon as somebody tells us, what's in it. It is on a poster there, and
    whoever has their name in it has that on the shelf in the place of a beer.
@@ -96,7 +98,8 @@ MEALS = (
 # beers have no end.
 PUB, FOOD, COFFEE, WORK = '', 'food', 'coffee', 'work'
 DOORS = (PUB, FOOD, COFFEE, BRUNCH, WORK)
-MEAL = timedelta(hours=3)  # and then it's over, the rest of them too
+MEAL = timedelta(hours=3)  # how long it's news, the rest of them too
+FADES = timedelta(hours=4)  # until it is all gray on the page
 BEFORE_BEERS = timedelta(hours=1)
 # The hour of the first one: at the weekend, and on the other days.
 FIRST = {
@@ -154,10 +157,25 @@ def lasts(evening_db):
 
 
 def is_coming(evening_db, now):
-  """Ahead of us, or of this night, however long that gets. A meal is over sooner."""
-  if not is_beers(evening_db) and evening_db.starts_at + MEAL <= now:
-    return False
+  """Ahead of us, or of this day and its night, however long that gets."""
   return day_of(evening_db) >= tonight(now)
+
+
+def is_news(evening_db, now):
+  """Whether somebody who isn't on the page still wants to hear of it. Next door that is over
+  sooner than at the pub."""
+  return is_coming(evening_db, now) and (is_beers(evening_db) or now < evening_db.starts_at + MEAL)
+
+
+def faded(evening_db, evening_dbs, now):
+  """How far behind us it is, from 0 to 1. We only say when one starts and never until when, so
+  it fades from then on, and it's all gray once the next one of that day has started."""
+  if not has_started(evening_db, now):
+    return 0
+  day, start = day_of(evening_db), evening_db.starts_at
+  if any(start < db.starts_at <= now and day_of(db) == day for db in evening_dbs):
+    return 1
+  return round(min(1, (now - start) / FADES), 2)
 
 
 def has_started(evening_db, now):
@@ -264,7 +282,7 @@ def next_up(now, heard=False):
   of them it is the one that we haven't gone to yet, and by the end the last one. heard: only one
   that the others know of by now."""
   recent = model.Evening.query(model.Evening.starts_at > now - timedelta(days=2))
-  ahead = [db for db in coming(recent, now) if not db.off_key]
+  ahead = [db for db in coming(recent, now) if not db.off_key and is_news(db, now)]
   if heard:
     ahead = [db for db in ahead if now >= (db.created or now) + QUIET]
   that_day = [db for db in ahead if day_of(db) == day_of(ahead[0])]

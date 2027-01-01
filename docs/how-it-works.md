@@ -1122,6 +1122,9 @@ two dogs in Santa hats in December only, then blossom, an open hydrant and pumpk
   have all of them. Coffee is a cup on the blackboard, with one more puff of steam for everybody
   who comes, and brunch is a pan, with one more egg. The workspace is for whoever brings a laptop. It has a button for the next day that has
   something on, and the form of another day has it too. Each starts when it did the last time.
+- **There is a start and no end.** Nobody says how long they stay. All of a day stays on the page
+  until it's over, in the order that it happens, and what has started goes gray little by little,
+  or at once when the next thing starts. It can still be tapped.
 - **Everybody has seven birthdays a year,** because that's how dogs count: their own, and every
   seventh of a year after it. Whose is coming this week is on the blackboard, and an evening for
   one of those leaves a beer mat with a bone on it. None of it says how old anybody is.

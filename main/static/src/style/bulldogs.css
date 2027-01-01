@@ -378,6 +378,12 @@
   }
 }
 
+/* What has started goes gray as the day moves on. It can still be tapped. */
+.dogs-page [data-past] {
+  filter: grayscale(var(--faded));
+  opacity: calc(1 - var(--faded) * 0.5);
+}
+
 /* And the rest of the same day, on a line each. */
 .dogs-also {
   display: flex;

@@ -297,23 +297,36 @@ class FoodTest(unittest.TestCase):
       one = evening(THURSDAY, REX, hour=hour, door=door)
       self.assertEqual(bulldogs.label(one, [REX], NOW), (mat, name), (door, hour))
 
-  def test_a_meal_is_over_in_three_hours(self):
+  def test_a_meal_stays_for_the_day(self):
     meal = evening(THURSDAY, REX, hour=14, door='food')
-    for hour, coming, said in (
+    for hour, news, said in (
       (12, True, 'Σήμερα'),
       (14, True, 'Τώρα'),
       (16.9, True, 'Τώρα'),
       (17, False, 'Σήμερα'),
     ):
       now = at(THURSDAY, hour)
-      self.assertEqual(bulldogs.is_coming(meal, now), coming, hour)
+      self.assertTrue(bulldogs.is_coming(meal, now), hour)
+      self.assertEqual(bulldogs.is_news(meal, now), news, hour)
       self.assertEqual(bulldogs.when_text(meal, now), said, hour)
     late = evening(THURSDAY, REX, hour=20, door='food')
     self.assertEqual(bulldogs.when_text(late, NOW), 'Απόψε')
     # One in the small hours too, when the pub is still open.
     book = [late, evening(THURSDAY, REX)]
-    self.assertEqual(bulldogs.coming(book, at(THURSDAY, 25)), book[1:])
-    self.assertEqual(bulldogs.older(book, at(THURSDAY, 25)), book[:1])
+    self.assertEqual(bulldogs.coming(book, at(THURSDAY, 25)), book)
+    self.assertEqual(bulldogs.older(book, at(FRIDAY, 12)), book[::-1])
+
+  def test_what_has_started_fades(self):
+    coffee = evening(THURSDAY, REX, hour=11, door='coffee')
+    meal = evening(THURSDAY, REX, hour=20, door='food')
+    other = evening(FRIDAY, REX, hour=11, door='coffee')
+    fades = lambda one, hour, *book: bulldogs.faded(one, [one, *book], at(THURSDAY, hour))
+    self.assertEqual([fades(coffee, hour) for hour in (10, 11, 13, 15, 23)], [0, 0, 0.5, 1, 1])
+    # All of it, once the next one of that day has started and not before.
+    brunch = evening(THURSDAY, REX, hour=12, door='brunch')
+    self.assertEqual(fades(coffee, 11.5, brunch), fades(coffee, 11.5))
+    self.assertEqual((fades(coffee, 12, brunch), fades(brunch, 12, coffee)), (1, 0))
+    self.assertEqual(fades(meal, 21, coffee, other), 0.25)
 
   def test_the_glasses_are_for_beers(self):
     older = [

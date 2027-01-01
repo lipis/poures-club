@@ -117,7 +117,7 @@ def tell(evening_dbs, keys, write, now=None):
   lie on the table for everybody to read, so if it is about a summit only the page says so."""
   club_notify.ensure_config()
   now, count = now or datetime.utcnow(), 0
-  evening_dbs = [db for db in evening_dbs if bulldogs.is_coming(db, now)]
+  evening_dbs = [db for db in evening_dbs if bulldogs.is_news(db, now)]
   if not evening_dbs or not keys:
     return 0
   member_dbs, last = bulldogs.members(), evening_dbs[-1]

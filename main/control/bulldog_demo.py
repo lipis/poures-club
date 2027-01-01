@@ -90,7 +90,7 @@ BEFORE = (
 # in), and (days ago, which, the hour, why, the back of its mat, who was there).
 HUNGRY = (
   (0, bulldogs.FOOD, time(20, 0), (2, 3, 5)),
-  (1, bulldogs.COFFEE, time(11, 0), (4, 8)),
+  (0, bulldogs.COFFEE, time(11, 0), (4, 8)),
   (3, bulldogs.BRUNCH, time(12, 0), (7, 4, 9, 1)),
   (4, bulldogs.WORK, time(10, 0), (9, 2)),
 )
