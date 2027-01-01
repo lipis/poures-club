@@ -11,6 +11,7 @@ import mountains
 import util
 
 from main import app
+from .academy_house import ROOMS
 from .chess_profile import chess_url
 from .chess_profile import roster
 from .hidden_page import tributes
@@ -32,7 +33,7 @@ def sitemap():
   more += [page.url for page in tributes()] + search_urls()
   more += [chess_url(one.user) for one in roster() if chess_url(one.user)]
   if academy_store.branch():
-    more.insert(0, flask.url_for('academy_home'))
+    more = [flask.url_for(room.endpoint) for room in ROOMS] + more
   response = flask.make_response(
     flask.render_template(
       'sitemap.xml',

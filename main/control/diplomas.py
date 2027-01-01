@@ -211,7 +211,7 @@ def sign_own(me, now):
     return
   work = () if knows_work(me, jobs, paper) else typed_work()
   for job in teams.waiting_for(me.email, me):
-    if not job.user:
+    if not job.user and not job.db.for_academy:  # that one they read by itself
       teams.say_yes(job.ref, me, now)
   teams.sign_paper(me, now, *work)
 
@@ -292,7 +292,13 @@ def academy_staff():
   for job in everything:
     if job.is_agreed and job.user:
       wanted.setdefault(job.worker.key, []).append(job.user)
-  busy = {one.worker.key for one in waits + done}
+  is_boss = diplomas.signs(me)
+  house, offers = teams.house(everything), teams.house_offers(everything)
+  if is_boss:  # for the Academy's own team, whoever they work for and whatever they have signed
+    busy = {me.key} | {job.worker.key for job in house + offers if job.worker}
+    free = [one.worker for one in people if one.worker and one.worker.key not in busy]
+  else:
+    busy, free = {one.worker.key for one in waits + done}, []
   typed = flask.session.pop(TYPED, None) or {}
   return flask.render_template(
     'academy/staff.html',
@@ -302,8 +308,11 @@ def academy_staff():
     branch=academy_store.branch(),
     desks=desks(me),
     me=me,
-    is_boss=diplomas.signs(me),
+    is_boss=is_boss,
+    house=house,
+    offers=offers,
     counts=[
+      (len(house), _('στην ομάδα μας')),
       (len(waits), plural(len(waits), 'περιμένει', 'περιμένουν')),
       (len(done), plural(len(done), 'δίπλωμα', 'διπλώματα')),
       (len(missing), _('χωρίς δίπλωμα')),
@@ -314,8 +323,10 @@ def academy_staff():
     refused=refused,
     sent=[one for one in people if one.offer],
     wanted=wanted,
+    free=free,
     members=sorted(
-      (db for db in teams.crew() if db.key not in busy), key=lambda db: db.nickname.casefold()
+      (db for db in teams.crew() if db.key not in busy and db not in free),
+      key=lambda db: db.nickname.casefold(),
     ),
     typed=typed if typed.get('ref') == 'staff' else {},
     at=ACADEMY,
