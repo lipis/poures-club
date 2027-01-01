@@ -94,7 +94,7 @@
         # endfor
       </ul>
       # if totals
-        <p class="aw-kicker">{{_('Πού βρισκόμαστε σήμερα')}} · {{today|date_text}}</p>
+        <p class="aw-kicker">{{_('Πού βρισκόμαστε σήμερα')}} · <span class="text-nowrap">{{today|date_text}}</span></p>
         <dl class="aw-facts">
           # for count, what in totals
             {{fact(count|num, what, loop.index + 4, count)}}
