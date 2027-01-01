@@ -416,6 +416,8 @@ The short list. If you want to change something here, talk about it first.
 - Which pub the Bulldogs go to, when, and who is in there is for them alone. So is the door next
   to it, with the food. Their names, the street and what they cook are typed on the site or come
   in a file, and are nowhere in the code.
+- A last-minute one of the Bulldogs is for whoever invites and whoever is invited. Whoever runs
+  the club and the admins aren't told that there is one either.
 - The photo of somebody's poker place is for whoever is invited to a night there, until
   it's over, and for whoever runs the club. The rest see that the place has rules, and no
   photo.

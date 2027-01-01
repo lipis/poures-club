@@ -31,7 +31,7 @@ SAID = 'bulldogs-demo'  # in the session: {'on': the day, 'pages': {a page: what
 KEPT = 8  # pages of the book at most: a session is a cookie, and a small one
 MINE = 0  # in there it is whoever is looking
 
-KEPT_PACKS = 3  # and the groups: they are short
+KEPT_PACKS = 3  # and the groups, and the last-minute ones: they are short
 FOR_DAYS = 80  # how long they have been there
 
 POTATO = 'potato-'  # and a number: the key of a regular. Those of the accounts are numbers.
@@ -150,6 +150,10 @@ class Script(bulldogs.Book):
     said = flask.session.get(SAID) or {}
     said = said if said.get('on') == self.day.isoformat() else {}
     self.said, self.said_packs = said.get('pages', {}), said.get('packs', {})
+    self.said_meetups = said.get('meetups', {})
+    self.private = {1: self.make_up_meetup()}
+    for number, line in self.said_meetups.items():
+      self.private[int(number)] = self.read_meetup(int(number), line)
     for number, line in self.said_packs.items():
       self.by_number[int(number)] = self.read_pack(int(number), line)
     for page_id, line in self.said.items():
@@ -217,6 +221,7 @@ class Script(bulldogs.Book):
       'on': self.day.isoformat(),
       'pages': dict(list(self.said.items())[-KEPT:]),
       'packs': dict(list(self.said_packs.items())[-KEPT_PACKS:]),
+      'meetups': dict(list(self.said_meetups.items())[-KEPT_PACKS:]),
     }
 
   def make_up_packs(self):
@@ -279,6 +284,56 @@ class Script(bulldogs.Book):
       yes_keys=whom(yes),
       no_keys=whom(no),
     )
+
+  def make_up_meetup(self):
+    """One that is on since a while ago, for whoever is looking."""
+    return model.Meetup(
+      key=ndb.Key(model.Meetup, 1),
+      user_key=key_of(7),
+      starts_at=self.now - timedelta(minutes=20),
+      why=_('Περίσσεψε τραπέζι'),
+      invited_keys=[self.me_key, key_of(2), key_of(9)],
+      here_keys=[key_of(7), key_of(9)],
+      created=self.now - timedelta(minutes=20),
+    )
+
+  def write_meetup(self, meetup_db):
+    return [
+      self.number(meetup_db.user_key),
+      meetup_db.starts_at.isoformat(timespec='seconds'),
+      meetup_db.created.isoformat(timespec='seconds'),
+      meetup_db.why,
+      [self.number(key) for key in meetup_db.invited_keys],
+      [self.number(key) for key in meetup_db.here_keys],
+      meetup_db.off_at.isoformat(timespec='seconds') if meetup_db.off_at else None,
+    ]
+
+  def read_meetup(self, number, line):
+    by, starts_at, created, why, invited, here, off_at = line
+    return model.Meetup(
+      key=ndb.Key(model.Meetup, number),
+      user_key=self.who(by),
+      starts_at=datetime.fromisoformat(starts_at),
+      created=datetime.fromisoformat(created),
+      why=why,
+      invited_keys=[self.who(one) for one in invited],
+      here_keys=[self.who(one) for one in here],
+      off_at=datetime.fromisoformat(off_at) if off_at else None,
+    )
+
+  def meetups(self, now):
+    return list(self.private.values())
+
+  def meetup(self, meetup_id):
+    return self.private.get(meetup_id)
+
+  def put_meetup(self, meetup_db):
+    number = meetup_db.key.id() if meetup_db.key else max(self.private) + 1
+    meetup_db.key = ndb.Key(model.Meetup, number)
+    self.said_meetups.pop(str(number), None)
+    self.said_meetups[str(number)] = self.write_meetup(meetup_db)
+    self.private[number] = meetup_db
+    self.keep()
 
   def packs(self):
     return list(self.by_number.values())

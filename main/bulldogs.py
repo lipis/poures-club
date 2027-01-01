@@ -41,7 +41,9 @@ there, beers, meetings, summits, whatever. It's so they have a special dedicated
    too: whoever runs the club types that in its room, and it is nowhere in the code, and
    nor is the drink, or the food with what they cook. The rest of us, founders or not, find
    the front of the two (control/bulldog.py).
-13. Some of us have a night of their own every week, and a group for it: packs.py."""
+13. Some of us have a night of their own every week, and a group for it: packs.py.
+14. What isn't for all of us is a last-minute one, by invitation: meetups.py. That one even rule
+    12 doesn't open."""
 
 import collections
 from datetime import datetime
@@ -239,6 +241,16 @@ class Book:
 
   def put_pack(self, pack_db):
     pack_db.put()
+
+  def meetups(self, now):
+    """The last-minute ones (meetups.py), without those of long ago."""
+    return model.Meetup.query(model.Meetup.starts_at > now - timedelta(days=2)).fetch()
+
+  def meetup(self, meetup_id):
+    return model.Meetup.get_by_id(meetup_id, use_cache=False)
+
+  def put_meetup(self, meetup_db):
+    meetup_db.put()
 
   def write(self, fn):
     """All that fn does, or nothing. Two of them never write over each other."""

@@ -1145,6 +1145,11 @@ two dogs in Santa hats in December only, then blossom, an open hydrant and pumpk
 - **Everybody has an Elo for how regular they are**, one for all the evenings and one in each
   group. At every evening whoever came beats whoever didn't. Nobody loses a night from before
   they came or signed up, and nobody types any of it.
+- **The next days fade**, the further they are, so what is soon stands out.
+- **A last-minute one is by invitation.** Any member invites some of the others, for right now or
+  for an hour of the next seven days. Only they see it, and nobody has to answer: whoever comes
+  checks in when they get there, from an hour before. It is gone from the page with its night, and
+  no glass, level or Elo tells that there was one.
 - **Nobody runs a group, they vote.** Somebody suggests another name, day or hour, and the others
   have a week to say yes or no. A vote weighs as much as their Elo in that group. The majority
   changes it by itself, sooner than that if the votes that are missing can't matter any more.

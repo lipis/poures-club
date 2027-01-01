@@ -9,6 +9,8 @@
    is in for the food and for the beers hears of both at once.
 4. Somebody suggests to change something about their group, after the same QUIET, and when that has
    changed: the rest of the group.
+5. A last-minute one (meetups.py): only whoever is invited, after the same QUIET, and when it's off
+   or back on.
 
 All of it is worth hearing until the evening starts."""
 
@@ -22,6 +24,7 @@ import bulldogs
 import club_notify
 import i18n
 from i18n import gettext as _
+import meetups
 import packs
 import push
 
@@ -54,6 +57,18 @@ def suggested(pack_db):
 
 def changed(pack_db, idea):
   deferred.defer(tell_changed, pack_db.key.id(), idea)
+
+
+def invited(meetup_db):
+  deferred.defer(tell_meetup, meetup_db.key.id(), 'on', _countdown=WAIT)
+
+
+def meetup_off(meetup_db):
+  deferred.defer(tell_meetup, meetup_db.key.id(), 'off', _countdown=WAIT)
+
+
+def meetup_back(meetup_db):
+  deferred.defer(tell_meetup, meetup_db.key.id(), 'back')
 
 
 ###############################################################################
@@ -204,3 +219,40 @@ def idea_text(idea):
   if 'weekday' in words:
     words['weekday'] = i18n.WEEKDAYS[i18n.get_lang()][words['weekday']].capitalize()
   return ', '.join(words[name] for name in packs.FIELDS if name in words)
+
+
+###############################################################################
+# The last-minute ones
+###############################################################################
+def tell_meetup(meetup_id, news):
+  """Nobody but whoever is invited and isn't there yet. news: on, off or back."""
+  club_notify.ensure_config()
+  meetup_db, now, count = bulldogs.Book().meetup(meetup_id), datetime.utcnow(), 0
+  if not meetup_db or bool(meetup_db.off_at) != (news == 'off'):
+    return 0
+  by_db = meetup_db.user_key.get()
+  over = meetup_db.starts_at + bulldogs.STILL_ON
+  if not by_db or now >= over:
+    return 0
+  keys = {*meetup_db.invited_keys} - {*meetup_db.here_keys}
+  for user_db in ndb.get_multi(list(keys & push.on_keys())):
+    if not bulldogs.is_member(user_db):
+      continue
+    with push.in_lang(user_db):
+      name = by_db.nickname or by_db.name
+      title = {
+        'on': _('{name} σε καλεί', name=name),
+        'off': _('Ακυρώθηκε'),
+        'back': _('Τελικά πάμε'),
+      }[news]
+      if meetup_db.starts_at <= now:
+        when = _('Τώρα')
+      else:
+        hour = bulldogs.to_local(meetup_db.starts_at).strftime('%H:%M')
+        when = '%s, %s' % (bulldogs.day_text(meetups.day_of(meetup_db), now), hour)
+      body = '. '.join(filter(None, ('Bulldogs: %s' % when, meetup_db.why)))
+      url = flask.url_for('club_bulldogs') + '#meetups'
+    tag = 'bulldogs-meetup-%s' % meetup_id
+    ttl = push.ttl_until(over, now)
+    count += push.send(user_db, title, body, url, tag=tag, ttl=ttl, again=True, by=by_db.key)
+  return count

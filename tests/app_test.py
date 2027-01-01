@@ -3719,7 +3719,7 @@ class AppTest(unittest.TestCase):
     # Bulldogs finds the others.
     rooms = {'/slam/new/', '/stoixismash/office/', '/clubs/chess/arbiter/', '/tv/control/'}
     rooms.add('/clubs/bulldogs/demo/evenings/new/')
-    rooms.add('/clubs/bulldogs/demo/packs/new/')
+    rooms |= {'/clubs/bulldogs/demo/%s/new/' % what for what in ('packs', 'meetups')}
     rooms.add('/summits/new/')  # and whoever runs the summits finds this one
     rooms.add('/support/desk/')  # and whoever answers there this one
     rooms.add('/family/days/')  # and the form of a big day is under the years it goes in
@@ -15933,6 +15933,94 @@ class AppTest(unittest.TestCase):
     self.assertEqual(now_is().crew_keys.count(self.laika.key), 1)
     self.assertEqual(now_is().user_key, self.laika.key)
 
+  def test_bulldogs_a_last_minute_one_is_by_invitation(self):
+    self.start_bulldogs()
+    zed = self.member_of('zed', 'bulldogs')
+    self.subscribe(zed)
+    club, new = '/clubs/bulldogs/', '/clubs/bulldogs/meetups/new/'
+    self.login(self.fido)
+    self.assertNotIn('value="%s"' % self.fido.key.id(), self.page(new))
+    now = dict(who=[str(self.laika.key.id())], day='2027-01-07', at='now', why='A free table')
+    for wrong, says in (
+      ({'who': []}, 'Διάλεξε έναν τουλάχιστον.'),
+      ({'day': '2027-01-14'}, 'Διάλεξε άλλη μέρα.'),
+      ({'day': '2027-01-08'}, 'είναι μόνο για σήμερα.'),
+    ):
+      self.assertIn(says, self.client.post(new, data={**now, **wrong}).text)
+    self.assertEqual(self.client.post(new, data=now).status_code, 302)
+    meetup_db = self.model.Meetup.query().get()
+    of, now_is = (
+      '%smeetups/%d/' % (club, meetup_db.key.id()),
+      (lambda: meetup_db.key.get(use_cache=False)),
+    )
+    self.assertEqual(now_is().here_keys, [self.fido.key])
+    self.assertEqual(self.later(minutes=3), [('laika', 'Fido σε καλεί')])
+    self.assertEqual(self.heard[0].body, 'Bulldogs: Τώρα. A free table')
+    # Nobody else ever hears of it, whatever they run.
+    for user_db in (zed, self.rex, self.admin, self.neo):
+      self.assertNotIn('A free table', self.as_seen_by(user_db, club), user_db.username)
+      for path in ('here/', 'off/', 'back/'):
+        status = self.client.post(of + path, data={'here': '1'}).status_code
+        self.assertIn(status, (403, 404), (user_db.username, path))
+    self.assertEqual(now_is().here_keys, [self.fido.key])
+    # Whoever comes checks in, and the same tap takes it back.
+    page = self.as_seen_by(self.laika, club)
+    self.assertIn('Fido σε καλεί: A free table', page)
+    self.assertIn('Check-in</button>', page)
+    self.client.post(of + 'here/', data={'here': '1'})
+    self.assertEqual(now_is().here_keys, [self.fido.key, self.laika.key])
+    self.assertIn('Είσαι εδώ', self.page(club))
+    self.client.post(of + 'here/')
+    self.assertEqual(now_is().here_keys, [self.fido.key])
+    self.client.post(of + 'off/')  # it isn't theirs
+    self.assertIsNone(now_is().off_at)
+    self.assertNotIn('Elo', self.as_seen_by(self.fido, club))
+    # Off, and back on.
+    page = self.client.post(of + 'off/', follow_redirects=True).text
+    self.assertIn('meetups/%d/back/' % meetup_db.key.id(), page)
+    self.assertEqual(self.later(minutes=3), [('laika', 'Ακυρώθηκε')])
+    self.assertNotIn('A free table', self.as_seen_by(self.laika, club))
+    self.login(self.fido)
+    self.client.post(of + 'back/')
+    self.assertEqual(self.later(), [('laika', 'Τελικά πάμε')])
+    # It goes with its night.
+    self.assertIn('A free table', self.as_seen_by(self.laika, club))
+    self.now = datetime(2027, 1, 8, 10)
+    self.assertNotIn('A free table', self.page(club))
+
+  def test_bulldogs_a_last_minute_one_for_another_day(self):
+    self.start_bulldogs()
+    club = '/clubs/bulldogs/'
+    who = [str(self.laika.key.id()), str(self.rex.key.id())]
+    self.login(self.fido)
+    later = dict(who=who, day='2027-01-09', at='20:00', why='')
+    self.client.post(club + 'meetups/new/', data=later)
+    meetup_db = self.model.Meetup.query().get()
+    self.assertEqual((meetup_db.starts_at, meetup_db.here_keys), (datetime(2027, 1, 9, 18), []))
+    heard = [('laika', 'Fido σε καλεί'), ('rex', 'Fido σε καλεί')]
+    self.assertEqual(self.later(minutes=3), heard)
+    self.assertEqual(self.heard[0].body, 'Bulldogs: Σάββατο, 20:00')
+    self.assertIn('Check-in όταν φτάσεις, από τις 19:00.', self.as_seen_by(self.laika, club))
+    here = '%smeetups/%d/here/' % (club, meetup_db.key.id())
+    key = meetup_db.key
+    self.client.post(here, data={'here': '1'})
+    self.assertEqual(key.get(use_cache=False).here_keys, [])
+    self.now = datetime(2027, 1, 9, 17, 5)
+    self.client.post(here, data={'here': '1'})
+    self.assertEqual(key.get(use_cache=False).here_keys, [self.laika.key])
+    # A slip that is called off at once is no news at all.
+    self.login(self.fido)
+    self.client.post(club + 'meetups/new/', data={**later, 'at': '23:00'})
+    slip = self.model.Meetup.query(self.model.Meetup.key != key).get()
+    self.client.post('%smeetups/%d/off/' % (club, slip.key.id()))
+    self.assertEqual(self.later(minutes=5), [])
+    # Two accounts of the same one.
+    import meetups
+
+    meetups.move(self.fido.key, [self.laika.key])
+    found = key.get(use_cache=False)
+    self.assertEqual((found.invited_keys, found.here_keys), ([self.rex.key], [self.fido.key]))
+
   def test_bulldogs_the_groups_of_the_demo(self):
     self.start_bulldogs()
     self.login(self.rex)
@@ -15947,7 +16035,15 @@ class AppTest(unittest.TestCase):
     self.assertIn('Γράψε με κι εμένα', self.page(demo))
     self.client.post(demo + 'packs/new/', data=dict(name='Three', weekday='1', at='20:00'))
     self.assertIn('<h3>Three', self.page(demo))
-    self.assertEqual(self.model.Pack.query().count(), 0)
+    self.assertIn('Νιόκι σε καλεί: Περίσσεψε τραπέζι', self.page(demo))
+    self.client.post(demo + 'meetups/1/here/', data={'here': '1'})
+    self.assertIn('Είσαι εδώ', self.page(demo))
+    data = dict(who=['potato-3'], day='2027-01-08', at='20:00', why='Trying')
+    self.client.post(demo + 'meetups/new/', data=data)
+    self.assertIn('Τους κάλεσες εσύ: Trying', self.page(demo))
+    self.client.post(demo + 'meetups/2/off/')
+    self.assertNotIn('Trying', self.page(demo))
+    self.assertEqual(self.model.Pack.query().count() + self.model.Meetup.query().count(), 0)
     self.assertEqual(self.later(minutes=8 * 24 * 60), [])
 
   def test_bulldogs_the_demo_fits_in_a_cookie(self):
@@ -15963,6 +16059,12 @@ class AppTest(unittest.TestCase):
       (days, '') for days in (-4, -9, -14, -20, -27, -33, -41, -48, -55, -62, -69, -76, 0, 2, 16)
     ]
     pages += [(days, '-food') for days in (-6, -23, -37, 0, 3)] * 2
+    for n in range(4):
+      pack = dict(name=words(40), weekday='1', at='20:00')
+      self.client.post(demo + 'packs/new/', data=pack)
+      everybody = ['potato-%d' % number for number in range(1, 10)]
+      data = dict(who=everybody, day='2027-01-08', at='20:00', why=words(60))
+      self.client.post(demo + 'meetups/new/', data=data)
     for days, door in pages:
       day, why = (date(2027, 1, 7) + timedelta(days=days)).isoformat() + door, words(60)
       note = {} if days >= 0 else {'note': words(120)}
@@ -15999,7 +16101,9 @@ class AppTest(unittest.TestCase):
     forms = ['evenings/new/', 'evenings/new/?old=1', 'evenings/2027-01-07/', 'evenings/2027-01-08/']
     forms.append('evenings/2027-01-10-food/')
     self.client.post(page + 'packs/new/', data=dict(name='The pack', weekday='2', at='20:00'))
-    forms += ['packs/new/', 'packs/%d/' % self.model.Pack.query().get().key.id()]
+    data = dict(who=[str(self.laika.key.id())], day='2027-01-09', at='20:00')
+    self.client.post(page + 'meetups/new/', data=data)
+    forms += ['meetups/new/', 'packs/new/', 'packs/%d/' % self.model.Pack.query().get().key.id()]
     paths = [page, demo, page + 'manage/', *(page + form for form in forms)]
     for lang in i18n.LANGUAGES[1:]:
       for user_db, theirs in ((self.rex, paths), (self.laika, paths[:1]), (self.neo, paths[:1])):

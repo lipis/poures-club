@@ -295,7 +295,8 @@ def about(room):
 
 def page(room):
   """For whoever is in."""
-  from .bulldog_packs import pack_rows  # it imports this module
+  from .bulldog_meetups import meetup_rows  # they import this module
+  from .bulldog_packs import pack_rows
 
   now, people = room.now, room.people()
   coming = [row(db, room, people) for db in bulldogs.coming(room.evenings, now)]
@@ -333,6 +334,7 @@ def page(room):
     waits=bool(beers and room.drink and room.drink.of in beers['going']),
     week=days,
     packs=pack_rows(room, coming),
+    meetups=meetup_rows(room),
     shelf=shelf_of(room),
     takes=bulldogs.LEVELS,
     standings=room.standings,

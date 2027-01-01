@@ -24,6 +24,7 @@ import garmin_club
 import google_contacts
 import i18n
 import invites
+import meetups
 import member_views
 import model
 import my_year
@@ -518,6 +519,7 @@ def user_merge():
     outings.forget(deprecated_keys, kept=merged_user_db.key)
     blackboard.forget(deprecated_keys, kept=merged_user_db.key)
     bulldogs.move(merged_user_db.key, deprecated_keys)
+    meetups.move(merged_user_db.key, deprecated_keys)
     packs.move(merged_user_db.key, deprecated_keys)
     secret_pages.move(merged_user_db.key, deprecated_keys)
     summit_crew.move(merged_user_db.key, deprecated_keys)

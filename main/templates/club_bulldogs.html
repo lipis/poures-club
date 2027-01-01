@@ -104,13 +104,13 @@
       <h2>{{_('Πότε πάμε;')}}</h2>
       <ol class="dogs-week">
         # for cell in week
-          <li class="{{'is-in' if cell.is_in}} {{'is-on' if cell.count}} {{'is-party' if cell.birthday else 'is-bone' if cell.dog}}">{{day_tap(cell, day_glass(cell), false)}}</li>
+          <li style="--away: {{loop.index0}}" class="{{'is-in' if cell.is_in}} {{'is-on' if cell.count}} {{'is-party' if cell.birthday else 'is-bone' if cell.dog}}">{{day_tap(cell, day_glass(cell), false)}}</li>
         # endfor
       </ol>
       <h3>{{_('Πεινάς;')}}</h3>
       <ol class="dogs-week is-food" style="--high: {{[43, 43, 46, 57, 60][week|map(attribute='food.tall')|max]}}">
         # for cell in week|map(attribute='food')
-          <li class="{{'is-in' if cell.is_in}} {{'is-on' if cell.count}}">{{day_tap(cell, day_burger(cell), true)}}</li>
+          <li style="--away: {{loop.index0}}" class="{{'is-in' if cell.is_in}} {{'is-on' if cell.count}}">{{day_tap(cell, day_burger(cell), true)}}</li>
         # endfor
       </ol>
     </div>
@@ -153,6 +153,62 @@
       # endif
     </div>
   </section>
+# endmacro
+
+## The last-minute ones (meetups.py), for whoever is in them and nobody else. The further away one
+## is, the more it fades, as the days on the blackboard do.
+# macro the_meetups()
+  <section class="dogs-packs" id="meetups">
+    <div class="dogs-packs-head">
+      <h2>{{_('Έκτακτα')}}</h2>
+      <p class="dogs-says">{{_('Για όσους καλέσεις και για κανέναν άλλο. Τώρα, ή μέσα στη βδομάδα.')}}</p>
+      <a href="{{room.url('bulldogs_meetup_new')}}"><span class="bi bi-plus-lg" aria-hidden="true"></span> {{_('Κάλεσε κάποιους')}}</a>
+    </div>
+    # if meetups
+      <ul>
+        # for one in meetups
+          {{meetup(one)}}
+        # endfor
+      </ul>
+    # endif
+  </section>
+# endmacro
+
+# macro meetup(one)
+  <li class="dogs-pack is-private" style="--away: {{one.away}}">
+    <h3>{{one.when}}, {{one.at}}</h3>
+    <p class="dogs-pack-when">{% if one.is_mine %}{{_('Τους κάλεσες εσύ')}}{% elif one.by %}{{_('{name} σε καλεί', name=one.by.nickname or one.by.name)}}{% endif %}{% if one.why %}: {{one.why}}{% endif %}</p>
+    <ul class="dogs-pack-crew">
+      # for who in one.here + one.others
+        # set here = loop.index <= one.here|length
+        <li class="{{'is-here' if here}}">{{dogs.face(who, 64)}}<span><b>{{who.nickname or who.name}}</b>{% if here %} <small><span class="bi bi-geo-alt-fill" aria-hidden="true"></span> {{_('εδώ')}}</small>{% endif %}</span></li>
+      # endfor
+    </ul>
+    # if one.fresh
+      <p class="dogs-says">{{_('Το μαθαίνουν σε δύο λεπτά. Αν το ακυρώσεις πιο πριν, δεν έγινε ποτέ.')}}</p>
+    # endif
+    <div class="dogs-pack-taps">
+      # if one.can_check_in
+        <form method="POST" action="{{room.url('bulldogs_meetup_here', meetup_id=one.id)}}" hx-swap="innerHTML show:none">
+          {{tap.csrf_token}}
+          # if one.is_here
+            <button class="btn btn-default" aria-pressed="true" title="{{_('Πάτα για να το πάρεις πίσω')}}"><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Είσαι εδώ')}}</button>
+          # else
+            <input type="hidden" name="here" value="1">
+            <button class="btn btn-primary" aria-pressed="false"><span class="bi bi-geo-alt-fill" aria-hidden="true"></span> Check-in</button>
+          # endif
+        </form>
+      # else
+        <p class="dogs-says">{{_('Check-in όταν φτάσεις, από τις {hour}.', hour=one.opens)}}</p>
+      # endif
+      # if one.is_mine
+        <form method="POST" action="{{room.url('bulldogs_meetup_off', meetup_id=one.id)}}" hx-swap="innerHTML show:none">
+          {{tap.csrf_token}}
+          <button class="btn btn-link">{{_('Ακυρώνεται')}}</button>
+        </form>
+      # endif
+    </div>
+  </li>
 # endmacro
 
 ## The groups with a night of their own every week (packs.py): when it is, who is in for the next
@@ -627,6 +683,9 @@
         {{the_shelf()}}
       # else
         {{board()}}
+        # if is_member
+          {{the_meetups()}}
+        # endif
         {{the_packs()}}
         {{the_shelf()}}
         {{stairs()}}

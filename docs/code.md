@@ -42,7 +42,7 @@ Read that first: `guide.py`, `branches.py`, `training.py`, `support.py`, `though
 `slips.py`, `chips.py`, `poker.py`, `poker_tour.py`, `poker_persona.py`, `poker_career.py`,
 `big_table.py`, `announcer.py`, `clubs.py`, `invites.py`, `tennis_profile.py`, `chess_profile.py`, `chess_tour.py`,
 `chess_title.py`, `camps.py`, `teams.py`, `diplomas.py`, `academy.py`, `animals.py`, `flow.py`,
-`bulldogs.py`, `packs.py`, `instagram.py`, `push.py`, `branch_tree.py`, `statutes.py`, `sofa.py` and
+`bulldogs.py`, `packs.py`, `meetups.py`, `instagram.py`, `push.py`, `branch_tree.py`, `statutes.py`, `sofa.py` and
 `shares.py`.
 
 The lobby is one room for everybody (`control/lobby.py`, `lobby/room.html`), and the guests of a
