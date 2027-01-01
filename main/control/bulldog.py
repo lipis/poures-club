@@ -10,7 +10,9 @@ whole year, and over it goes the one of the season, with the lights of the holid
 Whoever runs the club types in its room which pub it is (bulldogs_pub), on the poster of our own
 drink what that is called and what's in it (bulldogs_drink), and on the menu what it says over
 the small door and what they cook there (bulldogs_menu). A whole menu is a lot to type on a
-phone, so that also comes in a file (put_doors).
+phone, so that also comes in a file (put_doors). A poster hangs at the top, a picture that they
+bring from their device (bulldogs_hang). Like the rest it isn't in the repository, and only whoever
+may come in sees it.
 
 The demo is the same page with made-up regulars, for whoever runs the club and the admins
 (bulldog_demo.py). Its addresses have a /demo/ in them and everything else is the same: a page
@@ -37,6 +39,7 @@ import i18n
 from i18n import gettext as _
 import model
 import packs
+import photo
 import seasons
 import slam_store
 import util
@@ -121,6 +124,10 @@ class Room:
   @functools.cached_property
   def menu(self):
     return bulldogs.menu()
+
+  @functools.cached_property
+  def poster(self):
+    return bulldogs.poster()
 
   @functools.cached_property
   def older(self):
@@ -779,6 +786,45 @@ def bulldogs_menu():
   else:
     flask.flash(_('Δεν έγινε. Δοκίμασε ξανά.'), category='danger')
   return flask.redirect(flask.url_for('club_bulldogs') + '#menu')
+
+
+@app.route('/clubs/bulldogs/poster/', methods=['POST'])
+@auth.login_required
+def bulldogs_hang():
+  """A picture from their device, in the place of the one before."""
+  if not bulldogs.runs(viewer()):
+    flask.abort(403)
+  upload = flask.request.files.get('poster')
+  try:
+    if not flask_wtf.FlaskForm().validate_on_submit():
+      raise photo.PhotoError('no form')
+    bulldogs.hang(*photo.full_and_thumb(upload.read(photo.MAX_UPLOAD + 1) if upload else b''))
+  except photo.PhotoError:
+    flask.flash(_('Δεν έγινε. Δοκίμασε ξανά.'), category='danger')
+  return flask.redirect(flask.url_for('club_bulldogs'))
+
+
+@app.route('/clubs/bulldogs/poster/down/', methods=['POST'])
+@auth.login_required
+def bulldogs_unhang():
+  if not bulldogs.runs(viewer()):
+    flask.abort(403)
+  tapped_or_400()
+  bulldogs.take_down()
+  return flask.redirect(flask.url_for('club_bulldogs'))
+
+
+@app.route('/clubs/bulldogs/poster/<version>-<any(full, small):size>.jpg')
+def bulldogs_poster(version, size):
+  """It has the door of the page. For the others there is nothing here."""
+  data = bulldogs.poster_image(version, size) if bulldogs.can_see(viewer()) else None
+  if not data:
+    flask.abort(404)
+  response = flask.Response(data, mimetype='image/jpeg')
+  response.headers['X-Robots-Tag'] = 'noindex, nofollow'
+  # Every one has its own address.
+  response.headers['Cache-Control'] = 'private, max-age=31536000, immutable'
+  return response
 
 
 @page_files.takes(bulldogs.CLUB, bulldogs.runs, 64 * 1024, 'This is not a file of the Bulldogs.')
