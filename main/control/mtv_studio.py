@@ -84,8 +84,8 @@ OURS = ('often', 'is_on')
 # has. waits: how many MP3s nobody hears before the band says yes. covers: of its records.
 Card = collections.namedtuple('Card', 'ref name count songs waits covers')
 # A song on the page of its band. sound: where its MP3 is, for whoever may hear it. is_on: its
-# switch. waits: it has an MP3 that needs a yes.
-Line = collections.namedtuple('Line', 'id title s video sound is_on waits')
+# switch. waits: it has an MP3 that needs a yes. is_empty: it has neither that nor a video yet.
+Line = collections.namedtuple('Line', 'id title s video sound is_on waits is_empty')
 
 
 class Mtv(branches.Branch, key='mtv'):
@@ -211,7 +211,8 @@ def change_songs(ref, fn):
 ###############################################################################
 def card_of(ref, name, row, shelf):
   lines = [line for _record, its in shelf for line in its]
-  on = [one for one in lines if row.is_on and one.is_on and (one.video or not one.waits)]
+  out = [line for record, its in shelf for line in its if not (record.get('soon') or line.is_empty)]
+  on = [one for one in out if row.is_on and one.is_on and (one.video or not one.waits)]
   waits = sum(one.waits for one in lines)
   covers = [record['picture'] for record, _lines in shelf if record['picture']]
   return Card(ref, name, len(on), len(lines), waits, covers)
@@ -309,6 +310,7 @@ def shelf_of(row):
           mtv_acts.sound_url(ref, one['mp3'] and one['mp3']['id']),
           one['id'] not in row.off,
           bool(one['mp3']) and not row.yes,
+          mtv_bands.is_empty(one),
         )
         for one in songs
       ],
@@ -333,6 +335,7 @@ def first_shelf(file, row):
         mtv_acts.sound_url(mtv_bands.FIRST, one['mp3']) if room_db else '',
         one['id'] not in row.off,
         bool(one['mp3'] and room_db and not mine[one['mp3']].get('mtv')),
+        False,
       )
       for one in songs
     ]
@@ -560,6 +563,25 @@ def mtv_studio_video(ref):
   return said()
 
 
+@app.route('/tv/mtv/studio/<ref>/list/', methods=['POST'])
+@band_too
+def mtv_studio_list(ref):
+  """Its records and their songs as a list, before or after the MP3s (mtv_bands.read_list())."""
+  ours_or_404(ref)
+
+  def put_in(row, songs):
+    row.records, songs = mtv_bands.with_list(row.records, songs, found, video_of)
+    return songs
+
+  try:
+    found = mtv_bands.read_list(flask.request.form.get('list'))
+    change_songs(ref, put_in)
+  except gigs.Wrong as wrong:
+    what, *line = wrong.args
+    return said(' '.join([_(what), *line]))
+  return said()
+
+
 def video_of(text):
   """The id of a video, out of its link."""
   try:
@@ -574,7 +596,7 @@ def video_of(text):
 @app.route('/tv/mtv/studio/<ref>/record/<id>/', methods=['POST'])
 @band_too
 def mtv_studio_record(ref, id):
-  """Its title or its year, whichever they have touched."""
+  """Its title, its year or whether it is out, whichever they have touched."""
   if not tracks.by_id(ours_or_404(ref).records, id):
     flask.abort(404)
   values, new = flask.request.form, {}
@@ -585,7 +607,16 @@ def mtv_studio_record(ref, id):
       new['year'] = mtv_bands.year_of(values['year'])
   except gigs.Wrong as wrong:
     return said(_(str(wrong)))
-  change(ref, lambda row: row.populate(records=tracks.changed(row.records, id, **new)))
+  if 'soon' in values:
+    new['soon'] = values['soon'] == '1'
+
+  def set_it(row):
+    was = tracks.by_id(row.records, id) or {}
+    row.records = tracks.changed(row.records, id, **new)
+    if was.get('soon') and not new.get('soon', True):
+      row.songs = mtv_bands.came_out(row.songs, id, slam_store.today().isoformat())
+
+  change(ref, set_it)
   return said()
 
 

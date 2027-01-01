@@ -238,6 +238,8 @@ The short list. If you want to change something here, talk about it first.
   parts. The one for the channel says nothing about the Studio.
 - **A band brings its music once.** Poures MTV and the Studio have the same records, the same songs
   and the same pass, so nobody uploads anything twice and no record is in two versions.
+- **Of a record that isn't out yet we say only that something is coming.** No title, no cover, no
+  day: that news is the band's to tell.
 - **Poures Radio talks as if somebody else was in the room.** What it says about us is what a
   visitor finds on Poures TV, and nothing of a closed club, whoever is listening. The voice is the
   phone's own: a voice that we had made would be somebody's, and it wouldn't know the news.

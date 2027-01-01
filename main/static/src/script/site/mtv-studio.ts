@@ -357,8 +357,29 @@ const initBand = (page: HTMLElement): void => {
   }
   const video = page.querySelector<HTMLFormElement>('[data-ms-video]');
   if (video) initVideo(video, token, failed);
+  const list = page.querySelector<HTMLFormElement>('[data-ms-list]');
+  if (list) initList(list, token, failed);
   const stars = page.querySelector<HTMLFormElement>('[data-ms-stars]');
   if (stars) initStars(stars);
+};
+
+/** All of the records as a list. What is wrong with a line stands under it, and the rest stays. */
+const initList = (
+  form: HTMLFormElement,
+  token: string,
+  failed: string,
+): void => {
+  const text = form.elements.namedItem('list') as HTMLTextAreaElement;
+  const wrong = form.querySelector<HTMLElement>('.ms-wrong');
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const url = form.dataset.url || '';
+    const error = await save(url, {list: text.value}, token, failed);
+    if (error === '') void refresh();
+    if (!wrong) return;
+    wrong.textContent = error ?? failed;
+    wrong.hidden = error === '';
+  });
 };
 
 /** A link of YouTube. Its player says what the video is called and how long it is, and whoever

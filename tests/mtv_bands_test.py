@@ -89,6 +89,80 @@ class MtvBandsTest(unittest.TestCase):
     self.add(an_mp3('a', 'Soap'))
     self.assertEqual([one['id'] for one in self.songs], ['a'])
 
+  def writes(self, text):
+    found = mtv_bands.read_list(text)
+    video_of = lambda link: link[-11:]
+    self.records, self.songs = mtv_bands.with_list(self.records, self.songs, found, video_of)
+
+  LIST = """
+    Laundry (2019)
+    1. Soap  3:45
+    2) 99 Shirts (live) (4:10) https://youtu.be/abc_EFG-123
+    Water 0:50
+
+    Ironing (Soon)
+    Alone (2021)
+    Alone 2:00
+  """
+
+  def test_a_discography_comes_before_its_mp3s(self):
+    for _again in range(2):
+      self.writes(self.LIST)
+    self.assertEqual(
+      self.shelf(),
+      [
+        ('Alone', 2021, ['Alone']),
+        ('Laundry', 2019, ['Soap', '99 Shirts (live)', 'Water']),
+        ('Ironing', 0, []),
+      ],
+    )
+    soap, shirts = self.songs[:2]
+    self.assertEqual((soap['s'], shirts['s'], shirts['video']), (225, 250, 'abc_EFG-123'))
+    self.assertTrue(mtv_bands.is_empty(soap))
+    self.assertFalse(mtv_bands.is_empty(shirts))
+    # Nobody can play a line, and an MP3 finds its own, whatever record it says that it is on.
+    played = lambda: [
+      one['title']
+      for record in mtv_bands.file_of('Wet Socks', self.records, self.songs, (), True)['records']
+      for one in record['songs']
+    ]
+    self.assertEqual(played(), ['99 Shirts (live)'])
+    self.add(an_mp3('a', 'soap', 7, 226) | {'came': '2026-05-01'}, record='Best of', year=2024)
+    self.assertEqual(played(), ['Soap', '99 Shirts (live)'])
+    (song,) = (one for one in self.songs if one['mp3'])
+    self.assertEqual(
+      (song['id'], song['s'], song['place'], song['came']), (soap['id'], 226, 1, '2026-05-01')
+    )
+    with self.assertRaises(gigs.Wrong):
+      self.add(an_mp3('a', 'soap', 7, 226))
+    # The list again changes nothing of what has come since.
+    self.writes(self.LIST)
+    self.assertEqual(played(), ['Soap', '99 Shirts (live)'])
+    self.assertEqual(len(self.songs), 4)
+
+  def test_what_is_no_discography(self):
+    for text in ('', 'Soap 3:45', 'Laundry', 'Laundry (2019)\nSoap', 'Laundry (1019)'):
+      with self.subTest(text), self.assertRaises(gigs.Wrong):
+        mtv_bands.read_list(text)
+    with self.assertRaises(gigs.Wrong) as wrong:
+      mtv_bands.read_list('Laundry (2019)\nSoap 3:45\nWater')
+    self.assertEqual(wrong.exception.args[1], 'Water')
+
+  def test_what_is_not_out_yet(self):
+    self.writes('Ironing (soon)\nLaundry (2019)')
+    ironing, laundry = (one['id'] for one in self.records)
+    self.add(an_mp3('a', 'Steam'), at=ironing)
+    self.add(an_mp3('b', 'Soap'), at=laundry)
+    titles = lambda: [one['title'] for one in mtv_bands.songs_out(self.records, self.songs)]
+    on = lambda: mtv_bands.file_of('Wet Socks', self.records, self.songs, (), True)['records']
+    self.assertEqual((titles(), [one['title'] for one in on()]), (['Soap'], ['Laundry']))
+    self.assertTrue(mtv_bands.has_soon(self.records))
+    self.records = tracks.changed(self.records, ironing, soon=False)
+    self.songs = mtv_bands.came_out(self.songs, ironing, '2026-06-01')
+    self.assertFalse(mtv_bands.has_soon(self.records))
+    self.assertCountEqual(titles(), ['Steam', 'Soap'])
+    self.assertEqual([one.get('came') for one in self.songs], ['2026-06-01', None])
+
   def test_there_is_an_end_to_it(self):
     for n in range(mtv_bands.MOST):
       self.add(an_mp3('n%d' % n, 'Song %d' % n), record='Everything')
