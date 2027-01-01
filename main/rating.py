@@ -82,3 +82,17 @@ def replay(matches, k, default_elo):
       rated[index] = result
     elos = dict((p, start + diff) for p, (start, diff) in day_elos.items())
   return rated, elos
+
+
+def winless(rows, since):
+  """Whoever has played and has no place on the ranking yet: their first match was on `since` or
+  later, and they haven't won one. A draw is not a win. Their Elo moves like everybody's, so it
+  is already right on the day that they get in. rows: (date, player 1, player 2, sets 1, sets 2,
+  and anything else), in any order."""
+  first, winners = {}, set()
+  for day, player1, player2, sets1, sets2, *_ in rows:
+    for player in (player1, player2):
+      first[player] = min(day, first.get(player, day))
+    if sets1 != sets2:
+      winners.add(player1 if sets1 > sets2 else player2)
+  return {player for player, day in first.items() if day >= since} - winners

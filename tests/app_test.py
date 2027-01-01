@@ -294,6 +294,7 @@ class AppTest(unittest.TestCase):
 
     self.alice.birthday = slam_store.today()
     self.alice.put()
+    self.no_first_win()
     self.submit(self.alice, self.alice, self.bob, 2, 1)
     self.run_tasks()
     neo = self.member_of('neo')
@@ -922,6 +923,15 @@ class AppTest(unittest.TestCase):
       for task in tasks:
         deferred.run(task.payload)
     self.fail('tasks never finished')
+
+  def no_first_win(self):
+    """Everybody is on the ranking with their first match, as whoever played before the rule of the
+    first win (rating.winless). For a test that is about something else."""
+    from unittest import mock
+
+    off = mock.patch.object(self.config, 'FIRST_WIN_SINCE', date.max)
+    off.start()
+    self.addCleanup(off.stop)
 
   def submit(
     self, user_db, player1, player2, sets1, sets2, day=None, match_id=None, surface='hard', **more
@@ -11147,6 +11157,7 @@ class AppTest(unittest.TestCase):
     import headlines
     import i18n
 
+    self.no_first_win()
     self.submit(self.alice, self.alice, self.bob, 2, 1, surface='clay')
     match_id = self.model.Match.query().get().key.id()
     url = '/match/%d/' % match_id
@@ -22868,6 +22879,37 @@ class AppTest(unittest.TestCase):
     # Every title has its English.
     for title, _new, _whom in captains.TITLES.values():
       self.assertTrue(title.isascii() or title in i18n.EN, title)
+
+  def test_the_first_win_opens_the_ranking(self):
+    from unittest import mock
+
+    def fresh(user_db):
+      return user_db.key.get(use_cache=False, use_memcache=False)
+
+    today = day_in_greece()
+    with mock.patch.object(self.config, 'FIRST_WIN_SINCE', today - timedelta(5)):
+      # Alice was there before the rule, Bob wasn't.
+      self.submit(self.admin, self.carol, self.alice, 2, 0, day=today - timedelta(9))
+      self.submit(self.admin, self.carol, self.bob, 2, 0, day=today - timedelta(1))
+      self.assertEqual((fresh(self.carol).place, fresh(self.alice).place), (1, 2))
+      bob = fresh(self.bob)
+      self.assertTrue(bob.needs_win and bob.is_player)
+      self.assertIsNone(bob.place)
+      self.assertLess(bob.elo, self.config.START_ELO)
+      self.assertIn('winless', self.client.get('/').get_data(as_text=True))
+      self.assertIn('Μία νίκη μακριά', self.client.get('/bob/').get_data(as_text=True))
+
+      self.submit(self.admin, self.bob, self.carol, 2, 1)
+      bob = fresh(self.bob)
+      self.assertFalse(bob.needs_win)
+      self.assertIsNotNone(bob.place)
+      self.assertNotIn('winless', self.client.get('/').get_data(as_text=True))
+
+      # Without that match they are one win away again.
+      match_db = self.model.Match.query(self.model.Match.date == today).get()
+      self.client.post('/%d/delete/' % match_db.key.id())
+      self.run_tasks()
+      self.assertTrue(fresh(self.bob).needs_win)
 
   def test_tennis_is_the_ranking(self):
     self.login(self.admin)
@@ -49069,6 +49111,7 @@ class AppTest(unittest.TestCase):
     """For whoever has the channel. What they are called is where they stand on the ranking, and
     their face is nowhere but in the photo of their own profile."""
     kenji, _contract = self.in_team(self.alice)
+    self.no_first_win()
     self.submit(self.admin, self.alice, self.bob, 2, 0)
     self.submit(self.admin, self.alice, self.carol, 2, 0)
     self.assertNotIn('chaser', self.ads_for(self.bob))  # nobody has it
@@ -61804,6 +61847,7 @@ class AppTest(unittest.TestCase):
     today = day_in_greece()
     self.runners_and_riders(today)
     self.play(self.alice, self.bob, 2, 1)
+    self.no_first_win()
     self.submit(self.alice, self.alice, self.carol, 2, 0, day=today.replace(year=today.year - 1))
     self.open_academy()
     self.sign_out()
