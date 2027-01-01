@@ -5,7 +5,8 @@ import model
 
 class Evening(model.Base):
   """A get-together of the Bulldogs at their pub (bulldogs.py). There is one a day at most, so
-  its id is the day: 2027-01-08. A meal at the door next to it is another one, 2027-01-08-food.
+  its id is the day: 2027-01-08. What they do at the door next to
+  it is another one each: 2027-01-08-food, and so on for the rest of bulldogs.DOORS.
   Only the members of the club see them."""
 
   user_key = ndb.KeyProperty(kind=model.User)  # who called it

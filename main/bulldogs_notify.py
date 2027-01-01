@@ -1,15 +1,16 @@
 """What the Bulldogs hear about their evenings (bulldogs.py), and when: on their phone only
 (push.py), in deferred tasks and in the language of each.
 
-1. Somebody has called one, or is hungry: everybody who isn't in yet, after QUIET. When it's
-   gone by then, nobody ever hears of it.
+1. Somebody has called one, or asks for anything else of bulldogs.DOORS: everybody who isn't in
+   yet, after QUIET. When it's gone by then, nobody ever hears of it.
 2. It starts at another hour, or it's off: whoever is in, after the same QUIET. Not whoever
    changed it. When they have heard that it's off and it isn't after all, they hear that too.
 3. On the day itself, in the morning: whoever is in, unless it was called on that day. Whoever
-   is in for the food and for the beers hears of both at once.
+   is in for more than one of them hears of all of theirs at once.
 
 All of it is worth hearing until the evening starts."""
 
+import collections
 from datetime import datetime
 
 import flask
@@ -22,6 +23,13 @@ from i18n import gettext as _
 import push
 
 WAIT = int(bulldogs.QUIET.total_seconds())
+# What whoever calls one asks the others, when it isn't the beers.
+ASKS = {
+  bulldogs.FOOD: '{name}: πεινάς;',
+  bulldogs.COFFEE: '{name}: πάμε για καφέ;',
+  bulldogs.LUNCH: '{name}: brunch ή lunch;',
+  bulldogs.WORK: '{name}: δουλεύουμε από εκεί;',
+}
 
 
 def called(evening_db):
@@ -53,9 +61,8 @@ def tell_called(evening_key, created):
     return 0
   name = by_db.nickname or by_db.name
   keys = {user_db.key for user_db in bulldogs.members()} - {*evening_db.going_keys}
-  if bulldogs.is_food(evening_db):
-    return tell([evening_db], keys, lambda: _('{name}: πεινάς;', name=name))
-  return tell([evening_db], keys, lambda: _('{name}: πάμε;', name=name))
+  asks = ASKS.get(bulldogs.door_of(evening_db), '{name}: πάμε;')
+  return tell([evening_db], keys, lambda: _(asks, name=name))
 
 
 def tell_moved(evening_key, starts_at, by_key):
@@ -84,16 +91,15 @@ def today(now=None):
   club_notify.ensure_config()
   now = now or datetime.utcnow()
   day = bulldogs.tonight(now)
-  found = [still(bulldogs.key_of(day, food)) for food in (False, True)]
+  found = [still(bulldogs.key_of(day, door)) for door in bulldogs.DOORS]
   known = [db for db in found if db and bulldogs.to_local(db.created).date() != day]
   known.sort(key=lambda db: db.starts_at)
-  heard, count = set(), 0
-  # Whoever is in for all of it first, and then the ones of each.
-  for evening_dbs in (known, *([db] for db in known)):
-    keys = set.intersection(*map(going, evening_dbs)) - heard if evening_dbs else set()
-    count += tell(evening_dbs, keys, lambda: 'Bulldogs', now)
-    heard |= keys
-  return count
+  same = collections.defaultdict(set)  # {the places of theirs in known: who is in for just those}
+  for key in set().union(*map(going, known)):
+    same[tuple(n for n, db in enumerate(known) if key in db.going_keys)].add(key)
+  return sum(
+    tell([known[n] for n in theirs], keys, lambda: 'Bulldogs', now) for theirs, keys in same.items()
+  )
 
 
 def still(evening_key):

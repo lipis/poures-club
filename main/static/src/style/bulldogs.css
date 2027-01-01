@@ -378,7 +378,7 @@
   }
 }
 
-/* And the food of the same day, on a line of its own. */
+/* And the rest of the same day, on a line each. */
 .dogs-also {
   display: flex;
   align-items: center;
@@ -394,7 +394,7 @@
       flex: 1;
     }
     b {
-      color: var(--oc-lime-4);
+      color: var(--tap);
     }
   }
 }
@@ -446,18 +446,42 @@
   }
 }
 
-/* A button for each door, as wide as each other. */
+/* Each of them has its colour: on its button, its line and its row of the blackboard. */
+.dogs-page {
+  .is-food {
+    --tap: var(--oc-lime-4);
+    --tap-end: var(--oc-lime-6);
+    --tap-ink: var(--oc-lime-1);
+  }
+  .is-coffee {
+    --tap: var(--oc-orange-3);
+    --tap-end: var(--oc-orange-5);
+    --tap-ink: var(--oc-orange-1);
+  }
+  .is-lunch {
+    --tap: var(--oc-cyan-3);
+    --tap-end: var(--oc-cyan-5);
+    --tap-ink: var(--oc-cyan-1);
+  }
+  .is-work {
+    --tap: var(--oc-gray-3);
+    --tap-end: var(--oc-gray-5);
+  }
+}
+
+/* A button for each of them, as wide as each other. With an odd one the first is a whole line. */
 .dogs-taps {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   max-width: 400px;
   margin-top: 16px;
+  form:first-child:nth-last-child(odd) {
+    grid-column: 1 / -1;
+  }
 }
 
 .dogs-go {
-  --tap: var(--oc-yellow-4);
-  --tap-end: var(--oc-yellow-6);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -468,7 +492,7 @@
   padding: 6px 12px;
   border: 0;
   border-radius: 14px;
-  background: linear-gradient(var(--tap), var(--tap-end));
+  background: linear-gradient(var(--tap, var(--oc-yellow-4)), var(--tap-end, var(--oc-yellow-6)));
   color: var(--oc-gray-9);
   font-size: 19px;
   font-weight: 800;
@@ -477,19 +501,15 @@
   @media (--phone) {
     font-size: 17px;
   }
-  &.is-food {
-    --tap: var(--oc-lime-4);
-    --tap-end: var(--oc-lime-6);
-  }
   &:hover,
   &:focus {
-    background: var(--tap);
+    background: var(--tap, var(--oc-yellow-4));
     color: var(--oc-gray-9);
   }
   &.is-in {
-    background: color-mix(in srgb, var(--tap) 16%, color-mix(in srgb, var(--oc-gray-9) 45%, transparent));
-    box-shadow: inset 0 0 0 2px var(--tap);
-    color: var(--tap);
+    background: color-mix(in srgb, var(--tap, var(--oc-yellow-4)) 16%, color-mix(in srgb, var(--oc-gray-9) 45%, transparent));
+    box-shadow: inset 0 0 0 2px var(--tap, var(--oc-yellow-4));
+    color: var(--tap, var(--oc-yellow-4));
   }
   img {
     flex: none;
@@ -635,18 +655,18 @@
   .is-bone .dogs-day {
     color: var(--oc-orange-3);
   }
-  &.is-food {
+  &:is(.is-food, .is-coffee, .is-lunch) {
     [aria-pressed='true'],
     .is-in .dogs-cell {
-      background: color-mix(in srgb, var(--oc-lime-4) 18%, transparent);
-      box-shadow: inset 0 0 0 2px var(--oc-lime-4);
-      color: var(--oc-lime-1);
+      background: color-mix(in srgb, var(--tap) 18%, transparent);
+      box-shadow: inset 0 0 0 2px var(--tap);
+      color: var(--tap-ink);
     }
   }
 }
 
 /* The row is as high as the tallest one of the week. */
-.dogs-burger {
+.dogs-dish {
   width: calc(var(--glass) * 1.18);
   height: auto;
   aspect-ratio: 54 / var(--high);
@@ -1493,11 +1513,8 @@
 }
 
 .dogs-menu {
-  @media (--laptop-up) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  @media (--desktop-up) {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+  @media (--tablet-up) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
@@ -1547,6 +1564,16 @@
     --mat: var(--oc-lime-0);
     --rim: var(--oc-lime-6);
     --ink: color-mix(in srgb, var(--oc-lime-9) 82%, var(--oc-gray-9));
+  }
+  &.is-coffee {
+    --mat: var(--oc-orange-0);
+    --rim: var(--oc-orange-8);
+    --ink: color-mix(in srgb, var(--oc-orange-9) 70%, var(--oc-gray-9));
+  }
+  &.is-work {
+    --mat: var(--oc-gray-1);
+    --rim: var(--oc-gray-6);
+    --ink: var(--oc-gray-8);
   }
   &.is-decisions,
   &.is-summit {
@@ -1701,6 +1728,7 @@
       flex-direction: column;
       gap: 2px;
       padding: 8px 4px;
+      text-align: center;
     }
   }
 }

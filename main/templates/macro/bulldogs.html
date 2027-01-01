@@ -1,5 +1,5 @@
-## The pieces of the Bulldogs' page (control/bulldog.py): the street with its two doors, a glass, a
-## burger, a face.
+## The pieces of the Bulldogs' page (control/bulldog.py): the street with its two doors, a glass, what
+## they eat, a face.
 # import 'macro/potato.html' as spud
 
 ## Somebody's face. The made-up ones of the demo are potatoes, drawn once (sprites).
@@ -69,14 +69,15 @@
   <span class="dogs-glass{{' is-' ~ look if look}}" style="--level: {{level}}" aria-hidden="true"></span>
 # endmacro
 
-## A slice for each of the ones who eat, and only its outline when nobody does. tall: 0 to 4.
-# macro burger(tall)
-  <img class="dogs-burger" src="/p/img/bulldogs/burger-{{tall}}.svg" alt="" width="54" height="62">
+## What is on the blackboard for one of the other doors: a burger with a slice for each of the ones
+## who come, a cup with a puff or a pan with an egg. Only its outline when nobody does. tall: 0 to 4.
+# macro dish(door, tall)
+  <img class="dogs-dish" src="/p/img/bulldogs/{{'burger' if door == 'food' else door}}-{{tall}}.svg" alt="" width="54" height="62">
 # endmacro
 
-## Which of the two doors it is, in front of a line.
+## What it is, in front of a line.
 # macro door(one)
-  <img class="dogs-door" src="/p/img/bulldogs/{{one.mat if one.food else 'beers'}}.svg" alt="" width="24" height="24">
+  <img class="dogs-door" src="/p/img/bulldogs/{{one.mat if one.door else 'beers'}}.svg" alt="" width="24" height="24">
 # endmacro
 
 ## Next to whoever has a birthday as a dog.
@@ -90,7 +91,7 @@
   <form class="dogs-answer" method="POST" action="{{room.url('bulldogs_in', day=one.page)}}" hx-swap="innerHTML show:none">
     {{tap.csrf_token}}
     # if one.is_in
-      <button class="{{on}} is-in" aria-pressed="true" title="{{_('Πάτα για να το πάρεις πίσω')}}"><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Ήσουν κι εσύ') if not one.coming else _('Πεινάς') if one.food else _('Είσαι μέσα')}}</button>
+      <button class="{{on}} is-in" aria-pressed="true" title="{{_('Πάτα για να το πάρεις πίσω')}}"><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Ήσουν κι εσύ') if not one.coming else {'food': _('Πεινάς'), 'coffee': _('Πίνεις καφέ'), 'lunch': _('Τρως μαζί μας')}.get(one.door, _('Είσαι μέσα'))}}</button>
     # else
       <input type="hidden" name="going" value="1">
       <button class="{{look}}" aria-pressed="false">{% if icon %}<img src="/p/img/bulldogs/{{icon}}.svg" alt="" width="28" height="28"> {% endif %}{{yes}}</button>

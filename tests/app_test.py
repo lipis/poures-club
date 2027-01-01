@@ -15052,7 +15052,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.tap_glass(self.fido, meal), (302, True))
     self.assertIsNone(self.evening())
     page = self.page(club)
-    for text in ('Τώρα</b> <span>18:00', '<h2>Burger</h2>', '1 πεινάει', 'Πάμε για μπίρες;'):
+    for text in ('Απόψε</b> <span>20:00', '<h2>Burger</h2>', '1 πεινάει', 'Πάμε για μπίρες;'):
       self.assertIn(text, page)
     self.assertRegex(page, r'</span> Πεινάς</button>')
     self.assertIn('--x: 520; --y: 394; --w: 48; --n: 0" title="Fido"', page)
@@ -15095,13 +15095,52 @@ class AppTest(unittest.TestCase):
     self.now = datetime(2027, 1, 8, 10)
     self.assertEqual(self.page(club).count('1 στις 1'), 1)
 
+  def test_bulldogs_coffee_lunch_and_work(self):
+    """Each has a tap of its own, and a day can have all of them."""
+    self.start_bulldogs()
+    club, day = '/clubs/bulldogs/', '2027-01-08'
+    page = self.as_seen_by(self.fido, club)
+    for text in ('Πάμε απόψε;', 'Πεινάω!', 'Θέλω καφέ!', 'Brunch ή lunch', 'Workspace'):
+      self.assertRegex(page, r'aria-pressed="false"><img [^>]*> %s</button>' % re.escape(text))
+    for door, hour in (('coffee', 15), ('lunch', 12), ('work', 8)):
+      self.assertEqual(self.tap_glass(self.fido, '%s-%s' % (day, door)), (302, True))
+      self.assertEqual(self.evening('%s-%s' % (day, door)).starts_at, datetime(2027, 1, 8, hour))
+    self.assertIsNone(self.evening(day))
+    self.tap_glass(self.rex, day + '-coffee')
+    asks = ['πάμε για καφέ;', 'brunch ή lunch;', 'δουλεύουμε από εκεί;']
+    heard = [(name, 'Fido: ' + ask) for name in ('laika', 'rex') for ask in asks]
+    heard.remove(('rex', 'Fido: πάμε για καφέ;'))  # in by then
+    self.assertEqual(self.later(minutes=3), sorted(heard))
+    page = self.page(club)
+    self.assertIn('<h2>Workspace</h2>', page)  # the first one of that day
+    self.assertIn('<b>14:00 Μεσημεριανό, 1 στο τραπέζι</b> Fido', page)
+    self.assertIn('<b>17:00 Καφές, 2 για καφέ</b> Fido, Rex', page)
+    self.assertEqual(page.count('class="dogs-spot"'), 2)  # each of them once
+    self.assertIn('/coffee-2.svg', page)
+    self.assertIn('/lunch-1.svg', page)
+    # From the form, where a day has each of them once.
+    answers = dict(day='2027-02-06', at='11:00', what='coffee')
+    self.send_evening(self.fido, 'new', **answers)
+    self.assertEqual(self.evening('2027-02-06-coffee').what, '')
+    response = self.send_evening(self.rex, 'new', **answers)
+    self.assertIn('Εκείνη τη μέρα έχουμε ήδη καφέ.', self.client.get(response.location).text)
+    # In the morning each hears of all that they are in for, and of nothing else.
+    self.tap_glass(self.rex, day)
+    self.later(minutes=3)
+    self.now = datetime(2027, 1, 8, 7)
+    self.client.get('/admin/cron/bulldogs/', headers={'X-Appengine-Cron': 'true'})
+    said = {heard.to: heard.body for heard in self.heard}
+    self.assertEqual(said['rex'], 'Σήμερα, 17:00. Καφές. Απόψε, 21:00. Επειδή είναι Παρασκευή')
+    self.assertEqual(said['fido'].count('Σήμερα'), 3)
+
   def test_bulldogs_a_meal_on_another_day(self):
     self.start_bulldogs()
     club, new = '/clubs/bulldogs/', '/clubs/bulldogs/evenings/new/'
     # The form has it next to the beers, with an hour of its own.
     page = self.as_seen_by(self.fido, new)
     self.assertRegex(page, r'value="beers" checked data-at="21:00"')
-    self.assertRegex(page, r'value="food"\s+data-at="14:00"')
+    self.assertRegex(page, r'value="food"\s+data-at="20:00"')
+    self.assertRegex(page, r'value="lunch"\s+data-at="14:00"')
     answers = dict(day='2027-02-06', at='12:00', what='food')
     self.assertEqual(self.send_evening(self.fido, 'new', **answers).status_code, 302)
     self.assertIsNone(self.evening('2027-02-06'))
@@ -15723,7 +15762,7 @@ class AppTest(unittest.TestCase):
     self.now = datetime(2027, 1, 12, 9)
     self.assertEqual(morning(), 'cron.bulldogs sent=0')
     # Brunch and beers on the same day: whoever is in for both hears once.
-    for user_db, pages in ((self.fido, '-food '), (self.laika, '-food'), (self.rex, ' ')):
+    for user_db, pages in ((self.fido, '-lunch '), (self.laika, '-lunch'), (self.rex, ' ')):
       for page in pages.split(' '):
         self.assertEqual(self.tap_glass(user_db, '2027-01-16' + page), (302, True))
     self.now = datetime(2027, 1, 16, 9)
@@ -15854,7 +15893,9 @@ class AppTest(unittest.TestCase):
     pages = [
       (days, '') for days in (-4, -9, -14, -20, -27, -33, -41, -48, -55, -62, -69, -76, 0, 2, 16)
     ]
-    pages += [(days, '-food') for days in (-6, -23, -37, 0, 3)] * 2
+    pages += [(days, '-food') for days in (-23, 0)] * 2
+    pages += [(days, '-lunch') for days in (-6, -37, 3)] * 2
+    pages += [(1, '-coffee'), (4, '-work')]
     for days, door in pages:
       day, why = (date(2027, 1, 7) + timedelta(days=days)).isoformat() + door, words(60)
       note = {} if days >= 0 else {'note': words(120)}
@@ -15885,11 +15926,11 @@ class AppTest(unittest.TestCase):
       self.assertIn(said, text)
     self.name_the_pub('Cuba Fido')
     self.name_the_small_door()
-    for day in ('08', '10', '11'):  # with the beers, brunch and lunch
-      self.tap_glass(self.rex, '2027-01-%s-food' % day)
+    for page_id in ('08-food', '10-lunch', '11-lunch', '08-coffee', '08-work', '12-work'):
+      self.tap_glass(self.rex, '2027-01-' + page_id)
     self.assertIn('Lunch', self.page(page))
     forms = ['evenings/new/', 'evenings/new/?old=1', 'evenings/2027-01-07/', 'evenings/2027-01-08/']
-    forms.append('evenings/2027-01-10-food/')
+    forms.append('evenings/2027-01-10-lunch/')
     paths = [page, demo, page + 'manage/', *(page + form for form in forms)]
     for lang in i18n.LANGUAGES[1:]:
       for user_db, theirs in ((self.rex, paths), (self.laika, paths[:1]), (self.neo, paths[:1])):

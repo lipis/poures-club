@@ -1,7 +1,7 @@
 """The blackboard outside the pub of the Bulldogs, an ad of Poures TV: what is on tonight.
 
-Whoever may see their evenings (bulldogs.py) reads the next one, or the next meal at the small
-door: the day, the hour and why, as on their page. Never who comes or where it is, and one about
+Whoever may see their evenings (bulldogs.py) reads the next one, or whatever is next at the
+small door: the day, the hour and why, as on their page. Never who comes or where it is, and one about
 a summit is an evening like the rest, because a TV can hang on a wall. When nobody has called one
 it says how little that takes.
 
@@ -45,6 +45,8 @@ DRAWN = {
   bulldogs.BRUNCH: 'egg',
   bulldogs.LUNCH: 'burger',
   bulldogs.BURGER: 'burger',
+  bulldogs.COFFEE: 'coffee',
+  bulldogs.WORK: 'notes',
 }
 
 
@@ -58,8 +60,14 @@ def real_one(evening_db, viewer, now):
   mat, reason = bulldogs.label(evening_db, bulldogs.members(), now, hush=True)
   if viewer.member_db and viewer.member_db.key in evening_db.going_keys:
     foot = _('Είσαι μέσα.')
-  elif bulldogs.is_food(evening_db):
+  elif bulldogs.door_of(evening_db) == bulldogs.FOOD:
     foot = _('Πάτα το burger σου και είσαι μέσα.')
+  elif bulldogs.door_of(evening_db) == bulldogs.COFFEE:
+    foot = _('Πάτα το φλιτζάνι σου και είσαι μέσα.')
+  elif bulldogs.door_of(evening_db) == bulldogs.LUNCH:
+    foot = _('Πάτα το τηγάνι σου και είσαι μέσα.')
+  elif bulldogs.door_of(evening_db) == bulldogs.WORK:
+    foot = _('Ένα πάτημα και είσαι μέσα.')
   else:
     foot = _('Πάτα το ποτήρι σου και είσαι μέσα.')
   return dict(
