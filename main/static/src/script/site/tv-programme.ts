@@ -13,7 +13,8 @@
 //
 // One channel has no programme, only music (mtv.ts). There one show is on for ever, no ad comes
 // and the set stays, whatever is played on the first channel. Only a set that has been left on for
-// long goes there, and only for the one night at the end of the year.
+// long goes there, and only for the one night at the end of the year. Another one has nothing but
+// trailers and ads, for the screen next to that: a set that is on it never goes there by itself.
 import {keepAwake} from '../common/awake';
 import {hearTime} from '../common/clock';
 import {all} from '../common/dom';
@@ -39,6 +40,7 @@ import {Zapping} from './tv-zapping';
 const TENNIS = 'tennis';
 const KIDS = 'kids';
 const MTV = 'mtv';
+const TRAILERS = 'trailers';
 const NIGHT = 'night'; // on the first channel, instead of a match (control/poker_tv.py)
 const NOW = 'night now'; // and this set is in the room where it begins
 const MIDNIGHT = 'midnight'; // the show that waits for one
@@ -125,8 +127,13 @@ const kindOf = (spot: HTMLElement): string =>
 const filmOf = ({scenes}: Show): number =>
   scenes.findIndex((one) => one.querySelector('[data-replay]'));
 
-/** Two channels are for whoever has asked for them: no set goes there by itself. */
-const isApart = ({key}: Channel): boolean => key === KIDS || key === MTV;
+/** There is not one ad on two of the channels. */
+const isBare = ({key}: Channel): boolean => key === KIDS || key === MTV;
+
+/** Those two and the one with nothing but ads are for whoever has asked for them: no set goes
+ * there by itself. */
+const isApart = (channel: Channel): boolean =>
+  isBare(channel) || channel.key === TRAILERS;
 
 /** A show as the page has it (templates/tv/ready.html). */
 const readShow = (found: HTMLTemplateElement): Show => {
@@ -303,7 +310,7 @@ class Programme {
   }
 
   /** The channel after this one, for a set that turns by itself: any with something on, but the
-   * one of the kids and the one with the music. */
+   * ones that somebody has to ask for. */
   next({key}: Channel, at: Date): Channel | undefined {
     return zapping.next(this.channels, key, (one) =>
       isApart(one) ? [] : this.now(one, at).slots.map(({show}) => show.name),
@@ -442,7 +449,7 @@ class Player {
     this.programme = programme;
     this.channel = channel;
     this.next = null;
-    if (isApart(channel)) this.spots.queue.length = 0;
+    if (isBare(channel)) this.spots.queue.length = 0;
     else void this.spots.fill(true);
     if (this.isAsked) return;
     const now = programme.now(channel);
@@ -549,7 +556,7 @@ class Player {
       const next = this.programme.midnight(now);
       if (next && next.at !== this.struck && now > next.at - BEFORE * 1000)
         this.strike(next);
-    } else if (!isApart(this.channel)) void this.spots.fill();
+    } else if (!isBare(this.channel)) void this.spots.fill();
     const isFree = !this.isAsked && !['match', 'midnight'].includes(this.mode);
     if (isFree && this.programme.isChange(this.channel, now)) this.tune();
     const begins = this.programme.begins(this.channel);
@@ -963,8 +970,9 @@ class Player {
 // The channels
 ///////////////////////////////////////////////////////////////////////////////
 const remember = (key: string): void => {
-  // The kids turned it there, and nobody wants to be woken up by a guitar.
-  if (key === KIDS || key === MTV) return;
+  // The kids turned it there, nobody wants to be woken up by a guitar, and the ads are only for as
+  // long as something else is on.
+  if ([KIDS, MTV, TRAILERS].includes(key)) return;
   try {
     localStorage.setItem(LAST, key);
   } catch {
@@ -1417,10 +1425,11 @@ const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
     root.dataset.on = on;
     // Somebody plays, or has just won: that comes first, for whoever is on that channel, and for
     // a TV that turns by itself on any other. Not for whoever wanted music: only the night of the
-    // year does, when nobody has touched it for long.
+    // year does, when nobody has touched it for long. And never for whoever wanted the ads.
     const {key} = player.channel;
     let isLeft = zapping.isOn;
-    if (isNow) isLeft = key !== KIDS;
+    if (key === TRAILERS) isLeft = false;
+    else if (isNow) isLeft = key !== KIDS;
     else if (key === MTV) isLeft = on === NIGHT && zapping.isLeft();
     if (key === TENNIS || (isLeft && on)) comeHome();
   };

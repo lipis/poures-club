@@ -8,12 +8,13 @@ running all the time").
 2. The hours are those of whoever watches. The page of the programme is turned by the browser
    (site/tv-programme.ts), so breakfast is at breakfast in Thessaloniki and in New York.
 3. Four of them have a programme, and no more (Lipis, 2026-12-31: "keep having 4 channels"): one
-   with tennis before anything else, one with everything else in one place, the one of the kids and
-   the one that is only for us. Nobody has to know where something is: a TV that nobody touches
-   goes from one to the other by itself (site/tv-zapping.ts). So a zone has enough shows for
-   whoever has it on for hours. Tennis has the afternoons and the evenings, and before that there
-   is something for the kids, the cats and whoever is hungry. After midnight there is the week that
-   was, and more ads than at any other hour. The fifth one is Poures MTV, and that has no
+   with whatever is live, and with tennis before anything else for the rest of the time, one with
+   everything else in one place, the one of the kids and the one that is only for us. Nobody has to
+   know where something is: a TV that nobody touches goes from one to the other by itself
+   (site/tv-zapping.ts). So a zone has enough shows for whoever has it on for hours. Tennis has the
+   afternoons and the evenings, and before that there is something for the kids, the cats and
+   whoever is hungry. After midnight there is the week that was, and more ads than at any other
+   hour. The fifth one is Poures MTV, and that has no
    programme at all (Lipis, the same day: "Poures mtv that plays random segments", "non stop"):
    music all day and all night, one part of a song after the other (control/tv_mtv.py). No TV
    turns to it by itself, and none leaves it: whoever has put music on wants the music.
@@ -53,7 +54,11 @@ running all the time").
    while a Slam is on its way it has one of its own (the same day: "special segments for the
    upcoming slams!"). A screen that has had one gets another of its kind, so none of these shows is
    the same twice in a night (site/tv-hat.ts).
-12. On the last night of 2026 the news are those of another year (Lipis, the same day: "all the news
+12. What is live is always on the first channel, and its name says so. Poures Ads has nothing but
+   trailers and ads, the same at every hour: it is for the screen next to the live one, or for
+   whoever has had enough of that. No TV turns to it by itself and none leaves it, whatever begins
+   on the first one.
+13. On the last night of 2026 the news are those of another year (Lipis, the same day: "all the news
    and everything is about that"): a paper of 1862 is on after every second show, and the news at
    eight aren't (PAPER, control/tv_old_city.py). It is over in the morning, by itself.
 
@@ -84,13 +89,14 @@ FRIDAY, SATURDAY, SUNDAY = 4, 5, 6
 WEEKEND = (FRIDAY, SATURDAY)
 
 TENNIS, CLUBS, KIDS, MTV, NEW_YORK = 'tennis', 'clubs', 'kids', 'mtv', 'new-york'
+TRAILERS = 'trailers'  # with the ads, which nothing in the browser is called (docs/code.md)
 NEW_YEARS_EVE = (12, 31)
 LIVE = 'live'  # the bell for every match that is played: it comes before any show
 
 CHANNELS = (
   Channel(
     TENNIS,
-    'Poures TV',
+    'Poures Live',
     '',
     (
       Zone(
@@ -374,6 +380,31 @@ CHANNELS = (
   ),
   # Only one thing is on, all the time. While there is no music they are tuning their guitars.
   Channel(MTV, 'Poures MTV', 'mtv', (Zone(0, 'Μουσική, μέρα νύχτα', ('mtv', 'tuning'), 0),)),
+  # A trailer, a few ads and the next one. Those of the poker club are for us alone, as it is.
+  Channel(
+    TRAILERS,
+    'Poures Ads',
+    'trailers',
+    (
+      Zone(
+        0,
+        'Μόνο διαφημίσεις και τρέιλερ',
+        (
+          'reunion',
+          'never',
+          'event',
+          'bagel',
+          'gang',
+          'comeback',
+          'sale',
+          'sequel',
+          'chips',
+          'off-season',
+        ),
+        5,
+      ),
+    ),
+  ),
   Channel(
     NEW_YORK,
     'New York',

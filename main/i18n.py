@@ -2887,6 +2887,7 @@ EN = {
   # Poures MTV (control/tv_mtv.py, templates/macro/mtv.html)
   'Μουσική χωρίς διάλειμμα': 'Music without a break',
   'Μουσική, μέρα νύχτα': 'Music, day and night',
+  'Μόνο διαφημίσεις και τρέιλερ': 'Only ads and trailers',
   'Κουρδίζουμε': 'Tuning up',
   'Η πατάτα των μεσανύχτων': 'The midnight potato',
   'Στο Αϊντάχο κάθε παραμονή Πρωτοχρονιάς κατεβαίνει μια τεράστια πατάτα. Στη Νέα Υόρκη έχουν μόνο μια μπάλα.': 'Every New Year’s Eve a giant potato comes down in Idaho. All that New York has is a ball.',
@@ -3515,7 +3516,8 @@ EN = {
   'Ό,τι θέλει να πει η Ακαδημία. Σβήνει μόνος του σε δύο εβδομάδες.': 'Whatever the Academy wants to say. It wipes itself clean in two weeks.',
   'Και οι παίχτες': 'And the players',
   'Ο προπονητής τους δεν διορίζεται. Κάθεται στην πρώτη θέση του box εκείνου που έχει το τένις.': 'Nobody appoints their coach. That’s whoever has the first seat in the box of the one who runs tennis.',
-  'Τένις πάνω απ’ όλα. Μόλις αρχίσει αγώνας, γυρίζει εκεί μόνο του.': 'Tennis above all. As soon as a match starts, it goes there by itself.',
+  'Ό,τι είναι live παίζει εδώ. Τις άλλες ώρες, τένις πάνω απ’ όλα.': 'Whatever is live is on here. The rest of the time, tennis above all.',
+  'Μόνο τρέιλερ και διαφημίσεις. Για την οθόνη δίπλα στο live.': 'Only trailers and ads. For the screen next to the live one.',
   'Όλα τα άλλα: τα club, τρέιλερ για ταινίες που δεν γυρίστηκαν και τηλεαγορά στις τρεις το πρωί.': 'Everything else: the clubs, trailers for films nobody made and teleshopping at three in the morning.',
   '3. Πουρεδάκια': '3. Small Fry',
   'Για μικρά παιδιά, χωρίς διαφημίσεις. Πριν από τις εννιά κοιμάται.': 'For small children, with no ads. It’s asleep before nine.',

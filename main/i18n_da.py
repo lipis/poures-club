@@ -2520,6 +2520,7 @@ DA = {
   # Poures MTV (control/tv_mtv.py, templates/macro/mtv.html)
   'Μουσική χωρίς διάλειμμα': 'Musik uden pause',
   'Μουσική, μέρα νύχτα': 'Musik, dag og nat',
+  'Μόνο διαφημίσεις και τρέιλερ': 'Kun reklamer og trailere',
   'Κουρδίζουμε': 'Vi stemmer',
   'Η πατάτα των μεσανύχτων': 'Midnatskartoflen',
   'Στο Αϊντάχο κάθε παραμονή Πρωτοχρονιάς κατεβαίνει μια τεράστια πατάτα. Στη Νέα Υόρκη έχουν μόνο μια μπάλα.': 'I Idaho kommer der hver nytårsaften en kæmpe kartoffel ned. I New York har de kun en kugle.',
@@ -3158,7 +3159,8 @@ DA = {
   'Ό,τι θέλει να πει η Ακαδημία. Σβήνει μόνος του σε δύο εβδομάδες.': 'Alt det, akademiet vil sige. Den visker sig selv ren efter to uger.',
   'Και οι παίχτες': 'Og spillerne',
   'Ο προπονητής τους δεν διορίζεται. Κάθεται στην πρώτη θέση του box εκείνου που έχει το τένις.': 'Ingen udnævner deres træner. Det er den, der har den første plads i boksen hos den, der står for tennis.',
-  'Τένις πάνω απ’ όλα. Μόλις αρχίσει αγώνας, γυρίζει εκεί μόνο του.': 'Tennis frem for alt. Så snart en kamp begynder, skifter det selv til den.',
+  'Ό,τι είναι live παίζει εδώ. Τις άλλες ώρες, τένις πάνω απ’ όλα.': 'Alt, hvad der er live, er her. Resten af tiden er det tennis frem for alt.',
+  'Μόνο τρέιλερ και διαφημίσεις. Για την οθόνη δίπλα στο live.': 'Kun trailere og reklamer. Til skærmen ved siden af den, der er live.',
   'Όλα τα άλλα: τα club, τρέιλερ για ταινίες που δεν γυρίστηκαν και τηλεαγορά στις τρεις το πρωί.': 'Alt det andet: klubberne, trailere til film, der aldrig blev lavet, og tv-shopping klokken tre om natten.',
   '3. Πουρεδάκια': '3. Små kartofler',
   'Για μικρά παιδιά, χωρίς διαφημίσεις. Πριν από τις εννιά κοιμάται.': 'For små børn, uden reklamer. Den sover før klokken ni.',
