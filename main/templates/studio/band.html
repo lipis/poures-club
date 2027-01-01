@@ -14,7 +14,7 @@
     # elif one.video
       <a class="ms-play" href="https://www.youtube.com/watch?v={{one.video}}" target="_blank" rel="noopener" aria-label="YouTube: {{one.title}}"><span class="bi bi-youtube" aria-hidden="true"></span></a>
     # else
-      <span class="ms-play"><span class="bi bi-stars" aria-hidden="true"></span></span>
+      <span class="ms-play" {% if not one.is_secret %}title="{{_('Το MP3 του έρχεται')}}"{% endif %}><span class="bi {{'bi-stars' if one.is_secret else 'bi-hourglass-split'}}" aria-hidden="true"></span></span>
     # endif
     <b>{{one.title}}</b>
     <small>{{_('Έρχεται η πρεμιέρα του') if one.is_secret else clock(one.s)}}</small>
@@ -69,6 +69,18 @@
       <div class="stu-sides {{'is-alone' if not (coming or past or row.facts)}}">
         <section class="stu-records" aria-labelledby="records" data-plays-on>
           <h2 id="records">{{_('Όλοι οι δίσκοι')}}</h2>
+          ## Not even its title, before the band says that it is out.
+          # if has_soon
+            <article class="stu-record stu-next ms-paint" data-paint="3">
+              <header>
+                {{sleeves.sleeve('?', [])}}
+                <div>
+                  <h3>{{_('Έρχεται κάτι καινούριο')}}</h3>
+                  <small>{{_('Ούτε τον τίτλο δεν λέμε ακόμα.')}}</small>
+                </div>
+              </header>
+            </article>
+          # endif
           # for record in records
             <article class="stu-record ms-paint" data-paint="{{loop.index0 % 5}}">
               <header>
@@ -85,7 +97,9 @@
               </ol>
             </article>
           # else
-            <p class="ms-empty">{{_('Κανένα τραγούδι ακόμα. Και οι Beatles έτσι ξεκίνησαν.')}}</p>
+            # if not has_soon
+              <p class="ms-empty">{{_('Κανένα τραγούδι ακόμα. Και οι Beatles έτσι ξεκίνησαν.')}}</p>
+            # endif
           # endfor
         </section>
 

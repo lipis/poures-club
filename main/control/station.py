@@ -19,10 +19,10 @@ from i18n import get_lang
 from i18n import gettext as _
 import live_store
 import match_cache
+import mtv_bands
 from once import asking_once
 import slam_store
 import station
-import tracks
 
 from . import live
 from . import tv_spots
@@ -191,8 +191,12 @@ def station_page():
     ),
     programme=programme(),
     songs=[(name, song, station.year_of(song)) for name, song in station.SONGS.items()],
-    bands=[(row.key.id(), row.name) for row in out() if tracks.there(row.songs)],
+    bands=[(row.key.id(), row.name) for row in out() if has_mp3s(row)],
   )
+
+
+def has_mp3s(row):
+  return any(one['mp3'] for one in mtv_bands.songs_out(row.records, row.songs))
 
 
 @app.route('/radio/news/')

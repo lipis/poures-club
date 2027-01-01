@@ -18,8 +18,14 @@ free").
    it a pass, a link that opens the page of that band and nothing else (control/mtv_pass.py).
 7. A band of the Studio (studio.py) is here too, with the same records and songs. Nobody brings an
    MP3 twice.
+8. A band can have its whole discography here before any of its MP3s: a list of its records and
+   their songs, as somebody writes one (read_list()). An MP3 that comes later finds its song by
+   the title, and until then the song is only a line that nobody can play.
+9. A record that isn't out yet is 'soon'. Nobody but the band and whoever looks after it hears
+   its songs, or sees what they or the record are called.
 
-A record is {'id', 'title', 'year': or 0, 'cover': the version of its picture or '', 'gone'}. A
+A record is {'id', 'title', 'year': or 0, 'cover': the version of its picture or '', 'soon': or
+without it, 'gone'}. A
 song is {'id', 'record': the id of its record, 'title', 's': seconds, 'place': its number on the
 record or 0, 'video': its id on YouTube or '', 'mp3': {'id', 'bytes'} or None, 'came': the day that it
 came here, which the first ones don't have, 'gone'}. They are two lists of model.MtvBand. 'gone' is for as long as it can be put back (gigs.BACK).
@@ -47,6 +53,10 @@ SECONDS = range(20, 20 * 60)  # that a video may last
 LOOKS = ('', 'stage', 'sofa', 'popup', 'big')
 AT_THE_END = 1000  # the place of a song without a number
 BAND = 'band'  # whose yes it is, when the band has said it by itself
+# A list of records: 'Laundry (2019)' or 'Laundry (soon)', and under it '1. Soap 3:45', which may
+# have the link of its video behind it.
+RECORD_LINE = re.compile(r'(.+?)\s*\((\d{4}|soon|coming soon|έρχεται|σύντομα)\)', re.IGNORECASE)
+SONG_LINE = re.compile(r'(?:\d{1,3}[.)]\s*)?(.+?)\s+\(?(\d{1,2}:\d\d)\)?(?:\s+(https?://\S+))?')
 # As in (Official Video), [Lyric video] or (Audio), behind the title of a song.
 ABOUT_A_VIDEO = r'\s*[(\[][^)\]]*\b(official|lyrics?|video|audio|clip|hd|4k)\b[^)\]]*[)\]]'
 
@@ -89,6 +99,21 @@ def of_record(songs, id):
   return sorted(found, key=lambda one: one['place'] or AT_THE_END)
 
 
+def out(records):
+  """The ones that everybody may know of."""
+  return [one for one in tracks.there(records) if not one.get('soon')]
+
+
+def has_soon(records):
+  return any(one.get('soon') for one in tracks.there(records))
+
+
+def songs_out(records, songs):
+  """The songs of those."""
+  ids = {one['id'] for one in out(records)}
+  return [one for one in tracks.there(songs) if one['record'] in ids]
+
+
 def in_order(records, songs):
   """[(record, its songs)], the newest record first. One without any song is still there, for as
   long as nobody takes it down."""
@@ -123,10 +148,12 @@ def with_song(records, songs, new, at='', record='', year=0):
   One that is there with only a video gets its MP3 like this, and the other way round."""
   there = [one for one in tracks.there(songs) if one['record'] == at] if at else songs
   same, has = named(there, new['title']), 'mp3' if new['mp3'] else 'video'
-  if tracks.by_id(songs, new['id']):
+  if tracks.by_id(songs, new['id']) or (new['mp3'] and has_mp3(songs, new['mp3']['id'])):
     raise gigs.Wrong('Αυτό το τραγούδι είναι ήδη εδώ.')
   if same and not same[has]:
     more = {has: new[has], **({'s': new['s']} if new['mp3'] else {})}
+    if is_empty(same) and new.get('came'):
+      more['came'] = new['came']
     return records, tracks.changed(songs, same['id'], **more)
   # The ones that can still come back take up room too, but not for long (gigs.BACK).
   if len(tracks.there(songs)) >= MOST or len(songs) >= 2 * MOST:
@@ -140,6 +167,65 @@ def with_song(records, songs, new, at='', record='', year=0):
     at = known['id']
   rest = [one for one in songs if one['id'] != new['id']]
   return records, [*rest, new | {'record': at}]
+
+
+def read_list(text):
+  """[({'title', 'year', 'soon'}, [{'title', 's', 'link'}])] of a list of records, or gigs.Wrong
+  with the line that is neither a record nor a song."""
+  found = []
+  for line in filter(None, (' '.join(line.split()) for line in (text or '').splitlines())):
+    if song := SONG_LINE.fullmatch(line):
+      if not found:
+        raise gigs.Wrong('Πρώτα ο δίσκος, και από κάτω τα τραγούδια του.', line)
+      title, clock, link = song.groups()
+      found[-1][1].append({'title': title_of(title), 's': seconds_of(clock), 'link': link or ''})
+    elif record := RECORD_LINE.fullmatch(line):
+      title, when = record.groups()
+      year = year_of(when) if when.isdecimal() else 0
+      found.append(({'title': title_of(title), 'year': year, 'soon': not year}, []))
+    else:
+      raise gigs.Wrong('Αυτό δεν είναι ούτε δίσκος ούτε τραγούδι.', line)
+  if not found:
+    raise gigs.Wrong('Γράψε πρώτα έναν δίσκο.')
+  return found
+
+
+def with_list(records, songs, found, video_of):
+  """(the records, the songs) with all that is in a list (read_list()). What is here already stays as
+  it is and gets only what it doesn't have, so the same list twice is one. video_of: the id of a
+  video, out of its link."""
+  for about, its in found:
+    record = named(records, about['title'])
+    if not record:
+      soon = {'soon': True} if about['soon'] else {}
+      record = {'id': new_id(), 'title': about['title'], 'year': about['year'], 'cover': '', **soon}
+      records = [*records, record]
+    elif about['year'] and not record['year']:
+      records = tracks.changed(records, record['id'], year=about['year'])
+    for place, one in enumerate(its, 1):
+      video = video_of(one['link']) if one['link'] else ''
+      known = named(of_record(songs, record['id']), one['title'])
+      if known:
+        more = {'place': known['place'] or place, 'video': known['video'] or video}
+        songs = tracks.changed(songs, known['id'], **more)
+        continue
+      if len(tracks.there(songs)) >= MOST or len(songs) >= 2 * MOST:
+        raise gigs.Wrong('Δεν χωράει άλλο τραγούδι. Βγάλε πρώτα ένα.')
+      new = {'id': new_id(), 'record': record['id'], 'title': one['title'], 's': one['s']}
+      songs = [*songs, new | {'place': place, 'video': video, 'mp3': None}]
+  return records, songs
+
+
+def is_empty(song):
+  """Whether it is only a line of a list so far."""
+  return not song['mp3'] and not song['video']
+
+
+def came_out(songs, id, day):
+  """The songs once a record of them is out: what is on it is news of that day."""
+  return [
+    one | {'came': day} if one['record'] == id and not is_empty(one) else one for one in songs
+  ]
 
 
 def has_mp3(songs, id):
@@ -158,7 +244,7 @@ def plays(song, off, yes):
 
 def on_air(row):
   """How many songs of a band of the studio (a model.MtvBand) the channel plays."""
-  songs = tracks.there(row.songs) if row.is_on else []
+  songs = songs_out(row.records, row.songs) if row.is_on else []
   return sum(plays(one, row.off, bool(row.yes)) for one in songs)
 
 
@@ -171,7 +257,7 @@ def file_of(name, records, songs, off, yes):
   """All that the channel plays of a band, in the shape that the first one's own file has. The MP3
   of a song is in it only when it may be heard."""
   found = []
-  for record, its in in_order(records, songs):
+  for record, its in in_order(out(records), songs):
     on = [
       {
         'id': one['id'],

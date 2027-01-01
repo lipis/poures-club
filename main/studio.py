@@ -153,5 +153,6 @@ def picture(loud):
 # What the page of a band begins with
 ###############################################################################
 def discography(records, songs):
-  """[(record, its songs)], the newest first, without the ones that have nothing on them."""
-  return [(record, its) for record, its in mtv_bands.in_order(records, songs) if its]
+  """[(record, its songs)], the newest first, without the ones that have nothing on them and
+  the ones that aren't out yet."""
+  return [(one, its) for one, its in mtv_bands.in_order(mtv_bands.out(records), songs) if its]

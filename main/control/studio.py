@@ -3,7 +3,8 @@
 - The page of the club has the bands, each as the sleeve of its newest record, and the concerts that
   are ahead, of all of them together.
 - The page of a band has all that it has ever made: every record from the newest to the oldest, from
-  the start of each song to the end. Next to it is the tour, the nights that are ahead and the ones
+  the start of each song to the end. A song that hasn't been brought yet is there with its name, and
+  of a record that isn't out yet the page says only that something is coming. Next to it is the tour, the nights that are ahead and the ones
   that are over. Nobody but the Studio sees it before the band has said yes to the deal.
 - Its desk is where all of that comes from, and it is for whoever runs the club and for the band
   itself, with its pass and with no account (mtv_pass.py). The records are on the same shelf as in
@@ -231,6 +232,7 @@ def studio_band(ref):
     records=records,
     years=studio.years([record for record, _songs in studio.discography(row.records, row.songs)]),
     count=sum(len(record['songs']) for record in records),
+    has_soon=mtv_bands.has_soon(row.records),
     coming=gigs.coming(row.dates, today),
     past=studio.by_year(row.dates, today),
     clock=band.clock,
@@ -242,8 +244,8 @@ def studio_band(ref):
 
 def og_version(row):
   """Another one for every picture that a chat could show of it."""
-  covers = [record['cover'] for record in tracks.there(row.records) if record['cover']]
-  return '-'.join([str(len(tracks.there(row.songs))), *covers[:1]])
+  covers = [record['cover'] for record in mtv_bands.out(row.records) if record['cover']]
+  return '-'.join([str(len(mtv_bands.songs_out(row.records, row.songs))), *covers[:1]])
 
 
 @app.route('/clubs/studio/<string(length=8):ref>/<id>.mp3')
@@ -252,7 +254,11 @@ def studio_song(ref, id):
   """A whole song, for everybody while the deal is on."""
   row = row_or_404(ref)
   song = mtv_bands.has_mp3(row.songs, id)
-  is_heard = song and studio.is_out(row) and not mtv_acts.is_secret(ref, song)
+  is_heard = (
+    song in mtv_bands.songs_out(row.records, row.songs)
+    and studio.is_out(row)
+    and not mtv_acts.is_secret(ref, song)
+  )
   if not song or not (is_heard or mtv_acts.looks_after(ref, id)):
     flask.abort(404)
   version = mtv_bands.version(ref, id)
@@ -308,6 +314,7 @@ def studio_desk(ref):
     said_on=said_on(row),
     is_out=studio.is_out(row),
     shelf=shelf_of(row),
+    has_songs=not all(map(mtv_bands.is_empty, tracks.there(row.songs))),
     coming=gigs.coming(row.dates, today),
     past=studio.by_year(row.dates, today),
     today=today,
@@ -493,7 +500,7 @@ def guests():
   songs = [
     (ref, one)
     for ref, row in rows_by_ref.items()
-    for one in tracks.there(row.songs)
+    for one in mtv_bands.songs_out(row.records, row.songs)
     if one['mp3'] and not mtv_acts.is_secret(ref, one)
   ]
   now = int(time.time() + station.PIPS) // 3600

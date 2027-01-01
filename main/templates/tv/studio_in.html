@@ -24,6 +24,15 @@
     </div>
     <p class="ms-wrong" role="alert" hidden></p>
   </form>
+  <details class="ms-list">
+    <summary><span class="bi bi-list-ol" aria-hidden="true"></span> {{_('ή γράψτε όλη τη δισκογραφία σας') if is_band else _('ή γράψε όλη τη δισκογραφία τους')}}</summary>
+    <form data-ms-list data-url="{{url_for('mtv_studio_list', ref=ref)}}" hx-boost="false">
+      <textarea class="form-control" name="list" rows="8" required autocomplete="off" aria-label="{{_('Η δισκογραφία')}}" placeholder="Laundry (2019)&#10;1. Soap 3:45&#10;2. Water 4:10&#10;&#10;Ironing (soon)"></textarea>
+      <p class="ms-wrong" role="alert" hidden></p>
+      <p class="ms-note">{{_('Τα MP3 μπορούν να έρθουν και μετά: το καθένα βρίσκει το τραγούδι του από τον τίτλο. Ό,τι δεν έχει βγει ακόμα έχει «soon» στη θέση της χρονιάς.')}}</p>
+      <button class="btn btn-primary">{{_('Γράψ’ το')}}</button>
+    </form>
+  </details>
 </div>
 <p class="ms-note">{{_('Τίτλοι, δίσκοι, σειρά, χρονιές και εξώφυλλα διαβάζονται από τα MP3. Ό,τι λένε λάθος, το διορθώνετε εδώ.') if is_band else _('Τίτλοι, δίσκοι, σειρά, χρονιές και εξώφυλλα διαβάζονται από τα MP3. Ό,τι λένε λάθος, το διορθώνεις εδώ.')}}
   ## Only whoever is signed in can open Google Photos.

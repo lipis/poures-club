@@ -1205,6 +1205,12 @@ and nobody gets paid.
 - **All of its records go up at once.** The band drops its MP3s, and every one finds its place by
   itself: the title, the record, the year, the order and the cover are in the file. What a file
   says wrong is fixed on the same page.
+- **Or the list of them comes first.** Somebody writes the whole discography as a list, every record
+  with its year and under it its songs with how long they are. It is on the page of the band as soon
+  as that is open, and an MP3 that comes later finds its song by the title.
+- **What isn't out yet stays a secret.** A record can wait as "not out yet": the page says only that
+  something new is coming, and nobody but the band and the Studio sees a title or hears a second of
+  it. One tap, and it is out.
 - **Nothing is heard before the band says yes to the deal**, and only the band can say it: whole
   songs on its page, on TV and on the radio, for free. Once it takes that back its page is closed,
   and nobody hears it anywhere from that moment.
