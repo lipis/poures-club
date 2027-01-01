@@ -1,0 +1,145 @@
+# extends 'base.html'
+# import 'macro/mtv_studio.html' as sleeves with context
+# import 'macro/studio.html' as art with context
+# import 'macro/tracks.html' as listen
+## The page of a band of the Studio (control/studio.py): all that it has ever made, and its tour.
+## Whoever puts on a song hears all that comes after it too (site/studio.ts). Before the band has
+## said yes only the Studio sees this.
+
+## A song of a record. one: what records_of() has.
+# macro song(one)
+  <li class="stu-song sg-host">
+    # if one.src
+      {{listen.listen({'video': '', 'src': one.src, 'seconds': one.s, 'loud': '', 'title': one.title}, 'ms-play', ' ')}}
+    # elif one.video
+      <a class="ms-play" href="https://www.youtube.com/watch?v={{one.video}}" target="_blank" rel="noopener" aria-label="YouTube: {{one.title}}"><span class="bi bi-youtube" aria-hidden="true"></span></a>
+    # else
+      <span class="ms-play"><span class="bi bi-stars" aria-hidden="true"></span></span>
+    # endif
+    <b>{{one.title}}</b>
+    <small>{{_('Έρχεται η πρεμιέρα του') if one.is_secret else clock(one.s)}}</small>
+  </li>
+# endmacro
+
+# block content
+  # set next = coming[0] if coming
+  # set covers = records|selectattr('picture')|map(attribute='picture')|list
+  <div class="row history-page stu">
+    <div class="col-xs-12">
+      <header class="stu-top ms-paint" data-paint="0">
+        {{sleeves.sleeve(row.name, covers)}}
+        <div>
+          <a class="stu-back" href="{{url_for('club_studio')}}"><span class="bi bi-chevron-left" aria-hidden="true"></span> Studio</a>
+          <h1>{{row.name}}</h1>
+          # if row.line
+            <p class="stu-line">{{row.line}}</p>
+          # endif
+          <p class="stu-count">
+            # if records
+              {{plural(records|length, '1 δίσκος', '{n} δίσκοι').format(n=records|length)}} · {{plural(count, '1 τραγούδι', '{n} τραγούδια').format(n=count)}}{% if years %} · {{art.span(years)}}{% endif %}
+            # else
+              {{_('Ακόμα ηχογραφούν.')}}
+            # endif
+          </p>
+          <div class="stu-do">
+            # if records|map(attribute='songs')|sum(start=[])|selectattr('src')|list
+              <button type="button" class="btn stu-all" data-studio-all><span><span class="bi bi-play-fill" aria-hidden="true"></span> {{_('Παίξ’ τα όλα')}}</span><span><span class="bi bi-pause-fill" aria-hidden="true"></span> {{_('Κλείσ’ το')}}</span></button>
+            # endif
+            # if row.url
+              <a class="btn stu-link" href="{{row.url}}" target="_blank" rel="noopener"><span class="bi bi-box-arrow-up-right" aria-hidden="true"></span> {{row.url.split('/')[2]|replace('www.', '')}}</a>
+            # endif
+            # if runs
+              <a class="btn stu-link" href="{{url_for('studio_desk', ref=ref)}}"><span class="bi bi-sliders" aria-hidden="true"></span> {{_('Το γραφείο τους')}}</a>
+            # endif
+          </div>
+          # if next
+            <a class="stu-soon" href="#tour"><span class="bi bi-calendar2-heart-fill" aria-hidden="true"></span> <span><b>{{day_of(next)|date_text('weekday')}}</b> {{next.where}}</span></a>
+          # endif
+        </div>
+      </header>
+
+      # if not is_out
+        <p class="stu-wait"><span class="bi bi-eye-slash-fill" aria-hidden="true"></span> {{_('Αυτή τη σελίδα τη βλέπει μόνο το Studio, ώσπου να πει η μπάντα το ναι.')}}</p>
+      # endif
+
+      # with bench = band_bench(row)
+        # include 'bit/fan_bench.html'
+      # endwith
+
+      <div class="stu-sides {{'is-alone' if not (coming or past or row.facts)}}">
+        <section class="stu-records" aria-labelledby="records" data-plays-on>
+          <h2 id="records">{{_('Όλοι οι δίσκοι')}}</h2>
+          # for record in records
+            <article class="stu-record ms-paint" data-paint="{{loop.index0 % 5}}">
+              <header>
+                {{sleeves.sleeve(record.title, [record.picture] if record.picture else [])}}
+                <div>
+                  <h3>{{record.title}}</h3>
+                  <small>{% if record.year %}{{record.year}} · {% endif %}{{plural(record.songs|length, '1 τραγούδι', '{n} τραγούδια').format(n=record.songs|length)}} · {{plural([record.s // 60, 1]|max, '1 λεπτό', '{n} λεπτά').format(n=[record.s // 60, 1]|max)}}</small>
+                </div>
+              </header>
+              <ol>
+                # for one in record.songs
+                  {{song(one)}}
+                # endfor
+              </ol>
+            </article>
+          # else
+            <p class="ms-empty">{{_('Κανένα τραγούδι ακόμα. Και οι Beatles έτσι ξεκίνησαν.')}}</p>
+          # endfor
+        </section>
+
+        # if coming or past or row.facts
+          <aside class="stu-side">
+            # if coming or past
+              <section class="story-card stu-tour" id="tour">
+                # if coming
+                  <h2>{{_('Έρχονται')}}</h2>
+                  <ol class="stu-dates">
+                    # for one in coming
+                      <li>{{art.date(one, day_of(one))}}{{art.tickets(one)}}</li>
+                    # endfor
+                  </ol>
+                # endif
+                # if past
+                  <h2>{{_('Έγραψαν ιστορία')}}</h2>
+                  # for year, dates in past
+                    <details class="stu-year" {{'open' if loop.first}}>
+                      <summary><b>{{year}}</b> <small>{{plural(dates|length, '1 βραδιά', '{n} βραδιές').format(n=dates|length)}}</small> <span class="bi bi-chevron-down" aria-hidden="true"></span></summary>
+                      <ol>
+                        # for one in dates
+                          <li><b>{{day_of(one)|date_text('tiny')}}</b> <span>{{one.where}}</span></li>
+                        # endfor
+                      </ol>
+                    </details>
+                  # endfor
+                # endif
+              </section>
+            # endif
+            # if row.facts
+              <section class="story-card stu-facts">
+                <h2>{{_('Αξίζει να το ξέρεις')}}</h2>
+                <ul>
+                  # for fact in row.facts
+                    <li>{{fact}}</li>
+                  # endfor
+                </ul>
+              </section>
+            # endif
+            # if is_out and count
+              <section class="story-card stu-also">
+                <h2>{{_('Παίζουν και εδώ')}}</h2>
+                <p>
+                  # if is_on_air
+                    <a class="btn btn-default" href="{{channel}}"><span class="bi bi-tv" aria-hidden="true"></span> Poures MTV</a>
+                  # endif
+                  <a class="btn btn-default" href="{{url_for('station_page')}}"><span class="bi bi-broadcast-pin" aria-hidden="true"></span> Poures Radio</a>
+                </p>
+              </section>
+            # endif
+          </aside>
+        # endif
+      </div>
+    </div>
+  </div>
+# endblock

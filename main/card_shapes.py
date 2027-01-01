@@ -107,6 +107,15 @@ SIGNS = {
     'h-1.900zM-1.300.2H.6v8.600h-1.900z"/><path fill="none" stroke="currentColor" stroke-width="2.200"'
     ' d="M3.300-.8H7a2.200 2.200 0 0 1 2.200 2.200v5A2.200 2.200 0 0 1 7 8.600H3.300"/>'
   ),
+  # What everybody sings into.
+  clubs.STUDIO: (
+    '<path d="M0-12.500a4.400 4.400 0 0 1 4.400 4.400V-1.500a4.400 4.400 0 0 1-8.800 0V-8.100A4.400 4.400 0 0 1 0-12.500z"/>'
+  )
+  + _LINE
+  % (
+    2.1,
+    'M-7.800-3.500v1.800a7.800 7.800 0 0 0 15.600 0V-3.500M0 6.100V10.800M-4.800 10.900H4.800',
+  ),
   clubs.WARCRAFT: ''.join(
     '<path transform="rotate(%d)" d="M-1.3-10.5L0-12.5 1.3-10.5V3h-2.6zM-4 3.6h8v1.9h-8z'
     'M-1 5.5h2V11h-2z"/>' % turn

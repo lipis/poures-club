@@ -12,20 +12,29 @@ in more than one of them:
 - Gate 40, the tennis: 40 as in 40–0. Whoever watches a live match comes in through it.
 - Gate 42, whatever our watches write down, the runs, the rides and the mountains ("fans of
   garmin"): 42 as the kilometres of a marathon.
+- Gate 45, the bands of the Studio (studio.py): 45 as the turns of a single in a minute.
+
+From the outside they are one crowd, whichever gate they have come through (the 1st of January: "if
+they follow a band on tennis they should be mixed"): one stand, one number, and the scarves next to
+each other.
 
 Whoever is in the clubs that a section looks at isn't a fan of it, but one of those that the fans
 come to see: is_inside(). Once they leave the club they are in their old seat again.
 
 What a fan gets for it:
 - The set in the header is never empty (control/tv_header.py). With no match on, it has the last
-  result, or the last record.
-- Their phone rings when a match begins and when it has a result, or when somebody breaks a record
-  (tv_follows.py). They turn that on by themselves.
-- Those of the tennis start with more of the free chips (chips.py), have the countdown to the next
-  draw, and with an account but no club the site opens on the ranking for them (club_home.py).
+  result, the last record or the last thing that a band did.
+- Their phone rings when a match begins and when it has a result, when somebody breaks a record, or
+  when a band has something new (tv_follows.py). They turn that on by themselves.
+- Those of the tennis start with more of the free chips (chips.py), and have the countdown to the
+  next draw.
 - A scarf, on their card and in the stand.
 - An idol: one of those that they came to see, whoever they pick. The page of that one has the stand
   with all that came for them (bit/fan_bench.html), and that is also a way in.
+- Their bands, as many as they like, in the same way: bands_of().
+
+With an account but no club the site opens on the lobby for them, as for anybody new ("it's always in
+the lobby").
 
 Who they are is only for the members, as with whoever watches a match, and everybody else reads how
 many they are."""
@@ -42,12 +51,14 @@ import clubs
 import live_store
 import model
 import slam_store
+import studio
 
 COOKIE = 'fan'
 DAYS = 400  # as long as browsers keep a cookie
-COUNTS = 'fans:counts'
+COUNT = 'fans:count'
+MUSIC = 'fans:music'  # what the bands have done, for the pages of their fans (control/fan.py)
 
-TENNIS, GARMIN = clubs.TENNIS, 'garmin'
+TENNIS, GARMIN, STUDIO = clubs.TENNIS, 'garmin', clubs.STUDIO
 
 # gate: its number. name: what they are fans of, on their card. clubs: the ones that it looks at.
 Section = collections.namedtuple('Section', 'key gate name clubs')
@@ -55,6 +66,7 @@ Section = collections.namedtuple('Section', 'key gate name clubs')
 SECTIONS = (
   Section(TENNIS, 40, 'Tennis', (clubs.TENNIS,)),
   Section(GARMIN, 42, 'Garmin', clubs.GARMIN),
+  Section(STUDIO, 45, 'Music', (clubs.STUDIO,)),
 )
 
 
@@ -143,11 +155,23 @@ def idol_of(user_db, fan_db):
   return idol_db if any(is_inside(idol_db, section) for section in mine) else None
 
 
+def bands_of(user_db, fan_db):
+  """The bands that this fan came for (model.MtvBand), as long as the Studio still has them."""
+  if not fan_db or not fan_db.bands or section_of(STUDIO) not in sections_of(user_db, fan_db):
+    return []
+  return [row for row in ndb.get_multi(fan_db.bands) if row and studio.is_out(row)]
+
+
+def names_of(mine):
+  """What somebody is a fan of: 'Tennis, Garmin & Music'."""
+  names = [section.name for section in mine]
+  return ' & '.join(filter(None, (', '.join(names[:-1]), *names[-1:])))
+
+
 def label(user_db, fan_db):
   """'Tennis & Garmin fan No. 7', or '' for whoever is in no section."""
   mine = sections_of(user_db, fan_db)
-  names = ' & '.join(section.name for section in mine)
-  return '%s fan No. %d' % (names, fan_db.number) if mine else ''
+  return '%s fan No. %d' % (names_of(mine), fan_db.number) if mine else ''
 
 
 ###############################################################################
@@ -173,16 +197,18 @@ def _of(user_db):
   return fan_db
 
 
-def join(user_db, section, idol_db=None):
-  """Through its gate, and for one of those behind it if they have picked one. Another tap changes
-  nothing."""
+def join(user_db, section, idol_db=None, band=None):
+  """Through its gate, and for one of those behind it if they have picked one, or for a band (a
+  model.MtvBand). Another tap changes nothing."""
   fan_db = _of(user_db)
   days = days_of(fan_db)
   fan_db.joined = {**days, section.key: days.get(section.key) or _today()}
   if idol_db:
     fan_db.idol = idol_db.key
+  if band and band.key not in fan_db.bands:
+    fan_db.bands = fan_db.bands + [band.key]
   fan_db.put()
-  memcache.delete(COUNTS)
+  memcache.delete(COUNT)
   return fan_db
 
 
@@ -192,7 +218,7 @@ def leave(user_db, section):
   if fan_db:
     fan_db.joined = {**days_of(fan_db), section.key: None}
     fan_db.put()
-    memcache.delete(COUNTS)
+    memcache.delete(COUNT)
   return fan_db
 
 
@@ -201,6 +227,15 @@ def unpick(user_db):
   fan_db = find(user_db)
   if fan_db:
     fan_db.idol = None
+    fan_db.put()
+  return fan_db
+
+
+def drop_band(user_db, band):
+  """They don't come for this band any more, and stay where they are too."""
+  fan_db = find(user_db)
+  if fan_db:
+    fan_db.bands = [key for key in fan_db.bands if key != band.key]
     fan_db.put()
   return fan_db
 
@@ -219,7 +254,7 @@ def watches(user_db, live_db):
     fan_db.joined = {TENNIS: _today(), **days_of(fan_db)}
     if live_db.key.id() not in fan_db.matches:
       fan_db.matches = fan_db.matches + [live_db.key.id()]
-    memcache.delete(COUNTS)
+    memcache.delete(COUNT)
   fan_db.put()
   return fan_db
 
@@ -236,11 +271,12 @@ def keep(user_db):
     days = {key: before.get(key) or came.get(key) for key in {**came, **before}}
     mine_db.joined, fan_db.joined = days, {}
     mine_db.idol = mine_db.idol or fan_db.idol
+    mine_db.bands = [*dict.fromkeys(mine_db.bands + fan_db.bands)]
     ndb.put_multi([mine_db, fan_db])
   else:
     _give(fan_db, user_db)
     fan_db.put()
-  memcache.delete(COUNTS)
+  memcache.delete(COUNT)
 
 
 ###############################################################################
@@ -264,16 +300,25 @@ def who_came_for(idol_db):
   return [one for one in ones if idol_of(one.user, one.fan)]
 
 
+def who_came_to_hear(band):
+  """And those of a band (a model.MtvBand)."""
+  return in_stand(section_of(STUDIO), everybody(model.Fan.bands == band.key))
+
+
 def in_stand(section, ones):
   """Those of everybody() who are in this section now."""
   return [one for one in ones if section in sections_of(one.user, one.fan)]
 
 
-def counts():
-  """{section: how many are in it}."""
-  found = memcache.get(COUNTS)
+def crowd(ones):
+  """Those of everybody() who are in any of them: what there is to see from the outside."""
+  return [one for one in ones if sections_of(one.user, one.fan)]
+
+
+def count():
+  """How many they are, all together."""
+  found = memcache.get(COUNT)
   if found is None:
-    ones = everybody()
-    found = {section.key: len(in_stand(section, ones)) for section in SECTIONS}
-    memcache.set(COUNTS, found, time=600)
+    found = len(crowd(everybody()))
+    memcache.set(COUNT, found, time=600)
   return found

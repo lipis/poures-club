@@ -13,7 +13,8 @@ premiere. Nobody else can hear or see what isn't on the channel, and a song that
 tonight isn't on before that: every address asks.
 
 Whoever looks after a band has all that is its own at any time: whoever runs the channel, and the
-band itself with its pass (mtv_pass.py), which stands behind its ref in every address."""
+band itself with its pass (mtv_pass.py), which stands behind its ref in every address. For a band of
+the Studio so does whoever runs that (control/studio.py)."""
 
 import collections
 from datetime import datetime
@@ -21,6 +22,7 @@ from datetime import timedelta
 import hmac
 
 import flask
+from google.appengine.ext import ndb
 
 import branches
 import config
@@ -30,6 +32,7 @@ import mtv_desk
 from once import asking_once
 from once import once
 import slam_store
+import studio
 import tracks
 
 from . import pieces
@@ -58,6 +61,18 @@ def runs_it():
   """Whether whoever is looking runs the channel (mtv_studio.Mtv)."""
   me = viewer()
   return bool(me and branches.runs(me, 'mtv'))
+
+
+def runs_studio():
+  """Whether they run the Studio, the club that produces bands."""
+  me = viewer()
+  return bool(me and branches.runs(me, studio.CLUB))
+
+
+def produces(ref):
+  """Whether they do, and this band is in it."""
+  row = row_of(ref)
+  return bool(row and row.signed) and runs_studio()
 
 
 @once
@@ -97,6 +112,12 @@ def cover_url(way, record):
   if not record['cover']:
     return ''
   return flask.url_for('mtv_cover', ref=way, id=record['id'], version=record['cover'])
+
+
+def covers_of(ref, records):
+  """The pictures themselves, for whoever draws with them."""
+  keys = [ndb.Key(model.RunPicture, COVER % (ref, record['id'])) for record in records]
+  return [picture_db.data for picture_db in ndb.get_multi(keys) if picture_db]
 
 
 ###############################################################################
@@ -208,7 +229,7 @@ def looks_after(way, id):
   ref = mtv_bands.ref_of(way)
   if ref == mtv_bands.FIRST:
     return has_room()
-  row = row_of(ref) if runs_it() or has_pass(way) else None
+  row = row_of(ref) if runs_it() or has_pass(way) or produces(ref) else None
   return row is not None and bool(mtv_bands.has_mp3(row.songs, id))
 
 
@@ -263,12 +284,14 @@ def mtv_loud(ref, id):
 @app.route('/tv/mtv/cover/<ref>/<id>-<version>.jpg')
 @asking_once()
 def mtv_cover(ref, id, version):
-  """The cover of a record that has something on the channel."""
+  """The cover of a record that has something on the channel, or that is of a band of the Studio."""
   way, ref = ref, mtv_bands.ref_of(ref)
+  row = row_of(ref)
   is_on = any(
     record.get('id') == id for act in acts() if act.ref == ref for record in act.file['records']
   )
-  may_see = is_on or runs_it() or has_pass(way)
+  is_out = bool(row) and studio.is_out(row)
+  may_see = is_on or is_out or runs_it() or has_pass(way) or produces(ref)
   picture_db = model.RunPicture.get_by_id(COVER % (ref, id)) if may_see else None
   if not picture_db or picture_db.version != version:
     flask.abort(404)

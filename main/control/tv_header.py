@@ -5,8 +5,8 @@ header"). It is always there, and one tap turns Poures TV on. What its screen ha
   (bit/tune_in.html).
 - A poker night, for whoever may know of it: its board, or the clock until it begins
   (bit/tune_in_night.html, poker_board.py).
-- The last result or the last record, for a fan of those (bit/tune_in_fan.html, fans.py): theirs
-  is never empty.
+- The last result, the last record or the last thing from a band, for a fan of those
+  (bit/tune_in_fan.html, fans.py): theirs is never empty.
 - Nothing, most of the time: a small old set. On a wide screen it says what is on now next to
   it, or how long it is until the night that they are invited to (bit/tune_in_idle.html).
 
@@ -58,8 +58,8 @@ from main import app
 # table, to where one only watches, or to what is over.
 COURT, LETTER, TABLE, COUCH, LAST = 'court', 'letter', 'table', 'couch', 'last'
 DEALT = timedelta(minutes=15)  # that it says that the game has just begun
-# What the last result and the last record are on.
-PAGES = ('match_view', *('club_%s' % key for key in clubs.GARMIN))
+# What the last result, the last record and the last thing from a band are on.
+PAGES = ('match_view', 'studio_band', *('club_%s' % key for key in clubs.GARMIN))
 
 Way = namedtuple('Way', 'key url')
 

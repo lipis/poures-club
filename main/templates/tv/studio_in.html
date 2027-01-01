@@ -1,0 +1,30 @@
+## How the songs of a band come in: its MP3s, as many as they like at once, and its videos. It is on
+## its page in the studio of Poures MTV (tv/studio_band.html) and on its desk in the Studio
+## (studio/desk.html). ref: has the pass behind it for the band itself, is_band.
+<div class="ms-in">
+  <label class="sg-drop" data-tracks-drop>
+    <input type="file" accept=".mp3,audio/mpeg" multiple data-tracks-pick>
+    <span class="bi bi-file-earmark-music" aria-hidden="true"></span>
+    <span><b>{{_('Ρίξτε εδώ τα MP3 σας') if is_band else _('Ρίξε εδώ τα MP3')}}</b> <span class="sg-or">{{_('όσα θέλετε μαζί') if is_band else _('όσα θέλεις μαζί')}}</span></span>
+  </label>
+  <ul class="sg-coming" data-tracks-coming data-failed="{{_('Δεν ανέβηκε. Δοκίμασε ξανά.')}}" data-heavy="{{_('Είναι πολύ μεγάλο. Μέχρι {n} MB.', n=most // 1000000)}}" data-most="{{most}}" data-listens="{{_('Το ακούω…')}}" aria-live="polite"></ul>
+  <form class="ms-video" data-ms-video data-url="{{url_for('mtv_studio_video', ref=ref)}}" hx-boost="false">
+    <label class="ms-field"><span class="bi bi-youtube" aria-hidden="true"></span><input class="form-control" name="link" inputmode="url" autocomplete="off" placeholder="{{_('ή το link ενός βίντεο σας') if is_band else _('ή το link ενός βίντεο τους')}}" aria-label="{{_('Το link ενός βίντεο από το YouTube')}}"></label>
+    ## What it is called and how long it is the player says by itself.
+    <div class="ms-found" hidden>
+      <div class="ms-player" data-ms-player></div>
+      <div>
+        <input class="form-control" name="title" maxlength="{{titles}}" autocomplete="off" placeholder="{{_('Τίτλος')}}" aria-label="{{_('Τίτλος')}}">
+        <div class="ms-two">
+          <input class="form-control" name="clock" inputmode="numeric" autocomplete="off" placeholder="3:45" aria-label="{{_('Πόσο κρατάει')}}">
+          <input class="form-control" name="year" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="{{_('Χρονιά')}}" aria-label="{{_('Χρονιά')}}">
+          <button class="btn btn-primary">{{_('Βάλ’ το')}}</button>
+        </div>
+      </div>
+    </div>
+    <p class="ms-wrong" role="alert" hidden></p>
+  </form>
+</div>
+<p class="ms-note">{{_('Τίτλοι, δίσκοι, σειρά, χρονιές και εξώφυλλα διαβάζονται από τα MP3. Ό,τι λένε λάθος, το διορθώνετε εδώ.') if is_band else _('Τίτλοι, δίσκοι, σειρά, χρονιές και εξώφυλλα διαβάζονται από τα MP3. Ό,τι λένε λάθος, το διορθώνεις εδώ.')}}
+  ## Only whoever is signed in can open Google Photos.
+  {% if is_band and shelf %}{{_('Λείπει εξώφυλλο; Στείλτε το σε όποιον σας έδωσε το πάσο.')}}{% endif %}</p>

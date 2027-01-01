@@ -1,0 +1,150 @@
+# extends 'base.html'
+# import 'macro/mtv_pass.html' as passes with context
+# import 'macro/mtv_studio.html' as seals with context
+# import 'macro/studio.html' as art with context
+## The desk of a band of the Studio (control/studio.py): its songs, its yes, its tour and its words.
+## Whatever they touch is saved at once (site/mtv-studio.ts), and the songs are on the same shelf as
+## in the studio of Poures MTV. is_band: the band itself is here, with its pass, which stands behind
+## ref in every address. Whoever runs the club reads "them" where the band reads "you".
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+## A night, and the way to take it off.
+# macro night(one, class='')
+  <li>
+    {{caller()}}
+    <form method="POST" action="{{url_for('studio_date_down', ref=ref, id=one.id)}}">
+      {{form.csrf_token}}
+      <button class="ms-out btn-loading" title="{{_('Βγάλε το')}}" aria-label="{{_('Βγάλε το: {title}', title=one.where)}}"><span class="bi bi-trash3" aria-hidden="true"></span></button>
+    </form>
+  </li>
+# endmacro
+
+# block content
+  # set url = url_for('mtv_studio_band', ref=ref)
+  # set page = url_for('studio_band', ref=row.key.id())
+  <header class="tv-head ms-top stu-head">
+    <h1>
+      # if not is_band
+        <a href="{{url_for('club_studio')}}" aria-label="{{_('Πίσω στο Studio')}}"><span class="bi bi-chevron-left" aria-hidden="true"></span><img src="/p/img/clubs/studio.svg" alt="" width="52" height="52"></a>
+      # else
+        <img src="/p/img/clubs/studio.svg" alt="Studio" width="52" height="52">
+      # endif
+      <textarea class="ms-over ms-name" name="name" rows="1" maxlength="{{rules.NAME}}" autocomplete="off" aria-label="{{_('Πώς σας λένε;') if is_band else _('Πώς τη λένε την μπάντα;')}}" data-ms-save data-url="{{url}}" data-ms-shows="name">{{row.name}}</textarea>
+    </h1>
+    # if is_out or not is_band
+      <nav><a class="btn btn-default btn-lg" href="{{page}}"><span class="bi bi-eye" aria-hidden="true"></span> {{_('Η σελίδα σας') if is_band else _('Η σελίδα τους')}}</a></nav>
+    # endif
+  </header>
+
+  <div class="ms is-band" data-mtv-studio data-url="{{url}}" data-failed="{{_('Δεν αποθηκεύτηκε. Δοκίμασε ξανά.')}}" data-lost="{{_('Δεν πέρασε ακόμα. Ξαναδοκιμάζει μόνο του…')}}">
+    {{form.csrf_token}}
+    # if is_band
+      <section class="bp-hall {{'is-on' if is_out}}">
+        {{passes.card(its_pass)}}
+        <div class="bp-words">
+          # if is_out
+            <b class="ms-lamp is-on">STUDIO</b>
+            <h2>{{_('Είστε στο Studio!')}}</h2>
+            <p>{{_('Η σελίδα σας είναι ανοιχτή για όλους. Ό,τι αλλάξετε εδώ, αλλάζει και εκεί.')}}</p>
+            <a class="btn btn-lg bp-go" href="{{page}}"><span class="bi bi-vinyl" aria-hidden="true"></span> {{_('Η σελίδα σας')}}</a>
+          # else
+            <h2>{{_('Μένει μόνο το ναι σας') if shelf else _('Σας θέλουμε στο Studio')}}</h2>
+            <p>{{_('Το Studio είναι το club μιας παρέας που βγάζει μπάντες. Λεφτά δεν παίρνει κανείς, ούτε εμείς.')}} <a href="{{url_for('club_studio')}}">{{_('Δείτε ποιοι είμαστε')}} <span class="bi bi-chevron-right" aria-hidden="true"></span></a></p>
+            <ol class="bp-steps">
+              <li class="{{'is-done' if shelf}}"><i aria-hidden="true">{% if shelf %}<span class="bi bi-check-lg"></span>{% else %}1{% endif %}</i> <span><b>{{_('Ρίχνετε τα MP3 σας')}}</b> <small>{{_('Όλους τους δίσκους μαζί. Τίτλοι, χρονιές και εξώφυλλα μπαίνουν μόνα τους.')}}</small></span></li>
+              <li><i aria-hidden="true">2</i> <span><b>{{_('Λέτε το ναι')}}</b> <small>{{_('Ως τότε τα ακούτε μόνο εσείς, και όποιος έχει το Studio.')}}</small></span></li>
+              <li class="{{'is-done' if coming or past}}"><i aria-hidden="true">{% if coming or past %}<span class="bi bi-check-lg"></span>{% else %}3{% endif %}</i> <span><b>{{_('Γράφετε πού παίζετε')}}</b> <small>{{_('Όσες βραδιές έρχονται, και όσες πέρασαν.')}}</small></span></li>
+            </ol>
+          # endif
+        </div>
+      </section>
+    # else
+      <section class="bp-desk">
+        {{passes.card(its_pass)}}
+        <div class="bp-words">
+          <h2>{{_('Ας τα φέρουν μόνοι τους')}}</h2>
+          <p>{{_('Με το πάσο τους ανεβάζουν τους δίσκους τους, λένε το ναι και γράφουν πού παίζουν. Λογαριασμό δεν χρειάζονται.')}}</p>
+          <div class="bp-ways">
+            <a class="btn btn-lg btn-primary" href="{{chat}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp" aria-hidden="true"></span> {{_('Στείλε το πάσο')}}</a>
+            <form method="POST" action="{{url_for('mtv_studio_pass', ref=ref, n=row.passes + 1)}}">
+              {{form.csrf_token}}
+              <input type="hidden" name="desk" value="studio">
+              <button class="btn btn-link btn-loading" title="{{_('Το παλιό δεν θα ανοίγει πια')}}">{{_('Νέο πάσο')}}</button>
+            </form>
+          </div>
+        </div>
+      </section>
+    # endif
+
+    <div class="ms-desks stu-desks">
+      <section class="ms-desk" id="songs" data-ms-songs data-url="{{url_for('mtv_studio_mp3', ref=ref)}}">
+        <h2>{{_('Οι δίσκοι σας') if is_band else _('Οι δίσκοι τους')}}</h2>
+        ## Without it nobody hears anything.
+        # if is_band
+          {{seals.seal(is_out, _('Ναι, βγάλτε μας'), _('Ολόκληρα τα τραγούδια μας στη σελίδα μας, στην TV και στο ραδιόφωνο, δωρεάν. Όποτε αλλάξουμε γνώμη, το σβήνουμε και δεν ακούγονται πουθενά.'), url_for('studio_desk', ref=ref), 'deal')}}
+        # else
+          {{seals.seal(is_out, _('Η μπάντα είπε το ναι'), _('Το είπε η ίδια, με το πάσο της, στις {day}. Όποτε αλλάξει γνώμη, το σβήνει.', day=said_on|date_text('day')) if said_on else _('Το λέει η ίδια. Πριν από το ναι δεν τους ακούει και δεν τους βλέπει κανείς. Όποτε αλλάξει γνώμη, το σβήνεις.'), url_for('studio_desk', ref=ref), 'deal')}}
+        # endif
+        {{art.promises(is_band, channel) if not is_out}}
+        # include 'tv/studio_in.html'
+        # include 'tv/studio_shelf.html'
+      </section>
+
+      <section class="ms-desk" id="tour">
+        <h2>{{_('Η περιοδεία')}}</h2>
+        <form class="stu-add" method="POST" action="{{url_for('studio_date', ref=ref)}}">
+          {{form.csrf_token}}
+          <label><span>{{_('Πότε')}}</span> <input class="form-control" type="date" name="day" required min="{{first}}"></label>
+          <label><span>{{_('Πού')}}</span> <input class="form-control" name="where" required maxlength="{{longest}}" autocomplete="off" placeholder="{{_('Το μαγαζί και η πόλη')}}"></label>
+          <label class="is-wide"><span>{{_('Εισιτήρια, αν έχει')}}</span> <input class="form-control" name="url" inputmode="url" autocomplete="off" placeholder="https://"></label>
+          <button class="btn btn-primary btn-loading">{{_('Γράψ’ το')}}</button>
+        </form>
+        <p class="ms-note">{{_('Και οι παλιές μετράνε. Γράψτε όσες θυμάστε.') if is_band else _('Και οι παλιές μετράνε. Γράψε όσες θυμούνται.')}}</p>
+        # if coming
+          <h3>{{_('Έρχονται')}}</h3>
+          <ol class="stu-dates">
+            # for one in coming
+              {% call night(one) %}{{art.date(one, day_of(one))}}{{art.tickets(one)}}{% endcall %}
+            # endfor
+          </ol>
+        # endif
+        # if past
+          <h3>{{_('Έγραψαν ιστορία')}}</h3>
+          # for year, dates in past
+            <details class="stu-year" {{'open' if loop.first}}>
+              <summary><b>{{year}}</b> <small>{{plural(dates|length, '1 βραδιά', '{n} βραδιές').format(n=dates|length)}}</small> <span class="bi bi-chevron-down" aria-hidden="true"></span></summary>
+              <ol>
+                # for one in dates
+                  {% call night(one) %}<b>{{day_of(one)|date_text('tiny')}}</b> <span>{{one.where}}</span>{% endcall %}
+                # endfor
+              </ol>
+            </details>
+          # endfor
+        # endif
+
+        <h2>{{_('Τα λόγια')}}</h2>
+        <label class="ms-write"><b>{{_('Ποιοι είστε, σε μία γραμμή') if is_band else _('Ποιοι είναι, σε μία γραμμή')}}</b>
+          <textarea class="form-control" name="line" rows="1" maxlength="{{rules.LINE}}" autocomplete="off" placeholder="{{_('Αυτοί ξεκίνησαν σε μια κουζίνα.')}}" data-ms-save data-url="{{url}}">{{row.line}}</textarea></label>
+        <label class="ms-write"><b>{{_('Τι αξίζει να ξέρει ο κόσμος')}}</b>
+          <textarea class="form-control ms-lines" name="facts" rows="3" placeholder="{{_('Ηχογραφήσαμε τον δίσκο σε τρεις μέρες.') if is_band else _('Ηχογράφησαν τον δίσκο σε τρεις μέρες.')}}" data-ms-save data-url="{{url}}">{{row.facts|join('\n')}}</textarea>
+          <small>{{_('Σε κάθε γραμμή κάτι άλλο. Βγαίνουν και στο Poures MTV.')}}</small></label>
+        <label class="ms-write"><b>{{_('Πού σας βρίσκει όποιος σας αγαπήσει') if is_band else _('Πού τους βρίσκει όποιος τους αγαπήσει')}}</b>
+          <input class="form-control" name="url" value="{{row.url}}" inputmode="url" autocomplete="off" placeholder="https://" data-ms-save data-url="{{url}}"></label>
+        <p class="ms-wrong" role="alert" data-ms-wrong hidden></p>
+        # if is_band
+          <a class="btn btn-default stu-channel" href="{{url}}"><span class="bi bi-tv" aria-hidden="true"></span> {{_('Πώς βγαίνετε στο Poures MTV')}}</a>
+        # endif
+      </section>
+    </div>
+
+    # if not is_band
+      <form class="ms-bye" method="POST" action="{{url_for('studio_down', ref=ref)}}">
+        {{form.csrf_token}}
+        <button class="btn btn-default btn-loading"><span class="bi bi-trash3" aria-hidden="true"></span> {{_('Βγάλε την μπάντα από το Studio')}}</button>
+      </form>
+    # endif
+  </div>
+# endblock

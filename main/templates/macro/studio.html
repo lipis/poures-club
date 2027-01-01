@@ -1,0 +1,76 @@
+## The Studio, the club that produces bands (studio.py): its control room, and what the pages of it
+## share. studio.css has the looks.
+# import 'macro/gigs.html' as gigs
+# import 'macro/mtv_studio.html' as sleeves with context
+
+## The band behind the glass, the desk in front of it, and whoever sits there.
+# macro room()
+  <svg class="stu-room gig-art" viewBox="0 0 640 430" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+    <g class="stu-sign"><rect x="262" y="8" width="116" height="38" rx="9"/><rect class="is-light" x="276" y="20" width="14" height="14" rx="4"/><text x="302" y="35">REC</text></g>
+    <rect class="stu-frame" x="28" y="58" width="584" height="240" rx="18"/>
+    ## A picture inside of this one, so that nothing of it comes out of the window.
+    <svg x="42" y="72" width="556" height="212" viewBox="-278 -206 556 212">
+      <path class="stu-wall" d="M-300-230h600v260h-600z"/>
+      # for n in range(14)
+        <path class="stu-foam" d="M{{-292 + n * 42}}-220l21 30 21-30z"/>
+      # endfor
+      <path class="stu-floor" d="M-300-34h600v60h-600z"/>
+      {{gigs.drums(0, -22, 0.56)}}
+      {{gigs.keys(-182, 6, 0.6)}}{{gigs.bass(168, 8, 0.64)}}
+      {{gigs.voice(-62, 22, 0.66)}}
+      <path class="stu-shine" d="M-250-206h70l-130 212h-70zM-150-206h26l-130 212h-26z"/>
+    </svg>
+    ## The desk: what goes up and down by itself, and what somebody moves.
+    <path class="stu-desk" d="M58 312h524l48 130H10z"/><path class="stu-edge" d="M58 312h524l5 13H53z"/>
+    # for n in range(16)
+      # set x = 84 + n * 31.4
+      <g transform="translate({{x}} 336)" style="--n: {{n * 7 % 16}}">
+        # for up in range(5)
+          <rect class="stu-led is-{{up}}" x="-7" y="{{22 - up * 6}}" width="14" height="4" rx="1.5"/>
+        # endfor
+        <path class="stu-slot" d="M0 36v46"/><rect class="stu-fader" x="-8" y="52" width="16" height="11" rx="3"/>
+      </g>
+    # endfor
+    ## Nobody has ever seen a producer from the front.
+    <g class="stu-producer" transform="translate(232 282) scale(2.7)" stroke-width="1.5">
+      {{gigs.spud('fill="var(--oc-orange-4)"')}}
+      <path class="is-limb is-light" fill="none" d="M15 27q2-6 9-8"/>
+      <path class="is-limb" fill="none" stroke-width="5" d="M8 32Q5 2 33 2 60 2 58 31"/><path class="is-limb is-in" fill="none" style="--in: var(--oc-red-6)" stroke-width="2.4" d="M8 32Q5 2 33 2 60 2 58 31"/>
+      <rect x="2" y="26" width="11" height="17" rx="4.5" fill="var(--oc-gray-8)"/><rect x="52" y="25" width="11" height="17" rx="4.5" fill="var(--oc-gray-8)"/>
+    </g>
+  </svg>
+# endmacro
+
+## When and where a band plays. one: a date of studio.py. day: as a date. who: the band, where
+## there are more of them.
+# macro date(one, day, who='', url='')
+  <span class="stu-day"><b>{{day.day}}</b> <span>{{day|date_text('tiny')|replace(day.day|string ~ '. ', '')|replace(day.day|string ~ ' ', '')}}</span></span>
+  <span class="stu-where">
+    # if who
+      <a href="{{url}}">{{who}}</a>
+    # endif
+    <b>{{one.where}}</b>
+    <small>{{day|date_text('full')}}</small>
+  </span>
+# endmacro
+
+# macro tickets(one)
+  # if one.url
+    <a class="btn stu-tickets" href="{{one.url}}" target="_blank" rel="noopener"><span class="bi bi-ticket-perforated-fill" aria-hidden="true"></span> {{_('Εισιτήρια')}}</a>
+  # endif
+# endmacro
+
+## years: (the first, the last), or nothing.
+# macro span(years)
+{%- if years %}{{years[0]}}{% if years[1] != years[0] %}–{{years[1]}}{% endif %}{% endif -%}
+# endmacro
+
+## What we promise to a band. theirs: it reads it itself.
+# macro promises(theirs, channel)
+  <ul class="stu-promises">
+    <li><span class="bi bi-tv-fill" aria-hidden="true"></span> <span><b>Poures TV</b> {{_('Παίζετε στο Poures MTV, με το όνομά σας στην οθόνη.') if theirs else _('Παίζουν στο Poures MTV, με το όνομά τους στην οθόνη.')}} <a href="{{channel}}">{{_('Δες το')}}</a></span></li>
+    <li><span class="bi bi-broadcast-pin" aria-hidden="true"></span> <span><b>Poures Radio</b> {{_('Τα τραγούδια σας μπαίνουν ολόκληρα, ανάμεσα στον Μπαχ και στον Μπετόβεν.') if theirs else _('Τα τραγούδια τους μπαίνουν ολόκληρα, ανάμεσα στον Μπαχ και στον Μπετόβεν.')}} <a href="{{url_for('station_page')}}">{{_('Άκουσέ το')}}</a></span></li>
+    <li><span class="bi bi-calendar2-heart-fill" aria-hidden="true"></span> <span><b>{{_('Οι συναυλίες')}}</b> {{_('Γράφετε πού παίζετε, και το λένε η TV και το ραδιόφωνο.') if theirs else _('Γράφουν πού παίζουν, και το λένε η TV και το ραδιόφωνο.')}}</span></li>
+    <li><span class="bi bi-vinyl-fill" aria-hidden="true"></span> <span><b>{{_('Δικά σας') if theirs else _('Δικά τους')}}</b> {{_('Η μουσική μένει δική σας. Την παίρνετε πίσω με ένα πάτημα, την ίδια στιγμή.') if theirs else _('Η μουσική μένει δική τους. Την παίρνουν πίσω με ένα πάτημα, την ίδια στιγμή.')}}</span></li>
+  </ul>
+# endmacro

@@ -1877,6 +1877,56 @@
   }
 }
 
+/* The Studio -------------------------------------------------------------------------------- */
+.tv-studio {
+  background: url('/p/img/tour/studio.jpg') 100% 50% / cover;
+  .ts-in {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--oc-grape-9) 32%, var(--oc-gray-9)) 30%, transparent 78%);
+  }
+  .ts-top {
+    padding: 0.2em 0.7em;
+    border-radius: 0.3em;
+    background: var(--oc-orange-3);
+    color: var(--oc-gray-9);
+  }
+  .ts-head {
+    font-size: 3.6em;
+    font-weight: 900;
+    overflow-wrap: break-word;
+  }
+  .ts-line .bi {
+    color: var(--oc-orange-3);
+  }
+  .ms-type {
+    text-align: left;
+  }
+  @container spot (max-width: 420px) {
+    .ts-head {
+      font-size: 1.6em;
+    }
+    .ts-line {
+      font-size: 0.9em;
+    }
+    .mb-record {
+      width: 30cqw;
+    }
+  }
+  /* The words under the records. */
+  @container spot (max-aspect-ratio: 3/2) {
+    .ts-in {
+      grid-template-columns: minmax(0, 1fr);
+      background: linear-gradient(transparent 20%, color-mix(in srgb, var(--oc-grape-9) 32%, var(--oc-gray-9)) 66%);
+    }
+    .ts-say {
+      grid-row: 2;
+    }
+    .mb-record {
+      width: min(56cqw, 42cqh);
+    }
+  }
+}
+
 /* The tape ----------------------------------------------------------------------------- */
 .tv-vhs {
   background: url('/p/img/tour/warcraft3.jpg') 100% 0 / cover;

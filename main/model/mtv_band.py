@@ -4,8 +4,9 @@ import model
 
 
 class MtvBand(model.Base):
-  """A band on Poures MTV (mtv_bands.py says what a record and a song have). The one with a file of
-  its own (band.py) has the id 'first', and in here only how it is on the channel."""
+  """A band on Poures MTV (mtv_bands.py says what a record and a song have), and in the Studio, the
+  club that produces them (studio.py). The one with a file of its own (band.py) has the id 'first',
+  and in here only how it is on the channel."""
 
   name = ndb.StringProperty(default='')
   records = ndb.JsonProperty(default=[])
@@ -28,3 +29,8 @@ class MtvBand(model.Base):
   passes = ndb.IntegerProperty(default=0)
   came = ndb.DateTimeProperty()
   heard = ndb.IntegerProperty(default=0)
+  # In the Studio since then, or None. deal: the yes of the band to all that the Studio does with its
+  # music, as `yes` above. dates: of its tour (studio.py says what one has).
+  signed = ndb.DateTimeProperty()
+  deal = ndb.JsonProperty(default=None)
+  dates = ndb.JsonProperty(default=[])

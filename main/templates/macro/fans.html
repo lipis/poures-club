@@ -1,5 +1,5 @@
 ## The things of the Poures Fan Club (fans.py). The two colours of a section, --scarf and
-## --scarf-2, come from .fan-tennis and .fan-garmin (fans.css).
+## --scarf-2, come from .fan-tennis, .fan-garmin and .fan-studio (fans.css).
 # from 'macro/potato.html' import body
 
 ## A scarf that hangs from x0 to x1, in n stripes: it starts at top, it is as high as it says and
@@ -57,12 +57,12 @@
 # endmacro
 
 ## Somebody in the stand. fan_db: whoever is looking, if they are a fan. is_known: whether they may
-## know who the others are.
-# macro seat(one, key, fan_db, is_known)
+## know who the others are. scarf: the class with their colours, where not everybody has the same.
+# macro seat(one, key, fan_db, is_known, scarf='')
   # set mine = fan_db and one.fan.number == fan_db.number
   # set who = one.user if one.user and (is_known or mine)
   # set name = _('Εσύ') if mine else who.nickname if who else 'No. %d'|format(one.fan.number)
-  <span class="fan-seat {{'is-me' if mine}}" title="{{name}}">
+  <span class="fan-seat {{'is-me' if mine}} {{scarf}}" title="{{name}}">
     {{fan('%s-%d'|format(key, one.fan.number), who.avatar_url_size(96) if who else '')}}
     # if mine
       <b>{{name}}</b>

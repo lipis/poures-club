@@ -37,8 +37,15 @@
         <p>{{_('Όλοι ακούμε το ίδιο, την ίδια στιγμή. Τα νέα είναι στις ακριβώς, και παίζει και με κλειδωμένη οθόνη.')}}</p>
       </section>
 
+      # if bands
+        <section class="st-bands">
+          <h2><a href="{{url_for('club_studio')}}"><img src="/p/img/clubs/studio.svg" alt="" width="36" height="36"> {{_('Και οι μπάντες του Studio')}}</a></h2>
+          <p>{{_('Μπαίνουν ανάμεσα, με ολόκληρα τραγούδια.')}} {% for ref, name in bands %}<a href="{{url_for('studio_band', ref=ref)}}">{{name}}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>
+        </section>
+      # endif
+
       <section class="st-songs">
-        <h2>{{_('Ό,τι παίζει έχει κλείσει τα εκατό')}}</h2>
+        <h2>{{_('Τα άλλα έχουν κλείσει τα εκατό') if bands else _('Ό,τι παίζει έχει κλείσει τα εκατό')}}</h2>
         <ul>
           # for name, song, year in songs
             <li data-st-song="{{name}}">
