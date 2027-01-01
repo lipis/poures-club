@@ -98,8 +98,8 @@ from .academy import *
 from .snow import *
 from .mountain import *
 from .academy_now import *
-from .academy_calls import *
 from .academy_welcome import *
+from .academy_calls import *
 from .diplomas import *
 from .athletes import *
 from .athlete_details import *

@@ -20,13 +20,13 @@
       color: var(--oc-gray-7);
       font-size: 16px;
     }
-    .friend-tour {
-      min-height: 44px;
-      margin-top: 12px;
-      color: var(--oc-teal-9);
-      font-weight: 700;
-    }
   }
+}
+.friend-tour {
+  min-height: 44px;
+  margin-bottom: 14px;
+  color: var(--oc-teal-9);
+  font-weight: 700;
 }
 .friend-cards {
   display: grid;

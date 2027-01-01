@@ -1,9 +1,7 @@
 ## The potatoes of the Poures Academy (academy/home.html), one for each of its sports, out there
 ## and not in a frame: scene('running'), scene('riding'), scene('tennis'), scene('snow'). They stand
 ## at the bottom of a drawing that a card cuts as wide as it is. Two more are for the days that nobody
-## has a photo of yet (academy/own.html): scene('mountain') and scene('shop'). scene('friends') is one
-## of us and one of a club that we are friends with. What has a class of scene-* in it moves in the
-## welcome (academy/welcome.html), and stands still anywhere else.
+## has a photo of yet (academy/own.html): scene('mountain') and scene('shop').
 # from 'macro/potato.html' import beanie, body, headband, helmet
 
 # set ink = '#343a40'
@@ -113,7 +111,9 @@
   <svg viewBox="{{'-14 -6 106 101' if key == 'riding' else '-8 2 82 80'}}" stroke="{{ink}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{potato_of(key, 'crew-alone')}}</svg>
 # endmacro
 
-## key: of the sport. The ground is at 128.
+## key: of the sport, or 'friends' for one of us with one of a club that we are friends with. The
+## ground is at 128. What has a class of scene-* in it moves in the welcome (academy/welcome.html),
+## and stands still anywhere else.
 # macro scene(key)
   <svg class="academy-scene" viewBox="0 0 400 160" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
     # if key == 'running'
@@ -138,7 +138,9 @@
       # for x, y, size in [(20, 104, 1), (52, 112, 0.7), (338, 124, 0.75), (372, 126, 1.1), (200, 112, 0.6)]
         <g transform="translate({{x}} {{y}}) scale({{size}})"><path d="M-3-6h6V6h-6z" fill="#495057"/><path d="M0-58L14-34H8L19-16H11L23 0H-23L-11-16H-19L-8-34H-14z" fill="#2b8a3e"/><path d="M0-58L10-41 3-44-2-38-10-41zM9-32l6 9.500-7-3-6 6-7-6-8 3L-9-32q9 4 18 0z" fill="#fff"/></g>
       # endfor
-      <path d="M-140 92H-60Q60 98 180 116 320 138 470 134V170H-140z" fill="#fff"/><path d="M-140 128H-60Q90 122 220 142 330 156 470 150V170H-140z" fill="#d0ebff"/>
+      ## The snow goes on to the left, for the welcome.
+      <path d="M-140 92H-58V170H-140z" fill="#fff"/><path d="M-140 128H-58V170H-140z" fill="#d0ebff"/>
+      <path d="M-60 92Q60 98 180 116 320 138 470 134V170H-60z" fill="#fff"/><path d="M-60 128Q90 122 220 142 330 156 470 150V170H-60z" fill="#d0ebff"/>
     # elif key == 'shop'
       <path d="M-60-10H460V132H-60z" fill="#ffe8cc"/><path d="M-60 128H460V170H-60z" fill="#ced4da"/><path d="M-60 128H460" stroke="#adb5bd" stroke-width="3"/>
       ## What is in the window, and the door.

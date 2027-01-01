@@ -58595,7 +58595,8 @@ class AppTest(unittest.TestCase):
 
     def waiting():
       self.sign_out()
-      people = self.page('/academy/welcome/').split('class="aw-people"')[1].split('</ul>')[0]
+      scene = self.page('/academy/welcome/').split('class="aw-scene is-people')[1]
+      people = scene.split('class="aw-people"')[1].split('</ul>')[0]
       return [name.strip() for name in re.findall(r'<b>(.*?)</b>', people, re.S)]
 
     self.assertEqual(waiting(), ['Alice'])

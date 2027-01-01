@@ -184,8 +184,8 @@ export const initPage = (): void => {
   initAuth();
   if (html.contains('user-list')) initUserList();
   if (html.contains('user-merge')) initUserMerge();
-  initAcademyNow();
   initAcademyWelcome();
+  initAcademyNow();
   initAgents();
   initAnnex();
   initClear();

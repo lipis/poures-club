@@ -1426,15 +1426,15 @@ it at the bottom of every page.
 - **`/academy/press/` is for whoever writes about it.** The news are what has been signed, and what
   the blackboard says. Next to them are the numbers, the logo to take, and whom to ask: the
   press officer of its own team, and until there is one the owner.
-- **The coach of the players** is whoever has the first seat in the box of the one who runs
-  the tennis (Teams). Nobody picks them again. In the same way the instructor of the snow is
-  whoever has the first seat in the Snow box of the owner, and is on the page of Snow too.
 - **Its welcome takes a minute** and plays by itself, at `/academy/welcome/`: the four sports, the
   tennis tour, the clubs that it is friends with, who waits for whoever is new, and where we stand
   that day. Four people at most have their name in it: whoever runs the Academy, the coaches, and
   then its own team. The same goes for the clubs, and whoever links us with them is only a number.
   There is nothing to press but a pause. A button on the page of the Academy opens it, another one
   next to its friends, and one under every call.
+- **The coach of the players** is whoever has the first seat in the box of the one who runs
+  the tennis (Teams). Nobody picks them again. In the same way the instructor of the snow is
+  whoever has the first seat in the Snow box of the owner, and is on the page of Snow too.
 - **The page** has the four of them and the staff by name, and the rules of the house.
   Everybody else is a number there, or an animal: how many they are, how far they have been, and
   the best that they have done.

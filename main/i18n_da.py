@@ -10122,6 +10122,7 @@ DA = {
   'Κάθε αγώνας μετράει στην κατάταξη. Στα Slam παίζουμε για το τρόπαιο, και οι καλύτεροι της χρονιάς πάνε στα Poures Finals.': 'Hver kamp tæller på ranglisten. I vores Slams spiller vi om pokalen, og årets bedste går til Poures Finals.',
   'Πού βρισκόμαστε σήμερα': 'Her står vi i dag',
   'στο επιτελείο': 'i staben',
+  'Έξω από το γήπεδο, φίλοι. Μέσα, κανείς δεν χαρίζει πόντο.': 'Venner uden for banen. Inde på den forærer ingen et point væk.',
   'φιλικό club': 'venskabsklub',
   'φιλικά club': 'venskabsklubber',
   'Ποιοι σε περιμένουν': 'Hvem der venter på dig',

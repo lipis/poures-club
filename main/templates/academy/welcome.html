@@ -99,11 +99,11 @@
       <h2>{{_('Φίλοι της Academy')}}</h2>
       ## With more of them there is no room for it on a phone.
       # if friends|length < 3
-        <p>{{_('Άλλα club που τα πάμε καλά, και όσοι μας ενώνουν.')}}</p>
+        <p>{{_('Έξω από το γήπεδο, φίλοι. Μέσα, κανείς δεν χαρίζει πόντο.')}}</p>
       # endif
       <ul class="aw-people">
         # for club in friends
-          {{person(mark(club), club.line or (partner_since(club) if club.since), club_name(club), loop.index)}}
+          {{person(mark(club), _(club.line) if club.line else partner_since(club) if club.since, club_name(club), loop.index)}}
         # endfor
       </ul>
       # if friends_count

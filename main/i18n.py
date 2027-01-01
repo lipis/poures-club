@@ -10557,6 +10557,7 @@ EN = {
   'Κάθε αγώνας μετράει στην κατάταξη. Στα Slam παίζουμε για το τρόπαιο, και οι καλύτεροι της χρονιάς πάνε στα Poures Finals.': 'Every match counts for the ranking. At the Slams we play for the trophy, and the best of the year go to the Poures Finals.',
   'Πού βρισκόμαστε σήμερα': 'Where we stand today',
   'στο επιτελείο': 'on the staff',
+  'Έξω από το γήπεδο, φίλοι. Μέσα, κανείς δεν χαρίζει πόντο.': 'Friends off the court. On it, nobody gives a point away.',
   'φιλικό club': 'friendly club',
   'φιλικά club': 'friendly clubs',
   'Ποιοι σε περιμένουν': 'Who is waiting for you',
