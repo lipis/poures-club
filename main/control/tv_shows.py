@@ -66,6 +66,7 @@ import tracks
 from . import live
 from . import tv_replay
 from . import tv_spots
+from . import tv_virtual
 from .bet import bet_url
 from .bet import dinner_url
 from .camps import name_of as camp_name
@@ -778,6 +779,18 @@ def whole(live_db, cup='', day=None, is_short=False):
     surface=live_db.surface,
     look=live_db.look,
     views=live_store.crowd(live_db).views,
+  )
+
+
+@show('virtual', 'Αγώνας υπό κατασκευή', 'VIRTUAL', 'cone-striped')
+def virtual(viewer):
+  """Two potatoes on a court that isn't ready yet, for as long as there is no match of ours to play
+  again, and whenever somebody puts it on (tv_virtual.py)."""
+  yield scene(
+    'virtual',
+    tv_virtual.film(viewer.today.toordinal())['length'],
+    line=_('Εικονικός. Κανείς δεν παίζει τώρα, και δεν μετράει πουθενά.'),
+    address=tv_virtual.address(viewer.today.toordinal()),
   )
 
 

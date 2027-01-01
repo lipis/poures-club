@@ -22,7 +22,8 @@ running all the time").
    specific times"): at four a match from its first point to its last, at seven what the next
    one can end, at eight the news, at ten the final of a Slam, and on Sunday the week from its
    beginning. A show for one day of the week says so under the set, so that somebody can wait
-   for it. Without a match that has all of its points there is no such hour (replays.py).
+   for it. Until there is a match with all of its points (replays.py), two
+   potatoes play one on a court that isn't ready yet (control/tv_virtual.py).
 5. Whoever has had enough tennis turns to New York with one tap, and that is where their TV
    opens the next time. It is their own browser that remembers it. Poker is for us alone
    (Lipis, the same day: "nothing public. Underground, think underground"), so to anybody else
@@ -151,6 +152,14 @@ CHANNELS = (
         ('replay', 'reunion', 'rivals', 'random', 'press', 'camps'),
         needs='replay',
         bell='replay',
+      ),
+      # Until there is one of ours (control/tv_virtual.py): of two that begin together it is the
+      # first one.
+      Zone(
+        16,
+        'Υπό κατασκευή',
+        ('virtual', 'reunion', 'rivals', 'random', 'press', 'camps'),
+        needs='virtual',
       ),
       Zone(
         17,

@@ -34,6 +34,7 @@ type Film = {
 // point or a match point it lets go by itself, for those are the ones to see.
 const FAST = 9;
 const FAST_AT_BREAK = 3;
+export const SPEED = {fast: FAST, atBreak: FAST_AT_BREAK};
 const LEAP = 10; // seconds, back or ahead, with a key
 const DROP = 60; // times faster: the ball of a point that they have left is on the ground
 const LONG = 14; // letters that need the whole wall behind the court
@@ -42,7 +43,7 @@ const GAP = 500; // ms. Nobody was looking for longer than that: the clock waite
 /** The same one again, or the next show about it, doesn't need it twice. */
 const asked = new Map<string, Promise<string>>();
 
-const ask = (url: string): Promise<string> => {
+export const ask = (url: string): Promise<string> => {
   const known = asked.get(url);
   if (known) return known;
   const answer = fetch(url, {
@@ -61,7 +62,21 @@ export const prepare = (scenes: HTMLElement[]): void => {
       void ask(dataset.replay || '').catch(() => {});
 };
 
-export class Replay {
+/** What the channel needs of a match that it plays, one of ours or the one under construction
+ * (virtual-match.ts). */
+export interface Played {
+  readonly url: string;
+  isOver: boolean;
+  isFast: boolean;
+  at: number; // seconds from the beginning
+  readonly left: number;
+  tick(): void;
+  show(): void;
+  hurry(): void;
+  leap(by: 1 | -1): void;
+}
+
+export class Replay implements Played {
   readonly url: string;
   isOver = false; // or it never came
   isFast = false;

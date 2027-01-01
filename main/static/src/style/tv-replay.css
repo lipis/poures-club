@@ -2,7 +2,8 @@
    matches (live-stage.css), its colours (courts.css) and their scoreboard (live.css) on the
    whole screen of the channel, and under them a line with the sets, to go back or ahead on. */
 
-.sh-replay {
+.sh-replay,
+.sh-virtual {
   background: var(--oc-gray-9);
   cursor: default;
   .ts-in {

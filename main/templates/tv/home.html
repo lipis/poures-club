@@ -116,6 +116,28 @@
     </section>
   # endif
 
+  # if not again
+    ## Until somebody has counted one of ours to its last point (control/tv_virtual.py).
+    <section class="tv-again">
+      <h2>{{_('Αγώνας υπό κατασκευή')}}</h2>
+      <p>{{_('Ώσπου να έχουμε δικούς μας αγώνες να ξαναδούμε, παίζουν δύο πατάτες. Εικονικός, όχι ζωντανός.')}}</p>
+      <ul>
+        <li>
+          <a href="{{url_for('tv_virtual')}}">
+            <span class="tv-again-court is-virtual">
+              <svg viewBox="0 -12 237.700 133.700" aria-hidden="true"><path d="M8 0h221.700v109.700H8zM8 0l46.850 54.850L8 109.700M54.850 0v109.700M54.850 0l64 54.850-64 54.850M54.850 54.850h128M118.850-8v125.700M182.850 0v109.700M182.850 0l-64 54.850 64 54.850M229.700 0l-46.850 54.850 46.850 54.850"/></svg>
+              <img src="/p/img/tv/virtual-0.svg" alt="">
+              <img src="/p/img/tv/virtual-1.svg" alt="">
+              <span class="bi bi-play-fill" aria-hidden="true"></span>
+              <small>UNDER CONSTRUCTION</small>
+            </span>
+            <b>{{_('Πουρές')}} – {{_('Τηγανητή')}}</b>
+          </a>
+        </li>
+      </ul>
+    </section>
+  # endif
+
   <div class="ll-grid">
     # if older
       <section>
