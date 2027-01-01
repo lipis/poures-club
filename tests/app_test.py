@@ -56182,6 +56182,33 @@ class AppTest(unittest.TestCase):
   def today(self):
     return day_in_greece()
 
+  def test_the_admins_have_everybody_in_a_box_under_the_academy(self):
+    self.in_team(self.bob)
+    self.second_job(self.bob, self.carol, role='agent')
+
+    def listed(view):
+      """The name of the group, and {who is in it: whether they have no diploma}."""
+      page = self.page('/admin/user/?view=%s' % view)
+      rows = re.findall(
+        r'(?s)<span class="ul-title">\s*<b>(.*?)</b>(.*?)<span class="ul-meta">', page
+      )
+      groups = re.findall(r'<li class="ul-group" aria-hidden="true">(.*?)</li>', page)
+      return groups, {name: 'No diploma' in row for name, row in rows}
+
+    self.login(self.admin)
+    self.assertEqual(listed('teams'), (['Teams'], {'Kenji Drop': False}))
+    self.with_diplomas()
+    self.login(self.admin)
+    both = {'Carol': True, 'Kenji Drop': True}
+    self.assertEqual(listed('teams'), (['Academy'], both))
+    # Among the members Carol is one like any other, and Kenji isn't there.
+    everyone = listed('all')[1]
+    self.assertIs(everyone['Carol'], False)
+    self.assertNotIn('Kenji Drop', everyone)
+    self.both_sign(self.carol)
+    self.login(self.admin)
+    self.assertEqual(listed('teams')[1], both | {'Carol': False})
+
   def test_whoever_was_in_a_box_before_stays_there(self):
     kenji, contract_db = self.in_team(self.bob)
     second = self.second_job(self.bob, self.carol, role='agent')

@@ -5,7 +5,9 @@ views and counts are worked out here instead of with datastore queries
 (no extra indexes, and every chip can show its number).
 
 Whoever comes from outside for somebody's team (teams.py) is no member: they have a
-view of their own, and are in no other.
+view of their own, and are in no other. Whoever sits in a box is part of the Academy, so
+while it is open that view has its name, and the members who sit in one are there too.
+`staff` is the keys of those members (control/user.py), None while the Academy is closed.
 """
 
 import datetime
@@ -22,6 +24,9 @@ MAIN = [
   ('lobby', 'In the lobby', 'door-closed', lambda u: u.active and u.in_lobby),
   ('teams', 'Teams', 'person-badge', lambda u: True),
 ]
+
+# The 'teams' view while the Academy is open.
+ACADEMY = 'Academy', 'mortarboard'
 
 # Views that are a club's players: the list says so in its title and offers
 # "Add player" (call a member to the club, or add someone new) instead of
@@ -138,14 +143,22 @@ def pick_sort(order):
   return order if order in dict(SORTS) else DEFAULT_SORT
 
 
-def chips(user_dbs):
+def _in_view(user_dbs, view, staff):
+  test = _TESTS.get(view, _TESTS['all'])
+  joins = staff if view == 'teams' and staff else ()
+  return [u for u in user_dbs if test(u) or u.key in joins]
+
+
+def chips(user_dbs, staff=None):
   """(main, attention): lists of dicts with key/label/icon/count. The lobby, the
   teams and the attention views only appear when someone is in them."""
 
   def build(views, keep_empty):
     out = []
     for key, label, icon, _ in views:
-      count = sum(1 for u in user_dbs if _TESTS[key](u))
+      if key == 'teams' and staff is not None:
+        label, icon = ACADEMY
+      count = len(_in_view(user_dbs, key, staff))
       if count or keep_empty(key):
         out.append({'key': key, 'label': label, 'icon': icon, 'count': count})
     return out
@@ -180,6 +193,14 @@ def group_label(u):
   return _GROUP_LABEL[group_of(u)]
 
 
+def labels(view, staff=None):
+  """What each of a view stands under in the Smart order: a function of them. The Academy is
+  one group, wherever they come from."""
+  if view == 'teams' and staff is not None:
+    return lambda u: ACADEMY[0]
+  return group_label
+
+
 def _name(u):
   return (u.nickname or u.name or '').lower()
 
@@ -205,10 +226,9 @@ def _sort_key(order):
   return lambda u: u.modified or _OLD
 
 
-def apply(user_dbs, view, order):
+def apply(user_dbs, view, order, staff=None):
   """Members in the view, sorted. Elo puts non-players last."""
-  test = _TESTS.get(view, _TESTS['all'])
-  user_dbs = [u for u in user_dbs if test(u)]
+  user_dbs = _in_view(user_dbs, view, staff)
   order = pick_sort(order)
   if order == '-elo':
     players = [u for u in user_dbs if u.is_player]
