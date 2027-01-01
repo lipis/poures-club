@@ -6,6 +6,9 @@ The short list. If you want to change something here, talk about it first.
 
 - **For fun, for friends.** A feature is worth it if it gets people playing
   more often or makes a better story afterwards.
+- **Privacy comes first.** As simple as that.
+- **No emails.** The site never sends one to a user, whatever it is about. Only the admins may
+  get one, for something internal, and only when it is really necessary.
 - **Tennis first.** The other clubs never push it off the front page. A member
   who doesn't play tennis lands on their own clubs instead, and whoever is new in the
   lobby, with tennis on top.
@@ -525,7 +528,7 @@ The short list. If you want to change something here, talk about it first.
 - Pages from the server, swapped in place with htmx. No big front-end framework.
 - Whoever signs in stays in on that device: there is no box to tick for it.
 - Google is the only sign-in, and phone notifications are the only messages. No
-  passwords, no email: not even a button that writes one. An invitation goes by WhatsApp or
-  as a link.
+  passwords, and no emails to users: not even a button that writes one. An invitation goes by
+  WhatsApp or as a link.
 - The CSS base and the scripts are our own and small. No jQuery, no Bootstrap.
 - Every merge goes live by itself, with no manual step.
