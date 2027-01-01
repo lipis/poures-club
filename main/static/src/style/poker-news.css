@@ -139,10 +139,11 @@
   a {
     color: inherit;
     text-decoration: none;
-    /* A tap anywhere on the sheet. */
+    /* A tap anywhere on the sheet, also on the photo. */
     &::after {
       content: '';
       position: absolute;
+      z-index: 1;
       inset: 0;
     }
   }
