@@ -821,6 +821,10 @@ member can host.
 - Friends without an account join as guests, from a link or a QR code. It opens that one
   night, and once the night is over nothing any more. Whoever sat at the table can still
   see how it ended, without the money.
+- **When somebody buys in again, tops up or leaves, the phones of the table say so**, with the
+  amount, the pot and how many still play. It is for whoever still has money in the game, in a
+  tournament too, and never for whoever tapped it. It rings a minute later, when that tap can't be
+  taken back any more, so a slip is no news, and neither is the first buy-in of each.
 - The site keeps the pot, the clock, the blinds, who is out and who gets paid.
   A night closes only when the money adds up. One that everybody forgot closes
   by itself a day after the last tap.

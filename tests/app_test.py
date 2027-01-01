@@ -40005,6 +40005,154 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.get(url).status_code, 302)
     self.assertEqual(self.client.get(url + 'qr.svg').status_code, 404)
 
+  def table_hears(self):
+    """What has rung since the last time, a minute after the taps: [(who, title, body)]."""
+    del self.heard[:]
+    self.run_tasks()
+    return sorted((one.to, one.title, one.body) for one in self.heard)
+
+  def test_poker_the_table_hears_who_puts_more_in_and_who_leaves(self):
+    import poker
+
+    self.poker_players()
+    self.carol.clubs, self.carol.lang = ['poker'], 'en'
+    self.carol.put()
+    night_db = self.new_night()
+    url = '/poker/%d/' % night_db.key.id()
+    alice, bob, carol = ('u%d' % u.key.id() for u in (self.alice, self.bob, self.carol))
+    for user_db in (self.bob, self.carol, self.member_of('dave', 'poker')):
+      self.login(user_db)
+      self.act(url, do='in')
+    self.login(self.alice)
+    self.act(url, do='guest', name='Nikos')
+    # That is how every night starts, so it is no news. Dave is there and doesn't play.
+    for player in (alice, bob, carol, 'g1'):
+      self.act(url, do='buy', player=player, amount='20')
+    self.assertEqual(self.table_hears(), [])
+    # Bob tops up: whoever has money on the table hears it, each in their language.
+    self.login(self.bob)
+    self.act(url, do='buy', amount='10')
+    [task] = self.taskqueue.get_filtered_tasks()
+    left = task.eta_posix - datetime.now(UTC).timestamp()
+    self.assertGreater(left, poker.UNDO_SECONDS)  # he can't take it back by then
+    self.assertEqual(
+      self.table_hears(),
+      [
+        ('alice', 'Bob: top up 10\u00a0€', 'Pot: 90\u00a0€ · Παίζουν: 4'),
+        ('carol', 'Bob: top up 10\u00a0€', 'Pot: 90\u00a0€ · Playing: 4'),
+      ],
+    )
+    self.assertEqual({one.url.split('.club')[-1] for one in self.heard}, {url})
+    # A slip is never said, nor a tap that didn't go through.
+    self.act(url, do='buy', amount='20')
+    self.act(url, do='undo', n=night_db.key.get(use_cache=False).actions[-1]['n'])
+    self.act(url, do='buy', amount='500')
+    self.assertEqual(self.table_hears(), [])
+    # The host taps for a guest, and has no need to hear it.
+    self.login(self.alice)
+    self.act(url, do='out', player='g1', custom='0')
+    heard = self.table_hears()
+    self.assertEqual([who for who, _title, _body in heard], ['bob', 'carol'])
+    self.assertEqual(heard[0][1:], ('Nikos φεύγει με 0\u00a0€', 'Pot: 90\u00a0€ · Παίζουν: 3'))
+    self.assertEqual(heard[1][1], 'Nikos leaves with 0\u00a0€')
+    self.act(url, do='buy', player='g1', amount='30')
+    self.assertEqual(
+      self.table_hears()[0], ('bob', 'Nikos: rebuy 30\u00a0€', 'Pot: 120\u00a0€ · Παίζουν: 4')
+    )
+    # Whoever has left hears nothing more.
+    self.login(self.bob)
+    self.act(url, do='out', custom='45')
+    self.assertEqual([who for who, *_ in self.table_hears()], ['alice', 'carol'])
+    self.login(self.carol)
+    self.act(url, do='out', custom='0')
+    self.assertEqual([who for who, *_ in self.table_hears()], ['alice'])
+    # With nobody left there is nobody to tell, and a mistake that is put right is no news.
+    self.login(self.alice)
+    self.act(url, do='out', player='g1', custom='0')
+    self.act(url, do='out', custom='75')
+    self.act(url, do='close')
+    self.assertEqual(self.table_hears(), [])
+    self.act(url, do='reopen')
+    self.act(url, do='buy', player=bob, amount='10')
+    self.act(url, do='buy', player=carol, amount='10')
+    self.assertEqual(self.table_hears(), [])
+
+  def test_poker_the_table_of_a_tournament_hears_it_too(self):
+    self.poker_players()
+    self.carol.clubs = ['poker']
+    self.carol.put()
+    night_db = self.new_tournament()
+    url = '/poker/%d/' % night_db.key.id()
+    alice, bob, carol = ('u%d' % u.key.id() for u in (self.alice, self.bob, self.carol))
+    for user_db in (self.bob, self.carol):
+      self.login(user_db)
+      self.act(url, do='in')
+    self.login(self.alice)
+    for name in ('Nikos', 'Petros', 'Yorgos'):
+      self.act(url, do='guest', name=name)
+    for player in (alice, bob, carol, 'g1', 'g2', 'g3'):
+      self.act(url, do='buy', player=player, times='1')
+    self.act(url, do='start')
+    self.assertEqual(self.table_hears(), [])
+    titles = lambda: [(who, title) for who, title, _body in self.table_hears()]
+    # Out, and back in. Until nobody can come in any more, no place has its prize yet.
+    self.login(self.bob)
+    self.act(url, do='bust')
+    self.assertEqual(
+      self.table_hears(),
+      [(who, 'Bob βγήκε', 'Pot: 60\u00a0€ · Παίζουν: 5') for who in ('alice', 'carol')],
+    )
+    self.act(url, do='buy', times='2')
+    self.assertEqual(titles(), [(who, 'Bob: rebuy ×2 20\u00a0€') for who in ('alice', 'carol')])
+    # The most in one go is one piece of news.
+    self.login(self.alice)
+    self.act(url, do='level', level='4')
+    self.act(url, do='max')
+    both = 'Alice: rebuy ×2 + add-on 30\u00a0€'
+    self.assertEqual(titles(), [('bob', both), ('carol', both)])
+    self.act(url, do='next')
+    for player in ('g1', 'g2', 'g3'):
+      self.act(url, do='bust', player=player)
+    self.assertEqual(len(self.table_hears()), 6)  # three out, and the host has tapped them
+    self.login(self.carol)
+    self.act(url, do='bust')
+    third = self.table_hears()
+    self.assertEqual([who for who, *_ in third], ['alice', 'bob'])
+    # The last one in has won, and sees it.
+    self.login(self.bob)
+    self.act(url, do='bust')
+    self.assertEqual(self.table_hears(), [])
+
+  def test_poker_the_table_of_a_secret_night_hears_it_by_its_own_link(self):
+    import poker_notify
+
+    self.poker_players()
+    url, alice, bob = '/poker/2026/', *('u%d' % u.key.id() for u in (self.alice, self.bob))
+    # Nothing leaves a rehearsal.
+    night_db = self.new_year_night(real=False)
+    self.login(self.alice)
+    self.act(url, do='guest', user=self.bob.key.id())
+    self.act(url, do='yes', user=self.bob.key.id())
+    self.act(url, do='begin')
+    for _ in range(2):
+      self.act(url, do='buy', player=bob, amount='20')
+    self.assertEqual(len(night_db.key.get(use_cache=False).actions), 2)
+    self.assertEqual(self.table_hears(), [])
+    # The real one.
+    self.act(url, do='official')
+    self.act(url, do='yes', user=self.bob.key.id())
+    self.send_news(night_db)
+    self.assertIsNone(poker_notify.start(night_db, night_db.starts_at))
+    for player in (alice, bob):
+      self.act(url, do='buy', player=player, amount='50')
+    self.table_hears()
+    self.login(self.bob)
+    self.act(url, do='buy', amount='20')
+    self.assertEqual(
+      self.table_hears(), [('alice', 'Bob: top up 20\u00a0€', 'Pot: 120\u00a0€ · Παίζουν: 2')]
+    )
+    self.assertIn('/invitation/%s/?night=1' % night_db.token, self.heard[0].url)
+
   def test_poker_cash_night(self):
     from datetime import datetime
     from datetime import timedelta
