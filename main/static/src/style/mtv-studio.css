@@ -1,0 +1,1054 @@
+/* The studio of Poures MTV (templates/tv/studio.html and tv/studio_band.html, site/mtv-studio.ts).
+   A band has the colours of the channel (.ms-paint in mtv.css), and its sleeve is its cover, or its
+   name as big as it gets. */
+.ms {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 44px;
+  > :not(dialog) {
+    min-width: 0;
+    margin: 0;
+  }
+  h2 {
+    margin: 0 0 12px;
+  }
+  :where(p, ul, form) {
+    margin: 0;
+  }
+  ul {
+    padding: 0;
+    list-style: none;
+  }
+}
+
+/* On the air ------------------------------------------------------------------- */
+.ms-lamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.3em 0.65em;
+  border-radius: 7px;
+  background: var(--oc-gray-7);
+  color: var(--oc-white);
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  white-space: nowrap;
+  &.is-on {
+    background: var(--oc-red-7);
+    &::before {
+      width: 0.6em;
+      height: 0.6em;
+      border-radius: 0.2em;
+      background: currentcolor;
+      content: '';
+      animation: ms-blink 1.6s steps(1) infinite;
+    }
+  }
+  &.is-waiting {
+    background: var(--oc-yellow-4);
+    color: var(--oc-gray-9);
+  }
+}
+@keyframes ms-blink {
+  60% {
+    opacity: 0.25;
+  }
+}
+.ms-air {
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--oc-gray-9);
+  color: var(--oc-white);
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    padding: 14px 16px 12px;
+  }
+  p {
+    flex: 1 1 10em;
+    min-width: 0;
+    font-size: 17px;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+    b {
+      margin-right: 0.3em;
+      font-family: var(--font-family-display);
+      font-size: 1.15em;
+      font-weight: 800;
+    }
+    span {
+      color: var(--oc-gray-4);
+    }
+  }
+  .ms-eyes {
+    flex: none;
+    font-variant-numeric: tabular-nums;
+    b {
+      margin: 0 0 0 0.2em;
+    }
+  }
+}
+/* A line that goes by the clock: --at is how far it is, in pixels. */
+.ms-line {
+  position: relative;
+  height: 84px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--oc-white) 6%, var(--oc-gray-9));
+  > div {
+    position: absolute;
+    inset: 0;
+    transform: translateX(calc(var(--at, 0) * -1px));
+    transition: transform 1s linear;
+    &.is-new {
+      transition: none;
+    }
+  }
+  /* Now. */
+  &::after {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 15%;
+    width: 3px;
+    background: var(--oc-red-6);
+    box-shadow: 0 0 12px var(--oc-red-6);
+    content: '';
+  }
+}
+.ms-turn {
+  position: absolute;
+  top: 24px;
+  bottom: 10px;
+  left: calc(var(--from) * 1px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: calc(var(--long) * 1px - 4px);
+  padding: 0 10px 0 16px;
+  overflow: hidden;
+  border-radius: 9px;
+  /* The sign before it. */
+  background: linear-gradient(90deg, var(--c) 7px, var(--a) 0);
+  color: var(--k);
+  line-height: 1.2;
+  white-space: nowrap;
+  b,
+  small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  b {
+    font-size: 14.5px;
+    font-weight: 800;
+  }
+  small {
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  &.is-premiere {
+    background: repeating-linear-gradient(90deg, var(--oc-red-9) 0, var(--oc-red-7) 14px, var(--oc-red-9) 28px);
+    color: var(--oc-white);
+  }
+}
+.ms-minute {
+  position: absolute;
+  top: 5px;
+  left: calc(var(--from) * 1px);
+  color: var(--oc-gray-5);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* The premiere that is ahead --------------------------------------------------- */
+.ms-premiere {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: repeating-linear-gradient(90deg, var(--oc-red-9) 0, var(--oc-red-8) 40px, var(--oc-red-9) 80px);
+  color: var(--oc-white);
+  > .bi {
+    color: var(--oc-yellow-4);
+    font-size: 30px;
+    line-height: 1;
+  }
+  p {
+    flex: 1 1 11em;
+    min-width: 0;
+    font-size: 16px;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  b {
+    margin-right: 0.3em;
+    font-family: var(--font-family-display);
+    font-size: 20px;
+    font-weight: 800;
+  }
+  small {
+    display: block;
+    color: var(--oc-red-1);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .ms-when {
+    flex: 0 0 auto;
+    text-align: right;
+    b {
+      margin: 0;
+      color: var(--oc-yellow-4);
+      font-size: 27px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+  }
+  .btn {
+    min-height: 42px;
+    border-radius: 12px;
+    font-weight: 700;
+  }
+}
+
+/* A sleeve ---------------------------------------------------------------------- */
+.ms-sleeve {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  container-type: inline-size;
+  border-radius: 6px;
+  background: var(--a);
+  color: var(--k);
+  .sg-disc {
+    position: absolute;
+    inset: 2%;
+    width: 96%;
+    height: 96%;
+    animation-play-state: paused;
+    transition: translate 0.5s cubic-bezier(0.3, 0.9, 0.3, 1);
+  }
+  img {
+    --n: 0;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 6px;
+    object-fit: cover;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--oc-black) 18%, transparent);
+    transform: translate(calc(var(--n) * 3.5%), calc(var(--n) * -3.5%)) rotate(calc(var(--n) * 2.5deg));
+  }
+}
+.ms-type {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 7cqw;
+  overflow: hidden;
+  border-radius: 6px;
+  background:
+    linear-gradient(160deg, transparent 46%, color-mix(in srgb, var(--b) 72%, transparent) 46.3%),
+    var(--a);
+  font-family: var(--font-family-display);
+  /* The longest word fits, and so do all of them. */
+  font-size: min(28cqw, 134cqw / var(--letters), 84cqw / var(--words));
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 0.95;
+  text-transform: uppercase;
+  span:nth-child(even) {
+    color: var(--c);
+  }
+}
+
+/* The bands ---------------------------------------------------------------------- */
+.ms-bands ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 26px 22px;
+  @media (--phone) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 12px;
+  }
+}
+.ms-band {
+  position: relative;
+  display: block;
+  height: 100%;
+  color: var(--ui-text);
+  text-decoration: none;
+  &:is(:hover, :focus) {
+    color: var(--ui-text);
+    .sg-disc {
+      translate: 26% 0;
+      animation-play-state: running;
+    }
+  }
+  > .ms-lamp {
+    position: absolute;
+    top: 9px;
+    left: 9px;
+    z-index: 1;
+    max-width: calc(100% - 18px);
+    white-space: normal;
+  }
+}
+/* A few covers are one on the other, inside of the same square. */
+.ms-band .ms-sleeve:has(img + img) {
+  background: none;
+  img {
+    scale: 0.91;
+    transform-origin: 0 100%;
+    transform: translate(calc(var(--n) * 4.2%), calc(var(--n) * -4.2%)) rotate(calc(var(--n) * 1.2deg));
+  }
+}
+.ms-label {
+  display: block;
+  margin-top: 10px;
+  line-height: 1.25;
+  b {
+    display: block;
+    font-family: var(--font-family-display);
+    font-size: 19px;
+    font-weight: 800;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  small {
+    color: var(--ui-muted);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  @media (--phone) {
+    b {
+      font-size: 16.5px;
+    }
+    small {
+      font-size: 14px;
+    }
+  }
+}
+/* The empty one, for whoever has a band. */
+.ms-new {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  min-height: max(100%, 230px);
+  padding: 16px;
+  border: 3px dashed var(--oc-gray-4);
+  border-radius: 6px;
+  b {
+    font-family: var(--font-family-display);
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+  p {
+    color: var(--ui-muted);
+    font-size: 16px;
+    line-height: 1.35;
+    text-wrap: pretty;
+  }
+  .form-control {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .btn {
+    min-height: 44px;
+    border-radius: 12px;
+    font-weight: 700;
+    white-space: normal;
+  }
+}
+/* On a phone it is as wide as two of them. */
+@media (--phone) {
+  .ms-bands li:has(.ms-new) {
+    grid-column: 1 / -1;
+  }
+  .ms-new {
+    min-height: 0;
+  }
+}
+
+/* The page of a band -------------------------------------------------------------- */
+.ms-top {
+  h1 {
+    flex: 1 1 280px;
+    min-width: 0;
+    a {
+      display: flex;
+      flex: none;
+      align-items: center;
+      gap: 2px;
+      color: var(--ui-muted);
+      .bi {
+        font-size: 24px;
+      }
+    }
+    > span {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+}
+/* What they can write over looks like what it is, until they touch it. */
+.ms-over {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin: 0 0 0 -8px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  overflow: hidden;
+  resize: none;
+  field-sizing: content;
+  &:hover {
+    background: var(--oc-gray-1);
+  }
+  &:focus {
+    background: var(--oc-gray-1);
+    outline: 2px solid var(--oc-blue-5);
+    outline-offset: 0;
+  }
+}
+.ms-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 13px;
+  background: var(--oc-gray-1);
+  color: var(--ui-text);
+  font-size: 16px;
+  line-height: 1.3;
+  text-align: left;
+  small {
+    display: block;
+    color: var(--ui-muted);
+    font-size: 14.5px;
+    font-weight: 500;
+  }
+  &.is-air {
+    width: auto;
+    &[aria-checked='true'] {
+      background: var(--oc-red-7);
+      color: var(--oc-white);
+      .switch {
+        background: var(--oc-red-9);
+      }
+    }
+  }
+}
+.ms-desks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 430px);
+  align-items: start;
+  gap: 16px;
+  @media (--tablet-down) {
+    grid-template-columns: minmax(0, 1fr);
+    &.is-on-air .is-look {
+      order: -1;
+    }
+  }
+}
+.ms-desk {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 18px;
+  border-radius: 18px;
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow, 0 1px 3px color-mix(in srgb, var(--oc-black) 12%, transparent));
+  > * {
+    min-width: 0;
+  }
+  h2 {
+    margin: 0;
+  }
+  @media (--phone) {
+    padding: 15px 14px;
+  }
+  /* Next to the songs the screen stays in front of them while they go down. When not all of this
+     desk fits, it stays from where its end can be seen. --tall is from site/mtv-studio.ts. */
+  &.is-look {
+    @media (--laptop-up) {
+      position: sticky;
+      top: min(76px, calc(100dvh - var(--tall, 0px) - 16px));
+    }
+  }
+}
+.ms-note {
+  color: var(--ui-muted);
+  font-size: 15px;
+  line-height: 1.4;
+}
+.ms-wrong {
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--oc-red-0);
+  color: var(--oc-red-9);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.ms-empty {
+  padding: 26px 12px;
+  color: var(--ui-muted);
+  font-size: 17px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* The yes, and it is the band's. */
+.ms-yes {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 12px 16px 12px 12px;
+  border: 0;
+  border-radius: 15px;
+  background: var(--oc-yellow-1);
+  color: var(--oc-gray-9);
+  font-size: 17px;
+  line-height: 1.3;
+  text-align: left;
+  b {
+    font-family: var(--font-family-display);
+    font-weight: 800;
+  }
+  small {
+    display: block;
+    margin-top: 3px;
+    color: var(--oc-gray-7);
+    font-size: 14.5px;
+    font-weight: 500;
+    line-height: 1.4;
+  }
+  &[aria-checked='true'] {
+    background: var(--oc-lime-1);
+  }
+  /* The words have more room with the switch under the seal. */
+  @media (--phone) {
+    grid-template-rows: auto 1fr;
+    grid-template-columns: 58px minmax(0, 1fr);
+    gap: 6px 12px;
+    padding: 12px 12px 12px 10px;
+    font-size: 16px;
+    > :nth-child(2) {
+      grid-area: 1 / 2 / 3;
+    }
+    > .switch {
+      align-self: start;
+      justify-self: center;
+    }
+  }
+}
+.ms-seal {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: var(--oc-gray-3);
+    transition: fill 0.2s;
+  }
+  b {
+    position: relative;
+    color: var(--oc-gray-6);
+    font-size: 17px;
+    transform: rotate(-10deg);
+  }
+  [aria-checked='true'] > & {
+    transform: rotate(-6deg);
+    svg {
+      fill: var(--oc-lime-7);
+    }
+    b {
+      color: var(--oc-white);
+    }
+  }
+}
+
+/* What comes in. */
+.ms-in {
+  display: grid;
+  gap: 8px;
+}
+.ms-field {
+  position: relative;
+  display: block;
+  margin: 0;
+  .bi {
+    position: absolute;
+    top: 50%;
+    left: 13px;
+    color: var(--oc-red-7);
+    font-size: 20px;
+    line-height: 1;
+    transform: translateY(-50%);
+  }
+  .form-control {
+    min-height: 46px;
+    padding-left: 44px;
+    font-size: 16px;
+  }
+}
+.ms-video {
+  display: grid;
+  gap: 8px;
+}
+.ms-found {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 12px;
+  &[hidden] {
+    display: none;
+  }
+  > div {
+    display: grid;
+    align-content: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .form-control {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  @media (--phone) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.ms-player {
+  min-height: 200px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--oc-black);
+  iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 200px;
+    border: 0;
+  }
+}
+.ms-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  gap: 8px;
+  .btn {
+    min-height: 44px;
+    border-radius: 11px;
+    font-weight: 700;
+  }
+}
+
+/* Its records. */
+.ms-shelf {
+  display: grid;
+  gap: 22px;
+  padding-top: 4px;
+}
+.ms-record {
+  > header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 6px;
+    > .ms-sleeve {
+      flex: 0 0 104px;
+      .sg-disc {
+        translate: 14% 0;
+      }
+    }
+    > div {
+      flex: 1;
+      min-width: 0;
+    }
+    @media (--phone) {
+      gap: 14px;
+      > .ms-sleeve {
+        flex-basis: 78px;
+      }
+    }
+  }
+  h3 {
+    margin: 0;
+  }
+  small {
+    color: var(--ui-muted);
+    font-size: 15px;
+  }
+}
+.ms-title {
+  font-family: var(--font-family-display);
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.ms-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 2px;
+  .btn {
+    min-height: 36px;
+    border-radius: 10px;
+  }
+}
+.ms-year {
+  width: 5.2em;
+  color: var(--ui-muted);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.ms-song {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 5px 0;
+  border-top: 1px solid var(--oc-gray-2);
+  &.is-off .ms-what {
+    opacity: 0.5;
+  }
+}
+.ms-play {
+  display: grid;
+  flex: 0 0 44px;
+  place-items: center;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--oc-gray-1);
+  color: var(--ui-text);
+  font-size: 21px;
+  line-height: 1;
+  &:is(button, a):is(:hover, :focus-visible) {
+    background: var(--oc-gray-3);
+    color: var(--ui-text);
+    text-decoration: none;
+  }
+  /* The name of the song is next to it. */
+  > span:not(.bi) {
+    display: none;
+  }
+  .bi-youtube {
+    color: var(--oc-red-7);
+  }
+  .is-singing & {
+    background: var(--a);
+    color: var(--k);
+  }
+}
+.ms-what {
+  flex: 1 1 0;
+  min-width: 0;
+  line-height: 1.25;
+  :is(b, textarea) {
+    display: block;
+    font-size: 17px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+  textarea {
+    margin-bottom: -2px;
+  }
+  small {
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+:is(.ms-star, .ms-on, .ms-out) {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--ui-muted);
+  font-size: 19px;
+  line-height: 1;
+  &:is(:hover, :focus-visible) {
+    background: var(--oc-gray-1);
+  }
+}
+.ms-star {
+  color: var(--oc-orange-8);
+  span:not(.bi) {
+    display: none;
+  }
+  @media (--tablet-up) {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 10px;
+    span:not(.bi) {
+      display: inline;
+      font-size: 14px;
+      font-weight: 700;
+    }
+  }
+}
+.ms-out:is(:hover, :focus-visible) {
+  color: var(--oc-red-8);
+}
+@media (--phone) {
+  .ms-song {
+    gap: 4px;
+  }
+  :is(.ms-star, .ms-out) {
+    min-width: 36px;
+  }
+}
+
+/* How it is on the channel --------------------------------------------------------- */
+.ms-monitor {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 6px solid var(--oc-gray-9);
+  border-radius: 14px;
+  background: var(--oc-gray-9);
+  pointer-events: none;
+  /* As big as on a laptop, and then all of it smaller, so that it is the same picture. */
+  > .tv-spot {
+    inset: 0 auto auto 0;
+    width: 960px;
+    height: 540px;
+    transform: scale(var(--zoom, 0.4));
+    transform-origin: 0 0;
+  }
+  /* Nobody hears it, and nobody can press anything in it. */
+  :is(.mtv-hear, .mtv-whole) {
+    display: none !important;
+  }
+}
+/* A video isn't on in here: it plays on the channel, where somebody watches it. */
+.ms-stand-in {
+  display: grid;
+  place-items: center;
+  place-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  background: var(--oc-black);
+  color: var(--oc-gray-4);
+  font-size: 26px;
+  font-weight: 700;
+  text-align: center;
+  &[hidden] {
+    display: none;
+  }
+  .bi {
+    color: var(--oc-red-7);
+    font-size: 84px;
+    line-height: 1;
+  }
+}
+.ms-looks {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  button {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ui-muted);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    overflow-wrap: anywhere;
+    &[aria-checked='true'] {
+      color: var(--ui-text);
+      .ms-mini {
+        box-shadow:
+          0 0 0 2px var(--ui-card),
+          0 0 0 5px var(--oc-lime-6);
+      }
+    }
+  }
+  /* The longest of them is one word, and five are in a row. */
+  @media (--phone) {
+    gap: 5px;
+    button {
+      font-size: clamp(9px, 2.9vw, 12px);
+      letter-spacing: -0.01em;
+    }
+  }
+}
+.ms-mini {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--a);
+  color: var(--k);
+  /* The video. */
+  > i {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 62%;
+    height: 58%;
+    background: var(--oc-gray-9);
+  }
+  > svg {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 52%;
+    height: 78%;
+  }
+  &.is-stage {
+    background: linear-gradient(var(--oc-gray-9), var(--b));
+    > i {
+      background: var(--oc-cyan-3);
+    }
+    > svg {
+      height: 100%;
+    }
+  }
+  &.is-big {
+    > i {
+      width: 82%;
+      height: 78%;
+    }
+    > b {
+      position: absolute;
+      top: 0;
+      right: 2px;
+      color: var(--c);
+      font-family: var(--font-family-display);
+      font-size: 13px;
+      font-weight: 900;
+      line-height: 1;
+      white-space: nowrap;
+      writing-mode: vertical-rl;
+    }
+  }
+  &.is-all {
+    display: grid;
+    place-items: center;
+    > i {
+      display: none;
+    }
+    .bi {
+      font-size: 26px;
+      line-height: 1;
+    }
+  }
+}
+.ms-write {
+  display: block;
+  margin: 0;
+  font-weight: 400;
+  b {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 15.5px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  .form-control {
+    height: auto;
+    min-height: 44px;
+    font-size: 16px;
+    line-height: 1.4;
+    resize: none;
+    field-sizing: content;
+  }
+  .ms-lines {
+    min-height: calc(3lh + 14px);
+  }
+  small {
+    display: block;
+    margin-top: 5px;
+    color: var(--ui-muted);
+    font-size: 14px;
+    line-height: 1.35;
+  }
+}
+.ms-bye {
+  justify-self: center;
+  max-width: 100%;
+  .btn {
+    max-width: 100%;
+    white-space: normal;
+  }
+}
+.ms-dialog {
+  h2 {
+    margin: 0 0 8px;
+    text-align: center;
+  }
+  [data-ms-star-title] {
+    font-family: var(--font-family-display);
+    font-size: 22px;
+    font-weight: 800;
+    overflow-wrap: anywhere;
+  }
+}
+.ms-hour {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 0 0 16px;
+  font-size: 17px;
+  font-weight: 700;
+  .form-control {
+    width: auto;
+    min-height: 48px;
+    font-size: 20px;
+    font-weight: 700;
+  }
+}
+/* Whatever they have just touched, until it is saved. */
+.is-saving {
+  opacity: 0.6;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ms-lamp::before {
+    animation: none;
+  }
+  .ms-line > div {
+    transition: none;
+  }
+}

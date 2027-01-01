@@ -1,0 +1,36 @@
+## A band of Poures MTV (control/mtv_spots.py): its record, and around it the set that it has on the
+## channel. What it says of itself is said by whoever is in there. A sleeve without a cover has the
+## name on it already.
+# import 'macro/mtv.html' as mtv
+# import 'macro/mtv_studio.html' as studio
+# set line = show.line or plural(show.songs, '1 τραγούδι, ξανά και ξανά.', '{n} τραγούδια, χωρίς διάλειμμα.').format(n=show.songs)
+# set is_said = show.look in ('sofa', 'popup')
+<div class="mb-wall ms-paint" data-paint="{{show.paint}}" data-look="{{show.look}}" aria-hidden="true">
+  # if show.look == 'big'
+    # for n in range(5)
+      <p class="mb-row" style="--n: {{n}}">{% for again in range(8) %}<span>{{show.band}}</span> {% endfor %}</p>
+    # endfor
+  # elif show.look != 'stage'
+    <i class="mb-rays"></i>
+  # endif
+</div>
+<div class="mb-record ms-paint" data-paint="{{(show.paint + 1) % 5}}">{{studio.sleeve(show.band, show.covers)}}</div>
+<div class="ts-say ms-paint" data-paint="{{show.paint}}">
+  <p class="ts-top mb-on"><i class="mb-logo">{{mtv.logo()}}</i> <span>{{_('Κανάλι {n}', n=show.number)}}</span></p>
+  # if show.covers or show.look == 'stage'
+    <p class="ts-head">{{show.band}}</p>
+  # endif
+  # if is_said
+    <p class="ts-line mb-said">{{line}}</p>
+    ## A paragraph like the words, so that site/tv.ts makes room for it too.
+    <p class="mb-art">{{mtv.sofa() if show.look == 'sofa' else mtv.deck()}}</p>
+  # elif show.covers or show.look == 'stage'
+    <p class="ts-line">{{line}}</p>
+  # else
+    <p class="ts-head is-long">{{line}}</p>
+  # endif
+</div>
+# if show.look == 'stage'
+  <div class="mb-art" aria-hidden="true">{{mtv.stage()}}</div>
+  {{mtv.crowd()}}
+# endif

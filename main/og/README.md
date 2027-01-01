@@ -64,7 +64,10 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
   picture without loss. Take it again when that drawing changes.
   `academy.png` is one of `logo(words=false)` in `templates/macro/academy.html`, 640px wide,
   `seal.png` is `static/img/seal.svg` at 220px, and `chips.jpg` is taken by
-  `bin/poker_chips_scene.py`.
+  `bin/poker_chips_scene.py`. `pass.webp` is `card()` of `templates/macro/mtv_pass.html` with no
+  name on it, 860px wide and turned by 3 degrees to the left around the middle of the name, which is
+  where `PASS` in `og_cards.py` says, over rays of `--oc-cyan-4` and `--oc-cyan-5` (WebP, quality
+  90). Take it again when the pass changes.
   `box-icons.png` has the Bootstrap Icons (MIT) of a pass, for its story (`box_story.py`, `ICONS`):
   96px each, one next to the other, with only how much of every pixel they cover.
   `diploma.webp` is the paper of a diploma of the Academy with its frame,

@@ -24,7 +24,7 @@
 # set academy_tag = has_academy(user_db) and academy_branch()
 ## The general manager of whoever runs and rides, which is whoever owns that branch.
 # set manager_tag = academy_tag and manages_athletes(user_db)
-## Whoever runs Poures TV or its music (control/tv_owner.py).
+## Whoever runs Poures TV, one channel of it or its music (control/tv_owner.py).
 # set director_tag = tv_tag(user_db)
 ## Found half of the easter eggs (eggs.py): only they see it, it's the way into the
 ## hidden page.
@@ -54,7 +54,7 @@
       <li class="tag-manager" title="{{_('Ο Garmin των Πουρέδων.')}}"><a href="{{url_for('athletes')}}"><span class="bi bi-stopwatch-fill"></span> {{_('Τρέξιμο και ποδήλατο')}} <span class="tag-owner-word">{{_('Γενικός διευθυντής')}}</span></a></li>
     # endif
     # if director_tag
-      <li class="tag-director"><a href="{{url_for(director_tag[1])}}"><span class="bi bi-sliders"></span> Poures TV <span class="tag-owner-word">{{_(director_tag[0])}}</span></a></li>
+      <li class="tag-director"><a href="{{director_tag[2]}}"><span class="bi bi-sliders"></span> {{director_tag[0]}} <span class="tag-owner-word">{{_(director_tag[1])}}</span></a></li>
     # endif
     # if race
       <li class="tag-race race-{{race[0]}}" title="{{_('Φυλή στο Warcraft III')}}"><a href="{{url_for('club_warcraft')}}"><span class="bi bi-{{race[1]}}"></span> {{race[2]}}</a></li>

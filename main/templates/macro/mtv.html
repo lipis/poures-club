@@ -4,6 +4,7 @@
 ## from where it stands (data-skin).
 # from 'macro/potato.html' import body, headset
 # from 'macro/gigs.html' import voice, bass, keys, drums, limb
+# from 'macro/tracks.html' import disc
 
 ## What some of the signs are made of. Once on every screen that has one.
 # macro patterns()
@@ -194,4 +195,51 @@
       <path fill="var(--oc-gray-2)" stroke-width="4" d="M206 164h12v12h-12zM226 164h12v12h-12z"/>
     </g>
   </svg>
+# endmacro
+
+###############################################################################
+## The clip of a song that is only an MP3 (site/mtv-clip.ts)
+###############################################################################
+## French fries, as many as there are. Each of them jumps as high as the song is loud.
+# macro fries(count)
+  <div class="mtv-fries" aria-hidden="true">{% for n in range(count) %}<i style="--n: {{n}}; --t: {{(n * 37 % 11 - 5) / 2}}"></i>{% endfor %}</div>
+# endmacro
+
+## The outline of a potato, for a tunnel of them.
+# macro ring(n, count)
+  <path style="--n: {{n}}; --of: {{count}}" d="M-107 8C-117-75-65-150 25-162 77-170 107-140 150-142 223-146 275-99 275-27 275 55 205 116 119 124 63 130 32 113-15 111-70 108-101 63-107 8z"/>
+# endmacro
+
+## Five shots, and only one of them is on. What is in them comes from the song.
+# macro clip()
+  <div class="mtv-clip" data-mtv-clip data-shot="sleeve" hidden>
+    <div class="mtv-shot is-sleeve">
+      <div class="mtv-lp">
+        {{disc()}}
+        <div class="mtv-cover"><div class="mtv-plain">{{logo()}}<b data-mtv-title></b><small data-mtv-band></small></div><img data-mtv-cover alt="" hidden></div>
+      </div>
+      <div class="mtv-box">{{fries(9)}}<div class="mtv-bag">{{logo()}}</div></div>
+      <p class="mtv-given"><svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 3l11 13 15-8 6 16 17-2-1 17 14 9-9 15 9 14-14 9 1 17-17-1-6 16-15-8-11 13-11-13-15 8-6-16-17 1 1-17-14-9 9-14-9-15 14-9-1-17 17 2 6-16 15 8z"/></svg><span>{{_('Το έδωσε η ίδια η μπάντα')}}</span></p>
+    </div>
+    <div class="mtv-shot is-band">
+      <svg class="gig-art" viewBox="-320 -330 640 360" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        # for x, turn, fill in ((-250, -14, 'cyan'), (-125, -7, 'pink'), (0, 0, 'yellow'), (125, 7, 'lime'), (250, 14, 'violet'))
+          <g transform="translate({{x}} -345) rotate({{turn}})"><path class="mtv-beam" style="--n: {{loop.index0}}" fill="var(--oc-{{fill}}-3)" d="M-12 0H12L92 420H-92z"/></g>
+        # endfor
+        <path fill="var(--oc-gray-8)" stroke="none" d="M-900-14H900V60H-900z"/>
+        <g class="mtv-jump">{{drums(20, -24, 0.86)}}{{bass(-196, 14, 1.02)}}{{keys(206, 14, 1.02)}}{{voice(-78, 26, 1.12)}}</g>
+      </svg>
+    </div>
+    <div class="mtv-shot is-fries"><p class="mtv-behind" aria-hidden="true"><span data-mtv-band></span></p>{{fries(21)}}</div>
+    <div class="mtv-shot is-rings">
+      <svg class="mtv-tunnel" viewBox="-420 -236 840 472" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g transform="translate(-84 14)">{% for n in range(10) %}{{ring(n, 10)}}{% endfor %}</g></svg>
+      <div class="mtv-stamp">{{logo()}}</div>
+    </div>
+    <div class="mtv-shot is-spelled"><p data-mtv-word></p></div>
+  </div>
+# endmacro
+
+## The curtain of a premiere, and everybody in front of it.
+# macro curtain()
+  <div class="mtv-drapes" aria-hidden="true"><i></i><i></i></div>
 # endmacro

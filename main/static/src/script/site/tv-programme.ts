@@ -15,6 +15,7 @@
 // and the set stays, whatever is played on the first channel. Only a set that has been left on for
 // long goes there, and only for the one night at the end of the year.
 import {keepAwake} from '../common/awake';
+import {hearTime} from '../common/clock';
 import {all} from '../common/dom';
 import {becomePage, refresh, visit} from '../common/nav';
 import {every, later, pageSignal} from '../common/page';
@@ -448,6 +449,12 @@ class Player {
     const at = now.slots.findIndex(({show}) => show.name === old?.name);
     const isHere = at >= 0 && now.zone.title === zone.title;
     if (isHere) this.now = {...now, index: at};
+    const music =
+      now.slots[at]?.show.scenes[0].querySelector<HTMLElement>('[data-mtv]');
+    if (this.music && isHere && music) {
+      this.music.take(music);
+      return;
+    }
     // Whoever is in the middle of a match sees how it ends, with one more view or without it.
     const isSame = isHere && (this.replay || this.show.html === old.html);
     if (!isSame && ['show', 'ident'].includes(this.mode)) this.tune();
@@ -1156,11 +1163,13 @@ export class Guide {
 
   /** Says that they are here, and asks who else is. was: the channel that they left. */
   async ask(channel?: Channel, was = ''): Promise<Room | null> {
+    const asked = Date.now();
     try {
       const response = await fetch(this.urlOf(channel?.key, was), {
         credentials: 'same-origin',
         signal: pageSignal(),
       });
+      hearTime(response, asked);
       if (!response.ok) return null;
       const room: Room = await response.json();
       wear(room.styles);
@@ -1195,6 +1204,7 @@ export class Guide {
 ///////////////////////////////////////////////////////////////////////////////
 export const ask = async (list: HTMLElement): Promise<Programme> => {
   let html = '';
+  const asked = Date.now();
   try {
     // This script has the player for the music (mtv.ts). An older one, on a page that has been
     // open for long, doesn't say so and never hears of that channel.
@@ -1202,6 +1212,7 @@ export const ask = async (list: HTMLElement): Promise<Programme> => {
       credentials: 'same-origin',
       signal: pageSignal(),
     });
+    hearTime(response, asked);
     if (response.ok) html = await response.text();
   } catch {
     // No signal.
@@ -1337,6 +1348,8 @@ const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
       strip.scrollTo({left, behavior: isStill() ? 'auto' : 'smooth'});
     }
     for (const one of all('[data-tv-name]')) write(one, name);
+    for (const door of all('[data-tv-door]'))
+      door.hidden = (door.dataset.tvDoor === MTV) !== (key === MTV);
     tell(key);
     light();
     paint();

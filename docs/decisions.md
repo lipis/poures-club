@@ -192,7 +192,14 @@ The short list. If you want to change something here, talk about it first.
   have said yes to that one song, nobody can say it in their place, and they can take it back. The
   channel plays 30 seconds of it, and only for whoever has tapped it. On Poures MTV a song is the
   video that the band itself has put on YouTube, in the player of YouTube, with the way to all of
-  it next to it. Nothing of ours lies over the picture, and we keep no copy.
+  it next to it. Nothing of ours lies over the picture, and we keep no copy. Or it is
+  an MP3, after one more yes of the band, to all of the song this time. A phone gets only the
+  seconds that it plays next, and only in a premiere is a song on from its start to its end.
+- **"You own a band, sing your music here if you're up to share it for free."** Nobody pays and
+  nobody gets paid. A band says itself how it is on Poures MTV, how it is announced and what the
+  world should know about it, and under what it says of itself is its own name. When it takes its
+  yes back it is off the air the same moment. It needs no account for any of that: a band doesn't
+  sign up, it gets a pass.
 - **The T-shirt of the tour is not for sale.** The only way to have a night on it is to have
   been there. Nobody checks: we know each other.
 - **Small and quiet decoration.** Seasons and holidays are a touch, not a
@@ -342,6 +349,9 @@ The short list. If you want to change something here, talk about it first.
 - What somebody puts on a bet or on a live match, wins or owes is for signed-in tennis people.
   The bill of a dinner, with who puts what, is for whoever is at the table. The waiter sees only
   its total, with a link that nobody can guess.
+- The pass of a band is a link, and whoever has it is the band: we don't ask who they are. It
+  opens the page of that band in the studio of Poures MTV and nothing else, and a new pass closes
+  the one before it.
 - Whoever comes to a dinner without being on the site has a link that opens that dinner
   and nothing else. Their phone is for the two who invited them, and goes when it's over.
 - The page of the Academy has nobody by name but whoever runs it and its staff. Whoever

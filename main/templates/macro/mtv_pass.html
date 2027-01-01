@@ -1,0 +1,75 @@
+## The pass of a band for Poures MTV (control/mtv_pass.py), as at a concert: printed, with the name
+## of the band on it by hand. one: card_of() there. A chat has the same one in the picture of the
+## link (band_pass_card() in og_cards.py): what changes here changes there too.
+# import 'macro/mtv.html' as mtv
+
+# macro card(one)
+  <div class="bp" role="img" aria-label="Poures MTV, Artist, All areas: {{one.name}}">
+    <span class="bp-strap" aria-hidden="true"></span>
+    <div class="bp-card" aria-hidden="true">
+      <i class="bp-slot"></i>
+      {{mtv.logo()}}
+      <p class="bp-what">Artist</p>
+      <p class="bp-name" style="--size: {{(one.size * 100)|round(2)}}cqw"><span>{{one.rows|join('<br>'|safe)}}</span></p>
+      <p class="bp-foot"><b>All areas</b> {{bars(one.number)}}</p>
+    </div>
+  </div>
+# endmacro
+
+## As if a machine could read it. All it says is which band it is, and nothing of what opens the door.
+# macro bars(number)
+  # set line = namespace(x=0, d='')
+  # for letter in number * 2
+    # set n = letter|int(0, 16)
+    # set line.d = line.d ~ 'M' ~ line.x ~ ' 0h' ~ (1 + n % 4) ~ 'v10h-' ~ (1 + n % 4) ~ 'z'
+    # set line.x = line.x + 2 + n % 4 + n // 4
+  # endfor
+  <svg viewBox="0 0 {{line.x}} 10" preserveAspectRatio="none"><path d="{{line.d}}"/></svg>
+# endmacro
+
+## What a band finds first, with its pass: what this is, the three things that it takes, and once
+## it is on the air, that it is. stage: mtv_pass.stage_of().
+# macro welcome(one, stage, has_songs, has_yes, channel)
+  <section class="bp-hall is-{{stage}}">
+    {{card(one)}}
+    <div class="bp-words">
+      # if stage == 'on'
+        <b class="ms-lamp is-on">ON AIR</b>
+        <h2>{{_('Είστε στον αέρα!')}}</h2>
+        <p>{{_('Παίζετε στο Poures MTV, με τη σειρά σας. Ό,τι αλλάξετε εδώ βγαίνει στο κανάλι σε λίγα λεπτά.')}}</p>
+        <a class="btn btn-lg bp-go" href="{{channel}}"><span class="bi bi-tv" aria-hidden="true"></span> {{_('Δείτε το κανάλι')}}</a>
+      # elif stage == 'off'
+        <b class="ms-lamp">OFF</b>
+        <h2>{{_('Κάνετε διάλειμμα')}}</h2>
+        <p>{{_('Το κανάλι σάς έβγαλε από τον αέρα για λίγο. Τα τραγούδια σας είναι όλα εδώ.')}}</p>
+      # else
+        <h2>{{_('Μένει μόνο το ναι σας') if stage == 'yes' else _('Σας θέλουμε στον αέρα')}}</h2>
+        <p>{{_('Το Poures MTV είναι το κανάλι μιας παρέας, με μουσική όλη μέρα. Λεφτά δεν παίρνει κανείς, ούτε εμείς.')}} <a href="{{channel}}">{{_('Δείτε το κανάλι')}} <span class="bi bi-chevron-right" aria-hidden="true"></span></a></p>
+        <ol class="bp-steps">
+          <li class="{{'is-done' if has_songs}}"><i aria-hidden="true">{% if has_songs %}<span class="bi bi-check-lg"></span>{% else %}1{% endif %}</i> <span><b>{{_('Ρίχνετε τα MP3 σας')}}</b> <small>{{_('Τίτλοι, δίσκοι και χρονιές μπαίνουν μόνα τους.')}}</small></span></li>
+          <li class="{{'is-done' if has_yes}}"><i aria-hidden="true">{% if has_yes %}<span class="bi bi-check-lg"></span>{% else %}2{% endif %}</i> <span><b>{{_('Λέτε το ναι')}}</b> <small>{{_('Ως τότε τα ακούτε μόνο εσείς, και όποιος έχει το κανάλι.')}}</small></span></li>
+          <li><i aria-hidden="true">3</i> <span><b>{{_('Παίζετε')}}</b> <small>{{_('Κάθε φορά άλλο κομμάτι σας, γύρω στο ένα λεπτό, με το όνομά σας στην οθόνη. Και με αφίσα στα άλλα κανάλια.')}}</small></span></li>
+        </ol>
+      # endif
+    </div>
+  </section>
+# endmacro
+
+## The same pass on the desk of whoever runs the channel, and how it leaves from there. chat: what
+## opens WhatsApp. again: where the next one is asked for.
+# macro send(one, chat, again, form)
+  <section class="bp-desk">
+    {{card(one)}}
+    <div class="bp-words">
+      <h2>{{_('Ας τα φέρουν μόνοι τους')}}</h2>
+      <p>{{_('Με το πάσο τους ανεβάζουν τα τραγούδια, λένε το ναι και διαλέγουν πώς βγαίνουν στο κανάλι. Λογαριασμό δεν χρειάζονται.')}}</p>
+      <div class="bp-ways">
+        <a class="btn btn-lg btn-primary" href="{{chat}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp" aria-hidden="true"></span> {{_('Στείλε το πάσο')}}</a>
+        <form method="POST" action="{{again}}">
+          {{form.csrf_token}}
+          <button class="btn btn-link btn-loading" title="{{_('Το παλιό δεν θα ανοίγει πια')}}">{{_('Νέο πάσο')}}</button>
+        </form>
+      </div>
+    </div>
+  </section>
+# endmacro

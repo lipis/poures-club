@@ -357,12 +357,13 @@ the last record on it.
    is a small window like any other.
 6. **A huge screen has an address of its own**, `/big/`, short enough to type with the remote
    of a TV. Nobody can touch such a screen, so there is nothing on it but the picture, and one
-   button that fills the screen and goes away with the first press. It can stay on for days: it
-   turns to a match by itself, goes on without a signal, takes a new version of the site between
-   two shows, and moves by a few pixels now and then so that nothing stays on the glass. Next to
-   the button is a code, and whoever scans it has the remote on their phone: every channel that
-   is for everybody, and for whoever is at the table of a big night of the poker club, that night.
-   It comes on by itself once there is something of it on, as on every other screen in the room.
+   button that fills the screen, gives Poures MTV its sound and goes away with the first press.
+   It can stay on for days: it turns to a match by itself, goes on without a signal, takes a new
+   version of the site between two shows, and moves by a few pixels now and then so that nothing
+   stays on the glass. Next to the button is a code, and whoever scans it has the remote on their
+   phone: every channel that is for everybody, and for whoever is at the table of a big night of
+   the poker club, that night. It comes on by itself once there is something of it on, as on
+   every other screen in the room.
 7. **What is on is up to the hour**, and it is the hour of whoever watches: breakfast is at
    breakfast everywhere. After midnight there is the week that was, and more ads than at any
    other hour. What comes back comes back at the same time: a whole match at four, what the next
@@ -444,23 +445,34 @@ the last record on it.
     video is the one that the band has put on YouTube, and one tap opens all of it there.
     Everybody hears the same, until they go to the next song by themselves. The sound comes with a
     tap. It waits while nobody is there, and in the small window it goes on while they work.
-20. **The screen says how many are watching it right now**, to everybody: next to the clock,
+20. **Whoever has a band can be on it**, for free, once the band has said yes. It gives its MP3s,
+    or the videos that it has on YouTube. An MP3 has no picture, so the channel draws one: the
+    record, the band, words that jump with the music. Whoever runs the channel has a studio, where
+    a whole record finds its place by itself, because an MP3 says what it is called, which record
+    it is from and in which year. The band picks a set, the stage or the sofa for example, and
+    writes what the presenter says before it. The ads for it on the other channels are in the same
+    set. A band can do all of this by itself, with no account: it gets a **pass** on WhatsApp, as at
+    a concert, with its name on it by hand. The pass opens the page of that band, and there it drops
+    its MP3s and says its yes. A new song can have a **world premiere**: all of it, from the first
+    second to the last, for everybody at the same moment. Every channel counts down to that, and
+    until then nobody hears it.
+21. **The screen says how many are watching it right now**, to everybody: next to the clock,
     on the page, on a phone and on the whole screen. It is always the real number, so whoever
     is alone with it reads that it is a private screening. Somebody who has the channel and
     the page of the match open is one. The members see who as well, of the ones who have
     signed in, but not on the kids' channel. To everybody else they are a number.
-21. **It has ratings.** The site keeps how many watched on each day, for how long, at what
+22. **It has ratings.** The site keeps how many watched on each day, for how long, at what
     hour, and which channel, show and ad. A viewer is somebody who stayed for five seconds,
     once a day. It is how many and never who: a day is a handful of numbers. The admins have
     them on a page, with how many are watching each channel now.
-22. **It runs by itself, and it has a director,** who decides what goes in and what stays out.
+23. **It runs by itself, and it has a director,** who decides what goes in and what stays out.
     In the control room every show and every ad has a small screen, a switch and how many
     watched it in the last seven days, and all the ratings are there too. A tap on the screen
     opens it big, and from there a show goes on the air at once, for everybody together.
     The director also picks what the first channel is dressed for, and which old match it plays.
     One tap leaves all of it to itself again. What a show says is news, so nobody writes it, and
-    a match on court comes before the director too.
-23. **The year changes in every club.** On New Year's Eve, two minutes before midnight, whatever
+    a match on court comes before the director too. Only Poures MTV has somebody of its own.
+24. **The year changes in every club.** On New Year's Eve, two minutes before midnight, whatever
     is on stops, and the TV goes round the clubs with a few seconds in each, and in each of them
     the time runs out in its own way: match point, a flag that is about to fall, the last
     kilometre, a glass that fills up. Then all of them are on the screen together, with one more
@@ -468,7 +480,7 @@ the last record on it.
     when it is midnight where you are. A visitor goes round all of them but the closed one. On
     Poures MTV a giant potato comes down instead, as one does in Idaho, and once more when it is
     midnight over there.
-23. **On the last evening of 2026 its news are from 1862.** A boy on a corner of old Manhattan
+25. **On the last evening of 2026 its news are from 1862.** A boy on a corner of old Manhattan
     shouts what The Five Potatoes Gazette has on its front page, the old year sends a telegram to
     the new one, and somebody lights a gas lamp for each year since 2002. The 25th waits for
     midnight. The city speaks English, with subtitles in the language of whoever watches. It is on
@@ -477,18 +489,18 @@ the last record on it.
 
 ### Its ads
 
-2. **Every ad is news.** The place above yours on the ranking is a flat for sale, two rivals
+1. **Every ad is news.** The place above yours on the ranking is a flat for sale, two rivals
    get the poster of a film, and the World Champion of chess has a throne. Every club with a
    page has its own. Nobody pays for them, and what they say is true.
-3. **They are for whoever is watching**, from what the site knows already: which clubs
+2. **They are for whoever is watching**, from what the site knows already: which clubs
    they are in, how their last match went, who is on court. Each one says why you see
    it. What you skip comes later the next time and what you open comes sooner, and only
    your own browser remembers that.
-4. **During a match** they play on a small TV in the corner, and in a break they take
+3. **During a match** they play on a small TV in the corner, and in a break they take
    turns with the statistics on the big screen. With an umpire the small TV comes on now
    and then, because there is something new every minute. With nobody in the chair the
    score takes its time, so they never stop.
-5. **An ad gives nothing away.** It says what whoever watches can find on the site
+4. **An ad gives nothing away.** It says what whoever watches can find on the site
    anyway, and never money or an address, because a TV can hang on a wall. There are four
    exceptions. One is what is on the match on court (Stoixismash): whoever is in the
    Tennis club sees who has put how much on whom, the two who play too. Another is the
@@ -498,7 +510,7 @@ the last record on it.
    hear how many are, how many said no and how many haven't said a word, and never who. The
    bottles that are coming to the table stand on a shelf, so many of each, and nobody hears who
    brings them. And the shop says about how much a thing costs, where somebody sells it.
-6. **There is music too.** A band puts its concerts on it, its songs, flyers with what it has
+5. **There is music too.** A band puts its concerts on it, its songs, flyers with what it has
    to say, and sometimes a line on its blackboard, the same for everybody. The strips at the
    foot of a flyer have its Instagram, so you know whom to follow. A song is silent until you
    tap it. Then half a minute of it plays, and so does the next one that comes on, until you
@@ -507,45 +519,45 @@ the last record on it.
    Once the night is over the same tap says that you were there, also for the ones from before
    the site. Every night that you were at is on the back of your own T-shirt, which comes as a
    PDF for a print shop and as a story. Nobody has one before their first night.
-7. **The shop has nothing to sell.** The things of the club come on one after the other on
+6. **The shop has nothing to sell.** The things of the club come on one after the other on
    Poures TV 2, and now and then one of them between the shows: the T-shirt of the tour, the
    poster of the next draw and, for whoever is signed in, what a card table needs. "Buy now"
    means that a shop somewhere has it, and a tap opens our own page that says which one.
    "Coming soon" is for what isn't ready yet. The poster is free, and the T-shirt costs a night
    out.
-8. **The pub has a blackboard outside its door.** Whoever may see the evenings of the Bulldogs
+7. **The pub has a blackboard outside its door.** Whoever may see the evenings of the Bulldogs
    reads the next one on it: when it is and why, and never who comes or where. Everybody else
    reads the special of the day, one for each day of the week, that no pub has ever had: a quiz
    with one question, or a ball game with a ball that is small and yellow.
-9. **A few are real**, for what somebody of the club does for a living. They say what the
+8. **A few are real**, for what somebody of the club does for a living. They say what the
    company says on its own site, in a drawing of ours, with a stamp on it that this one is real.
    They say that it is of somebody from the club, and not of whom. A tap opens the site of the
    company, and the TV stays on.
-10. **No. 1 is rich.** Six ads are filmed, and all six are about whoever is on top of the
+9. **No. 1 is rich.** Six ads are filmed, and all six are about whoever is on top of the
    ranking. The first three have lights that come on one after the other: the perfume that they
    wear, with their photo next to the bottle, the car that they drive, and the cars that they
    give away. The car is a Pourcedes, and there is only one. Its name is the Elo of its driver,
    how fast it is comes from their matches, and whoever takes the first place takes the keys. The
    other ones are as big as a tennis ball. Everybody gets one for every match that they lose to
    No. 1, and the ad says how many are yours.
-11. **No. 1 has shoes too.** The other three are loud, with a colour of its own for every shot.
+10. **No. 1 has shoes too.** The other three are loud, with a colour of its own for every shot.
     The shoes have the name of whoever wears them, a fry on the side, and they come in one size,
     which is 1. One ad counts the excuses: as many as the matches that somebody lost to No. 1.
     One has what everybody else sees of them, their prints on the clay, with the days that they
     have been on top. The last one is the wardrobe, with a pair for every win, and still nothing
     to wear.
-12. **There is one good chair at the bar, and it is reserved** for whoever runs the channel. They
+11. **There is one good chair at the bar, and it is reserved** for whoever runs the channel. They
     sit in it with a glass of rum, filmed like the things of No. 1 and drawn like a comic: the
     browser makes the drawing out of the photo of their profile. What they are called is where
     they stand on the ranking. That is the chaser, with how far it is to the top, and the
     chairman for as long as nobody is above them.
-13. **The places of the poker club are open all night, or nobody has ever opened them.** The ones
+12. **The places of the poker club are open all night, or nobody has ever opened them.** The ones
     that are set up have their name in neon on the roof, an arrow to the door, and what a taxi
     driver or the neighbour upstairs thought of it. The others are lost and abandoned, with
     boards on the windows and one letter of the sign that still tries. Whoever has one like that
     sees their own, and a tap opens the form that turns the lights on. They stand in the New York
     of the club, and nothing says where they really are.
-14. **A few have nothing to say.** A company that sells excuses, the stars of the potato, what
+13. **A few have nothing to say.** A company that sells excuses, the stars of the potato, what
     was left behind in the changing rooms, a picture that goes off by itself, and Fukitol, the
     pill for whoever lost again. It is half a tennis ball and half a potato, and it says on the
     screen that it isn't a medicine. They say something else every time.

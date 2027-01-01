@@ -29,6 +29,7 @@ from i18n import format_number
 from i18n import gettext as _
 import match_cache
 import match_point
+import mtv_desk
 from once import asking_once
 from once import once
 import slam_store
@@ -158,7 +159,7 @@ def names_of(point):
 def pulse():
   """What a set that is on hears every few seconds (/tv/room/): its Pulse."""
   sees_bets, in_crew = seat()
-  turned = tv_desk.step()
+  turned = '%d.%d' % (tv_desk.step(), mtv_desk.step())
   key = 'tv:pulse:%s:%s:%s:%s:%s:%s:%s' % (
     config.CURRENT_VERSION_ID,
     match_cache.generation(),
@@ -244,7 +245,8 @@ def ticker(viewer, ready):
     one = tv_spots.spot_of(kind, viewer)
     if one and one.news:
       where = tv_guide.TENNIS if one.club in (None, clubs.TENNIS) else tv_guide.CLUBS
-      lines = loud if tv_spots.NIGHT in one.show else found[where]
+      is_loud = tv_spots.NIGHT in one.show or one.near == tv_spots.SOON
+      lines = loud if is_loud else found[where]
       if kind.name in tv_build_up.NAMES:
         lines = numbers
       lines.append(piece(_(CLUB_NAMES[one.club]) if one.club else '', one.news))

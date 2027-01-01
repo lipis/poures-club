@@ -6,6 +6,7 @@
 # import 'macro/branch.html' as branch with context
 # import 'macro/gigs.html' as gigs
 # import 'macro/google_photos.html' as google with context
+# import 'macro/mtv_studio.html' as studio with context
 # import 'macro/story.html' as boxes
 # import 'macro/tracks.html' as listen
 # from 'macro/still.html' import still
@@ -75,7 +76,13 @@
             <span><b>{{_('Βάλε τα MP3 σου')}}</b> <span class="sg-or">{{_('ή ρίξ’ τα εδώ')}}</span></span>
           </label>
           <ul class="sg-coming" data-tracks-coming data-failed="{{_('Δεν ανέβηκε. Δοκίμασε ξανά.')}}" data-heavy="{{_('Είναι πολύ μεγάλο. Μέχρι {n} MB.', n=track_rules.MOST_BYTES // 1000000)}}" data-most="{{track_rules.MOST_BYTES}}" data-listens="{{_('Το ακούω…')}}" aria-live="polite"></ul>
-          <p class="bk-note">{{_('Μόνο μουσική δική σου. Τίποτα δεν ακούγεται στο κανάλι πριν το ανάψεις εσύ, και τότε μόνο τα {n} δεύτερα που διάλεξες. Ολόκληρο παίζει μόνο όποιο δώσεις εσύ στο ημίχρονο.', n=track_rules.PART) if says_yes else _('Μόνο μουσική της μπάντας. Τίποτα δεν ακούγεται στο κανάλι πριν πει το ναι ο μουσικός διευθυντής, και τότε μόνο {n} δεύτερα.', n=track_rules.PART)}}</p>
+          <p class="bk-note">{{_('Μόνο μουσική δική σου. Τίποτα δεν ακούγεται στο κανάλι πριν το ανάψεις εσύ, και τότε μόνο τα {n} δεύτερα που διάλεξες. Ολόκληρο παίζει μόνο όποιο δώσεις εσύ, στο ημίχρονο ή στο Poures MTV.', n=track_rules.PART) if says_yes else _('Μόνο μουσική της μπάντας. Τίποτα δεν ακούγεται στο κανάλι πριν πει το ναι ο μουσικός διευθυντής, για {n} δεύτερα ή για ολόκληρο.', n=track_rules.PART)}}</p>
+          # if songs and says_yes
+            <form class="sg-all" method="POST" action="{{url_for('backstage_tracks_all')}}">
+              {{form.csrf_token}}
+              {{studio.seal_all(all_shared, track_rules.PART)}}
+            </form>
+          # endif
           # if songs
             <ul class="sg-list">
               # for one in songs
@@ -85,9 +92,13 @@
                   <input class="sg-title" name="title" value="{{track.title}}" maxlength="{{track_rules.TITLE}}" autocomplete="off" aria-label="{{_('Τίτλος')}}">
                   <div class="sg-says">
                     # if says_yes
-                      <button type="button" class="sg-yes" role="switch" aria-checked="{{'true' if track.on else 'false'}}" data-track-on><span>{{_('Στην Poures TV')}}</span> <span class="switch" aria-hidden="true"></span></button>
+                      <div class="sg-yeses">
+                        # for name, is_on, label in (('on', track.on, _('Στην Poures TV')), ('mtv', track.mtv, _('Ολόκληρο στο Poures MTV')))
+                          <button type="button" class="sg-yes" role="switch" aria-checked="{{'true' if is_on else 'false'}}" data-track-yes="{{name}}"><span>{{label}}</span> <span class="switch" aria-hidden="true"></span></button>
+                        # endfor
+                      </div>
                     # else
-                      <span class="sg-state">{{_('Στην Poures TV') if track.on else _('Περιμένει το ναι')}}</span>
+                      <span class="sg-state">{{_('Στην Poures TV') if track.on else _('Ολόκληρο στο Poures MTV') if track.mtv else _('Περιμένει το ναι')}}</span>
                     # endif
                     {{share('track-' ~ track.id)}}
                     <form method="POST" action="{{url_for('backstage_track_down', id=track.id)}}">

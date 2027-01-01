@@ -1,0 +1,74 @@
+# extends 'base.html'
+# import 'macro/branch.html' as branch with context
+# import 'macro/mtv.html' as mtv
+# import 'macro/mtv_studio.html' as studio with context
+## The studio of Poures MTV (control/mtv_studio.py): the channel as a line that moves, the premiere
+## that is ahead, and a sleeve for every band. The last sleeve is empty, for whoever has one more.
+## site/mtv-studio.ts turns it on.
+
+# block content
+  <header class="tv-head">
+    <h1><img src="/p/img/tv/mtv.svg" alt="" width="60" height="54"> <span>{{_('Στούντιο')}}{% if owner %} <small class="tc-director">{{_('{name}, ιδιοκτήτης του Poures MTV', name=owner.nickname or owner.name)}}</small>{% endif %}</span></h1>
+    <nav>
+      # if branch_door('tv')
+        <a class="btn btn-default btn-lg" href="{{branch_door('tv').url}}"><span class="bi bi-sliders" aria-hidden="true"></span> {{_('Κοντρόλ')}}</a>
+      # endif
+      # if backstage_door()
+        <a class="btn btn-default btn-lg" href="{{url_for('backstage')}}"><span class="bi bi-music-note-beamed" aria-hidden="true"></span> Backstage</a>
+      # endif
+      <a class="btn btn-default btn-lg" href="{{channel}}"><span class="bi bi-tv" aria-hidden="true"></span> Poures MTV</a>
+    </nav>
+  </header>
+
+  {{branch.card('mtv')}}
+  {{mtv.patterns()}}
+
+  <div class="ms" data-mtv-studio>
+    # if air
+      ## What is on, and what comes. The picture is the script's, by the clock of the channel.
+      <section class="ms-air" id="air" data-ms-air data-mtv='{{air|tojson}}' data-room="{{url_for('tv_room')}}">
+        <header>
+          <b class="ms-lamp is-on">ON AIR</b>
+          <p><b data-ms-title>&nbsp;</b> <span data-ms-band></span></p>
+          <p class="ms-eyes" title="{{_('Πόσοι το βλέπουν τώρα')}}"><span class="bi bi-eye-fill" aria-hidden="true"></span> <b data-ms-eyes>0</b></p>
+        </header>
+        <div class="ms-line" aria-hidden="true"><div data-ms-line></div></div>
+      </section>
+    # else
+      <section class="ms-air is-off" id="air">
+        <header><b class="ms-lamp">OFF</b><p><b>{{_('Το κανάλι κουρδίζει.')}}</b> <span>{{_('Με το πρώτο τραγούδι βγαίνει στον αέρα.')}}</span></p></header>
+      </section>
+    # endif
+
+    {{studio.premiere(premiere)}}
+
+    <section class="ms-bands" id="bands">
+      <h2>{{_('Οι μπάντες')}}</h2>
+      <ul>
+        # for one in cards
+          <li>
+            <a class="ms-band ms-paint" data-paint="{{loop.index0 % 5}}" href="{{url_for('mtv_studio_band', ref=one.ref)}}">
+              {{studio.sleeve(one.name, one.covers)}}
+              <span class="ms-label">
+                <b>{{one.name}}</b>
+                <small>{{plural(one.songs, '1 τραγούδι', '{n} τραγούδια').format(n=one.songs) if one.songs else _('Θέλει τραγούδια')}}</small>
+              </span>
+              {{studio.lamp(one)}}
+            </a>
+          </li>
+        # endfor
+        # if has_more
+          <li>
+            <form class="ms-new" method="POST" action="{{url_for('mtv_studio')}}">
+              {{form.csrf_token}}
+              <b>{{_('Έχεις μπάντα;')}}</b>
+              <p>{{_('Παίξε τη μουσική σου εδώ, αν θέλεις να τη μοιραστείς δωρεάν.')}}</p>
+              <input class="form-control" name="name" maxlength="{{longest}}" required autocomplete="off" placeholder="{{_('Πώς σας λένε;')}}" aria-label="{{_('Πώς σας λένε;')}}">
+              <button class="btn btn-primary btn-loading">{{_('Βγάλε μας στο κανάλι')}}</button>
+            </form>
+          </li>
+        # endif
+      </ul>
+    </section>
+  </div>
+# endblock

@@ -1,0 +1,293 @@
+/* The clip that Poures MTV draws for a song without a video (templates/macro/mtv.html, clip(), and
+   site/mtv-clip.ts). It has five shots, one on at a time (data-shot), and all of them move with the
+   song: --loud is how loud it is right now, from 0 to 1, and --h the same for one french fry. The
+   colours are those of the set around it (--a, --b, --c, --k in mtv.css). */
+.mtv-clip {
+  position: absolute;
+  inset: 0;
+  container: clip / size;
+  overflow: hidden;
+  background: var(--b);
+  color: var(--k);
+  &[hidden] {
+    display: none;
+  }
+}
+.mtv-shot {
+  position: absolute;
+  inset: 0;
+  display: none;
+  overflow: hidden;
+}
+.mtv-clip[data-shot='sleeve'] .is-sleeve,
+.mtv-clip[data-shot='band'] .is-band,
+.mtv-clip[data-shot='fries'] .mtv-shot.is-fries,
+.mtv-clip[data-shot='rings'] .is-rings,
+.mtv-clip[data-shot='spelled'] .is-spelled {
+  display: grid;
+}
+
+/* The fries. Each stands in the bag, and comes out of it when it gets loud. */
+.mtv-fries {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.6%;
+  overflow: hidden;
+  i {
+    flex: 1 1 0;
+    height: 100%;
+    border: solid var(--oc-gray-9);
+    border-width: max(2px, 0.5cqw) max(2px, 0.5cqw) 0;
+    background: linear-gradient(90deg, var(--oc-yellow-4) 0 70%, var(--oc-orange-5) 70%);
+    box-shadow: inset 0 max(4px, 1.6cqw) 0 var(--oc-yellow-1);
+    transform: translateY(calc((1 - var(--h, 0.5)) * 82%)) rotate(calc(var(--t) * 0.5deg));
+    will-change: transform;
+  }
+}
+
+/* The first one: the sleeve, and the record comes out of it. */
+.mtv-shot.is-sleeve {
+  grid-template-columns: minmax(0, 1fr) 34cqw;
+  align-items: center;
+  gap: 4cqw;
+  padding: 0 4cqw 0 6cqw;
+  background: repeating-conic-gradient(from 0deg at 34% 50%, var(--a) 0 12deg, var(--b) 12deg 24deg);
+}
+.mtv-lp {
+  position: relative;
+  width: min(38cqw, 76cqh);
+  aspect-ratio: 1;
+  transform: rotate(-4deg) scale(calc(1 + var(--loud, 0) * 0.03));
+  .sg-disc {
+    position: absolute;
+    inset: 3%;
+    width: 94%;
+    height: 94%;
+    translate: 50% 0;
+    animation-play-state: running;
+    [data-shot='sleeve'] & {
+      animation:
+        sg-turn 1.8s linear infinite,
+        mtv-out 1.1s 0.5s cubic-bezier(0.3, 0.9, 0.3, 1) backwards;
+    }
+  }
+}
+@keyframes mtv-out {
+  from {
+    translate: 0 0;
+  }
+}
+.mtv-cover {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: max(2px, 0.5cqw) solid var(--oc-gray-9);
+  border-radius: 0.8cqw;
+  background: var(--c);
+  color: var(--oc-gray-9);
+  .mtv[data-paint='1'] & {
+    color: var(--oc-white);
+  }
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    &[hidden] {
+      display: none;
+    }
+  }
+}
+.mtv-plain {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  height: 100%;
+  padding: 7%;
+  text-align: left;
+  .mtv-logo {
+    min-height: 0;
+    padding-bottom: 6%;
+  }
+  b {
+    font-family: var(--font-family-display);
+    font-size: clamp(9px, min(4.4cqw, 60cqw / var(--letters, 1)), 60px);
+    font-weight: 900;
+    line-height: 1.05;
+    overflow-wrap: anywhere;
+  }
+  small {
+    margin-top: 0.2em;
+    font-size: clamp(8px, 1.9cqw, 26px);
+    font-weight: 700;
+    line-height: 1.2;
+  }
+}
+.mtv-box {
+  position: relative;
+  align-self: end;
+  width: 24cqw;
+  height: 74cqh;
+  justify-self: center;
+  .mtv-fries {
+    position: absolute;
+    inset: 0 6% 20%;
+  }
+}
+.mtv-bag {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 44%;
+  padding: 12% 16% 6%;
+  background: var(--oc-red-7);
+  clip-path: polygon(0 0, 12% 14%, 88% 14%, 100% 0, 91% 100%, 9% 100%);
+  /* On a red wall a red one is not there. */
+  .mtv[data-paint='3'] & {
+    background: var(--oc-white);
+  }
+}
+/* From whom it is. */
+.mtv-given {
+  position: absolute;
+  top: 5cqh;
+  right: 3cqw;
+  display: grid;
+  place-items: center;
+  width: 17cqw;
+  aspect-ratio: 1;
+  color: var(--oc-gray-9);
+  transform: rotate(9deg) scale(calc(1 + var(--loud, 0) * 0.06));
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: var(--oc-lime-4);
+    stroke: var(--oc-gray-9);
+    stroke-width: 3;
+    stroke-linejoin: round;
+  }
+  span {
+    position: relative;
+    max-width: 72%;
+    font-family: var(--font-family-display);
+    font-size: clamp(8px, 1.75cqw, 26px);
+    font-weight: 800;
+    line-height: 1.1;
+    text-align: center;
+    text-wrap: balance;
+  }
+}
+
+/* The band, and the lights go with the music. */
+.mtv-shot.is-band {
+  background: linear-gradient(var(--oc-gray-9), var(--b));
+  svg {
+    width: 100%;
+    height: 100%;
+  }
+}
+.mtv-beam {
+  stroke: none;
+  opacity: calc(0.1 + var(--loud, 0.5) * 0.55);
+}
+.mtv-jump {
+  transform: translateY(calc(var(--loud, 0) * -9px));
+}
+
+/* Fries, as far as one can see. */
+.mtv-shot.is-fries {
+  background: var(--c);
+  .mtv-fries {
+    position: absolute;
+    inset: 12% -2% 0;
+    gap: 0.4%;
+  }
+}
+.mtv-behind {
+  align-self: start;
+  padding: 4cqh 0 0;
+  color: var(--b);
+  font-family: var(--font-family-display);
+  font-size: 34cqh;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  span {
+    display: inline-block;
+    padding-left: 100cqw;
+    animation: mtv-by 14s -4s linear infinite;
+  }
+}
+@keyframes mtv-by {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+/* A tunnel. It has no end, and nobody has seen the beginning. */
+.mtv-shot.is-rings {
+  background: var(--a);
+  .mtv-stamp {
+    position: absolute;
+    inset: 34cqh 30cqw;
+    transform: scale(calc(0.86 + var(--loud, 0.5) * 0.3));
+  }
+}
+.mtv-tunnel {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--c);
+  stroke-width: calc(10px + var(--loud, 0.5) * 34px);
+  path {
+    transform-origin: 84px -14px;
+    animation: mtv-tunnel 5s linear infinite;
+    animation-delay: calc(var(--n) / var(--of) * -5s);
+    &:nth-child(even) {
+      stroke: var(--b);
+    }
+  }
+}
+@keyframes mtv-tunnel {
+  from {
+    transform: scale(0.05) rotate(0deg);
+  }
+  50% {
+    transform: scale(0.75) rotate(12deg);
+  }
+  to {
+    transform: scale(3.4) rotate(24deg);
+  }
+}
+
+/* Its title, a word at a time. */
+.mtv-shot.is-spelled {
+  place-items: center;
+  background: var(--c);
+  color: var(--oc-gray-9);
+  .mtv[data-paint='1'] & {
+    color: var(--oc-white);
+  }
+  p {
+    font-family: var(--font-family-display);
+    font-size: min(80cqh, 145cqw / max(2, var(--letters, 1)));
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
+    transform: scale(calc(0.9 + var(--loud, 0.5) * 0.2)) rotate(calc((var(--loud, 0.5) - 0.5) * -4deg));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mtv-fries i {
+    transform: translateY(calc((1 - 0.55 - var(--t) * 0.07) * 82%));
+  }
+}

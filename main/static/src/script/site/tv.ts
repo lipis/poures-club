@@ -4,6 +4,7 @@
 // the match's own screen (live-director.ts). What somebody skips comes later the next time and
 // what they open comes sooner: that is kept in their own browser, and nowhere else. How many did
 // goes to the numbers of the channel (tv-tally.ts).
+import {siteNow} from '../common/clock';
 import {all} from '../common/dom';
 import {ledDigit, lightLeds} from '../common/led';
 import {musicStarts} from '../common/music';
@@ -67,6 +68,8 @@ export class Spots {
   private readonly turns = new Turns<HTMLElement>(({dataset}) => ({
     kind: dataset.kind || '',
     isSale: 'sale' in dataset,
+    isSoon: 'soon' in dataset,
+    isOver: Date.parse(dataset.until || '') < siteNow(),
   }));
   private readonly url: string;
   private isAsking = false;

@@ -23,7 +23,8 @@ export const isCovered = (): boolean =>
 export const fit = (text: HTMLTextAreaElement): void => {
   if (CSS.supports('field-sizing', 'content')) return;
   text.style.height = 'auto';
-  text.style.height = `${text.scrollHeight}px`;
+  const border = text.offsetHeight - text.clientHeight;
+  text.style.height = `${text.scrollHeight + border}px`;
 };
 
 /**

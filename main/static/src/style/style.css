@@ -122,6 +122,10 @@
 @import './tv-shop.css';
 @import './tv-replay.css';
 @import './mtv.css';
+@import './mtv-clip.css';
+@import './mtv-studio.css';
+@import './mtv-pass.css';
+@import './mtv-spots.css';
 @import './mtv-drop.css';
 @import './score-replay.css';
 @import './tv-control.css';

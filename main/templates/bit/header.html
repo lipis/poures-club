@@ -229,6 +229,9 @@
             # if branch_door('tv') and not current_user.admin
               <a class="account-item {{'active' if request.endpoint == 'tv_control'}}" href="{{url_for('tv_control')}}"><span class="bi bi-fw bi-tv"></span> {{_('Κοντρόλ')}}</a>
             # endif
+            # if branch_door('mtv') and not current_user.admin
+              <a class="account-item {{'active' if request.endpoint in ('mtv_studio', 'mtv_studio_band')}}" href="{{branch_door('mtv').url}}"><span class="bi bi-fw bi-vinyl"></span> Poures MTV</a>
+            # endif
             # if directs(me)
               <a class="account-item {{'active' if page == 'backstage-page'}}" href="{{url_for('backstage')}}"><span class="bi bi-fw bi-sliders"></span> Backstage</a>
             # endif

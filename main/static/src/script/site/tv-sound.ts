@@ -8,9 +8,8 @@
 import {musicStarts} from '../common/music';
 import {pageSignal} from '../common/page';
 import {playing} from './dj-player';
+import {loudAt} from './loud';
 
-const EVERY = 8; // values of the loudness in a second (tracks.py)
-const TOP = 35; // the loudest of them, a z
 const FADE = 700;
 
 // One for all of them: a phone lets a script play only what a finger has started once.
@@ -28,15 +27,6 @@ const show = (of: HTMLElement, isPlaying: boolean): void => {
   const icon = of.querySelector('.bi');
   icon?.classList.toggle('bi-play-fill', !isPlaying);
   icon?.classList.toggle('bi-pause-fill', isPlaying);
-};
-
-/** Between one value and the next, so that nothing jumps. */
-const loudAt = (loud: string, seconds: number): number => {
-  const at = seconds * EVERY;
-  const value = (n: number): number =>
-    Number.parseInt(loud[Math.min(n, loud.length - 1)] ?? '0', TOP + 1) / TOP;
-  const from = Math.floor(at);
-  return value(from) + (value(from + 1) - value(from)) * (at - from);
 };
 
 const follow = (of: HTMLElement): void => {

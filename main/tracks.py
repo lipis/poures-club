@@ -120,6 +120,16 @@ def changed(tracks, id, **values):
   return [one | values if one['id'] == id else one for one in tracks]
 
 
+def is_shared(tracks):
+  """Whether the music director has said yes to all of them, for all that the TV does with one."""
+  return all(one['on'] and one.get('mtv') for one in there(tracks))
+
+
+def all_shared(tracks, yes, at):
+  """One yes for all of them, or not one is left with it."""
+  return [one if one.get('gone') else one | {'on': yes, 'mtv': yes, 'at': at} for one in tracks]
+
+
 def swept(tracks, now):
   """(the ones to keep, the ones that nobody can put back any more)."""
   since = (now - gigs.BACK).isoformat()

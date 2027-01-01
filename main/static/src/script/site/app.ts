@@ -80,6 +80,7 @@ import {initListSearch} from './list-search';
 import {initLive} from './live';
 import {initLounge} from './lounge';
 import {initMatches} from './matches';
+import {initMtvStudio} from './mtv-studio';
 import {initMyRuns} from './my-runs';
 import {initNandi} from './nandi';
 import {initNightLeft} from './night-left';
@@ -284,6 +285,7 @@ export const initPage = (): void => {
   initTvBells();
   initTv();
   initTvControl();
+  initMtvStudio();
   initWatching();
   initBackstage();
   initStills();

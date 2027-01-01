@@ -53,6 +53,8 @@ def page_of(branch):
     return url_of(branch.key)
   if branch.key.startswith('academy') and not academy_store.branch():
     return ''  # it is closed
+  if branch.key == 'mtv':
+    return flask.url_for('tv_channel', address='mtv')
   return flask.url_for(PAGES[branch.key]) if branch.key in PAGES else ''
 
 
