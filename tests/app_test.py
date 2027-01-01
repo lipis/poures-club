@@ -46701,6 +46701,13 @@ class AppTest(unittest.TestCase):
       glasses = re.search('(?s)<ul class="table-glasses".*?</ul>', page)[0]
       return re.findall(r'(?s)<li title="([^"]*)">.*?class="drink is-(\w+)"', glasses)
 
+    def listed(page):
+      """The glasses next to the faces, in the list of who is at the table."""
+      drink = (
+        r'class="poker-drink" (?:role="img" title="([^"]*)"[^>]*)?>\s*<svg class="drink is-(\w+)"'
+      )
+      return re.findall(drink, page)
+
     def asks(page):
       return 'Το ποτήρι σου είναι άδειο.' in page
 
@@ -46710,6 +46717,8 @@ class AppTest(unittest.TestCase):
     for user_db, is_asked in ((self.alice, True), (self.bob, True), (self.admin, False)):
       page = reads(user_db)
       self.assertEqual((table(page), asks(page)), (empty, is_asked), user_db.username)
+      if user_db != self.bob:  # who reads the invitation, and has no list of them there
+        self.assertEqual(listed(page), [('', 'empty')] * 3)
       for what in ('bar-champagne', 'bar-cigar'):
         self.assertEqual(page.count('class="%s"' % what), 1)
     # What comes out of the bottle they bring, and one tap says something else.
@@ -46727,6 +46736,8 @@ class AppTest(unittest.TestCase):
     page = self.act(url, do='glass', thing='water')
     drinks = [('Alice: Νερό', 'water'), ('Bob: Κρασί', 'wine'), ('Nikos', 'empty')]
     self.assertEqual((table(page), asks(page)), (drinks, False))
+    in_list = [('Νερό', 'water'), ('Κρασί', 'wine'), ('', 'empty')]
+    self.assertEqual(listed(page), in_list)
     # The host sees it as they do, with nothing to tap.
     page = self.page('/poker/2026/invitation/?said=in')
     self.assertEqual(table(page), drinks)
@@ -46741,6 +46752,8 @@ class AppTest(unittest.TestCase):
     at(23, 30, 40)
     page = self.act(url, do='begin')
     self.assertEqual((fresh().status, table(page)), ('live', drinks))
+    self.assertEqual((listed(page), listed(reads(self.bob))), (in_list, in_list))
+    self.login(self.alice)
     self.assertEqual(table(self.act(url, do='glass', thing='vodka'))[0], ('Alice: Βότκα', 'vodka'))
     at(23, 50)
     for path in ('/tv/night/', '/room/%s/tv/' % self.room_key(night_db)):
@@ -46761,7 +46774,8 @@ class AppTest(unittest.TestCase):
     night_db = fresh()
     night_db.status = 'closed'
     night_db.put()
-    self.assertNotIn('table-bar', reads(self.alice))
+    page = reads(self.alice)
+    self.assertEqual(('table-bar' in page, listed(page)), (False, []))
 
   def test_poker_there_is_a_coin_in_the_pie_of_a_night_over_the_change_of_the_year(self):
     from unittest import mock
@@ -46844,7 +46858,8 @@ class AppTest(unittest.TestCase):
     self.assertIsNone(poker_notify.go_back(night_db))
     self.assertEqual(self.fresh(night_db).glasses, {})
     self.login(self.alice)
-    self.assertNotIn('table-bar', self.page('/poker/%s/' % self.new_night().ref))
+    page = self.page('/poker/%s/' % self.new_night().ref)
+    self.assertEqual(('table-bar' in page, 'poker-drink' in page), (False, False))
 
   def test_poker_the_night_begins_by_itself_when_the_phone_of_the_host_sleeps(self):
     import poker_notify
