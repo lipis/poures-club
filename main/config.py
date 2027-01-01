@@ -81,13 +81,16 @@ def founded_years(today):
 K_FACTOR = 32  # the classic value of chess Elo, the same as our chess and poker
 START_ELO = 1500
 ACTIVE_DAYS = 60  # no match for this long and a player goes inactive
+# Whoever plays their first match from this day on gets their place on the ranking with their
+# first win (rating.winless). Nobody from before it loses theirs.
+FIRST_WIN_SINCE = date(2027, 1, 1)
 EDIT_DAYS = 3  # how long players can fix a match, its day included (0 = admins only)
 MAX_SETS = 3  # sets that win a match: best of five at most
 
 DEFAULT_DB_LIMIT = 64  # gae-init's page size for lists and the API.
 TAG_SEPARATOR = ' '  # gae-init leftover (util.parse_tags), unused here.
 # A rank at or above this means off the ranking (inactive for too long);
-# MAX_PLAYERS ** 2 means no Elo yet, so they sort last (task.calculate_rank).
+# MAX_PLAYERS ** 2 means no Elo or no win yet, so they sort last (task.calculate_rank).
 MAX_PLAYERS = 1000
 
 # Public address used for canonical links, Open Graph and the sitemap.

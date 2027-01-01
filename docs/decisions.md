@@ -456,6 +456,9 @@ The short list. If you want to change something here, talk about it first.
 
 - Every club has its own Elo and they never mix. All start at 1500 with K 32.
 - Nothing but a match changes the tennis Elo: no bonuses, no decay.
+- **"You have to beat someone at least to enter."** A place on the tennis ranking comes with the
+  first win, whoever it is against. It is for whoever starts from 2027 on: nobody who was there
+  before loses theirs.
 - The points of the Poures Chess Tour are for the tour, and never touch the Elo.
 - Nobody disappears from the past. A member who leaves keeps their results; a
   deleted one shows as "Former member".

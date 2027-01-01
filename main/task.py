@@ -6,6 +6,7 @@ from google.appengine.ext import deferred
 from google.appengine.ext import ndb
 
 import config
+import match_cache
 import model
 import rating
 import slam_store
@@ -230,8 +231,11 @@ def calculate_rank():
   rank = 1
   rank_inactive = config.MAX_PLAYERS
   active_day = slam_store.today() - timedelta(config.ACTIVE_DAYS)
+  winless = rating.winless(match_cache.rows(), config.FIRST_WIN_SINCE)
   for index, player_db in enumerate(player_dbs):
-    if player_db.elo > 0 and player_db.seen and player_db.seen >= active_day:
+    if player_db.key in winless:
+      player_db.rank = config.MAX_PLAYERS**2
+    elif player_db.elo > 0 and player_db.seen and player_db.seen >= active_day:
       player_db.rank = rank
       rank += 1
     elif player_db.elo == 0 or not player_db.seen:

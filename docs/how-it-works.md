@@ -72,7 +72,8 @@ It is at `/lobby/` for everybody, so the crew can go and sit with the new ones.
 
 Two of them are special:
 
-- **Tennis** is the ranking, and whoever is in it is on it. Whoever leaves keeps their
+- **Tennis** is the ranking. Whoever is in it can play, bet and enter Slams, and their first win
+  gives them a place on it. Whoever leaves keeps their
   history, and their page says "Retired".
 - **Agents** is by invitation only. Any of its members can call you, and after your yes the
   captain has the last word.
@@ -193,6 +194,9 @@ a week.
 It's the classic Elo of chess with two rules of our own:
 
 - Everyone starts at 1500, and K is 32.
+- **You have to beat somebody to get in.** Until their first win a new player is under the
+  ranking, one win away: their matches count and their Elo moves, but they have no number. A
+  draw is not a win. Whoever played before 2027 is in already.
 - **Every set counts.** A 2-1 is two wins and a loss. A 1-1 is fine too.
 - **A whole day is rated at once**, with the Elo everyone had that morning. The
   order of the matches doesn't matter.

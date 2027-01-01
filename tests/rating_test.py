@@ -3,6 +3,7 @@
 python tests/rating_test.py
 """
 
+from datetime import date
 import os
 import sys
 import unittest
@@ -51,6 +52,18 @@ class RatingTest(unittest.TestCase):
     self.assertAlmostEqual(rated[2][2], 28.7, places=1)
     self.assertAlmostEqual(elos['l'], 1485 - 28.7, places=1)
     self.assertEqual(elos['m'], 1530.0)
+
+  def test_a_place_on_the_ranking_takes_a_win(self):
+    since, before, after = date(2027, 1, 1), date(2026, 12, 31), date(2027, 1, 2)
+    rows = [
+      (before, 'old', 'older', 0, 0),  # a draw, and both were there before the rule
+      (since, 'ann', 'new', 2, 1),
+      (after, 'new', 'draw', 1, 1),
+      (after, 'old', 'older', 1, 1),
+    ]
+    self.assertEqual(rating.winless(rows, since), {'new', 'draw'})
+    # The one who won is the second player here: the order of the two says nothing.
+    self.assertEqual(rating.winless(rows + [(after, 'ann', 'new', 0, 1)], since), {'draw'})
 
 
 if __name__ == '__main__':
