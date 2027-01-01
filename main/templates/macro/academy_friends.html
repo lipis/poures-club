@@ -1,0 +1,152 @@
+## The clubs that the Academy is friends with, and who links us with each (control/academy_friends.py).
+## Whoever runs the Academy writes them right there. Import it with context.
+# import 'macro/academy_desk.html' as desk with context
+
+# macro club_form(all, club=None)
+  <form class="friend-form" method="POST" action="{{url_for('academy_friend_save', club_id=club.id if club)}}" hx-swap="innerHTML show:#friends:top">
+    {{all.tap.csrf_token}}
+    <label><span>{{_('Το club')}}</span> <input class="form-control" type="text" name="name" value="{{club.name if club}}" maxlength="{{all.longest.name}}" required autocomplete="off"></label>
+    <label><span>{{_('Μια κουβέντα')}}</span> <input class="form-control" type="text" name="line" value="{{club.line if club}}" maxlength="{{all.longest.line}}" autocomplete="off" placeholder="{{_('Πώς γίναμε φίλοι')}}"></label>
+    <label><span>{{_('Το site τους')}}</span> <input class="form-control" type="text" inputmode="url" name="url" value="{{club.url if club}}" maxlength="{{all.longest.url}}" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="example.com"></label>
+    <button class="btn btn-primary">{{_('Αποθήκευση')}}</button>
+  </form>
+# endmacro
+
+# macro person_form(all, club)
+  <form class="friend-form" method="POST" action="{{url_for('academy_friend_person', club_id=club.id)}}" hx-swap="innerHTML show:#friends:top">
+    {{all.tap.csrf_token}}
+    <label><span>{{_('Όνομα')}}</span> <input class="form-control" type="text" name="name" maxlength="{{all.longest.name}}" required autocomplete="off" list="friend-crew"></label>
+    <label><span>{{_('Τι κάνει εκεί')}}</span> <input class="form-control" type="text" name="does" maxlength="{{all.longest.name}}" autocomplete="off"></label>
+    <button class="btn btn-primary">{{_('Πρόσθεσε')}}</button>
+    <small>{{_('Με @ μπροστά είναι κάποιος από εμάς. Τα ονόματα τα βλέπει μόνο η παρέα.')}}</small>
+  </form>
+# endmacro
+
+# macro person(all, club, one)
+  <li>
+    # if one.member
+      {{desk.face(one.member, 96)}}
+    # else
+      <span class="friend-face" aria-hidden="true"><span class="bi bi-person-fill"></span></span>
+    # endif
+    <span class="friend-who">
+      # if one.member
+        <a href="{{url_for('player_profile', username=one.member.username)}}"><b>{{desk.name(one.member)}}</b></a>
+      # else
+        <b>{{one.name}}</b>
+      # endif
+      <small>{{one.does or (_('Και στα δύο club') if one.member else _('Από εκεί'))}}</small>
+    </span>
+    # if all.writes or one.is_me
+      <form method="POST" action="{{url_for('academy_friend_person_off', club_id=club.id, person_id=one.id)}}" hx-swap="innerHTML show:#friends:top">
+        {{all.tap.csrf_token}}
+        <button class="btn btn-link btn-confirm" data-message="{{_('Να φύγει από εδώ;')}}" data-yes="{{_('Ναι')}}" title="{{_('Αφαίρεση')}}" aria-label="{{_('Αφαίρεση')}}"><span class="bi bi-x-lg" aria-hidden="true"></span></button>
+      </form>
+    # endif
+  </li>
+# endmacro
+
+## The paper between the two clubs, for whoever runs the Academy.
+# macro agreement(all, club)
+  <div class="friend-paper">
+    # if club.paper
+      # if not club.paper.is_signed
+        <p>{{_('Είπαν όχι αυτή τη φορά. Ο σύνδεσμος ανοίγει ακόμα.') if club.paper.said_no else _('Υπέγραψες. Στείλε το και στους άλλους.')}}</p>
+        <a class="btn btn-primary" href="{{club.paper.chat}}" target="_blank" rel="noopener" hx-boost="false" data-uncounted><span class="bi bi-whatsapp" aria-hidden="true"></span> {{_('Στείλ’ το')}}</a>
+      # endif
+      <a class="btn btn-default" href="{{club.paper.url}}"><span class="bi bi-file-earmark-text" aria-hidden="true"></span> {{_('Σύμφωνο συνεργασίας')}}</a>
+    # else
+      <form method="POST" action="{{url_for('academy_agreement_offer', club_id=club.id)}}" hx-swap="innerHTML show:#friends:top">
+        {{all.tap.csrf_token}}
+        <button class="btn btn-default btn-confirm" data-message="{{_('Να μπει η υπογραφή σου στο σύμφωνο συνεργασίας; Μετά το στέλνεις στους άλλους.')}}" data-yes="{{_('Υπογράφω')}}"><span class="bi bi-pen" aria-hidden="true"></span> {{_('Σύμφωνο συνεργασίας')}}</button>
+      </form>
+    # endif
+  </div>
+# endmacro
+
+# macro card(all, club)
+  <li class="story-card friend-card">
+    <header>
+      <span class="friend-mark" aria-hidden="true">{{club.name[0]|upper}}</span>
+      <div>
+        <h3>{{club.name}}</h3>
+        # if club.since
+          <p class="friend-since"><span class="bi bi-patch-check-fill" aria-hidden="true"></span> {{_('Συνεργαζόμενο club από {day}', day=club.since|date_text)}}</p>
+        # endif
+        # if club.line
+          <p>{{club.line}}</p>
+        # endif
+        # if club.url
+          <a href="{{club.url}}" target="_blank" rel="noopener nofollow" hx-boost="false">{{_('Το site τους')}} <span class="bi bi-box-arrow-up-right" aria-hidden="true"></span></a>
+        # endif
+      </div>
+    </header>
+    # if club.people
+      <div class="friend-people">
+        <h4>{{plural(club.people|length, 'Εξωτερικός συνεργάτης', 'Εξωτερικοί συνεργάτες')}}</h4>
+        <ul>
+          # for one in club.people
+            {{person(all, club, one)}}
+          # endfor
+        </ul>
+      </div>
+    # elif club.people is none and club.count
+      <p class="friend-count"><span class="bi bi-people-fill" aria-hidden="true"></span> {{club.count|num}} {{plural(club.count, 'εξωτερικός συνεργάτης', 'εξωτερικοί συνεργάτες')}}</p>
+    # endif
+    # if all.writes
+      {{agreement(all, club)}}
+      <div class="friend-tools">
+        <details>
+          <summary class="btn btn-default"><span class="bi bi-person-plus-fill" aria-hidden="true"></span> {{_('Συνεργάτης')}}</summary>
+          {{person_form(all, club)}}
+        </details>
+        <details>
+          <summary class="btn btn-default"><span class="bi bi-pencil" aria-hidden="true"></span> {{_('Αλλαγή')}}</summary>
+          {{club_form(all, club)}}
+          <form method="POST" action="{{url_for('academy_friend_off', club_id=club.id)}}" hx-swap="innerHTML show:#friends:top">
+            {{all.tap.csrf_token}}
+            <button class="btn btn-link btn-confirm" data-message="{{_('Να φύγει από τους φίλους, μαζί με τους συνεργάτες του;')}}" data-yes="{{_('Αφαίρεση')}}"><span class="bi bi-trash3" aria-hidden="true"></span> {{_('Αφαίρεση')}}</button>
+          </form>
+        </details>
+      </div>
+    # endif
+  </li>
+# endmacro
+
+## On the page of the Academy.
+# macro section(all)
+  # if all
+    <section class="academy-group academy-friends" id="friends">
+      <header>
+        <h2>{{_('Φίλοι της Academy')}} {% if all.clubs %}<small>{{all.clubs|length}}</small>{% endif %}</h2>
+        <p>{{_('Άλλα club που τα πάμε καλά, και όσοι μας ενώνουν.')}}</p>
+      </header>
+      # if all.clubs
+        <ul class="friend-cards">
+          # for club in all.clubs
+            {{card(all, club)}}
+          # endfor
+        </ul>
+      # endif
+      # if all.writes
+        <details class="story-card friend-new" {{'open' if not all.clubs}}>
+          <summary><span class="bi bi-plus-lg" aria-hidden="true"></span> <b>{{_('Ένα φιλικό club')}}</b></summary>
+          {{club_form(all)}}
+          <small>{{_('Τα club τα βλέπουν όλοι. Γράψε μόνο όσα το ξέρουν κι εκείνα.')}}</small>
+        </details>
+        <datalist id="friend-crew">
+          # for nickname in all.crew
+            <option value="@{{nickname}}"></option>
+          # endfor
+        </datalist>
+      # endif
+    </section>
+  # endif
+# endmacro
+
+## For whoever is about to come in, or just did: who they are, and the way to the rest.
+# macro line(all)
+  # if all and all.clubs
+    <a class="friend-line" href="{{url_for('academy_home', _anchor='friends')}}"><span class="bi bi-people-fill" aria-hidden="true"></span> <span>{{_('Φίλοι της Academy')}}: <b>{{all.clubs|map(attribute='name')|join(', ')}}</b></span> <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
+  # endif
+# endmacro

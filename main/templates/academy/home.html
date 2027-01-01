@@ -1,10 +1,12 @@
 ## The page of the Poures Academy, for everybody (control/academy.py): its logo with the branch
 ## that is open, its blackboard, the four sports, whoever runs or rides as the animals that they
-## are, whoever runs it, the rules on the wall, and everybody of the staff.
+## are, whoever runs it, the rules on the wall, the clubs that it is friends
+## with, and everybody of the staff.
 # extends 'base.html'
 # import 'macro/academy.html' as art
 # import 'macro/academy_coach.html' as coaching with context
 # import 'macro/academy_crew.html' as crew
+# import 'macro/academy_friends.html' as friendly with context
 # import 'macro/academy_house.html' as house with context
 # import 'macro/blackboard.html' as chalk with context
 # import 'macro/diploma.html' as papers with context
@@ -13,6 +15,7 @@
 # import 'macro/snow.html' as snow
 
 # block content
+  # set friends = academy_friends()
   <div class="row history-page academy">
     <div class="col-xs-12">
       <header class="history-hero academy-hero">
@@ -30,6 +33,7 @@
               # endif
             </div>
           # endif
+          {{friendly.line(friends)}}
           # if desk
             <a class="btn btn-default academy-hero-desk" href="{{url_for(desk.endpoint)}}"><span class="bi bi-clipboard-check" aria-hidden="true"></span> {{_(desk.whose)}}</a>
           # endif
@@ -92,6 +96,7 @@
         </section>
       </div>
 
+      {{friendly.section(friends)}}
       {{papers.staff(academy_people())}}
     </div>
   </div>
