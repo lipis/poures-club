@@ -346,20 +346,21 @@ or on the couch, but not the two who play, nor whoever is counting already. When
 a computer says next to it what the channel has at this hour, and a fan has the last result or
 the last record on it.
 
-1. **A match comes first.** When one starts the channel turns to it by itself, and with
-   two on at once, to the one with more people in the stands. The winner stays on for
-   three minutes, and then the programme goes on.
-2. **There are five channels**, and no more. Poures TV has tennis before anything else, and
-   Poures TV 2 has everything else: the other clubs, trailers of films that nobody has made,
-   and teleshopping, most of it at three in the morning. One is for small children, and one has
-   only music. The crew has one more for itself.
+1. **A match comes first.** It is always on the first channel, Poures Live, which turns to it by
+   itself when it starts, and with two on at once, to the one with more people in the stands. The
+   winner stays on for three minutes, and then the programme goes on.
+2. **There are six channels**, and no more. Between two matches Poures Live has tennis before
+   anything else, and Poures TV 2 has everything else: the other clubs, trailers of films that
+   nobody has made, and teleshopping, most of it at three in the morning. One is for small
+   children, one has only music, and Poures Ads has only trailers and ads, for a second screen or
+   for whoever has had enough of what is live. The crew has one more for itself.
 3. **It changes channel by itself**, so it can be on in a room for a whole evening and nobody
    has to do anything. Every four minutes or so, when a show ends, it turns to the next channel.
    The shows and the ads that this screen hasn't had for longest come first. It never leaves a
    match, and when one starts it comes back from wherever it is. It doesn't go to the channel of
-   the kids or to the one with the music, and it doesn't leave them either. Whoever turns it to a
-   channel stays there, until nobody has touched it for an hour. One button starts it and stops
-   it.
+   the kids, to the one with the music or to the one with the ads, and it doesn't leave them
+   either. Whoever turns it to another channel stays there, until nobody has touched it for an
+   hour. One button starts it and stops it.
 4. **It has very few buttons.** Skip the ads, ask for more of them, or see it bigger or in a
    small window. For anything else they turn to another channel, and whoever has had too much
    tennis does it with one tap. Their own browser remembers which one they like.
@@ -835,6 +836,10 @@ member can host.
 - Friends without an account join as guests, from a link or a QR code. It opens that one
   night, and once the night is over nothing any more. Whoever sat at the table can still
   see how it ended, without the money.
+- **A cash game is one table on the page too**: the pot, and around it on the same felt everybody
+  who plays. Whoever looks comes first, with all that they can tap in their own place, and after
+  them the others as they sit, all the way round. On a night with their own drinks a tap on their
+  own glass says that there is something else in it now.
 - **When somebody buys in again, tops up or leaves, the phones of the table say so**, with the
   amount, the pot and how many still play. It is for whoever still has money in the game, in a
   tournament too, and never for whoever tapped it. It rings a minute later, when that tap can't be
@@ -921,8 +926,8 @@ member can host.
   comes out of their bottle, or what they say with one tap, and water is a drink too. Whoever has
   said nothing has an empty one and is asked, before the cards and in the middle of them. A
   bottle of champagne is on the felt as well. It is the same table on the page of the night, on
-  the invitation and on Poures TV. In the list of who is at the table the glass is next to their
-  face.
+  the invitation and on the TV in the room. In the list of who is at the table the glass is next
+  to their face.
 - They can bring **a tablet** too, if they don't mind: one tap, and there is one more for the
   clock and for Poures TV. Then they can try right away whether the clock works on it.
 - **Any tablet is a screen of the night.** It scans a code, or somebody types a short address
@@ -945,7 +950,11 @@ member can host.
   everybody who is coming rings with good luck and their name, and the page of the night fills
   with confetti. Whoever runs the night can see it all before, and that tells nobody. If the
   video doesn't play, or that device is asleep by then, the night starts without it.
-- **Whoever watches it at home sees two final tables**, heroes against villains. The heroes sit
+- **It is on no TV outside its own room.** The night is by invitation only, so Poures TV doesn't
+  have it, for nobody: not while it is on, not in the line along the bottom and not after. No
+  phone rings to say that it has begun, but for the ones of who is coming. The screens of the room
+  are for whoever is there.
+- **On those there are two final tables**, heroes against villains. The heroes sit
   on a roof over Manhattan, in their costumes. The villains are down in the cellar, without
   theirs and under the names of their other life. Who sits where comes from the real tables
   when there are two, and else every second one is a villain. Three people or fewer are all

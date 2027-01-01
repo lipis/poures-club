@@ -143,6 +143,9 @@
   &:is([data-channel='mtv'], [data-tv-channel='mtv']) {
     --chan: var(--oc-violet-3);
   }
+  &:is([data-channel='trailers'], [data-tv-channel='trailers']) {
+    --chan: var(--oc-orange-4);
+  }
   &:is([data-channel='new-york'], [data-tv-channel='new-york']) {
     --chan: var(--oc-yellow-5);
   }

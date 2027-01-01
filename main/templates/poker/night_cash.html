@@ -1,6 +1,9 @@
 ## The live part of a poker night: the phones ask for it again every few
 ## seconds and every tap gets it back (control/poker.py, site/poker.ts).
 # set closed = night_db.status == 'closed'
+## The pot, whoever sits around it and my own buttons are one table (poker-one-table.css). Until
+## a special night starts there is a clock in its place, and the list is next to it.
+# set one_table = not show_at and not waits_start
 
 # import 'macro/poker_glasses.html' as bar
 # from 'macro/chips.html' import pile
@@ -74,16 +77,36 @@
   # endif
 # endmacro
 
-## One player's row at the table.
-# macro player_row(p)
-  <li class="poker-row {{'is-out' if p.line.buys and not p.line.playing}} {{'is-me' if p.mine}} {{'is-coming' if waits_start}}">
+## The glass in front of them, next to their face. Where the list hangs from the felt it is the
+## only one they have: a tap on my own asks again what is in it (poker/glass_picks.html), and
+## whoever found the coin of the pie has it there (pie.py).
+# macro drink(p, open)
+  <span class="poker-drink">
+    # if open and p.glass
+      <details class="table-mine" id="table-mine">
+        <summary aria-label="{{_('Τι πίνεις;')}}" title="{{_(p.glass.name)}}">{{bar.glass(p.glass, 24)}}</summary>
+        <div class="table-ask">
+          # include 'poker/glass_picks.html'
+        </div>
+      </details>
+    # else
+      <span {% if p.glass %}role="img" title="{{_(p.glass.name)}}" aria-label="{{_(p.glass.name)}}"{% endif %}>{{bar.glass(p.glass, 24)}}</span>
+    # endif
+    # if one_table and coin_of and coin_of.id == p.id
+      {{bar.coin(15)}}
+    # endif
+  </span>
+# endmacro
+
+## One player's row at the table. Mine is the one that is `open`, with my buttons in it.
+# macro player_row(p, open=false)
+  <li class="poker-row {{'is-out' if p.line.buys and not p.line.playing}} {{'is-me' if p.mine}} {{'is-open' if open}} {{'is-coming' if waits_start}}">
     # if p.seat
       {{seat_card(p, _('Θέση {n}', n=p.seat))}}
     # endif
     {{who(p)}}
-    ## The same glass as on the felt (poker/night_glasses.html), next to their face.
     # if pours
-      <span class="poker-drink" {% if p.glass %}role="img" title="{{_(p.glass.name)}}" aria-label="{{_(p.glass.name)}}"{% endif %}>{{bar.glass(p.glass, 24)}}</span>
+      {{drink(p, open)}}
     # endif
     <span class="poker-row-name">{{p.name}}
       # if p.guest
@@ -94,6 +117,17 @@
         # if p.bag
           <small>{{p.bag}}</small>
         # endif
+      # elif open
+        <small>
+          # if p.line.playing
+            {{_('Παίζεις')}}
+          # elif p.line.buys
+            {{_('Βγήκες')}}
+          # else
+            {{_('Είσαι μέσα. Κάνε buy-in όταν κάτσεις.')}}
+          # endif
+          {{'· ' ~ _('Τραπέζι {n}', n=p.table) if p.table}}
+        </small>
       # else
         <small>
           # if p.line.playing
@@ -122,6 +156,24 @@
       # if p.can_leave and not p.mine
         {{host_taps(p)}}
       # endif
+    # elif open
+      {{money_forms(p)}}
+      # if me_text or p.can_leave
+        <div class="poker-me-links">
+          # if p.can_leave
+            <form method="POST" action="{{act_url}}" data-poker-form>
+              {{hidden('leave', p)}}
+              <button type="submit" class="btn btn-link btn-sm"><span class="bi bi-x-lg"></span> {{_('Τελικά δεν έρχομαι')}}</button>
+            </form>
+          # endif
+          # if me_text
+            <form method="POST" action="{{act_url}}" data-poker-form>
+              {{hidden('notme')}}
+              <button type="submit" class="btn btn-link btn-sm">{{_('Δεν είμαι εγώ')}}</button>
+            </form>
+          # endif
+        </div>
+      # endif
     # elif p.acts and not p.mine
       <details class="poker-row-act" id="act-{{p.id}}">
         <summary class="btn btn-default btn-sm poker-act-toggle"><span class="bi bi-hand-index-thumb"></span> <span class="poker-act-name">{{_('Ενέργειες για {name}', name=p.name)}}</span> <span class="bi bi-chevron-down poker-act-chevron"></span></summary>
@@ -139,13 +191,70 @@
   </li>
 # endmacro
 
+## Everyone at the table. I come first, with my buttons, and the rest as they sit from there on.
+# macro the_players()
+<section class="{{'poker-panel' if not one_table}} poker-players">
+  <h2>{{_('Στο τραπέζι') if seat_tables|length == 1 else _('Στα τραπέζια')}}
+    # if dealt
+      <small>{{_('οι θέσεις είναι πρόταση')}}</small>
+    # endif
+  </h2>
+  # if one_table and me
+    <ol class="poker-rows poker-mine">
+      {{player_row(me, open=true)}}
+    </ol>
+  # endif
+  <div class="poker-seat-tables {{'is-split' if seat_tables|length > 1}}">
+    # for table in seat_tables
+      <div>
+        # if table
+          # set suit = suits[(table - 1) % 4]
+          <h3 class="poker-seat-table {{'is-red' if suit in ('heart', 'diamond')}}"><span class="bi bi-suit-{{suit}}-fill"></span> {{_('Τραπέζι {n}', n=table)}}</h3>
+        # elif table == 0
+          <h3 class="poker-seat-table">{{_('Χωρίς θέση ακόμα')}}</h3>
+        # endif
+        <ol class="poker-rows">
+          # for p in (around if one_table else players) if p.table == table and not (p.line.buys and not p.line.playing) and not (one_table and p.mine)
+            {{player_row(p)}}
+          # else
+            # if not (one_table and me and me.table == table)
+              <li class="poker-row poker-empty">{{_('Κανείς ακόμα.') if table is none else _('Κανείς.')}}</li>
+            # endif
+          # endfor
+        </ol>
+      </div>
+    # endfor
+  </div>
+  ## Who is out waits folded underneath (Lipis, 2026-12-21).
+  # set gone = players|rejectattr('line.playing')|selectattr('line.buys')|list
+  # if gone
+    <details class="poker-out-list" id="poker-out-list">
+      <summary><span class="bi bi-box-arrow-right"></span> {{_('Έξω')}} <span class="poker-out-count">{{gone|length}}</span>
+        # if sees_money
+          <span class="poker-out-stats">{{_('έβαλαν')}} {{gone|sum(attribute='line.in')|poker_money}} · {{_('πήραν')}} {{gone|sum(attribute='line.out')|poker_money}}</span>
+        # endif
+        <span class="bi bi-chevron-down poker-act-chevron"></span></summary>
+      <ol class="poker-rows">
+        # for p in gone
+          {{player_row(p)}}
+        # endfor
+      </ol>
+    </details>
+  # endif
+  # if add_guest and not night_db.private
+    # include 'poker/night_add.html'
+  # endif
+</section>
+# endmacro
+
 # if show_at
   # include 'poker/night_count.html'
 # endif
 # if waits_start and start_check
   # include 'poker/night_start.html'
-# elif not show_at
-<div class="poker-table">
+# elif one_table
+<div class="poker-table poker-one-table">
+<div class="poker-felt">
   <span class="poker-felt-kind bi bi-{{night_db.kind|poker_icon}}" aria-hidden="true"></span>
   # include 'poker/night_pig.html'
   <div class="poker-pot">
@@ -184,6 +293,7 @@
     # include 'poker/night_glasses.html'
   # endif
 </div>
+<div class="poker-around">
 # endif
 
 # if error
@@ -246,48 +356,15 @@
       </form>
     # endif
   </section>
-# else
+# elif one_table
+  {{the_players()}}
+# endif
+# if one_table
+</div>
+</div>
+# endif
 
-  ## Me: what I tap for myself (not in yet: night_join.html, on top).
-  # if me and not waits_start
-    <section class="poker-panel poker-me">
-      <div class="poker-me-head">
-        {{who(me, 48)}}
-        <div>
-          <b>{{me.name}}</b>
-          <span class="poker-me-line">
-            # if me.line.playing
-              {{_('Παίζεις')}} · {{_('μέσα')}} {{me.line['in']|poker_money}}
-            # elif me.line.buys
-              {{_('Βγήκες')}} · <span class="poker-net {{'up' if me.line.net > 0 else 'down' if me.line.net < 0}}">{{me.line.net|poker_money(true)}}</span>
-            # else
-              {{_('Είσαι μέσα. Κάνε buy-in όταν κάτσεις.')}}
-            # endif
-            # if me.seat
-              · {{_('Θέση {n}', n=me.seat)}}{{(' · ' + _('Τραπέζι {n}', n=me.table)) if me.table}}
-            # endif
-          </span>
-        </div>
-        # if me.seat
-          {{seat_card(me, _('Θέση {n}', n=me.seat), 'is-big')}}
-        # endif
-        # if me_text
-          <form method="POST" action="{{act_url}}" data-poker-form class="poker-not-me">
-            {{hidden('notme')}}
-            <button type="submit" class="btn btn-link btn-xs">{{_('Δεν είμαι εγώ')}}</button>
-          </form>
-        # endif
-      </div>
-      {{money_forms(me)}}
-      # if me.can_leave
-        <form method="POST" action="{{act_url}}" data-poker-form class="poker-leave">
-          {{hidden('leave', me)}}
-          <button type="submit" class="btn btn-link btn-sm"><span class="bi bi-x-lg"></span> {{_('Τελικά δεν έρχομαι')}}</button>
-        </form>
-      # endif
-    </section>
-  # endif
-
+# if not closed
   ## Until a special night starts, the list is under the clock and the table beside
   ## them, so whoever says yes goes from the one to the other. From then on the
   ## table comes first.
@@ -296,54 +373,11 @@
     # include 'poker/night_invited.html'
   # endif
 
-  ## Beside the clock on wide screens, right after it on phones.
+  ## Until then beside the clock on wide screens, right after it on phones.
   <div class="poker-side">
-  ## Everyone at the table.
-  <section class="poker-panel poker-players">
-    <h2>{{_('Στο τραπέζι') if seat_tables|length == 1 else _('Στα τραπέζια')}}
-      # if dealt
-        <small>{{_('οι θέσεις είναι πρόταση')}}</small>
-      # endif
-    </h2>
-    <div class="poker-seat-tables {{'is-split' if seat_tables|length > 1}}">
-      # for table in seat_tables
-        <div>
-          # if table
-            # set suit = suits[(table - 1) % 4]
-            <h3 class="poker-seat-table {{'is-red' if suit in ('heart', 'diamond')}}"><span class="bi bi-suit-{{suit}}-fill"></span> {{_('Τραπέζι {n}', n=table)}}</h3>
-          # elif table == 0
-            <h3 class="poker-seat-table">{{_('Χωρίς θέση ακόμα')}}</h3>
-          # endif
-          <ol class="poker-rows">
-            # for p in players if p.table == table and not (p.line.buys and not p.line.playing)
-              {{player_row(p)}}
-            # else
-              <li class="poker-row poker-empty">{{_('Κανείς ακόμα.') if table is none else _('Κανείς.')}}</li>
-            # endfor
-          </ol>
-        </div>
-      # endfor
-    </div>
-    ## Who is out waits folded underneath (Lipis, 2026-12-21).
-    # set gone = players|rejectattr('line.playing')|selectattr('line.buys')|list
-    # if gone
-      <details class="poker-out-list" id="poker-out-list">
-        <summary><span class="bi bi-box-arrow-right"></span> {{_('Έξω')}} <span class="poker-out-count">{{gone|length}}</span>
-          # if sees_money
-            <span class="poker-out-stats">{{_('έβαλαν')}} {{gone|sum(attribute='line.in')|poker_money}} · {{_('πήραν')}} {{gone|sum(attribute='line.out')|poker_money}}</span>
-          # endif
-          <span class="bi bi-chevron-down poker-act-chevron"></span></summary>
-        <ol class="poker-rows">
-          # for p in gone
-            {{player_row(p)}}
-          # endfor
-        </ol>
-      </details>
-    # endif
-    # if add_guest and not night_db.private
-      # include 'poker/night_add.html'
-    # endif
-  </section>
+  # if not one_table
+    {{the_players()}}
+  # endif
   # if shelf
     # include 'poker/night_bags.html'
   # endif

@@ -357,10 +357,18 @@ def midnight(night_db):
   return to_utc(datetime(night_db.key.id(), 1, 1))
 
 
+def is_on_tv(night_db):
+  """Whether Poures TV may have it at all. What is by invitation only is for whoever is there, so
+  the TV of nobody has it, while it is on or after (2027-01-01). The screens in its own room are
+  something else (control/room_screen.py)."""
+  return not night_db.private
+
+
 def can_watch(user_db, night_db):
-  """A special night on Poures TV (control/poker_tv.py): the Poker club and the admins,
-  whoever is at its table, and every founder, in the club or not (Lipis, 2026-12-30)."""
-  if not user_db or not user_db.key or not user_db.active:
+  """A special night on Poures TV (control/poker_tv.py), if it is there (is_on_tv()): the Poker
+  club and the admins, whoever is at its table, and every founder, in the club or not (Lipis,
+  2026-12-30)."""
+  if not is_on_tv(night_db) or not user_db or not user_db.key or not user_db.active:
     return False
   return is_member(user_db) or bool(user_db.founder) or at_table(user_db, night_db)
 

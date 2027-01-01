@@ -13,6 +13,7 @@ import struct
 import sys
 import tempfile
 import unittest
+import unittest.mock
 import warnings
 from collections import namedtuple
 from datetime import UTC
@@ -84,6 +85,9 @@ PUSH_KEYS = (
 
 # The ads of the shoes of No. 1 (control/tv_number_one.py).
 SHOES = ('shoes', 'prints', 'closet')
+# For what Poures TV would have of the special night. That one is by invitation only, so in real
+# life it has nothing of it (poker_store.is_on_tv()).
+aired = unittest.mock.patch('poker_store.is_on_tv', lambda _night_db: True)
 
 
 class AppTest(unittest.TestCase):
@@ -7822,6 +7826,7 @@ class AppTest(unittest.TestCase):
     post('again/')
     self.assertEqual(tv_desk.changes(), {})
 
+  @aired
   def test_the_control_room_says_nothing_of_what_is_only_for_some(self):
     import random
     from unittest import mock
@@ -32649,6 +32654,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(states(), ['play', 'play'])
     self.assertIn('<b>Αλλαγή μεριάς</b>', self.page('/live/1/live/?as=chair'))
 
+  @aired
   def test_poures_tv_has_every_ad_in_every_language(self):
     from unittest import mock
     import i18n
@@ -32985,18 +32991,19 @@ class AppTest(unittest.TestCase):
       self.assertEqual(path, '/chips/')
       self.assertIn('id="%s"' % where, page)
 
-    # All of them together are a show of the channel that has everything but tennis, and no
-    # other one has them for news.
+    # All of them together are a show of the channel that has everything but tennis, and of the
+    # one with nothing but ads. No other one has them for news.
+    sells = (tv_guide.CLUBS, tv_guide.TRAILERS)
     for user_db, wanted in ((None, ['shirt']), (self.alice, [*ours, 'shirt'])):
       told, rest = self.programme(user_db)
       self.assertEqual(re.findall(r'class="tv-spot tv-(\w+)', told['sale']), wanted)
       self.assertFalse({*shop.THINGS} & {*rest['repeats']})  # they are between the shows as well
       for channel, lines in rest['tickers'].items():
         found = {sign for sign, _line in lines} & {'SUPER JUMBO', 'ONE NIGHT ONLY'}
-        self.assertEqual(bool(found), channel == tv_guide.CLUBS, channel)
+        self.assertEqual(bool(found), channel in sells, channel)
     for channel in tv_guide.CHANNELS:
       is_on = any('sale' in zone.shows for zone in channel.zones)
-      self.assertEqual(is_on, channel.key == tv_guide.CLUBS, channel.key)
+      self.assertEqual(is_on, channel.key in sells, channel.key)
 
     # The poster is ready with the draw, and then it has everybody on it.
     slam_db = self.make_slam(self.slam_players(4))
@@ -33308,7 +33315,7 @@ class AppTest(unittest.TestCase):
         shows, rest = self.programme(user_db)
         told.add(repr((shows, rest)))
         self.assertEqual('sh-bill' in shows.get('dinner', ''), sees_bets)
-        self.assertEqual(len(rest['channels']), 5 if in_crew else 4)
+        self.assertEqual(len(rest['channels']), 6 if in_crew else 5)
       self.assertEqual(len(told), 1, people)
       # So the first one makes it, and the others get the same.
       with mock.patch.object(programme, 'shows', wraps=programme.shows) as made:
@@ -33867,7 +33874,9 @@ class AppTest(unittest.TestCase):
       told, rest = self.programme(user_db)
       self.assertFalse(closed & set(told))
       self.assertNotIn('new-york', rest['tickers'])
-      self.assertEqual([one['key'] for one in rest['channels']], ['tennis', 'clubs', 'kids', 'mtv'])
+      self.assertEqual(
+        [one['key'] for one in rest['channels']], ['tennis', 'clubs', 'kids', 'mtv', 'trailers']
+      )
       self.assertEqual(
         set(self.room(user_db, c='new-york', v='me')['counts']),
         {one['key'] for one in rest['channels']},
@@ -33888,7 +33897,7 @@ class AppTest(unittest.TestCase):
     told, rest = self.programme(agent)
     self.assertLessEqual(closed - {'chips', 'reunion', 'buildup'}, set(told))
     last = rest['channels'][-1]
-    self.assertEqual((last['key'], last['number']), ('new-york', 5))
+    self.assertEqual((last['key'], last['number']), ('new-york', 6))
     page = self.tv('/tv/new-york/', agent).text
     self.assertRegex(page, r'<title>\s*New York · Poures TV')
     self.assertRegex(page, r'data-of="tennis" href="/tv/new-york/" data-tv-channel="new-york"')
@@ -34237,7 +34246,7 @@ class AppTest(unittest.TestCase):
       self.assertEqual(
         ranks['channels'],
         [
-          ('0.789', 'Poures TV <small>25λ</small>', '79%'),
+          ('0.789', 'Poures Live <small>25λ</small>', '79%'),
           ('0.211', 'Poures TV 2 <small>7λ</small>', '21%'),
         ],
       )
@@ -34280,7 +34289,8 @@ class AppTest(unittest.TestCase):
     self.room(v='one', c='kids')  # the same one, in another window
     self.room(self.alice, c='new-york')
     self.room(self.bob, c='tennis')
-    channels = {'Poures TV': 1, 'Poures TV 2': 3, 'Small Fry': 1, 'Poures MTV': 0, 'New York': 1}
+    channels = {'Poures Live': 1, 'Poures TV 2': 3, 'Small Fry': 1, 'Poures MTV': 0}
+    channels |= {'Poures Ads': 0, 'New York': 1}
     # They read it in English, like all of their pages, and it is on the first one of them too.
     for path in ('/admin/tv/', '/admin/tv/watching/', '/admin/'):
       page = self.tv(path, self.admin).text
@@ -34295,8 +34305,8 @@ class AppTest(unittest.TestCase):
       self.client.get('/signout/')
       self.client.get('/live/%s/live/?v=fan' % live_db.ref)
     page = self.tv('/admin/tv/watching/', self.admin).text
-    del channels['Poures TV']
-    self.assertEqual(lines(page), {'Poures TV Dave – Erin': 2, **channels, 'Alice – Carol': 1})
+    del channels['Poures Live']
+    self.assertEqual(lines(page), {'Poures Live Dave – Erin': 2, **channels, 'Alice – Carol': 1})
     self.assertRegex(page, r'data-tv-total>6<')
     self.assertIn('href="/live/%s/"' % other.ref, page)
     # Nobody else has these pages. What a page asks for by itself is only how many, of what they
@@ -34344,6 +34354,7 @@ class AppTest(unittest.TestCase):
       ('/tv/2/', 'Poures TV 2 · Poures TV'),
       ('/tv/kids/', 'Πουρεδάκια · Poures TV'),
       ('/tv/mtv/', 'Poures MTV · Poures TV'),
+      ('/tv/trailers/', 'Poures Ads · Poures TV'),
     ):
       page = self.tv(path).text
       self.assertRegex(page, r'<title>\s*%s\b' % title)
@@ -34388,6 +34399,7 @@ class AppTest(unittest.TestCase):
       ('clubs', neo),
       ('kids', None),
       ('mtv', None),
+      ('trailers', neo),
       ('new-york', self.alice),
     ):
       page = self.small(user_db, c=key)
@@ -34461,12 +34473,13 @@ class AppTest(unittest.TestCase):
     for ref in ('nothing', '99'):
       self.assertNotIn('data-tv-show="replay"', self.small(c='tennis', again=ref))
 
+  @aired
   def test_a_poker_night_leaves_the_other_channels_alone(self):
     self.tv_night()
     dave = self.member_of('dave', 'poker')
     with self.tv_at(22, 30):
       self.assertIn('data-tv-night=', self.tv('/tv/', dave).text)
-      for path in ('/tv/2/', '/tv/kids/', '/tv/new-york/'):
+      for path in ('/tv/2/', '/tv/kids/', '/tv/trailers/', '/tv/new-york/'):
         page = self.tv(path, dave).text
         self.assertNotIn('data-tv-night=', page)
         self.assertIn('data-on="night"', page)
@@ -34898,6 +34911,7 @@ class AppTest(unittest.TestCase):
     # One that no computer knows is ours.
     self.assertEqual([heard[phone] for phone in ('At_all', 'none', 'x', 'odd')], [athens] * 4)
 
+  @aired
   def test_a_bell_is_silent_when_something_else_is_on(self):
     """A match takes the first channel, and so does the special night for whoever may see it."""
     from unittest import mock
@@ -35045,6 +35059,7 @@ class AppTest(unittest.TestCase):
     self.run_tasks()
     self.assertEqual(self.model.TvFollower.query().count(), 0)
 
+  @aired
   def test_a_poker_night_is_in_no_number_of_poures_tv(self):
     """Not in what is saved, nor in how many watch now: there is no sign of it anywhere. Only an
     admin who may watch it sees how many do."""
@@ -35131,6 +35146,28 @@ class AppTest(unittest.TestCase):
     self.assertRegex(page, r'data-tv-light href="" hidden')
     found = self.room(self.alice, c='kids')
     self.assertEqual((found['points'], found['names']), ([], None))
+
+  def test_one_channel_has_nothing_but_trailers_and_ads(self):
+    """Whatever is on it is a trailer or the shop, also once somebody plays on the first one."""
+    import tv_guide
+
+    shows = importlib.import_module('control.tv_shows').SHOWS
+    (zone,) = tv_guide.BY_KEY[tv_guide.TRAILERS].zones
+    self.assertEqual({name for name in zone.shows if not shows[name].is_film}, {'sale'})
+    live_db = self.open_live()
+    for user_db in (None, self.alice):
+      _shows, rest = self.programme(user_db)
+      (channel,) = (one for one in rest['channels'] if one['key'] == 'trailers')
+      on = channel['zones'][0]['shows']
+      self.assertGreaterEqual(len(on), 4)
+      # Those of the poker club are for us alone.
+      self.assertEqual(any(shows[name].is_closed for name in on), bool(user_db))
+      self.assertTrue(rest['tickers']['trailers'])
+      page = self.tv('/tv/trailers/', user_db).text
+      self.assertIn('data-tv-first', page)
+      self.assertIn('data-on="%s"' % live_db.ref, page)
+      self.assertNotIn('data-live="watch"', page)
+    self.assertIn('data-live="watch"', self.tv('/tv/').text)
 
   def test_the_desk_of_poures_tv(self):
     """What goes in and what goes out, for whoever decides it."""
@@ -40907,6 +40944,60 @@ class AppTest(unittest.TestCase):
     night_db.actions[0]['at'] = first.strftime('%Y-%m-%dT%H:%M:%S')
     night_db.put()
 
+  def test_poker_a_cash_night_is_one_table_with_my_own_place_first(self):
+    self.poker_players()
+    night_db = self.new_night()
+    url = '/poker/%s/' % night_db.ref
+    for user_db in (self.bob, self.admin):
+      self.login(user_db)
+      self.act(url, do='in')
+    self.login(self.alice)
+    self.act(url, do='guest', name='Nikos')
+
+    def seats(page):
+      """Who sits around the felt, in the order of the page, and who has the buttons of a
+      place of their own."""
+      felt = page[page.index('class="poker-table poker-one-table"') :]
+      felt = felt[: felt.index('class="poker-side"')]
+      rows = felt.split('<li class="poker-row')[1:]
+      names = [re.search(r'poker-row-name">([\w-]+)', row)[1] for row in rows]
+      return names, [name for name, row in zip(names, rows, strict=True) if 'is-open' in row[:60]]
+
+    admin = self.admin.nickname
+    self.assertEqual(seats(self.act(url)), (['Alice', 'Bob', admin, 'Nikos'], ['Alice']))
+    night_db = self.fresh(night_db)
+    for player, seat in zip(night_db.players, (3, 1, 4, 2), strict=True):
+      player['seat'] = seat
+    night_db.put()
+    # Round the table from whoever looks: on the left of 4 sits 1.
+    page = self.act(url, do='buy', amount='30')
+    self.assertEqual(seats(page), (['Alice', admin, 'Bob', 'Nikos'], ['Alice']))
+    self.login(self.bob)
+    page = self.act(url)
+    self.assertEqual(seats(page), (['Bob', 'Nikos', 'Alice', admin], ['Bob']))
+    # What they tap for themselves is in there once.
+    alice, bob = ('value="u%d"' % user_db.key.id() for user_db in (self.alice, self.bob))
+    self.assertEqual(page.count('name="player" %s' % bob), 2)  # the buy-in, and not after all
+    # Out, they can still come back from their place, and they are among those who have gone.
+    self.act(url, do='buy', amount='20')
+    page = self.act(url, do='out', custom='0')
+    self.assertEqual(seats(page), (['Bob', 'Nikos', 'Alice', admin, 'Bob'], ['Bob']))
+    self.assertIn('Βγήκες', page)
+    self.assertEqual((page.count('name="player" %s' % bob), alice in page), (1, False))
+    # Whoever only watches has no place of their own.
+    self.member_of('dora', 'poker')
+    self.login(self.model.User.get_by('username', 'dora'))
+    page = self.page(url)
+    self.assertEqual(seats(page), (['Nikos', 'Alice', admin, 'Bob'], []))
+
+    # A page from before that has no styles for it, so it asks for the new one.
+    stage = lambda script: re.search(  # noqa: E731
+      r'data-poker-status="([^"]*)"',
+      self.client.get(url + 'live/?step=0', headers={'X-Poker': script}).text,
+    )[1]
+    now = re.search(r'data-status="([^"]*)"', page)[1]
+    self.assertEqual([stage(n) == now for n in '123'], [False, False, True])
+
   def test_poker_new_seats_are_offered_after_an_hour_and_a_half(self):
     self.poker_players()
     night_db = self.new_night()
@@ -46540,9 +46631,9 @@ class AppTest(unittest.TestCase):
       table."""
       found = []
       for section in ('poker-invited', 'poker-players'):
-        part = live.split('poker-panel %s"' % section)[1].split('</section>')[0]
+        part = live.split(' %s">' % section)[1].split('</section>')[0]
         found.append({})
-        for row in part.split('</ol>')[0].split('<li class="poker-row')[1:]:
+        for row in ''.join(re.findall('(?s)<ol.*?</ol>', part)).split('<li class="poker-row')[1:]:
           name = re.search(r'poker-row-name">(\w+)', row)[1]
           said = re.search(r'<small[^>]*>(?:<span.*?</span>)?\s*(.*?)\s*</small>', row, re.S)[1]
           found[-1][name] = (said, re.findall(r'name="do" value="(\w+)"', row))
@@ -46956,6 +47047,7 @@ class AppTest(unittest.TestCase):
     self.run_tasks()
     self.assertEqual({data['title'] for _where, data, _more in sent}, {'Shuffle up and deal!'})
 
+  @aired
   def test_poker_everybody_has_a_glass_on_the_table_of_a_special_night(self):
     night_db, at, reads = self.ten_night()
     url = '/poker/2026/'
@@ -46968,11 +47060,12 @@ class AppTest(unittest.TestCase):
       return re.findall(r'(?s)<li title="([^"]*)">.*?class="drink is-(\w+)"', glasses)
 
     def listed(page):
-      """The glasses next to the faces, in the list of who is at the table."""
+      """The glasses next to the faces of who is at the table."""
       drink = (
-        r'class="poker-drink" (?:role="img" title="([^"]*)"[^>]*)?>\s*<svg class="drink is-(\w+)"'
+        r'class="poker-drink">\s*(?:<details.*?<summary [^>]*?title="([^"]*)">|'
+        r'<span (?:role="img" title="([^"]*)"[^>]*)?>)\s*<svg class="drink is-(\w+)"'
       )
-      return re.findall(drink, page)
+      return [(mine or name, kind) for mine, name, kind in re.findall(drink, page, re.S)]
 
     def asks(page):
       return 'Το ποτήρι σου είναι άδειο.' in page
@@ -47016,10 +47109,15 @@ class AppTest(unittest.TestCase):
     self.assertEqual((table(page), popped(page)), (drinks, True))
     at(23, 30, 40)
     page = self.act(url, do='begin')
-    self.assertEqual((fresh().status, table(page)), ('live', drinks))
-    self.assertEqual((listed(page), listed(reads(self.bob))), (in_list, in_list))
+    # From now on they are all around the same felt, so nobody has a second one on it.
+    self.assertEqual((fresh().status, listed(page)), ('live', in_list))
+    self.assertEqual((popped(page), 'class="table-glasses"' in page), (True, False))
+    # Whoever looks comes first, and it is their own glass that they can tap.
+    page = reads(self.bob)
+    self.assertEqual(sorted(listed(page)), sorted(in_list))
+    self.assertEqual((listed(page)[0], page.count('id="table-mine"')), (in_list[1], 1))
     self.login(self.alice)
-    self.assertEqual(table(self.act(url, do='glass', thing='vodka'))[0], ('Alice: Βότκα', 'vodka'))
+    self.assertEqual(listed(self.act(url, do='glass', thing='vodka'))[0], ('Βότκα', 'vodka'))
     at(23, 50)
     for path in ('/tv/night/', '/room/%s/tv/' % self.room_key(night_db)):
       page = self.page(path)
@@ -47042,6 +47140,7 @@ class AppTest(unittest.TestCase):
     page = reads(self.alice)
     self.assertEqual(('table-bar' in page, listed(page)), (False, []))
 
+  @aired
   def test_poker_there_is_a_coin_in_the_pie_of_a_night_over_the_change_of_the_year(self):
     from unittest import mock
 
@@ -47163,6 +47262,7 @@ class AppTest(unittest.TestCase):
     self.act(url, do='begin')
     self.assertEqual(self.fresh(night_db).began, begins)
 
+  @aired
   def test_poker_the_countdown_leaves_the_change_of_the_year_alone(self):
     import poker_store
     import poker_tv
@@ -47185,6 +47285,7 @@ class AppTest(unittest.TestCase):
       self.assertEqual((says['curtain'] is None), moment != (22, 1, 18), moment)
     self.assertEqual(acts, ['count', 'square', 'change', 'change', 'count'])
 
+  @aired
   def test_the_countdown_is_on_every_screen_of_a_poker_night(self):
     import html
 
@@ -47616,17 +47717,15 @@ class AppTest(unittest.TestCase):
     tap(self.alice, do='forget', user=dave.key.id())
     self.assertIsNone(box(dave))
 
-    # On: whoever is at the table has it on the set itself. For whoever still thinks about it,
-    # there is no time to count until the first buy-in.
+    # On: there is no time to count until the first buy-in. From there on whoever is at the table
+    # has it on the set itself, and whoever still thinks about it has how long it has been on.
     erin = self.make_user('erin')
     tap(self.alice, do='guest', user=erin.key.id())
     self.send_news(night_db)
     self.login(self.alice)
     self.big_button(url)
-    for user_db in (self.alice, self.bob):
-      self.assertIsNone(box(user_db))
-      self.assertEqual(self.tuned_in('/rules/'), url)
-    self.assertEqual(box(erin), ('is-on', 'play'))
+    for user_db in (self.alice, self.bob, erin):
+      self.assertEqual(box(user_db), ('is-on', 'play'))
     part = self.client.get('/tv/header/')
     self.assertIn('<time>Τώρα</time>', part.text)
     self.assertNotIn('data-since', part.text)
@@ -47634,6 +47733,9 @@ class AppTest(unittest.TestCase):
     players = [player['id'] for player in night_db.key.get(use_cache=False).players]
     for player in players:
       tap(self.alice, do='buy', player=player, amount='20')
+    for user_db in (self.alice, self.bob):
+      self.assertIsNone(box(user_db))
+      self.assertEqual(self.tuned_in('/rules/'), url)
     self.login(erin)
     part = self.client.get('/tv/header/').text
     self.assertIn('<time>0λ</time>', part)
@@ -47896,6 +47998,7 @@ class AppTest(unittest.TestCase):
       self.member_of(name, 'poker')
     return self.tv_night(*guests)
 
+  @aired
   def test_a_night_of_poker_is_announced_to_the_crew_with_nobody_in_it(self):
     import html
 
@@ -48153,8 +48256,8 @@ class AppTest(unittest.TestCase):
     for hour in (14, 22):  # all day long, so that everybody can see when it begins
       with self.tv_at(hour):
         found = zones(self.carol)
-        # The children and the music go on as on every other day.
-        self.assertEqual([found.pop('kids'), found.pop('mtv')], [[], []])
+        # The children, the music and the ads go on as on every other day.
+        self.assertEqual([found.pop(key) for key in ('kids', 'mtv', 'trailers')], [[], [], []])
         self.assertEqual(set(found), set(tv_guide.BUILD_UP[1]))
         for (zone,) in found.values():
           self.assertEqual([zone['from'], zone['until']], hours)
@@ -48388,6 +48491,7 @@ class AppTest(unittest.TestCase):
       self.assertIn('The photos are on Poures TV.', tap({'photos': []}))
       self.assertEqual(on(), [])
 
+  @aired
   def test_photos_of_an_evening_are_for_whoever_may_watch_it(self):
     from unittest import mock
 
@@ -48416,6 +48520,7 @@ class AppTest(unittest.TestCase):
         self.login(dave)
         self.assertNotIn('/tv/photo/', self.page('/tv/night/spots/'))
 
+  @aired
   def test_a_photo_takes_the_place_of_an_ad_in_the_programme_of_the_night(self):
     night_db = self.tv_night('Nikos')
     dave = self.member_of('dave', 'poker')
@@ -48441,6 +48546,7 @@ class AppTest(unittest.TestCase):
       # Most of what is on is still the show.
       self.assertLess(kinds(page).count('photo'), len(kinds(page)) / 2)
 
+  @aired
   def test_at_midnight_the_tv_goes_live_to_the_place_of_the_night(self):
     import html
 
@@ -48700,6 +48806,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual([kind in kinds for kind in found], every * (tv_spots.MOST // len(every)))
     self.assertEqual(len(found), len(set(found)))
 
+  @aired
   def test_a_poker_night_on_the_channel_is_for_the_club_and_the_founders(self):
     kenji, _contract = self.in_team(self.alice)
     night_db = self.tv_night('Nikos')
@@ -48740,6 +48847,7 @@ class AppTest(unittest.TestCase):
     with self.tv_at(21, 30):
       self.assertFalse(any(self.watches(one) for one in inside))
 
+  @aired
   def test_a_poker_night_on_the_channel_says_no_name_and_no_money(self):
     import html
 
@@ -48773,6 +48881,7 @@ class AppTest(unittest.TestCase):
       found = importlib.import_module('control.poker_tv').cast_of(self.fresh(night_db))
       self.assertEqual(len({key for key, _elo in found.values()}), 3)
 
+  @aired
   def test_who_else_is_watching_a_poker_night(self):
     self.tv_night()
     dave, rita = self.member_of('dave', 'poker'), self.member_of('rita', 'poker')
@@ -48822,6 +48931,7 @@ class AppTest(unittest.TestCase):
       self.assertNotEqual(had, has)
       self.assertEqual(hat(self.page('/tv/night/')), has)
 
+  @aired
   def test_the_page_of_a_poker_night_asks_for_what_is_new(self):
     night_db = self.tv_night()
     dave = self.member_of('dave', 'poker')
@@ -48869,6 +48979,7 @@ class AppTest(unittest.TestCase):
       self.assertNotIn('MORE CHIPS', text)
       self.assertNotEqual(back, more)
 
+  @aired
   def test_number_one_has_ads_in_a_poker_night_too(self):
     """The ones of every other night. The stage is on instead of one that has nobody to be about
     or that the control room took out, and a screen in the room has them without a link."""
@@ -48908,6 +49019,7 @@ class AppTest(unittest.TestCase):
       tv_desk.turn(tv_desk.SPOT, name, False, self.admin)
     self.assertEqual(on_air(), (many, []))
 
+  @aired
   def test_the_header_has_the_clock_of_a_poker_night(self):
     night_db = self.tv_night()
     dave = self.member_of('dave', 'poker')
@@ -49140,6 +49252,7 @@ class AppTest(unittest.TestCase):
     self.client.post(url + 'delete/')
     self.assertEqual(on(), [])
 
+  @aired
   def test_the_announcer_comes_before_the_table_on_the_channel(self):
     import html
 
@@ -49175,6 +49288,7 @@ class AppTest(unittest.TestCase):
       self.assertIsNone(says['deal'])
       self.assertEqual(re.findall('data-nt-final|youtube', page), [])
 
+  @aired
   def test_what_only_the_viewers_of_a_poker_night_find(self):
     import poker_cookies
 
@@ -49254,6 +49368,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.model.PokerShow.query().count(), 0)
     self.assertEqual(self.model.PokerNight.query().count(), 0)
 
+  @aired
   def test_the_channel_is_on_whatever_is_wrong_with_a_poker_night(self):
     from unittest import mock
 
@@ -49268,6 +49383,52 @@ class AppTest(unittest.TestCase):
         ):
           self.assertIn('class="tv-spot tv-', self.client.get('/tv/').text)
 
+  def test_a_night_by_invitation_only_is_never_on_tv(self):
+    import poker_notify
+
+    sent = self.mock_webpush()
+    night_db = self.tv_night('Nikos')
+    self.send_news(night_db)
+    dave = self.member_of('dave', 'poker')
+    erin = self.member_of('erin', 'chess', founder=True)
+    table, home = (self.alice, self.bob), (self.carol, self.admin, dave, erin, None)
+    self.subscribe(*table, *home[:-1])
+    self.photos_on_tv(('TONIGHT', 'Ready'))
+    del sent[:]
+    room = '/room/%s/' % self.room_key(night_db)
+    steps = [('square', (21, 30)), ('change', (22, 0)), ('spots', (22, 10)), ('room', (23, 30))]
+    for act, (hour, minute) in [*steps, ('over', (23, 50))]:
+      if act == 'room':
+        night_db = self.tv_tap(night_db, (70, 'buy', 0), (71, 'buy', 1), (72, 'buy', 2))
+      if act == 'over':
+        night_db.status, night_db.closed = 'closed', datetime(2026, 12, 31, 23, 40)
+        night_db.seconds = 60
+        night_db.put()
+      with self.tv_at(hour, minute), self.big_at(hour, minute):
+        for user_db in (*table, *home):
+          name = (act, user_db and user_db.username)
+          self.assertFalse(self.watches(user_db), name)
+          client = self.client if user_db else self.app.test_client()
+          self.assertNotIn('data-url="/tv/night/"', client.get('/big/night/').text, name)
+          self.assertIsNone(client.get('/tv/room/?c=tennis').get_json()['match'] or None, name)
+          self.assertNotIn('snapshot', self.ads_for(user_db), name)
+          # A huge screen that somebody at the table has signed in on is in the room with them.
+          url = client.get('/big/now/').get_json()['url']
+          self.assertEqual(url, room if user_db in table else '/big/tv/?c=tennis', name)
+        # And so is every screen of the room, which still has all of it.
+        page = self.app.test_client().get(room + 'tv/').text
+        self.assertIn('data-act="%s"' % act, page)
+    # No phone rings for it either.
+    call = datetime(2026, 12, 31, 21, 45)
+    night_db.status, night_db.closed, night_db.seconds = 'open', None, None
+    night_db.put()
+    self.assertIsNone(poker_notify.on_tv(night_db))
+    self.assertEqual(poker_notify.send_tv(night_db.key, 'tv', call), 0)
+    self.tv_tap(night_db, (70, 'buy', 0))
+    self.assertEqual(poker_notify.send_tv(night_db.key, 'tv-on', call), 0)
+    self.assertEqual(sent, [])
+
+  @aired
   def test_whoever_watches_a_poker_night_hears_of_it_twice(self):
     from unittest import mock
 
@@ -49790,11 +49951,12 @@ class AppTest(unittest.TestCase):
     lit = lambda: re.findall(r'value="([\w-]+)"[^>]* aria-pressed="true"', self.page(remote))  # noqa: E731
     # Nobody has to be signed in for it. The channel of the crew isn't on it.
     keys = re.findall(r'name="on" value="([\w-]+)"', self.page(remote))
-    self.assertEqual(keys, ['zapping', 'tennis', 'clubs', 'kids', 'mtv'])
+    self.assertEqual(keys, ['zapping', 'tennis', 'clubs', 'kids', 'mtv', 'trailers'])
     self.assertEqual(lit(), ['zapping'])
     for on, there in (
       ('clubs', '/big/tv/?c=clubs&zap=0'),
       ('mtv', '/big/tv/?c=mtv&zap=0&loud=1'),
+      ('trailers', '/big/tv/?c=trailers&zap=0'),
       ('tennis', '/big/tv/?c=tennis&zap=0'),
       ('zapping', '/big/tv/?c=tennis'),
     ):
@@ -49858,8 +50020,9 @@ class AppTest(unittest.TestCase):
       remote = '/big/%s/' % self.big_code(screen)
       # Another phone in the house changes nothing.
       self.login(self.carol)
-      self.assertEqual(press('mtv'), 303)
-      self.assertEqual(now()['url'], room)
+      for on in ('trailers', 'mtv'):
+        self.assertEqual(press(on), 303)
+        self.assertEqual(now()['url'], room)
       # It opens again, as after somebody has turned it off, and it is still in.
       self.assertNotIn('poker', screen.get('/big/').get_data(as_text=True).lower())
       self.assertEqual(now()['url'], room)
@@ -49878,6 +50041,7 @@ class AppTest(unittest.TestCase):
     with self.big_at(19, 1, day=32):
       self.assertEqual(now()['url'], usual)
 
+  @aired
   def test_poker_a_huge_screen_knows_who_is_signed_in_on_it(self):
     night_db = self.tv_night('Nikos')
     self.send_news(night_db)
@@ -49897,6 +50061,11 @@ class AppTest(unittest.TestCase):
         page = self.page('/big/night/')
         self.assertEqual('data-url="/tv/night/"' in page, kind != 'tv', user_db.username)
         self.assertEqual(re.findall(r'<header|<nav|nt-side|data-cinema', page), [])
+        # A second screen in the room has the ads, for as long as a phone says so.
+        remote = '/big/%s/' % self.big_code(self.client)
+        for on, there in (('trailers', '/big/tv/?c=trailers&zap=0'), ('zapping', url)):
+          self.assertEqual(self.client.post(remote, data={'on': on}).status_code, 303)
+          self.assertEqual(now()['url'], there, user_db.username)
 
   def test_poker_the_picture_of_a_special_night(self):
     from unittest import mock

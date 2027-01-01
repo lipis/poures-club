@@ -5,10 +5,14 @@ for the full screen"), so there is nothing on it but the picture, and one button
 with its first press. The page (tv/big.html) only holds a frame, and so the screen stays full
 whatever comes in it. Every few seconds it asks what that is (/big/now/), the first of these:
 
+- the channel with nothing but ads, when a phone has picked it: it is for a second screen, next to
+  the one with the night. One that a phone has let in to the night stays there, until somebody who
+  could do that takes it out,
 - the special night that this screen is in the room of, while something of it is on: its clock and
   its channel as they are on every tablet there (room_screen.py). Either whoever is signed in on
   it is at the table, or a phone has let it in,
-- that night for whoever is signed in on it and may watch it from home,
+- that night for whoever is signed in on it and may watch it from home, which nobody may when it
+  is by invitation only (poker_store.is_on_tv()),
 - Poures TV, with nothing to press. It turns to a match by itself, as it does everywhere.
 
 Anybody can type a short address, so to everybody else there is no night, neither here nor on
@@ -80,16 +84,17 @@ def qr_of(code):
 # What is on it
 ###############################################################################
 def room_on(mine):
-  """The key of the night that this screen is in the room of, while there is something on."""
+  """The key of the night that this screen is in the room of, while there is something on. It is
+  there also for a night that Poures TV never has (poker_store.is_on_tv())."""
   now = datetime.utcnow()
   show, night_db = channel.on_now(), poker_store.special_night(now)
-  if show and not show.demo and channel.is_at_table(show, live.me_db()):
-    return room_screen.key_of(show.night_db)
-  if not mine.get(ROOM) or not night_db or night_db.tournament:
+  if not night_db or night_db.tournament:
     return None
   key = room_screen.key_of(night_db)
-  is_same = hmac.compare_digest(mine[ROOM].encode(), key.encode())
-  return key if is_same and channel.real(night_db, now) else None
+  is_let_in = hmac.compare_digest(mine.get(ROOM, '').encode(), key.encode())
+  # Whoever plays the demo sees that one, at the table too.
+  is_there = not (show and show.demo) and poker_store.at_table(live.me_db(), night_db)
+  return key if (is_let_in or is_there) and channel.real(night_db, now) else None
 
 
 def channel_url(picked):
@@ -104,6 +109,9 @@ def channel_url(picked):
 
 def picture(mine, picked):
   """(what kind of a page it is, its address)."""
+  if picked == tv_guide.TRAILERS and not mine.get(ROOM):
+    # It is for the screen next to the one with the night, and stays there whatever is on.
+    return 'tv', channel_url(picked)
   try:
     key = room_on(mine)
     if key:
