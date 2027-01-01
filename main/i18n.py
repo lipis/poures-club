@@ -4173,7 +4173,7 @@ EN = {
   'Διάλεξε πόρτα': 'Pick a door',
   'Όσο περιμένεις': 'While you wait',
   'Μια πόρτα για κάθε club, κι ένας καναπές μέχρι να ανοίξουν.': 'A door for every club, and a couch until they open.',
-  'Ένα καταφύγιο στο βουνό, με καναπέ, τζάκι και τηλεόραση': 'A shelter in the mountains, with a couch, a fire and a TV',
+  'Ένα σαλέ στο βουνό, με καναπέ, τζάκι και τηλεόραση': 'A chalet in the mountains, with a couch, a fire and a TV',
   'Ένα καταφύγιο στο βουνό με τζάκι, σαμπάνια και σούσι': 'A shelter in the mountains with a fire, champagne and sushi',
   'Δες και τα club μας': 'See our clubs too',
   'Στον καναπέ: {n}': 'On the couch: {n}',

@@ -3802,7 +3802,7 @@ ES = {
   'Διάλεξε πόρτα': 'Elige una puerta',
   'Όσο περιμένεις': 'Mientras esperas',
   'Μια πόρτα για κάθε club, κι ένας καναπές μέχρι να ανοίξουν.': 'Una puerta para cada club, y un sofá hasta que se abran.',
-  'Ένα καταφύγιο στο βουνό, με καναπέ, τζάκι και τηλεόραση': 'Un refugio de montaña con sofá, chimenea y tele',
+  'Ένα σαλέ στο βουνό, με καναπέ, τζάκι και τηλεόραση': 'Un refugio de montaña con sofá, chimenea y tele',
   'Ένα καταφύγιο στο βουνό με τζάκι, σαμπάνια και σούσι': 'Un refugio de montaña con chimenea, champán y sushi',
   'Δες και τα club μας': 'Mira también nuestros clubes',
   'Στον καναπέ: {n}': 'En el sofá: {n}',

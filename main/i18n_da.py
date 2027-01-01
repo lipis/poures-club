@@ -3802,7 +3802,7 @@ DA = {
   'Διάλεξε πόρτα': 'Vælg en dør',
   'Όσο περιμένεις': 'Mens du venter',
   'Μια πόρτα για κάθε club, κι ένας καναπές μέχρι να ανοίξουν.': 'En dør til hver klub og en sofa, til de åbner.',
-  'Ένα καταφύγιο στο βουνό, με καναπέ, τζάκι και τηλεόραση': 'En hytte i bjergene med sofa, pejs og tv',
+  'Ένα σαλέ στο βουνό, με καναπέ, τζάκι και τηλεόραση': 'En hytte i bjergene med sofa, pejs og tv',
   'Ένα καταφύγιο στο βουνό με τζάκι, σαμπάνια και σούσι': 'En hytte i bjergene med pejs, champagne og sushi',
   'Δες και τα club μας': 'Se også vores klubber',
   'Στον καναπέ: {n}': 'På sofaen: {n}',

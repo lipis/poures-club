@@ -188,7 +188,7 @@ def lobby(user_db):
     title='Lobby' if not user_db or user_db.in_crew else 'Αρχική',
     description=i18n.gettext('Μια πόρτα για κάθε club, κι ένας καναπές μέχρι να ανοίξουν.'),
     og_image='/p/img/lounge/%s.jpg?v=1' % looks['season'],  # main/og/README.md
-    og_image_alt=i18n.gettext('Ένα καταφύγιο στο βουνό, με καναπέ, τζάκι και τηλεόραση'),
+    og_image_alt=i18n.gettext('Ένα σαλέ στο βουνό, με καναπέ, τζάκι και τηλεόραση'),
     called=called(user_db, stands) if user_db else [],
     rows=rows(user_db, stands),
     # Not while a captain thinks about them, or waits for them: that comes first.
