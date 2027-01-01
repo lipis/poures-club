@@ -13,7 +13,7 @@
   </span>
 # endmacro
 
-## A hat, for the first piece of a board in the holidays.
+## A hat, for the first piece of a board at Christmas.
 # macro hat()
   <path class="bet-hat" d="M40 19C44 4 62-4 84 6l-4 7c-4-2-6-1-4 6z"/>
   <rect class="bet-fur" x="36" y="15" width="45" height="9" rx="4.500"/>
@@ -47,9 +47,9 @@
   # set piece = bet_food(shown).pieces[n]
   # for kind in range(shown.now.pieces[n])
     # if piece.name == 'nigiri'
-      {{nigiri(kind, bet_christmas() and loop.first)}}
+      {{nigiri(kind, christmas_now() and loop.first)}}
     # else
-      {{drawing(piece.name, bet_christmas() and loop.first)}}
+      {{drawing(piece.name, christmas_now() and loop.first)}}
     # endif
   # else
     <span class="bet-empty">{{'🥢' if bet_food(shown).house == 'shelter' else '🍴'}}</span>

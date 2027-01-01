@@ -20,7 +20,8 @@ WIDE, SMALL = 1440, 760  # the most that a file has on its long side, for a TV a
 
 # key: its files, static/img/art/<key>.webp and <key>-small.webp, as big as `size` says. at: where
 # the camera begins, in hundredths of its sides. died: the year. about: the year is only about
-# right. is_closed: only for us, as everything with cards in it. is_christmas: only in the holidays.
+# right. is_closed: only for us, as everything with cards in it. is_christmas: only while the
+# trees are up (seasons.christmas()).
 Painting = collections.namedtuple(
   'Painting',
   'key painter died title year where line size at file about is_closed is_christmas',

@@ -16,7 +16,7 @@ import collections
 import seasons
 
 READY = (12, 25)  # month, day
-LAST_DAY = seasons.CHRISTMAS_ENDS  # of the next January: the last day in the spotlight
+LAST_DAY = seasons.HOLIDAYS_END  # of the next January: the last day in the spotlight
 TREES = (12, 1)  # the admins have their links from here on, to try it first
 
 # text and title are templates for the words that control/my_year.py fills in.
@@ -58,7 +58,8 @@ def featured(today):
 
 
 def tree_year(today):
-  """The year of the trees in Admin > Members: December to January 7."""
+  """The year of the trees in Admin > Members: December to January 7, and from January 1 on with
+  an eye in the place of each tree."""
   return today.year if (today.month, today.day) >= TREES else featured(today)
 
 

@@ -1041,7 +1041,7 @@ glass.
 
 The pub is on the left, and on its right is the smaller door of the same people, with burgers,
 brunch and lunch. The street has the season outside: snow in the winter, with lights, a tree and
-two dogs in Santa hats until 7 January, then blossom, an open hydrant and pumpkins.
+two dogs in Santa hats in December only, then blossom, an open hydrant and pumpkins.
 
 - **One tap is all it takes.** The next seven days are glasses on a blackboard. Whoever taps
   one first calls that evening, and nobody has to say yes to it. The next ones are in, and
@@ -1305,4 +1305,4 @@ the foot of every page, and in the header for whoever may need it.
 - **Instagram**, one question on the homepage for the whole site. With a yes the name of a
   member is on their page, and in the box of every story that they are in, ready for a tag.
   With a no they see no buttons for stories either. It changes in their profile.
-- **Christmas on the poker pages**: trees and lights until January 7. A look only.
+- **Christmas on the poker pages**: trees and lights in December. A look only.

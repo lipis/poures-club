@@ -304,7 +304,7 @@
 ## All of it. `people`: who is inside (control/poker.player_view()), and `asked`: the member
 ## who looks, when they have a chair there but haven't said yes. `every`: with the parts that
 ## aren't there too, for the form where they come and go with the taps (site/house.ts).
-## `party`: with fireworks over the roof. `christmas`: with the lights of the holidays or not,
+## `party`: with fireworks over the roof. `christmas`: with the lights and the tree or not,
 ## where the page itself doesn't know (seasons.poker_christmas()). `fed`: as in guinea_pig().
 # macro home(house, people=(), asked=none, every=false, party=false, christmas=none, fed=0)
   # set look = home_look(house)
@@ -338,9 +338,9 @@
       # endfor
     # endif
     ## What is in the air: snow until the holidays end, petals, fireflies, leaves.
-    # set falls = '#fff' if christmas else {'spring': '#fcc2d7', 'autumn': '#ff922b'}.get(season)
+    # set falls = '#fff' if snow_now() else {'spring': '#fcc2d7', 'autumn': '#ff922b'}.get(season)
     # if falls
-      <path class="home-falling {{'is-slow' if not christmas}}" d="M20 10v.1M64 40v.1M110 90v.1M150 20v.1M200 60v.1M244 110v.1M300 30v.1M340 80v.1M30 130v.1M90 170v.1M170 150v.1M320 160v.1M260 200v.1M8 210v.1M-40 60v.1M-90 140v.1M-140 20v.1M-190 180v.1M-250 90v.1M400 50v.1M450 150v.1M500 20v.1M560 110v.1M620 190v.1M-40-180v.1M-90-100v.1M-140-220v.1M-190-60v.1M-250-150v.1M400-190v.1M450-90v.1M500-220v.1M560-130v.1M620-50v.1M20-230v.1M64-200v.1M110-150v.1M150-220v.1M200-180v.1M244-130v.1M300-210v.1M340-160v.1M30-110v.1M90-70v.1M170-90v.1M320-80v.1M260-40v.1M8-30v.1" stroke="{{falls}}" stroke-width="{{'2.600' if christmas else '4.500'}}"/>
+      <path class="home-falling {{'is-slow' if not snow_now()}}" d="M20 10v.1M64 40v.1M110 90v.1M150 20v.1M200 60v.1M244 110v.1M300 30v.1M340 80v.1M30 130v.1M90 170v.1M170 150v.1M320 160v.1M260 200v.1M8 210v.1M-40 60v.1M-90 140v.1M-140 20v.1M-190 180v.1M-250 90v.1M400 50v.1M450 150v.1M500 20v.1M560 110v.1M620 190v.1M-40-180v.1M-90-100v.1M-140-220v.1M-190-60v.1M-250-150v.1M400-190v.1M450-90v.1M500-220v.1M560-130v.1M620-50v.1M20-230v.1M64-200v.1M110-150v.1M150-220v.1M200-180v.1M244-130v.1M300-210v.1M340-160v.1M30-110v.1M90-70v.1M170-90v.1M320-80v.1M260-40v.1M8-30v.1" stroke="{{falls}}" stroke-width="{{'2.600' if christmas else '4.500'}}"/>
     # elif season == 'summer'
       <path class="home-fireflies" d="M12 150v.1M30 118v.1M340 140v.1M326 168v.1M-40 170v.1M-90 150v.1M-160 176v.1M-240 158v.1M390 160v.1M440 176v.1M520 150v.1M610 170v.1" stroke="#ffe066" stroke-width="3"/>
     # endif

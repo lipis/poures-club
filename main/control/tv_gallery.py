@@ -87,7 +87,7 @@ def hung(one):
 
 
 def on_the_wall(viewer):
-  return paintings.on_show(viewer.in_crew, bool(seasons.new_year(viewer.today)))
+  return paintings.on_show(viewer.in_crew, seasons.christmas(viewer.today))
 
 
 @show('gallery', 'Άσχετο', 'OFF TOPIC', 'palette-fill')

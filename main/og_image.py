@@ -804,9 +804,9 @@ def garland(draw, width):
 
 
 @functools.cache
-def _bet_scene(christmas):
-  """The night behind the bet: the red of the dawn behind the mountain, and in the
-  holidays snow and a string of lights. Drawn twice as big, for smooth lines."""
+def _bet_scene(snow, lights):
+  """The night behind the bet: the red of the dawn behind the mountain, in the holidays with
+  snow, and a string of lights at Christmas. Drawn twice as big, for smooth lines."""
   size = WIDTH * 2, HEIGHT * 2
   img = Image.composite(
     Image.new('RGB', size, BET_NIGHT[1]),
@@ -829,15 +829,14 @@ def _bet_scene(christmas):
   foot += [(300, 200), (270, 178), (236, 202), (202, 180), (168, 204), (138, 182), (106, 188)]
   cap = [(172, 146), (206, 140), (394, 140), (428, 146), *foot]
   draw.polygon(twice(cap), fill=(145, 158, 214))
-  if not christmas:
-    return img.resize((WIDTH, HEIGHT), Image.LANCZOS).convert('RGBA')
   flakes = random.Random(12)
-  for _ in range(170):
+  for _ in range(170 if snow else 0):
     x, y, wide = flakes.randrange(size[0]), flakes.randrange(size[1]), flakes.choice((5, 6, 8, 11))
     light = flakes.randrange(90, 230)
     shade = tuple(round(c + (255 - c) * light / 255) for c in img.getpixel((x, y)))
     draw.rounded_rectangle([x, y, x + wide, y + wide], radius=wide // 3, fill=shade)
-  garland(draw, size[0])
+  if lights:
+    garland(draw, size[0])
   return img.resize((WIDTH, HEIGHT), Image.LANCZOS).convert('RGBA')
 
 
@@ -860,11 +859,11 @@ def _bet_board(img, x, y, width, pieces):
       img.alpha_composite(piece, (left + n * step, y + (98 - piece.height) // 2))
 
 
-def bet_card(sides, house='shelter', kicker='', christmas=False, brand='Poures Club'):
+def bet_card(sides, house='shelter', kicker='', snow=False, lights=False, brand='Poures Club'):
   """A bet (bets.py): the two on their way to the house on the mountain, the score under
   it, and what each has left on their board. sides are dicts with name, photo, sets, left
   (in words), pieces (their names), climber, spot and flag."""
-  img = _bet_scene(christmas).copy()
+  img = _bet_scene(snow, lights).copy()
   draw = ImageDraw.Draw(img)
   _header(img, draw, brand, kicker, Palette(BET_GOLD, BET_NIGHT[0], WHITE, WHITE))
   mid, size, width = WIDTH // 2, 196, 490

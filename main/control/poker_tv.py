@@ -41,6 +41,8 @@ import poker_press
 import poker_store
 import poker_tv
 import poker_tv_demo
+import seasons
+import slam_store
 
 from . import live
 from .club_home import url_of
@@ -257,8 +259,16 @@ def whistles(show):
   return {who: at for who, at in heard.items() if now - at < HEARD}
 
 
-def hat_of(who, hats):
-  return hats.get(who) or HATS[int(poker_tv.luck('hat', who) * len(HATS))]
+def hats():
+  """What there is to wear tonight: the hat of Santa only at Christmas."""
+  is_christmas = seasons.christmas(slam_store.today())
+  return [hat for hat in HATS if is_christmas or hat != 'santa']
+
+
+def hat_of(who, worn):
+  """Theirs, or the one that they were given, when nobody can have theirs any more."""
+  rack = hats()
+  return worn[who] if worn.get(who) in rack else rack[int(poker_tv.luck('hat', who) * len(rack))]
 
 
 def lookouts(show, user_db, seen, values):
@@ -285,7 +295,7 @@ def lookouts(show, user_db, seen, values):
     )  # fmt: skip
   if show.demo:
     # Nobody else is in it, so it gets some company.
-    for n, hat in enumerate(HATS[: 7 - len(found)], start=len(found)):
+    for n, hat in enumerate(hats()[: 7 - len(found)], start=len(found)):
       found.append(dict(id=n, n=n, me=False, hat=hat, name='', photo='', whistle=None))
   return found
 
@@ -738,8 +748,9 @@ def tv_night_hat():
     who = str(user_db.key.id())
 
     def change(values):
-      at = HATS.index(hat_of(who, values['hats']))
-      values['hats'][who] = HATS[(at + 1) % len(HATS)]
+      rack = hats()
+      at = rack.index(hat_of(who, values['hats']))
+      values['hats'][who] = rack[(at + 1) % len(rack)]
       return True
 
     keep(show, change)

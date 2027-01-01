@@ -15081,8 +15081,8 @@ class AppTest(unittest.TestCase):
     for user_db in (self.fido, self.neo):
       self.login(user_db)
       for day, seen in (
-        (date(2027, 1, 7), ['winter', 'christmas']),
-        (date(2027, 1, 8), ['winter']),
+        (date(2026, 12, 31), ['winter', 'christmas']),
+        (date(2027, 1, 1), ['winter']),
         (date(2027, 3, 1), ['spring']),
         (date(2027, 7, 1), ['summer']),
         (date(2027, 11, 30), ['autumn']),
@@ -33641,7 +33641,7 @@ class AppTest(unittest.TestCase):
     with self.on_day(date(2026, 12, 30)):
       self.assertEqual(at_the_breaks(self.alice), [ours, *titles])
       self.assertEqual(at_the_breaks(), [ours, *(one for one in titles if one != closed)])
-    with self.on_day(date(2027, 1, 8)):
+    with self.on_day(date(2027, 1, 1)):
       self.assertEqual(at_the_breaks(self.alice), [ours, *(one for one in titles if one != carols)])
 
     # A few together are a show: the same all day long, and others the next day.
@@ -50306,11 +50306,37 @@ class AppTest(unittest.TestCase):
         self.assertNotIn('class="xmas"', self.client.get(url).get_data(as_text=True), url)
       # The part the phones ask for every few seconds has no trees in it.
       self.assertNotIn('xmas', self.client.get(night + 'live/').get_data(as_text=True))
-    with mock.patch.object(slam_store, 'today', return_value=date(2027, 1, 7)):
+    with mock.patch.object(slam_store, 'today', return_value=date(2026, 12, 31)):
       self.assertIn('class="xmas"', self.client.get('/clubs/poker/').get_data(as_text=True))
-    with mock.patch.object(slam_store, 'today', return_value=date(2027, 1, 8)):
+    with mock.patch.object(slam_store, 'today', return_value=date(2027, 1, 1)):
       for url in poker_pages:
         self.assertNotIn('xmas', self.client.get(url).get_data(as_text=True), url)
+
+  def test_christmas_is_over_in_the_scenes_too(self):
+    """Poures TV, the invitation and the bets go by the same switch. The snow stays a bit more."""
+    import bet
+
+    for side in bet.SIDES:
+      self.make_user(side.username)
+    night_db = self.tv_night()
+    self.send_news(night_db)
+    for day, is_up in ((date(2026, 12, 31), True), (date(2027, 1, 1), False)):
+      with self.on_day(day):
+        self.login(self.bob)
+        invitation = self.client.get('/poker/2026/invitation/', follow_redirects=True).text
+        self.assertIn('invite-cheers', invitation)
+        self.assertEqual('santa-hat.svg' in invitation, is_up)
+        page = self.page('/the-bet/')
+        self.assertIn('bet-snow', page)
+        self.assertEqual('xmas-lights' in page, is_up)
+        self.login(self.admin)
+        self.client.post('/tv/night/demo/', data={'act': 'room'})
+        self.assertEqual('is-santa' in self.page('/tv/'), is_up)
+        # Each tap is another hat, and after all of them it is the first one again.
+        rack = importlib.import_module('control.poker_tv').hats()
+        taps = [self.client.post('/tv/night/hat/').text for _hat in range(len(rack) + 1)]
+        self.assertEqual(len(rack), 8 if is_up else 7)
+        self.assertEqual(any('is-santa' in text for text in taps), is_up)
 
   def test_poker_extras(self):
     from datetime import datetime

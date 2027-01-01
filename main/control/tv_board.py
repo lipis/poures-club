@@ -95,6 +95,5 @@ def tonight(viewer):
     near=ME if evening_db else viewer.near(club=clubs.BULLDOGS),
     url=flask.url_for('club_bulldogs'),
     why=why,
-    # Whatever is about Christmas is off after the holidays.
-    lights=bool(seasons.new_year(viewer.today)),
+    lights=seasons.christmas(viewer.today),
   )

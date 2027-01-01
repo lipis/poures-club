@@ -12,14 +12,18 @@ import seasons  # noqa: E402
 
 
 class SeasonsTest(unittest.TestCase):
-  def test_christmas_ends_on_january_7(self):
+  def test_christmas_comes_down_with_the_year(self):
     self.assertFalse(seasons.poker_christmas('club_poker', date(2026, 11, 30)))
     self.assertTrue(seasons.poker_christmas('club_poker', date(2026, 12, 1)))
-    self.assertTrue(seasons.poker_christmas('club_poker', date(2027, 12, 31)))
-    self.assertTrue(seasons.poker_christmas('club_poker', date(2027, 1, 7)))
-    self.assertFalse(seasons.poker_christmas('club_poker', date(2027, 1, 8)))
-    days = (date(2026, 11, 30), date(2026, 12, 1), date(2027, 1, 7), date(2027, 1, 8))
+    self.assertTrue(seasons.poker_christmas('club_poker', date(2026, 12, 31)))
+    self.assertFalse(seasons.poker_christmas('club_poker', date(2027, 1, 1)))
+    days = (date(2026, 11, 30), date(2026, 12, 1), date(2026, 12, 31), date(2027, 1, 1))
     self.assertEqual(list(map(seasons.christmas, days)), [False, True, True, False])
+
+  def test_the_snow_stops_on_january_7(self):
+    days = (date(2026, 11, 30), date(2026, 12, 1), date(2027, 1, 1), date(2027, 1, 7))
+    self.assertEqual(list(map(seasons.holidays, days)), [False, True, True, True])
+    self.assertFalse(seasons.holidays(date(2027, 1, 8)))
 
   def test_christmas_is_for_poker_pages(self):
     for endpoint in ('club_poker', 'rules_poker', 'poker_night', 'poker_new', 'poker_clock'):

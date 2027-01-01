@@ -188,7 +188,13 @@
           # if user_db.key in tree_keys
             # set seen = user_db.year_seen == tree_year
             # set tree_label = '%s: %s their %s' % (user_db.nickname or user_db.name, 'saw' if seen else "hasn't seen", tree_year)
-            <a class="ul-year" href="{{url_for('member_year', year=tree_year, username=user_db.username, from='admin')}}" title="{{tree_label}}" aria-label="{{tree_label}}">{{'🎄' if seen else '🌲'}}</a>
+            <a class="ul-year" href="{{url_for('member_year', year=tree_year, username=user_db.username, from='admin')}}" title="{{tree_label}}" aria-label="{{tree_label}}">
+              # if christmas_now()
+                {{'🎄' if seen else '🌲'}}
+              # else
+                <span class="bi {{'bi-eye-fill' if seen else 'bi-eye-slash'}}" aria-hidden="true"></span>
+              # endif
+            </a>
           # endif
         </li>
       # endfor
