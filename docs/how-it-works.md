@@ -580,6 +580,10 @@ the last record on it.
     was left behind in the changing rooms, a picture that goes off by itself, and Fukitol, the
     pill for whoever lost again. It is half a tennis ball and half a potato, and it says on the
     screen that it isn't a medicine. They say something else every time.
+14. **The summer camp speaks Spanish.** The one in Málaga has an ad for as long as the Academy is
+    open, and it is in Spanish for everybody: the beach, the siesta, the sardines and a lot of
+    tennis. It says to book early, so early that there are no days yet. A tap opens the page of
+    the camp.
 
 ## Poures Radio
 

@@ -33208,6 +33208,10 @@ class AppTest(unittest.TestCase):
         ads = self.ads_for(self.alice)
         for kind in self.day_after_ads(money=not auto):
           found.setdefault(kind, []).append(ads[kind])
+    # The summer camp is on for as long as there is an Academy.
+    self.assertNotIn('malaga', found)
+    self.open_academy()
+    found['malaga'] = [self.ads_for()['malaga']]
     self.assertEqual(set(found), {kind.name for kind in tv_spots.KINDS})
     for kind, ads in found.items():
       for one in ads:
@@ -33461,6 +33465,21 @@ class AppTest(unittest.TestCase):
         self.assertEqual(one.news, '')
     # Everything else stays in the window that it is in.
     self.assertNotIn('target=', self.ad(self.ads_for()['regulars']))
+
+  def test_the_ad_of_the_summer_camp_is_in_spanish(self):
+    """For everybody, whatever the rest of the TV speaks. It opens the page of the camp, and says
+    nothing that isn't there."""
+    import i18n
+
+    self.assertNotIn('malaga', self.ads_for())
+    self.open_academy()
+    self.sign_out()
+    one = self.ads_for()['malaga']
+    self.assertEqual(self.client.get(one.url).status_code, 200)
+    [page] = {self.ad(one, lang) for lang in i18n.LANGUAGES}
+    for said in ('lang="es"', '¡Reserva pronto!', 'aún no hay fechas', 'Málaga'):
+      self.assertIn(said, page)
+    self.assertNotRegex(page + one.news + one.why, r'[Α-Ωα-ω€]')
 
   def test_the_blackboard_outside_the_pub(self):
     """Whoever may see the evenings of the Bulldogs reads the next one. All the others read
