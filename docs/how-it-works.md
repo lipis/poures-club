@@ -361,9 +361,8 @@ the last record on it.
    It can stay on for days: it turns to a match by itself, goes on without a signal, takes a new
    version of the site between two shows, and moves by a few pixels now and then so that nothing
    stays on the glass. Next to the button is a code, and whoever scans it has the remote on their
-   phone: every channel that is for everybody, and for whoever is at the table of a big night of
-   the poker club, that night. It comes on by itself once there is something of it on, as on
-   every other screen in the room.
+   phone: every channel that is for everybody, and for whoever plays in a poker night or runs
+   it, [that night](#poker-nights).
 7. **What is on is up to the hour**, and it is the hour of whoever watches: breakfast is at
    breakfast everywhere. After midnight there is the week that was, and more ads than at any
    other hour. What comes back comes back at the same time: a whole match at four, what the next
@@ -824,6 +823,16 @@ member can host.
 - The site keeps the pot, the clock, the blinds, who is out and who gets paid.
   A night closes only when the money adds up. One that everybody forgot closes
   by itself a day after the last tap.
+- **The big TV in the room is the big table.** One button on the page of the night says how: the
+  TV opens [a short address](#poures-tv), whoever plays or runs the night scans what it shows, and
+  the night is on it with one tap on the phone. A computer that is plugged into a TV has it right
+  away. It is the table from above: in the middle the clock, as big as it gets, with the blinds
+  of a tournament and the time that is left, and around it everybody in their seat with their card
+  and their chips. The fewer are left, the bigger they get. When somebody sits down, takes more
+  chips or is out, when the blinds go up or the seats change, it is a page of a comic for a few
+  seconds, and whoever wins it has the whole screen. Everybody is their character, and there is no
+  name, no place and no money on it. It is there from half a day before the night until two hours
+  after it.
 - After an hour and a half on the same seats of a cash game, whoever runs the night is offered
   **new ones**: one tap deals them at random, and "Not now" leaves everybody where they are for
   another hour and a half. Nobody moves before that tap, and the pot stays as it is. On a special
@@ -906,13 +915,9 @@ member can host.
   the night, on the invitation and on Poures TV.
 - They can bring **a tablet** too, if they don't mind: one tap, and there is one more for the
   clock and for Poures TV. Then they can try right away whether the clock works on it.
-- **Any tablet is a screen of the night.** It scans a code, or somebody types a short address
-  on it, and it is the clock of the room: the time as big as it gets, how long until the cards
-  are dealt, "Shuffle up and deal!" when the host starts, and how long they have been playing.
-  With one more tap it is Poures TV. It needs no account, it stays on by itself, and an old
-  one from a drawer does fine. Where a browser can fill the screen there is a button for that in
-  the corner, until it does. There is no name and no money on it, and a while after the night
-  the address opens nothing.
+- **Until the cards are dealt the screens in the room are its clock**: the time as big as it
+  gets, how long until the start, and "Shuffle up and deal!" when the host starts. With one more
+  tap it is Poures TV. Then they all turn to the big table by themselves.
 - **The host starts it whenever everybody is there.** The big button comes out an hour before
   the time that was said, and from the tap on it's ten minutes, whatever the hour: the phone of
   everybody who is coming rings, and there is a countdown on all of them and on every tablet and

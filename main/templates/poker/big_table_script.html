@@ -1,0 +1,414 @@
+## The script of the big table (poker/big_table.html), written the way it was in 2015.
+    (function () {
+      'use strict';
+      var root = document.documentElement;
+      function one(name) { return document.querySelector('.' + name); }
+      var data = JSON.parse(one('data').textContent), words = data.words, state = data.state;
+      var stage = one('stage'), tables = one('tables'), list = one('seats'), gone = one('gone'), foot = one('foot');
+      var middle = one('middle'), inner = one('inner'), title = one('title'), blinds = one('blinds'), big = one('big'), says = one('says');
+      var badge = one('badge'), here = one('left'), more = one('right'), boom = one('boom'), end = one('end');
+
+      var SECOND = 1000, MINUTE = 60 * SECOND;
+      var EVERY = 3 * SECOND; // that it asks what is new
+      var BOOM = 6.5 * SECOND; // that a picture stays over everything
+      var FRESH = 15 * SECOND; // and something from before the page was there is still news
+
+      function show(what, isOn) {
+        var is = !/ off$/.test(what.className);
+        if (is !== isOn) what.className = isOn ? what.className.replace(/ off$/, '') : what.className + ' off';
+      }
+      function write(what, text) { if (what.textContent !== text) what.textContent = text; }
+      // What is drawn only changes with what it says: an innerHTML never reads the same back.
+      function draws(what, html) {
+        if (what.drawn === html) return;
+        what.drawn = html;
+        what.innerHTML = html;
+      }
+      function two(n) { return (n < 10 ? '0' : '') + n; }
+      function num(n) { return String(n).replace(/(\d)(?=(\d{3})+$)/g, '$1,'); }
+      function safe(text) { return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+
+      # include 'poker/led_script.html'
+
+      ///////////////////////////////////////////////////////////////////////////
+      // Where everybody sits
+      ///////////////////////////////////////////////////////////////////////////
+      var wide = 160, high = 90, rem = 10, isTall = false;
+      // How many of them sit at the top, on the right, at the bottom and on the left of a table, so
+      // that the card of the first seat is at the top left and the rest go round like a clock.
+      var ROUND = {
+        1: [1, 0, 0, 0], 2: [0, 1, 0, 1], 3: [1, 1, 0, 1], 4: [1, 1, 1, 1], 5: [2, 1, 1, 1], 6: [2, 1, 2, 1],
+        7: [3, 1, 2, 1], 8: [3, 1, 3, 1], 9: [4, 1, 3, 1], 10: [4, 1, 4, 1]
+      };
+      var UPRIGHT = {
+        1: [1, 0, 0, 0], 2: [1, 0, 1, 0], 3: [1, 1, 0, 1], 4: [1, 1, 1, 1], 5: [1, 2, 0, 2], 6: [1, 2, 1, 2],
+        7: [2, 2, 1, 2], 8: [2, 2, 2, 2], 9: [2, 3, 1, 3], 10: [2, 3, 2, 3]
+      };
+      // The fewer they are, the bigger they get.
+      function sizeOf(count, isOne) {
+        var size = count < 3 ? 25 : count < 5 ? 21 : count < 7 ? 17.5 : count < 9 ? 16 : 14;
+        if (isTall) return isOne ? (count < 5 ? 18 : count < 9 ? 14.5 : 12) : count < 7 ? 12 : 10.5;
+        return isOne ? size : count < 5 ? 15 : count < 7 ? 12.5 : 10.5;
+      }
+      function style(what, box) {
+        for (var name in box) what.style[name] = box[name] + 'rem';
+      }
+
+      // A table in its part of the screen: {left, top, width, height}.
+      function lay(box, seats, size, isOne) {
+        var of = Math.min(10, Math.max(1, seats.length)), round = (isTall && isOne ? UPRIGHT : ROUND)[of], plate = size * .3;
+        var table = { top: box.top + (round[0] ? size * 1.12 : isOne ? 11 : size * .2), left: box.left + size * (round[3] ? .82 : .1) };
+        table.width = box.left + box.width - size * (round[1] ? .82 : .1) - table.left;
+        table.height = box.top + box.height - (round[2] ? size * 1.14 : isOne ? 11 : size * .1) - table.top;
+        // Upright the clock has the top of the table, and who sits at the sides the rest of it.
+        table.clock = isTall && isOne && round[1] ? 34 : 0;
+        var middleOf = { x: table.left + table.width / 2, y: table.top + (table.height + table.clock) / 2 }, n = 0;
+        var sides = [
+          function (at, all) { return { x: middleOf.x + (at - (all - 1) / 2) * step(table.width, all), y: box.top + size * .62, toX: 0, toY: 1 }; },
+          function (at, all) { return { x: box.left + box.width - size * .7, y: middleOf.y + (at - (all - 1) / 2) * down(all), toX: -1, toY: 0 }; },
+          function (at, all) { return { x: middleOf.x - (at - (all - 1) / 2) * step(table.width, all), y: box.top + box.height - size * .5 - plate, toX: 0, toY: -1 }; },
+          function (at, all) { return { x: box.left + size * .7, y: middleOf.y - (at - (all - 1) / 2) * down(all), toX: 1, toY: 0 }; }
+        ];
+        function step(width, all) { return Math.min(size * 2.05, (width - size * .5) / all); }
+        function down(all) { return Math.min(size * 1.9, (table.height - table.clock) / all); }
+        for (var side = 0; side < 4; side++) {
+          for (var at = 0; at < round[side] && n < seats.length; at++, n++) put(seats[n], sides[side](at, round[side]), size);
+        }
+        for (; n < seats.length; n++) put(seats[n], middleOf, size * .6); // more than a table has
+        table.size = size;
+        return table;
+      }
+
+      function cardOf(seat, isMany) {
+        var suit = ['spade', 'heart', 'club', 'diamond'][((isMany && seat.table || 1) - 1) % 4];
+        return seat.card ? '<span class="card' + (suit === 'heart' || suit === 'diamond' ? ' is-red' : '') + '"><b>' + seat.card + '</b>' + data.suits[suit] + '</span>' : '';
+      }
+      function letters(name, most, width) { return Math.min(most, width / (name.length * .6)); }
+
+      var drawn = {}, isMany = false;
+      function put(seat, spot, size) {
+        var li = drawn[seat.who], isNew = !li;
+        if (isNew) {
+          li = drawn[seat.who] = document.createElement('li');
+          list.appendChild(li);
+        }
+        li.isHere = true;
+        li.className = 'seat is-color-' + seat.color + (seat.state === 'due' && state.status !== 'open' ? ' is-away' : '');
+        draws(li, '<span class="edge"></span><span class="frame">' + seat.face + '</span>' + cardOf(seat, isMany)
+          + '<span class="plate"><b style="font-size: ' + letters(seat.name, 2.1, 15.6) + 'em">' + safe(seat.name) + '</b></span>'
+          + (seat.state === 'due' && state.status !== 'open' ? '<span class="due"><b>ON THE WAY</b></span>' : '')
+          + '<span class="chips">' + seat.chips + '</span>');
+        li.style.fontSize = size / 10 + 'rem';
+        li.style.transform = 'translate(' + Math.round(spot.x * rem) + 'px, ' + Math.round(spot.y * rem) + 'px)';
+        // A long name at the edge moves in, until all of it is on the screen.
+        var plate = li.querySelector('.plate'), half = plate.firstChild.offsetWidth / 2, x = spot.x * rem;
+        plate.style.marginLeft = Math.max(0, half - x + rem) - Math.max(0, half + x - (wide - 1) * rem) + 'px';
+        // Their chips are between them and the middle.
+        var chips = li.querySelector('.chips'), svg = chips.querySelector('svg');
+        if (!svg) return;
+        var box = svg.getAttribute('viewBox').split(' '), width = 3.6 * box[2] / box[3];
+        var beside = spot.toX && !isTall;
+        chips.style.left = (beside ? spot.toX * (5.8 + width / 2) : spot.toX * 2.6) - width / 2 + 'em';
+        chips.style.top = (beside ? -2 : spot.toY < 0 ? -9.2 : 7.4) + 'em';
+      }
+
+      function place() {
+        var at = {}, all = [], left = [], n, seat;
+        for (n = 0; n < state.seats.length; n++) {
+          seat = state.seats[n];
+          if (seat.state === 'out') { left.push(seat); continue; }
+          if (!at[seat.table || 0]) { at[seat.table || 0] = []; all.push(at[seat.table || 0]); }
+          at[seat.table || 0].push(seat);
+        }
+        if (!all.length) all.push([]);
+        // Whoever came after the seats were dealt sits where there are the fewest.
+        if (at[0] && all.length > 1) {
+          all.pop();
+          all.sort(function (one, other) { return one.length - other.length; });
+          all[0].push.apply(all[0], at[0]);
+          all.sort(function (one, other) { return (one[0].table || 9) - (other[0].table || 9); });
+        }
+        isMany = all.length > 1;
+        stage.className = 'clock stage' + (isMany ? ' is-many' : '');
+        for (var who in drawn) drawn[who].isHere = false;
+
+        var html = '', tablesAt = [], most = 0;
+        for (n = 0; n < all.length; n++) most = Math.max(most, all[n].length);
+        var size = sizeOf(most, !isMany), columns = isTall ? 1 : Math.ceil(all.length / Math.ceil(all.length / 2)), rows = Math.ceil(all.length / columns);
+        var head = isMany ? (isTall ? 46 : 30) : isTall ? 14 : 1, low = isTall ? 12 : isMany ? 1 : 1.5;
+        for (n = 0; n < all.length; n++) {
+          var box = {
+            left: 1 + n % columns * (wide - 2) / columns, width: (wide - 2) / columns,
+            top: head + Math.floor(n / columns) * (high - head - low) / rows, height: (high - head - low) / rows
+          };
+          tablesAt.push(lay(box, all[n], size, !isMany));
+          html += '<div class="table' + (isMany && n % 2 === 0 ? ' is-blue' : '') + '"><div class="felt"></div>'
+            + (isMany ? '<b>' + data.suits[['spade', 'heart', 'club', 'diamond'][n % 4]] + (n + 1) + '</b>' : '') + '</div>';
+        }
+        draws(tables, html);
+        for (n = 0; n < tablesAt.length; n++) {
+          var table = tablesAt[n];
+          style(tables.children[n], { top: table.top, left: table.left, width: table.width, height: table.height, borderRadius: Math.min(table.width, table.height) / 2 });
+        }
+        for (who in drawn) {
+          if (drawn[who].isHere) continue;
+          list.removeChild(drawn[who]);
+          delete drawn[who];
+        }
+
+        html = '';
+        for (n = 0; n < left.length && n < (isTall ? 7 : 5); n++) {
+          html += '<li><span class="frame">' + left[n].face + '</span>' + (left[n].place ? '<b>' + left[n].place + '</b>' : '') + '</li>';
+        }
+        draws(gone, html);
+        gone.style.fontSize = Math.min(1, 3.3 / Math.max(1, gone.children.length)) + 'rem';
+        centre = isMany
+          ? { x: wide / 2, y: isTall ? 30 : 15, width: 84, height: 26 }
+          : inside(tablesAt[0], all[0].length);
+        draw();
+        fitMiddle();
+      }
+
+      // What is left of the table for the clock, between everybody's chips.
+      var centre = null;
+      function inside(table, count) {
+        var round = (isTall ? UPRIGHT : ROUND)[Math.min(10, Math.max(1, count))], size = table.size;
+        var top = round[0] ? size * .62 : 4, low = round[2] ? size * .6 : 4, side = round[1] && !table.clock ? size * .95 : 6;
+        if (table.clock) return { x: table.left + table.width / 2, y: table.top + top + table.clock / 2, width: table.width - 14, height: table.clock - 8 };
+        return {
+          x: table.left + table.width / 2, y: table.top + (table.height + top - low) / 2,
+          width: table.width - 2 * side, height: table.height - top - low - 1.5
+        };
+      }
+      // The blinds over the clock or next to it, whichever makes them bigger.
+      function fitMiddle() {
+        if (!centre) return;
+        style(middle, { left: centre.x, top: centre.y });
+        inner.style.fontSize = '1rem';
+        function room(look) {
+          inner.className = look;
+          return Math.min(centre.width * rem / inner.offsetWidth, centre.height * rem / inner.offsetHeight, 2.6);
+        }
+        var over = room('inner'), side = room('inner is-side');
+        if (over >= side) inner.className = 'inner';
+        inner.style.fontSize = Math.max(over, side) + 'rem';
+        inner.style.left = -inner.offsetWidth / 2 + 'px';
+        inner.style.top = -inner.offsetHeight / 2 + 'px';
+      }
+
+      ///////////////////////////////////////////////////////////////////////////
+      // The clock
+      ///////////////////////////////////////////////////////////////////////////
+      // What time it is, by the server: a TV has any time at all.
+      var ahead = state.now - Date.now(), heard = Date.now();
+      function dayTime(at) {
+        var day = new Date(at + state.zone);
+        return two(day.getUTCHours()) + ':' + two(day.getUTCMinutes());
+      }
+      function length(left) {
+        var all = Math.max(0, Math.round(left / SECOND));
+        return Math.floor(all / 3600) + ':' + two(Math.floor(all / 60) % 60) + ':' + two(all % 60);
+      }
+      function counted(left) {
+        var all = Math.max(0, Math.ceil(left / SECOND));
+        return two(Math.floor(all / 60)) + ':' + two(all % 60);
+      }
+      function row(text, digits) { return safe(text) + (digits ? ' <span class="led"></span>' : ''); }
+
+      var shape = '', was = 0;
+      function draw() {
+        var at = Date.now() + ahead, level = state.level, look = '', digits = '', line = '', small = '', head = state.title, note = '', stakes = '';
+        var here_ = 0, all = 0, n;
+        for (n = 0; n < state.seats.length; n++) { all += 1; here_ += state.seats[n].state === 'in' ? 1 : 0; }
+
+        if (state.status === 'open' && !(level && level.started)) {
+          var until = state.starts - at;
+          digits = until > 0 && until < 100 * MINUTE ? counted(until) : until > 0 ? length(until) : dayTime(at);
+          head = until > 0 ? words.starts : words.ready;
+          line = state.title;
+          if (until > 0 && until < 10 * SECOND) look = 'is-last is-ten';
+        } else if (level) {
+          var left = level.left - (level.running ? at - state.now : 0);
+          // It goes on to the next one by itself, and the answer that is on its way says so.
+          if (left <= 0 && level.running && Date.now() - was > SECOND) { was = Date.now(); ask(); }
+          digits = counted(left);
+          stakes = level.rest && level.next ? num(level.next[0]) + ' / ' + num(level.next[1]) : num(level.blinds[0]) + ' / ' + num(level.blinds[1]);
+          head = level.rest ? 'BREAK' : 'LEVEL ' + level.no;
+          look = 'has-blinds' + (level.rest ? ' is-rest' : left < MINUTE && level.running ? ' is-last' + (left < 10 * SECOND ? ' is-ten' : '') : '') + (level.running || state.over ? '' : ' is-paused');
+          if (level.next) line = words.next + ' ' + (level.rest ? 'LEVEL ' + (level.no + 1) : num(level.next[0]) + ' / ' + num(level.next[1]));
+          if (level.restIn !== null && level.restIn !== undefined && level.running) {
+            line += (line ? '  ·  ' : '') + words.restIn + ' ' + Math.max(1, Math.ceil((level.restIn * SECOND - (at - state.now)) / MINUTE)) + '′';
+          }
+          note = level.bubble ? 'BUBBLE: ' + words.bubble : !level.rest && left < MINUTE && level.running ? words.last : !level.running && level.started && !state.over ? 'PAUSE' : '';
+        } else {
+          digits = dayTime(at);
+          line = words.since;
+          small = state.began ? length(at - state.began) : '';
+        }
+
+        if (middle.className !== 'middle ' + look) {
+          var hadLast = / is-ten/.test(middle.className);
+          middle.className = 'middle ' + look;
+          if (hadLast) void big.offsetWidth;
+        }
+        write(title, head);
+        show(title, !!head);
+        write(blinds, stakes);
+        show(blinds, !!stakes);
+        led(big, digits);
+        draws(says, row(line, small));
+        if (small) led(says.querySelector('.led'), small);
+        write(badge, note);
+        show(badge, !!note);
+        // Something is longer or shorter than it was, and not only another digit.
+        var now = [head, stakes, line.replace(/\d/g, '8'), small.replace(/\d/g, '8'), digits.replace(/\d/g, '8'), note, look.indexOf('has')].join();
+        if (shape !== now) { shape = now; fitMiddle(); }
+
+        // The corners
+        write(here.children[0], state.status === 'open' ? String(all) : level ? here_ + '/' + all : String(here_));
+        write(here.children[1], state.status === 'open' ? words.coming : words.here);
+        write(more.children[0], level ? num(level.average) : String(state.again));
+        write(more.children[1], level ? words.average : 'Re-buys');
+        show(more, level ? level.average > 0 : state.again > 0);
+        if (level) {
+          if (!foot.querySelector('.led')) draws(foot, '<div class="led"></div>');
+          led(foot.firstChild, dayTime(at));
+        } else {
+          var html = '';
+          for (n = 0; n < state.news.length && n < 3; n++) {
+            var one_ = state.news[n], seat = by(one_.who);
+            if (seat) html += '<li><b>' + safe(seat.name) + '</b> ' + one_.says + '</li>';
+          }
+          draws(foot, html ? '<ol>' + html + '</ol>' : '');
+        }
+      }
+      function by(who) {
+        for (var n = 0; n < state.seats.length; n++) if (state.seats[n].who === who) return state.seats[n];
+        return null;
+      }
+
+      ///////////////////////////////////////////////////////////////////////////
+      // Something has happened
+      ///////////////////////////////////////////////////////////////////////////
+      var RAYS = '<svg class="rays" viewBox="-100 -100 200 200"><path d="', wedge;
+      for (wedge = 0; wedge < 16; wedge++) {
+        var from = wedge * Math.PI / 8, to = from + Math.PI / 16;
+        RAYS += 'M0 0L' + (140 * Math.cos(from)).toFixed(1) + ' ' + (140 * Math.sin(from)).toFixed(1) + 'L' + (140 * Math.cos(to)).toFixed(1) + ' ' + (140 * Math.sin(to)).toFixed(1) + 'z';
+      }
+      RAYS += '"/></svg><div class="dots layer"></div>';
+      var STAR = '', REACH = [100, 88, 97, 84, 100, 90, 95, 86, 100, 89, 96, 85, 99, 91], point;
+      for (point = 0; point < 28; point++) {
+        var far = point % 2 ? 66 : REACH[point / 2], turn = point * Math.PI / 14 - .2;
+        STAR += (point ? 'L' : 'M') + (far * 1.8 * Math.cos(turn)).toFixed(1) + ' ' + (far * Math.sin(turn)).toFixed(1);
+      }
+      STAR = '<svg viewBox="-190 -106 380 212"><path d="' + STAR + 'z" transform="translate(5 6)" fill="#212529"/><path d="' + STAR + 'z" fill="#fff" stroke="#212529" stroke-width="5" stroke-linejoin="round"/></svg>';
+
+      var queue = [], isUp = false, seen = 0;
+      function picture(look, face, shout, name, what) {
+        var most = isTall ? 84 : 82;
+        boom.className = 'boom layer is-' + look;
+        boom.innerHTML = RAYS + (face ? '<div class="hero">' + face + '</div>' : '')
+          + '<div class="shout"' + (face || isTall ? '' : ' style="margin-left: -42rem"') + '><div class="burst">' + STAR + '<b style="font-size: ' + letters(shout, 15, 47) + 'rem">' + shout + '</b></div>'
+          + '<div class="under"><div class="name" style="font-size: ' + letters(name, 12, most) + 'rem">' + safe(name) + '</div><div class="what" style="font-size: ' + letters(what, 5.6, most - 10) + 'rem">' + safe(what) + '</div></div></div>';
+      }
+      function next() {
+        if (isUp) return;
+        var one = queue.shift();
+        if (!one) { place(); return; }
+        isUp = true;
+        picture.apply(null, one);
+        setTimeout(function () {
+          isUp = false;
+          if (!queue.length) boom.className = 'boom layer off';
+          next();
+        }, queue.length ? BOOM * .6 : BOOM);
+      }
+
+      // What is new between two answers, as pictures: a level, new seats, and what everybody did.
+      function tell(old) {
+        var n, event, seat, moved = 0, level = state.level;
+        for (n = state.news.length - 1; n >= 0; n--) {
+          event = state.news[n];
+          if (event.n <= seen) continue;
+          seen = event.n;
+          seat = by(event.who);
+          if (seat && (old || state.now - event.at < FRESH)) queue.push([event.what, seat.face, event.boom, seat.name, event.says]);
+        }
+        if (!old || state.over) return;
+        if (level && old.level && level.started) {
+          if (level.rest && !old.level.rest) queue.push(['level', '', 'BREAK!', Math.ceil(level.left / MINUTE) + ' MINUTES', words.next + ' ' + num((level.next || level.blinds)[0]) + ' / ' + num((level.next || level.blinds)[1])]);
+          else if (!old.level.started) queue.push(['level', '', 'SHUFFLE UP', 'AND DEAL!', num(level.blinds[0]) + ' / ' + num(level.blinds[1])]);
+          else if (!level.rest && level.no > old.level.no) queue.push(['level', '', 'BLINDS UP!', num(level.blinds[0]) + ' / ' + num(level.blinds[1]), 'LEVEL ' + level.no]);
+        }
+        for (n = 0; n < old.seats.length; n++) {
+          seat = by(old.seats[n].who);
+          if (seat && seat.state !== 'out' && (seat.card !== old.seats[n].card || seat.table !== old.seats[n].table)) moved += 1;
+        }
+        if (moved > 1) queue.push(['moves', '', 'ALL CHANGE!', 'NEW SEATS', words.card]);
+      }
+
+      ///////////////////////////////////////////////////////////////////////////
+      // The last one of them
+      ///////////////////////////////////////////////////////////////////////////
+      var PAPER = ['#f03e3e', '#228be6', '#40c057', '#fff', '#ff922b', '#be4bdb'];
+      function finish() {
+        show(end, state.over);
+        if (!state.over) { end.drawn = end.innerHTML = ''; return; }
+        var champion = by(state.winner), html = RAYS, n, seat;
+        var cup = !champion ? 'THE END' : state.level ? 'CHAMPION!' : 'ALL THE CHIPS WENT HOME WITH';
+        for (n = 0; champion && n < 48; n++) {
+          html += '<i class="paper" style="left: ' + (n * 37 % 100) + '%; background: ' + PAPER[n % 6] + '; animation-delay: -' + (n * 13 % 70 / 10) + 's"></i>';
+        }
+        html += '<p class="banner"><b class="cup" style="font-size: ' + letters(cup, 7.5, wide * .8) + 'rem">' + cup + '</b></p>';
+        if (champion) html += '<div class="hero">' + champion.face + '</div>';
+        for (n = 0; state.level && n < state.seats.length; n++) {
+          seat = state.seats[n];
+          if (seat.place === 2 || seat.place === 3) {
+            html += '<div class="seat step is-' + seat.place + ' is-color-' + seat.color + '"><span class="edge"></span><span class="frame">' + seat.face + '</span><span class="card"><b>' + seat.place + '</b></span>'
+              + '<span class="plate"><b style="font-size: ' + letters(seat.name, 2.1, 15.6) + 'em">' + safe(seat.name) + '</b></span></div>';
+          }
+        }
+        var name = champion ? champion.name : 'They all went home even';
+        html += '<div class="floor"></div><p class="plaque"><b style="font-size: ' + letters(name, 10, wide * .9) + 'rem">' + safe(name) + '</b></p>';
+        draws(end, html);
+      }
+
+      ///////////////////////////////////////////////////////////////////////////
+      function ask() {
+        var call = new XMLHttpRequest(), sent = Date.now();
+        heard = sent;
+        call.open('GET', data.ask + '?tag=' + encodeURIComponent(state.tag) + '&' + sent);
+        call.timeout = 15 * SECOND;
+        call.onload = function () {
+          if (call.status !== 200) return; // nothing new, or no signal: it goes on as it was
+          var old = state;
+          try { state = JSON.parse(call.responseText); } catch (error) { return; }
+          ahead = state.now + (Date.now() - sent) / 2 - Date.now();
+          tell(old);
+          finish();
+          next();
+        };
+        call.send();
+      }
+
+      function fit() {
+        isTall = window.innerHeight > window.innerWidth * 1.15;
+        wide = isTall ? 90 : 160;
+        high = isTall ? 150 : 90;
+        rem = Math.min(window.innerWidth / wide, window.innerHeight / high);
+        root.className = isTall ? 'is-tall' : '';
+        root.style.fontSize = rem + 'px';
+        style(stage, { width: wide, height: high, marginTop: -high / 2, marginLeft: -wide / 2 });
+        shape = '';
+        end.drawn = '';
+        finish();
+        place();
+      }
+      window.addEventListener('resize', fit);
+      fit();
+      tell(null);
+      next();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(place);
+      setInterval(draw, 200);
+      setInterval(function () { if (!document.hidden && Date.now() - heard >= EVERY) ask(); }, SECOND / 2);
+    })();

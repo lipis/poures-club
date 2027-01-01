@@ -1,0 +1,22 @@
+## The digits of 24 for the pages that run on an old screen (poker/room.html, poker/big_table.html),
+## written the way it was in 2015. led(box, '12:34') changes only what is another digit by now.
+      var PARTS = ['M5 1h14l2 2-3 3H6L3 3z', 'M22 4l1 1v13l-2 2-2-2V7z', 'M21 22l2 2v13l-1 1-3-3V24z', 'M6 36h12l3 3-2 2H5l-2-2z',
+        'M3 22l2 2v11l-3 3-1-1V24z', 'M2 4l3 3v11l-2 2-2-2V5z', 'M6 18.5h12l2 2.5-2 2.5H6L4 21z'];
+      var LIT = ['012345', '12', '01346', '01236', '1256', '02356', '023456', '012', '0123456', '012356'];
+      var DIGIT = '<svg viewBox="0 0 24 42"><path d="' + PARTS.join('"/><path d="') + '"/></svg>';
+
+      function led(box, text) {
+        var old = box.getAttribute('data-shows') || '';
+        if (old === text) return;
+        if (old.replace(/\d/g, '8') !== text.replace(/\d/g, '8')) {
+          box.innerHTML = text.replace(/:/g, '<i></i>').replace(/\d/g, DIGIT);
+          old = '';
+        }
+        for (var n = 0; n < text.length; n++) {
+          if (text[n] === ':' || text[n] === old[n]) continue;
+          var parts = box.childNodes[n].childNodes;
+          for (var part = 0; part < parts.length; part++)
+            parts[part].setAttribute('class', LIT[text[n]].indexOf(part) < 0 ? '' : 'on');
+        }
+        box.setAttribute('data-shows', text);
+      }
