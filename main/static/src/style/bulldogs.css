@@ -906,10 +906,9 @@
   margin-block: -10px;
 }
 
-/* The further away, the more it fades. Whatever somebody is on is there in full. */
-.dogs-page .dogs-week li,
+/* It fades from its start on. Whatever somebody is on is there in full. */
 .dogs-pack.is-private {
-  opacity: calc(1 - var(--away, 0) * 0.07);
+  opacity: calc(1 - var(--faded, 0) * 0.6);
   &:hover,
   &:focus-within {
     opacity: 1;

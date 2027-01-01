@@ -170,8 +170,8 @@
   </section>
 # endmacro
 
-## The last-minute ones (meetups.py), for whoever is in them and nobody else. The further away one
-## is, the more it fades, as the days on the blackboard do.
+## The last-minute ones (meetups.py), for whoever is in them and nobody else. From its start
+## on it fades, until it is gone.
 # macro the_meetups()
   <section class="dogs-packs" id="meetups">
     <div class="dogs-packs-head">
@@ -190,7 +190,7 @@
 # endmacro
 
 # macro meetup(one)
-  <li class="dogs-pack is-private" style="--away: {{one.away}}">
+  <li class="dogs-pack is-private" style="--faded: {{one.faded}}">
     <h3>{{one.when}}, {{one.at}}</h3>
     <p class="dogs-pack-when">{% if one.is_mine %}{{_('Τους κάλεσες εσύ')}}{% elif one.by %}{{_('{name} σε καλεί', name=one.by.nickname or one.by.name)}}{% endif %}{% if one.why %}: {{one.why}}{% endif %}</p>
     <ul class="dogs-pack-crew">

@@ -16024,9 +16024,11 @@ class AppTest(unittest.TestCase):
     self.login(self.fido)
     self.client.post(of + 'back/')
     self.assertEqual(self.later(), [('laika', 'Τελικά πάμε')])
-    # It goes with its night.
-    self.assertIn('A free table', self.as_seen_by(self.laika, club))
-    self.now = datetime(2027, 1, 8, 10)
+    # From its start on it fades, and then it is gone.
+    self.now = datetime(2027, 1, 7, 19)
+    self.assertIn('style="--faded: 0.5"', self.as_seen_by(self.laika, club))
+    self.assertIn('A free table', self.page(club))
+    self.now = datetime(2027, 1, 7, 22)
     self.assertNotIn('A free table', self.page(club))
 
   def test_bulldogs_a_last_minute_one_for_another_day(self):
