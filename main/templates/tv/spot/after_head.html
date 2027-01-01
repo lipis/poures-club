@@ -1,0 +1,9 @@
+## The front page of the day after (control/tv_day_after.py).
+# import 'tv/day_after.html' as da
+# import 'tv/reunion.html' as reunion
+<div class="da-crowd">
+  {{reunion.series('after', 'is-big')}}
+  <p class="ts-head pn-gold">{{'THE FIRST ONE EVER' if show.night.is_first else 'IT HAPPENED AGAIN'}}</p>
+  <p class="ts-line">A BIG SUCCESS. NOBODY GOT CAUGHT. EVERYBODY IS FINE.</p>
+</div>
+{{da.strip(show.night)}}

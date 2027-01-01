@@ -6,7 +6,8 @@ for whoever just lost Elo, the place above yours as a flat for sale, the last ga
 pub that knows nothing about its basement. Everything one of them says is true. What the shop
 has is in tv_shop.py, the blackboard outside the pub in tv_board.py, what No. 1 wears, drives
 and gives away in tv_number_one.py, the big bets and the ads of Stoixismash in tv_bets.py, a
-night of poker that is ahead in tv_reunion.py and tv_new_york.py, the bands of Poures MTV in
+night of poker that is ahead in tv_reunion.py and tv_new_york.py, one that has just been in
+tv_day_after.py, the bands of Poures MTV in
 mtv_spots.py, and the few that are real ads, for the work of somebody from the club, in
 tv_friends.py. One is no ad at all: a Grand Slam that is really on (tv_real.py).
 
@@ -24,7 +25,8 @@ blocks ads would block these as well.
 An ad only says what its viewer finds on the site too, so it asks the same function as
 the page that it opens. Mind that a TV can hang on a wall: nothing that is a secret, no
 money and nobody's address, whoever is watching, and of a closed club (clubs.CLOSED) only
-its door, and what it says itself of a night that is ahead (tv_reunion.py). Only what is on the
+its door, and what it says itself of a night that is ahead (tv_reunion.py) or, to its own, of the
+one that has just been (tv_day_after.py). Only what is on the
 match that they watch has its euros (coupons()), for the ones who see them on the site too, and
 what a thing costs in a shop.
 
@@ -57,6 +59,7 @@ import match_cache
 import model
 from once import once
 import poker_club
+import poker_store
 import rating
 import slam_store
 import slips
@@ -127,6 +130,8 @@ class Viewer:
     # Whether they hear of poker. The shows of the TV are made for nobody in particular, so
     # tv_programme.py says it for them.
     self.in_crew = is_in
+    # And how much of the one that has just been (tv_day_after.py).
+    self.hears_after = poker_store.hears_after(self.member_db)
     self.sees_bets = bets.can_see(self.member_db)
     self.clubs = set(user_db.club_tags_keys()) if is_in else set()
     self.is_player = clubs.TENNIS in self.clubs
