@@ -1148,6 +1148,8 @@ two dogs in Santa hats in December only, then blossom, an open hydrant and pumpk
 - **There is a drink with one of us in its name.** It has a poster inside, and whoever runs the
   club writes on it what it's called and, once somebody tells us, what's in it. Whoever has
   their name in it has that on the shelf in the place of a beer.
+- **A poster can hang at the top of the page**, on two strings. Whoever runs the club picks a
+  picture on their device, and only whoever may see the evenings sees it. A tap brings it close.
 - **Every evening takes you up.** There are five levels, on the stairs of the page, and each one
   is what they say to you when you walk in: from "First time here?" to the local. That one is a
   graduation: ten evenings, and at least one of them with everybody who comes these days. The
