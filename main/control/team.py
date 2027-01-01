@@ -41,6 +41,7 @@ import segno
 import wtforms
 
 import academy
+import academy_store
 import auth
 import avatars
 import camps
@@ -222,6 +223,9 @@ def header_contract():
     if not ref or datetime.utcnow() < since + teams.QUIET:
       return None
     contract_db = teams.by_ref(ref)
+    if contract_db and contract_db.for_academy:
+      url, text = teams.address(ref), _('Η Poures Academy σε θέλει στην ομάδα της')
+      return Sign(url, text) if flask.request.path != url else None
     if contract_db and teams.is_application(contract_db):
       who_db, text = contract_db.worker_key.get(), _('{name} θέλει να μπει στο box σου')
       url = flask.url_for('player_profile', username=me.username)
@@ -673,17 +677,20 @@ def tapped_db(tapped):
 @auth.login_required
 def team_add():
   """Somebody new in the list, for everybody to hire, or another member who signs for the
-  diploma."""
+  diploma. From the desk of its owner it is for the Academy's own team (house_add)."""
   tapped_or_400()
   me = auth.current_user_db()
   if not teams.can_hire(me):
     flask.abort(403)
+  for_house = box_at() == ACADEMY and diplomas.signs(me)
   sport, role = typed_work()
   who, there_db = {}, tapped_db(flask.request.form.get('person', ''))
   if not there_db:
-    who, there_db = typed_who('staff', sport=sport, role=role)
+    who, there_db = typed_who('staff', me if for_house else None, sport=sport, role=role)
     if who is None:
       return flask.redirect(own_url(None))
+  if for_house:
+    return house_add(me, sport, role, who, there_db)
   if there_db and refused(there_db, None):
     if there_db.outsider or diplomas.needed():
       return flask.redirect(own_url(None))
@@ -698,6 +705,26 @@ def team_add():
     flask.flash(_('Είναι ήδη στη λίστα.'), category='info')
     return flask.redirect(edit_url(offer) or own_url(None))
   contract_db = teams.add(me, sport, role, who, datetime.utcnow())
+  return flask.redirect(contract_url(contract_db.key.id()))
+
+
+def house_add(me, sport, role, who, there_db):
+  """The owner of the Academy wants them for its own team, whoever else they work for."""
+  if there_db and there_db.key == me.key:
+    flask.flash(_('Κανείς δεν προσλαμβάνει τον εαυτό του.'), category='info')
+    return flask.redirect(own_url(None))
+  jobs = teams.everything()
+  if there_db and any(job.worker.key == there_db.key for job in teams.house(jobs)):
+    flask.flash(_('Είναι ήδη στην ομάδα της Academy.'), category='info')
+    return flask.redirect(own_url(None))
+  waiting = teams.waiting_for(who.get('email'), there_db)
+  offer = next((job for job in waiting if job.db.for_academy), None)
+  if offer:
+    flask.flash(_('Έχει ήδη συμβόλαιο της Academy. Λείπει η υπογραφή.'), category='info')
+    return flask.redirect(contract_url(offer.ref))
+  if there_db:
+    who = {'worker_key': there_db.key}
+  contract_db = teams.add_to_house(me, sport, role, who, datetime.utcnow())
   return flask.redirect(contract_url(contract_db.key.id()))
 
 
@@ -732,7 +759,7 @@ def team_hire():
     worker_db = tapped_db(tapped)
   else:
     contract_db = teams.by_ref(tapped)
-    if contract_db and contract_db.by_key:
+    if contract_db and contract_db.by_key and not contract_db.for_academy:
       sport, role = seat_in(mine, contract_db.sport, contract_db.role)
       if teams.claim(tapped, owner_db, sport, role, now):
         return flask.redirect(contract_url(tapped))
@@ -782,6 +809,8 @@ def decided_or_404(ref):
   owner_db = member_of(contract_db)
   if contract_db.user_key and not owner_db:
     flask.abort(404)
+  if contract_db.for_academy:
+    flask.g.box_at = ACADEMY  # whichever page they come from
   return contract_db, owner_db
 
 
@@ -866,7 +895,8 @@ def team_who(ref):
     flask.abort(404)
   who, there_db = typed_who(ref, owner_db)
   if there_db:
-    who = None if refused(there_db, owner_db) else {'worker_key': there_db.key}
+    is_ok = contract_db.for_academy or not refused(there_db, owner_db)
+    who = {'worker_key': there_db.key} if is_ok else None
   if who:
     teams.set_who(ref, who, datetime.utcnow())
   return flask.redirect(contract_url(ref))
@@ -941,10 +971,13 @@ def way_back():
 
 def back_to_work(user_db):
   """The page that whoever works for a player was on (?next=, or ?at=): their own ('me'),
-  the teams ('teams'), the ads ('box', control/box.py), or else that of the player."""
+  the teams ('teams'), the ads ('box', control/box.py), or else that of the player. user_db: None
+  for whoever works for the Academy."""
   if flask.request.args.get('next'):
     return util.get_next_url()
   at = flask.request.args.get('at')
+  if not user_db:
+    return flask.url_for('academy_team' if academy_store.branch() else 'team_list')
   if at == 'teams':
     return flask.url_for('team_list', _anchor='take')
   if at == 'box':
@@ -991,7 +1024,8 @@ def team_work(ref, step):
   tapped_or_400()
   contract_db, me = teams.by_ref(ref), auth.account_db()
   user_db = member_of(contract_db) if contract_db else None
-  if not user_db or contract_db.worker_key != me.key:
+  is_job = bool(user_db) or bool(contract_db and contract_db.for_academy)
+  if not is_job or contract_db.worker_key != me.key:
     flask.abort(404)
   now = datetime.utcnow()
   if step == 'withdraw':
@@ -1052,7 +1086,8 @@ def speak(contract_db):
   if auth.account_db() or i18n.cookie_lang():
     return
   accepted = flask.request.accept_languages
-  sender_db = (contract_db.user_key or contract_db.by_key).get()
+  sender_key = contract_db.user_key or contract_db.by_key
+  sender_db = sender_key.get() if sender_key else None
   sender = sender_db.lang if sender_db else ''
   lang = accepted.best_match(i18n.LANGUAGES, 'en') if accepted else sender
   flask.g.lang = lang if lang in i18n.LANGUAGES else 'en'
@@ -1118,11 +1153,14 @@ def contract(ref):
   worker_db = contract_db.worker_key.get() if contract_db.worker_key else None
   scene = scene_of(contract_db, now)
   if scene in ('signed', 'agreed', 'hired') and not owner_db and sees_paper(worker_db):
+    if contract_db.for_academy and not diplomas.lacks(worker_db):
+      return flask.redirect(flask.url_for('academy_team'))
     return flask.redirect(diplomas.address(worker_db))
   hand_db = signs_as() if scene == 'ask' else None
   typed = flask.session.pop(TYPED, None) or {}
   here = flask.request.headers.get('X-Appengine-Country')
-  boss_db = diplomas.owner() if diplomas.lacks(hand_db or worker_db) else None
+  lacks = diplomas.lacks(hand_db or worker_db)
+  boss_db = diplomas.owner() if lacks or contract_db.for_academy else None
   is_by_boss = bool(boss_db) and boss_db.key in (contract_db.user_key, contract_db.by_key)
   return paper(
     scene,
@@ -1132,6 +1170,8 @@ def contract(ref):
     boss=boss_db,
     boss_day=local_date(contract_db.created) if is_by_boss else None,
     is_academy=bool(boss_db) and not owner_db,
+    lacks=lacks,
+    house_terms=teams.HOUSE_TERMS,
     signed_day=signed_on(contract_db),
     # Whoever reads it and can sign with the account they have.
     hand_db=hand_db,
@@ -1157,6 +1197,8 @@ def wants_you(job):
   """Whoever wants them: the member, or everybody, when it is for the list."""
   if job.user:
     return _('{name} σε θέλει στην ομάδα', name=job.user.nickname)
+  if job.db.for_academy:
+    return _('Η Poures Academy σε θέλει στην ομάδα της')
   return _('Σε θέλουμε στο επιτελείο')
 
 

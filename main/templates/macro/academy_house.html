@@ -1,0 +1,51 @@
+## Who the Poures Academy is, on its pages for everybody (academy/home.html, academy/team.html,
+## academy/press.html). Import it with context.
+# import 'macro/academy_desk.html' as desk with context
+# import 'macro/diploma.html' as papers with context
+# import 'macro/team.html' as box
+
+## From one of these pages to the others.
+# macro rooms()
+  <nav class="academy-rooms" aria-label="Poures Academy">
+    # for room in academy_rooms
+      <a href="{{url_for(room.endpoint)}}"{% if request.endpoint == room.endpoint %} aria-current="page"{% endif %}><span class="bi bi-{{room.icon}}" aria-hidden="true"></span> {{_(room.name)}}</a>
+    # endfor
+  </nav>
+# endmacro
+
+## Whoever runs it, or a part of it. area: which one.
+# macro owner(user_db, area, line)
+  <a class="story-card academy-owner" href="{{url_for('player_profile', username=user_db.username)}}">
+    {{desk.face(user_db, 192)}}
+    <span class="academy-owner-text">
+      <small>{{_(academy_title(user_db))}} · {{area}}</small>
+      <b>{{desk.name(user_db)}}</b>
+      <span>{{line}}</span>
+    </span>
+  </a>
+# endmacro
+
+# macro boss(branch)
+  {{owner(branch.owner, _('Γενικός διευθυντής'), _('Ο Garmin των Πουρέδων.') ~ ' ' ~ _('Όποιος τρέχει ή κάνει ποδήλατο έχει ήδη σχέδιο. Μπορεί να μην το ξέρει ακόμα.'))}}
+# endmacro
+
+# macro partner(branch)
+  {{owner(branch.tennis, _('Τένις'), _('Κρατάς ρακέτα; Ψάχνει ήδη με ποιον θα παίξεις.'))}}
+# endmacro
+
+## Somebody who works for the Academy itself. job: a teams.Job of teams.house(). caller: what whoever
+## looks can do about it.
+# macro member(job, tag='li')
+  # set who = job.worker
+  <{{tag}} class="house-member">
+    <a href="{{url_for('player_profile', username=who.username)}}">
+      <span class="staff-face"><img src="{{who.avatar_url_size(192)}}" alt="" loading="lazy">{{box.flag(who)}}</span>
+      <span class="academy-who">
+        <b>{{who.nickname}}</b>
+        {{box.work(job)}}
+        <small>{{_('Από τις {date}', date=job.periods[-1].since|date_text('short'))}}</small>
+      </span>
+    </a>
+    {{caller() if caller}}
+  </{{tag}}>
+# endmacro

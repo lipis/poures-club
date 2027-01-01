@@ -308,6 +308,11 @@ The short list. If you want to change something here, talk about it first.
   forget.
 - **A team is professional, and its jokes are dry.** Six seats, always the same roles,
   and nobody types one: that is also fewer taps.
+- **"Let the Academy be able to hire and send contracts to anyone."** It has a team of its own, and
+  whoever is on it can sit in any box as well: the one has nothing to do with the other. Only its
+  owner sends those contracts, as with the diplomas.
+- **Nobody writes the news of the Academy.** Its press room has only what has really happened, and no
+  words that nobody said.
 - **The Academy starts small.** One quiet link at the bottom, and only what is really there:
   no list of branches before there is a second one.
 - **Skis and a snowboard are one club, Snow.** It is the same lift and the same slope, so there
