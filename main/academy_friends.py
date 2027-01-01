@@ -2,8 +2,9 @@
 (2027-01-01: "so they know who we are good friends with").
 
 1. Whoever has the runners and the riders of the Academy writes them on its page, right there where
-   everybody reads them: what a club is called, a line about it and its site. Nothing about them is
-   in the code, and a club is never there before somebody has written it.
+   everybody reads them: what a club is called, a line about it and its site. One is there from the
+   start, Metrisis, which has a page of its own (metrisis.py). It changes and goes like any other,
+   and nothing about the rest of them is in the code.
 2. The people that we share with it are its external consultants: one of us who is in both, or
    somebody of theirs, by the name that we call them, with what they do there. It is a title and
    nothing else. It opens no door here, and whoever has it needs no account.
@@ -31,6 +32,7 @@ import uuid
 from google.appengine.ext import ndb
 
 import clubs
+import metrisis
 import model
 
 ID = 'academy'  # as of the blackboard: there is one that is open
@@ -55,8 +57,24 @@ def read():
   user: the id of one of us, None for somebody from outside, who has a name. paper: None, or the
   agreement: {secret, club, terms, by, name, day, theirs: None or {name, day}, no}. by, name: who
   signed for the Academy."""
-  friends_db = model.AcademyFriends.get_by_id(ID)
-  return friends_db.clubs if friends_db else []
+  return _with_first(model.AcademyFriends.get_by_id(ID))
+
+
+def by_id(club_id):
+  return _by_id(read(), club_id)
+
+
+def _with_first(friends_db):
+  """Its clubs, with Metrisis in front until the first change saves it with them. One that somebody
+  has already written by that name is the same."""
+  found = friends_db.clubs if friends_db else []
+  if friends_db and friends_db.has_first:
+    return found
+  first = metrisis.friend()
+  same = next((one for one in found if one['name'].casefold() == first['name'].casefold()), None)
+  if same:
+    return [{**one, 'id': first['id']} if one is same else one for one in found]
+  return [first, *found]
 
 
 @ndb.transactional()
@@ -64,10 +82,10 @@ def _change(step):
   """step() changes the list as it is at this moment. Returns what step() does, and with a False
   nothing is saved."""
   friends_db = model.AcademyFriends.get_by_id(ID, use_cache=False) or model.AcademyFriends(id=ID)
-  found = [{**club, 'people': list(club['people'])} for club in friends_db.clubs]
+  found = [{**club, 'people': list(club['people'])} for club in _with_first(friends_db)]
   done = step(found)
   if done:
-    friends_db.clubs = found
+    friends_db.clubs, friends_db.has_first = found, True
     friends_db.put()
   return done
 
@@ -263,7 +281,7 @@ def add_person(club_id, name, does, user_db=None):
 
 
 def person_of(club_id, person_id):
-  club = _by_id(read(), club_id)
+  club = by_id(club_id)
   return _by_id(club['people'], person_id) if club else None
 
 

@@ -1,0 +1,139 @@
+## Metrisis, the friend of the Academy that measures athletes (control/metrisis.py): what the road
+## says about somebody and what the mask does, what they measure in our sports, and the way there.
+# extends 'base.html'
+# import 'macro/academy_crew.html' as crew
+# import 'macro/outing.html' as out with context
+# from 'macro/potato.html' import body, headband
+
+## The runner with the mask on, on a belt that goes as fast as they can (site/metrisis.ts).
+# macro treadmill()
+  <svg class="metrisis-mill" viewBox="0 0 300 190" aria-hidden="true" stroke="#343a40" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    ## What reads the mask, with its line.
+    <path d="M254 62V150" stroke-width="5"/><rect x="216" y="18" width="76" height="50" rx="8" fill="#212529" stroke-width="3"/><path class="metrisis-pulse" d="M224 46h12l5-14 8 24 7-18 4 8h24" fill="none" stroke="#c0eb75" stroke-width="3" pathLength="100"/>
+    <path d="M181 84C204 104 204 40 217 44" fill="none" stroke-width="7"/><path d="M181 84C204 104 204 40 217 44" fill="none" stroke="#a5d8ff" stroke-width="3.400"/>
+    ## The belt.
+    <path d="M222 152L206 92h-20" fill="none" stroke-width="7"/><path d="M222 152L206 92h-20" fill="none" stroke="#ced4da" stroke-width="3"/>
+    <rect x="40" y="148" width="212" height="24" rx="12" fill="#495057" stroke-width="3"/><path class="metrisis-belt" d="M54 153H238" stroke="#c0eb75" stroke-width="3.400" stroke-dasharray="14 12"/><path d="M56 172v8M236 172v8" stroke-width="5"/>
+    <g transform="translate(92 25) scale(1.5)"><g class="metrisis-runner">
+      <g class="metrisis-leg is-back"><path d="M27 47Q24 58 27 70" fill="none" stroke-width="4.200"/><path transform="translate(26 74)" d="M-3-6.5q4 1.5 6.5.5 3 4 9 4.5 2 .5 2 3.500h-17.500z" fill="#fd7e14"/></g>
+      <path d="M14 36Q3 40 2 50" fill="none" stroke-width="4.200"/>
+      {{body('mill')}}{{headband('#1c7ed6', '#fff', true)}}
+      <g class="metrisis-leg"><path d="M38 48Q44 58 38 70" fill="none" stroke-width="4.200"/><path transform="translate(37 74)" d="M-3-6.5q4 1.5 6.5.5 3 4 9 4.5 2 .5 2 3.500h-17.500z" fill="#fd7e14"/></g>
+      <path d="M44 42Q50 52 60 44" fill="none" stroke-width="4.200"/>
+      ## The mask, over the mouth, with its straps.
+      <path d="M24 38L11 33M43 36L53 30" stroke="#1971c2" stroke-width="2.600"/><path d="M24 37Q33 32 43 35 46 43 39 47 30 49 25 45 22 41 24 37z" fill="#d0ebff"/><path d="M42 39.500h17" stroke-width="6"/><path d="M42 39.500h17" stroke="#a5d8ff" stroke-width="2.600"/>
+    </g></g>
+  </svg>
+# endmacro
+
+# block content
+  <div class="row history-page academy">
+    <div class="col-xs-12">
+      <header class="history-hero metrisis-hero">
+        <div>
+          <a class="metrisis-back" href="{{url_for('academy_home', _anchor='friends')}}"><span class="bi bi-chevron-left" aria-hidden="true"></span> {{_('Φίλοι της Academy')}}</a>
+          <h1>{{friend.name}}</h1>
+          <p class="metrisis-way"><span>{{branch.place}}</span> <span class="bi bi-arrow-right" aria-hidden="true"></span> <span>{{_('Καυτανζόγλειο, Θύρα 5')}}</span></p>
+          <p>{{_('Εμείς λέμε ότι είμαστε σε φόρμα. Εκεί το μετράνε, στη Θεσσαλονίκη, από το 2009.')}}</p>
+          <div class="metrisis-go">
+            <a class="btn btn-default" href="{{about.TEL}}" hx-boost="false"><span class="bi bi-telephone-fill" aria-hidden="true"></span> {{about.PHONE}}</a>
+            <a class="btn btn-default" href="{{about.MAP}}" target="_blank" rel="noopener" hx-boost="false"><span class="bi bi-geo-alt-fill" aria-hidden="true"></span> {{_('Χάρτης')}}</a>
+            # if friend.url
+              <a class="btn btn-default" href="{{friend.url}}" target="_blank" rel="noopener" hx-boost="false">{{_('Το site τους')}} <span class="bi bi-box-arrow-up-right" aria-hidden="true"></span></a>
+            # endif
+          </div>
+        </div>
+      </header>
+
+      {{out.cards(trips)}}
+
+      <section class="story-card metrisis-air" data-metrisis data-who="{{me.key.id() if me}}" data-times='{{times|tojson}}'>
+        <div class="metrisis-room">
+          {{treadmill()}}
+          <p><b data-says="speed"></b> {{_('χλμ/ώρα στον διάδρομο, λίγο πριν πατήσεις το στοπ')}}</p>
+        </div>
+        <div class="metrisis-road">
+          <h2>{{_('Τι λέει ο δρόμος')}}</h2>
+          <p>{{_('Από τα ρεκόρ σου. Τα ρεκόρ τα βλέπουν όλοι, αυτό εδώ μόνο εσύ.') if times else _('Διάλεξε απόσταση και σύρε ως τον χρόνο σου.')}}</p>
+          <div class="metrisis-races" role="radiogroup" aria-label="{{_('Απόσταση')}}">
+            # for meters, name in about.RACES.values()
+              <label><input type="radio" name="race" value="{{meters}}"{% if loop.first %} checked{% endif %}> <span>{{_(name)}}</span></label>
+            # endfor
+          </div>
+          <output class="metrisis-time" data-says="time"></output>
+          <input type="range" min="25" max="80" step="any" value="45" data-air aria-label="{{_('Ο χρόνος σου')}}">
+          <div class="metrisis-result">
+            <p class="metrisis-number"><b data-says="air"></b> <span>VO₂ max<small>{{_('περίπου')}}</small></span></p>
+            <div>
+              # for least, text in about.FEELS
+                <p data-from="{{least}}" hidden>{{_(text)}}</p>
+              # endfor
+            </div>
+          </div>
+          <dl>
+            # for meters, name in about.RACES.values()
+              <div data-race="{{meters}}"><dt>{{_(name)}}</dt><dd></dd></div>
+            # endfor
+          </dl>
+          <small>{{_('Λογαριασμός από χρόνους αγώνων, όχι μέτρηση. Για να το μάθεις στ’ αλήθεια θέλει μάσκα.')}}</small>
+        </div>
+        <div class="metrisis-mask">
+          <h2>{{_('Τι λέει η μάσκα')}}</h2>
+          <form data-mask hx-boost="false">
+            <label>{{_('Σε μέτρησαν; Γράψε το VO₂ max σου')}} <input class="form-control" type="number" name="mask" min="15" max="100" step="0.1" inputmode="decimal" autocomplete="off" required></label>
+            <button class="btn btn-primary">{{_('Για να δούμε')}}</button>
+          </form>
+          <p class="metrisis-number" data-masked hidden><b data-says="mask"></b> <span>VO₂ max<small>{{_('με τη μάσκα')}}</small></span></p>
+          <p data-mask-says="more" hidden>{{_('Έχεις αέρα που ο δρόμος δεν τον έχει δει ακόμα. Βάλε αγώνα.')}}</p>
+          <p data-mask-says="less" hidden>{{_('Ο δρόμος βγάζει παραπάνω από τη μάσκα. Αυτό λέγεται πείσμα.')}}</p>
+          <p data-mask-says="same" hidden>{{_('Συμφωνούν. Ούτε ο δρόμος λέει ψέματα ούτε η μάσκα.')}}</p>
+          <button class="btn btn-link" type="button" data-masked data-mask-off hidden>{{_('Σβήσ’ το')}}</button>
+          <small><span class="bi bi-lock-fill" aria-hidden="true"></span> {{_('Μένει μόνο σε αυτή τη συσκευή. Δεν το βλέπει κανείς άλλος, ούτε εμείς.')}}</small>
+        </div>
+      </section>
+
+      <h2 class="metrisis-title">{{_('Τι μετράνε')}}</h2>
+      <div class="academy-sports">
+        # for sport in about.SPORTS
+          <section class="story-card academy-sport is-{{sport.key}}">
+            {{crew.scene(sport.key)}}
+            <div class="academy-sport-text">
+              <h2>{{_(sport.name)}}</h2>
+              <p>{{_(sport.line)}}</p>
+              <ul class="metrisis-tests">
+                # for test in sport.some
+                  <li><span class="bi bi-check-lg" aria-hidden="true"></span> {{_(test)}}</li>
+                # endfor
+              </ul>
+              <a class="academy-sport-more" href="{{about.SITE}}{{'' if get_lang() == 'el' else 'en/'}}sports/{{sport.slug}}/" target="_blank" rel="noopener" hx-boost="false">{{_('Και οι {n} μετρήσεις', n=sport.count)}} <span class="bi bi-box-arrow-up-right" aria-hidden="true"></span></a>
+            </div>
+          </section>
+        # endfor
+      </div>
+
+      <section class="story-card metrisis-before">
+        <h2>{{_('Πριν πας')}}</h2>
+        <ul>
+          # for icon, text in about.BEFORE
+            <li><span class="bi bi-{{icon}}" aria-hidden="true"></span> {{_(text)}}</li>
+          # endfor
+        </ul>
+      </section>
+
+      # if calls and not trips
+        <section class="story-card metrisis-call">
+          <h2>{{_('Πάμε να μετρηθούμε;')}}</h2>
+          <p>{{_('Διάλεξε μέρα και το μαθαίνει η παρέα. Το ραντεβού με τη Metrisis το κλείνεις εσύ.')}}</p>
+          <form class="outing-form" method="POST" action="{{url_for('outing_call')}}">
+            {{outing_tap().csrf_token}}
+            <input type="hidden" name="kind" value="measure">
+            <input type="hidden" name="where" value="{{_(about.WHERE)}}">
+            <label>{{_('Πότε')}} <input class="form-control" type="datetime-local" name="at" value="{{at}}" required></label>
+            <label>{{_('Κάτι ακόμα')}} <input class="form-control" name="line" maxlength="140" autocomplete="off"></label>
+            <button class="btn btn-primary">{{_('Πες το στην παρέα')}}</button>
+          </form>
+        </section>
+      # endif
+    </div>
+  </div>
+# endblock

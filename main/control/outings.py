@@ -11,9 +11,11 @@ import urllib.parse
 import flask
 
 import academy
+import academy_friends
 import academy_store
 import auth
 import i18n
+import metrisis
 import model
 import outings
 import push
@@ -176,7 +178,11 @@ def desk_of(me):
       'about': outings.KINDS[new_db.kind],
       'when': when(new_db, now),
     },
-    'kinds': outings.KINDS.items(),
+    'kinds': [
+      (key, kind)
+      for key, kind in outings.KINDS.items()
+      if key != outings.MEASURE or academy_friends.by_id(metrisis.ID)
+    ],
     'longest': {'where': outings.WHERE, 'line': outings.LINE},
   }
 

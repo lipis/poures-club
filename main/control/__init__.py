@@ -111,6 +111,7 @@ from .outings import *
 from .blackboard import *
 from .academy_friends import *
 from .academy_house import *
+from .metrisis import *
 from .username import *
 from .page_qr import *
 from .slam import *

@@ -174,6 +174,8 @@ line in `SCENES` and a picture in `academy/welcome.html`, and `site/academy-welc
 What whoever runs the Academy has in their room is in `branch_desk.py`, `newcomers.py`,
 `academy_calls.py`, `outings.py` and `blackboard.py`. The clubs that it is friends with, and who
 links us with them, are in `academy_friends.py`, and what we say about Málaga is in `malaga.py`.
+Metrisis, the friend that measures athletes, has a page of its own (`metrisis.py`), and the numbers
+on it are worked out in the browser (`site/vo2.ts`).
 The page that an athlete gets there for something good that they did is in `athlete_pages.py`,
 and what it can be for in `deeds.py`.
 

@@ -4,8 +4,10 @@ as it is public (Lipis, 2026-12-28)."""
 
 import flask
 
+import academy_friends
 import academy_store
 import config
+import metrisis
 import model
 import mountains
 import util
@@ -35,6 +37,8 @@ def sitemap():
   if academy_store.branch():
     more.append(flask.url_for('academy_welcome'))
     more = [flask.url_for(room.endpoint) for room in ROOMS] + more
+    if academy_friends.by_id(metrisis.ID):
+      more.append(flask.url_for('academy_metrisis'))
     more.append(flask.url_for('academy_malaga'))
   response = flask.make_response(
     flask.render_template(

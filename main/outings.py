@@ -32,6 +32,7 @@ import push
 import slam_store
 
 RUN, RIDE, HIKE, SNOW = 'run', 'ride', 'hike', 'snow'
+MEASURE = 'measure'  # to Metrisis, one of the friends of the Academy (metrisis.py)
 # name: on its button. scene: how it is drawn (macro/academy_crew.html). icon: its picture.
 # clubs: whose phones hear of it, and whose pages have it. says: what it is about, in a message.
 # asks: the same as a question.
@@ -68,6 +69,14 @@ KINDS = {
     (clubs.SNOW,),
     'πάμε στο χιόνι',
     'Πάμε στο χιόνι;',
+  ),
+  MEASURE: Kind(
+    'Metrisis',
+    'running',
+    '/p/img/academy/metrisis.svg',
+    (clubs.TENNIS, *academy.CLUBS, clubs.SNOW),
+    'πάμε να μετρηθούμε',
+    'Πάμε να μετρηθούμε;',
   ),
 }
 
@@ -124,9 +133,10 @@ def just_over(now):
 
 
 def suggested(now):
-  """The last one, a week later. It isn't saved."""
+  """The last one, a week later. It isn't saved. Nobody gets measured every week."""
   here = slam_store.to_local(now).replace(tzinfo=None)
-  last_db = model.Outing.query().order(-model.Outing.starts_at).get()
+  latest = model.Outing.query().order(-model.Outing.starts_at)
+  last_db = next((db for db in latest if db.kind != MEASURE), None)
   if last_db:
     kind, where = last_db.kind, last_db.where
     at = slam_store.to_local(last_db.starts_at).replace(tzinfo=None) + WEEK

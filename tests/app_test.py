@@ -6152,7 +6152,6 @@ class AppTest(unittest.TestCase):
     return out.getvalue()
 
   def test_duo(self):
-    from unittest import mock
 
     import duo
     import garmin_club
@@ -6169,7 +6168,7 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('road-trip', main())
     rider.garmin = 'them'
     rider.put()
-    with mock.patch.object(garmin_club, 'load', lambda: self.DUO_RECORDS):
+    with unittest.mock.patch.object(garmin_club, 'load', lambda: self.DUO_RECORDS):
       for lang in ('el', 'en'):
         self.client.get('/lang/%s/' % lang)
         page = main()
@@ -17010,7 +17009,6 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.get(self.at('road') + 'story.jpg').mimetype, 'image/jpeg')
 
   def test_duo_goes_on_with_a_file(self):
-    from unittest import mock
 
     import duo
     import garmin_club
@@ -17023,7 +17021,7 @@ class AppTest(unittest.TestCase):
     self.login(rider)
     rider.garmin = 'them'
     rider.put()
-    with mock.patch.object(garmin_club, 'load', lambda: self.DUO_RECORDS):
+    with unittest.mock.patch.object(garmin_club, 'load', lambda: self.DUO_RECORDS):
       self.assertIn('4:10:00', self.page(self.at('duo')))
       runs = [
         self.an_outing('2025-05-04 08:00', 42500, 15100, best={42195: 15010}),
@@ -21787,6 +21785,13 @@ class AppTest(unittest.TestCase):
     self.assertEqual(response.location, '/academy/#friends')
     return next((one['id'] for one in academy_friends.read() if one['name'] == name), None)
 
+  def without_metrisis(self):
+    """Mia signs in and takes off the friend that is there from the start."""
+    mia = self.runs_the_athletes()
+    self.login(mia)
+    self.client.post(self.FRIENDS + 'metrisis/off/')
+    return mia
+
   def links_us(self, club, name, does=''):
     path = '%s%s/people/' % (self.FRIENDS, club)
     response = self.client.post(path, data={'name': name, 'does': does})
@@ -21801,7 +21806,7 @@ class AppTest(unittest.TestCase):
     return int(count[1]) if count else [(name.strip(), does) for name, does in people]
 
   def test_the_academy_says_who_its_friends_are(self):
-    mia = self.runs_the_athletes()
+    mia = self.without_metrisis()
     ann, here = self.model.User.get_by('username', 'ann'), ' id="friends"'
     # Until there is one, only whoever writes them sees that there could be.
     for user_db, writes in ((None, False), (ann, False), (mia, True), (self.admin, True)):
@@ -21836,7 +21841,7 @@ class AppTest(unittest.TestCase):
   def test_a_friend_of_the_academy_changes_and_goes(self):
     import academy_friends
 
-    self.login(self.runs_the_athletes())
+    self.without_metrisis()
     one, two = self.befriend('One'), self.befriend('Two')
     self.assertEqual(self.befriend('ONE', 'Again'), one)
     self.assertEqual(self.befriend('One', 'Once more'), one)
@@ -21855,7 +21860,7 @@ class AppTest(unittest.TestCase):
   def test_one_of_us_has_the_last_word_on_being_a_consultant(self):
     import academy_friends
 
-    mia, ann = self.runs_the_athletes(), self.model.User.get_by('username', 'ann')
+    mia, ann = self.without_metrisis(), self.model.User.get_by('username', 'ann')
     self.login(mia)
     club = self.befriend()
     self.links_us(club, 'Pat')
@@ -21881,7 +21886,7 @@ class AppTest(unittest.TestCase):
   def test_two_clubs_sign_a_partnership_agreement(self):
     import academy_friends
 
-    mia = self.runs_the_athletes()
+    mia = self.without_metrisis()
     partner = 'class="friend-since"'
     self.login(mia)
     club = self.befriend()
@@ -21931,7 +21936,7 @@ class AppTest(unittest.TestCase):
   def test_an_agreement_without_an_answer_closes(self):
     import academy_friends
 
-    self.login(self.runs_the_athletes())
+    self.without_metrisis()
     club, today = self.befriend(), day_in_greece()
     secret = self.agreement(club).split('/')[-2]
     late = today + academy_friends.KEPT
@@ -21945,7 +21950,7 @@ class AppTest(unittest.TestCase):
     self.assertIsNone(academy_friends.by_secret(secret, today))
 
   def test_the_agreement_in_every_language(self):
-    mia = self.runs_the_athletes()
+    mia = self.without_metrisis()
     self.login(mia)
     path = self.agreement(self.befriend())
     self.assert_in_every_language('/academy/', path)
@@ -21965,7 +21970,7 @@ class AppTest(unittest.TestCase):
     import academy_friends
     from api.v1.user import delete_user_dbs
 
-    self.login(self.runs_the_athletes())
+    self.without_metrisis()
     club = self.befriend()
     for name in ('@bob', '@carol', 'Pat'):
       self.links_us(club, name)
@@ -21976,7 +21981,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual([one['name'] for one in academy_friends.read()[0]['people']], ['Pat'])
 
   def test_whoever_is_invited_reads_who_our_friends_are(self):
-    self.login(self.runs_the_athletes())
+    self.without_metrisis()
     call = self.call_out()
     self.assertNotIn('friend-line', self.page(call))
     self.links_us(self.befriend(), 'Patricia Doe')
@@ -21994,7 +21999,7 @@ class AppTest(unittest.TestCase):
       self.assertEqual('friend-line' in page, says, club)
 
   def test_the_friends_in_every_language(self):
-    self.login(self.runs_the_athletes())
+    self.without_metrisis()
     self.assert_in_every_language('/academy/')
     club = self.befriend()
     for name in ('Pat', '@ann', '@bob'):
@@ -22002,6 +22007,95 @@ class AppTest(unittest.TestCase):
     self.assert_in_every_language('/academy/')
     self.sign_out()
     self.assert_in_every_language('/academy/')
+
+  METRISIS = '/academy/metrisis/'
+
+  def test_metrisis_is_a_friend_from_the_start(self):
+    import academy_friends
+    import metrisis
+
+    self.assertEqual(self.client.get(self.METRISIS).status_code, 404)
+    mia = self.runs_the_athletes()
+    for come in (self.sign_out, lambda: self.login(self.bob), lambda: self.login(mia)):
+      come()
+      self.assertIn('href="%s"' % self.METRISIS, self.main_of('/academy/'))
+      self.assertIn('Θύρα 5', self.main_of(self.METRISIS))
+    self.assertIn(self.METRISIS + '</loc>', self.page('/sitemap.xml'))
+    # It is one like any other: it changes, it signs, and another one comes after it.
+    self.befriend('Metrisis', 'Same road', club='metrisis')
+    self.assertIn('Same road', self.page('/academy/'))
+    self.befriend('One')
+    self.assertEqual([one['name'] for one in academy_friends.read()], ['Metrisis', 'One'])
+    path = self.agreement('metrisis')
+    self.sign_out()
+    self.client.post(path + 'sign/', data={'name': 'Pat'})
+    self.assertIn('class="friend-since"', self.page('/academy/'))
+    # Once it is off it stays off, with its page.
+    self.login(mia)
+    self.client.get('/lang/en/')
+    self.befriend(
+      'Metrisis', 'They measure athletes, at the Kaftanzoglio in Thessaloniki.', club='metrisis'
+    )
+    self.assertEqual(academy_friends.read()[0]['line'], metrisis.LINE)
+    self.client.get('/lang/el/')
+    self.client.post(self.FRIENDS + 'metrisis/off/')
+    self.assertEqual([one['name'] for one in academy_friends.read()], ['One'])
+    self.assertEqual(self.client.get(self.METRISIS).status_code, 404)
+    self.assertNotIn(self.METRISIS, self.page('/academy/') + self.page('/sitemap.xml'))
+    self.assertNotIn('value="measure"', self.page(self.BENCH))
+
+  def test_metrisis_that_somebody_wrote_by_hand_is_the_same(self):
+    import academy_friends
+
+    self.runs_the_athletes()
+    mine = {'id': 'x', 'name': 'METRISIS', 'line': 'Mine', 'url': '', 'people': [], 'paper': None}
+    self.model.AcademyFriends(id=academy_friends.ID, clubs=[mine]).put()
+    self.assertEqual(academy_friends.read(), [{**mine, 'id': 'metrisis'}])
+
+  def test_what_the_road_says_is_for_their_eyes_only(self):
+    import garmin_club
+
+    self.runs_the_athletes()
+    ann = self.model.User.get_by('username', 'ann')
+    records = {'1': {'value': 200}, '3': {'value': 1200}, '6': {'value': 12000}}
+    data = {'people': {ann.garmin.lower(): records}}
+    with unittest.mock.patch.object(garmin_club, 'load', return_value=data):
+      for user_db, says in (
+        (None, '[]'),
+        (self.bob, '[]'),
+        (ann, '[[5000.0, 1200], [42195.0, 12000]]'),
+      ):
+        self.login(user_db) if user_db else self.sign_out()
+        self.assertIn("data-times='%s'" % says, self.page(self.METRISIS))
+        self.assertEqual('μόνο εσύ' in self.main_of(self.METRISIS), user_db is ann)
+
+  def test_everybody_goes_to_metrisis_together(self):
+    import metrisis
+    import outings
+
+    mia = self.runs_the_athletes()
+    self.login(self.bob)
+    self.assertNotIn('value="measure"', self.main_of(self.METRISIS))
+    self.login(mia)
+    self.assertIn('value="measure"', self.main_of(self.METRISIS))
+    self.goes_out(where='At the bridge')
+    self.goes_out(days=5, kind='measure', where=metrisis.WHERE)
+    # Nobody gets measured every week.
+    self.assertEqual(outings.suggested(datetime.utcnow()).kind, 'run')
+    self.login(self.bob)
+    page = self.main_of(self.METRISIS)
+    self.assertIn('Είμαι μέσα', page)
+    self.assertNotIn('At the bridge', page)
+    self.sign_out()
+    self.assertNotIn('outing-line', self.page(self.METRISIS))
+
+  def test_metrisis_in_every_language(self):
+    mia = self.runs_the_athletes()
+    self.assert_in_every_language('/academy/', self.METRISIS)
+    self.login(mia)
+    self.assert_in_every_language(self.METRISIS, self.BENCH)
+    self.sign_out()
+    self.assert_in_every_language('/academy/', self.METRISIS)
 
   def test_the_photo_on_the_blackboard_is_for_the_crew(self):
     import io
@@ -57329,7 +57423,6 @@ class AppTest(unittest.TestCase):
     return [(heard.to, heard.title, heard.body) for heard in self.heard]
 
   def test_a_new_record_goes_to_the_team(self):
-    from unittest import mock
     import garmin_club
     import slam_store
 
@@ -57349,7 +57442,7 @@ class AppTest(unittest.TestCase):
     def set_record(type_id, value, day='2026-12-20'):
       records[str(type_id)] = {'value': value, 'date': day}
 
-    with mock.patch.object(garmin_club, 'load', lambda: {'people': {'bob-runs': records}}):
+    with unittest.mock.patch.object(garmin_club, 'load', lambda: {'people': {'bob-runs': records}}):
       self.assertEqual(self.morning(), [])
       set_record(3, 1500)
       set_record(7, 21000)

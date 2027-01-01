@@ -6,7 +6,7 @@
   <form class="friend-form" method="POST" action="{{url_for('academy_friend_save', club_id=club.id if club)}}" hx-swap="innerHTML show:#friends:top">
     {{all.tap.csrf_token}}
     <label><span>{{_('Το club')}}</span> <input class="form-control" type="text" name="name" value="{{club.name if club}}" maxlength="{{all.longest.name}}" required autocomplete="off"></label>
-    <label><span>{{_('Μια κουβέντα')}}</span> <input class="form-control" type="text" name="line" value="{{club.line if club}}" maxlength="{{all.longest.line}}" autocomplete="off" placeholder="{{_('Πώς γίναμε φίλοι')}}"></label>
+    <label><span>{{_('Μια κουβέντα')}}</span> <input class="form-control" type="text" name="line" value="{{_(club.line) if club}}" maxlength="{{all.longest.line}}" autocomplete="off" placeholder="{{_('Πώς γίναμε φίλοι')}}"></label>
     <label><span>{{_('Το site τους')}}</span> <input class="form-control" type="text" inputmode="url" name="url" value="{{club.url if club}}" maxlength="{{all.longest.url}}" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="example.com"></label>
     <button class="btn btn-primary">{{_('Αποθήκευση')}}</button>
   </form>
@@ -74,13 +74,17 @@
           <p class="friend-since"><span class="bi bi-patch-check-fill" aria-hidden="true"></span> {{_('Συνεργαζόμενο club από {day}', day=club.since|date_text)}}</p>
         # endif
         # if club.line
-          <p>{{club.line}}</p>
+          ## Of the one that we wrote ourselves there are translations.
+          <p>{{_(club.line)}}</p>
         # endif
         # if club.url
           <a href="{{club.url}}" target="_blank" rel="noopener nofollow" hx-boost="false">{{_('Το site τους')}} <span class="bi bi-box-arrow-up-right" aria-hidden="true"></span></a>
         # endif
       </div>
     </header>
+    # if club.id == 'metrisis'
+      <a class="btn btn-primary friend-page" href="{{url_for('academy_metrisis')}}"><span class="bi bi-lungs-fill" aria-hidden="true"></span> {{_('Πόσο αέρα έχεις;')}}</a>
+    # endif
     # if club.people
       <div class="friend-people">
         <h4>{{plural(club.people|length, 'Εξωτερικός συνεργάτης', 'Εξωτερικοί συνεργάτες')}}</h4>
@@ -119,7 +123,7 @@
     <section class="academy-group academy-friends" id="friends">
       <header>
         <h2>{{_('Φίλοι της Academy')}} {% if all.clubs %}<small>{{all.clubs|length}}</small>{% endif %}</h2>
-        <p>{{_('Άλλα club που τα πάμε καλά, και όσοι μας ενώνουν.')}}</p>
+        <p>{{_('Όσοι τα πάμε καλά μαζί τους, και όσοι μας ενώνουν.')}}</p>
       </header>
       # if all.clubs
         ## Whoever comes from one of them lands here first.
