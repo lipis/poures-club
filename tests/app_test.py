@@ -32883,18 +32883,19 @@ class AppTest(unittest.TestCase):
       self.assertEqual(path, '/chips/')
       self.assertIn('id="%s"' % where, page)
 
-    # All of them together are a show of the channel that has everything but tennis, and no
-    # other one has them for news.
+    # All of them together are a show of the channel that has everything but tennis, and of the
+    # one with nothing but ads. No other one has them for news.
+    sells = (tv_guide.CLUBS, tv_guide.TRAILERS)
     for user_db, wanted in ((None, ['shirt']), (self.alice, [*ours, 'shirt'])):
       told, rest = self.programme(user_db)
       self.assertEqual(re.findall(r'class="tv-spot tv-(\w+)', told['sale']), wanted)
       self.assertFalse({*shop.THINGS} & {*rest['repeats']})  # they are between the shows as well
       for channel, lines in rest['tickers'].items():
         found = {sign for sign, _line in lines} & {'SUPER JUMBO', 'ONE NIGHT ONLY'}
-        self.assertEqual(bool(found), channel == tv_guide.CLUBS, channel)
+        self.assertEqual(bool(found), channel in sells, channel)
     for channel in tv_guide.CHANNELS:
       is_on = any('sale' in zone.shows for zone in channel.zones)
-      self.assertEqual(is_on, channel.key == tv_guide.CLUBS, channel.key)
+      self.assertEqual(is_on, channel.key in sells, channel.key)
 
     # The poster is ready with the draw, and then it has everybody on it.
     slam_db = self.make_slam(self.slam_players(4))
@@ -33206,7 +33207,7 @@ class AppTest(unittest.TestCase):
         shows, rest = self.programme(user_db)
         told.add(repr((shows, rest)))
         self.assertEqual('sh-bill' in shows.get('dinner', ''), sees_bets)
-        self.assertEqual(len(rest['channels']), 5 if in_crew else 4)
+        self.assertEqual(len(rest['channels']), 6 if in_crew else 5)
       self.assertEqual(len(told), 1, people)
       # So the first one makes it, and the others get the same.
       with mock.patch.object(programme, 'shows', wraps=programme.shows) as made:
@@ -48079,8 +48080,8 @@ class AppTest(unittest.TestCase):
     for hour in (14, 22):  # all day long, so that everybody can see when it begins
       with self.tv_at(hour):
         found = zones(self.carol)
-        # The children and the music go on as on every other day.
-        self.assertEqual([found.pop('kids'), found.pop('mtv')], [[], []])
+        # The children, the music and the ads go on as on every other day.
+        self.assertEqual([found.pop(key) for key in ('kids', 'mtv', 'trailers')], [[], [], []])
         self.assertEqual(set(found), set(tv_guide.BUILD_UP[1]))
         for (zone,) in found.values():
           self.assertEqual([zone['from'], zone['until']], hours)
