@@ -19948,7 +19948,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.post(said(day)).status_code, 404)
     self.assertEqual(coach.NEW, timedelta(60))
 
-  def test_the_general_manager_hears_who_came(self):
+  def test_the_general_manager_hears_after_came(self):
     import invites
     import task
 
@@ -20298,7 +20298,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual((rena.clubs, rena.outsider), (['marathon'], False))
     self.assertEqual(self.rena().user_key, rena.key)
 
-  def test_the_captain_hears_who_came_with_a_call(self):
+  def test_the_captain_hears_after_came_with_a_call(self):
     mia = self.runs_the_athletes()
     self.save_member(self.carol, clubs=['cycling'])
     self.give('cycling', self.carol)
@@ -32853,6 +32853,12 @@ class AppTest(unittest.TestCase):
           ads = self.ads_for(user_db)
           for kind in self.old_city_ads():
             found.setdefault(kind, []).extend([ads[kind]] if kind in ads else [])
+    # And the day after it, with an end that somebody wrote down and with one that nobody did.
+    for auto in (False, True):
+      with self.the_day_after(auto):
+        ads = self.ads_for(self.alice)
+        for kind in self.day_after_ads(money=not auto):
+          found.setdefault(kind, []).append(ads[kind])
     self.assertEqual(set(found), {kind.name for kind in tv_spots.KINDS})
     for kind, ads in found.items():
       for one in ads:
@@ -33285,12 +33291,12 @@ class AppTest(unittest.TestCase):
         text = text.replace(one, '')
       return re.findall(r'[^<>"]*[α-ωά-ώ][^<>"]*', text)
 
-    def look():
+    def look(hears_after=''):
       """At every show of that day, the line under them and the guide, in every language."""
       for lang in i18n.LANGUAGES:
         with self.app.test_request_context('/'), self.assertNoLogs(level='ERROR'):
           flask.g.lang = lang
-          viewer = programme.viewer_of(True, True)
+          viewer = programme.viewer_of(True, True, hears_after)
           ready = programme.shows(viewer)
           lines = [one for each in programme.ticker(viewer, ready).values() for one in each]
           self.assertTrue(lines)
@@ -33345,6 +33351,8 @@ class AppTest(unittest.TestCase):
     for hour in (21, 22):  # before midnight here and after it
       with self.old_city_at(hour, 30):
         look()
+    with self.the_day_after():
+      look(hears_after='all')
     self.assertEqual(found, set(shows))
 
   def test_whoever_asks_for_the_programme_first_leaves_no_trace_in_it(self):
@@ -33946,7 +33954,7 @@ class AppTest(unittest.TestCase):
     # For us it is the last one, so nobody else misses a number. They say who the characters
     # are, and not which of us is one of them.
     told, rest = self.programme(agent)
-    self.assertLessEqual(closed - {'chips', 'reunion', 'buildup'}, set(told))
+    self.assertLessEqual(closed - {'chips', 'reunion', 'buildup', 'after'}, set(told))
     last = rest['channels'][-1]
     self.assertEqual((last['key'], last['number']), ('new-york', 6))
     page = self.tv('/tv/new-york/', agent).text
@@ -40201,7 +40209,7 @@ class AppTest(unittest.TestCase):
     self.run_tasks()
     return sorted((one.to, one.title, one.body) for one in self.heard)
 
-  def test_poker_the_table_hears_who_puts_more_in_and_who_leaves(self):
+  def test_poker_the_table_hears_after_puts_more_in_and_who_leaves(self):
     import poker
 
     self.poker_players()
@@ -48288,6 +48296,129 @@ class AppTest(unittest.TestCase):
         self.assertEqual(of(self.carol), set(), values)
       night_db.populate(**was)
       night_db.put()
+
+  # The day after it (control/tv_day_after.py) -------------------------------------------
+  def day_after_ads(self, money=True):
+    """Those of the first day. money: with the ones for whoever was invited."""
+    after = importlib.import_module('control.tv_day_after')
+    return {*after.NAMES, *(after.MONEY if money else ())}
+
+  def the_day_after(self, auto=False):
+    """`with self.the_day_after():` the reunion_night() is over, on the first day of 2027: alice and
+    bob came first and Nikos later, bob left early and the other two together. auto: nobody wrote
+    down when those two did."""
+    night_db = self.model.PokerNight.get_by_id(2027)
+    while len(night_db.players) < 3:
+      self.login(self.alice)
+      self.act('/poker/2026/', do='guest', name='Nikos')
+      night_db = self.fresh(night_db)
+    night_db = self.tv_tap(
+      night_db, (0, 'in', 0), (5, 'in', 1), (60, 'in', 2), (90, 'in', 1),
+      (120, 'out', 1), (300, 'out', 2), (310, 'out', 0),
+    )  # fmt: skip
+    # Alice is 30 up, bob 40 down after two buy-ins, and Nikos 10 up.
+    for action, cents in zip(night_db.actions[-3:], (0, 3000, 5000), strict=True):
+      action['cents'] = cents
+    if auto:
+      for action in night_db.actions[-2:]:
+        action['auto'] = True
+    night_db.status = 'closed'
+    night_db.put()
+    return self.on_day(date(2027, 1, 1))
+
+  def test_the_day_after_a_night_says_who_was_there_to_the_club_alone(self):
+    import html
+
+    kinds, everything = self.day_after_ads(money=False), self.day_after_ads()
+    kenji, _contract = self.in_team(self.alice)
+    dave = self.member_of('dave', 'poker')
+    night_db = self.reunion_night('Nikos')
+    of = lambda user_db: everything & set(self.ads_for(user_db))  # noqa: E731
+    with self.on_day(date(2027, 1, 1)):
+      self.assertEqual(of(dave), set())  # it isn't over
+    with self.the_day_after():
+      for user_db in (dave, self.admin):
+        self.assertEqual(of(user_db), kinds, user_db.username)
+      shows, rest = self.programme(dave)
+      for channel in rest['channels']:
+        zones = [zone['shows'] for zone in channel['zones']]
+        has_it = channel['key'] in ('tennis', 'clubs', 'new-york')
+        self.assertEqual({'after' in names for names in zones}, {has_it}, channel['key'])
+        self.assertFalse(has_it and any('news' in names for names in zones))
+      self.assertIn('Ήταν εκεί: Alice, Bob, Nikos', repr(rest['tickers']['tennis']))
+      # Who came and when, who left, who stayed and who wasn't there, and no money.
+      ads = self.ads_for(dave)
+      night = ads['after_roll'].show['night']
+      by_name = lambda people: [one.name for one in people]  # noqa: E731
+      self.assertEqual(by_name(night.people), ['Alice', 'Bob', 'Nikos'])
+      self.assertEqual(ads['after_in'].show['rows'], [('02:00', 'Alice, Bob'), ('03:00', 'Nikos')])
+      self.assertEqual(ads['after_out'].show['rows'], [('04:00', 'Bob')])
+      self.assertEqual((by_name(night.last), night.ended), (['Alice', 'Nikos'], '07:10'))
+      self.assertIn('Dave', by_name(night.missing))
+      self.assertFalse({'Alice', 'Bob', 'Carol'} & set(by_name(night.missing)))
+      self.assertTrue(night.is_first)
+      told = html.unescape(shows['after'] + ''.join(self.ad(ads[kind]) for kind in kinds))
+      self.assertNotRegex(told, '€|σπιτο')
+      # The rest of us don't hear that there is something to hear, whoever asked first.
+      for user_db in (self.carol, None, self.member_of('neo'), kenji):
+        self.assertEqual(of(user_db), set())
+        shows, rest = self.programme(user_db)
+        self.assertNotIn('after', shows)
+        self.assertNotRegex(repr((shows, rest)), 'Nikos|LAST NIGHT|THE DAY AFTER')
+    # Until midnight, also when it is opened again to fix a mistake.
+    with self.on_day(date(2027, 1, 2)):
+      self.assertEqual(of(dave), set())
+    for values in ({'official': None}, {'status': 'live'}):
+      night_db = self.fresh(night_db)
+      was = {name: getattr(night_db, name) for name in values}
+      night_db.populate(**values)
+      night_db.put()
+      with self.on_day(date(2027, 1, 1)):
+        self.assertEqual(of(dave), set(), values)
+      night_db.populate(**was)
+      night_db.put()
+
+  def test_whoever_was_invited_to_a_night_hears_all_of_it_for_three_days(self):
+    import html
+
+    after = importlib.import_module('control.tv_day_after')
+    dave = self.member_of('dave', 'poker')
+    self.reunion_night('Nikos')
+    (erin,) = self.on_the_list('no')  # who had one and said no
+    of = lambda user_db: self.day_after_ads() & set(self.ads_for(user_db))  # noqa: E731
+    with self.the_day_after():
+      for user_db in (self.alice, self.bob, erin):
+        self.assertEqual(of(user_db), self.day_after_ads(), user_db.username)
+      ads = self.ads_for(erin)
+      top, swing = (
+        [(one.name, cash) for one, cash in ads[kind].show['rows']] for kind in after.MONEY[:2]
+      )
+      self.assertEqual(top, [('Alice', '+30 €'), ('Nikos', '+10 €')])
+      self.assertEqual(swing, [('Alice', '+30 €'), ('Bob', '−40 €')])
+      with self.app.test_request_context('/'):
+        big = [one[0] for one in after.facts(ads['after_top'].show['night'])]
+      self.assertEqual(big, ['5:10', '02:00', '80 €', '4', 'Bob'])
+      # Whoever asks first, each of them gets their own programme.
+      for user_db, has_money in ((dave, False), (erin, True), (dave, False)):
+        shows, rest = self.programme(user_db)
+        self.assertEqual('+30 €' in shows['after'], has_money)
+        self.assertEqual('+30 €' in repr(rest['tickers']), has_money)
+    for day, is_on in ((2, True), (3, True), (4, False)):
+      with self.on_day(date(2027, 1, day)):
+        self.assertEqual(of(erin), {*after.MONEY} if is_on else set(), day)
+        self.assertNotIn('after', self.programme(erin)[0])
+        self.assertEqual(of(dave), set())
+        if is_on:
+          self.assertIn('THE OTHER NIGHT', html.unescape(self.ad(self.ads_for(erin)['after_top'])))
+
+  def test_the_end_of_a_night_that_nobody_wrote_down_has_no_hour(self):
+    self.reunion_night('Nikos')
+    with self.the_day_after(auto=True):
+      ads = self.ads_for(self.alice)
+    night = ads['after_last'].show['night']
+    self.assertEqual(([one.name for one in night.last], night.ended), (['Alice', 'Nikos'], ''))
+    self.assertIn('NOBODY REMEMBERS', self.ad(ads['after_last']))
+    self.assertNotIn('after_top', ads)  # nobody knows who won either
 
   # Its last hours, in numbers (control/tv_build_up.py) ---------------------------------
   def build_up_ads(self):

@@ -1,0 +1,64 @@
+## What the day after a big night of the Poker club is told with (control/tv_day_after.py): the faces
+## of a few of us, and a board with hours like the one of a station. The looks are in
+## tv-day-after.css, and the strip under them is the one of tv-reunion.css.
+# import 'tv/build_up.html' as bu
+
+# macro strip(night)
+  <div class="pn-strip" aria-hidden="true">
+    <b>{{['LAST NIGHT', 'THE OTHER NIGHT'][(night.days > 0)|int]}}</b>
+    <span class="pn-what">UNDERGROUND, NEW YORK</span>
+    <span class="pn-live"><i class="bi bi-suit-spade-fill"></i> PSOP {{night.year}} MAIN EVENT</span>
+  </div>
+# endmacro
+
+## As many in every row as there is room for, on a wide screen and on one that stands up. A guest
+## without an account is drawn from memory.
+# macro faces(people, look='')
+  # set count = people|length
+  # set rows = 1 if count < 7 else 2 if count < 17 else 3 if count < 31 else 4
+  # set tall = (count + 3) // 4 if count < 21 else (count + 5) // 6
+  <ul class="da-faces {{look}}" style="--rows: {{rows}}; --cols: {{(count + rows - 1) // rows}}; --tall: {{tall}}; --side: {{(count + tall - 1) // tall}}">
+    # for one in people
+      <li style="--n: {{loop.index0}}"><span class="da-face">{% if one.face %}<img src="{{one.face}}" alt="">{% else %}{{bu.sketch(loop.index0)}}{% endif %}</span><b>{{one.name}}</b></li>
+    # endfor
+  </ul>
+# endmacro
+
+# macro crowd(head, line, night, people, look='')
+  <div class="da-crowd">
+    <p class="ts-head pn-gold">{{head}}</p>
+    {{faces(people, look)}}
+    <p class="ts-line">{{line}}</p>
+  </div>
+  {{strip(night)}}
+# endmacro
+
+## rows: [(the hour, the names)]. end: (the hour, the words) of the last line, or nothing.
+# macro board(head, icon, rows, night, end=())
+  <div class="da-board">
+    <p class="da-title"><i class="bi bi-{{icon}}" aria-hidden="true"></i> {{head}}</p>
+    <ul>
+      # for hour, names in rows
+        <li style="--n: {{loop.index0}}"><time>{{hour}}</time><span>{{names}}</span></li>
+      # endfor
+      # if end
+        <li class="is-end" style="--n: {{rows|length}}"><time>{{end[0]}}</time><span>{{end[1]}}</span></li>
+      # endif
+    </ul>
+  </div>
+  {{strip(night)}}
+# endmacro
+
+## A few of them with an amount. rows: [(a Guest, '+85 €')]. signs: what is over each, or nothing for
+## their place.
+# macro winners(head, rows, night, signs=())
+  <div class="da-crowd">
+    <p class="ts-head pn-gold">{{head}}</p>
+    <ul class="da-faces da-winners" style="--rows: 1; --cols: {{rows|length}}; --tall: 1; --side: {{rows|length}}">
+      # for one, cash in rows
+        <li style="--n: {{loop.index0}}"><em>{{signs[loop.index0] if signs else '#%d' % loop.index}}</em><span class="da-face">{% if one.face %}<img src="{{one.face}}" alt="">{% else %}{{bu.sketch(loop.index0)}}{% endif %}</span><b>{{one.name}}</b><strong>{{cash}}</strong></li>
+      # endfor
+    </ul>
+  </div>
+  {{strip(night)}}
+# endmacro

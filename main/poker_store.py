@@ -71,6 +71,8 @@ KEEP_DAYS = 30  # how long a deleted night can come back
 # the WSOP (Lipis, 2026-12-31: "the big ones", "tied to the year"), with a logo of its own
 # (macro/psop.html). The names are the same in every language.
 NEW_YEAR = 'new-year'
+REMEMBERED = 3  # days that Poures TV talks about one, the one that it ends on too
+WHO_CAME, ALL_OF_IT = 'who', 'all'  # what it says of it (hears_after())
 SPECIALS = {NEW_YEAR: 'PSOP {year} Main Event'}
 NEW_YEAR_OPENS = 20  # December: from then on it can be opened
 NEW_YEAR_HOUR = 1  # 1 January, 01:00 Greek time
@@ -367,7 +369,7 @@ def midnight(night_db):
 def is_on_tv(night_db):
   """Whether Poures TV may have it at all. What is by invitation only is for whoever is there, so
   the TV of nobody has it, while it is on or after (2027-01-01). The screens in its own room are
-  something else (control/room_screen.py)."""
+  something else (control/room_screen.py), and so is who was there, on the day after (just_over())."""
   return not night_db.private
 
 
@@ -378,6 +380,37 @@ def can_watch(user_db, night_db):
   if not is_on_tv(night_db) or not user_db or not user_db.key or not user_db.active:
     return False
   return is_member(user_db) or bool(user_db.founder) or at_table(user_db, night_db)
+
+
+@once
+def just_over():
+  """The special night that Poures TV still talks about (control/tv_day_after.py), or None: from
+  the moment that it closes, for REMEMBERED days. Opened again later to fix a mistake, it is no news
+  any more."""
+  night_db = special_night()
+  if not night_db or night_db.demo or night_db.rehearsal or night_db.tournament:
+    return None
+  if night_db.status != 'closed' or not poker.live(night_db.actions):
+    return None
+  return night_db if 0 <= days_over(night_db) < REMEMBERED else None
+
+
+def days_over(night_db):
+  """How many days ago its last one got up. 0: that is today."""
+  last = poker.live(night_db.actions)[-1]['at']
+  return (slam_store.today() - to_local(poker.parse_time(last)).date()).days
+
+
+def hears_after(user_db):
+  """How much Poures TV tells them of that night, '' for nothing. ALL_OF_IT, with the money and for
+  all of these days: its host, whoever had an invitation and whoever sat at the table, as long as
+  they are one of us. WHO_CAME: the rest of the Poker club and the admins, on the first day."""
+  night_db = just_over() if user_db and user_db.key and user_db.in_crew else None
+  if not night_db:
+    return ''
+  if listed(user_db, night_db):
+    return ALL_OF_IT
+  return WHO_CAME if is_member(user_db) and not days_over(night_db) else ''
 
 
 def viewers(night_db):
