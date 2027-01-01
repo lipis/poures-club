@@ -19,6 +19,8 @@ class Contract(model.Base):
   user_key = ndb.KeyProperty(kind=model.User)
   by_key = ndb.KeyProperty(kind=model.User)
   career = ndb.LocalStructuredProperty(model.Career)
+  # The Academy itself hires them, for its own team, whoever else they work for (user_key is None).
+  for_academy = ndb.BooleanProperty(default=False)
   sport = ndb.StringProperty(required=True)  # teams.SPORTS, a key of clubs.CLUBS
   role = ndb.StringProperty(required=True)  # a key of teams.ROLES
   # Who it is for, as somebody typed it, for as long as it is an offer. Whoever signs in

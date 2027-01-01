@@ -14,6 +14,7 @@ does, what it needs and how to run it.
 | `tour_scenes.py` | draws the backgrounds of the tour |
 | `summits_map.mjs` | draws a map of Europe |
 | `world_map.mjs` | draws the world that the last twelve months go around |
+| `mountain.py` | gets the ground, the runs and the lifts of a mountain of Snow, for its map in 3D |
 | `poker_chips.py` | draws the club's poker chips, for the site and for whoever makes the real ones |
 | `poker_chips_scene.py` | takes the photos of them, in Blender |
 | `guide_drawings.mjs` | makes the pictures of the guide out of their Excalidraw files |

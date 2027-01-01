@@ -14,7 +14,7 @@ Tennis always comes first; the rest are the undercard.
 | Chess | games between members on chess.com, refreshed every week |
 | Marathon, Cycling | rankings of the members' personal records, from their watches |
 | Trails | trail runs, hikes and mountains, from the same watches: who climbed the most, and how high each of us has been |
-| Snow | skis and snowboards in one club: who is on the lift, and when we go |
+| Snow | skis and snowboards in one club: who is on the lift, when we go, and the mountains |
 | Agents | a page for the ones who play with AI, by invitation only |
 | Bulldogs | the regulars of a pub: who is in tonight, who eats or has a coffee next door, and a beer mat from every evening. Which pub it is, only they know |
 | Warcraft III | where it all started, in 2002 |
@@ -1098,6 +1098,15 @@ One club for skis and for snowboards, and nobody is asked which. It is snowing o
 - **No watch counts anything there,** so it has no records and no ranking.
 - **When we go** is up to the owner of the Academy, like every other time that we go out, and the
   next one is on the page for the crew.
+- **Every mountain has a page,** and the first one is the 3-5 Pigadia: how high it is, the weather
+  now and for a week, what a day costs, what there is, and where to sleep. Nothing is booked or
+  paid here. A place to sleep has its own page and its phone.
+- **Its map is in 3D,** with the real ground and every run and lift on it. It turns with a finger,
+  and a tap on a run or a lift, there or in the list, shows only that one and what there is to know
+  of it. OpenStreetMap has no names for the runs, so we matched them ourselves, and the page says so.
+- **The captain has the last word.** From their room they say whether it is open today, with a line,
+  and change every price, what there is and the places to sleep. What they say of today is gone at
+  midnight.
 
 ## The Bulldogs
 
@@ -1371,8 +1380,17 @@ it at the bottom of every page.
 - **Everybody who sits in a box is from there** (Teams), and its page has all of them: whoever
   has the diploma, and whoever was in a box before there was one. The owner has them on a page of
   their own, next to the runners and the riders. They sign there for whoever asks, or say "not
-  this time". They hire too, and what they send has their signature on it already. They can take
+  this time". They can take
   a diploma back, and it still takes nobody out of a box: only the player does that.
+- **It has a team of its own.** The owner hires anybody for it: a member, somebody of the staff,
+  in a box or not, or somebody new. They get a contract with the owner's signature on it already,
+  and theirs is for the diploma too, if they have none. No box changes with it, and either of the
+  two can end it. Without the diploma nobody is on that team.
+- **`/academy/team/` says who is who:** whoever owns it, whoever has one of its sports, its own team
+  (the coaches, whoever trains with the athletes and the office), and the rest of the staff.
+- **`/academy/press/` is for whoever writes about it.** The news are what has been signed, and what
+  the blackboard says. Next to them are the numbers, the logo to take, and whom to ask: the
+  press officer of its own team, and until there is one the owner.
 - **The coach of the players** is whoever has the first seat in the box of the one who runs
   the tennis (Teams). Nobody picks them again. In the same way the instructor of the snow is
   whoever has the first seat in the Snow box of the owner, and is on the page of Snow too.

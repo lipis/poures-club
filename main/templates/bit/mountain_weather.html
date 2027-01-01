@@ -1,0 +1,41 @@
+## The weather of a mountain (mountain_weather.py), on its page and by itself for site/mountain.ts.
+# macro here(name, metres, one)
+  <div class="mt-here">
+    <span class="bi bi-{{one.icon}}" aria-hidden="true"></span>
+    <div>
+      <small>{{name}}, {{metres|num}} m</small>
+      <b>{{one.temp}}°</b>
+      <span>{{_(one.sky)}}</span>
+      <small>{{_('Αίσθηση {n}°', n=one.feels)}} · <span class="bi bi-wind" aria-hidden="true"></span> {{one.wind}} km/h</small>
+    </div>
+  </div>
+# endmacro
+<div data-mountain-sky>
+  # if weather
+    <div class="mt-heres">
+      {{here(_('Στην κορυφή'), mountain.high, weather.top)}}
+      {{here(_('Στη βάση'), mountain.low, weather.base)}}
+    </div>
+    <ol class="mt-week">
+      # for one in weather.days
+        <li {{'class="is-snowy"'|safe if one.snow}}>
+          # if loop.first
+            <b>{{_('Σήμερα')}}</b>
+          # else
+            <b><span class="hidden-xs">{{one.day|weekday_name}}</span><span class="visible-xs-block">{{one.day|weekday_name(short=true)}}</span></b>
+          # endif
+          <span class="bi bi-{{one.icon}}" role="img" aria-label="{{_(one.sky)}}" title="{{_(one.sky)}}"></span>
+          <span class="mt-temps"><b>{{one.high}}°</b> {{one.low}}°</span>
+          <span class="mt-fresh">{% if one.snow %}<span class="bi bi-snow2" aria-hidden="true"></span> {{one.snow}}<span class="mt-unit"> cm</span>{% endif %}</span>
+          <small {{'class="is-windy"'|safe if one.is_windy}}><span class="bi bi-wind" aria-hidden="true"></span> {{one.gusts}}<span class="mt-unit"> km/h</span></small>
+        </li>
+      # endfor
+    </ol>
+    # if weather.days|selectattr('is_windy')|list
+      <p class="mt-windy"><span class="bi bi-exclamation-triangle-fill" aria-hidden="true"></span> {{_('Με τόσο αέρα ο εναέριος μπορεί να μη δουλεύει. Δες πρώτα τι είναι ανοιχτό.')}}</p>
+    # endif
+    <p class="mt-source">{{_('Για την κορυφή, με το χιόνι που θα πέσει και τις ριπές του αέρα.')}} <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a></p>
+  # else
+    <p class="mt-none">{{_('Ρωτάμε τι καιρό κάνει εκεί πάνω. Αν δεν απαντήσει κανείς, δοκίμασε σε λίγο.')}}</p>
+  # endif
+</div>

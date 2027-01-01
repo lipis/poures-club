@@ -9,9 +9,11 @@ import academy_store
 import config
 import metrisis
 import model
+import mountains
 import util
 
 from main import app
+from .academy_house import ROOMS
 from .chess_profile import chess_url
 from .chess_profile import roster
 from .hidden_page import tributes
@@ -29,12 +31,13 @@ def robots():
 def sitemap():
   player_dbs = model.User.by_rank()
   more = [flask.url_for('athletes'), flask.url_for('club_flow')]
+  more += [flask.url_for('mountain', key=key) for key in mountains.MOUNTAINS]
   more += [page.url for page in tributes()] + search_urls()
   more += [chess_url(one.user) for one in roster() if chess_url(one.user)]
   if academy_store.branch():
-    more.insert(0, flask.url_for('academy_home'))
+    more = [flask.url_for(room.endpoint) for room in ROOMS] + more
     if academy_friends.by_id(metrisis.ID):
-      more.insert(1, flask.url_for('academy_metrisis'))
+      more.append(flask.url_for('academy_metrisis'))
   response = flask.make_response(
     flask.render_template(
       'sitemap.xml',

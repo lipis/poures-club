@@ -42,6 +42,7 @@ from fake_google_contacts import GoogleContacts  # noqa: E402
 from fake_google_contacts import person  # noqa: E402
 from fake_google_photos import VIDEO  # noqa: E402
 from fake_google_photos import GooglePhotos  # noqa: E402
+from mountains_test import mountain_answer  # noqa: E402
 from mp3_test import an_mp3  # noqa: E402
 
 
@@ -861,9 +862,28 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/admin/user/?active=False').get_data(as_text=True)
     self.assertEqual(self.listed(page), {'carol'})
 
+  def test_the_search_of_the_members_is_for_everybody(self):
+    self.bob.founder = True
+    self.bob.put()
+    self.login(self.admin)
+    everybody = self.listed(self.client.get('/admin/user/').get_data(as_text=True))
+    page = self.client.get('/admin/user/?view=founders').get_data(as_text=True)
+    hidden = re.findall(r'<li class="ul-row[^>]*id="(\w+)"[^>]* data-elsewhere hidden>', page)
+    rest = {ndb.Key(urlsafe=key.encode()).get().username for key in hidden}
+    self.assertEqual(rest, everybody - {'bob'})
+    self.assertIn('data-total="%d"' % len(everybody), page)
+    # Nobody is in this one, and they are still there for the search.
+    page = self.client.get('/admin/user/?view=inactive').get_data(as_text=True)
+    self.assertIn('id="ul-empty"', page)
+    self.assertEqual(page.count('data-elsewhere hidden'), len(everybody))
+
+  def in_sight(self, page):
+    """Without those of Admin > Members that only the search brings out."""
+    return re.sub(r'(?s)<li class="ul-row[^>]* data-elsewhere hidden>.*?</li>', '', page)
+
   def listed(self, page):
     """Who is in the list of a page of the admin, by username."""
-    ids = set(map(int, re.findall(r'href="/admin/user/(\d+)/update/', page)))
+    ids = set(map(int, re.findall(r'href="/admin/user/(\d+)/update/', self.in_sight(page))))
     return {db.username for db in self.model.User.query() if db.key.id() in ids}
 
   def make_chess_members(self, skip=()):
@@ -3136,7 +3156,7 @@ class AppTest(unittest.TestCase):
     member('added-then-in', auth_ids=['google_904'], created=old, connected=now)
     self.assertEqual(badge(), 2)
     page = self.client.get('/admin/user/?view=new&order=-created').get_data(as_text=True)
-    self.assertIn('data-total="2"', page)
+    self.assertIn('data-text="2 members"', page)
     self.assertEqual(self.listed(page), {'signed-up', 'added-then-in'})
 
     # Only the admins see it.
@@ -12633,6 +12653,96 @@ class AppTest(unittest.TestCase):
     self.assertIn('<dd>3</dd>', card)
     self.assertIn('href="/clubs/snow/"', card)
 
+  def test_the_page_of_a_mountain(self):
+    from unittest import mock
+    import mountain_weather
+    import mountains
+
+    self.assertIn('href="/clubs/snow/mountains/3-5-pigadia/"', self.page('/clubs/snow/'))
+    self.assertIn('/clubs/snow/mountains/3-5-pigadia/', self.page('/sitemap.xml'))
+    self.assertEqual(self.client.get('/clubs/snow/mountains/nowhere/').status_code, 404)
+    path = '/clubs/snow/mountains/3-5-pigadia/'
+    sky = path + 'weather/'
+    # The page waits for nobody: it asks once it is there.
+    with mock.patch.object(mountain_weather.requests, 'get') as get:
+      self.assertIn('data-mountain-weather="%s"' % sky, self.page(path))
+      get.assert_not_called()
+      # Nobody answers, and we don't ask again at once.
+      get.side_effect = mountain_weather.requests.ConnectionError
+      for _ in range(2):
+        self.assertIn('mt-none', self.page(sky))
+      self.assertEqual(get.call_count, 1)
+    from google.appengine.api import memcache
+
+    memcache.flush_all()
+    today = day_in_greece()
+    answer = mock.Mock(json=lambda: mountain_answer(today))
+    with mock.patch.object(mountain_weather.requests, 'get', return_value=answer) as get:
+      for _ in range(2):
+        page = self.page(sky)
+      self.assertEqual(get.call_count, 1)
+    self.assertEqual(page.count('<li'), 7)
+    self.assertIn('12 cm', re.sub(r'<[^>]+>', '', page))
+    self.assertIn('mt-windy', page)
+    self.assertNotIn('data-mountain-weather', self.page(path))
+    for lang in ('en', 'es', 'da', 'ru', 'el'):
+      self.client.get('/lang/%s/' % lang)
+      self.assertEqual(self.client.get(path).status_code, 200)
+
+    # The form is for whoever runs Snow.
+    edit = path + 'edit/'
+    yan, zoe = self.member_of('yan', 'snow'), self.member_of('zoe', 'snow')
+    yan.owns = ['snow']
+    yan.put()
+    ours = [cost for both in mountains.prices_of(mountains.PIGADIA).values() for cost in both]
+    said = {'prices-%d' % at: str(cost) for at, cost in enumerate([18, *ours[1:]])}
+    said |= {'state': 'closed', 'line': 'Φυσάει <b>', 'things': 'Σχολή | Για όλους\r\nSauna'}
+    said['stays'] = 'The hut | +302330000000 | 80\r\nMore | https://example.com/'
+    self.assertNotIn(edit, self.as_seen_by(zoe, path))
+    self.assertEqual(self.client.get(edit).status_code, 403)
+    self.assertEqual(self.client.post(edit, data=said).status_code, 403)
+    self.assertIn(edit, self.as_seen_by(yan, path))
+    self.assertIn(edit, self.page('/clubs/snow/manage/'))
+    self.assertIn('Snowmobile |', self.page(edit))
+    self.assertEqual(self.client.post(edit, data=said).status_code, 302)
+    self.sign_out()
+    self.assertIn('/signin/', self.client.post(edit, data=said).headers['Location'])
+    page = self.page(path)
+    for text in ('is-closed', 'Φυσάει &lt;b&gt;', '18\N{NO-BREAK SPACE}€', 'The hut', 'από 80'):
+      self.assertIn(text, page)
+    for text in ('Για όλους', 'Sauna', 'Κάποιες άλλαξαν από τότε.'):
+      self.assertIn(text, page)
+    self.assertRegex(page, r'<small>στις \d\d:\d\d</small>')
+    for text in ('Sfendamos', 'Snowmobile', 'Hotels.com'):
+      self.assertNotIn(text, page)
+    self.assertEqual(self.model.Mountain.query().get().prices, {'Ημερήσια κάρτα': [18, 22]})
+    # A day later only what was of the day is gone.
+    with mock.patch('slam_store.today', lambda: today + timedelta(1)):
+      page = self.page(path)
+    self.assertNotIn('is-closed', page)
+    self.assertNotIn('Φυσάει', page)
+    self.assertIn('The hut', page)
+    # What we can't read isn't saved, and it stays there with the line that it is about.
+    self.login(yan)
+    for name, wrong in (
+      ('stays', 'Bad | javascript:alert(1)'),
+      ('things', '| No name'),
+      ('prices-3', '1000'),
+    ):
+      bad = self.client.post(edit, data=said | {name: wrong})
+      self.assertEqual(bad.status_code, 200)
+      self.assertIn('has-error', bad.text)
+      self.assertEqual(bad.text.count(wrong), 1 if name == 'prices-3' else 2)
+    self.assertIn('The hut', self.page(path))
+    # An empty field is what is in the code.
+    empty = dict.fromkeys(('state', 'line', 'prices-0', 'things', 'stays'), '')
+    self.assertEqual(self.client.post(edit, data=empty).status_code, 302)
+    page = self.page(path)
+    for text in ('Sfendamos', 'Snowmobile', 'Hotels.com', '17\N{NO-BREAK SPACE}€'):
+      self.assertIn(text, page)
+    self.assertNotIn('Κάποιες άλλαξαν από τότε.', page)
+    self.assertNotIn('mt-said', page)
+
   def test_garmin_heroes_show_their_captain(self):
     for club, title, english in (
       ('marathon', 'Προπονητής', 'Coach'),
@@ -20352,12 +20462,12 @@ class AppTest(unittest.TestCase):
     [nikos] = self.model.User.with_email('nikos@example.com')
     self.assertEqual(nikos.clubs, ['marathon', 'cycling'])
     page = self.page(path)
-    for text in ('Nikos, είσαι μέσα.', 'Προς το παρόν είσαι αυγό.', 'href="/clubs/marathon/#join"'):
+    for text in ('Νίκο, είσαι μέσα.', 'Προς το παρόν είσαι αυγό.', 'href="/clubs/marathon/#join"'):
       self.assertIn(text, page)
     self.assertNotIn('name="say"', page)
     # Whoever called them hears it once, and has them in the card of today.
     self.run_tasks()
-    [news] = [one for one in self.pushes(sent, 'mia') if nikos.name in one['body']]
+    [news] = [one for one in self.pushes(sent, 'mia') if nikos.nickname in one['body']]
     self.assertTrue(news['url'].endswith(self.BENCH + '#now'))
     self.login(mia)
     self.assertIn('Μέσα: τρέξιμο, ποδήλατο', dict(self.who_waits())[nikos.name])
@@ -20579,8 +20689,8 @@ class AppTest(unittest.TestCase):
     self.run_tasks()
     heard = sorted((one.to, one.body) for one in self.heard if one.to in ('mia', 'carol'))
     self.assertEqual([to for to, _body in heard].count('carol'), 1)
-    self.assertIn(('carol', 'Nikos Potamos είναι μέσα.'), heard)
-    self.assertIn(('mia', 'Nikos Potamos είναι μέσα.'), heard)
+    self.assertIn(('carol', 'Νίκος είναι μέσα.'), heard)
+    self.assertIn(('mia', 'Νίκος είναι μέσα.'), heard)
 
   def test_what_is_left_of_a_call(self):
     from api.v1.user import delete_user_dbs
@@ -23758,10 +23868,16 @@ class AppTest(unittest.TestCase):
       with self.app.test_request_context():
         return self.called(auth.create_user_db('google_%s' % email, name, email))
 
-    # Their name, and nothing out of their email.
-    self.assertEqual(
-      joins('Νίκος Πατάτας', 'potato@example.com'), ('Νίκος Πατάτας', 'nikos.patatas')
-    )
+    # Their first name, and nothing out of their email.
+    for n, called in enumerate(
+      [
+        ('Νίκος', 'nikos'),
+        ('Νίκος Π.', 'nikos.p'),
+        ('Νίκος Πατάτας', 'nikos.patatas'),
+        ('Νίκος Πατάτας 2', 'nikos.patatas.2'),
+      ]
+    ):
+      self.assertEqual(joins('Νίκος Πατάτας', 'potato%d@example.com' % n), called)
     # Somebody has it, or the site does.
     self.assertEqual(joins('Alice', 'a2@example.com'), ('Alice 2', 'alice.2'))
     self.assertEqual(joins('ALICE', 'a3@example.com'), ('ALICE 3', 'alice.3'))
@@ -23773,6 +23889,29 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.pick_username('Kenji Drop').location, '/kenji.drop/')
     kenji, _ = self.in_team(self.bob)
     self.assertEqual(self.called(kenji), ('Kenji Drop 2', 'kenji.drop.2'))
+
+  def test_a_greek_name_from_google_is_in_greek(self):
+    import auth
+
+    def joins(name, country, **claims):
+      claims.update(sub=name, email='%s@example.com' % len(name), email_verified=True, name=name)
+      headers = {'X-Appengine-Country': country}
+      with self.app.test_request_context('/', headers=headers):
+        user_db = auth.retrieve_user_from_google(claims)
+      return user_db.name, user_db.nickname, user_db.username
+
+    patatas = 'Γιώργος Πατατόπουλος'
+    self.assertEqual(joins('GEORGE PATATOPOULOS', 'GR'), (patatas, 'Γιώργος', 'giorgos'))
+    self.assertEqual(
+      joins('Patatopoulou Eleni', 'DK', given_name='Eleni'),
+      ('Πατατοπούλου Ελένη', 'Ελένη', 'eleni'),
+    )
+    self.assertEqual(joins('Lars Potato', 'GR'), ('Lars Potato', 'Lars', 'lars'))
+    # What they have changed since stays as it is.
+    user_db = self.model.User.get_by('username', 'giorgos')
+    user_db.name = 'George P'
+    user_db.put()
+    self.assertEqual(joins('GEORGE PATATOPOULOS', 'GR')[0], 'George P')
 
   def test_whoever_the_code_calls_by_name_can_change_it(self):
     import mentors
@@ -55775,14 +55914,14 @@ class AppTest(unittest.TestCase):
         continue
       with self.app.test_request_context('/'):
         url = flask.url_for(rule.endpoint, **{k: values[k] for k in rule.arguments})
-      if b'Zanzibar' in self.client.get(url).data:
+      if 'Zanzibar' in self.in_sight(self.client.get(url).data.decode(errors='ignore')):
         named.add(url)
     self.assertEqual(named, {'/alice/', '/teams/'})
     # Nor in what goes through everybody.
     self.assertNotIn(kenji.key, [db.key for db in self.model.User.members()])
     self.assertNotIn(kenji.key, [db.key for db in self.model.User.by_rank()])
     self.login(self.admin)
-    self.assertNotIn('Zanzibar', self.page('/admin/user/'))
+    self.assertNotIn('Zanzibar', self.in_sight(self.page('/admin/user/')))
     self.assertIn('Zanzibar', self.page('/admin/user/?view=teams'))
 
   def test_every_list_asks_for_the_members(self):
@@ -57515,6 +57654,7 @@ class AppTest(unittest.TestCase):
     def listed(view):
       """The name of the group, and {who is in it: whether they have no diploma}."""
       page = self.page('/admin/user/?view=%s' % view)
+      page = self.in_sight(page)
       rows = re.findall(
         r'(?s)<span class="ul-title">\s*<b>(.*?)</b>(.*?)<span class="ul-meta">', page
       )
@@ -57881,6 +58021,180 @@ class AppTest(unittest.TestCase):
     back = self.client.post('/teams/add/?at=academy', data=data).location
     self.assertEqual(back, self.STAFF + '#hire')
     self.assertIn('team-wrong', self.page(self.STAFF))
+
+  TEAM, PRESS = '/academy/team/', '/academy/press/'
+
+  def for_the_academy(self, who=None, role='main', sport='tennis', **typed):
+    """Alice hires somebody for the Academy's own team. Returns where that leads."""
+    self.login(self.alice)
+    data = {'sport': sport, 'role-' + sport: role, **typed}
+    if who:
+      data['person'] = 'u%d' % who.key.id()
+    return self.client.post('/teams/add/?at=academy', data=data).location.split('?')[0]
+
+  def on_the_team(self, who=None):
+    """The usernames on the team of the Academy, for whoever looks."""
+    self.as_anybody(who)
+    team = self.page(self.TEAM).partition('class="house-groups"')[2].partition('id="staff"')[0]
+    return re.findall(r'href="/([\w.]+)/"', team)
+
+  def test_the_academy_hires_for_its_own_team(self):
+    kenji, seat_db = self.in_team(self.bob)
+    self.with_diplomas()
+    self.assertEqual(self.on_the_team(), [])
+    # Whoever sits in a box already, with the diploma on the same paper.
+    address = self.for_the_academy(kenji, 'fitness')
+    self.assertIn('Η υπογραφή της Academy είναι ήδη πάνω.', self.page(address))
+    self.assertEqual(
+      self.later(minutes=11), [('kenji.drop', 'Η Poures Academy σε θέλει στην ομάδα της')]
+    )
+    self.as_outsider(kenji)
+    self.assertIn('Η Poures Academy σε θέλει στην ομάδα της', self.page('/box/'))
+    page = self.page(address)
+    self.assertIn('Δουλεύεις για την Academy', page)
+    self.assertIn('Με την ίδια υπογραφή παίρνεις και το δίπλωμα', page)
+    self.client.post(address + 'yes/')
+    self.assertEqual(self.paper_of(kenji).number, 1)
+    self.assertEqual(self.client.get(address).location, self.TEAM)
+    self.assertEqual(self.on_the_team(), ['kenji.drop'])
+    self.assertEqual(self.days_of(seat_db), [(self.today.isoformat(), '')])  # as it was
+    self.assertIn(('alice', '🇯🇵 Kenji Drop υπέγραψε'), self.later())
+    # A member who has the diploma: one signature, and another morning changes nothing.
+    self.both_sign(self.carol)
+    address = self.for_the_academy(self.carol, 'press')
+    self.login(self.carol)
+    self.assertIn('Η Poures Academy σε προσλαμβάνει', self.page(address))
+    self.client.post(address + 'yes/')
+    self.now += timedelta(days=2)
+    self.morning()
+    self.assertEqual(self.on_the_team(), ['kenji.drop', 'carol'])
+    # Once is enough, and nobody hires themselves.
+    for who in (self.carol, self.alice):
+      self.assertEqual(self.for_the_academy(who), self.STAFF + '#hire')
+    # Somebody new, who finds it with their email.
+    address = self.for_the_academy(name='Tina Abs', country='de', email='tina@example.com')
+    self.assertEqual(self.sign(address, 'Tina Abs'), address)
+    self.assertEqual(self.on_the_team(), ['tina.abs', 'kenji.drop', 'carol'])
+
+  def test_the_contract_of_the_academy_is_for_nobody_else(self):
+    self.with_diplomas()
+    address = self.for_the_academy(name='Kenji Drop', country='jp')
+    ref = address.split('/')[-2]
+    # It isn't in the list that everybody hires from, and nobody takes it over.
+    self.login(self.bob)
+    self.assertNotIn('Kenji', self.page('/teams/'))
+    self.client.post('/teams/hire/', data={'person': ref})
+    self.assertIsNone(self.contract_at(address).user_key)
+    for step in ('remove', 'end'):
+      self.assertEqual(self.step(self.contract_at(address), step).status_code, 404)
+    # Only its owner hires for it. What an admin sends from there is for the list.
+    self.login(self.admin)
+    data = {'sport': 'tennis', 'role-tennis': 'main', 'name': 'Rena Vole', 'country': 'cz'}
+    other = self.client.post('/teams/add/?at=academy', data=data).location
+    self.assertFalse(self.contract_at(other.split('?')[0]).for_academy)
+    # The no is theirs, and she hears of it.
+    self.sign_out()
+    self.client.post(address + 'no/')
+    self.assertEqual(self.later(minutes=11), [('alice', 'Το συμβόλαιο γύρισε χωρίς υπογραφή')])
+    self.assertEqual(self.on_the_team(), [])
+
+  def test_somebody_leaves_the_team_of_the_academy(self):
+    self.with_diplomas()
+    self.both_sign(self.carol)
+    address = self.for_the_academy(self.carol)
+    self.login(self.carol)
+    self.client.post(address + 'yes/')
+    contract_db = self.contract_at(address)
+    self.later(minutes=11)
+    # Without the diploma they aren't on it, and with the undo they are.
+    self.pen(self.alice, self.carol, 'no')
+    self.later(minutes=11)
+    self.assertEqual(self.on_the_team(), [])
+    self.pen(self.alice, self.carol)
+    self.pen(self.carol, self.carol)
+    self.assertEqual(self.on_the_team(), ['carol'])
+    self.later(minutes=11)
+    # Their own idea, and back again.
+    self.login(self.carol)
+    self.assertIn('/leave/', self.page(self.TEAM))
+    self.assertEqual(self.step(contract_db, 'leave').location, self.TEAM)
+    self.assertNotIn('/leave/', self.page(self.TEAM))
+    self.step(contract_db, 'stay')
+    self.assertEqual(self.on_the_team(), ['carol'])
+    self.later(minutes=11)
+    # Or that of the owner.
+    self.login(self.alice)
+    self.assertIn('/end/', self.page(self.STAFF))
+    self.assertEqual(self.step(contract_db, 'end').location, self.STAFF + '#hire')
+    self.assertEqual(self.on_the_team(), [])
+    self.assertIn(('carol', 'Χωρίζουμε σαν φίλοι.'), self.later(minutes=11))
+    self.assertIn('Χωρίζουμε σαν φίλοι.', self.page(self.PRESS))
+    since, until = (str(self.today - timedelta(days)) for days in (90, 9))
+    self.login(self.alice)
+    self.set_days(contract_db, (since, until))
+    self.sign_out()
+    self.assertNotIn('Χωρίζουμε σαν φίλοι.', self.page(self.PRESS))
+
+  def test_the_team_stays_when_its_owner_goes(self):
+    self.with_diplomas()
+    self.both_sign(self.carol)
+    address = self.for_the_academy(self.carol)
+    self.login(self.carol)
+    self.client.post(address + 'yes/')
+    waits = self.for_the_academy(name='Kenji Drop', country='jp')
+    self.login(self.admin)
+    self.give('academy', self.bob, 'Hilltown')
+    url = '/api/v1/admin/user/?user_keys=%s' % self.alice.key.urlsafe().decode()
+    self.assertEqual(self.client.delete(url).status_code, 200)
+    self.run_tasks()
+    self.assertIsNone(self.contract_at(waits))
+    self.assertEqual(self.on_the_team(), ['carol'])
+    self.login(self.bob)
+    self.assertEqual(self.step(self.contract_at(address), 'end').location, self.STAFF + '#hire')
+    self.assertEqual(self.on_the_team(), [])
+
+  def test_the_press_room_of_the_academy(self):
+    for path in (self.TEAM, self.PRESS):
+      self.assertEqual(self.client.get(path).status_code, 404)
+    self.with_diplomas()
+    zico = self.joins()
+    self.sign_out()
+    self.assertEqual(self.for_search(self.PRESS), (True, True))
+    self.assertEqual(self.for_search(self.TEAM), (True, True))
+    page = self.main_of(self.PRESS)
+    self.assertIn('Κανένα νέο, καλό νέο.', page)
+    self.assertIn('απαντάει η διοίκηση', page)
+    # Whoever still waits for the other signature is news for nobody.
+    for who in (None, self.bob):
+      self.as_anybody(who)
+      self.assertNotIn('Zico', self.page(self.PRESS).split('id="news"')[1])
+    self.pen(self.alice, zico)
+    self.assertIn('Zico Falta: με δίπλωμα', self.main_of(self.PRESS))
+    # With a press officer there is somebody to ask, and a hire is one piece of news.
+    address = self.for_the_academy(name='Tina Abs', country='de', role='press')
+    self.sign(address, 'Tina Abs')
+    self.sign_out()
+    page = self.main_of(self.PRESS)
+    self.assertIn('Tina Abs: στην ομάδα της Academy', page)
+    self.assertNotIn('Tina Abs: με δίπλωμα', page)
+    self.assertNotIn('απαντάει η διοίκηση', page)
+    # What the management says is what is on the blackboard.
+    self.login(self.alice)
+    self.client.post('/academy/board/', data={'text': 'Σήμερα χαλαρά.'})
+    self.assertIn('Σήμερα χαλαρά.', self.main_of(self.PRESS))
+
+  def test_the_team_and_the_press_in_every_language(self):
+    self.with_diplomas()
+    zico = self.joins()
+    self.pen(self.alice, zico)
+    address = self.for_the_academy(zico, 'fitness')
+    self.as_outsider(zico)
+    self.assertNotIn('Η Academy περιμένει την υπογραφή σου', self.page('/'))
+    self.assert_in_every_language(self.TEAM, self.PRESS)
+    self.client.post(address + 'yes/')
+    self.assert_in_every_language(self.TEAM, self.PRESS)
+    self.login(self.alice)
+    self.assert_in_every_language(self.TEAM, self.PRESS)
 
   def test_the_academy_closes_while_somebody_waits(self):
     self.with_diplomas()

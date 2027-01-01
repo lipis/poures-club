@@ -1,34 +1,12 @@
 // The search over a list of people (#ul-search): Admin > Members, and Google Contacts,
-// on a page of their own or in the sheet of a form (site/contact-pick.ts). Accents don't
-// matter, and Greek and Russian letters find Latin ones.
+// on a page of their own or in the sheet of a form (site/contact-pick.ts). A name is found
+// in Greek, in English and in Greeklish (site/greeklish.ts).
+//
+// Whoever isn't in the view that is open is in the list too, hidden (data-elsewhere), so
+// that what somebody types goes through everybody at once.
 import {all} from '../common/dom';
 import {pageSignal} from '../common/page';
-
-const OTHERS = 'αβγδεζηθικλμνξοπρσςτυφχψωабвгдежзиклмнопрстуфхцчшщыэюя';
-const LATIN = [
-  'a v g d e z i th i k l m n x o p r s s t y f ch ps o',
-  'a b v g d e zh z i k l m n o p r s t u f kh ts ch sh sch y e yu ya',
-]
-  .join(' ')
-  .split(' ');
-
-const plain = (text: string): string =>
-  text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-
-const latin = (text: string): string =>
-  Array.from(
-    text.replace(/[ъь]/g, ''),
-    (c) => LATIN[OTHERS.indexOf(c)] ?? c,
-  ).join('');
-
-/** Which of the rows have a word in them, as it is or in Latin letters. */
-export const finds = (search: string): ((typed: string) => boolean) => {
-  const text = plain(search);
-  return (typed) => {
-    const word = plain(typed);
-    return text.includes(word) || text.includes(latin(word));
-  };
-};
+import {finds} from './greeklish';
 
 export const initListSearch = (root: ParentNode = document): void => {
   const input = root.querySelector<HTMLInputElement>('#ul-search');
@@ -36,16 +14,23 @@ export const initListSearch = (root: ParentNode = document): void => {
   const rows = all('#ul-list .ul-row', root).map((row) => ({
     row,
     has: finds(row.dataset.search || ''),
+    isElsewhere: 'elsewhere' in row.dataset,
+    box: row.querySelector<HTMLInputElement>('input[name=user_db]'),
   }));
   const groups = all('#ul-list .ul-group', root);
   const none = root.querySelector<HTMLElement>('#ul-none');
   const total = root.querySelector<HTMLElement>('#ul-total');
+  const empty = root.querySelector<HTMLElement>('#ul-empty');
+  const view = root.querySelector<HTMLElement>('.ul-chip.is-on');
 
   const filter = (): void => {
     const words = input.value.split(/\s+/).filter(Boolean);
     let shown = 0;
-    for (const {row, has} of rows) {
-      row.hidden = !words.every(has);
+    for (const {row, has, isElsewhere, box} of rows) {
+      // Whoever is ticked stays in sight: Delete and Merge are for them too.
+      row.hidden = words.length
+        ? !words.every(has)
+        : isElsewhere && !box?.checked;
       if (!row.hidden) shown += 1;
     }
     // A group heading hides when none of its members match.
@@ -56,7 +41,9 @@ export const initListSearch = (root: ParentNode = document): void => {
       }
       group.hidden = !next || next.classList.contains('ul-group');
     }
-    if (none) none.hidden = shown > 0;
+    if (none) none.hidden = shown > 0 || !words.length;
+    if (empty) empty.hidden = words.length > 0;
+    view?.classList.toggle('is-on', !words.length);
     if (total) {
       const {total: count, text = ''} = total.dataset;
       total.textContent = words.length ? `${shown} of ${count}` : text;

@@ -149,6 +149,14 @@ The pass of `/box/` is drawn for Instagram in `box_story.py`.
 
 How the app gets on an iPhone is in `iphone.py`.
 
+The mountains of Snow are in `mountains.py`, with what somebody has read of each and where. Their
+page is `control/mountain.py`, their weather `mountain_weather.py`, which asks Open-Meteo once an
+hour at most, and `site/mountain.ts` draws the map, with the file that `bin/mountain.py` makes of it.
+
+Who the Academy is, its own team and its press room are in `control/academy_house.py`. The contract
+of somebody on that team has no member on it and `Contract.for_academy`, and `teams.house()` is who
+they are now.
+
 What whoever runs the Academy has in their room is in `branch_desk.py`, `newcomers.py`,
 `academy_calls.py`, `outings.py` and `blackboard.py`. The clubs that it is friends with, and who
 links us with them, are in `academy_friends.py`. Metrisis, the one that measures athletes, has a page
@@ -369,6 +377,9 @@ anything that needs a manual step in the Google Cloud console.
   what everybody sees. `User.username` is the address that comes out of it. Only
   `User.rename()` changes them, both at once. A member that the code calls by name, such as
   the mentor, comes from `User.known()`, because they can pick another username too.
+- **The name of whoever signs up is put in Greek once**, when the account is made
+  (`greek_spelling.py`). One that comes out wrong is a line in `greek_names.py`. The search of
+  the lists reads names in another way, in the browser: `site/greeklish.ts`.
 - **A fan isn't a member, and may have no account.** Whether somebody is one goes through
   `fans.find()` and `fans.sections_of()`, never `User.fan`: that is only their number, which stays
   after they leave, and also when they join the club that they were a fan of. `Fan.idol` stays too,

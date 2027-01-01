@@ -17,8 +17,9 @@
 
 ## one: the teams.Person, or the teams.Job of a contract for the list. who: their account, or a
 ## model.Contract with what somebody typed. here: whose signature is asked for, 'them' or 'boss'.
+## terms, between: what it says, for one that isn't only about the diploma.
 ## caller: what goes between the terms and the signatures, and then under them.
-# macro contract(one, who, boss, their_day, boss_day, here='', is_me=False, known=True)
+# macro contract(one, who, boss, their_day, boss_day, here='', is_me=False, known=True, terms=none, between=none)
   <article class="hire-paper diploma-contract">
     <header class="hire-head">
       <img src="/p/img/academy/mark.svg" alt="">
@@ -35,9 +36,9 @@
       </div>
     </div>
     {{caller('work')}}
-    <p class="hire-between">{{_('Με τις δύο υπογραφές, αυτό το χαρτί γίνεται δίπλωμα.')}}</p>
+    <p class="hire-between">{{between or _('Με τις δύο υπογραφές, αυτό το χαρτί γίνεται δίπλωμα.')}}</p>
     <ol class="contract-terms">
-      # for term in diploma_terms
+      # for term in terms or diploma_terms
         <li>{{_(term)}}</li>
       # endfor
     </ol>

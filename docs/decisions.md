@@ -6,6 +6,9 @@ The short list. If you want to change something here, talk about it first.
 
 - **For fun, for friends.** A feature is worth it if it gets people playing
   more often or makes a better story afterwards.
+- **Privacy comes first.** As simple as that.
+- **No emails.** The site never sends one to a user, whatever it is about. Only the admins may
+  get one, for something internal, and only when it is really necessary.
 - **Tennis first.** The other clubs never push it off the front page. A member
   who doesn't play tennis lands on their own clubs instead, and whoever is new in the
   lobby, with tennis on top.
@@ -23,6 +26,10 @@ The short list. If you want to change something here, talk about it first.
 - **One name for each member: their username.** They write it the way they like, in any
   letters, and that is what everybody sees. The address of their page comes out of it by
   itself, in small Latin letters with dots. When they change it, the old address is gone.
+  Whoever signs up starts with their first name.
+- **Greek names are in Greek.** Whoever signs up as Giorgos Papadopoulos is Γιώργος
+  Παπαδόπουλος here, however Google has it. Names from elsewhere stay as they are, and anybody
+  can change their own.
 - **As few taps as possible, phones first.** Most people are on a phone, next to
   a court or a table.
 - **Photos come from Google Photos, or not at all.** Nobody uploads them. The
@@ -308,11 +315,19 @@ The short list. If you want to change something here, talk about it first.
   forget.
 - **A team is professional, and its jokes are dry.** Six seats, always the same roles,
   and nobody types one: that is also fewer taps.
+- **"Let the Academy be able to hire and send contracts to anyone."** It has a team of its own, and
+  whoever is on it can sit in any box as well: the one has nothing to do with the other. Only its
+  owner sends those contracts, as with the diplomas.
+- **Nobody writes the news of the Academy.** Its press room has only what has really happened, and no
+  words that nobody said.
 - **The Academy starts small.** One quiet link at the bottom, and only what is really there:
   no list of branches before there is a second one.
 - **Skis and a snowboard are one club, Snow.** It is the same lift and the same slope, so there
   is one door, one page and one instructor for both, and nobody is asked which of the two it is.
   The snow falls where Snow is, and not over the whole site.
+- **A mountain has a page, and nobody books or pays on it.** What a day costs is there with the day
+  when somebody has read it, and a bed is a link or a phone of theirs: the club gets nothing for
+  it. What nobody says for sure isn't on it, and it says so. The captain of Snow has the last word.
 - **"Get off your phones, let's go for a run or a hike."** The page of an outing has one
   button. It never says who isn't coming, and nobody is asked why.
 
@@ -538,7 +553,7 @@ The short list. If you want to change something here, talk about it first.
 - Pages from the server, swapped in place with htmx. No big front-end framework.
 - Whoever signs in stays in on that device: there is no box to tick for it.
 - Google is the only sign-in, and phone notifications are the only messages. No
-  passwords, no email: not even a button that writes one. An invitation goes by WhatsApp or
-  as a link.
+  passwords, and no emails to users: not even a button that writes one. An invitation goes by
+  WhatsApp or as a link.
 - The CSS base and the scripts are our own and small. No jQuery, no Bootstrap.
 - Every merge goes live by itself, with no manual step.

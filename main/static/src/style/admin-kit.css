@@ -416,6 +416,14 @@
   }
 }
 
+/* Under an empty view the list is only there for the search (site/list-search.ts). */
+.ul-empty:not([hidden]) {
+  & ~ .ul-list-head,
+  & ~ .ul-list {
+    display: none;
+  }
+}
+
 /* Shows once a member is ticked (site/user.js). */
 .ul-bulk {
   position: sticky;
