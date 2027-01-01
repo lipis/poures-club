@@ -897,8 +897,9 @@ member can host.
   on it, and it is the clock of the room: the time as big as it gets, how long until the cards
   are dealt, "Shuffle up and deal!" when the host starts, and how long they have been playing.
   With one more tap it is Poures TV. It needs no account, it stays on by itself, and an old
-  one from a drawer does fine. There is no name and no money on it, and a while after the
-  night the address opens nothing.
+  one from a drawer does fine. Where a browser can fill the screen there is a button for that in
+  the corner, until it does. There is no name and no money on it, and a while after the night
+  the address opens nothing.
 - **The host starts it whenever everybody is there.** The big button comes out an hour before
   the time that was said, and from the tap on it's ten minutes, whatever the hour: the phone of
   everybody who is coming rings, and there is a countdown on all of them and on every tablet and

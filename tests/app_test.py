@@ -48480,6 +48480,8 @@ class AppTest(unittest.TestCase):
       page = self.page('/room/%s/' % self.room_key(night_db))
       (script,) = re.findall('<script>(.*?)</script>', page, flags=re.S)
       (style,) = re.findall('<style>(.*?)</style>', page, flags=re.S)
+      # A button for the full screen, over the one that takes the tap on all the rest.
+      self.assertLess(page.index('class="touch layer"'), page.index('class="full off"'))
       # Nothing that a browser of 2015 doesn't know.
       code = re.sub(r'//.*', '', script)
       self.assertEqual(
