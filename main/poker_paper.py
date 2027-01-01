@@ -46,10 +46,10 @@ def _join(names):
   return _('{names} και {last}', names=first, last=last)
 
 
-def _names(ids, personas, last=False):
-  """Whoever these are in a sentence, the guests at the end. last: only their last names."""
+def _names(ids, personas):
+  """Whoever these are in a sentence, the guests at the end."""
   known = [personas[one] for one in ids if one in personas]
-  names = [persona.last if last else persona.short for persona in known]
+  names = [persona.hero.name for persona in known]
   others = len(ids) - len(known)
   if others:
     names.append(_('ένα άγνωστο πρόσωπο') if others == 1 else _('{n} άγνωστα πρόσωπα', n=others))
@@ -116,7 +116,7 @@ def _paper(n, night_db, before, elo, changes, personas, inside):
     ref=night_db.ref,
     over='EXTRA! EXTRA!' if night_db.special else 'LATE CITY FINAL',
     date=day,
-    head=_sentence(poker_news.head(story), star=_names(story.star, personas, last=True)),
+    head=_sentence(poker_news.head(story), star=_names(story.star, personas)),
     lead=_(
       poker_news.lead(story),
       n=len(story.who),

@@ -193,7 +193,7 @@ def contender(viewer):
   return chosen and about(
     night,
     _('Το βλέπεις γιατί ίσως κάτσουν. Ίσως και όχι. Το τηλέφωνο δεν το σηκώνουν.'),
-    _('Ίσως κάτσουν απόψε: {names}', names=' · '.join(one.persona.short for one in chosen)),
+    _('Ίσως κάτσουν απόψε: {names}', names=' · '.join(one.persona.hero.name for one in chosen)),
     url=persona_url(chosen[0].persona),
     people=list(zip(chosen, random.sample(poker_promo.RUMOURS, RUNNERS))),
   )
@@ -206,8 +206,8 @@ def chipper(viewer):
   return chosen and about(
     night,
     _('Το βλέπεις γιατί απόψε γράφουν όλοι και δεν λέει τίποτα κανείς.'),
-    '%s: “%s”' % (chosen[0].short, poker_promo.CHIRPS[chosen[0].key]),
-    chirps=[(persona, handle(persona), poker_promo.CHIRPS[persona.key]) for persona in chosen],
+    '%s: “%s”' % (chosen[0].hero.name, poker_promo.CHIRPS[chosen[0].key]),
+    chirps=[(persona, persona.hero.handle, poker_promo.CHIRPS[persona.key]) for persona in chosen],
   )
 
 
@@ -222,10 +222,10 @@ def gratin(viewer):
   return about(
     night,
     _('Το βλέπεις γιατί απόψε κανείς τους δεν βγαίνει. Το γράφουν και με hashtag.'),
-    '%s: “%s”' % (chosen[0].short, posts[0][1]),
+    '%s: “%s”' % (chosen[0].hero.name, posts[0][1]),
     posts=[
       # Whoever liked it is one of them as well.
-      (persona, handle(persona), handle(fan), *post, random.randint(12, 98))
+      (persona, persona.hero.handle, fan.hero.handle, *post, random.randint(12, 98))
       for persona, fan, post in zip(chosen, chosen[SELFIES:], posts)
     ],
   )
@@ -241,12 +241,6 @@ def extra(viewer):
     '%s: %s' % (paper[0], paper[2]),
     paper=paper,
   )
-
-
-def handle(persona):
-  """What they call themselves where people post things, as later in the night
-  (tv/night/press.html)."""
-  return '@' + persona.last.lower().replace(' ', '').replace('’', '')
 
 
 # All of them, for the programme: they are on between the shows as well as in one.

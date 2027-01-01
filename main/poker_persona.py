@@ -98,7 +98,7 @@ def players(nights=None):
   ]
   rest = set(user_dbs) & set(dealt) - {str(row['user']) for row in ranked}
   new = [Player(BY_KEY[dealt[user_id]], None, None, user_dbs[user_id], None) for user_id in rest]
-  return found + sorted(new, key=lambda player: player.persona.short)
+  return found + sorted(new, key=lambda player: player.persona.hero.name)
 
 
 def of(user_db, among=None):

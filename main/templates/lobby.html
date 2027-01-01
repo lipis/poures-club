@@ -79,7 +79,7 @@
           # if first
             <span class="lobby-first">
               # if first.persona
-                {{portrait(first.persona)}} <span>{{first.persona.short}}</span>
+                {{portrait(first.persona)}} <span>{{first.persona.hero.name}}</span>
               # else
                 <img src="{{first.member.avatar_url_size(64)}}" alt=""> <span>{{first.member.nickname or first.member.name}}</span>
               # endif

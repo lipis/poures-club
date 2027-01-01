@@ -31,7 +31,6 @@ import pie
 import poker_cast
 import poker_club
 import poker_cookies
-import poker_heroes
 import poker_notify
 import poker_persona
 import poker_press
@@ -319,7 +318,7 @@ def table_of(show):
       continue
     persona = poker_cast.BY_KEY[show.cast[seat.who][0]]
     is_villain = sides.get(seat.who) == poker_tv.VILLAINS
-    hero = None if is_villain else poker_heroes.of(persona)
+    hero = None if is_villain else persona.hero
     found.append(
       dict(
         n=n, who=seat.who, persona=persona, state=seat.state, hero=hero,

@@ -1,7 +1,8 @@
 ## The characters of the Poker club (poker_cast.py), out of the parts that their look names:
 ## behind the head, the shoulders, the face, and what is on it. What a part looks like is
-## the same for all of them, and the colours are theirs. Under the drawings is whatever
-## their pages share (control/poker_persona.py). The looks are in persona.css.
+## the same for all of them, and the colours are theirs. Over it goes their costume
+## (poker_heroes.py). Under the drawings is whatever their pages share
+## (control/poker_persona.py). The looks are in persona.css.
 
 ## Something on the left of the face, and on the right of it.
 # macro pair(path, fill='none', more='')
@@ -277,11 +278,11 @@
   # endif
 # endmacro
 
-## at: where it is in a bigger drawing, as the attributes of an svg in it.
-# macro face(persona, at='')
+## Without the costume, as the villains sit at their table on Poures TV (tv/night/room.html).
+# macro civil(persona)
   # set skin = persona.skin
   # set hair, on, beard_of, wear = persona.part('hair'), persona.part('hat'), persona.part('beard'), persona.part('wear')
-  <svg {{at|safe or 'class="persona-face"'|safe}} viewBox="0 0 100 100" aria-hidden="true">
+  <svg class="persona-face" viewBox="0 0 100 100" aria-hidden="true">
     <g stroke="#212529" stroke-width="2.600" stroke-linejoin="round" stroke-linecap="round">
       {{behind(hair, on, skin)}}
       {{shoulders(wear, skin)}}
@@ -314,13 +315,126 @@
   </svg>
 # endmacro
 
+## In their costume (poker_heroes.py), which is how everybody knows them: the face, the hair and
+## the beard from above, with a mask, a suit, a cape and an emblem over it.
+# macro lenses()
+  {{pair('M30 48.500Q34 43 40.500 45.500 46.500 48 47 52 43.500 56 37.500 55.500 31 55 30 48.500z', '#fff', 'stroke-width="2"')}}
+# endmacro
+
+# macro domino(fill)
+  <path d="M22 44Q36 35 50 43 64 35 78 44 79 55 68 59.500 57 61 50 54 43 61 32 59.500 21 55 22 44z" fill="{{fill}}"/>
+# endmacro
+
+# macro cape(cloak)
+  <path d="M24 75Q0 82 -9 106H109Q100 82 76 75z" fill="{{cloak[1]}}"/>
+# endmacro
+
+# macro suit(one, cloak)
+  # set fill, shade = one.one
+  # set second, dark = one.two
+  <path d="M5 104Q6 85 28 80L41 76Q50 84 59 76L72 80Q94 85 95 104z" fill="{{fill}}"/>
+  # if one.kind == 'panel'
+    <path d="M31 79L41 76Q50 84 59 76L69 79 64 104H36z" fill="{{second}}"/>
+  # elif one.kind == 'vee'
+    <path d="M18 83L30 79 50 99 70 79 82 83 56 104H44z" fill="{{second}}"/>
+  # elif one.kind == 'sash'
+    <path d="M22 82L33 78 78 104H58z" fill="{{second}}"/>
+  # else
+    <path d="M20 90Q17 96 18 104M80 90Q83 96 82 104M33 84Q40 90 47 88M67 84Q60 90 53 88" fill="none" stroke="{{shade}}" stroke-width="2.200"/>
+  # endif
+  <path d="M39 69Q50 76 61 69L63 79Q50 88 37 79z" fill="{{second if one.kind in ('plain', 'sash') else fill}}"/>
+  # if cloak
+    {{pair('M40 77L29 79Q12 83 7 99 19 88 35 89z', cloak[0])}}
+  # endif
+# endmacro
+
+## On the chest, in a shield of its own.
+# macro badge(hero, ours)
+  <g transform="translate(50 93)">
+    <path d="M-11 -7.500Q0 -12 11 -7.500 11 5 0 11.500 -11 5 -11 -7.500z" fill="#fff" stroke-width="2.200"/>
+    # if hero.sign
+      <path d="{{hero.sign}}" fill="{{ours}}" stroke="none" transform="translate(0 -.6) scale(.84)"/>
+    # else
+      <text y="{{3.600 if hero.emblem|length == 1 else 3}}" font-size="{{14 if hero.emblem|length == 1 else 10.500}}" font-weight="800" text-anchor="middle" fill="{{ours}}" stroke="none">{{hero.emblem}}</text>
+    # endif
+  </g>
+# endmacro
+
+## What is on the head, over whatever of the face it covers.
+# macro mask(one)
+  # set fill, shade = one.one
+  # set second, dark = one.two
+  # if one.kind in ('cowl', 'crest', 'split')
+    # if one.kind == 'crest'
+      <path d="M42 17Q40 -3 64 -7 57 3 59 17z" fill="{{second}}"/>
+    # endif
+    <path d="M26 50Q21 12 50 12T74 50Q75 61 69 68L62 58Q56 55 50 60 44 55 38 58L31 68Q25 61 26 50z" fill="{{fill}}"/>
+    # if one.kind == 'split'
+      <path d="M50 12Q79 12 74 50 75 61 69 68L62 58Q56 55 50 60z" fill="{{second}}"/>
+    # elif one.kind == 'cowl'
+      <path d="M50 13V34M50 34L42 41M50 34L58 41" fill="none" stroke="{{second}}" stroke-width="3.400"/>
+    # endif
+  # elif one.kind == 'helmet'
+    <path d="M25 56Q19 9 50 9T75 56L73 70 64 76 62 59Q50 53 38 59L36 76 27 70z" fill="{{fill}}"/>
+    <path d="M45 10H55V40L50 45 45 40z" fill="{{second}}"/><path d="M28 39Q39 34 45 40M72 39Q61 34 55 40" fill="none" stroke="{{shade}}"/>
+  # elif one.kind == 'full'
+    <path d="M26 46Q23 13 50 13T74 46V53Q74 77 50 80 26 77 26 53z" fill="{{fill}}"/>
+    <path d="M50 14V42M34 66Q50 74 66 66" fill="none" stroke="{{second}}" stroke-width="2.200"/>
+  # elif one.kind == 'hood'
+    <path d="M50 5Q14 5 17 50 19 77 36 87 26 62 30 42 34 27 50 27T70 42Q74 62 64 87 81 77 83 50 86 5 50 5z" fill="{{fill}}"/><path d="M50 27Q34 27 30 42 26 62 36 87M50 27Q66 27 70 42 74 62 64 87" fill="none" stroke="{{second}}" stroke-width="2.200"/>
+    {{domino(shade)}}
+  # elif one.kind == 'bandit'
+    {{domino(fill)}}
+    <path d="M28 59Q50 69 72 59L68 75 50 86 32 75z" fill="{{second}}"/><path d="M36 67Q50 74 64 67" fill="none" stroke="{{dark}}" stroke-width="2"/>
+  # else
+    {{domino(second if one.kind == 'tiara' else fill)}}
+    # if one.kind == 'tiara'
+      <path d="M27 36Q39 34 44 26L50 14 56 26Q61 34 73 36L72 41Q60 38 50 34 40 38 28 41z" fill="{{fill}}"/><path d="M50 24v3" stroke="{{second}}" stroke-width="4.500"/>
+    # endif
+  # endif
+  {{lenses()}}
+# endmacro
+
+## at: where it is in a bigger drawing, as the attributes of an svg in it.
+# macro face(persona, at='')
+  # set hero = persona.hero
+  # set skin = persona.skin
+  # set cover, wear = hero.part('mask'), hero.part('suit')
+  # set hair = persona.part('hair') if cover.kind not in ('cowl', 'crest', 'split', 'helmet', 'full', 'hood') else none
+  # set beard_of = persona.part('beard') if cover.kind not in ('full', 'bandit') else none
+  <svg {{at|safe or 'class="persona-face is-hero"'|safe}} viewBox="0 0 100 100" aria-hidden="true">
+    <g stroke="#212529" stroke-width="2.600" stroke-linejoin="round" stroke-linecap="round">
+      # if hero.cloak
+        {{cape(hero.cloak)}}
+      # endif
+      {{behind(hair, none, skin)}}
+      {{suit(wear, hero.cloak)}}
+      {{pair('M30 45Q21 43 22.500 51T31 57z', skin[0])}}
+      <path d="M29 44Q29 21 50 21T71 44V52Q71 74 50 77 29 74 29 52z" fill="{{skin[0]}}"/>
+      # if beard_of
+        {{beard(beard_of)}}
+      # endif
+      <path d="M50 53Q54 58.500 48.500 59.500" fill="none" stroke-width="2.200"/>
+      {{mouth('smirk' if persona.look.mouth == 'flat' else persona.look.mouth, beard_of)}}
+      # if hair
+        {{front(hair)}}
+      # endif
+      {{mask(cover)}}
+      {{badge(hero, wear.one[0] if wear.one[0] not in ('#f8f9fa', '#dee2e6') else wear.two[0])}}
+      # if hair and hair.kind == 'braids'
+        {{braids(hair)}}
+      # endif
+    </g>
+  </svg>
+# endmacro
+
 ## Their picture: the face over the flag, in a frame of any size.
 # macro portrait(persona, look='')
   <span class="persona fi fi-{{persona.flag}} {{look}}" aria-hidden="true">{{face(persona)}}</span>
 # endmacro
 
 # macro stage_name(persona)
-  <span class="staff-first">{{persona.first}} “{{persona.nick}}”</span> <b>{{persona.last}}</b>
+  <span class="staff-first">{{persona.name}}</span> <b>{{persona.hero.name}}</b>
 # endmacro
 
 ## The two cards they like the most.
@@ -342,6 +456,7 @@
       {{chip}}
       <h1 class="staff-name">{{stage_name(persona)}}</h1>
       <p><span class="team-flag fi fi-{{persona.flag}}" aria-hidden="true"></span> <span data-nation="{{persona.flag}}">{{persona.country}}</span></p>
+      <p class="persona-power" lang="en">{{persona.hero.power}}</p>
       {{caller()}}
     </div>
     {{numbers}}

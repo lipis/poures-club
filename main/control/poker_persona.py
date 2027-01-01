@@ -60,7 +60,7 @@ def persona(key):
   return flask.render_template(
     'poker/persona.html',
     html_class='clubs-page',
-    title=player.persona.name,
+    title=player.persona.hero.name,
     player=player,
     career=career,
     hand=poker_career.hand(player.persona.hand, career),
@@ -190,7 +190,7 @@ def persona_save():
   if key not in poker_cast.BY_KEY or not poker_persona.of(user_db):
     flask.abort(400)
   if poker_persona.pick(user_db, key):
-    name = poker_cast.BY_KEY[key].short
+    name = poker_cast.BY_KEY[key].hero.name
     flask.flash(_('Χάρηκα, {name}.', name=name), category='success')
   else:
     flask.flash(_('Μόλις την πήρε κάποιος άλλος. Διάλεξε μία ελεύθερη.'), category='danger')

@@ -4725,7 +4725,7 @@ DA = {
   'Διάλεξε περσόνα': 'Vælg en persona',
   'Χάρηκα, {name}.': 'Hyggeligt at møde dig, {name}.',
   'Μόλις την πήρε κάποιος άλλος. Διάλεξε μία ελεύθερη.': 'Den har en anden lige taget. Vælg en, der er ledig.',
-  'Πίσω από τα γυαλιά': 'Bag solbrillerne',
+  'Πίσω από τη μάσκα': 'Bag masken',
   'Νίκες σε τουρνουά': 'Turneringssejre',
   'Μέσα στα λεφτά': 'I pengene',
   'Καθαρά': 'Netto',

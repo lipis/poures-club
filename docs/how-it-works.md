@@ -777,13 +777,14 @@ rest of the crew it is there from the moment that the captain or an admin lets i
 back door, with one tap, and gone with another. Then it doesn't say which day it was, nor who
 asked for more chips.
 
-**Out there everybody who plays is somebody else**, as if they were Gus Hansen or Phil
-Hellmuth: a character from another country, with a stage name, a face, a flag and the hand
-they like the most. All of them hang next to the door with their Elo, and each has a page,
+**Out there everybody who plays is a superhero**. They come from another country, as if they
+were Gus Hansen or Phil Hellmuth, with a stage name, a flag and the hand they like the most,
+and lead a double life: a hero name, a costume and a power. They are our own, and in nobody
+else's comics. All of them hang next to the door with their Elo, and each has a page,
 as the tennis players do: how many times they finished first, second and third, the highest
 Elo they ever had, and their days at No. 1. They are dealt at random, and whoever wants
 another one picks it. Who is who is for the club to know: on the same page its members find
-the player behind the shades, with their year, their career and their last nights.
+the player behind the mask, with their year, their career and their last nights.
 
 Every one of them **holds a hand of seven cards**. Two are the ones they like the most, and the
 five on the table are their last five tournaments: a first place is an ace, a second one a
@@ -914,11 +915,11 @@ member can host.
   with confetti. Whoever runs the night can see it all before, and that tells nobody. If the
   video doesn't play, or that device is asleep by then, the night starts without it.
 - **Whoever watches it at home sees two final tables**, heroes against villains. The heroes sit
-  on a roof over Manhattan, and everybody in the club has a costume, a name and a power for it.
-  The villains are down in the cellar, and look like they always do. Who sits where comes from
-  the real tables when there are two, and else every second one is a villain. Three people or
-  fewer are all heroes, at one table. The chips in front of them say who has put more on the
-  table, and never how much.
+  on a roof over Manhattan, in their costumes. The villains are down in the cellar, without
+  theirs and under the names of their other life. Who sits where comes from the real tables
+  when there are two, and else every second one is a villain. Three people or fewer are all
+  heroes, at one table. The chips in front of them say who has put more on the table, and
+  never how much.
 - Whoever is coming hears it once on the day, while the shops are still open, with what they
   said that they bring.
 - **Whoever comes only for the company has a lobby**, with a sofa, a fire, champagne and sushi.
