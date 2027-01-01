@@ -92,30 +92,6 @@
   </svg>
 # endmacro
 
-## A cigar that somebody has put down for a moment. It gets shorter through the night
-## (bags.burnt()), and the ash stays.
-# macro cigar(size=78, burnt=0)
-  # set gone = burnt * 44
-  <svg class="bar-cigar" viewBox="0 0 130 96" width="{{size}}" height="{{size * 96 // 130}}" aria-hidden="true">
-    <g transform="translate({{gone}} {{gone * 0.14}})"><g class="bar-smoke" fill="none" stroke="var(--oc-gray-1)" stroke-width="5" stroke-linecap="round"><path d="M22 40Q12 30 21 20T18 2"/><path d="M30 38Q38 28 29 18T34 0"/></g></g>
-    <g stroke="var(--oc-gray-9)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
-      <path d="M18 66H118L108 87Q106 91 101 91H35Q30 91 28 87z" fill="var(--oc-gray-6)"/>
-      <path d="M12 58H124Q126 68 116 69H20Q10 68 12 58z" fill="var(--oc-gray-4)"/>
-      <g transform="rotate(8 70 52)">
-        # if gone
-          <path d="M{{26 - gone * 0.1}} 65Q{{26 + gone * 0.4}} {{62 - gone * 0.3}} {{26 + gone * 0.9}} 60z" fill="var(--oc-gray-3)" stroke-width="3"/>
-        # endif
-        <path d="M{{34 + gone}} 41H108Q117 41 117 49.500T108 58H{{34 + gone}}z" class="bar-leaf"/>
-        <path d="M84 41h15v17H84z" fill="var(--oc-red-7)"/><path d="M91.500 41v17" stroke="var(--oc-yellow-4)" stroke-width="4"/>
-        <g transform="translate({{gone}} 0)"><path d="M24 42.500Q18 49 24 57H36V41.500z" fill="var(--oc-gray-3)"/><path class="bar-ember" d="M35 43V56" stroke="var(--oc-orange-6)" stroke-width="5"/></g>
-        # if gone < 26
-          <path d="M{{46 + gone}} 47H76" class="bar-vein" fill="none"/>
-        # endif
-      </g>
-    </g>
-  </svg>
-# endmacro
-
 ## A slice of the pie of the new year, with a bite of sugar on top (pie.py).
 # macro slice(size=62)
   <svg class="bar-slice" viewBox="0 0 120 84" width="{{size}}" height="{{size * 84 // 120}}" aria-hidden="true">

@@ -46883,8 +46883,7 @@ class AppTest(unittest.TestCase):
       self.assertEqual((table(page), asks(page)), (empty, is_asked), user_db.username)
       if user_db != self.bob:  # who reads the invitation, and has no list of them there
         self.assertEqual(listed(page), [('', 'empty')] * 3)
-      for what in ('bar-champagne', 'bar-cigar'):
-        self.assertEqual(page.count('class="%s"' % what), 1)
+      self.assertEqual(page.count('class="bar-champagne"'), 1)
     # What comes out of the bottle they bring, and one tap says something else.
     self.login(self.bob)
     page = self.act(url, do='pack', thing='jameson')
