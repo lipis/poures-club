@@ -1334,11 +1334,11 @@ it at the bottom of every page.
   they like and send it by hand. The link in it opens for one person, for a month, and whoever
   says yes there with their Google account is in. It can be taken back, and a no needs no
   reason.
-- **It gets everybody out.** The owner says what it is (a run, a ride, a hike or a day in the
-  snow), when and from where. The same one a week later takes one tap. The clubs it is for hear
-  of it after ten minutes, and there is a message for WhatsApp too. "I'm in" is one tap, for
-  anybody in the crew, and whoever is in stands at the start line as their animal, or in the
-  snow as a potato on skis or on a snowboard. If it moves or it is off, only they hear of it,
+- **It gets everybody out.** The owner says what it is (a run, a ride, a hike, a day in the snow
+  or one at Metrisis), when and from where. The same one a week later takes one tap. The clubs it
+  is for hear of it after ten minutes, and there is a message for WhatsApp too. "I'm in" is one
+  tap, for anybody in the crew, and whoever is in stands at the start line as their animal, or in
+  the snow as a potato on skis or on a snowboard. If it moves or it is off, only they hear of it,
   and they get a reminder the evening before.
 - **Its page has a blackboard.** The owner writes on it, right there on the page, or puts up one
   of our ideas, and it wipes itself in two weeks. It has room for one photo of the crew too, from
@@ -1352,6 +1352,12 @@ it at the bottom of every page.
   on WhatsApp. Somebody of the other club signs there with their name and no account, or says "not
   this time". With both signatures the page says that they are a partner, and since when. Without an
   answer the link closes in a month, and either of the two can end it at any time.
+- **Metrisis measures athletes, and is a friend from the start.** It is at the Kaftanzoglio in
+  Thessaloniki, and has a page at `/academy/metrisis/` with what they measure in each of our four
+  sports and what to know before you go. A time in a race moves a treadmill there and says about how
+  much air is behind it, and whoever has records here finds their own. Whoever has been measured
+  puts their real number next to that, and it never leaves their device. The owner calls the crew
+  there as they do for a run.
 - **Something good gets a page.** The owner picks an athlete with one tap, for a record that is
   on the site anyway, and the page makes itself: them with a medal, what they did once more from
   the start, and everything that came before it. A word on its blackboard is up to the owner, who

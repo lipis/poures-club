@@ -82,6 +82,7 @@ import {initListSearch} from './list-search';
 import {initLive} from './live';
 import {initLounge} from './lounge';
 import {initMatches} from './matches';
+import {initMetrisis} from './metrisis';
 import {initMtvStudio} from './mtv-studio';
 import {initMyRuns} from './my-runs';
 import {initNandi} from './nandi';
@@ -182,6 +183,7 @@ export const initPage = (): void => {
   if (html.contains('user-list')) initUserList();
   if (html.contains('user-merge')) initUserMerge();
   initAcademyNow();
+  initMetrisis();
   initAgents();
   initAnnex();
   initClear();

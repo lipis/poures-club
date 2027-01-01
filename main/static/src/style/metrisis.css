@@ -1,0 +1,348 @@
+/* Metrisis, the friend of the Academy that measures athletes (academy/metrisis.html). */
+.history-page .metrisis-hero {
+  background: linear-gradient(135deg, var(--oc-blue-9), var(--oc-teal-9));
+  p {
+    max-width: 46ch;
+    margin: 0;
+    color: var(--oc-white);
+    font-size: 18px;
+  }
+  .metrisis-way {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    align-items: center;
+    max-width: none;
+    margin: 0 0 14px;
+    color: var(--oc-lime-3);
+    font-family: var(--font-family-display);
+    font-size: 21px;
+    font-weight: 800;
+  }
+}
+.metrisis-back {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 44px;
+  color: var(--oc-white);
+  font-weight: 700;
+  &:hover,
+  &:focus {
+    color: var(--oc-lime-3);
+  }
+}
+.metrisis-go {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+  .btn {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    min-height: 44px;
+    border-color: transparent;
+    font-weight: 700;
+  }
+}
+
+/* The road and the mask ------------------------------------------------------ */
+.history-page .metrisis-air.story-card {
+  --step: 0.4s;
+  display: grid;
+  overflow: hidden;
+  margin: 0 0 30px;
+  padding: 0;
+  @media (--laptop-up) {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) minmax(0, 4fr);
+  }
+  h2 {
+    margin: 0 0 4px;
+    font-size: 26px;
+    font-weight: 800;
+    text-align: left;
+  }
+  p {
+    margin: 0;
+    color: var(--oc-gray-7);
+    font-size: 16px;
+  }
+  small {
+    color: var(--oc-gray-7);
+    font-size: 14px;
+  }
+}
+.metrisis-room {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 20px;
+  background: linear-gradient(to top, var(--oc-blue-2), var(--oc-blue-0));
+  text-align: center;
+  .metrisis-air & > p {
+    color: var(--oc-blue-9);
+    font-weight: 600;
+    > b {
+      font-family: var(--font-family-display);
+      font-size: 24px;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+}
+.metrisis-mill {
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto 6px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .metrisis-belt {
+    animation: metrisis-belt var(--step) linear infinite;
+  }
+  .metrisis-runner {
+    animation: metrisis-hop calc(var(--step) / 2) ease-in-out infinite alternate;
+  }
+  .metrisis-leg {
+    transform-origin: 38px 48px;
+    animation: metrisis-leg var(--step) ease-in-out infinite alternate;
+    &.is-back {
+      transform-origin: 27px 47px;
+      animation-direction: alternate-reverse;
+    }
+  }
+  .metrisis-pulse {
+    stroke-dasharray: 100;
+    animation: metrisis-pulse calc(var(--step) * 4) linear infinite;
+  }
+}
+@keyframes metrisis-belt {
+  to {
+    stroke-dashoffset: 26;
+  }
+}
+@keyframes metrisis-hop {
+  to {
+    transform: translateY(-3px);
+  }
+}
+@keyframes metrisis-leg {
+  from {
+    transform: rotate(-32deg);
+  }
+  to {
+    transform: rotate(38deg);
+  }
+}
+@keyframes metrisis-pulse {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+.metrisis-road,
+.metrisis-mask {
+  min-width: 0;
+  padding: 24px;
+  @media (--phone) {
+    padding: 20px 18px;
+  }
+}
+.metrisis-races {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 14px 0 10px;
+  label {
+    position: relative;
+    margin: 0;
+    font-weight: 700;
+  }
+  input {
+    position: absolute;
+    opacity: 0;
+  }
+  span {
+    display: grid;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 10px;
+    background: var(--oc-gray-1);
+    color: var(--oc-gray-8);
+    font-size: 15px;
+    cursor: pointer;
+  }
+  :checked + span {
+    background: var(--oc-blue-8);
+    color: var(--oc-white);
+  }
+  :focus-visible + span {
+    outline: 3px solid var(--oc-blue-3);
+  }
+}
+.metrisis-time {
+  display: block;
+  padding: 0;
+  color: var(--oc-gray-9);
+  font-family: var(--font-family-display);
+  font-size: clamp(44px, 6vw, 60px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+.metrisis-road {
+  [type='range'] {
+    width: 100%;
+    height: 44px;
+    margin: 0;
+    accent-color: var(--oc-blue-8);
+    cursor: pointer;
+  }
+  dl {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 20px;
+    margin: 14px 0;
+    @media (--phone) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    > div {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 0;
+      border-top: 1px solid var(--oc-gray-2);
+      &.is-on {
+        color: var(--oc-blue-8);
+      }
+    }
+  }
+  dt {
+    font-size: 14px;
+    font-weight: 500;
+  }
+  dd {
+    margin: 0;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+}
+.metrisis-result {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  min-height: 76px;
+}
+.history-page .metrisis-air .metrisis-number {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: var(--oc-blue-9);
+  font-size: 15px;
+  font-weight: 700;
+  &[hidden] {
+    display: none;
+  }
+  > b {
+    font-family: var(--font-family-display);
+    font-size: 48px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+  small {
+    display: block;
+    font-weight: 500;
+  }
+}
+.metrisis-mask {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--oc-gray-0);
+  form {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    &[hidden] {
+      display: none;
+    }
+  }
+  label {
+    margin: 0;
+    font-size: 15px;
+  }
+  .form-control {
+    height: 48px;
+    margin-top: 6px;
+    font-size: 20px;
+  }
+  .btn {
+    min-height: 44px;
+  }
+  .btn[hidden] {
+    display: none;
+  }
+  .btn-link {
+    align-self: flex-start;
+    padding-left: 0;
+    color: var(--oc-gray-7);
+  }
+  > small {
+    margin-top: auto;
+  }
+}
+
+/* What they measure, and before somebody goes -------------------------------- */
+.history-page .metrisis-title {
+  margin: 0 0 14px;
+  font-size: 28px;
+  font-weight: 800;
+  text-align: left;
+}
+.metrisis-tests {
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+  li {
+    padding: 7px 0;
+    border-top: 1px solid var(--oc-gray-2);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .bi {
+    color: var(--sport);
+  }
+}
+.history-page :is(.metrisis-before, .metrisis-call).story-card {
+  margin: 0 0 18px;
+  padding: 24px;
+  h2 {
+    margin: 0 0 14px;
+    font-size: 26px;
+    font-weight: 800;
+    text-align: left;
+  }
+}
+.metrisis-before ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 16px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  li {
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr);
+    gap: 10px;
+    font-size: 16px;
+  }
+  .bi {
+    color: var(--oc-blue-8);
+    font-size: 21px;
+  }
+}

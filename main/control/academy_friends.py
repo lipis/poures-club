@@ -11,6 +11,7 @@ import academy
 import academy_friends
 import academy_store
 import club_notify
+import metrisis
 import model
 import outings
 import push
@@ -112,7 +113,10 @@ def academy_friend_save(club_id=None):
   may_or_404(academy.runs_garmin)
   tapped_or_400()
   said = flask.request.form
-  is_done = academy_friends.save(said.get('name'), said.get('line'), said.get('url'), club_id)
+  line = said.get('line')
+  if line == _(metrisis.LINE):
+    line = metrisis.LINE  # untouched, and still in the language of whoever reads it
+  is_done = academy_friends.save(said.get('name'), line, said.get('url'), club_id)
   return there(
     is_done, 'Θέλει ένα όνομα που δεν είναι ήδη εδώ, και αν έχει site, μια σωστή διεύθυνση.'
   )

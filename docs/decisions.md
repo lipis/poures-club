@@ -417,9 +417,13 @@ The short list. If you want to change something here, talk about it first.
 - What the blackboard of the Academy says is for everybody. The photo on it is of the crew and
   for the crew, and nobody else hears that there is one.
 - The clubs that the Academy is friends with are for everybody, and nobody is a friend before
-  whoever runs the Academy has written so. Our external consultants there have signed nothing with
+  whoever runs the Academy has written so. Only Metrisis is there from the start, and it goes like
+  any other. Our external consultants there have signed nothing with
   us, so only the crew reads their names, and everybody else hears how many they are. One of us who
   is there can take themselves off.
+- **What a body can do is nobody's business.** A record is for everybody, but the VO2 max that
+  comes out of it is only for whoever ran it. What somebody was measured with stays on their own
+  device and never comes here, and no page says what came out of a day at Metrisis.
 - A partnership agreement with another club is a paper between friends: no money, and either of the
   two ends it. Whoever has its link signs for their club, and we don't ask who they are. That we are
   partners is for everybody. The paper and the names on it are for whoever runs the Academy and for
