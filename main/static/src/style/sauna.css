@@ -1,0 +1,320 @@
+/* The sauna of the Academy (macro/sauna.html, academy/sauna.html): all of it is wood, and the
+   light comes from the stove. */
+.sauna-scene {
+  background: var(--oc-orange-3);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sauna-steam {
+    animation: sauna-steam 4s ease-in-out infinite alternate;
+  }
+}
+@keyframes sauna-steam {
+  from {
+    opacity: 0.35;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(-4px);
+  }
+}
+
+/* On the page of the Academy ------------------------------------------------ */
+.history-page .sauna-facility.story-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  margin: 0 0 18px;
+  padding: 0;
+  @media (--tablet-up) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    > .academy-scene {
+      height: 100%;
+      min-height: 220px;
+    }
+  }
+}
+.sauna-facility-text {
+  align-self: center;
+  padding: 20px;
+  @media (--tablet-up) {
+    padding: 28px;
+  }
+  > h2 {
+    margin: 0 0 4px;
+    font-size: 28px;
+    font-weight: 800;
+  }
+  > p {
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.45;
+  }
+  > .btn {
+    min-height: 44px;
+    margin-top: 16px;
+    padding: 10px 18px;
+  }
+}
+
+/* Its own page -------------------------------------------------------------- */
+.sauna-hero {
+  display: grid;
+  overflow: hidden;
+  margin: 12px 0 18px;
+  border-radius: 20px;
+  background: var(--oc-gray-9);
+  color: var(--oc-white);
+  @media (--tablet-up) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  > .academy-scene {
+    @media (--tablet-up) {
+      order: 1;
+      height: 100%;
+      min-height: 260px;
+    }
+  }
+}
+.history-page .sauna-hero-text {
+  align-self: center;
+  padding: 22px 20px 24px;
+  @media (--tablet-up) {
+    padding: 32px;
+  }
+  > h1 {
+    margin: 12px 0 8px;
+    font-size: clamp(36px, 5vw, 60px);
+    font-weight: 800;
+    line-height: 1.05;
+    color: var(--oc-white);
+  }
+  > p {
+    margin: 0;
+    font-size: 18px;
+    line-height: 1.45;
+  }
+  > .btn {
+    min-height: 44px;
+    margin-top: 18px;
+    padding: 10px 18px;
+  }
+}
+.history-page .sauna-heat.story-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  margin: 0 0 18px;
+  padding: 0;
+  @media (--tablet-up) {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+}
+.sauna-words {
+  padding: 20px;
+  @media (--tablet-up) {
+    padding: 26px 24px;
+  }
+  > :is(h2, p) {
+    margin: 0 0 6px;
+    overflow-wrap: anywhere;
+  }
+  > h2 {
+    font-size: clamp(24px, 3.2vw, 32px);
+    font-weight: 800;
+    line-height: 1.15;
+  }
+  > p {
+    font-size: 17px;
+    line-height: 1.4;
+  }
+  > .sauna-kicker {
+    color: var(--oc-orange-9);
+    font-weight: 700;
+  }
+  > .sauna-free {
+    color: var(--oc-gray-7);
+    font-weight: 600;
+  }
+  > .outing-said {
+    width: fit-content;
+  }
+  > .outing-said.is-off {
+    background: var(--oc-gray-2);
+    color: var(--oc-gray-8);
+  }
+  .btn {
+    min-height: 44px;
+  }
+}
+/* Every row of them sits on a bench of its own, in front of the boards of the wall. */
+.sauna-bench {
+  --wide: 92px;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-end;
+  justify-content: center;
+  overflow: hidden;
+  margin: 0;
+  padding: 18px 8px 0;
+  background: repeating-linear-gradient(to bottom, var(--oc-orange-3) 0 26px, var(--oc-orange-4) 26px 28px);
+  list-style: none;
+  @media (--phone) {
+    --wide: 78px;
+  }
+  > li {
+    position: relative;
+    display: flex;
+    flex: 0 0 var(--wide);
+    flex-direction: column;
+    justify-content: flex-end;
+    min-width: 0;
+    min-height: 126px;
+    padding: 0 3px 8px;
+    text-align: center;
+    &::before {
+      position: absolute;
+      z-index: -1;
+      inset: auto -100vw 0;
+      height: 46px;
+      border-top: 5px solid var(--oc-orange-1);
+      background: color-mix(in srgb, var(--oc-orange-9) 55%, var(--oc-gray-8));
+      content: '';
+    }
+  }
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  b {
+    overflow: hidden;
+    max-width: 100%;
+    margin: 0 auto;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--oc-white);
+    color: var(--oc-gray-9);
+    font-size: 13px;
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* A folded towel keeps the place. */
+  > .is-free > span {
+    width: 48px;
+    height: 16px;
+    margin: 0 auto 38px;
+    border: 2px solid var(--oc-gray-8);
+    border-radius: 5px;
+    background: linear-gradient(to right, var(--oc-white) 60%, var(--oc-teal-4) 60% 76%, var(--oc-white) 76%);
+  }
+}
+.sauna-heat.is-off > .sauna-bench {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+.sauna-cold > p {
+  margin: 0;
+  font-size: 18px;
+}
+
+.sauna-row {
+  display: grid;
+  gap: 18px;
+  align-items: start;
+  margin-bottom: 24px;
+  @media (--tablet-up) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @media (--desktop-up) {
+    &.is-run {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  > .story-card {
+    margin: 0;
+  }
+  > .story-card > h2 {
+    margin: 0 0 14px;
+    font-size: 24px;
+    font-weight: 800;
+    > small {
+      color: var(--oc-gray-6);
+    }
+  }
+  .btn,
+  .form-control {
+    min-height: 44px;
+  }
+}
+.sauna-form {
+  display: grid;
+  gap: 12px;
+  > label {
+    margin: 0;
+    color: var(--oc-gray-7);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .form-control {
+    margin-top: 4px;
+    color: var(--ui-text);
+    font-weight: 400;
+  }
+}
+.sauna-light .sauna-off {
+  margin-top: 6px;
+  padding-left: 0;
+  color: var(--oc-red-8);
+}
+.sauna-members {
+  > ul {
+    margin: 0 0 14px;
+    padding: 0;
+    list-style: none;
+  }
+  > ul > li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 0;
+    + li {
+      border-top: 1px solid var(--oc-gray-2);
+    }
+    > b {
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .btn {
+      min-width: 44px;
+      color: var(--oc-gray-6);
+    }
+  }
+}
+.sauna-pick {
+  display: flex;
+  gap: 8px;
+  > .form-control {
+    flex: 1;
+    min-width: 0;
+  }
+}
+.history-page .sauna-members > .sauna-small {
+  margin: 10px 0 0;
+  color: var(--oc-gray-6);
+  font-size: 14px;
+}
+.sauna-leave {
+  margin-top: 12px;
+  > summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--oc-gray-7);
+    cursor: pointer;
+  }
+}

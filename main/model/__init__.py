@@ -56,6 +56,7 @@ from .pack import Pack
 from .meetup import Meetup
 from .mountain import Mountain
 from .outing import Outing
+from .sauna import Sauna
 from .blackboard import Blackboard
 from .blackboard import BlackboardImage
 from .club_invites import ClubInvites

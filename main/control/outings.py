@@ -19,6 +19,7 @@ import metrisis
 import model
 import outings
 import push
+import sauna
 import slam_store
 import util
 
@@ -252,6 +253,7 @@ def outing_off(outing_id, do):
 @auth.cron_required
 def admin_cron_outings():
   now = datetime.utcnow()
-  line = 'cron.outings told=%d over=%d' % (outings.evening_before(now), outings.forget_old(now))
+  told, over = outings.evening_before(now), outings.forget_old(now)
+  line = 'cron.outings told=%d over=%d sauna=%d' % (told, over, sauna.forget_old(now))
   app.logger.info(line)
   return line

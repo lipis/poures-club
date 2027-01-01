@@ -12,6 +12,7 @@
 # import 'macro/diploma.html' as papers with context
 # import 'macro/athlete_animal.html' as zoo
 # import 'macro/outing.html' as out with context
+# import 'macro/sauna.html' as steam with context
 # import 'macro/snow.html' as snow
 
 # block content
@@ -91,6 +92,8 @@
           </span>
         </a>
       # endif
+
+      {{steam.facility(enters_sauna())}}
 
       <div class="academy-house">
         <div class="academy-people">

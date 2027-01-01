@@ -21666,6 +21666,231 @@ class AppTest(unittest.TestCase):
     self.login(self.newcomer('zoe'))
     self.assert_in_every_language(self.OUT)
 
+  SAUNA = '/academy/sauna/'
+
+  def lights_it(self, days=3, clock='20:00', **said):
+    """Whoever is signed in says when the sauna is hot. Returns what is kept of it."""
+    day = day_in_greece() + timedelta(days)
+    data = {'at': '%sT%s' % (day, clock), 'seats': '6', **said}
+    self.assertEqual(self.client.post(self.SAUNA + 'light/', data=data).location, self.SAUNA)
+    return self.sauna()
+
+  def sauna(self):
+    import sauna
+
+    return sauna.KEY.get(use_cache=False)
+
+  def in_sauna(self, going=True):
+    return self.client.post(self.SAUNA + 'in/', data={'going': '1' if going else ''})
+
+  def lets_in(self, *user_dbs):
+    for user_db in user_dbs:
+      self.client.post(self.SAUNA + 'members/', data={'user_id': user_db.key.id()})
+
+  def names_of(self, keys):
+    return [key.get().username for key in keys]
+
+  def test_the_sauna_is_a_door_for_everybody_else(self):
+    mia = self.runs_the_athletes()
+    ann, una = (self.model.User.get_by('username', name) for name in ('ann', 'una'))
+    self.login(mia)
+    self.lets_in(ann)
+    self.lights_it(line='Bring the good towels')
+    kenji, _contract = self.in_team(self.bob)
+    zoe = self.newcomer('zoe')
+    button = 'href="%s"' % self.SAUNA
+    for come, status in (
+      (self.sign_out, 404),
+      (lambda: self.login(una), 404),
+      (lambda: self.login(zoe), 404),
+      (lambda: self.as_outsider(kenji), 302),
+    ):
+      come()
+      door = self.main_of(self.SAUNA)
+      for text in ('good towels', '20:00', 'Ann', 'Mia', 'ξεχωριστά μέλη</', 'Κρύα ακόμα'):
+        self.assertNotIn(text, door)
+      # Everybody hears that there is one.
+      self.assertIn('id="sauna"', self.page('/academy/'))
+      self.assertNotIn(button, self.main_of('/academy/'))
+      for to in ('in/', 'leave/', 'light/', 'off/', 'on/', 'members/', 'members/1/out/'):
+        self.assertEqual(self.client.post(self.SAUNA + to).status_code, status, to)
+    self.sign_out()
+    self.assertIn('href="/signin/?next=%s"' % self.SAUNA, self.page(self.SAUNA))
+    # Its members see all of it, and run none of it.
+    self.login(ann)
+    self.assertIn(button, self.main_of('/academy/'))
+    page = self.main_of(self.SAUNA)
+    for text in ('Bring the good towels', '20:00', '<b>Mia</b>', 'Είμαι μέσα'):
+      self.assertIn(text, page)
+    self.assertNotIn('<select', page)
+    for to in ('light/', 'off/', 'on/', 'members/', 'members/1/out/'):
+      self.assertEqual(self.client.post(self.SAUNA + to).status_code, 404, to)
+    self.assertEqual(self.names_of(self.sauna().member_keys), ['ann'])
+    # Without an Academy there is no sauna.
+    self.login(self.admin)
+    self.give('academy', None)
+    self.assertEqual(self.client.get(self.SAUNA).status_code, 404)
+
+  def test_who_is_picked_for_the_sauna(self):
+    mia = self.runs_the_athletes()
+    ann, una = (self.model.User.get_by('username', name) for name in ('ann', 'una'))
+    chess = self.member_of('chess', 'chess')
+    self.run_tasks()
+    self.heard.clear()
+    self.login(mia)
+    self.lets_in(ann, ann, una, chess, self.newcomer('zoe'))
+    self.assertEqual(self.names_of(self.sauna().member_keys), ['ann', 'una'])
+    self.assertNotIn('value="%d"' % ann.key.id(), self.page(self.SAUNA))
+    # A slip that was taken back is no news.
+    self.client.post('%smembers/%d/out/' % (self.SAUNA, una.key.id()))
+    self.run_tasks()
+    self.assertEqual(
+      [(one.to, one.title) for one in self.heard], [('ann', 'Έχεις θέση στη σάουνα')]
+    )
+    # Whoever leaves gives back their place on the bench too.
+    self.lights_it()
+    self.login(ann)
+    self.in_sauna()
+    self.assertEqual(self.names_of(self.sauna().who_keys), ['mia', 'ann'])
+    self.assertEqual(self.client.post(self.SAUNA + 'leave/').location, '/academy/')
+    self.assertEqual(self.names_of(self.sauna().who_keys), ['mia'])
+    self.assertEqual(self.sauna().member_keys, [])
+    self.assertEqual(self.in_sauna().status_code, 404)
+
+  def test_the_benches_of_the_sauna_fill_up(self):
+    mia = self.runs_the_athletes()
+    ann, una = (self.model.User.get_by('username', name) for name in ('ann', 'una'))
+    self.login(mia)
+    self.lets_in(ann, una)
+    for said in (
+      {'days': -1},
+      {'days': 400},
+      {'at': 'soon'},
+      {'seats': '1'},
+      {'seats': '13'},
+      {'seats': ''},
+    ):
+      self.assertIsNone(self.lights_it(**said).starts_at, said)
+    self.lights_it(seats='2')
+    for _twice in range(2):
+      self.login(ann)
+      self.in_sauna()
+    self.login(una)
+    self.assertIn('Γεμάτη', self.main_of(self.SAUNA))
+    self.in_sauna()
+    self.assertIn('Μόλις γέμισε', self.page(self.SAUNA))
+    self.assertEqual(self.names_of(self.sauna().who_keys), ['mia', 'ann'])
+    self.login(ann)
+    self.in_sauna(False)
+    self.login(una)
+    self.in_sauna()
+    self.assertEqual(self.names_of(self.sauna().who_keys), ['mia', 'una'])
+    # Another day is still the same one, and nobody loses their place.
+    self.login(mia)
+    self.lights_it(4, seats='3')
+    self.login(ann)
+    self.in_sauna()
+    self.login(mia)
+    room = self.lights_it(4, seats='2')
+    self.assertEqual((room.seats, self.names_of(room.who_keys)), (3, ['mia', 'una', 'ann']))
+
+  def test_the_phones_hear_of_the_sauna_once(self):
+    mia = self.runs_the_athletes()
+    ann, una = (self.model.User.get_by('username', name) for name in ('ann', 'una'))
+    self.login(mia)
+    self.lets_in(ann, una)
+    self.run_tasks()
+
+    def heard():
+      self.run_tasks()
+      found = sorted((one.to, one.title) for one in self.heard)
+      self.heard.clear()
+      return found
+
+    self.heard.clear()
+    self.lights_it()
+    self.lights_it(line='After the run')  # the second thought is the one that they hear
+    asks = 'Ανάβει η σάουνα. Έρχεσαι;'
+    self.assertEqual(heard(), [('ann', asks), ('una', asks)])
+    self.login(ann)
+    self.in_sauna()
+    self.assertEqual(heard(), [])
+    self.login(mia)
+    self.lights_it(4)
+    self.assertEqual(heard(), [('ann', 'Άλλαξε η σάουνα')])
+    self.client.post(self.SAUNA + 'off/')
+    self.assertEqual(heard(), [('ann', 'Η σάουνα δεν ανάβει τελικά')])
+    self.login(una)
+    self.assertIn('Κρύα ακόμα', self.main_of(self.SAUNA))
+    self.login(mia)
+    self.client.post(self.SAUNA + 'on/')
+    self.assertEqual(heard(), [('ann', 'Η σάουνα ανάβει τελικά')])
+
+  def test_what_is_left_of_the_sauna(self):
+    from api.v1.user import delete_user_dbs
+    import sauna
+
+    mia = self.runs_the_athletes()
+    ann, una = (self.model.User.get_by('username', name) for name in ('ann', 'una'))
+    evening = lambda: self.client.get('/admin/cron/outings/', headers={'X-Appengine-Cron': 'true'})
+    self.login(mia)
+    self.lets_in(ann, una, self.carol)
+    room = self.lights_it(line='After the run')
+    self.login(una)
+    self.in_sauna()
+    self.assertIn('sauna=0', evening().text)
+    # Two accounts of the same member have one place.
+    self.login(self.admin)
+    data = {
+      'user_keys': ','.join(u.key.urlsafe().decode() for u in (self.carol, ann)),
+      'user_key': self.carol.key.urlsafe().decode(),
+      'name': 'Carol',
+      'username': 'carol',
+      'email': 'carol@example.com',
+    }
+    self.assertEqual(self.client.post('/admin/user/merge/', data=data).status_code, 302)
+    places = self.names_of(self.sauna().member_keys)
+    self.assertEqual(sorted(places), ['carol', 'una'])
+    delete_user_dbs([una.key])
+    room = self.sauna()
+    self.assertEqual(
+      (self.names_of(room.member_keys), self.names_of(room.who_keys)), (['carol'], ['mia'])
+    )
+    # Once it's over nobody knows who was in, and the next one is a week later.
+    room.starts_at -= timedelta(4)
+    was = room.starts_at
+    room.put()
+    self.assertIn('sauna=1', evening().text)
+    room = self.sauna()
+    self.assertEqual((room.who_keys, room.line, room.starts_at), ([], '', was))
+    self.assertGreater(sauna.suggested(room, datetime.utcnow())[0], was + timedelta(6))
+
+  def test_the_sauna_in_every_language(self):
+    mia = self.runs_the_athletes()
+    ann = self.model.User.get_by('username', 'ann')
+    self.login(mia)
+    self.assert_in_every_language(self.SAUNA, '/academy/')
+    self.lets_in(ann)
+    room = self.lights_it(line='Towels')
+    self.assert_in_every_language(self.SAUNA, self.BENCH)
+    self.login(ann)
+    self.assert_in_every_language(self.SAUNA)
+    self.client.get('/lang/ru/')
+    self.assertIn('Ещё 5 мест', self.main_of(self.SAUNA))
+    self.client.get('/lang/el/')
+    self.login(mia)
+    self.client.post(self.SAUNA + 'off/')
+    self.assert_in_every_language(self.SAUNA)
+    self.client.post(self.SAUNA + 'on/')
+    room = self.sauna()
+    room.starts_at = datetime.utcnow() - timedelta(hours=1)
+    room.put()
+    self.assertIn('Καίει τώρα', self.main_of(self.SAUNA))
+    self.assertNotIn('id="light"', self.main_of(self.SAUNA))
+    self.assert_in_every_language(self.SAUNA)
+    self.sign_out()
+    self.assert_in_every_language(self.SAUNA)
+
   CHALK = '/academy/board/'
 
   def chalk(self, text='', do=''):

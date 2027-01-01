@@ -179,6 +179,8 @@ on it are worked out in the browser (`site/vo2.ts`).
 The page that an athlete gets there for something good that they did is in `athlete_pages.py`,
 and what it can be for in `deeds.py`.
 
+Its sauna, and who may know when it is hot, is in `sauna.py`.
+
 The guide, one page with a drawing for everything, is in `guide.py` and `control/guide.py`. Its
 drawings are files of Excalidraw in `drawings/`, and `bin/guide_drawings.mjs` makes the pictures
 out of them. `site/guide.ts` draws them again, stroke by stroke.

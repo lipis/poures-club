@@ -462,6 +462,9 @@ The short list. If you want to change something here, talk about it first.
   in a month at the latest.
 - Where we go out to run, to ride or to hike, and when, is only for the crew: everybody else
   finds a door that says nothing about it. Who came is forgotten in a month.
+- That the Academy has a sauna is for everybody. Who its members are, when it is hot and who is in
+  is only for them, for whoever runs the Academy and for the admins. Everybody else finds a door
+  that says nothing about it. Who was in is forgotten by the evening of the next day.
 - What the blackboard of the Academy says is for everybody. The photo on it is of the crew and
   for the crew, and nobody else hears that there is one.
 - The clubs that the Academy is friends with are for everybody, and nobody is a friend before

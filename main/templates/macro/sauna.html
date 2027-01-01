@@ -1,0 +1,110 @@
+## The sauna of the Academy (control/sauna.py): the room itself, the card that everybody sees on
+## the page of the Academy, and the benches with whoever is in. Import it with context.
+# from 'macro/academy_crew.html' import limb
+# from 'macro/potato.html' import body
+
+## A potato on a bench, with the hat of felt that they all wear in there.
+# macro bather(id)
+  {{limb('M25 48Q20 58 27 62L27 73')}}{{limb('M41 48Q50 58 43 62L43 73')}}
+  {{limb('M14 38Q4 46 14 54')}}
+  {{body(id)}}
+  <path d="M14 20Q24 12 31-7 46 2 51 14 32 10 14 20z" fill="#dee2e6"/><path d="M9 24Q32 7 57 17L55 22Q32 14 12 29z" fill="#ced4da"/><path d="M27 6l5-2.500M26 11l7-3" fill="none" stroke="#868e96" stroke-width="1.6"/>
+  {{limb('M50 37Q61 45 51 54')}}
+# endmacro
+
+# macro potato(id)
+  <svg viewBox="-4 -12 74 88" stroke="#343a40" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{bather(id)}}</svg>
+# endmacro
+
+## The stove with its stones. is_hot: also what comes out of it.
+# macro stove(is_hot=true)
+  <g stroke="#343a40" stroke-width="2.4" stroke-linejoin="round">
+    # if is_hot
+      <path class="sauna-steam" d="M14-34q-9-10 0-20t0-20M32-30q-9-10 0-20t0-20M50-34q-9-10 0-20t0-20" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-opacity=".75"/>
+    # endif
+    <path d="M6-4q0-12 11-12 5-10 15-8 9-3 14 8 12 0 12 12z" fill="#868e96"/><path d="M17-16q9 1 9 12M46-16q-10 1-10 12" fill="none"/>
+    <rect x="0" y="-4" width="64" height="56" rx="6" fill="#495057"/><rect x="12" y="10" width="40" height="26" rx="4" fill="{{'#fd7e14' if is_hot else '#343a40'}}"/>
+    # if is_hot
+      <path d="M20 35q-2-10 6-16 1 6 6 2 2-4 1-8 10 6 11 22z" fill="#ffe066" stroke="none"/>
+    # endif
+    <path d="M8 52v8M56 52v8" stroke-width="5"/>
+  </g>
+# endmacro
+
+## All of it, as wide as its card. The bench is at 128.
+# macro scene()
+  <svg class="academy-scene sauna-scene" viewBox="0 0 400 160" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <path d="M-200-60H600V170H-200z" fill="#e8a765"/><path d="M-200 2H600M-200 26H600M-200 50H600M-200 74H600M-200 98H600" stroke="#c98343" stroke-width="2.5"/>
+    <g stroke="#343a40" stroke-width="2.4" stroke-linejoin="round"><path d="M112 100H300V112H112z" fill="#ffd8a8"/><path d="M84 134H300V146H84z" fill="#ffe8cc"/></g>
+    <path d="M124 112v22M288 112v22M98 146v24M288 146v24" stroke="#a9692f" stroke-width="8"/>
+    <g stroke="#343a40" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <g transform="translate(128 29) scale(1.1)">{{bather('sauna-one')}}</g>
+      <g transform="translate(212 29) scale(1.1)">{{bather('sauna-two')}}</g>
+      ## The bucket, and the ladle in it.
+      <path d="M94 110l14-22" stroke-width="4"/><path d="M76 112h28l-4 22H80z" fill="#a9692f"/><path d="M77.500 119h25" stroke-width="1.800"/>
+    </g>
+    <g transform="translate(316 98)">{{stove()}}</g>
+  </svg>
+# endmacro
+
+## That there is one, for everybody. enters: whether they have a place in it.
+# macro facility(enters)
+  <section class="story-card sauna-facility" id="sauna">
+    {{scene()}}
+    <div class="sauna-facility-text">
+      <h2>{{_('Η σάουνα')}}</h2>
+      <p>{{_('Μόνο για τα ξεχωριστά μέλη της Ακαδημίας.')}} {{_('Οι υπόλοιποι ιδρώνουμε έξω.')}}</p>
+      # if enters
+        <a class="btn btn-primary" href="{{url_for('academy_sauna')}}">{{_('Μπες μέσα')}} <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
+      # endif
+    </div>
+  </section>
+# endmacro
+
+## Whoever is in, and a towel for every place that is free.
+# macro benches(heat)
+  <ul class="sauna-bench">
+    # for who in heat.who
+      <li>{{potato('bather-%d'|format(loop.index))}} <b>{{who.nickname or who.name}}</b></li>
+    # endfor
+    # if not heat.is_off
+      # for _free in range(heat.free)
+        <li class="is-free" aria-hidden="true"><span></span></li>
+      # endfor
+    # endif
+  </ul>
+# endmacro
+
+## When it is hot, and "I'm in".
+# macro heat_card(heat, tap, runs)
+  <section class="story-card sauna-heat {{'is-off' if heat.is_off}}">
+    <div class="sauna-words">
+      <p class="sauna-kicker">{{_('Η επόμενη φορά')}}</p>
+      <h2>{{heat.when}}</h2>
+      # if heat.line
+        <p>{{heat.line}}</p>
+      # endif
+      # if heat.is_off
+        <p class="outing-said is-off">{{_('Δεν ανάβει τελικά.')}}</p>
+        # if runs and heat.can_undo
+          <form method="POST" action="{{url_for('sauna_off', do='on')}}">
+            {{tap.csrf_token}}
+            <button class="btn btn-default"><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> {{_('Αναίρεση')}}</button>
+          </form>
+        # endif
+      # else
+        <p class="sauna-free">{{_('Γεμάτη') if not heat.free else _('{n} ακόμα χωράνε', n=heat.free) if heat.free > 1 else _('Χωράει ένας ακόμα')}}</p>
+        <form class="outing-answer" method="POST" action="{{url_for('sauna_answer')}}" hx-swap="innerHTML show:none">
+          {{tap.csrf_token}}
+          # if heat.is_in
+            <span class="outing-said"><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Είσαι μέσα')}}</span>
+            <button class="btn btn-link" name="going" value="">{{_('Τελικά δεν μπορώ')}}</button>
+          # elif heat.free
+            <button class="btn btn-primary" name="going" value="1">{{_('Είμαι μέσα')}}</button>
+          # endif
+        </form>
+      # endif
+    </div>
+    {{benches(heat)}}
+  </section>
+# endmacro
