@@ -23,7 +23,7 @@ A night keeps {player id: [keys]} in `bags` and {player id: kind} in `glasses`, 
 message about either."""
 
 import collections
-from datetime import date, timedelta
+from datetime import date
 
 TABLET = 'tablet'
 
@@ -124,7 +124,6 @@ COLOURS = {
   'havana-3': 'yellow-2', 'diplomatico': 'orange-9', 'glenfiddich-15': 'orange-6',
   'malagousia': 'yellow-3', 'magiko-vouno': 'grape-9',
 }  # fmt: skip
-CIGAR = timedelta(hours=6)  # of poker, and the one on the table is a stub
 
 
 def known(thing):
@@ -176,11 +175,6 @@ def glass(bag, said=''):
     return None
   kind = bottle.kind
   return Glass(kind, COLOURS.get(bottle.key) or COLOURS[kind], DRINKS[kind])
-
-
-def burnt(began, now):
-  """How much of the cigar is ash since the cards were dealt: 0 to 1, in eighths."""
-  return min(int((now - began) / CIGAR * 8), 8) / 8 if began and now > began else 0
 
 
 def names(bag):

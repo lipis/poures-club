@@ -1,17 +1,10 @@
 /* What stands on the table of a night with their own drinks: a glass in front of everybody,
-   and in the corners the champagne and a cigar (macro/poker_glasses.html), on the page of the
-   night and on Poures TV. The glass is in the list of the players too. */
-svg:is(.drink, .bar-champagne, .bar-cigar) {
+   and in the corner the champagne (macro/poker_glasses.html), on the page of the night and on
+   Poures TV. The glass is in the list of the players too. */
+svg:is(.drink, .bar-champagne) {
   display: block;
   height: auto;
   overflow: visible;
-}
-.bar-leaf {
-  fill: color-mix(in srgb, var(--oc-orange-9) 52%, var(--oc-gray-9));
-}
-.bar-vein {
-  stroke: color-mix(in srgb, var(--oc-orange-7) 60%, var(--oc-gray-9));
-  stroke-width: 3;
 }
 
 /* From the change of the year on the bottle is open, and whoever had an empty glass has
@@ -30,16 +23,6 @@ svg:is(.drink, .bar-champagne, .bar-cigar) {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .bar-smoke path {
-    stroke-dasharray: 46 60;
-    animation: bar-smoke 5.4s ease-in-out infinite;
-    &:last-child {
-      animation-delay: -2.6s;
-    }
-  }
-  .bar-ember {
-    animation: bar-ember 3.4s ease-in-out infinite alternate;
-  }
   .drink-bubbles rect {
     animation: bar-bubble 1.7s linear infinite;
     &:nth-child(2) {
@@ -68,25 +51,6 @@ svg:is(.drink, .bar-champagne, .bar-cigar) {
     .bar-champagne {
       animation: bar-kick 0.5s ease-out;
     }
-  }
-}
-@keyframes bar-smoke {
-  from {
-    stroke-dashoffset: 46;
-    opacity: 0;
-  }
-  35% {
-    opacity: 0.7;
-  }
-  to {
-    stroke-dashoffset: -46;
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-}
-@keyframes bar-ember {
-  to {
-    stroke: var(--oc-red-7);
   }
 }
 @keyframes bar-bubble {
@@ -149,9 +113,11 @@ svg:is(.drink, .bar-champagne, .bar-cigar) {
 
 /* On the felt of the page ------------------------------------------------------------ */
 .table-bar {
+  --bottle: clamp(42px, 13vw, 58px);
   position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  /* As much on the right as the champagne has on the left: the glasses are in the middle. */
+  grid-template-columns: var(--bottle) minmax(0, 1fr) var(--bottle);
   align-items: end;
   gap: 14px 8px;
   box-sizing: border-box;
@@ -159,10 +125,7 @@ svg:is(.drink, .bar-champagne, .bar-cigar) {
   margin-top: 16px;
   text-align: center;
   .bar-champagne {
-    width: clamp(42px, 13vw, 58px);
-  }
-  .bar-cigar {
-    width: clamp(54px, 16vw, 78px);
+    width: var(--bottle);
   }
 }
 /* Like words on a line, so that ten of them are five and five where they don't fit in one. */
@@ -420,23 +383,16 @@ svg:is(.drink, .bar-champagne, .bar-cigar) {
 .nt-bar {
   position: absolute;
   bottom: calc(14 * var(--s));
-  /* On an upright screen there is less of the table, and they are still on it. */
+  /* On an upright screen there is less of the table, and it is still on it. */
   left: max(calc(250 * var(--s)), calc(800 * var(--s) - 50cqw + 6px));
-  display: flex;
-  align-items: end;
-  gap: calc(16 * var(--s));
   pointer-events: none;
-  /* With many at the table, or half of the screen for it, on the two sides of the dealer. */
+  /* With many at the table, or half of the screen for it, next to the dealer. */
   &.is-apart,
   .nt-half & {
     left: calc(466 * var(--s));
-    gap: calc(342 * var(--s));
   }
   .bar-champagne {
     width: calc(92 * var(--s));
-  }
-  .bar-cigar {
-    width: calc(134 * var(--s));
   }
 }
 /* Once they play, a glass goes down sip by sip, and somebody fills it again. */
