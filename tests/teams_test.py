@@ -191,6 +191,26 @@ class FlagsTest(unittest.TestCase):
     self.assertEqual((flags.name_of('de'), flags.name_of('')), ('Deutschland', ''))
 
 
+class LooksTest(unittest.TestCase):
+  """The sign of whoever has no player."""
+
+  def test_only_whoever_comes_from_outside_has_it(self):
+    kenji = model.User(id=2, outsider=True)
+    on, over = job(('01-10', '')), job(('01-10', '02-10'))
+    for jobs, looks in (([], True), ([on], False), ([over], True), ([on, over], False)):
+      self.assertEqual(teams.person_of(kenji, jobs).looks, looks, jobs)
+    self.assertFalse(teams.person_of(model.User(id=2, clubs=['tennis']), []).looks)
+    # Whoever hasn't signed yet can be anybody.
+    offer = teams.Job(model.Contract(id='new', sport='tennis', role='main', name='Pat'))
+    self.assertFalse(teams.Person('tennis', 'main', [], offer=offer).looks)
+
+  def test_who_put_themselves_in_the_list(self):
+    career = model.Career(sport='tennis', role='agent', walk_on=True)
+    self.assertTrue(model.User(id=2, outsider=True, career=career).is_walk_on)
+    self.assertFalse(model.User(id=2, career=career).is_walk_on)  # in the lobby again
+    self.assertFalse(model.User(id=2, outsider=True).is_walk_on)
+
+
 class AskedForTest(unittest.TestCase):
   """A seat that somebody asks for themselves."""
 

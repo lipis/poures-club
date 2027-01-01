@@ -262,6 +262,10 @@ The short list. If you want to change something here, talk about it first.
   jobs, and what they drink at a dinner that they are invited to.
 - **Each member decides about their own team,** and nobody else's. Whoever wants a seat in it
   asks for it, and whoever has one can leave.
+- **Anybody can put themselves on the staff list,** and asks nobody first, because all that
+  it gives them is the right to ask a player. Who looks for whom is worked out: an empty seat
+  is an ad, and somebody without a player has the sign up. There is nothing to turn on, and
+  nothing to forget.
 - **A team is professional, and its jokes are dry.** Six seats, always the same roles,
   and nobody types one: that is also fewer taps.
 - **The Academy starts small.** One quiet link at the bottom, and only what is really there:
@@ -275,7 +279,8 @@ The short list. If you want to change something here, talk about it first.
 - The name, photo and flag of whoever is in a team are public. They hear so before they
   sign, and what they write in their profile is up to them. Until then their name is for
   the members and their email for whoever typed it, and both go once they answer. If it is
-  the email of somebody who is here already, only an admin learns whose.
+  the email of somebody who is here already, only an admin learns whose. Whoever puts
+  themselves on the list is there for the members alone, until somebody hires them.
 - Somebody who isn't on the site yet is typed in or picked from the Google Contacts of
   whoever adds them. Members come from the site's own list.
 - Google Contacts are only read, while their owner picks. What a member has already is

@@ -33,8 +33,18 @@
   ]
 # endif
 ## Somebody who is only in the family (family.py) has no menu: just their page. Whoever
-## is in a team from outside (teams.py) has everybody's menu, and an account to go with it.
+## is in a team from outside (teams.py) has an account, and everybody's menu, with a page of
+## their own for a homepage (control/box.py). The rules are in the ranking's footer.
 # set outsider = current_outsider_db()
+# if outsider
+  # set sections = [
+    ('box_home', page == 'box-page', 'Στο box', 'person-badge'),
+    ('club_tennis', request.endpoint == 'club_tennis' or page == 'rules', 'Βαθμολογία', 'trophy'),
+    sections[1],
+    sections[2],
+    sections[4],
+  ]
+# endif
 # set guest = none if outsider else family_guest()
 # if guest
   # set sections = []
@@ -268,10 +278,10 @@
           </div>
         </div>
       # elif outsider
-        {{push_bell(url_for('outsider_details'))}}
+        {{push_bell(url_for('box_home'))}}
         # set outsider_url = url_for('player_profile', username=outsider.username)
         <div class="dropdown account">
-          <button type="button" class="account-toggle dropdown-toggle {{'active' if page == 'outsider-details'}}" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="{{_('Ο λογαριασμός μου')}}">
+          <button type="button" class="account-toggle dropdown-toggle {{'active' if page == 'outsider-page'}}" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="{{_('Ο λογαριασμός μου')}}">
             <img class="account-avatar" src="{{outsider.avatar_url_size(64)}}" alt="">
             <span class="account-name">{{box.name(outsider)}}</span>
             <span class="bi bi-chevron-down account-caret"></span>
@@ -285,7 +295,7 @@
               </span>
             </a>
             <a class="account-item" href="{{outsider_url}}"><span class="bi bi-fw bi-person"></span> {{_('Η σελίδα μου')}}</a>
-            <a class="account-item {{'active' if page == 'outsider-details'}}" href="{{url_for('outsider_details')}}"><span class="bi bi-fw bi-pencil"></span> {{_('Φτιάξε το προφίλ σου')}}</a>
+            <a class="account-item {{'active' if page == 'box-page'}}" href="{{url_for('box_home')}}#profile"><span class="bi bi-fw bi-pencil"></span> {{_('Φτιάξε το προφίλ σου')}}</a>
             <a class="account-item {{'active' if page == 'teams-page'}}" href="{{url_for('team_list')}}"><span class="bi bi-fw bi-people"></span> {{_('Οι ομάδες')}}</a>
             # if family_person()
               <a class="account-item {{'active' if in_family}}" href="{{url_for('family')}}"><span class="bi bi-fw bi-house-heart"></span> {{_('Η οικογένεια')}}</a>

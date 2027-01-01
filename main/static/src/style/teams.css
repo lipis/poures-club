@@ -964,20 +964,12 @@ a.is-waiting:hover .team-tile {
     margin-top: 12px;
   }
   /* Next to the heading, as the button of the staff. */
-  .boxes > &,
-  .athletes > & {
-    @media (--tablet-up) {
-      margin: -56px 0 14px;
-      > summary {
-        display: flex;
-        width: max-content;
-        margin-left: auto;
-      }
-    }
-  }
-  .athletes > & {
-    @media (--tablet-up) {
-      margin-block: -49px 7px;
+  @media (--tablet-up) {
+    margin: -56px 0 14px;
+    > summary {
+      display: flex;
+      width: max-content;
+      margin-left: auto;
     }
   }
 }
@@ -1001,7 +993,7 @@ a.is-waiting:hover .team-tile {
 }
 .staff-add {
   margin-bottom: 18px;
-  > summary {
+  > .btn {
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -1026,7 +1018,7 @@ a.is-waiting:hover .team-tile {
   }
   @media (--tablet-up) {
     margin-top: -58px;
-    > summary {
+    > .btn {
       float: right;
       margin-bottom: 14px;
     }
@@ -1038,6 +1030,23 @@ a.is-waiting:hover .team-tile {
       display: block;
       clear: both;
     }
+  }
+}
+/* Or the page itself, for them to fill in. */
+.history-page .story-card .staff-send {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0 0;
+  color: var(--ui-muted);
+  font-size: 14px;
+  > span {
+    flex: 1;
+  }
+  > .btn {
+    flex: none;
+    border-radius: 9px;
+    font-weight: 700;
   }
 }
 .staff-group {
@@ -1610,6 +1619,10 @@ a.staff-name:hover {
     gap: 0 16px;
     padding: 20px 18px 0;
     background: linear-gradient(150deg, var(--navy), var(--navy-deep));
+    /* Before their first player they have no numbers to stand on. */
+    &:not(:has(> .staff-numbers)) {
+      padding-bottom: 20px;
+    }
     .history-kicker {
       position: relative;
       justify-self: start;
@@ -1632,6 +1645,7 @@ a.staff-name:hover {
       margin: 8px 0 0;
       font-size: 15px;
     }
+    .looks-sign,
     .player-instagram,
     .staff-hero-edit,
     .staff-hire,
@@ -1666,9 +1680,13 @@ a.staff-name:hover {
     display: contents;
   }
 }
-.staff-hero-text > .player-instagram {
-  @media (--tablet-up) {
+/* What there is to tap, next to each other. */
+@media (--tablet-up) {
+  .staff-hero-text > :is(.player-instagram, .staff-hero-edit) {
     margin-right: 8px;
+  }
+  .staff-hero-text > .staff-hire {
+    display: inline-block;
   }
 }
 /* Their flag, as big as the page. */
@@ -1784,8 +1802,7 @@ a.staff-name:hover {
         grid-template-columns: repeat(auto-fill, minmax(440px, 1fr));
         gap: 0 18px;
         > h2,
-        > p,
-        > .take {
+        > p {
           grid-column: 1 / -1;
         }
       }
@@ -1805,6 +1822,11 @@ a.staff-name:hover {
   }
 }
 .athletes-none {
+  color: var(--ui-muted);
+}
+/* Who doesn't see this page. */
+.staff-note {
+  margin: 0 0 22px;
   color: var(--ui-muted);
 }
 .athlete {
@@ -2301,32 +2323,5 @@ a.staff-name:hover {
   p {
     margin: 0 0 18px;
     color: var(--ui-muted);
-  }
-}
-
-.outsider-details {
-  .account-panel + .account-panel {
-    margin-top: 18px;
-  }
-  .account-actions {
-    padding-top: 14px;
-  }
-  textarea.form-control {
-    height: auto;
-  }
-  [name='since'] {
-    max-width: 180px;
-  }
-}
-.outsider-push {
-  padding-bottom: 14px;
-  &:has(> .account-push[hidden]) {
-    display: none;
-  }
-  .form-group {
-    margin: 0;
-  }
-  legend.control-label {
-    color: var(--oc-gray-6);
   }
 }
