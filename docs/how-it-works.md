@@ -808,7 +808,8 @@ characters of those who play the next night on the other side of it, and a clock
 down to that night. In the middle sits the owner, who is the captain of the club. Behind him
 is his back room, with their portrait on the wall and, for whoever runs the club, everything
 they can do for the others. The back door is there too, and only the captain and the admins
-have the key: who gets in, and what gets out. If anybody outside asks, they import potatoes.
+have the key: who gets in, and what gets out. So is the bin, where a night that somebody deleted
+waits for 30 days to come back with one tap. If anybody outside asks, they import potatoes.
 
 The nights themselves are Texas Hold'em at home: cash games, freezeouts and rebuy tournaments. Any
 member can host.
@@ -818,6 +819,10 @@ member can host.
 - So can the captain, the founders who are in the club and the admins. Until a night
   closes they can also give it to another host, link a guest to the account they made,
   and delete it, with money in it too.
+- **The captain can do all that an admin can with a night,** also after it closes: link a guest,
+  delete it, bring it back, and open again one that closed by itself. On a night by invitation
+  only they are a guest like everybody else until they say yes, and from then on they run it
+  too, next to its host.
 - Friends without an account join as guests, from a link or a QR code. It opens that one
   night, and once the night is over nothing any more. Whoever sat at the table can still
   see how it ended, without the money.

@@ -9,8 +9,10 @@ do for the others, all in one place.
 
 The back door is the owner's alone, and the admins' (control/poker_news.py): who gets in, which
 is the page where whoever asks finds a yes or a no (control/club.py), and what gets out, the story
-of each big night with one tap."""
+of each big night with one tap. So is the bin: a night that somebody deleted comes back from there
+for poker_store.KEEP_DAYS, as it does from Admin > Poker."""
 
+from datetime import datetime
 import uuid
 
 import flask
@@ -29,6 +31,7 @@ from main import app
 from .club import captain_of
 from .google_photos import Place
 from .history import viewer
+from .poker import KIND_LABELS
 from .poker_news import holds_the_door
 from .team import TeamTapForm
 from .team import tapped_or_400
@@ -61,6 +64,16 @@ def the_door():
   }
 
 
+def the_bin(me):
+  """The deleted nights that they can bring back (control/poker.poker_restore). One by invitation
+  only that they aren't in says nothing here either."""
+  return [
+    deleted_db
+    for deleted_db in poker_store.deleted(datetime.utcnow())
+    if poker_store.as_admin(me, deleted_db.night) and poker_store.shows_to(me, deleted_db.night)
+  ]
+
+
 @app.route('/clubs/poker/office/')
 def poker_office():
   owner_db, me = owner_or_404(), viewer()
@@ -75,6 +88,11 @@ def poker_office():
     player=poker_persona.of(owner_db),
     door=the_door() if holds_the_door(me) else None,
     runs=poker_store.runs_club(me),
+    bin=the_bin(me) if poker_store.is_owner(me) else [],
+    keep_days=poker_store.KEEP_DAYS,
+    night_name=poker_store.name_text,
+    night_when=poker_store.when_text,
+    kind_labels=KIND_LABELS,
     demo=poker_store.demo() if poker_store.can_demo(me) else None,
     tap=TeamTapForm(),
   )

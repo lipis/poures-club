@@ -41777,9 +41777,11 @@ class AppTest(unittest.TestCase):
     self.client.post(undo_url)
     self.assertEqual(night().pot, 2000)
 
-    # Closed, both are for the admins again.
+    # Closed, both are still theirs, and the admins'. A founder of the club has neither.
     self.act(url, do='out', player='g2', custom='20')
     self.act(url, do='close')
+    link = {'player': 'g2', 'user': self.bob.key.id()}
+    self.login(self.member_of('founder', 'poker', founder=True))
     page = page_of()
     self.assertIn('Petros', page)
     self.assertNotIn('poker-link-guest', page)
@@ -41787,6 +41789,125 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.post(url + 'link/', data=link).status_code, 403)
     self.client.post(url + 'delete/', data={'money': 1})
     self.assertEqual(night().status, 'closed')
+    self.login(captain)
+    self.assertIn('poker-link-guest', page_of())
+    self.client.post(url + 'link/', data=link)
+    self.assertIn('u%d' % self.bob.key.id(), [player['id'] for player in night().players])
+    self.assertIn(url + 'delete/', page_of('edit/'))
+    self.client.post(url + 'delete/', data={'money': 1})
+    self.assertIsNone(night())
+
+  def test_poker_the_owner_brings_back_what_somebody_deleted(self):
+    import i18n
+
+    captain = self.poker_captain()
+    founder = self.member_of('founder', 'poker', founder=True)
+    night_db = self.new_night()
+    secret_db = self.new_night(place='Nowhere')
+    secret_db.private = True
+    secret_db.put()
+    self.login(self.admin)
+    for one_db in (night_db, secret_db):
+      self.client.post('/admin/poker/%d/delete/' % one_db.key.id())
+    self.page('/admin/poker/')  # where the Undo of each shows, once
+    back = {
+      deleted_db.night.key.id(): '/poker/deleted/%d/restore/' % deleted_db.key.id()
+      for deleted_db in self.model.DeletedNight.query()
+    }
+    url, secret_url = back[night_db.key.id()], back[secret_db.key.id()]
+    office = '/clubs/poker/office/'
+    # Nobody else finds it there, and one by invitation only is a secret in the bin too.
+    for user_db, sees in ((self.bob, False), (founder, False), (self.admin, True), (captain, True)):
+      self.login(user_db)
+      page = self.page(office)
+      self.assertEqual('id="bin"' in page, sees, user_db.username)
+      self.assertEqual(url in page, sees, user_db.username)
+      self.assertNotIn(secret_url, page.split('office-page')[1], user_db.username)
+      if user_db is not self.admin:
+        self.assertEqual(self.client.post(secret_url).status_code, 403, user_db.username)
+      if not sees:
+        self.assertEqual(self.client.post(url).status_code, 403, user_db.username)
+    for lang in i18n.LANGUAGES[1:]:
+      self.client.get('/lang/%s/' % lang)
+      page = self.page(office)
+      page = page[page.index('id="bin"') : page.index('class="footer"')]
+      self.assertNotRegex(page.replace('Alicoσπιτο', ''), '[α-ωά-ώ]', lang)
+    self.assertTrue(self.client.post(url).location.endswith('/poker/%s/' % night_db.ref))
+    self.assertIsNotNone(night_db.key.get(use_cache=False))
+    self.assertNotIn('id="bin"', self.page(office))
+
+  def test_poker_the_owner_runs_an_invitation_only_night_once_they_are_in(self):
+    import poker_store
+
+    captain = self.poker_captain()
+    founder = self.member_of('founder', 'poker', founder=True)
+    self.special_days()
+    night_db = self.new_year_night(self.alice, real=False)
+    url = '/poker/2026/'
+    page_of = lambda path='': self.client.get(url + path).get_data(as_text=True)
+    night = lambda: night_db.key.get(use_cache=False)
+    status = lambda path='': self.client.get(url + path).status_code
+    ids = {db.username: str(db.key.id()) for db in (captain, founder, self.bob)}
+    runs = lambda user_db: poker_store.is_host(user_db, night())
+
+    # While it is a demo it is its host's alone, whatever they have tapped.
+    self.login(self.alice)
+    for user_id in ids.values():
+      self.act(url, do='guest', user=user_id)
+    self.act(url, do='yes', user=ids['captain'])
+    self.login(captain)
+    self.assertEqual((status(), status('edit/')), (404, 404))
+
+    # Invited, they have their invitation like everybody else, and can't touch the rest.
+    self.login(self.alice)
+    self.act(url, do='official')
+    self.send_news(night_db)
+    self.assertEqual(night().invited[ids['captain']], 'asked')
+    self.login(captain)
+    self.assertIn('poker-invite-page', page_of())
+    self.assertEqual(status('edit/'), 403)
+    self.assertEqual(self.client.post(url + 'delete/', data={'money': 1}).status_code, 403)
+    self.assertEqual(self.client.post(url + 'host/', data={'user': ids['bob']}).status_code, 403)
+    self.act(url, do='yes', user=ids['bob'])
+    self.assertEqual([p['user'] for p in night().players], [self.alice.key.id()])
+
+    # After their yes the night is theirs to run, with their invitation next to it.
+    self.act(url, do='yes')
+    page = page_of()
+    self.assertIn('poker-head-tools', page)
+    self.assertIn('Η δική σου', page)
+    self.assertEqual(status('edit/'), 200)
+    # They answer for the others, and buy in and top up for them.
+    self.act(url, do='yes', user=ids['bob'])
+    self.act(url, do='yes', user=ids['founder'])
+    self.big_button(url)
+    self.assertEqual(night().status, 'live')
+    bob = 'u' + ids['bob']
+    self.act(url, do='buy', player=bob, amount='50')
+    self.assertEqual([(a['player'], a['cents']) for a in night().actions], [(bob, 5000)])
+    # A founder at the table doesn't, nor does anybody else.
+    for user_db in (founder, self.bob):
+      self.login(user_db)
+      self.assertFalse(runs(user_db), user_db.username)
+      self.assertEqual(status('edit/'), 403, user_db.username)
+      self.act(url, do='buy', player='u' + ids['captain'], amount='50')
+    self.assertEqual(len(night().actions), 1)
+
+    # They give it to another host, and it stays theirs too, and the page says so.
+    self.login(captain)
+    page = page_of()
+    self.assertIn('poker-hosts', page)
+    self.assertNotIn('τις έχει πια μόνο ο νέος οικοδεσπότης', page)
+    self.client.post(url + 'host/', data={'user': ids['bob']})
+    self.assertEqual(night().user_key, self.bob.key)
+    self.assertEqual(status('edit/'), 200)
+    # The last host is at the table like everybody else. Off it, so is the captain.
+    self.login(self.alice)
+    self.assertEqual(status('edit/'), 403)
+    self.login(self.bob)
+    self.act(url, do='forget', user=ids['captain'])
+    self.login(captain)
+    self.assertEqual((status(), status('edit/')), (404, 404))
 
   def test_poker_founders_share_the_one_demo(self):
     import poker_store
@@ -42628,12 +42749,18 @@ class AppTest(unittest.TestCase):
     self.assertIn('Closed by itself', self.client.get('/admin/poker/').get_data(as_text=True))
     self.login(self.alice)
 
-    # Its host can't open it again, only an admin; what the site did goes.
+    # Its host can't open it again, only the captain and the admins; what the site did goes.
     page = self.client.get(url).get_data(as_text=True)
     self.assertIn('Έκλεισε μόνη της', page)
     self.assertIn('αυτόματα', page)
     self.assertNotIn('value="reopen"', page)
-    self.assertIn('Αυτό το κάνουν μόνο οι admins.', self.act(url, do='reopen'))
+    only = 'Αυτό το κάνουν μόνο ο αρχηγός του club και οι admins.'
+    self.assertIn(only, self.act(url, do='reopen'))
+    self.login(self.member_of('founder', 'poker', founder=True))
+    self.assertNotIn('value="reopen"', self.client.get(url).get_data(as_text=True))
+    self.assertIn(only, self.act(url, do='reopen'))
+    self.login(self.member_of('captain', 'poker', owns=['poker']))
+    self.assertIn('value="reopen"', self.client.get(url).get_data(as_text=True))
     self.login(self.admin)
     self.assertIn('value="reopen"', self.client.get(url).get_data(as_text=True))
     self.act(url, do='reopen')
@@ -50323,6 +50450,7 @@ class AppTest(unittest.TestCase):
     self.login(self.carol)
     page = self.client.get('/clubs/poker/').get_data(as_text=True)
     self.assertIn('href="/rules/#elo-poker"', page)
+    page = page.replace('Pot O’Gold', '')  # a hero, and no pot, whenever one of them is dealt it
     for word in ('id="elo"', 'id="money"', 'id="past"', '/rules/poker/', 'Nikos', 'Alice', 'Pot '):
       self.assertNotIn(word, page)
     # A member: this year and all time, by net result.

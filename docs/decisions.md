@@ -217,6 +217,9 @@ The short list. If you want to change something here, talk about it first.
   charge. The same for the Google project that keeps the data.
 - **Captains run their club, founders back them up.** A founder can do all of it
   too, and the site says so whenever they act in somebody else's club.
+- **The captain of the poker club does down there whatever an admin does,** for everybody who
+  plays and also after a night is over. The founders of the club don't have that. A night by
+  invitation only stays a secret from the captain too, until they are asked and say yes.
 - **"We always sign with the founder."** The tag of a founder never goes away, so nobody
   wonders who came into their club and why. Everything else about founders is quiet, because
   everybody knows already: one small badge, not the same for any two, and it is up to each of

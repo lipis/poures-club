@@ -14,7 +14,9 @@ Who is who on a night:
   too: they tap for anyone and have all of the host's buttons.
 - Until a night closes, all of them can do with it what an admin can (Lipis,
   2026-12-27): give it to another host, link a guest to the account they made,
-  delete it with the money in it (in_charge()).
+  delete it with the money in it (in_charge()). The owner can do that after it closes
+  too, open again one that closed by itself, and bring a deleted one back from the back
+  room (as_admin()).
 - Whoever has the table's link (or scanned its QR code) sees that night and
   can sit down: a member of the site, or a guest with no account.
 - Once it closes, the link opens nothing any more: the night is for the club, and for
@@ -22,7 +24,9 @@ Who is who on a night:
   a player from outside saw them while it was on (Lipis, 2026-12-23).
 - An invitation only night (`private`) exists only for its host and the members
   the host invited, until it ends (PokerNight.secret). The captain and the founders
-  find nothing either (Lipis, 2026-12-27). An admin has every night and does with it
+  find nothing either (Lipis, 2026-12-27). Once the captain is asked and says yes, they
+  do with it what its host can, and with a no or before they answer they are like
+  everybody else. An admin has every night and does with it
   what its host can: "as if I was them" (Lipis, 2026-12-29). One who is on its list
   too gets the invitation like everybody else, next to the night itself
   (control/poker.answers_invitation()). To one who isn't nothing shows it: it is only
@@ -419,25 +423,40 @@ def runs_club(user_db):
   return is_member(user_db) and bool(user_db.admin or clubs.runs(user_db, clubs.POKER))
 
 
+def is_owner(user_db):
+  """The owner of the place, who is the captain of the club, and the admins. The founders of
+  the club run it too (runs_club()), but what only an admin could do isn't theirs."""
+  return is_member(user_db) and bool(user_db.admin or clubs.POKER in user_db.open_clubs)
+
+
 def is_host(user_db, night_db):
   """The night's host and whoever runs the club. A demo: whoever may set one up, so
   a founder at the table takes over everything there too (Lipis, 2026-12-24). An
-  invitation only night, until it ends: its host and the admins (Lipis, 2026-12-29)."""
+  invitation only night, until it ends: its host, the admins (Lipis, 2026-12-29), and the
+  owner of the place once they are in it."""
   if not user_db or not user_db.key or not user_db.active:
     return False
   if night_db.demo:
     return can_demo(user_db)
   if user_db.admin or is_own(user_db, night_db):
     return True
-  return not night_db.secret and runs_club(user_db)
+  if night_db.secret:
+    return is_owner(user_db) and invitation_state(user_db, night_db) == 'in'
+  return runs_club(user_db)
+
+
+def as_admin(user_db, night_db):
+  """Who can do all that an admin can with a night, also once it has closed or is deleted:
+  the admins, and the owner of the place with every night that they run."""
+  return is_owner(user_db) and is_host(user_db, night_db)
 
 
 def in_charge(user_db, night_db):
-  """Who can do all that an admin can with a night that is coming or on: whoever runs
-  the club (Lipis, 2026-12-27), and with an invitation only one just the admins."""
-  if night_db.status == 'closed' or not runs_club(user_db):
+  """Who can do that with a night that is coming or on: whoever runs the club too (Lipis,
+  2026-12-27), but for an invitation only one."""
+  if night_db.status == 'closed':
     return False
-  return user_db.admin or not night_db.private
+  return as_admin(user_db, night_db) or (runs_club(user_db) and not night_db.private)
 
 
 def can_hand_over(user_db, night_db):
@@ -670,9 +689,9 @@ def finish(night_db, now):
 
 def can_reopen(user_db, night_db):
   """The host, to fix a mistake. A night that closed by itself: only the
-  admins (Lipis, 2026-12-25)."""
+  admins (Lipis, 2026-12-25) and the owner of the place."""
   if night_db.forgotten:
-    return bool(user_db and user_db.active and user_db.admin)
+    return as_admin(user_db, night_db)
   return is_host(user_db, night_db)
 
 

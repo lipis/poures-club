@@ -383,7 +383,10 @@ MORE = {
     (
       'Στήνεις βραδιές και τρέχεις όποια θέλεις: παίχτες, μάρκες, οικοδεσπότης.',
       'Μοιράζεις τις περσόνες.',
-      # Not in the hands of the founders (control/poker_news.py), who read this too.
+      # Neither these nor the key are in the hands of the founders, who read this too
+      # (poker_store.as_admin(), control/poker_news.py).
+      'Κάνεις ό,τι κι ένας admin με κάθε βραδιά, κι αφού κλείσει: την ανοίγεις ξανά, τη σβήνεις, τη φέρνεις πίσω. Οι ιδρυτές όχι.',
+      'Σε βραδιά με πρόσκληση είσαι καλεσμένος όπως όλοι. Μόλις πεις ναι, την τρέχεις κι εσύ.',
       'Έχεις το κλειδί της πίσω πόρτας: λες ποια ιστορία της Daily Peel βγαίνει έξω. Οι ιδρυτές δεν το έχουν.',
     ),
     (

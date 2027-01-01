@@ -83,7 +83,7 @@ ERRORS = {
   poker.NOT_FIVES: 'Όποιος φεύγει παίρνει ποσό ανά 5 €.',
   'not-yours': 'Αυτό δεν το κάνεις εσύ.',
   'not-host': 'Αυτό το κάνει ο οικοδεσπότης.',
-  'not-admin': 'Αυτό το κάνουν μόνο οι admins.',
+  'not-admin': 'Αυτό το κάνουν μόνο ο αρχηγός του club και οι admins.',
   'no-name': 'Γράψε ένα όνομα.',
   'not-closing': 'Κλείνει όταν βγουν όλοι και το pot είναι 0.',
   'no-undo': 'Αυτό δεν παίρνεται πίσω πια.',
@@ -179,7 +179,7 @@ def table_link(night_db):
 
 
 def shares_invitation(user_db, night_db):
-  """Its host hands out the link of an invitation only night, and the admins."""
+  """Whoever runs an invitation only night hands out its link (poker_store.is_host())."""
   return night_db.secret and poker_store.is_host(user_db, night_db)
 
 
@@ -603,13 +603,18 @@ def poker_edit(ref):
     buy_in_picks=poker_tour.BUY_IN_PICKS,
     # With money in it a night goes from here: on its page a thumb could hit the button
     # in the middle of the game.
-    can_delete=has_money(night_db) and poker_store.in_charge(user_db, night_db),
+    can_delete=has_money(night_db) and may_fix(user_db, night_db),
   )
 
 
 def has_money(night_db):
   """Whether real money has been tapped in it."""
   return not (night_db.demo or night_db.rehearsal) and bool(poker.live(night_db.actions))
+
+
+def may_fix(user_db, night_db):
+  """Whoever is in charge while the night is on, and the owner and the admins on any night."""
+  return poker_store.in_charge(user_db, night_db) or poker_store.as_admin(user_db, night_db)
 
 
 @app.route('/poker/<ref>/delete/', methods=['POST'])
@@ -623,7 +628,7 @@ def poker_delete(ref):
     flask.abort(400)
   if not poker_store.is_host(user_db, night_db):
     flask.abort(403)
-  with_money = 'money' in flask.request.form and poker_store.in_charge(user_db, night_db)
+  with_money = 'money' in flask.request.form and may_fix(user_db, night_db)
   if has_money(night_db) and not with_money:
     flask.flash(_(ERRORS['has-money']), category='danger')
     return flask.redirect(night_url(night_db))
@@ -637,15 +642,16 @@ def poker_delete(ref):
 @app.route('/poker/deleted/<int:deleted_id>/restore/', methods=['POST'])
 @auth.login_required
 def poker_restore(deleted_id):
-  """The Undo of whoever deleted a night. Later the admins can still do it,
-  from Admin > Poker."""
+  """The Undo of whoever deleted a night. Later the owner can still do it, from the back room
+  (control/poker_office.py), and the admins, from Admin > Poker too."""
   if not NightActionForm().validate_on_submit():
     flask.abort(400)
   user_db = auth.current_user_db()
   deleted_db = model.DeletedNight.get_by_id(deleted_id)
   if not deleted_db:  # a second tap
     return flask.redirect(flask.url_for('club_poker'))
-  if not user_db.admin and deleted_db.user_key != user_db.key:
+  own = deleted_db.user_key == user_db.key
+  if not own and not poker_store.as_admin(user_db, deleted_db.night):
     flask.abort(403)
   if not poker_store.restore(deleted_db):
     flask.flash(_('Δεν γύρισε: υπάρχει ήδη νεότερη.'), category='danger')
@@ -1123,7 +1129,8 @@ def answers_invitation(user_db, night_db):
 
 def reads_invitation(user_db, night_db):
   """The same, for whoever gets it instead of the night's own page: all of them but an
-  admin. They have the night there, like its host, and their invitation next to it
+  admin, and the owner once they are in. They have the night there, like its host, and their
+  invitation next to it
   (poker_invitation), whose live part and taps say that they are of it (?view=)."""
   if poker_store.is_host(user_db, night_db) and flask.request.args.get('view') != 'invitation':
     return ''
@@ -1484,6 +1491,7 @@ def poker_night(ref):
     hosts=poker_store.hosts(night_db, user_db)
     if poker_store.can_hand_over(user_db, night_db)
     else None,
+    stays_theirs=stays_theirs(user_db, night_db),
     html_class='poker-night-page',
     title=poker_store.name_text(night_db) or _('Βραδιά πόκερ'),
     og_image=night_picture(night_db),
@@ -1669,11 +1677,17 @@ def poker_host(ref):
   return flask.redirect(night_url(night_db))
 
 
-def may_link(user_db, night_db):
-  """Whoever is in charge while the night is on, and an admin on any night."""
-  if not user_db or night_db.demo:
+def stays_theirs(user_db, night_db):
+  """Whether an invitation only night that they give to another host is still theirs to run:
+  for an admin always, and for the owner if they are at its table, once it is no demo."""
+  if not poker_store.is_owner(user_db):
     return False
-  return user_db.admin or poker_store.in_charge(user_db, night_db)
+  return user_db.admin or (not night_db.rehearsal and poker_store.at_table(user_db, night_db))
+
+
+def may_link(user_db, night_db):
+  """A guest of a real night becomes the member that they are."""
+  return not night_db.demo and may_fix(user_db, night_db)
 
 
 @app.route('/poker/<ref>/link/', methods=['POST'])

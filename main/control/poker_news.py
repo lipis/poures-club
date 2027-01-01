@@ -12,7 +12,6 @@
 import flask
 
 import auth
-import clubs
 import poker_news
 import poker_paper
 import poker_persona
@@ -27,7 +26,7 @@ from .team import tapped_or_400
 def holds_the_door(user_db):
   """The owner of the place, and the admins. The founders of the club run it too
   (poker_store.runs_club()), but not what gets out of it."""
-  return poker_store.is_member(user_db) and (user_db.admin or clubs.POKER in user_db.open_clubs)
+  return poker_store.is_owner(user_db)
 
 
 @app.route('/clubs/poker/news/<ref>/')
