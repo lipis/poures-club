@@ -576,6 +576,26 @@ the last record on it.
     pill for whoever lost again. It is half a tennis ball and half a potato, and it says on the
     screen that it isn't a medicine. They say something else every time.
 
+## Poures Radio
+
+The same club for whoever has their hands full, at `/radio/`. It plays all day, for everybody, and
+one tap turns it on.
+
+1. **Everybody hears the same thing at the same moment.** What is on goes by the clock, so nobody is
+   behind or ahead, and whoever turns it off and on again is where all the others are.
+2. **It plays only what has turned a hundred**, from a song that was written on a tombstone almost
+   two thousand years ago to one from 1888, and never as it was: there is techno, drum & bass,
+   italo disco and a belly dance. The remixes are ours. No song comes again before three others.
+3. **On the hour there are pips and the news**: what happened in the clubs, as any visitor would
+   find it on the site. Between two songs somebody at the microphone says what comes next, and
+   before that one more piece of news or something that isn't true at all. While a match is being
+   played live, the score comes before everything else.
+4. **The voice is the one of their phone**, in the language that they have the site in, and in
+   English when the phone can't speak that one. What it says is written next to the potato as well,
+   and one button leaves only the music.
+5. **It goes on** on every other page, with a small bar at the bottom, and with the screen of the
+   phone locked. It stops when they stop it, or when they put on anything else with music.
+
 ## Stoixismash
 
 Every bet is here, on one page: `/stoixismash/`. You bet on your own sets for a dinner, or

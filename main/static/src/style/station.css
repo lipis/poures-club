@@ -1,0 +1,664 @@
+/* Poures Radio (templates/station.html, site/station.ts): a studio at night, in the colours of the
+   club. Everything in it moves with the song that is on, and only while somebody listens. */
+
+.st,
+.st-bar {
+  --st-night: color-mix(in srgb, var(--oc-blue-9) 30%, var(--oc-black));
+  --st-wall: color-mix(in srgb, var(--oc-blue-9) 46%, var(--oc-black));
+  --st-glow: var(--oc-teal-4);
+  --st-hot: var(--oc-lime-4);
+  --st-quiet: color-mix(in srgb, var(--oc-white) 70%, transparent);
+  --st-thin: color-mix(in srgb, var(--oc-white) 16%, transparent);
+}
+
+.st-studio {
+  --edge: 18px;
+  position: relative;
+  display: grid;
+  /* On a phone the button comes before the picture of the song, so that no screen is too short. */
+  grid-template: 'host' auto 'words' auto 'line' auto / minmax(0, 1fr);
+  overflow: clip;
+  margin: 12px calc(-1 * var(--page-gutter)) 0;
+  background: linear-gradient(160deg, var(--st-wall), var(--st-night) 70%);
+  color: var(--oc-white);
+  isolation: isolate;
+  @media (--tablet-up) {
+    --edge: clamp(24px, 3.4vw, 76px);
+    grid-template: 'host name' auto 'host words' 1fr 'line line' auto / minmax(0, 1fr) minmax(0, 1fr);
+    margin-inline: 0;
+    border-radius: 22px;
+  }
+  :focus-visible {
+    outline: 3px solid var(--st-hot);
+    outline-offset: 3px;
+  }
+  h1 {
+    /* On a phone it is on the wall of the studio. */
+    position: absolute;
+    z-index: 1;
+    margin: 0;
+    padding: 14px var(--edge);
+    color: var(--st-glow);
+    font-size: clamp(20px, 1.9vw, 38px);
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    text-align: left;
+    @media (--tablet-up) {
+      position: static;
+      grid-area: name;
+      padding: var(--edge) var(--edge) 0 calc(var(--edge) * 0.8);
+    }
+  }
+}
+
+/* Whoever is at the microphone ------------------------------------------------- */
+
+/* As much of the wall as there is room for, and always the desk. */
+.st-host {
+  position: relative;
+  grid-area: host;
+  aspect-ratio: 420 / 300;
+  /* What is being said is in front of the desk, and goes up with its lines. */
+  margin-bottom: 42px;
+  @media (--tablet-up) {
+    min-height: 100%;
+    margin-bottom: 0;
+    aspect-ratio: 420 / 290;
+  }
+}
+.st-scene {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  .is-foam {
+    fill: color-mix(in srgb, var(--oc-white) 4%, transparent);
+  }
+  .is-desk {
+    fill: color-mix(in srgb, var(--oc-teal-9) 34%, var(--oc-black));
+  }
+  .is-edge {
+    fill: color-mix(in srgb, var(--oc-teal-6) 46%, var(--oc-black));
+  }
+}
+.st-sign {
+  rect {
+    fill: color-mix(in srgb, var(--oc-red-9) 34%, var(--oc-black));
+    stroke: color-mix(in srgb, var(--oc-red-9) 70%, var(--oc-black));
+    stroke-width: 3;
+  }
+  text {
+    fill: color-mix(in srgb, var(--oc-white) 42%, transparent);
+    font-family: var(--font-family-display);
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+  }
+}
+.st.st-heard .st-sign {
+  filter: drop-shadow(0 0 12px var(--oc-red-6));
+  rect {
+    fill: var(--oc-red-7);
+    stroke: var(--oc-red-4);
+  }
+  text {
+    fill: var(--oc-white);
+  }
+}
+.st-arm path {
+  fill: none;
+  stroke: var(--oc-gray-6);
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  &.is-joint {
+    stroke: var(--oc-gray-4);
+    stroke-width: 10;
+  }
+}
+.st-mic {
+  .is-ring {
+    fill: none;
+    stroke: var(--oc-gray-6);
+    stroke-width: 5;
+  }
+  .is-case {
+    fill: var(--oc-gray-3);
+    stroke: var(--oc-gray-8);
+    stroke-width: 4;
+  }
+  .is-net {
+    fill: none;
+    stroke: var(--oc-gray-6);
+    stroke-width: 2.4;
+  }
+  .is-band {
+    fill: var(--st-glow);
+    stroke: var(--oc-gray-8);
+    stroke-width: 3;
+  }
+}
+.st-voice path {
+  fill: none;
+  stroke: var(--st-hot);
+  stroke-width: 4;
+  stroke-linecap: round;
+  opacity: 0;
+}
+.st.st-talking .st-voice path {
+  opacity: 1;
+}
+.st-mug {
+  .is-mug {
+    fill: var(--oc-white);
+  }
+  .is-handle {
+    fill: none;
+    stroke: var(--oc-white);
+    stroke-width: 6;
+  }
+  .is-mash {
+    fill: var(--oc-yellow-2);
+  }
+  .is-steam {
+    fill: none;
+    stroke: var(--st-thin);
+    stroke-width: 4;
+    stroke-linecap: round;
+  }
+}
+
+/* What is being said, and when nothing is, what there is to say about the song. */
+.st-said {
+  position: absolute;
+  right: 12px;
+  bottom: -42px;
+  left: 12px;
+  margin: 0;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: var(--oc-white);
+  color: var(--oc-gray-9);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: pretty;
+  &:empty {
+    display: none;
+  }
+  /* It comes out of the microphone. */
+  &:before {
+    position: absolute;
+    bottom: calc(100% - 1px);
+    left: 44%;
+    width: 22px;
+    height: 14px;
+    background: inherit;
+    clip-path: polygon(0 100%, 100% 100%, 15% 0);
+    content: '';
+  }
+  @media (--tablet-up) {
+    right: 4%;
+    bottom: 4%;
+    left: 22%;
+    font-size: clamp(15px, 1.15vw, 23px);
+    &:before {
+      left: 30%;
+    }
+  }
+}
+
+/* The song --------------------------------------------------------------------- */
+
+.st-words {
+  grid-area: words;
+  padding: 16px var(--edge) 4px;
+  @media (--tablet-up) {
+    align-self: center;
+    padding: 20px var(--edge) 20px calc(var(--edge) * 0.8);
+  }
+  h2 {
+    margin: 2px 0 6px;
+    color: inherit;
+    font-size: clamp(27px, 3.5vw, 74px);
+    letter-spacing: -0.035em;
+    line-height: 1.08;
+    text-align: left;
+    text-wrap: balance;
+  }
+}
+.st-kind {
+  margin: 0;
+  color: var(--st-hot);
+  font-size: clamp(14px, 1vw, 20px);
+  font-weight: 700;
+}
+.st-by {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  margin: 0;
+  color: var(--st-quiet);
+  font-size: clamp(16px, 1.25vw, 25px);
+  line-height: 1.35;
+  b {
+    padding: 2px 9px;
+    border-radius: 7px;
+    background: color-mix(in srgb, var(--st-glow) 20%, transparent);
+    color: var(--oc-teal-2);
+    font-size: 0.875em;
+  }
+}
+.st-buttons {
+  display: flex;
+  gap: 10px;
+  max-width: 520px;
+  margin-top: 18px;
+  @media (--tablet-up) {
+    margin-top: clamp(18px, 2vw, 40px);
+  }
+  button {
+    --tall: clamp(60px, 4.2vw, 84px);
+    height: var(--tall);
+    padding: 0;
+    border: 0;
+    border-radius: 16px;
+    font-family: var(--font-family-display);
+    font-size: clamp(20px, 1.5vw, 30px);
+    font-weight: 800;
+    transition: background 0.15s, transform 0.1s;
+    &:active {
+      transform: scale(0.97);
+    }
+  }
+}
+.st-play {
+  display: flex;
+  flex: 1;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  background: var(--st-glow);
+  color: var(--oc-gray-9);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--oc-teal-3);
+    }
+  }
+  .bi {
+    font-size: 1.35em;
+    &:before {
+      content: '\f4f4'; /* play-fill */
+    }
+  }
+  .st.st-on & {
+    background: color-mix(in srgb, var(--oc-white) 92%, transparent);
+    .bi:before {
+      content: '\f592'; /* stop-fill */
+    }
+  }
+}
+.st-voice-off {
+  flex: 0 0 var(--tall);
+  background: var(--st-thin);
+  color: var(--oc-white);
+  @media (hover: hover) {
+    &:hover {
+      background: color-mix(in srgb, var(--oc-white) 26%, transparent);
+    }
+  }
+  .bi:before {
+    content: '\f48d'; /* mic-fill */
+  }
+  &[aria-pressed='false'] {
+    color: var(--st-quiet);
+    .bi:before {
+      content: '\f48e'; /* mic-mute-fill */
+    }
+  }
+}
+
+/* All of the song, and how much of it is over. */
+.st-line {
+  grid-area: line;
+  padding: 14px var(--edge) 16px;
+  @media (--tablet-up) {
+    padding: 0 var(--edge) calc(var(--edge) * 0.7);
+  }
+  p {
+    display: flex;
+    justify-content: space-between;
+    margin: 6px 0 0;
+    color: var(--st-quiet);
+    font-size: clamp(13px, 0.9vw, 18px);
+    font-variant-numeric: tabular-nums;
+  }
+}
+.st-wave {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 1px;
+  height: clamp(52px, 6vw, 124px);
+  align-items: center;
+  @media (--tablet-up) {
+    gap: 3px;
+  }
+  @media (--desktop-up) {
+    gap: 5px;
+  }
+  i {
+    height: calc(7% + var(--loud) * 10.3%);
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--oc-white) 24%, transparent);
+    &.is-past {
+      background: var(--st-glow);
+    }
+    &.is-here {
+      background: var(--st-hot);
+    }
+  }
+}
+
+/* What comes, and all that there is --------------------------------------------- */
+
+.st-rest {
+  display: grid;
+  gap: 28px;
+  margin: 26px 0 40px;
+  @media (--laptop-up) {
+    grid-template-columns: minmax(0, 0.72fr) minmax(0, 1fr);
+    gap: clamp(28px, 4vw, 80px);
+    margin-top: 36px;
+  }
+  h2 {
+    margin: 0 0 10px;
+    font-size: clamp(21px, 1.7vw, 32px);
+    letter-spacing: -0.025em;
+    text-align: left;
+  }
+  ol,
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: grid;
+    align-items: center;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--oc-gray-3);
+    font-size: clamp(16px, 1.1vw, 21px);
+    line-height: 1.3;
+  }
+  time {
+    color: var(--oc-gray-7);
+    font-variant-numeric: tabular-nums;
+  }
+  p {
+    margin: 14px 0 0;
+    color: var(--oc-gray-7);
+    font-size: clamp(15px, 1vw, 19px);
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+}
+.st-next li {
+  grid-template-columns: 3.4em minmax(0, 1fr) auto;
+  gap: 10px;
+  time {
+    color: var(--oc-teal-9);
+    font-weight: 700;
+  }
+  span {
+    color: var(--oc-gray-7);
+    font-size: 0.9em;
+  }
+  &.is-news b:before {
+    margin-right: 0.4em;
+    color: var(--oc-teal-7);
+    content: '\f483'; /* megaphone-fill */
+    font-family: 'bootstrap-icons';
+    font-weight: 400;
+    vertical-align: -0.1em;
+  }
+}
+.st-songs {
+  li {
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+    gap: 2px 12px;
+  }
+  /* The sleeve: all that it says is how old it is. */
+  i {
+    display: grid;
+    grid-row: 1 / 3;
+    width: 52px;
+    height: 52px;
+    place-items: center;
+    border-radius: 8px;
+    background: var(--oc-blue-9);
+    color: var(--oc-white);
+    font-family: var(--font-family-display);
+    font-size: 17px;
+    font-style: normal;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  li:nth-child(3n + 2) i {
+    background: var(--oc-teal-8);
+  }
+  li:nth-child(3n) i {
+    background: var(--oc-indigo-8);
+  }
+  li > span {
+    grid-row: 1 / 3;
+  }
+  b,
+  small {
+    display: block;
+  }
+  small {
+    color: var(--oc-gray-7);
+    font-size: 0.875em;
+  }
+  em {
+    align-self: end;
+    color: var(--oc-teal-9);
+    font-size: 0.875em;
+    font-style: normal;
+    font-weight: 700;
+    text-align: right;
+  }
+  time {
+    align-self: start;
+    font-size: 0.875em;
+    text-align: right;
+  }
+  li.is-now {
+    i {
+      background: var(--oc-lime-4);
+      color: var(--oc-gray-9);
+    }
+    time {
+      color: var(--oc-teal-9);
+      font-weight: 700;
+    }
+  }
+}
+
+/* With whoever leaves the page -------------------------------------------------- */
+
+/* On the tabs of a phone and in the corner of anything bigger, where the player of a DJ goes
+   (dj.css). Only one of the two is ever on. */
+.st-bar {
+  position: fixed;
+  z-index: 1029; /* under the tabs, the menus and whatever takes all of the screen */
+  right: 0;
+  bottom: calc(max(var(--tabs-height) - 4px, 0px) + env(safe-area-inset-bottom));
+  left: 0;
+  display: flex;
+  align-items: center;
+  padding: 4px max(4px, env(safe-area-inset-right)) 4px max(4px, env(safe-area-inset-left));
+  background: var(--st-night);
+  color: var(--oc-white);
+  font-family: var(--font-family-base);
+  view-transition-name: station-bar;
+  &[hidden] {
+    display: none;
+  }
+  @media (--tablet-up) {
+    right: auto;
+    bottom: env(safe-area-inset-bottom);
+    left: max(18px, env(safe-area-inset-left));
+    width: clamp(340px, 24vw, 520px);
+    margin-bottom: 18px;
+    border-radius: 16px;
+    box-shadow: 0 0 0 1px var(--st-thin), 0 14px 40px -8px color-mix(in srgb, var(--oc-black) 60%, transparent);
+  }
+  @media print {
+    display: none;
+  }
+  :focus-visible {
+    outline: 3px solid var(--st-hot);
+    outline-offset: -3px;
+  }
+  a {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    gap: 12px;
+    align-items: center;
+    padding: 6px 8px 6px 12px;
+    border-radius: 12px;
+    color: inherit;
+    text-decoration: none;
+  }
+  button {
+    display: grid;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    place-items: center;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    color: var(--oc-white);
+    font-size: 26px;
+    @media (hover: hover) {
+      &:hover {
+        background: var(--st-thin);
+      }
+    }
+  }
+}
+.st-bar-words {
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.3;
+  b,
+  span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  b {
+    color: var(--st-glow);
+    font-size: 13px;
+  }
+}
+.st-bars {
+  display: flex;
+  flex: none;
+  gap: 3px;
+  align-items: end;
+  width: 25px;
+  height: 24px;
+  i {
+    flex: 1;
+    height: 30%;
+    border-radius: 2px;
+    background: var(--st-glow);
+    transform-origin: bottom;
+    &:nth-child(2) {
+      height: 90%;
+    }
+    &:nth-child(3) {
+      height: 55%;
+    }
+    &:nth-child(4) {
+      height: 75%;
+    }
+  }
+}
+::view-transition-group(station-bar) {
+  animation-duration: 120ms;
+}
+
+/* Everybody moves, and nobody who would rather not see it ------------------------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .st.st-heard.st-song .st-head {
+    animation: st-nod var(--beat) ease-in-out infinite alternate;
+    transform-origin: 34% 80%;
+  }
+  .st.st-heard.st-song .st-wave .is-here {
+    animation: st-here var(--beat) ease-out infinite;
+  }
+  .st.st-talking .st-head {
+    animation: st-talk 0.34s ease-in-out infinite alternate;
+    transform-origin: 34% 80%;
+  }
+  .st.st-talking .st-voice path {
+    animation: st-say 0.68s ease-out infinite;
+    &:last-child {
+      animation-delay: 0.16s;
+    }
+  }
+  .is-steam {
+    animation: st-here 3s infinite;
+  }
+  .st-bar:not(.is-still) .st-bars i {
+    animation: st-bars 0.5s ease-in-out infinite alternate;
+    &:nth-child(2) {
+      animation-delay: -0.35s;
+    }
+    &:nth-child(3) {
+      animation-delay: -0.2s;
+    }
+    &:nth-child(4) {
+      animation-delay: -0.45s;
+    }
+  }
+}
+@keyframes st-nod {
+  from {
+    transform: rotate(-2.5deg);
+  }
+  to {
+    transform: translateY(5px) rotate(2.5deg);
+  }
+}
+@keyframes st-talk {
+  to {
+    transform: translateY(-3px) rotate(1.2deg);
+  }
+}
+@keyframes st-here {
+  from {
+    transform: scaleY(1.25);
+  }
+}
+@keyframes st-say {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.1;
+  }
+}
+@keyframes st-bars {
+  to {
+    transform: scaleY(0.4);
+  }
+}

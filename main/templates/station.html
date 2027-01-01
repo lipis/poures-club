@@ -1,0 +1,67 @@
+# extends 'base.html'
+# import 'macro/station.html' as art with context
+
+## Poures Radio (station.py). What is on goes by the clock, so site/station.ts writes all of it, and
+## it knows that before anybody presses anything.
+
+# block content
+  <div class="st" data-station='{{programme|tojson}}'>
+    <section class="st-studio" aria-labelledby="st-name">
+      <h1 id="st-name"><span class="bi bi-broadcast-pin" aria-hidden="true"></span> Poures Radio</h1>
+
+      <div class="st-host">
+        {{art.studio()}}
+        <p class="st-said" data-st-said></p>
+      </div>
+
+      <div class="st-words">
+        <p class="st-kind" data-st-kind role="status"></p>
+        <h2 data-st-title></h2>
+        <p class="st-by"><span data-st-by></span> <b data-st-now></b></p>
+        <div class="st-buttons">
+          <button class="st-play" type="button" data-st-play><span class="bi" aria-hidden="true"></span> <span>{{_('Άκου')}}</span></button>
+          <button class="st-voice-off" type="button" data-st-voice aria-pressed="true" title="{{_('Η φωνή ανάμεσα στα τραγούδια')}}" aria-label="{{_('Η φωνή ανάμεσα στα τραγούδια')}}"><span class="bi" aria-hidden="true"></span></button>
+        </div>
+      </div>
+
+      <div class="st-line" aria-hidden="true">
+        <div class="st-wave" data-st-wave></div>
+        <p><span data-st-from></span> <span data-st-to></span></p>
+      </div>
+    </section>
+
+    <div class="st-rest">
+      <section class="st-next">
+        <h2>{{_('Μετά')}}</h2>
+        <ol data-st-next></ol>
+        <p>{{_('Όλοι ακούμε το ίδιο, την ίδια στιγμή. Τα νέα είναι στις ακριβώς, και παίζει και με κλειδωμένη οθόνη.')}}</p>
+      </section>
+
+      <section class="st-songs">
+        <h2>{{_('Ό,τι παίζει έχει κλείσει τα εκατό')}}</h2>
+        <ul>
+          # for name, song, year in songs
+            <li data-st-song="{{name}}">
+              <i aria-hidden="true">{{year}}</i>
+              <span><b>{{_(song.title)}}</b> <small>{{_(song.by)}}</small></span>
+              <em>{{_(song.now)}}</em>
+              <time data-st-at></time>
+            </li>
+          # endfor
+        </ul>
+        <p>{{_('Τα τραγούδια είναι τόσο παλιά που είναι όλων μας. Τα remix είναι δικά μας.')}}</p>
+      </section>
+    </div>
+
+    ## What goes along with whoever leaves the page with the radio on.
+    <template data-station-bar>
+      <div class="st-bar" role="region" aria-label="Poures Radio">
+        <a href="{{url_for('station_page')}}">
+          <span class="st-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span class="st-bar-words"><b>Poures Radio</b> <span data-st-title></span></span>
+        </a>
+        <button type="button" aria-label="{{_('Κλείσ’ το')}}" title="{{_('Κλείσ’ το')}}"><span class="bi bi-stop-fill" aria-hidden="true"></span></button>
+      </div>
+    </template>
+  </div>
+# endblock
