@@ -42,6 +42,7 @@ from fake_google_contacts import GoogleContacts  # noqa: E402
 from fake_google_contacts import person  # noqa: E402
 from fake_google_photos import VIDEO  # noqa: E402
 from fake_google_photos import GooglePhotos  # noqa: E402
+from mountains_test import mountain_answer  # noqa: E402
 from mp3_test import an_mp3  # noqa: E402
 
 
@@ -12652,6 +12653,96 @@ class AppTest(unittest.TestCase):
     card = self.page('/academy/').split('id="snow"', 1)[1].split('</section>')[0]
     self.assertIn('<dd>3</dd>', card)
     self.assertIn('href="/clubs/snow/"', card)
+
+  def test_the_page_of_a_mountain(self):
+    from unittest import mock
+    import mountain_weather
+    import mountains
+
+    self.assertIn('href="/clubs/snow/mountains/3-5-pigadia/"', self.page('/clubs/snow/'))
+    self.assertIn('/clubs/snow/mountains/3-5-pigadia/', self.page('/sitemap.xml'))
+    self.assertEqual(self.client.get('/clubs/snow/mountains/nowhere/').status_code, 404)
+    path = '/clubs/snow/mountains/3-5-pigadia/'
+    sky = path + 'weather/'
+    # The page waits for nobody: it asks once it is there.
+    with mock.patch.object(mountain_weather.requests, 'get') as get:
+      self.assertIn('data-mountain-weather="%s"' % sky, self.page(path))
+      get.assert_not_called()
+      # Nobody answers, and we don't ask again at once.
+      get.side_effect = mountain_weather.requests.ConnectionError
+      for _ in range(2):
+        self.assertIn('mt-none', self.page(sky))
+      self.assertEqual(get.call_count, 1)
+    from google.appengine.api import memcache
+
+    memcache.flush_all()
+    today = day_in_greece()
+    answer = mock.Mock(json=lambda: mountain_answer(today))
+    with mock.patch.object(mountain_weather.requests, 'get', return_value=answer) as get:
+      for _ in range(2):
+        page = self.page(sky)
+      self.assertEqual(get.call_count, 1)
+    self.assertEqual(page.count('<li'), 7)
+    self.assertIn('12 cm', re.sub(r'<[^>]+>', '', page))
+    self.assertIn('mt-windy', page)
+    self.assertNotIn('data-mountain-weather', self.page(path))
+    for lang in ('en', 'es', 'da', 'ru', 'el'):
+      self.client.get('/lang/%s/' % lang)
+      self.assertEqual(self.client.get(path).status_code, 200)
+
+    # The form is for whoever runs Snow.
+    edit = path + 'edit/'
+    yan, zoe = self.member_of('yan', 'snow'), self.member_of('zoe', 'snow')
+    yan.owns = ['snow']
+    yan.put()
+    ours = [cost for both in mountains.prices_of(mountains.PIGADIA).values() for cost in both]
+    said = {'prices-%d' % at: str(cost) for at, cost in enumerate([18, *ours[1:]])}
+    said |= {'state': 'closed', 'line': 'Φυσάει <b>', 'things': 'Σχολή | Για όλους\r\nSauna'}
+    said['stays'] = 'The hut | +302330000000 | 80\r\nMore | https://example.com/'
+    self.assertNotIn(edit, self.as_seen_by(zoe, path))
+    self.assertEqual(self.client.get(edit).status_code, 403)
+    self.assertEqual(self.client.post(edit, data=said).status_code, 403)
+    self.assertIn(edit, self.as_seen_by(yan, path))
+    self.assertIn(edit, self.page('/clubs/snow/manage/'))
+    self.assertIn('Snowmobile |', self.page(edit))
+    self.assertEqual(self.client.post(edit, data=said).status_code, 302)
+    self.sign_out()
+    self.assertIn('/signin/', self.client.post(edit, data=said).headers['Location'])
+    page = self.page(path)
+    for text in ('is-closed', 'Φυσάει &lt;b&gt;', '18\N{NO-BREAK SPACE}€', 'The hut', 'από 80'):
+      self.assertIn(text, page)
+    for text in ('Για όλους', 'Sauna', 'Κάποιες άλλαξαν από τότε.'):
+      self.assertIn(text, page)
+    self.assertRegex(page, r'<small>στις \d\d:\d\d</small>')
+    for text in ('Sfendamos', 'Snowmobile', 'Hotels.com'):
+      self.assertNotIn(text, page)
+    self.assertEqual(self.model.Mountain.query().get().prices, {'Ημερήσια κάρτα': [18, 22]})
+    # A day later only what was of the day is gone.
+    with mock.patch('slam_store.today', lambda: today + timedelta(1)):
+      page = self.page(path)
+    self.assertNotIn('is-closed', page)
+    self.assertNotIn('Φυσάει', page)
+    self.assertIn('The hut', page)
+    # What we can't read isn't saved, and it stays there with the line that it is about.
+    self.login(yan)
+    for name, wrong in (
+      ('stays', 'Bad | javascript:alert(1)'),
+      ('things', '| No name'),
+      ('prices-3', '1000'),
+    ):
+      bad = self.client.post(edit, data=said | {name: wrong})
+      self.assertEqual(bad.status_code, 200)
+      self.assertIn('has-error', bad.text)
+      self.assertEqual(bad.text.count(wrong), 1 if name == 'prices-3' else 2)
+    self.assertIn('The hut', self.page(path))
+    # An empty field is what is in the code.
+    empty = dict.fromkeys(('state', 'line', 'prices-0', 'things', 'stays'), '')
+    self.assertEqual(self.client.post(edit, data=empty).status_code, 302)
+    page = self.page(path)
+    for text in ('Sfendamos', 'Snowmobile', 'Hotels.com', '17\N{NO-BREAK SPACE}€'):
+      self.assertIn(text, page)
+    self.assertNotIn('Κάποιες άλλαξαν από τότε.', page)
+    self.assertNotIn('mt-said', page)
 
   def test_garmin_heroes_show_their_captain(self):
     for club, title, english in (

@@ -82,6 +82,7 @@ import {initListSearch} from './list-search';
 import {initLive} from './live';
 import {initLounge} from './lounge';
 import {initMatches} from './matches';
+import {initMountain} from './mountain';
 import {initMtvStudio} from './mtv-studio';
 import {initMyRuns} from './my-runs';
 import {initNandi} from './nandi';
@@ -241,6 +242,7 @@ export const initPage = (): void => {
   initCinema();
   initLive();
   initMatches();
+  initMountain();
   initMyRuns();
   initNandi();
   initHundred();

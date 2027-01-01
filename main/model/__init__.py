@@ -51,6 +51,7 @@ from .meeting import Meeting
 from .evening import Evening
 from .pack import Pack
 from .meetup import Meetup
+from .mountain import Mountain
 from .outing import Outing
 from .blackboard import Blackboard
 from .blackboard import BlackboardImage

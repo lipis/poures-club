@@ -1,0 +1,507 @@
+/* A mountain of Snow (mountain.html): its weather, its map in 3D (site/mountain.ts), what it costs
+   and where to sleep. Its hero is the one of snow.css. */
+.mountain-page {
+  h3 {
+    margin: 0 0 10px;
+    font-size: 17px;
+  }
+}
+.history-page .mt-hero h1 {
+  font-size: clamp(44px, 7vw, 80px);
+}
+.mt-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 26px;
+  margin: 0 0 18px;
+  color: var(--oc-white);
+  dt {
+    font-size: 13px;
+    font-weight: 500;
+  }
+  dd {
+    margin: 0;
+    font-family: var(--font-family-display);
+    font-size: 22px;
+    font-weight: 800;
+  }
+}
+.mountain-page .story-card .mt-source {
+  margin: 14px 0 0;
+  color: var(--oc-gray-7);
+  font-size: 13px;
+}
+
+/* What whoever runs it says of today --------------------------------------- */
+.history-page .mt-said {
+  border-left: 6px solid var(--oc-blue-5);
+  &.is-open {
+    border-color: var(--oc-green-7);
+  }
+  &.is-closed {
+    border-color: var(--oc-red-7);
+  }
+  h2,
+  p {
+    margin: 0 0 4px;
+  }
+  p {
+    overflow-wrap: anywhere;
+  }
+  small {
+    color: var(--oc-gray-7);
+  }
+}
+
+/* The weather -------------------------------------------------------------- */
+.mt-heres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 48px;
+  margin-bottom: 18px;
+}
+.mt-here {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  > .bi {
+    color: var(--oc-blue-7);
+    font-size: 44px;
+  }
+  b {
+    margin-right: 6px;
+    font-family: var(--font-family-display);
+    font-size: 30px;
+    line-height: 1.1;
+  }
+  small {
+    display: block;
+    color: var(--oc-gray-7);
+    font-size: 13px;
+  }
+}
+.mt-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 12px 6px;
+    border-radius: 12px;
+    background: var(--oc-gray-1);
+    text-align: center;
+    > b {
+      overflow: hidden;
+      max-width: 100%;
+      font-size: 14px;
+      text-overflow: ellipsis;
+      line-height: 1.3;
+    }
+    > .bi {
+      color: var(--oc-blue-7);
+      font-size: 28px;
+    }
+    small {
+      color: var(--oc-gray-7);
+      white-space: nowrap;
+    }
+    .is-windy {
+      color: var(--oc-red-8);
+      font-weight: 700;
+    }
+  }
+  .is-snowy {
+    background: var(--oc-blue-1);
+  }
+  @media (--phone) {
+    grid-template-columns: minmax(min-content, 1fr) repeat(4, auto);
+    gap: 4px 6px;
+    li {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid; /* as wide as the longest of the week, in every row */
+      gap: normal;
+      padding: 8px;
+      text-align: left;
+      > .bi {
+        font-size: 22px;
+      }
+    }
+  }
+  @media (width < 360px) {
+    .mt-unit {
+      display: none; /* before the name of a day has to go */
+    }
+  }
+}
+.mt-fresh {
+  min-height: 1.5em;
+  color: var(--oc-blue-8);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.mountain-page .story-card .mt-windy {
+  margin: 14px 0 0;
+  .bi {
+    color: var(--oc-orange-7);
+  }
+}
+
+/* The map ------------------------------------------------------------------ */
+.mt-map {
+  --mt-light: var(--oc-white);
+  --mt-shade: var(--oc-blue-2);
+  --mt-rock: var(--oc-gray-6);
+  position: relative;
+  scroll-margin-block: 76px; /* of the bars at the top and, on a phone, at the bottom */
+  height: clamp(420px, 62vh, 720px);
+  overflow: hidden;
+  border-radius: 14px;
+  background: linear-gradient(var(--oc-blue-4), var(--oc-blue-1));
+  @media (--phone) {
+    height: 400px;
+  }
+  &.is-flat {
+    display: grid;
+    height: 120px;
+    place-items: center;
+    > :not(.mt-flat) {
+      display: none;
+    }
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+    touch-action: pan-y;
+    &:active {
+      cursor: grabbing;
+    }
+    &:focus-visible {
+      outline: 3px solid var(--oc-blue-7);
+      outline-offset: -3px;
+    }
+  }
+}
+.mountain-page .story-card .mt-flat {
+  margin: 0;
+  padding: 0 20px;
+}
+.mt-names {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  span {
+    position: absolute;
+    top: 0;
+    left: 0;
+    padding: 1px 7px;
+    border-radius: 6px;
+    background: var(--mt-color);
+    color: var(--oc-white);
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    &[hidden] {
+      display: none;
+    }
+    &.is-lift {
+      background: var(--oc-white);
+      color: var(--oc-gray-9);
+    }
+  }
+}
+/* What there is to know of the one that they have tapped. */
+.mt-about {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: center;
+  max-width: calc(100% - 24px);
+  padding: 8px 14px 8px 12px;
+  border-radius: 10px;
+  background: var(--oc-white);
+  pointer-events: none;
+  &[hidden] {
+    display: none;
+  }
+  i {
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    background: var(--mt-color);
+  }
+  small {
+    grid-column: 2;
+    color: var(--oc-gray-7);
+  }
+}
+.mt-tools {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  gap: 6px;
+  .btn {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+}
+.mountain-page .story-card .mt-hint {
+  margin: 10px 0 18px;
+  color: var(--oc-gray-7);
+  font-size: 14px;
+}
+.is-green {
+  --mt-color: var(--oc-green-8);
+}
+.is-blue {
+  --mt-color: var(--oc-blue-7);
+}
+.is-red {
+  --mt-color: var(--oc-red-7);
+}
+.is-black {
+  --mt-color: var(--oc-gray-9);
+}
+.is-lift {
+  --mt-color: var(--oc-yellow-6);
+}
+.mt-legs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 20px 40px;
+  ul {
+    margin: 0 0 18px;
+    padding: 0;
+    list-style: none;
+  }
+}
+button.mt-leg {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  text-align: left;
+  &:hover,
+  &[aria-pressed='true'] {
+    background: var(--oc-gray-2);
+  }
+  i {
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    background-color: var(--mt-color);
+  }
+  small {
+    grid-column: 2;
+    color: var(--oc-gray-7);
+  }
+}
+.mt-more li {
+  padding: 4px 10px;
+  small {
+    color: var(--oc-gray-7);
+  }
+}
+
+/* What there is ------------------------------------------------------------ */
+.mt-things {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 16px 24px;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+  li {
+    display: flex;
+    gap: 14px;
+  }
+  .bi {
+    color: var(--oc-blue-7);
+    font-size: 24px;
+  }
+  small {
+    display: block;
+    color: var(--oc-gray-7);
+  }
+}
+.mt-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* What it costs ------------------------------------------------------------ */
+.mt-prices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 24px 48px;
+}
+.mt-passes {
+  width: 100%;
+  th,
+  td {
+    padding: 8px 0 8px 12px;
+    border-bottom: 1px solid var(--oc-gray-3);
+    text-align: right;
+    white-space: normal;
+    &:first-child {
+      width: 100%; /* of what the prices leave */
+      padding-left: 0;
+      font-weight: 500;
+      text-align: left;
+    }
+  }
+  thead th {
+    color: var(--oc-gray-7);
+    font-size: 12px;
+    line-height: 1.35;
+    vertical-align: bottom;
+  }
+  td {
+    font-weight: 700;
+    white-space: nowrap;
+  }
+}
+.mt-costs {
+  margin: 0 0 20px;
+  > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--oc-gray-3);
+  }
+  dt {
+    font-weight: 500;
+  }
+  dd {
+    margin: 0;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+}
+
+/* Where to sleep ----------------------------------------------------------- */
+.mt-stays {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 14px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  li {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    border-radius: 12px;
+    background: var(--oc-gray-1);
+    overflow-wrap: anywhere;
+  }
+  b,
+  small {
+    display: block;
+  }
+  small {
+    color: var(--oc-gray-7);
+  }
+  .mt-links {
+    margin-top: auto;
+  }
+  .btn {
+    white-space: normal; /* long in Russian, for a small phone */
+  }
+}
+
+.mountain-page .story-card .mt-nights {
+  margin: 18px 0 12px;
+}
+
+/* For whoever runs it (mountain_edit.html) ---------------------------------- */
+.mt-back {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 6px 0;
+  font-weight: 700;
+}
+.mountain-page .mt-edit {
+  margin-top: 12px;
+  h1 {
+    margin: 6px 0 18px;
+    font-size: 30px;
+  }
+  .mt-source {
+    margin: 0 0 12px;
+  }
+}
+.mt-boxes {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 20px;
+  > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 78px 98px;
+    align-items: center;
+    gap: 8px;
+    > :last-child {
+      grid-column: 3;
+    }
+  }
+  > :first-child {
+    align-items: end;
+  }
+  small {
+    color: var(--oc-gray-7);
+    font-size: 12px;
+    line-height: 1.3;
+    text-align: right;
+  }
+  .form-control {
+    padding: 6px 8px;
+    text-align: right;
+  }
+}
+
+/* The way to them from the page of Snow (club_snow.html) ------------------- */
+.snow-mountains {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 18px;
+  .history-page & > .story-card {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    color: var(--oc-gray-9);
+    text-decoration: none;
+    &:hover h2 {
+      color: var(--oc-blue-8);
+    }
+    > .bi {
+      color: var(--oc-blue-6);
+      font-size: 44px;
+    }
+    h2,
+    p {
+      margin: 0;
+    }
+  }
+}

@@ -325,6 +325,9 @@ The short list. If you want to change something here, talk about it first.
 - **Skis and a snowboard are one club, Snow.** It is the same lift and the same slope, so there
   is one door, one page and one instructor for both, and nobody is asked which of the two it is.
   The snow falls where Snow is, and not over the whole site.
+- **A mountain has a page, and nobody books or pays on it.** What a day costs is there with the day
+  when somebody has read it, and a bed is a link or a phone of theirs: the club gets nothing for
+  it. What nobody says for sure isn't on it, and it says so. The captain of Snow has the last word.
 - **"Get off your phones, let's go for a run or a hike."** The page of an outing has one
   button. It never says who isn't coming, and nobody is asked why.
 

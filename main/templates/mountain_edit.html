@@ -1,0 +1,46 @@
+## What whoever runs Snow says of a mountain (control/mountain.py).
+# extends 'base.html'
+# import 'macro/forms.html' as forms with context
+# from 'macro/founder_note.html' import founder_note with context
+
+# block content
+  <div class="row history-page mountain-page">
+    <div class="col-xs-12">
+      <a class="mt-back" href="{{url_for('mountain', key=mountain.key)}}">&larr; {{mountain.name}}</a>
+      <section class="story-card mt-edit">
+        <h1>{{_('Άλλαξέ το')}}</h1>
+        {{founder_note('snow')}}
+        <form method="POST" action="{{request.path}}">
+          {{form.csrf_token}}
+          <div class="form-columns">
+            <div>
+              {{forms.select_field(form.state)}}
+              {{forms.text_field(form.line, maxlength=limits.line, autocomplete='off')}}
+              <div class="mt-boxes">
+                <div><b>{{_('Πόσο κοστίζει')}} (€)</b><small>{{_('Καθημερινή')}}</small><small>{{_('Σαββατοκύριακο και γιορτές')}}</small></div>
+                # set at = namespace(n=0)
+                # for name, both in now.prices.items()
+                  <div>
+                    <span>{{_(name)}}</span>
+                    # for _cost in both
+                      # set box = form.prices[at.n]
+                      # set day = ', ' ~ (_('Καθημερινή') if loop.first else _('Σαββατοκύριακο και γιορτές')) if loop.length > 1 else ''
+                      <div class="{{'has-error' if box.errors}}">{{box(class='form-control', type='number', min=1, max=limits.euros, inputmode='numeric', **{'aria-label': _(name) ~ day})}}</div>
+                      # set at.n = at.n + 1
+                    # endfor
+                  </div>
+                # endfor
+              </div>
+            </div>
+            <div>
+              {{forms.textarea_field(form.things, rows=9, wrap='off', maxlength=limits.list)}}
+              {{forms.textarea_field(form.stays, rows=8, wrap='off', maxlength=limits.list)}}
+            </div>
+          </div>
+          <p class="mt-source">{{_('Άδειο πεδίο σημαίνει ό,τι είχαμε εμείς.')}}</p>
+          <button class="btn btn-primary btn-loading" {{forms.data_loading_text()}}>{{_('Αποθήκευση')}}</button>
+        </form>
+      </section>
+    </div>
+  </div>
+# endblock
