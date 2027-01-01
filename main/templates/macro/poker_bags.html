@@ -2,6 +2,7 @@
 
 ## A bottle in its own colours: a round one for the rum, a square one for the whiskey, a
 ## straight one for the vodka, with what it says written on the glass, a slim one for the wine.
+## The other kinds have the one that is the most like theirs.
 # macro bottle(it)
   <svg class="bag-drawing" viewBox="0 0 40 64" aria-hidden="true">
     <g stroke="var(--oc-gray-8)" stroke-width="2.5" stroke-linejoin="round">
@@ -10,12 +11,12 @@
         <path d="M14 4h12v13H14z" fill="var(--oc-{{it.cap}})"/>
         <path d="M5 38h30v16H5z" fill="var(--oc-{{it.label}})"/>
         <path d="M11 47h18" stroke="var(--oc-{{it.band}})" stroke-width="4"/>
-      # elif it.kind == 'whiskey'
+      # elif it.kind in ('whiskey', 'tequila')
         <path d="M15 16v7l-8 5v30c0 2 1 3 3 3h20c2 0 3-1 3-3V28l-8-5v-7z" fill="var(--oc-{{it.glass}})"/>
         <path d="M14 4h12v13H14z" fill="var(--oc-{{it.cap}})"/>
         <path d="M7 34h26v19H7z" fill="var(--oc-{{it.label}})"/>
         <path d="M13 43h14" stroke="var(--oc-{{it.band}})" stroke-width="4"/>
-      # elif it.kind == 'vodka'
+      # elif it.kind in ('vodka', 'gin')
         <path d="M16 13v5c0 3-7 3-7 9v31c0 2 1 3 3 3h16c2 0 3-1 3-3V27c0-6-7-6-7-9v-5z" fill="var(--oc-{{it.glass}})"/>
         <path d="M15 3h10v11H15z" fill="var(--oc-{{it.cap}})"/>
         <path d="M14 33h12v17H14z" fill="var(--oc-{{it.label}})" stroke="none"/>

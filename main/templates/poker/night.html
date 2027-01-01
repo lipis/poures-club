@@ -11,6 +11,7 @@
 # endmacro
 
 # block content
+  # include 'bit/new_script.html'
   <div class="poker-night" data-poker data-live="{{live_url}}" data-act="{{act_url}}" data-step="{{step}}" data-status="{{stage}}" data-made="{{night_db.made}}" {% if fresh %}data-began="{{fresh.began}}" data-now="{{fresh.now}}" data-luck="{{fresh.luck}}"{% endif %} {{'data-share-link="%s" data-share-text="%s"'|safe|format(invite_link, invitation) if invite_link}}>
     # if night_db.demo or night_db.rehearsal
       <div class="poker-demo-note"><span class="bi bi-cone-striped"></span> {{_('Demo: δεν ειδοποιεί κανέναν, δεν φαίνεται πουθενά και δεν μετράει πουθενά.')}}
@@ -52,6 +53,10 @@
         # elif place
           <li><span class="bi bi-geo-alt"></span> {{place}}</li>
         # endif
+        ## For whoever comes late. Before it starts it is over the house.
+        # if night_db.status == 'live' and address and address.url
+          <li><a href="{{address.url}}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-uncounted><span class="bi bi-signpost-2" aria-hidden="true"></span> Google Maps</a></li>
+        # endif
         ## No money here either for whoever doesn't see it below.
         # if night_db.tournament
           <li><span class="bi bi-coin"></span> {{('Buy-in %s € · ' % night_db.setup.buy_in) if sees_money}}{{night_db.setup.stack|num}} {{_('μάρκες', n=night_db.setup.stack)}}</li>
@@ -91,6 +96,9 @@
             <a class="btn btn-default" href="{{url_for('poker_invitation', ref=night_db.ref, said='asked' if my_invitation else none)}}"><span class="bi bi-envelope-open"></span> {{_('Δες την πρόσκληση') if night_db.rehearsal else _('Δες τη')}}</a>
           # endif
           <button type="button" class="btn btn-default" data-ask="poker-qr" title="{{_('QR code της πρόσκλησης')}}"><span class="bi bi-qr-code"></span> QR</button>
+          # if night_db.special
+            <a class="btn btn-default" href="#lobby"><span class="bi bi-stars" aria-hidden="true"></span> Lobby</a>
+          # endif
           {{rules_link('')}}
         </div>
       # elif table_link and not can_sit
@@ -114,7 +122,7 @@
       # endif
       ## Until it starts it is next to the tablets (poker/bag_tablet.html).
       # if room and night_db.status == 'live'
-        <button type="button" class="btn btn-default btn-sm poker-big-link" data-ask="room-box" aria-haspopup="dialog"><span class="bi bi-tablet-landscape" aria-hidden="true"></span> {{_('Ρολόι σε τάμπλετ')}}</button>
+        <button type="button" class="btn btn-default btn-sm poker-big-link" data-ask="room-box" aria-haspopup="dialog"><span class="bi bi-tablet-landscape" aria-hidden="true"></span> {{_('Κάνε ένα τάμπλετ ρολόι')}}</button>
       # endif
       ## The guests get them too, until the night closes.
       # if shows_rules and not invite_link
@@ -153,6 +161,12 @@
     # if waits_start and host
       # include 'poker/deal_show.html'
     # endif
+    ## Whoever comes and doesn't play. It is no part of the night, and changes by itself.
+    # with lobby = lounge_box(night_db)
+      # if lobby
+        # include 'lounge/box.html'
+      # endif
+    # endwith
 
     ## Under the night, for whoever may link them: the guests.
     # if link_guests

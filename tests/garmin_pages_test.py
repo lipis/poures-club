@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.join(ROOT, 'main'))
 
 from my_runs_test import line
 
+import flow
 import my_runs
 import road
 
@@ -76,13 +77,38 @@ def garmin(people, runs_of):
   return answers
 
 
+def profile(shown=True, access='public'):
+  return {'profileVisibility': access, 'showLast12Months': shown, 'fullName': 'A Name'}
+
+
+def metrics(month, kind, seconds, metres):
+  """A month of somebody there, of one kind of sport."""
+  return {
+    'year': int(month[:4]),
+    'month': int(month[5:]),
+    'parentActivityType': kind,
+    'totalDuration': seconds,
+    'totalDistance': metres,
+    'totalCalories': 1000,
+  }
+
+
+def who_is(id):
+  return '/gc-api/userprofile-service/socialProfile/%s' % id
+
+
+def months_of(id):
+  return '/gc-api/userstats-service/statistics/monthly/%s?ByParentType=true' % id
+
+
 @unittest.skipUnless(shutil.which('node'), 'needs node')
 class GarminPagesTest(unittest.TestCase):
-  def ask(self, pages, answers, down=(), to='https://the.site/pull/'):
-    job = {'pass': 'a pass', 'to': to, 'pages': pages}
+  def ask(self, pages, answers, down=(), to='https://the.site/pull/', closed=None, **job):
+    job = {'pass': 'a pass', 'to': to, 'pages': pages, **job}
+    asked = {'job': job, 'answers': answers, 'down': list(down), 'closed': closed or {}}
     done = subprocess.run(
       ['node', os.path.join(ROOT, 'tests', 'garmin_pages.js')],
-      input=json.dumps({'job': job, 'answers': answers, 'down': list(down)}),
+      input=json.dumps(asked),
       capture_output=True,
       check=True,
       text=True,
@@ -170,6 +196,63 @@ class GarminPagesTest(unittest.TestCase):
         del answers[address]
     told = self.ask([page | {'since': days[-30]}], answers, to='')
     self.assertEqual(len(told['told']['runs']['runs']), 30)
+
+  def test_the_last_twelve_months(self):
+    """All the sports of each month together, and only of whoever shows them to everybody."""
+    answers = {
+      who_is('them'): profile(),
+      months_of('them'): {
+        'userMetrics': [
+          metrics('2026-05', 'running', 36000.5, 120000.25),
+          metrics('2026-05', 'cycling', 7200, 60000),
+          metrics('2026-05', 'strength_training', 1800, None),
+          metrics('2026-12', 'running', 0, 0),
+        ]
+      },
+      who_is('hides'): profile(shown=False),
+      who_is('friends'): profile(access='following'),
+    }
+    everybody = ['them', 'hides', 'friends', 'closed', 'gone']
+    closed = {who_is('closed'): 403, who_is('gone'): 404}
+    told = self.ask([], answers, closed=closed, flow=everybody)
+    self.assertEqual(told['told'], {'flow': {'new': 1}})
+    (brought,) = told['brought']
+    self.assertEqual((brought['page'], brought['pass']), ('flow', 'a pass'))
+    self.assertEqual(
+      brought['file']['people'],
+      {
+        'them': {'2026-05': [45000.5, 180000.25], '2026-12': [0, 0]},
+        'hides': {},
+        'friends': {},
+        'closed': {},
+        'gone': {},
+      },
+    )
+    # And the river can read it.
+    file = flow.clean(brought['file'])
+    self.assertEqual(file['until'], brought['file']['until'])
+    self.assertEqual(file['people']['them'], {'2026-05': [45000, 180000], '2026-12': [0, 0]})
+    self.assertEqual(file['people']['hides'], {})
+
+  def test_a_garmin_that_talks_in_another_way(self):
+    """It stops, and never guesses. The runs have gone already."""
+    page = {'page': 'runs', 'id': 'me', 'since': '2026-06-01', 'sports': {'runs': 1}}
+    runs = garmin({'me': [activity(1, '2026-06-02', 5000, hasPolyline=False)]}, {})
+    row = metrics('2026-05', 'running', 3600, 10000)
+    others = [
+      {key: value for key, value in row.items() if key != lost}
+      for lost in ('totalDuration', 'month', 'year')
+    ]
+    others += [row | {'totalDuration': 3600 * 1000}, row | {'month': 0}]
+    for other in others:
+      answers = {who_is('me'): profile(), months_of('me'): {'userMetrics': [other]}}
+      told = self.ask([page], runs | answers, flow=['me'])
+      self.assertIn('Garmin says it in another way', told['stopped'])
+      self.assertEqual([one['page'] for one in told['brought']], ['runs'])
+    # Garmin has forgotten who asks: nobody hides anything.
+    told = self.ask([], {}, closed={who_is('me'): 401}, flow=['me'])
+    self.assertTrue(told['stopped'].startswith('401'), told)
+    self.assertEqual(told['brought'], [])
 
 
 if __name__ == '__main__':

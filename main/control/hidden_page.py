@@ -38,6 +38,7 @@ import util
 
 from main import app
 from . import page_files
+from . import tv_photos
 from .academy import BENCH
 from .academy import COURTS
 from .academy import picture_url
@@ -97,6 +98,7 @@ ABOUT = {
   'dj': ('The DJ', 'vinyl', ''),
   'radio': ('The radio', 'broadcast', ''),
   annex.KEY: ('The door', 'door-closed', ''),
+  tv_photos.KEY: ('Photos on Poures TV', 'camera', ''),
 }
 ATHLETE = 'What they did', '', ''
 # Some have names in their file, which the code doesn't know: {key: what gives the file}.
@@ -369,7 +371,11 @@ def the_rest():
       link='',
     ),
     Page(
-      'Privacy', url_for('privacy'), 'file-lock2', url_for('og_privacy'), ways=['Google’s sign-in']
+      'Privacy',
+      url_for('privacy'),
+      'file-lock2',
+      url_for('og_privacy'),
+      ways=['the guide', 'Google’s sign-in'],
     ),
   ]
 

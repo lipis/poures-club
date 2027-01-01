@@ -25,12 +25,12 @@ but the screen.
 from datetime import datetime
 
 import flask
-from google.appengine.ext import ndb
 import markupsafe
 
 import assets
 import audience
 import auth
+import fans
 from i18n import gettext as _
 import live_stage
 import live_store
@@ -51,6 +51,7 @@ from main import app
 
 ROOM = audience.CHANNEL  # who watches a channel, by its key
 NIGHT = 'New York'  # what a poker night is called in the list of the channels
+BIG = 'big_tv'  # the TV alone, as a huge screen has it
 # What goes by at the bottom of the kids' channel, where the others have their news.
 PARADE = (
   'balloon-fill',
@@ -86,8 +87,9 @@ def on_air():
 def state_of(live_db):
   """What a set that stays open compares, to know that something has happened: which match is
   on, and if it is over, or a poker night for whoever may see it."""
-  if poker_tv.on_now():
-    return poker_tv.HERE
+  night = poker_tv.on_now()
+  if night:
+    return poker_tv.NOW if poker_tv.is_theirs(night, live.me_db()) else poker_tv.HERE
   if not live_db:
     return ''
   return live_db.ref if live_db.is_open else '%s over' % live_db.ref
@@ -149,9 +151,15 @@ def tv_set(channel=None, spots=(), is_page=False, again_db=None, in_window=False
     'points': [] if channel.key == tv_guide.KIDS else tv_programme.pulse().points,
     'look': look,
     'event': event,
+    # The year that begins at midnight, on the last evening of one.
+    'eve': eve(slam_store.today()),
     # The members see their name in front of it (audience.py).
     'is_seen': bool(user_db) and not live_store.is_member(user_db),
   }
+
+
+def eve(today):
+  return today.year + 1 if (today.month, today.day) == (12, 31) else None
 
 
 app.jinja_env.globals['tv_set'] = tv_set
@@ -214,7 +222,8 @@ def screen_of(channel, live_db=None, again_db=None, in_window=False):
 
 
 def window_url(channel):
-  return flask.url_for('tv_window', c=channel.key)
+  """On a huge screen (BIG) the other channels are there too."""
+  return flask.url_for(flask.request.endpoint, c=channel.key)
 
 
 def match_in_window():
@@ -224,11 +233,14 @@ def match_in_window():
 
 
 @app.route('/tv/window/')
+@app.route('/big/tv/', endpoint=BIG)
 @asking_once()
 def tv_window():
   """The TV alone, for a small window that stays on top of everything (site/tv-window.ts). c: the
   channel that it is on. live: the match that they were watching, when it wasn't the one of the
-  channel. again: an old one that they came to see. A poker night never goes out of its page."""
+  channel. again: an old one that they came to see. A poker night never goes out of its page.
+
+  And for a huge screen (big_screen.py), where there is nothing to press at all."""
   user_db, args = live.me_db(), flask.request.args
   mine = tv_guide.channels_for(bool(user_db and user_db.in_crew))
   channel = next((one for one in mine if one.key == args.get('c')), tv_guide.CHANNELS[0])
@@ -239,6 +251,7 @@ def tv_window():
   return flask.render_template(
     'tv/window.html',
     title=title_of(channel, again_db),
+    is_big=flask.request.endpoint == BIG,
     **screen_of(channel, live_db, again_db, in_window=True),
   )
 
@@ -252,8 +265,6 @@ def channel_page(channel, again_db=None):
   # The header has no need to say what the page shows already (live.seen_here).
   flask.g.on_air = live_db.ref if live_db else ''
   runs = live_store.runs_club(user_db)
-  fan_dbs = live_store.fans() if runs else []
-  keys = [fan_db.user_key for fan_db in fan_dbs if fan_db.user_key]
   others = [db for db in live_store.on() if not live_db or db.key != live_db.key]
   again = tv_replay.shelf()
   told = {show['one'].ref for show in again} | {live_db.ref if live_db else ''}
@@ -274,9 +285,7 @@ def channel_page(channel, again_db=None):
     demo_db=demo_db,
     demo_replay=score_replay.address(demo_db),
     runs=runs,
-    fans=fan_dbs,
-    fan_users={db.key: db for db in ndb.get_multi(keys) if db},
-    fan_count=len(fan_dbs) if runs else live_store.fan_count(),
+    fan_count=fans.counts()[fans.TENNIS],
     my_fan=live.ticket_of(user_db),
     me_db=user_db,
     **shared(channel),
@@ -321,12 +330,9 @@ def tv_now():
 @app.route('/tv/spots/')
 @asking_once()
 def tv_more():
-  """A handful of ads for whoever is watching. live: the match on their screen. had: which of the
-  real news it has had (tv_real.py), the last one at the end."""
-  args = flask.request.args
-  viewer = tv_spots.viewer_now(live_store.by_ref(args.get('live') or ''))
-  viewer.had = [key for key in args.get('had', '').split(',') if key]
-  spots = tv_spots.spots(viewer)
+  """A handful of ads for whoever is watching. live: the match on their screen."""
+  live_db = live_store.by_ref(flask.request.args.get('live') or '')
+  spots = tv_spots.spots(tv_spots.viewer_now(live_db))
   return live.no_store(flask.render_template('tv/spots.html', spots=spots))
 
 

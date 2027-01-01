@@ -1,20 +1,23 @@
 /* Print: black on white, no backgrounds or shadows. */
 
 @media print {
-  *,
-  *:before,
-  *:after {
-    color: var(--oc-black) !important;
-    text-shadow: none !important;
-    background: transparent !important;
-    box-shadow: none !important;
-  }
-  a,
-  a:visited {
-    text-decoration: underline;
-  }
-  a[href]:after {
-    content: " (" attr(href) ")";
+  /* What is made to hang on a wall keeps its colours (founders.css, guide.css). */
+  :where(:root:not(.founders-page, .book-page)) {
+    *,
+    *:before,
+    *:after {
+      color: var(--oc-black) !important;
+      text-shadow: none !important;
+      background: transparent !important;
+      box-shadow: none !important;
+    }
+    a,
+    a:visited {
+      text-decoration: underline;
+    }
+    a[href]:after {
+      content: " (" attr(href) ")";
+    }
   }
   abbr[title]:after {
     content: " (" attr(title) ")";

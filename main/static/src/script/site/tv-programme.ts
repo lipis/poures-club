@@ -27,6 +27,7 @@ import {bellFor, paintBells, setChannel, setHour} from './tv-bells';
 import {wear} from './tv-dress';
 import {type Hours, zoneAt, zonesOn} from './tv-guide';
 import {Hat} from './tv-hat';
+import {MARK, REAL} from './tv-real';
 import {prepare, Replay} from './tv-replay';
 import {hush, playIn} from './tv-sound';
 import {see} from './tv-tally';
@@ -38,6 +39,7 @@ const TENNIS = 'tennis';
 const KIDS = 'kids';
 const MTV = 'mtv';
 const NIGHT = 'night'; // on the first channel, instead of a match (control/poker_tv.py)
+const NOW = 'night now'; // and this set is in the room where it begins
 const MIDNIGHT = 'midnight'; // the show that waits for one
 const CHANGE = 'change'; // and the one of all the other channels, when it is midnight here
 const LAST = 'tv-channel'; // in localStorage
@@ -52,7 +54,6 @@ const ROOM_EVERY = 15_000;
 const ROLL_EVERY = 60;
 const LIGHT = 8000; // the red light is on for each of what the next match can end
 const AWAY = 20_000; // nobody was looking for so long: it goes by the clock again
-const REAL = 'REAL LIFE'; // the mark of the real news (control/tv_real.py), along the bottom too
 const FADE = 500;
 // Seconds around a midnight that the kids' channel shows nothing else.
 const BEFORE = 200;
@@ -238,12 +239,15 @@ class Programme {
     return found;
   }
 
-  /** The change of the year, while it is on: on every channel at the same time but the one of
-   * the kids, by the clock of whoever watches. */
+  /** The change of the year, while it is on: on every channel at the same time, by the clock of
+   * whoever watches. Only the kids and the music have one of their own (mtv-drop.ts), and the
+   * music only while there is any. */
   private change(channel: Channel, at: number): (Slot & {into: number}) | null {
     const show = this.show(CHANGE);
     const ours = this.midnights.find(({flag}) => !flag);
-    if (!show || !ours || channel.key === KIDS) return null;
+    const {key} = channel;
+    const hasOwn = key === KIDS || (key === MTV && this.show(MTV));
+    if (!show || !ours || hasOwn) return null;
     const into = (at - ours.at) / 1000 + ROUND_BEFORE;
     const seconds = ROUND_BEFORE + ROUND_AFTER;
     return into >= 0 && into < seconds ? {show, seconds, into} : null;
@@ -732,7 +736,7 @@ class Player {
   private get words(): string {
     const list = this.root.querySelector<HTMLElement>('[data-tv-list]');
     const {spot} = this.tube;
-    const isNoAd = spot && (isLot(spot) || spot.dataset.item);
+    const isNoAd = spot && (isLot(spot) || spot.dataset.kind === REAL);
     return (isNoAd && spot.dataset.title) || list?.dataset.ads || '';
   }
 
@@ -1219,6 +1223,23 @@ const initList = async (list: HTMLElement): Promise<void> => {
   every(() => void (document.hidden || guide.ask()), ROOM_EVERY);
 };
 
+/** The last evening of a year has a clock in the corner that counts down to the next one, by the
+ * time of whoever watches. Its last two minutes have clocks of their own (clubs-midnight.ts). */
+const waitForYear = (root: HTMLElement): void => {
+  const clock = root.querySelector<HTMLElement>('[data-tv-eve]');
+  if (!clock) return;
+  const midnight = new Date(Number(clock.dataset.tvEve), 0, 1).getTime();
+  const left = Math.ceil((midnight - Date.now()) / 1000);
+  clock.hidden = left <= ROUND_BEFORE || left > 24 * 3600;
+  const [hours, minutes, seconds] = [3600, 60, 1].map(
+    (unit, n) => Math.floor(left / unit) % (n ? 60 : 24),
+  );
+  write(
+    clock.querySelector('time'),
+    `${hours}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`,
+  );
+};
+
 const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
   const signal = pageSignal();
   const isPage = root.dataset.tvPage !== undefined;
@@ -1274,7 +1295,7 @@ const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
           document.createElement(tag),
         );
         sign.textContent = label;
-        sign.classList.toggle('rl-sign', label === REAL);
+        sign.classList.toggle('rl-sign', label === MARK);
         line.append(...(label ? [sign, ' '] : []), text);
         return line;
       }),
@@ -1373,8 +1394,10 @@ const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
       wanted = room.tag;
       void renew();
     }
-    // Whoever came to see an old match sees all of it first.
-    if (room.on === on || isShowing || player.isAsked) return;
+    // Whoever came to see an old match sees all of it first. Only not where the cards are: from
+    // the big button on, everything there is about that.
+    const isNow = room.on === NOW;
+    if (room.on === on || ((isShowing || player.isAsked) && !isNow)) return;
     // Whatever is wrong, the page doesn't come again and again.
     if (Date.now() - turned < ROOM_EVERY) return;
     on = room.on;
@@ -1383,8 +1406,9 @@ const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
     // a TV that turns by itself on any other. Not for whoever wanted music: only the night of the
     // year does, when nobody has touched it for long.
     const {key} = player.channel;
-    const isLeft =
-      key === MTV ? on === NIGHT && zapping.isLeft() : zapping.isOn;
+    let isLeft = zapping.isOn;
+    if (isNow) isLeft = key !== KIDS;
+    else if (key === MTV) isLeft = on === NIGHT && zapping.isLeft();
     if (key === TENNIS || (isLeft && on)) comeHome();
   };
 
@@ -1559,6 +1583,7 @@ const initSet = async (root: HTMLElement, list: HTMLElement): Promise<void> => {
     }
     for (const clock of all('.tv-ticker [data-clock]', root))
       write(clock, clockText(new Date()));
+    waitForYear(root);
   };
 
   const draw = (): void => {

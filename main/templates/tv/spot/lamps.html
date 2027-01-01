@@ -1,0 +1,16 @@
+## A street with a lamp for every year of the club (control/tv_old_city.py). Somebody goes by and
+## lights them. The last one waits for the year to change.
+# import 'tv/old_city.html' as city
+{{city.street(is_empty=true)}}
+<div class="oc-row {{'is-new' if show.is_new}}" style="--lamps: {{show.lamps}}" aria-hidden="true">
+  # for n in range(show.lamps)
+    <svg class="oc-lamp {{'is-last' if loop.last}}" style="--n: {{n}}" viewBox="-44 -430 88 436"><g>{{city.lamp(0, 0, 1, 104)}}</g></svg>
+  # endfor
+  <span class="oc-lighter">{{city.gent('oc-lighter', 'topper', '#343a40', '#e67700')}}<i></i></span>
+  <b class="oc-first">2002</b><b class="oc-last">{{show.year}}</b>
+</div>
+<div class="ts-say oc-over-street">
+  <p class="ts-top">Poures</p>
+  <p class="ts-head"><span>Twenty-five years.</span> <span>{{'All of them lit.' if show.is_new else 'One lamp to go.'}}</span></p>
+</div>
+{{city.subtitles(show.said)}}

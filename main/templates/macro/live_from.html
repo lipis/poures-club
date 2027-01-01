@@ -1,0 +1,19 @@
+## Live from the place of a big night, at midnight (control/tv_new_year.py): its house as its owner
+## has set it up, with its name in neon, and all the sky for the fireworks (site/poker-tv-sparks.ts
+## has them, on the canvas of whatever this is in). place: as tv_houses.seen() has it.
+# import 'macro/psop.html' as psop
+# import 'tv/houses.html' as houses
+
+# macro live_from(place, year)
+  <div class="lf" aria-hidden="true">
+    <div class="lf-in">
+      <p class="lf-year">{{year}}</p>
+      # call houses.street(place, true, true)
+        <p class="yv-sign"><svg><rect width="100%" height="100%"/><rect width="100%" height="100%"/></svg><b>{{place.house.name}}</b></p>
+      # endcall
+      <p class="lf-live"><b><i></i> LIVE</b> <span>FROM {{place.house.name}}</span></p>
+      <div class="lf-psop">{{psop.logo('lf-psop')}}</div>
+      <p class="lf-happy">HAPPY NEW YEAR</p>
+    </div>
+  </div>
+# endmacro

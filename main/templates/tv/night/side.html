@@ -2,35 +2,39 @@
 # import 'tv/night/art.html' as art
 <aside class="tv-guide nt-side" id="nt-side">
   <h2>{{_('Το πρόγραμμα')}}</h2>
+  ## The ten minutes before the first hand are in the room already.
+  # set on = 'room' if show.act == 'count' else show.act
   <ol class="nt-acts">
     # for act, when, title in rows
-      <li class="{{'is-now' if act == show.act}}">
+      <li class="{{'is-now' if act == on}}">
         # if show.demo
-          <form method="POST" action="{{url_for('tv_night_demo')}}" data-nt-jump hx-boost="false"><button name="act" value="{{act}}"><time>{{'ON AIR' if act == show.act else loop.index}}</time><span>{{title}}</span></button></form>
+          <form method="POST" action="{{url_for('tv_night_demo')}}" data-nt-jump hx-boost="false"><button name="act" value="{{act}}"><time>{{'ON AIR' if act == on else loop.index}}</time><span>{{title}}</span></button></form>
         # else
-          <p><time>{{'ON AIR' if act == show.act else when}}</time><span>{{title}}</span></p>
+          <p><time>{{'ON AIR' if act == on else when}}</time><span>{{title}}</span></p>
         # endif
       </li>
     # endfor
   </ol>
-  <h2>{{_('Τσιλιαδόροι')}} <small>{{show.lookouts|length}}</small></h2>
-  <ul class="nt-watch">
-    # for one in show.lookouts
-      <li class="{{'is-me' if one.me}}" title="{{one.name}}">
-        # if one.photo
-          <img src="{{one.photo}}" alt="{{one.name}}" width="48" height="48">
-        # else
-          <span class="nt-spud"></span>
-        # endif
-        {{art.hat(one.hat)}}
-      </li>
-    # endfor
-  </ul>
-  <p>{{_('Φυλάτε τσίλιες από το σπίτι. Στο τραπέζι δεν το ξέρουν.')}}</p>
-  <div class="nt-mine">
-    <button type="button" class="btn btn-default" data-nt-post="{{url_for('tv_night_whistle')}}" data-nt-sounds="whistle"><span class="bi bi-music-note-beamed" aria-hidden="true"></span> {{_('Σφύρα')}}</button>
-    <button type="button" class="btn btn-default" data-nt-post="{{url_for('tv_night_hat')}}"><span class="bi bi-arrow-repeat" aria-hidden="true"></span> {{_('Άλλο καπέλο')}}</button>
-  </div>
+  # if not show.is_theirs
+    <h2>{{_('Τσιλιαδόροι')}} <small>{{show.lookouts|length}}</small></h2>
+    <ul class="nt-watch">
+      # for one in show.lookouts
+        <li class="{{'is-me' if one.me}}" title="{{one.name}}">
+          # if one.photo
+            <img src="{{one.photo}}" alt="{{one.name}}" width="48" height="48">
+          # else
+            <span class="nt-spud"></span>
+          # endif
+          {{art.hat(one.hat)}}
+        </li>
+      # endfor
+    </ul>
+    <p>{{_('Φυλάτε τσίλιες από το σπίτι. Στο τραπέζι δεν το ξέρουν.')}}</p>
+    <div class="nt-mine">
+      <button type="button" class="btn btn-default" data-nt-post="{{url_for('tv_night_whistle')}}" data-nt-sounds="whistle"><span class="bi bi-music-note-beamed" aria-hidden="true"></span> {{_('Σφύρα')}}</button>
+      <button type="button" class="btn btn-default" data-nt-post="{{url_for('tv_night_hat')}}"><span class="bi bi-arrow-repeat" aria-hidden="true"></span> {{_('Άλλο καπέλο')}}</button>
+    </div>
+  # endif
   # if show.cookie and show.cookie.score
     <p class="nt-score">{{_('Μπισκότα')}}: <b>{{_('εμείς')}} {{show.cookie.score[0]}}</b> · {{_('το τραπέζι')}} {{show.cookie.score[1]}}</p>
   # endif

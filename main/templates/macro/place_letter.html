@@ -1,0 +1,42 @@
+## Where a night really is (poker_address.py), as a letter: closed with wax for whoever can
+## still say yes, and out of its envelope for whoever comes, with the way there. It breaks
+## open in front of them the first time (site/place-letter.ts). The lobby of a night has it
+## too, so nothing in here says what is played. ref: which night it is. A link with an address
+## in it is data-uncounted, so that nobody else hears of the tap.
+# macro seal()
+  <svg class="place-letter-seal" viewBox="0 0 80 80" aria-hidden="true"><path d="M39 5c7-3 12 4 18 5s10 6 10 13 7 11 6 18-7 10-8 17-8 9-14 11-11 6-18 4-13-2-18-8-7-11-9-17-4-12 0-18 3-13 9-16 6-12 14-9 6 2 10 0z" fill="#e03131" stroke="#343a40" stroke-width="4" stroke-linejoin="round"/><path d="M42 14c12 1 21 9 22 21" fill="none" stroke="#ff8787" stroke-width="4" stroke-linecap="round"/><path d="M40 20l18 16v20H22V36z" fill="#a61e4d"/><path d="M35 56V44h10v12z" fill="#ff8787"/></svg>
+# endmacro
+
+# macro sealed(words)
+  <div class="place-letter is-sealed">
+    <span class="place-letter-envelope" aria-hidden="true">
+      <svg viewBox="0 0 120 80"><rect x="2" y="2" width="116" height="76" rx="7" fill="#fff3bf" stroke="#343a40" stroke-width="3.5"/><path d="M7 74l40-34M113 74L73 40" fill="none" stroke="#ffd43b" stroke-width="3.5" stroke-linecap="round"/><path d="M4 4l49 40c5 4 9 4 14 0L116 4z" fill="#fff9db" stroke="#343a40" stroke-width="3.5" stroke-linejoin="round"/></svg>
+      {{seal()}}
+    </span>
+    <p>{{words}}</p>
+  </div>
+# endmacro
+
+# macro letter(address, ref)
+  # if address.url
+    <div class="place-letter" data-place-letter="{{ref}}">
+      <div class="place-letter-paper">
+        <p class="place-letter-street">{{address.street or 'Google Maps'}}</p>
+        # if address.bell
+          <p class="place-letter-bell"><span class="bi bi-bell-fill" aria-hidden="true"></span> {{address.bell}}</p>
+        # endif
+        <p class="place-letter-ways">
+          <a class="btn btn-primary" href="{{address.url}}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-uncounted><span class="bi bi-geo-alt-fill" aria-hidden="true"></span> Google Maps</a>
+          <button type="button" class="btn btn-default" data-place-letter-copy="{{address.url if not address.street}}" data-done="{{_('Αντιγράφηκε')}}"><span class="bi bi-copy" aria-hidden="true"></span> <span>{{_('Αντιγραφή')}}</span></button>
+        </p>
+        <p class="place-letter-only"><span class="bi bi-lock-fill" aria-hidden="true"></span> {{_('Μόνο για όσους έρχονται. Μην τη δώσεις σε κανέναν.')}}</p>
+      </div>
+      <div class="place-letter-pocket" aria-hidden="true">
+        <svg viewBox="0 0 300 40" preserveAspectRatio="none"><path d="M2 2l138 27c7 2 13 2 20 0L298 2v28c0 5-4 8-9 8H11c-5 0-9-3-9-8z" fill="#fff3bf" stroke="#343a40" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
+        {{seal()}}
+      </div>
+    </div>
+  # else
+    {{sealed(_('Η διεύθυνση είναι εδώ μέσα. Ανοίγει με το ναι σου.'))}}
+  # endif
+# endmacro

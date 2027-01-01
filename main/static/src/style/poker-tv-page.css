@@ -25,6 +25,7 @@
 .nt-stage[data-shot='square'] .is-square,
 .nt-stage[data-shot='clubs'] .is-clubs,
 .nt-stage[data-shot='pole'] .is-pole,
+.nt-stage[data-shot='home'] :is(.is-pole, .is-home),
 .nt-stage[data-shot='dark'] .is-dark,
 .nt-stage[data-shot='switch'] .is-switch,
 .nt-stage[data-shot='neon'] .is-neon,
@@ -37,6 +38,17 @@
 .nt-stage[data-shot='board'] .is-board {
   display: block;
   inset: 0;
+}
+/* The fireworks are up already, and the house comes out of the pot (macro/live_from.html). */
+.nt-stage[data-shot='home'] .is-home {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: nt-melts 1.6s ease-in-out both;
+  }
+}
+@keyframes nt-melts {
+  from {
+    opacity: 0;
+  }
 }
 .nt-panel.is-spots .tv-tube {
   position: absolute;
@@ -125,6 +137,40 @@
   .is-file {
     display: block;
     inset: 48.8% 0 0 62.4%;
+  }
+}
+/* The countdown to the first hand: the clock alone, under the name of the night. */
+.nt-soon {
+  display: none;
+}
+.nt-stage[data-shot='soon'] {
+  .is-clock {
+    display: grid;
+    inset: 0;
+    gap: 4.5cqh;
+    p {
+      font-size: min(7cqh, 4.6cqw);
+    }
+    .clock24 {
+      font-size: min(34cqh, 19cqw);
+    }
+  }
+  .nt-soon {
+    display: block;
+    width: min(64cqh, 60cqw);
+    color: var(--oc-yellow-4);
+  }
+  /* The last ten seconds have nothing else on the screen. */
+  &:has(.nt-count.is-on) .is-clock {
+    visibility: hidden;
+  }
+  .nt-count {
+    top: 50%;
+    left: 50%;
+    font-size: min(96cqh, 90cqw);
+    &.is-ten {
+      font-size: min(96cqh, 70cqw);
+    }
   }
 }
 /* A small screen that lies down has no room for a list next to a table that was there a

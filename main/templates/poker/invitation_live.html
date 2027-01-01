@@ -2,6 +2,7 @@
 # import 'macro/poker_bags.html' as cards
 # import 'macro/poker_house.html' as places
 # import 'macro/poker_home.html' as homes
+# from 'macro/place_letter.html' import letter
 # import 'macro/psop.html' as psop
 # macro answer(what, label, icon, class, ask='')
   # if preview
@@ -30,10 +31,22 @@
     <p>{{_('Μόνο ο οικοδεσπότης μπορεί να σε ξανακαλέσει.')}}</p>
   </section>
 # else
+  ## Its host has pressed the big button. Until then the table is set.
+  # if show_at and state == 'in'
+    # include 'poker/night_count.html'
+  # elif pours
+    <div class="poker-table is-set">
+      <span class="poker-pot-label">{{_('Το τραπέζι')}}</span>
+      # include 'poker/night_glasses.html'
+    </div>
+  # endif
   <article class="invite-card">
     <span class="invite-corner" aria-hidden="true">A<span class="bi bi-suit-spade-fill"></span></span>
     <span class="invite-corner is-last" aria-hidden="true">A<span class="bi bi-suit-heart-fill"></span></span>
     <img class="invite-cheers" src="/p/img/christmas/champagne.svg" alt="" width="120" height="170">
+    # if number and state in ('in', 'again')
+      <p class="invite-stamp"><span>{{_('Είσαι μέσα')}} <b>{{_('Νο {n}', n=number)}}</b></span></p>
+    # endif
     <header class="invite-cover">
       <p class="invite-club">Poures Poker Club</p>
       <p class="invite-official">{{_('Επίσημη πρόσκληση')}}</p>
@@ -60,13 +73,17 @@
             <small class="invite-late"><span class="bi bi-moon-stars-fill" aria-hidden="true"></span> {{late[1]}}</small>
           # endif
         </dd></div>
-        <div class="invite-place"><dt>{{_('Γιάφκα')}}</dt><dd>{{place or '…'}} {{places.fire(home) if home}} <small>{{_('Ξέρεις πού είναι.') if place else place_text}}{% if home %} {{_('Έχει τζάκι') ~ '.' if home.fire}} {{_('Έχει παιδιά') ~ '.' if home.kids}} {{_(home.quiet.topic) ~ ' ' ~ _(home.quiet.text)|lower ~ '.' if home.quiet}}{% endif %}</small>
+        <div class="invite-place"><dt>{{_('Γιάφκα')}}</dt><dd>{{place or '…'}} {{places.fire(home) if home}} <small>{% if not place %}{{place_text}}{% elif not address %}{{_('Ξέρεις πού είναι.')}}{% endif %}{% if home %} {{_('Έχει τζάκι') ~ '.' if home.fire}} {{_('Έχει παιδιά') ~ '.' if home.kids}} {{_(home.quiet.topic) ~ ' ' ~ _(home.quiet.text)|lower ~ '.' if home.quiet}}{% endif %}</small>
           # if home and home.photo
             {{places.photo(home, night_db)}}
           # elif not home
             <img src="/p/img/christmas/house.svg" alt="" width="70" height="64">
           # endif
         </dd></div>
+        ## Where it really is opens with the yes (poker_address.py).
+        # if address
+          <div class="invite-address"><dt>{{_('Διεύθυνση')}}</dt><dd>{{letter(address, night_db.ref)}}</dd></div>
+        # endif
         <div><dt>Buy-in</dt><dd>{{_('έως {max} €', max=max_now)}} <small>{{_('έως {max} € μετά από {n} ώρες', max=later_max, n=later_hours) if later_max}}</small></dd></div>
         <div><dt>Blinds</dt><dd>{{night_db.blinds.replace('/', ' / ')}} €</dd></div>
         ## Their own drinks, and a tablet if they have one. Once they said yes they also say

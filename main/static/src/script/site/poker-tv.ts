@@ -1,14 +1,15 @@
 // A poker night on Poures TV (control/poker_tv.py), for whoever watches it from home. All
 // of it goes by the clock of the server, so that everybody sees the same at the same
 // moment, also whoever comes in the middle: the square and its countdown, the change of the
-// year, the programme until the first hand, the room and the end. Only the way into the room
-// is for each of them alone, with the announcer in it (poker-tv-final.ts). In between it asks
-// for what is new. There is nothing here that anybody at the table could notice.
+// year, the programme until its host presses the button, ten minutes that count down to the
+// announcer (poker-tv-final.ts), the room and the end. Whoever comes in later has a way into
+// the room of their own, with the announcer in it. In between it asks for what is new. There is
+// nothing here that anybody at the table could notice.
 import {all} from '../common/dom';
 import {morph, parse} from '../common/morph';
 import {musicStarts} from '../common/music';
 import {refresh} from '../common/nav';
-import {every, pageSignal} from '../common/page';
+import {every, later, pageSignal} from '../common/page';
 import type {Deal} from './announcer';
 import {showClock} from './clock24';
 import {BEFORE, ClubsMidnight, startOf} from './clubs-midnight';
@@ -39,6 +40,11 @@ const CHANGE: [from: number, shot: string][] = [
 ];
 const LIT = 16.6;
 const BOW = 66;
+// The big fireworks go up at midnight, and the picture goes over to the place of the night, when it
+// has one (macro/live_from.html). The lights go out after that, so many seconds later.
+const HOME = 1.8;
+const DARK = 2.4;
+const FIREWORKS = 36;
 // The way into the room, for whoever sees it for the first time.
 const OPENING: Shot[] = [
   ['says', 5],
@@ -67,7 +73,27 @@ const ROOM: Shot[] = [
   ['street', 7],
 ];
 const BREAK: Shot = ['spots', 30];
+const GAME: Shot[] = [...ROOM, ...ROOM, ...ROOM, BREAK];
+// The ten minutes before it: who is expected, one file after the other, and the clock.
+const COUNTED: Shot[] = [
+  ['soon', 14],
+  ['table', 20],
+  ['table-file', 14],
+  ['five', 16],
+  ['table-file', 14],
+  ['spots', 40],
+  ['soon', 10],
+  ['table-board', 16],
+  ['table-file', 14],
+  ['door', 9],
+  ['table-file', 14],
+  ['street', 7],
+];
+// And the last minute of them: at zero he comes on.
+const LAST: Shot[] = [...OPENING, ['soon', 40]];
+const TOO_LATE = 10; // seconds left of him, and he doesn't come on any more
 const FILES = ['table-file', 'five', 'file']; // the ones with somebody's file in them
+const WITH_WORDS = ['spots', 'split', 'final', 'deal']; // that say what they are themselves
 
 interface Settings {
   now: number;
@@ -82,6 +108,8 @@ interface Settings {
   whys: Record<string, string>; // the line under some of the pictures
   deal: Deal | null; // the announcer, for whoever isn't in the room
   opened: number | null; // when the game began
+  zero: number | null; // the end of the countdown to it
+  ten: number; // how many seconds that is, all of it
 }
 
 interface Slot {
@@ -89,6 +117,27 @@ interface Slot {
   until: number;
   spot: HTMLElement;
 }
+
+const long = (shots: Shot[]): number =>
+  shots.reduce((sum, [, seconds]) => sum + seconds, 0);
+
+/** Which of these pictures is on after so many seconds, again and again, and how many files they
+ * have shown by then. */
+const shotAt = (shots: Shot[], gone: number): [name: string, files: number] => {
+  const whole = long(shots);
+  const files = shots.filter(([name]) => FILES.includes(name)).length;
+  let shown = files * Math.floor(gone / whole);
+  let left = gone % whole;
+  for (const [name, seconds] of shots) {
+    if (left < seconds) return [name, shown];
+    left -= seconds;
+    if (FILES.includes(name)) shown += 1;
+  }
+  return ['table', shown];
+};
+
+/** The countdown is in the room too: nothing on the stage changes when it is over. */
+const isRoom = (act: string): boolean => act === 'count' || act === 'room';
 
 /** The programme of these minutes, as a list that fills itself. */
 class Programme {
@@ -99,6 +148,12 @@ class Programme {
 
   constructor(url: string) {
     this.url = url;
+  }
+
+  /** What was to come isn't any more: the room has other things on than the hours before it. */
+  clear(): void {
+    this.slots = [];
+    this.askAt = 0;
   }
 
   at(now: number): Slot | null {
@@ -164,6 +219,9 @@ const initNight = (root: HTMLElement): void => {
   const token =
     root.querySelector<HTMLInputElement>('[name=csrf_token]')?.value || '';
   let {act, clock, opened} = settings;
+  let zero = settings.zero ?? 0;
+  let counted = 0; // the zero that they have had the last minute of
+  let way = OPENING; // into the room
   let ahead = settings.now - Date.now(); // of the clock of this device
   let tag = root.dataset.tag || '';
   let shot = '';
@@ -196,6 +254,11 @@ const initNight = (root: HTMLElement): void => {
   const mainClock = (at: number): [number, string] => {
     if (act === 'square' || act === 'change')
       return [Math.ceil((settings.midnight - at) / 1000), ''];
+    if (act === 'count' && at < zero)
+      return [
+        Math.ceil((zero - at) / 1000),
+        shot === 'soon' ? 'SHUFFLE UP AND DEAL IN' : 'CARDS IN',
+      ];
     if (act !== 'spots') return [roomClock(at), ''];
     const left = (settings.starts - at) / 1000;
     return left > 0 ? [Math.ceil(left), 'CARDS IN'] : [-left, 'LATE BY'];
@@ -228,6 +291,7 @@ const initNight = (root: HTMLElement): void => {
     sound.scene(name, act);
   };
 
+  let isPopped = false;
   /** What of a picture depends on this page alone. Whatever comes from the server knows
    * nothing of it, so it is put back every time. */
   const dress = (): void => {
@@ -236,6 +300,18 @@ const initNight = (root: HTMLElement): void => {
       file.classList.toggle('is-on', at === fileAt % files.length);
     });
     stage.classList.toggle('is-new', act !== 'square' && act !== 'change');
+    // The champagne on the table pops once: at the change of the year, or as soon as the table
+    // is on the screen after it.
+    if (
+      !isPopped &&
+      now() >= settings.midnight &&
+      panel('table')?.querySelector<HTMLElement>('.nt-bar')?.offsetWidth
+    ) {
+      isPopped = true;
+      stage.classList.add('is-open', 'is-popping');
+      sound.play('pop');
+      later(() => stage.classList.remove('is-popping'), 4000);
+    }
     for (const one of all('[data-whistle]', stage)) {
       const at = heard.get(`${one.id}.${one.dataset.whistle}`) ?? 0;
       one.classList.toggle('is-whistling', now() - at < WHISTLE);
@@ -250,17 +326,21 @@ const initNight = (root: HTMLElement): void => {
     if (why.textContent !== text) why.textContent = text;
   };
 
+  /** More than one at the same time. The square is gone once everybody is in the room. */
+  const split = (): string => (panel('square') ? 'split' : 'five');
+
   /** The programme, or the picture that it asks for. */
   const playProgramme = (at: number): void => {
     void programme.fill(at);
     const slot = programme.at(at);
     if (!slot) {
       if (!shot || shot === 'spots')
-        show(act === 'square' ? 'square' : 'split');
+        show(act === 'square' ? 'square' : split());
       return;
     }
     const {kind = ''} = slot.spot.dataset;
-    if (kind === 'square' || kind === 'split') show(kind);
+    if (kind === 'square') show(kind);
+    else if (kind === 'split') show(split());
     else {
       show('spots');
       if (tube.spot !== slot.spot) tube.play(slot.spot);
@@ -284,6 +364,24 @@ const initNight = (root: HTMLElement): void => {
     return true;
   };
 
+  /** Ten, nine, eight, as big as the screen. */
+  const playDigits = (left: number): void => {
+    const digit = Math.ceil(left);
+    const isOn = digit <= 10 && digit > 0;
+    count.classList.toggle('is-on', isOn);
+    count.classList.toggle('is-ten', digit === 10);
+    if (count.textContent === String(digit)) return;
+    count.textContent = String(digit);
+    if (isOn && !isStill())
+      count.animate(
+        [
+          {transform: 'translate(-50%, -50%) scale(1.5)', opacity: 0.2},
+          {transform: 'translate(-50%, -50%)', opacity: 1},
+        ],
+        {duration: 320, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)'},
+      );
+  };
+
   const playSquare = (at: number): void => {
     const left = (settings.midnight - at) / 1000;
     if (playClubs(left)) return;
@@ -298,29 +396,22 @@ const initNight = (root: HTMLElement): void => {
       '--fallen',
       String(1 - Math.max(0, left - 1) / settings.close),
     );
-    const digit = Math.ceil(left);
-    count.classList.toggle('is-on', digit <= 10 && digit > 0);
-    count.classList.toggle('is-ten', digit === 10);
-    if (count.textContent !== String(digit)) {
-      count.textContent = String(digit);
-      if (digit <= 10 && !isStill())
-        count.animate(
-          [
-            {transform: 'translate(-50%, -50%) scale(1.5)', opacity: 0.2},
-            {transform: 'translate(-50%, -50%)', opacity: 1},
-          ],
-          {duration: 320, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)'},
-        );
-    }
+    playDigits(left);
   };
 
   const playChange = (at: number): void => {
-    const gone = (at - settings.midnight) / 1000;
+    const since = (at - settings.midnight) / 1000;
+    const until = panel('home') ? FIREWORKS : 0;
+    const gone = since < until ? 0 : since - Math.max(0, until - DARK);
     count.classList.remove('is-on');
-    const name = CHANGE.filter(([from]) => from <= gone).at(-1)?.[1] ?? 'pole';
+    const beat = CHANGE.filter(([from]) => from <= gone).at(-1)?.[1] ?? 'pole';
+    const name = since >= HOME && since < until ? 'home' : beat;
     show(name);
+    if (since < until) sparks.play('big');
     line('');
-    panel('pole')?.classList.toggle('is-splat', name === 'pole');
+    // What is left of the potato stays where it fell, under the house too.
+    const isDown = name === 'pole' || name === 'home';
+    panel('pole')?.classList.toggle('is-splat', isDown);
     panel('switch')?.classList.toggle('is-in', gone > 7.3);
     const pulled = panel('switch');
     if (pulled && gone > 8.6 && !pulled.classList.contains('is-on')) {
@@ -329,28 +420,7 @@ const initNight = (root: HTMLElement): void => {
     }
     // The whole sign is lit, and only then they let the rest go.
     if (name === 'neon' && gone > LIT) sparks.play('party');
-    panel('chorus')?.classList.toggle('is-bow', gone > BOW);
-  };
-
-  const cycle = ROOM.reduce((sum, [, seconds]) => sum + seconds, 0);
-
-  /** Which picture of the room is on, and how many files they have shown so far: the same
-   * for everybody. */
-  const roomShot = (at: number): [name: string, files: number] => {
-    const gone = Math.max(0, at - settings.starts) / 1000;
-    const whole = 3 * cycle + BREAK[1];
-    let left = gone % whole;
-    if (left >= 3 * cycle) return [BREAK[0], 0];
-    const files = ROOM.filter(([name]) => FILES.includes(name)).length;
-    let shown =
-      files * (3 * Math.floor(gone / whole) + Math.floor(left / cycle));
-    left %= cycle;
-    for (const [name, seconds] of ROOM) {
-      if (left < seconds) return [name, shown];
-      left -= seconds;
-      if (FILES.includes(name)) shown += 1;
-    }
-    return ['table', shown];
+    panel('chorus')?.classList.toggle('is-bow', since > BOW);
   };
 
   /** The announcer in his video, and then his last words on the whole screen. false: on to
@@ -360,7 +430,7 @@ const initNight = (root: HTMLElement): void => {
     if (!lastWordsUntil) {
       if (shot !== 'final') {
         show('final');
-        final.start(sound.isLoud());
+        final.start(sound.isLoud(), (at - openedAt) / 1000 - long(way));
         if (credit) why.replaceChildren(credit.content.cloneNode(true));
       }
       if (final.play(stage)) return true;
@@ -378,7 +448,7 @@ const initNight = (root: HTMLElement): void => {
   const playRoom = (at: number): void => {
     if (openedAt) {
       let gone = (at - openedAt) / 1000;
-      for (const [name, seconds] of OPENING) {
+      for (const [name, seconds] of way) {
         if (gone < seconds) {
           show(name);
           return;
@@ -390,7 +460,8 @@ const initNight = (root: HTMLElement): void => {
       tableUntil = at + FIRST_LOOK;
     }
     stage.classList.toggle('has-word', at < wordUntil);
-    const [name, files] = roomShot(at);
+    const start = opened ?? settings.starts;
+    const [name, files] = shotAt(GAME, Math.max(0, at - start) / 1000);
     fileAt = files;
     if (at < Math.max(wordUntil, tableUntil)) show('table');
     else if (at < doorUntil) show('door');
@@ -398,6 +469,28 @@ const initNight = (root: HTMLElement): void => {
       playProgramme(at);
       return;
     } else show(name);
+  };
+
+  /** From the button of the host on, whenever that was. */
+  const playCount = (at: number): void => {
+    const left = (zero - at) / 1000;
+    if (left <= long(LAST) && counted !== zero) {
+      counted = zero;
+      way = LAST;
+      openedAt = zero - long(LAST) * 1000;
+      const {from = 0, until = 0} = settings.deal ?? {};
+      hasFinal = until - from + left > TOO_LATE;
+      lastWordsUntil = 0;
+    }
+    playDigits(left);
+    if (openedAt || left <= 0) {
+      playRoom(at);
+      return;
+    }
+    const [name, files] = shotAt(COUNTED, Math.max(0, settings.ten - left));
+    fileAt = files;
+    if (name === 'spots') playProgramme(at);
+    else show(name);
   };
 
   /** Everything of this moment. */
@@ -410,9 +503,12 @@ const initNight = (root: HTMLElement): void => {
     if (act === 'square') playSquare(at);
     else if (act === 'change') playChange(at);
     else if (act === 'spots') playProgramme(at);
+    else if (act === 'count') playCount(at);
     else if (act === 'room') playRoom(at);
     else show('credits');
-    if (settings.whys[shot]) line(settings.whys[shot]);
+    // A screen in the room has no words of its own, and those of the last break are over.
+    const {[shot]: words = ''} = settings.whys;
+    if (words || (isRoom(act) && !WITH_WORDS.includes(shot))) line(words);
     dress();
 
     const [left, about] = mainClock(at);
@@ -448,22 +544,39 @@ const initNight = (root: HTMLElement): void => {
     ahead = Number(fresh.dataset.now) - Date.now();
     clock = JSON.parse(fresh.dataset.clock || '[]');
     opened = Number(fresh.dataset.opened) || opened;
+    const until = Number(fresh.dataset.zero) || zero;
+    if (until !== zero) {
+      // Another countdown than the one that they had: from its beginning.
+      zero = until;
+      if (act === 'count') {
+        final?.stop();
+        shot = '';
+        openedAt = 0;
+        hasFinal = false;
+      }
+    }
     const was = act;
     act = fresh.dataset.act || act;
     stage.dataset.act = act;
+    const isNew = was !== act && !(isRoom(was) && isRoom(act));
     for (const id of ['nt-panels', 'nt-ask', 'nt-ticker', 'nt-side']) {
       const part = fresh.querySelector(`#${id}`);
       const old = document.getElementById(id);
       if (!part || !old) continue;
-      if (id === 'nt-panels' && was !== act) old.replaceWith(part);
+      if (id === 'nt-panels' && isNew) old.replaceWith(part);
       else morph(old, part);
     }
-    if (was !== act) {
+    if (isNew) {
       final?.stop();
       shot = '';
       wordUntil = 0;
+      openedAt = 0;
+      hasFinal = false;
+      counted = 0;
+      programme.clear();
       stage.classList.remove('has-word');
-      if (act === 'room') open();
+      count.classList.remove('is-on');
+      if (isRoom(act)) open();
     }
     notice();
     play();
@@ -493,10 +606,13 @@ const initNight = (root: HTMLElement): void => {
     crumbs = mark;
   };
 
-  /** The way into the room, once for everybody. In the demo it is a part of its own time. */
+  /** The way into the room, once for everybody. In the demo it is a part of its own time.
+   * Whoever is there for the countdown has it in there. */
   const open = (): void => {
     const gone = now() - (opened ?? 0);
     if (settings.demo ? gone > SOON_DEMO : wasHere(settings.ref)) return;
+    if (act === 'count') return;
+    way = OPENING;
     openedAt = (settings.demo && opened) || now();
     hasFinal = gone < SOON;
     lastWordsUntil = 0;
@@ -509,6 +625,7 @@ const initNight = (root: HTMLElement): void => {
     try {
       const url = new URL(post || root.dataset.url || '', location.href);
       url.searchParams.set('tag', tag);
+      url.searchParams.set('ten', '1'); // it knows what to do with a countdown
       // The change of the year is on the same stage as the square.
       url.searchParams.set(
         'act',
@@ -598,13 +715,13 @@ const initNight = (root: HTMLElement): void => {
     final?.stop();
   });
 
-  if (act === 'room') open();
+  if (isRoom(act)) open();
   notice(true);
   play();
   every(play, TICK);
   every(() => {
     if (document.hidden) return;
-    const wait = act === 'room' ? ASK : ASK_SLOW;
+    const wait = isRoom(act) ? ASK : ASK_SLOW;
     if (Date.now() - askedAt >= wait) void ask();
   }, 500);
 };

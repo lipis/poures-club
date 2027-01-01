@@ -2,7 +2,8 @@
 ## its list sees instead of the night itself: sealed until they open it, a ticket
 ## with its stamp once they say yes, an empty envelope after a no. The card is the
 ## live part, so a new place or hour shows by itself (site/poker.ts); what moves
-## is around it, or every answer would play it again. Read 'again' next to the night
+## is around it, or every answer would play it again, and the stamp comes down only
+## on the first one. Read 'again' next to the night
 ## itself, only their stamped card is left, and nothing in it moves. An admin who is
 ## asked too has the night itself next to it.
 # extends 'base.html'
@@ -14,6 +15,7 @@
 # endblock
 
 # block content
+  # include 'bit/new_script.html'
   # if preview
     <p class="poker-demo-note invite-preview"><span class="bi bi-eye"></span> {{_('Έτσι τη βλέπουν όσοι κάλεσες. Εδώ απαντάς για δοκιμή, δεν μετράει.')}}
       <a class="btn btn-default btn-sm" href="{{url_for('poker_night', ref=night_db.ref)}}"><span class="bi bi-arrow-left"></span> {{_('Πίσω στη βραδιά')}}</a>
@@ -30,9 +32,6 @@
       <div data-poker-live hx-boost="false">
         # include 'poker/invitation_live.html'
       </div>
-      # if number and state in ('in', 'again')
-        <p class="invite-stamp"><span>{{_('Είσαι μέσα')}} <b>{{_('Νο {n}', n=number)}}</b></span></p>
-      # endif
     </div>
     # if follows
       # include 'poker/lost.html'
@@ -41,4 +40,10 @@
       # include 'poker/room_box.html'
     # endif
   </div>
+  ## Who else comes, only for the evening (control/lounge.py).
+  # with lobby = lounge_box(night_db) if state in ('in', 'again') and not preview
+    # if lobby and lobby.coming
+      # include 'lounge/box.html'
+    # endif
+  # endwith
 # endblock

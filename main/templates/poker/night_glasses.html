@@ -1,0 +1,65 @@
+## At the edge of the felt, on a night with their own drinks: a glass in front of everybody
+## with what they drink, and in the corners the champagne and a cigar (Lipis, 2026-12-31).
+## Whoever has an empty one is asked, and a tap on their own glass asks again.
+# import 'macro/poker_glasses.html' as bar
+# macro picks()
+  <form {% if pours|length > 5 %}class="is-many" {% endif %}method="POST" action="{{act_url}}" data-poker-form>
+    {{action_form.csrf_token}}
+    <input type="hidden" name="do" value="glass">
+    # for one in pours
+      <button type="submit" name="thing" value="{{one.kind}}">{{bar.glass(one, 28)}} {{_(one.name)}}</button>
+    # endfor
+  </form>
+# endmacro
+
+<div class="table-bar {{'is-open' if popped}}" id="table-bar" data-pops-at="{{pops_at}}">
+  ## The pie (pie.py): nobody sees anything of it before it is cut.
+  # if not preview and (pie_for or coin_of or pie_had is false)
+    <div class="table-pie {{'is-now' if coin_now}}">
+      # if coin_of
+        <p>{{bar.coin(30)}} {{_('Το φλουρί είναι δικό σου. Όλη η χρονιά δική σου!') if my_seat and coin_of.id == my_seat.id else _('Το φλουρί το βρήκε: {name}', name=coin_of.name)}}</p>
+      # elif pie_had is false
+        <p>{{_('Τίποτα. Το φλουρί είναι ακόμα μέσα.')}}</p>
+      # endif
+      # if pie_for
+        <form method="POST" action="{{act_url}}" data-poker-form>
+          {{action_form.csrf_token}}
+          <input type="hidden" name="do" value="slice">
+          <input type="hidden" name="player" value="{{pie_for.id}}">
+          <button type="submit">{{bar.slice(62)}} <span><b>{{_('Κόπηκε η βασιλόπιτα!')}}</b> {{_('Δάγκωσε το κομμάτι σου. Με προσοχή.') if my_seat and pie_for.id == my_seat.id else _('Δάγκωσε για: {name}', name=pie_for.name)}}</span></button>
+        </form>
+      # endif
+    </div>
+  # endif
+  # if my_seat and not my_seat.glass and not preview
+    <div class="table-ask is-dry">
+      <p>{{_('Το ποτήρι σου είναι άδειο.')}} {{_('Τι πίνεις;')}}</p>
+      {{picks()}}
+    </div>
+  # endif
+  <span class="table-corner">{{bar.champagne()}}</span>
+  <ul class="table-glasses" aria-label="{{_('Ποτά')}}">
+    # for p in players
+      # set drink = _(p.glass.name) if p.glass else ''
+      <li title="{{p.name}}{{': ' ~ drink if drink}}">
+        # if my_seat and p.id == my_seat.id and p.glass and not preview
+          <details class="table-mine" id="table-mine">
+            <summary aria-label="{{_('Τι πίνεις;')}}">{{bar.glass(p.glass)}}</summary>
+            <div class="table-ask">{{picks()}}</div>
+          </details>
+        # else
+          {{bar.glass(p.glass)}}
+        # endif
+        # if coin_of and coin_of.id == p.id
+          {{bar.coin(17)}}
+        # endif
+        # if p.user_db
+          <img src="{{p.user_db.avatar_url_size(64)}}" alt="{{p.name}}" width="20" height="20" loading="lazy">
+        # else
+          <i>{{p.name[:1]}}</i>
+        # endif
+      </li>
+    # endfor
+  </ul>
+  <span class="table-corner">{{bar.cigar(burnt=burnt)}}</span>
+</div>

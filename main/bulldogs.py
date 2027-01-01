@@ -24,7 +24,13 @@ there, beers, meetings, summits, whatever. It's so they have a special dedicated
 9. The pub has a drink of ours, with one of us in its name. Whoever runs the club types what
    it's called and, as soon as somebody tells us, what's in it. It is on a poster there, and
    whoever has their name in it has that on the shelf in the place of a beer.
-10. All of it is for the members, and for the admins who see everything. Where the pub is
+10. The evenings take us up, level by level, "until you graduate and become local to know
+   everyone" (Lipis, 2026-12-31). LEVELS has how many each one takes. The last of them, the
+   local, has also been there at least once with everybody who comes these days. Nobody gives
+   anybody a level: they are read out of the evenings, from the first one on, so whoever has
+   graduated stays a local, however many new faces come after that. Above the local is the god
+   of the Bulldogs, and no evening leads there: it is whoever has their name in our drink.
+11. All of it is for the members, and for the admins who see everything. Where the pub is
    too: whoever runs the club types that in its room, and it is nowhere in the code, and
    nor is the drink. The rest of us, founders or not, find the front of a pub
    (control/bulldog.py)."""
@@ -59,6 +65,12 @@ QUIET = timedelta(minutes=2)
 LATE = timedelta(days=7)
 LAST = 10
 
+# The evenings that each level takes: one more than what the level before it took. The last one
+# also takes knowing everyone.
+LEVELS = (0, 1, 3, 6, 10)
+LOCAL = len(LEVELS)
+GOD = LOCAL + 1
+
 # What it can be, (key, name). The first one is what we do when nobody says.
 BEERS, PARTY, MEETING, SUMMIT = 'beers', 'party', 'meeting', 'summit'
 WHAT = ((BEERS, 'Μπίρες'), (PARTY, 'Γιορτή'), (MEETING, 'Meeting'), (SUMMIT, 'Summit'))
@@ -73,6 +85,10 @@ to_utc = slam_store.to_utc
 
 # A regular and their glass: came is how many of the last evenings they were at, of how many.
 Glass = collections.namedtuple('Glass', 'user came of')
+# How far somebody has come. came: all the evenings they were at. since: the day that they
+# graduated, None before that. strangers: whoever comes these days and has never been there on the
+# same evening.
+Standing = collections.namedtuple('Standing', 'user level came since strangers')
 # Where it all happens. url: on Google Maps.
 Pub = collections.namedtuple('Pub', 'name url')
 # Our own drink there. of: whoever of us has their name in it, None when it's nobody's.
@@ -443,6 +459,35 @@ def shelf(member_dbs, older_dbs):
   }
   order = clubs.member_order(member_dbs, CLUB, rank=lambda db: -came[db.key])
   return [Glass(user_db, came[user_db.key], len(last)) for user_db in order]
+
+
+def standings(member_dbs, older_dbs, god_db=None):
+  """Where each of us stands, in the order of the club and the ones who came most first. god_db:
+  whoever has their name in our drink, who can be an admin that isn't a regular."""
+  ours = {user_db.key for user_db in member_dbs}
+  came, knows, since = collections.Counter(), collections.defaultdict(set), {}
+  last, regulars = [], set()
+  for evening_db in reversed(older_dbs):
+    there = ours.intersection(evening_db.going_keys)
+    last = [*last, there][-LAST:]
+    regulars = set().union(*last)  # whoever came to one of those
+    came.update(there)
+    for key in there:
+      knows[key] |= there
+      if came[key] >= LEVELS[-1] and regulars <= knows[key]:
+        since.setdefault(key, day_of(evening_db))
+
+  def stand(user_db):
+    key = user_db.key
+    level = LOCAL if key in since else sum(came[key] >= takes for takes in LEVELS[:-1])
+    if god_db and key == god_db.key:
+      level = GOD
+    strangers = [db for db in member_dbs if db.key in regulars - knows[key] - {key}]
+    return Standing(user_db, level, came[key], since.get(key), strangers)
+
+  people = {user_db.key: user_db for user_db in (*member_dbs, god_db) if user_db}
+  order = clubs.member_order(people.values(), CLUB, rank=lambda db: -came[db.key])
+  return [stand(user_db) for user_db in order]
 
 
 def pub(text=None):

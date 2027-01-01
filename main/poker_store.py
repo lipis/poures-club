@@ -559,6 +559,8 @@ def save_change(night_key, fn):
     return night_db, error
   night_db.brings = poker.still_brought(night_db.brings, night_db.players)
   night_db.bags = poker.still_packed(night_db.bags, night_db.players)
+  night_db.glasses = poker.still_packed(night_db.glasses, night_db.players)
+  night_db.slices = poker.still_packed(night_db.slices, night_db.players)
   night_db.step = (night_db.step or 0) + 1
   night_db.put()
   return night_db, None
@@ -633,6 +635,11 @@ def waits_start(night_db):
 def packs_bags(night_db):
   """Until it starts they say what they bring to it, with their own drinks (bags.py)."""
   return waits_start(night_db) and own_drinks(night_db) > 0
+
+
+def has_glasses(night_db):
+  """With their own drinks there is a glass in front of everybody, up to the end."""
+  return night_db.status != 'closed' and own_drinks(night_db) > 0
 
 
 def shopping_day(night_db):

@@ -7,21 +7,28 @@ And I'm giving contracts to the different departments").
 2. A contract is one sheet of paper at the end of the training (training.py): the job, the rules
    of the branch, its own small print, room for what they want to do there in their own words, and
    two signatures. The CEO has signed already. Theirs is the yes to the rules, and nobody asks
-   for another one.
-3. For as long as the job is theirs the contract is one tap away, in the room and in the menu of
-   their account. When a rule changes, whatever is new in it has a mark and they sign again.
-   Nothing closes until they do.
+   for another one. With the last of them the seal goes on.
+3. There is one on every seat of the tree (branch_tree.py) and it stays there: blank while the
+   job is free, and signed after that (Paper). For as long as the job is theirs it is one tap
+   away for them too, in the room and in the menu of their account. When a rule changes, whatever
+   is new in it has a mark and they sign again. Nothing closes until they do.
 4. Or they say "No, thanks". For QUIET nothing happens, so that they can change their mind. Then
    the job is nobody's again, and the CEO hears it.
 5. The link of a contract opens for one person. It says neither the job nor the name, and nobody
    makes up another one (secret_pages.seal). In a chat it shows the paper, with the job on it only
    if everybody may know that there is one (Branch.known).
-6. An open position is a branch with nobody that the CEO looks for somebody for (Config.jobs).
+6. An open position is a branch with nobody that the admins look for somebody for (Config.jobs).
    Whoever may have it finds it in /jobs/ and says "I want it", in as many words as they like, or
    tells the CEO about a job that nobody has thought of yet. One that not everybody may know of
-   is never there."""
+   is never there.
+7. The CEO signs like everybody else, for the seat on top and for whatever they run themselves
+   (Lipis, 2026-12-31: "contracts even for myself and the other admin has to sign"). Nobody makes
+   a deal with themselves, so on these it is another admin who signs for the club, whoever is
+   first. The admins have one for all of them, with a line for each."""
 
+import collections
 import copy
+from datetime import date
 from datetime import datetime
 import hmac
 
@@ -103,7 +110,7 @@ def sign(branch, user_db, day, words=''):
 
 def can_refuse(branch, user_db):
   """Only what they have just been given: whoever runs something already hands it over."""
-  return training.takes(branch, user_db) and branch.is_locked(user_db)
+  return branch.is_locked(user_db)
 
 
 def refuse(branch, user_db, now):
@@ -129,6 +136,78 @@ def refused(key, user_key, said):
       hand_to(branch, None, model.User.query().fetch())
     training.change(user_key, branch, given=None, opened=None, no=None)
     branch_talk.say(branch.key, user_db, '', step=branch_talk.NO)
+
+
+###############################################################################
+# The signatures
+###############################################################################
+# One of them. name: as they write it, '' while the line waits for them. under: what is printed
+# there. day: when they signed, None for whoever signs everything.
+Line = collections.namedtuple('Line', 'name under day', defaults=(None,))
+
+
+class Paper(collections.namedtuple('Paper', 'club theirs is_taken')):
+  """The end of a contract. club: the Line of the company. theirs: the ones of whoever has the
+  job. is_taken: whether somebody does."""
+
+  @property
+  def is_signed(self):
+    """All of it, so the seal is on."""
+    return all(line.name for line in (self.club, *self.theirs))
+
+  @property
+  def look(self):
+    """From far away: contract/<look>.svg."""
+    if not self.is_taken:
+      return 'blank'
+    return 'signed' if self.is_signed else 'waits'
+
+
+def paper(branch, holder_dbs, boss_db):
+  """holder_dbs: whoever has the job. boss_db: branches.listener()."""
+
+  def line(user_db):
+    day = training.signed_on(branch, user_db)
+    if day:
+      return Line(branch_talk.name_of(user_db), '', day)
+    return Line('', branch_talk.name_of(user_db) if branch.top else branch.title)
+
+  holder_db = next(iter(holder_dbs), None)
+  theirs = [line(user_db) for user_db in holder_dbs] or [Line('', branch.title)]
+  return Paper(club_line(branch, holder_db, boss_db), theirs, bool(holder_dbs))
+
+
+def club_line(branch, holder_db, boss_db):
+  """Without a CEO, and without another admin for what the CEO has, it is the club itself."""
+  the_club = Line(config.BRAND_NAME, '')
+  if not boss_db:
+    return the_club
+  if not holder_db or holder_db.key != boss_db.key:
+    return Line(branch_talk.name_of(boss_db), 'CEO')
+  if by := training.told(boss_db, branch).get('by'):
+    admin_db, day = model.User.get_by_id(by[0]), date.fromisoformat(by[1])
+    return Line(branch_talk.name_of(admin_db), 'Admin', day) if admin_db else the_club
+  others = branches.BRANCHES['admin'].holders()
+  return Line('', 'Admin') if any(map(branch.shows_to, others)) else the_club
+
+
+def for_the_club(admin_db):
+  """The branches of the CEO whose contract still waits for another admin, for one who can sign
+  it."""
+  boss_db = branches.listener() if admin_db.admin else None  # most of us aren't
+  if not boss_db or admin_db.key == boss_db.key:
+    return []
+  return [
+    one
+    for one in branches.BRANCHES.values()
+    if one.has(boss_db) and not training.told(boss_db, one).get('by') and one.shows_to(admin_db)
+  ]
+
+
+def sign_for_club(branch, admin_db, day):
+  """One of for_the_club(), and the CEO hears it."""
+  if training.sign_for_club(branches.listener().key, branch, admin_db, day):
+    deferred.defer(branch_talk.signed, branch.key, admin_db.key)
 
 
 ###############################################################################
@@ -158,13 +237,13 @@ def is_for(ref, branch, user_db):
 # The open positions
 ###############################################################################
 def can_open(branch):
-  """Whether the CEO may look for somebody for it, once it is nobody's. A club is shown only to
-  its own members, who know of it."""
+  """Whether the admins may look for somebody for it, once it is nobody's. A club is shown only
+  to its own members, who know of it."""
   return (branch.known or branch.key in clubs.KEYS) and not branch.fixed
 
 
 def looks_for():
-  """The keys of what the CEO looks for somebody for. Read again each time: config.CONFIG_DB is
+  """The keys of what they look for somebody for. Read again each time: config.CONFIG_DB is
   only what this instance knew when it started."""
   return model.Config.get_master_db().jobs
 

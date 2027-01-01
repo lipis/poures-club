@@ -358,6 +358,51 @@ class PageTest(unittest.TestCase):
     self.assertEqual({glass.of for glass in bulldogs.shelf([REX, FIDO], older[:3])}, {3})
     self.assertEqual({glass.of for glass in bulldogs.shelf([REX, FIDO], [])}, {0})
 
+  def stand(self, user_db, evenings, crew=(REX, FIDO, LAIKA)):
+    """Where they stand after these: who was at each one, the first one first. The third is
+    which of them made a local of them."""
+    first = THURSDAY - timedelta(days=len(evenings))
+    older = [evening(first + timedelta(days=n), *who) for n, who in enumerate(evenings)][::-1]
+    found = bulldogs.standings(list(crew), older)
+    one = next(one for one in found if one.user == user_db)
+    since = (one.since - first).days + 1 if one.since else None
+    return one.level, one.came, since, [db.nickname for db in one.strangers]
+
+  def test_every_level_takes_one_more_evening_than_the_last(self):
+    levels = [self.stand(REX, [(REX,)] * n)[0] for n in range(13)]
+    self.assertEqual(levels, [1, 2, 2, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5])
+    # Only the ones they were at.
+    self.assertEqual(self.stand(REX, [(FIDO,)] * 5 + [(REX, FIDO)])[:2], (2, 1))
+    self.assertEqual(self.stand(REX, []), (1, 0, None, []))
+
+  def test_a_local_knows_everyone(self):
+    both, laika = (REX, FIDO), (LAIKA,)
+    self.assertEqual(self.stand(REX, [both] * 10), (5, 10, 10, []))
+    # Laika was there on another night: no graduation before they meet.
+    self.assertEqual(self.stand(REX, [both] * 8 + [laika] + [both] * 3), (4, 11, None, ['Laika']))
+    met = [both] * 8 + [laika] + [both] * 3 + [(LAIKA, REX)]
+    self.assertEqual(self.stand(REX, met), (5, 12, 13, []))
+    self.assertEqual(self.stand(FIDO, met), (4, 11, None, ['Laika']))
+    # Until nobody has seen Laika there for ten evenings, or Laika has left the club.
+    self.assertEqual(self.stand(REX, [laika] + [both] * 9), (4, 9, None, ['Laika']))
+    self.assertEqual(self.stand(REX, [laika] + [both] * 10), (5, 10, 11, []))
+    self.assertEqual(self.stand(REX, [both] * 9 + [laika, both], crew=[REX, FIDO])[0], 5)
+    # Whoever is new after that changes nothing.
+    self.assertEqual(self.stand(REX, [both] * 10 + [laika] * 3), (5, 10, 10, ['Laika']))
+
+  def test_the_order_of_the_levels_and_their_god(self):
+    older = [evening(THURSDAY - timedelta(days=n + 1), FIDO, OWNER) for n in range(12)]
+    older[3].going_keys.append(LAIKA.key)
+    of = lambda god_db: [
+      (one.user.nickname, one.level)
+      for one in bulldogs.standings([REX, FIDO, LAIKA, OWNER], older, god_db)
+    ]
+    self.assertEqual(of(None), [('Top', 5), ('Fido', 5), ('Laika', 2), ('Rex', 1)])
+    # Whoever has their name in the drink, whether they come or not, or aren't a regular at all.
+    self.assertEqual(of(REX), [('Top', 5), ('Fido', 5), ('Laika', 2), ('Rex', 6)])
+    self.assertEqual(of(ADMIN)[-1:] + of(ADMIN)[:1], [('Root', 6), ('Top', 5)])
+    self.assertEqual(len(of(FIDO)), 4)
+
   def test_the_pub_on_a_map(self):
     pub = bulldogs.pub('The Fox & the Barrel, Made-up Street 12, Town')
     self.assertEqual(pub.name, 'The Fox & the Barrel')

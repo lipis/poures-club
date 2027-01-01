@@ -1,0 +1,17 @@
+## The way to the river of everybody's last twelve months (flow.html), on the pages of Marathon,
+## Cycling and Trails. While it is dry there is nothing here.
+# set strip = flow_strip()
+# if strip
+  <a class="flow-strip" href="{{url_for('club_flow')}}">
+    <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+      # for one in strip
+        <path class="flow-tone{{one.tone}}{{' is-mine' if one.mine}}" d="{{one.path}}"/>
+      # endfor
+    </svg>
+    <span class="flow-strip-text">
+      <b>{{_('Οι τελευταίοι 12 μήνες')}}</b>
+      <small>{{_('Όλοι μαζί σε ένα ποτάμι, ό,τι κι αν κάνει ο καθένας.')}}</small>
+    </span>
+    <span class="bi bi-chevron-right" aria-hidden="true"></span>
+  </a>
+# endif

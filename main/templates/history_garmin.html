@@ -37,6 +37,7 @@
           </a>
         # endif
       </header>
+      # include 'bit/flow_strip.html'
       {{out.cards(outings_for(club))}}
 
       # if skyline
@@ -122,6 +123,10 @@
           # endif
         </section>
       # endif
+
+      # with fan_keys = ['garmin']
+        # include 'bit/fan_strip.html'
+      # endwith
 
       # if ranked
         <div class="garmin-boards">

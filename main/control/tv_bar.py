@@ -71,12 +71,12 @@ def bottles(viewer):
   brought = collections.Counter(key for bag in (night_db.bags or {}).values() for key in bag)
   tablets = brought.pop(bags.TABLET, 0)
   # The most of them first, and then as they stand in the shop.
-  shelf = [(bags.BOTTLES[key], brought[key]) for key in bags.BOTTLES if brought[key]]
+  shelf = [(bags.ALL[key], brought[key]) for key in bags.ALL if brought[key]]
   shelf.sort(key=lambda row: -row[1])
   kinds = collections.Counter()
   for bottle, count in shelf:
     kinds[bottle.kind] += count
-  said = ', '.join('%s ×%d' % (_(bags.KINDS[kind]), count) for kind, count in kinds.most_common())
+  said = ', '.join('%s ×%d' % (_(bags.DRINKS[kind]), count) for kind, count in kinds.most_common())
   return about(
     night,
     _('Το βλέπεις γιατί κάποιος πρέπει να φέρει και πάγο.'),
