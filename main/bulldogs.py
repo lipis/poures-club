@@ -26,9 +26,10 @@ there, beers, meetings, summits, whatever. It's so they have a special dedicated
    there is one more page in the book, one a day at most, with a pub that day or without one.
    All of the above goes for it too, but for the shelf, which is for beers. It takes a tap and
    no question: it is an hour before the beers, or else when it was the last time, and that
-   hour says what it is (MEALS). Coffee, brunch or lunch, and a workspace
-   for whoever brings a laptop are at the same door, each with a tap and a page of its own, so
-   a day can have all of them (DOORS). They don't go by the beers, but only by the last time.
+   hour says what it is (MEALS). Coffee, brunch and a workspace for whoever brings a laptop are
+   at the same door, each with a tap and a page of its own, so a day can have all of them
+   (DOORS). They don't go by the beers, but only by the last time. Brunch is breakfast and the
+   meal after it, so there is no other name until the burgers.
 10. The pub has a drink of ours, with one of us in its name. Whoever runs the club types what
    it's called and, as soon as somebody tells us, what's in it. It is on a poster there, and
    whoever has their name in it has that on the shelf in the place of a beer.
@@ -86,23 +87,22 @@ BEERS, PARTY, MEETING, SUMMIT = 'beers', 'party', 'meeting', 'summit'
 WHAT = ((BEERS, 'Μπίρες'), (PARTY, 'Γιορτή'), (MEETING, 'Meeting'), (SUMMIT, 'Summit'))
 BONE = 'bone'  # the beer mat of somebody's birthday as a dog
 # And next door, by the hour that it starts: (key, name, until).
-BRUNCH, LUNCH, BURGER = 'brunch', 'lunch', 'burger'
+BRUNCH, BURGER = 'brunch', 'burger'
 MEALS = (
-  (BRUNCH, 'Brunch', time(13, 0)),
-  (LUNCH, 'Μεσημεριανό', time(18, 0)),
+  (BRUNCH, 'Brunch', time(18, 0)),
   (BURGER, 'Burger', None),
 )
 # What a tap is for, which is also what the form calls it and the end of the id of its page. The
-# beers have no end. LUNCH is brunch too, before its hour.
+# beers have no end.
 PUB, FOOD, COFFEE, WORK = '', 'food', 'coffee', 'work'
-DOORS = (PUB, FOOD, COFFEE, LUNCH, WORK)
+DOORS = (PUB, FOOD, COFFEE, BRUNCH, WORK)
 MEAL = timedelta(hours=3)  # and then it's over, the rest of them too
 BEFORE_BEERS = timedelta(hours=1)
 # The hour of the first one: at the weekend, and on the other days.
 FIRST = {
   FOOD: (time(20, 0), time(20, 0)),
   COFFEE: (time(11, 0), time(17, 0)),
-  LUNCH: (time(12, 0), time(14, 0)),
+  BRUNCH: (time(12, 0), time(12, 0)),
   WORK: (time(12, 0), time(10, 0)),
 }
 WHY = 60  # letters
@@ -475,7 +475,7 @@ def meal_of(evening_db):
     return COFFEE, 'Καφές'
   if door == WORK:
     return WORK, 'Workspace'
-  # However late they have lunch, it is no burger.
+  # However late they have brunch, it is no burger.
   return next((key, name) for key, name, until in MEALS if not until or at < until or key == door)
 
 

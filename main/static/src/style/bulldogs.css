@@ -458,7 +458,7 @@
     --tap-end: var(--oc-orange-5);
     --tap-ink: var(--oc-orange-1);
   }
-  .is-lunch {
+  .is-brunch {
     --tap: var(--oc-cyan-3);
     --tap-end: var(--oc-cyan-5);
     --tap-ink: var(--oc-cyan-1);
@@ -655,7 +655,7 @@
   .is-bone .dogs-day {
     color: var(--oc-orange-3);
   }
-  &:is(.is-food, .is-coffee, .is-lunch) {
+  &:is(.is-food, .is-coffee, .is-brunch) {
     [aria-pressed='true'],
     .is-in .dogs-cell {
       background: color-mix(in srgb, var(--tap) 18%, transparent);
@@ -1559,8 +1559,7 @@
     --ink: var(--oc-blue-9);
   }
   &.is-burger,
-  &.is-brunch,
-  &.is-lunch {
+  &.is-brunch {
     --mat: var(--oc-lime-0);
     --rim: var(--oc-lime-6);
     --ink: color-mix(in srgb, var(--oc-lime-9) 82%, var(--oc-gray-9));

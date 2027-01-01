@@ -43,7 +43,6 @@ DRAWN = {
   bulldogs.BONE: 'dog',
   bulldogs.MEETING: 'notes',
   bulldogs.BRUNCH: 'egg',
-  bulldogs.LUNCH: 'burger',
   bulldogs.BURGER: 'burger',
   bulldogs.COFFEE: 'coffee',
   bulldogs.WORK: 'notes',
@@ -64,7 +63,7 @@ def real_one(evening_db, viewer, now):
     foot = _('Πάτα το burger σου και είσαι μέσα.')
   elif bulldogs.door_of(evening_db) == bulldogs.COFFEE:
     foot = _('Πάτα το φλιτζάνι σου και είσαι μέσα.')
-  elif bulldogs.door_of(evening_db) == bulldogs.LUNCH:
+  elif bulldogs.door_of(evening_db) == bulldogs.BRUNCH:
     foot = _('Πάτα το τηγάνι σου και είσαι μέσα.')
   elif bulldogs.door_of(evening_db) == bulldogs.WORK:
     foot = _('Ένα πάτημα και είσαι μέσα.')

@@ -91,7 +91,7 @@
   <form class="dogs-answer" method="POST" action="{{room.url('bulldogs_in', day=one.page)}}" hx-swap="innerHTML show:none">
     {{tap.csrf_token}}
     # if one.is_in
-      <button class="{{on}} is-in" aria-pressed="true" title="{{_('Πάτα για να το πάρεις πίσω')}}"><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Ήσουν κι εσύ') if not one.coming else {'food': _('Πεινάς'), 'coffee': _('Πίνεις καφέ'), 'lunch': _('Τρως μαζί μας')}.get(one.door, _('Είσαι μέσα'))}}</button>
+      <button class="{{on}} is-in" aria-pressed="true" title="{{_('Πάτα για να το πάρεις πίσω')}}"><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Ήσουν κι εσύ') if not one.coming else {'food': _('Πεινάς'), 'coffee': _('Πίνεις καφέ'), 'brunch': _('Τρως μαζί μας')}.get(one.door, _('Είσαι μέσα'))}}</button>
     # else
       <input type="hidden" name="going" value="1">
       <button class="{{look}}" aria-pressed="false">{% if icon %}<img src="/p/img/bulldogs/{{icon}}.svg" alt="" width="28" height="28"> {% endif %}{{yes}}</button>

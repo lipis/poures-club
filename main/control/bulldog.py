@@ -50,7 +50,7 @@ OLDEST = date(2002, 1, 1)
 SHOWN = 12  # beer mats, before the button for the rest
 FACES = 5  # on a beer mat
 # What is on the blackboard next to the glasses. Nobody works there every day.
-ON_BOARD = (bulldogs.FOOD, bulldogs.COFFEE, bulldogs.LUNCH)
+ON_BOARD = (bulldogs.FOOD, bulldogs.COFFEE, bulldogs.BRUNCH)
 TALLEST = 4  # the slices of a burger there, the puffs over a cup and the eggs in a pan
 SMALL_DOOR = 'Burgers'  # what it says over it, until somebody has typed its name
 
@@ -443,13 +443,13 @@ def bulldogs_back(day, demo):
 NEXT_DOOR = (
   (bulldogs.FOOD, 'Φαγητό'),
   (bulldogs.COFFEE, 'Καφές'),
-  (bulldogs.LUNCH, 'Brunch ή lunch'),
+  (bulldogs.BRUNCH, 'Brunch'),
   (bulldogs.WORK, 'Workspace'),
 )
 TAKEN = {
   bulldogs.FOOD: 'Εκείνη τη μέρα έχουμε ήδη φαγητό.',
   bulldogs.COFFEE: 'Εκείνη τη μέρα έχουμε ήδη καφέ.',
-  bulldogs.LUNCH: 'Εκείνη τη μέρα έχουμε ήδη brunch ή lunch.',
+  bulldogs.BRUNCH: 'Εκείνη τη μέρα έχουμε ήδη brunch.',
   bulldogs.WORK: 'Εκείνη τη μέρα έχουμε ήδη workspace.',
 }
 

@@ -22,7 +22,7 @@
 # set TAPS = {
   'food': (_('Πεινάω!'), 'burger'),
   'coffee': (_('Θέλω καφέ!'), 'coffee'),
-  'lunch': (_('Brunch ή lunch'), 'brunch'),
+  'brunch': ('Brunch', 'brunch'),
   'work': ('Workspace', 'work'),
 }
 
@@ -100,7 +100,7 @@
 # endmacro
 
 # macro how_many(n, door)
-# set says = {'food': ('1 πεινάει', '{n} πεινάνε'), 'coffee': ('1 για καφέ', '{n} για καφέ'), 'lunch': ('1 στο τραπέζι', '{n} στο τραπέζι')}.get(door, ('1 μέσα', '{n} μέσα'))
+# set says = {'food': ('1 πεινάει', '{n} πεινάνε'), 'coffee': ('1 για καφέ', '{n} για καφέ'), 'brunch': ('1 στο τραπέζι', '{n} στο τραπέζι')}.get(door, ('1 μέσα', '{n} μέσα'))
 {{- plural(n, says[0], says[1]).format(n=n) -}}
 # endmacro
 
@@ -119,7 +119,7 @@
           <li class="{{'is-in' if cell.is_in}} {{'is-on' if cell.count}} {{'is-party' if cell.birthday else 'is-bone' if cell.dog}}">{{day_tap(cell, day_glass(cell), '')}}</li>
         # endfor
       </ol>
-      # for door, title, high in (('food', _('Πεινάς;'), (43, 43, 46, 57, 60)), ('coffee', _('Καφέ;'), (36, 50, 50, 50, 50)), ('lunch', _('Brunch ή lunch;'), (34, 34, 34, 34, 34)))
+      # for door, title, high in (('food', _('Πεινάς;'), (43, 43, 46, 57, 60)), ('coffee', _('Καφέ;'), (36, 50, 50, 50, 50)), ('brunch', _('Brunch;'), (34, 34, 34, 34, 34)))
         # set cells = week|map(attribute='doors')|map(attribute=door)|list
         <h3>{{title}}</h3>
         <ol class="dogs-week is-{{door}}" style="--high: {{high[cells|map(attribute='tall')|max]}}">

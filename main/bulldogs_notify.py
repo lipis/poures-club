@@ -27,7 +27,7 @@ WAIT = int(bulldogs.QUIET.total_seconds())
 ASKS = {
   bulldogs.FOOD: '{name}: πεινάς;',
   bulldogs.COFFEE: '{name}: πάμε για καφέ;',
-  bulldogs.LUNCH: '{name}: brunch ή lunch;',
+  bulldogs.BRUNCH: '{name}: brunch;',
   bulldogs.WORK: '{name}: δουλεύουμε από εκεί;',
 }
 

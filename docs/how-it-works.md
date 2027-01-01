@@ -1103,7 +1103,7 @@ in its room, and everybody else finds a street of New York at night, with shadow
 glass.
 
 The pub is on the left, and on its right is the smaller door of the same people, with burgers,
-brunch, lunch and coffee. The street has the season outside: snow in the winter, with lights, a tree and
+brunch and coffee. The street has the season outside: snow in the winter, with lights, a tree and
 two dogs in Santa hats in December only, then blossom, an open hydrant and pumpkins.
 
 - **One tap is all it takes.** The next seven days are glasses on a blackboard. Whoever taps
@@ -1118,10 +1118,9 @@ two dogs in Santa hats in December only, then blossom, an open hydrant and pumpk
   is an hour before the beers of that day, or else when it was the last time. What they cook there hangs on the page as a menu, with
   where it is from and when it was like that. Whoever runs the club types it, or it comes in a
   file. The next one is on the blackboard of Poures TV too, for whoever may see it.
-- **Coffee, brunch or lunch, and the workspace have a tap each**, at the same door, and a day can
+- **Coffee, brunch and the workspace have a tap each**, at the same door, and a day can
   have all of them. Coffee is a cup on the blackboard, with one more puff of steam for everybody
-  who comes, and brunch or lunch is a pan, with one more egg. Which of the two it is, the hour
-  says. The workspace is for whoever brings a laptop. It has a button for the next day that has
+  who comes, and brunch is a pan, with one more egg. The workspace is for whoever brings a laptop. It has a button for the next day that has
   something on, and the form of another day has it too. Each starts when it did the last time.
 - **Everybody has seven birthdays a year,** because that's how dogs count: their own, and every
   seventh of a year after it. Whose is coming this week is on the blackboard, and an evening for

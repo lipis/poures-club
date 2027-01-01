@@ -246,7 +246,7 @@ class FoodTest(unittest.TestCase):
     for door, other, weekend in (
       ('food', 20, 20),
       ('coffee', 17, 11),
-      ('lunch', 14, 12),
+      ('brunch', 12, 12),
       ('work', 10, 12),
     ):
       found = when(THURSDAY, door=door), when(saturday, door=door)
@@ -258,14 +258,14 @@ class FoodTest(unittest.TestCase):
       evening(THURSDAY - week, REX, hour=22),
     ]
     self.assertEqual(when(THURSDAY, *before), time(20, 30))
-    self.assertEqual(when(THURSDAY, *before, door='lunch'), time(14))
+    self.assertEqual(when(THURSDAY, *before, door='brunch'), time(12))
     self.assertEqual(when(FRIDAY, *before), time(20))
     # An hour before the beers of that day, to be there in time.
     self.assertEqual(when(THURSDAY, *before, evening(THURSDAY, REX, hour=21)), time(20))
     self.assertEqual(when(FRIDAY, *before, evening(THURSDAY, REX, hour=21)), time(20))
-    # Nobody has lunch or a coffee by the beers.
+    # Nobody has brunch or a coffee by the beers.
     beers = evening(THURSDAY, REX, hour=21)
-    self.assertEqual(when(THURSDAY, beers, door='lunch'), time(14))
+    self.assertEqual(when(THURSDAY, beers, door='brunch'), time(12))
     self.assertEqual(when(THURSDAY, beers, door='coffee'), time(17))
     # And the beers don't start when we eat.
     self.assertEqual(bulldogs.usual(before, THURSDAY), time(22))
@@ -275,8 +275,7 @@ class FoodTest(unittest.TestCase):
     for hour, minute, mat, name in (
       (11, 0, 'brunch', 'Brunch'),
       (12, 30, 'brunch', 'Brunch'),
-      (13, 0, 'lunch', 'Μεσημεριανό'),
-      (17, 30, 'lunch', 'Μεσημεριανό'),
+      (17, 30, 'brunch', 'Brunch'),
       (18, 0, 'burger', 'Burger'),
       (23, 30, 'burger', 'Burger'),
     ):
@@ -292,9 +291,8 @@ class FoodTest(unittest.TestCase):
       ('coffee', 11, 'coffee', 'Καφές'),
       ('coffee', 21, 'coffee', 'Καφές'),
       ('work', 10, 'work', 'Workspace'),
-      ('lunch', 12, 'brunch', 'Brunch'),
-      ('lunch', 14, 'lunch', 'Μεσημεριανό'),
-      ('lunch', 20, 'lunch', 'Μεσημεριανό'),
+      ('brunch', 12, 'brunch', 'Brunch'),
+      ('brunch', 20, 'brunch', 'Brunch'),
     ):
       one = evening(THURSDAY, REX, hour=hour, door=door)
       self.assertEqual(bulldogs.label(one, [REX], NOW), (mat, name), (door, hour))
