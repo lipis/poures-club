@@ -117,10 +117,16 @@ class AppTest(unittest.TestCase):
     self.app = main.app
     self.app.config['WTF_CSRF_ENABLED'] = False
     self.client = self.app.test_client()
+    # The hidden pages start with two words that come out of this (secret_pages.all_words). A random
+    # one gives a page the words that a test picks for another, once in a thousand runs or so.
+    from unittest import mock
+
+    secret = mock.patch.object(model.Config.flask_secret_key, '_default', 'secret-of-the-tests')
+    secret.start()
+    self.addCleanup(secret.stop)
     main.load_config_db()
     # Never ask chess.com from the tests.
     import chess_club
-    from unittest import mock
 
     running = mock.patch.object(chess_club, 'running', return_value=[])
     running.start()
