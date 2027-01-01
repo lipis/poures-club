@@ -2,7 +2,7 @@
 
 python tests/bags_test.py"""
 
-from datetime import date, datetime, timedelta
+from datetime import date
 import os
 import sys
 import unittest
@@ -112,12 +112,6 @@ class BagsTest(unittest.TestCase):
     for word in bags.DRINKS.values():
       for texts in i18n.WORDS.values():
         self.assertIn(word, texts)
-
-  def test_the_cigar_gets_shorter_through_the_night(self):
-    dealt = datetime(2026, 5, 2, 22)
-    burnt = [bags.burnt(dealt, dealt + timedelta(hours=h)) for h in (-1, 0, 0.5, 1, 3, 6, 9)]
-    self.assertEqual(burnt, [0, 0, 0, 0.125, 0.5, 1, 1])
-    self.assertEqual(bags.burnt(None, dealt), 0)
 
   def test_until_when_the_shops_are_open(self):
     self.assertEqual(bags.closing(date(2026, 12, 31)), (22, (18, 20)))

@@ -936,7 +936,6 @@ def glass_context(night_db, me, views, now, host=False):
     'my_seat': views.get(me),
     'pops_at': epoch(midnight),
     'popped': now >= midnight,
-    'burnt': bags.burnt(night_db.began, now),
     # And there is a pie then.
     'pie_for': views.get(pie.next_slice(slices, night_db.players, me, host)),
     'pie_had': (slices or {}).get(me),

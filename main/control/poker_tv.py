@@ -420,7 +420,7 @@ def scene(show, user_db=None, seen=(), values=None):
     line=by_odds(table), heat=poker_tv.heat(show.actions), told=told(show, table),
     champion=next((row for row in table if row['who'] == champion), None), owner=poker_club.OWNER,
     pub=poker_club.PUB, hour=hour_of(show), demo=show.demo, in_room=not user_db, is_theirs=theirs,
-    clubs=clubs_of(show), place=place_of(show), pours=pour(show, table), burnt=burnt(show), **home,
+    clubs=clubs_of(show), place=place_of(show), pours=pour(show, table), **home,
   )  # fmt: skip
 
 
@@ -478,16 +478,9 @@ def clock_of(show):
   return [[epoch(show.now.replace(microsecond=0)), day]]
 
 
-def burnt(show):
-  return 0.25 if show.demo else bags.burnt(show.night_db.began, show.now)
-
-
 def poured(show):
-  return (
-    ''
-    if show.demo
-    else str((show.night_db.bags, show.night_db.glasses, show.night_db.slices, burnt(show)))
-  )
+  night_db = show.night_db
+  return '' if show.demo else str((night_db.bags, night_db.glasses, night_db.slices))
 
 
 def tag_of(show, seen, values, cookie):
