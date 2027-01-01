@@ -1,0 +1,97 @@
+"""The welcome of the Poures Academy: /academy/welcome/ (2027-01-01: "like 1 minute
+presentation without the next button").
+
+It plays by itself from the first second, for whoever is new and for friends from elsewhere:
+who we are, each sport, the tennis tour, who waits for them and where we stand today. There is
+nothing to press but a pause, and the last scene stays. What it says is what the page of the
+Academy (control/academy.py) and the one of the Slams say to everybody, so nothing in it is
+written by hand that could get old. When we go out next is there too, for whoever may know
+(outings.py).
+
+A scene is a line in SCENES and a picture in academy/welcome.html. site/academy-welcome.ts has
+the clock, and what moves is in academy-welcome.css."""
+
+import flask
+
+import i18n
+import slam_store
+
+from i18n import gettext as _
+from i18n import plural
+
+from main import app
+from .academy import COACHED
+from .academy import MOTTO
+from .academy import branch_or_404
+from .academy import first_coach
+from .academy import picture_url
+from .academy import sports
+from .academy import squad
+from .diplomas import academy_people
+from .history import viewer
+from .outings import outings_for
+from .slam import current_slam
+
+# (the picture, the seconds that it stays). One minute, and then the last one, for as long as
+# they like.
+SCENES = (
+  ('hello', 7),
+  ('roof', 6),
+  ('tennis', 8),
+  ('tour', 9),
+  ('running', 7),
+  ('riding', 7),
+  ('snow', 7),
+  ('people', 9),
+  ('end', 0),
+)
+
+
+def slam_now():
+  """The Slam that the header has, and how it goes: {name, state}, or None once it is over."""
+  slam_db = current_slam()
+  if not slam_db or slam_db.status == 'finished':
+    return None
+  states = {'open': 'Συμμετοχές ανοιχτές', 'draw': 'Κλήρωση τώρα'}
+  return {'name': slam_db.name, 'state': _(states.get(slam_db.status, 'Σε εξέλιξη'))}
+
+
+def totals(found):
+  """Where we stand, all the sports together: (how many, of what). Nothing that is still none."""
+  km = sum(entry.athlete.km or 0 for entry in found.entries)
+  athletes, staff = len(found.everybody), len(academy_people())
+  rows = [
+    (athletes, plural(athletes, 'αθλητής', 'αθλητές')),
+    (km, _('χλμ. όλοι μαζί')),
+    (staff, _('στο επιτελείο')),
+  ]
+  return [row for row in rows if row[0]]
+
+
+@app.route('/academy/welcome/')
+def academy_welcome():
+  branch, me = branch_or_404(), viewer()
+  today = slam_store.today()
+  found = squad(today, logs=False)
+  coaches = [first_coach(branch, sport) for sport in COACHED]
+  trips = [trip for trip in outings_for() if not trip['is_off']]
+  return flask.render_template(
+    'academy/welcome.html',
+    html_class='tour-page',
+    title='Καλώς ήρθες στην Poures Academy',
+    description=i18n.gettext(MOTTO),
+    og_image=picture_url(),
+    og_image_alt='Poures Academy',
+    branch=branch,
+    me=me,
+    scenes=SCENES,
+    motto=MOTTO,
+    sports={sport['key']: sport for sport in sports(found, today)},
+    slam=slam_now(),
+    # The first time that we go out for each of them.
+    trips={club: trip for trip in reversed(trips) for club in trip['about'].clubs},
+    # Whoever hasn't signed yet is no news for everybody.
+    coaches=[job for job in coaches if job and job.is_on],
+    totals=totals(found),
+    today=today,
+  )

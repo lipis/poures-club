@@ -1,0 +1,150 @@
+# extends 'base.html'
+## The welcome of the Poures Academy, which plays by itself for a minute
+## (control/academy_welcome.py has its scenes, site/academy-welcome.ts its clock and
+## academy-welcome.css what moves). It is in the same dress as the tour of the clubs (tour.css).
+# import 'macro/academy.html' as art
+# import 'macro/academy_crew.html' as crew
+# import 'macro/academy_desk.html' as desk with context
+# import 'macro/athlete_animal.html' as zoo
+# import 'macro/outing.html' as out with context
+# import 'macro/snow.html' as snow
+
+## How many, and of what. count: the same number, to count up to it.
+# macro fact(number, what, order, count=none)
+  <div style="--n: {{order}}"><dt>{{what}}</dt><dd{% if count is not none %} data-count="{{count}}"{% endif %}>{{number}}</dd></div>
+# endmacro
+
+# macro person(face, role, name, order)
+  <li style="--n: {{order}}">{{face}}<span><small>{{role}}</small><b>{{name}}</b></span></li>
+# endmacro
+
+## What is on right now.
+# macro news(icon)
+  <p class="aw-news"><span class="bi bi-{{icon}}" aria-hidden="true"></span> <span>{{caller()}}</span></p>
+# endmacro
+
+# macro picture(key)
+  # if key == 'hello'
+    <div class="aw-words">
+      # if today.month == 1
+        <p class="aw-kicker">{{_('Καλή χρονιά!')}}</p>
+      # endif
+      <h1>{{_('Καλώς ήρθες, {name}', name=me.nickname or me.name) if me else _('Καλώς ήρθες!')}}</h1>
+      <p>{{_('Ένα λεπτό. Δεν χρειάζεται να πατήσεις τίποτα.')}}</p>
+    </div>
+    <div class="aw-logo">{{art.logo(branch.place)}}</div>
+
+  # elif key == 'roof'
+    <div class="aw-words">
+      <h2>{{_('Τέσσερα σπορ, μία στέγη')}}</h2>
+      <p class="aw-motto">{{_(motto)}}</p>
+    </div>
+    <div class="aw-house" aria-hidden="true">
+      <svg viewBox="0 0 400 74" preserveAspectRatio="none"><path d="M300 8h30v46h-30z" fill="#868e96"/><path d="M200 2L400 74H0z" fill="#e8590c"/></svg>
+      <ul>
+        # for sport in ('tennis', 'running', 'riding', 'snow')
+          <li style="--n: {{loop.index}}">{{out.potato(sport, 'roof-' ~ sport)}}</li>
+        # endfor
+      </ul>
+    </div>
+
+  # elif key in sports
+    # set sport, trip = sports[key], trips[sports[key].dress]
+    <div class="aw-words">
+      <h2>{{_(sport.name)}}</h2>
+      <p>{{_(sport.line)}}</p>
+      <dl class="aw-facts">
+        # for number, what in sport.facts
+          {{fact(number, what, loop.index)}}
+        # endfor
+      </dl>
+      # if trip
+        {% call news('calendar-event') %}<b>{{_(trip.about.name)}}</b> <span>{{trip.when}}</span> <span>{{trip.where}}</span>{% endcall %}
+      # elif key == 'snow'
+        {% call news('calendar-event') %}{{_('Πότε πάμε; Το λέει η Academy, και χτυπάει το κινητό σου.')}}{% endcall %}
+      # endif
+    </div>
+    {{crew.scene(key)}}
+    {{snow.falling() if key == 'snow'}}
+
+  # elif key == 'tour'
+    <div class="aw-words">
+      <h2>{{_('Το δικό μας ATP Tour')}}</h2>
+      <p>{{_('Κάθε αγώνας μετράει στην κατάταξη. Στα Slam παίζουμε για το τρόπαιο, και οι καλύτεροι της χρονιάς πάνε στα Poures Finals.')}}</p>
+      # if slam
+        {% call news('broadcast') %}<b>{{slam.name}}</b> <span>{{slam.state}}</span>{% endcall %}
+      # endif
+    </div>
+    <ol class="aw-steps">
+      # for icon, name in [('list-ol', 'Elo'), ('diagram-3-fill', 'Slam'), ('flag-fill', 'Race'), ('trophy-fill', 'Poures Finals')]
+        <li style="--n: {{loop.index}}"><span class="bi bi-{{icon}}" aria-hidden="true"></span> <b>{{name}}</b></li>
+      # endfor
+    </ol>
+
+  # elif key == 'people'
+    <div class="aw-words">
+      <h2>{{_('Ποιοι σε περιμένουν')}}</h2>
+      <ul class="aw-people">
+        {{person(desk.face(branch.owner, 192), _('Γενικός διευθυντής'), desk.name(branch.owner), 1)}}
+        # if branch.tennis
+          {{person(desk.face(branch.tennis, 192), _('Τένις'), desk.name(branch.tennis), 2)}}
+        # endif
+        # for job in coaches if worker_on(job)
+          {{person(desk.face(worker_on(job), 192), (_('Εκπαιδευτής') if job.sport == 'snow' else _(job.role.name)) ~ ' · ' ~ _(job.sport_name), name_on(job), loop.index + 2)}}
+        # endfor
+      </ul>
+      # if totals
+        <p class="aw-kicker">{{_('Πού βρισκόμαστε σήμερα')}} · {{today|date_text}}</p>
+        <dl class="aw-facts">
+          # for count, what in totals
+            {{fact(count|num, what, loop.index + 4, count)}}
+          # endfor
+        </dl>
+      # endif
+    </div>
+    ## Whoever runs or rides, as the animals that they are. Nobody by name.
+    <div class="aw-herd" aria-hidden="true">
+      # for animal in herd_animals()[:9]
+        <span style="--n: {{loop.index}}">{{zoo.animal(animal.key, 'herd-%d'|format(loop.index))}}</span>
+      # endfor
+    </div>
+
+  # else
+    <div class="aw-words">
+      <h2>{{_('Πάμε;')}}</h2>
+      <p>{{_('Διάλεξε από πού ξεκινάς.')}}</p>
+      <ul class="aw-doors">
+        # for sport in [sports.tennis, sports.running, sports.riding, sports.snow]
+          <li style="--n: {{loop.index}}"><a href="{{sport.url}}"><img src="/p/img/clubs/{{sport.dress}}.svg" alt=""> {{_(sport.name)}}</a></li>
+        # endfor
+      </ul>
+      <div class="tour-actions">
+        <a class="tour-open" href="{{url_for('academy_home')}}"><img src="/p/img/academy/mark.svg" alt=""> {{_('Στην Academy')}}</a>
+        # if not me and not current_outsider_db()
+          <a class="tour-open" href="{{url_for('signin', next=url_for('academy_home'))}}" hx-boost="false"><span class="bi bi-box-arrow-in-right" aria-hidden="true"></span> {{_('Είσοδος')}}</a>
+        # endif
+        <button type="button" class="tour-open" data-welcome-again><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> {{_('Ξανά από την αρχή')}}</button>
+      </div>
+    </div>
+  # endif
+# endmacro
+
+# block content
+  <main class="tour aw" data-welcome aria-label="{{_('Καλώς ήρθες στην Poures Academy')}}">
+    <header class="tour-top">
+      <div class="aw-bar" aria-hidden="true"><span data-welcome-bar></span></div>
+      <div class="tour-tools">
+        <span class="tour-count aw-brand"><img src="/p/img/academy/mark.svg" alt=""> Poures Academy</span>
+        # include 'bit/tune_in_slot.html'
+        <button type="button" class="tour-tool tour-pause" data-welcome-pause data-pause-label="{{_('Παύση')}}" data-play-label="{{_('Συνέχεια')}}" aria-label="{{_('Παύση')}}"><span class="bi bi-pause-fill" data-pause></span><span class="bi bi-play-fill" data-play hidden></span></button>
+        <a class="tour-tool tour-close" href="{{url_for('academy_home')}}" data-welcome-close aria-label="{{_('Κλείσιμο')}}" title="{{_('Κλείσιμο')}}"><span class="bi bi-x-lg"></span></a>
+      </div>
+    </header>
+    ## Whoever listens to the page hears each scene as it comes.
+    <div aria-live="polite">
+      # for key, seconds in scenes
+        <section class="aw-scene is-{{key}}{{' is-on' if loop.first}}" data-seconds="{{seconds}}">{{picture(key)}}</section>
+      # endfor
+    </div>
+  </main>
+# endblock

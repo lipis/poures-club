@@ -6,6 +6,7 @@ import {initNav} from '../common/nav';
 import {pageSignal} from '../common/page';
 import {initCommon, initCommonPage} from '../common/util';
 import {initAcademyNow} from './academy-now';
+import {initAcademyWelcome} from './academy-welcome';
 import {initAgents} from './agents';
 import {initAnnex} from './annex';
 import {initClear} from './annex-clear';
@@ -182,6 +183,7 @@ export const initPage = (): void => {
   if (html.contains('user-list')) initUserList();
   if (html.contains('user-merge')) initUserMerge();
   initAcademyNow();
+  initAcademyWelcome();
   initAgents();
   initAnnex();
   initClear();

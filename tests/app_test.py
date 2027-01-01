@@ -61939,6 +61939,49 @@ class AppTest(unittest.TestCase):
       self.assertNotIn('/academy/', self.page('/') + self.page('/sitemap.xml'))
     self.assertNotIn(self.BENCH, self.hidden_links())
 
+  def test_the_welcome_of_the_academy(self):
+    """It plays by itself, and says what the page of the Academy says."""
+    import academy_store
+    from control.academy_welcome import SCENES
+
+    path = '/academy/welcome/'
+    scenes = lambda: re.split(r'<section class="aw-scene ', self.page(path))[1:]
+    self.assertEqual(self.client.get(path).status_code, 404)
+    self.login(self.runs_the_athletes())
+    self.assertIn('Hilltown', academy_store.branch().place)
+    self.goes_out(kind='snow', where='At the ski lift')
+    for page in ('/academy/', '/sitemap.xml', self.call_out()):
+      self.assertIn(path, self.page(page))
+    self.login(self.bob)
+    page = self.page(path)
+    self.assertIn('Καλώς ήρθες, Bob', page)
+    self.assertNotIn('/signin/?next=/academy/', page)
+    # Where we go out next is for the crew alone.
+    self.assertIn('At the ski lift', page)
+    self.sign_out()
+    page = self.page(path)
+    self.assertNotIn('At the ski lift', page)
+    self.assertIn('Καλώς ήρθες!', page)
+    self.assertNotIn('data-tour-next', page)
+    found = scenes()
+    self.assertEqual(len(found), len(SCENES))
+    # A minute, and then the last one stays.
+    self.assertEqual(sum(seconds for _key, seconds in SCENES), 60)
+    self.assertEqual(SCENES[-1][1], 0)
+    by_key = {key: text for (key, _seconds), text in zip(SCENES, found, strict=True)}
+    self.assertIn('Mia', by_key['people'])
+    # Of whoever runs or rides only how many they are, and how far they have been.
+    self.assertIn('data-count="61200"', by_key['people'])
+    for name in ('Ann', 'Rob', 'Ian'):
+      self.assertNotIn(name, page.split('<main', 1)[1].split('</main>')[0])
+    self.assertNotIn('aw-news', by_key['tour'])  # there is no Slam
+    self.make_slam(self.slam_players(3), name='Australian Poures')
+    self.assertIn('<b>Australian Poures</b>', scenes()[[key for key, _ in SCENES].index('tour')])
+    for lang in ('en', 'es', 'da', 'ru'):
+      self.client.get('/lang/%s/' % lang)
+      main = self.page(path).split('<main', 1)[1].split('</main>')[0]
+      self.assertNotRegex(main, '[α-ωά-ώ]', lang)
+
   def test_an_admin_opens_the_academy_with_a_place(self):
     self.login(self.admin)
     # There is nothing to co-own yet, and the owner needs a place.

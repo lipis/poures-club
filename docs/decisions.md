@@ -315,6 +315,9 @@ The short list. If you want to change something here, talk about it first.
   The snow falls where Snow is, and not over the whole site.
 - **"Get off your phones, let's go for a run or a hike."** The page of an outing has one
   button. It never says who isn't coming, and nobody is asked why.
+- **"1 minute presentation without the next button."** Whoever is new to the Academy sits back
+  and watches its welcome. A tap only stops it, and all that it says about us is what the site
+  knows on that day, so nobody has to keep it up to date.
 
 ## Privacy
 
