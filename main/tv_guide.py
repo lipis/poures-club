@@ -61,6 +61,9 @@ running all the time").
 13. On the last night of 2026 the news are those of another year (Lipis, the same day: "all the news
    and everything is about that"): a paper of 1862 is on after every second show, and the news at
    eight aren't (PAPER, control/tv_old_city.py). It is over in the morning, by itself.
+14. On the day after a big night of the Poker club it is the same with that one: who was there is on
+   after every second show, in the place of the news, until midnight (2027-01-01: "all day").
+   Only the club hears of it, and whoever was invited (control/tv_day_after.py).
 
 What is in a show is in control/tv_shows.py and control/tv_kids.py. One with nothing to tell
 isn't on, and nobody notices: the programme closes the gap by itself. So a show that is only
@@ -432,7 +435,8 @@ BUILD_UP = (
 )
 # The shows of the old city, for as long as they have something to tell, and where they are on. They
 # go round between the others, and nobody has to write them in every zone.
-PAPER = ('gazette', 'gaslight')
+# The last one is the day after a night of the Poker club (control/tv_day_after.py).
+PAPER = ('gazette', 'gaslight', 'after')
 PAPER_ON = (TENNIS, CLUBS, NEW_YORK)
 # What says when a zone is on, and what it is called.
 HOURS = ('start', 'title', 'days', 'date', 'from', 'until')

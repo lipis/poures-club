@@ -15064,7 +15064,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.tap_glass(self.fido, meal), (302, True))
     self.assertIsNone(self.evening())
     page = self.page(club)
-    for text in ('Τώρα</b> <span>18:00', '<h2>Burger</h2>', '1 πεινάει', 'Πάμε για μπίρες;'):
+    for text in ('Απόψε</b> <span>20:00', '<h2>Burger</h2>', '1 πεινάει', 'Πάμε για μπίρες;'):
       self.assertIn(text, page)
     self.assertRegex(page, r'</span> Πεινάς</button>')
     self.assertIn('--x: 520; --y: 394; --w: 48; --n: 0" title="Fido"', page)
@@ -15097,15 +15097,55 @@ class AppTest(unittest.TestCase):
     self.assertFalse(self.evening().off_key)
     self.client.post('%sevenings/%s/back/' % (club, meal))
     self.assertIn('Two of them', self.page(club))
-    # Three hours later it is a beer mat, and the pub is still open.
+    # Once the beers start it goes gray, and whoever forgot can still tap it.
     self.now = datetime(2027, 1, 7, 21, 40)
     page = self.page(club)
-    self.assertEqual(re.findall(r'class="dogs-mat is-(\w+)"', page), ['burger'])
+    self.assertIn('class="dogs-also is-food" data-past style="--faded: 1"', page)
     self.assertIn('<b>Τώρα</b> <span>21:00</span>', page)
-    self.assertNotIn('Πεινάω!', page)
+    self.assertIn('Πεινάω!', self.as_seen_by(self.laika, club))
     # The glasses on the shelf don't count it.
     self.now = datetime(2027, 1, 8, 10)
-    self.assertEqual(self.page(club).count('1 στις 1'), 1)
+    page = self.page(club)
+    self.assertEqual(re.findall(r'class="dogs-mat is-(\w+)"', page), ['beers', 'burger'])
+    self.assertEqual(page.count('1 στις 1'), 1)
+
+  def test_bulldogs_coffee_brunch_and_work(self):
+    """Each has a tap of its own, and a day can have all of them."""
+    self.start_bulldogs()
+    club, day = '/clubs/bulldogs/', '2027-01-08'
+    page = self.as_seen_by(self.fido, club)
+    for text in ('Πάμε απόψε;', 'Πεινάω!', 'Θέλω καφέ!', 'Brunch', 'Workspace'):
+      self.assertRegex(page, r'aria-pressed="false"><img [^>]*> %s</button>' % re.escape(text))
+    for door, hour in (('coffee', 15), ('brunch', 10), ('work', 8)):
+      self.assertEqual(self.tap_glass(self.fido, '%s-%s' % (day, door)), (302, True))
+      self.assertEqual(self.evening('%s-%s' % (day, door)).starts_at, datetime(2027, 1, 8, hour))
+    self.assertIsNone(self.evening(day))
+    self.tap_glass(self.rex, day + '-coffee')
+    asks = ['πάμε για καφέ;', 'brunch;', 'δουλεύουμε από εκεί;']
+    heard = [(name, 'Fido: ' + ask) for name in ('laika', 'rex') for ask in asks]
+    heard.remove(('rex', 'Fido: πάμε για καφέ;'))  # in by then
+    self.assertEqual(self.later(minutes=3), sorted(heard))
+    page = self.page(club)
+    self.assertIn('<h2>Workspace</h2>', page)  # the first one of that day
+    self.assertIn('<b>12:00 Brunch, 1 στο τραπέζι</b> Fido', page)
+    self.assertIn('<b>17:00 Καφές, 2 για καφέ</b> Fido, Rex', page)
+    self.assertEqual(page.count('class="dogs-spot"'), 2)  # each of them once
+    self.assertIn('/coffee-2.svg', page)
+    self.assertIn('/brunch-1.svg', page)
+    # From the form, where a day has each of them once.
+    answers = dict(day='2027-02-06', at='11:00', what='coffee')
+    self.send_evening(self.fido, 'new', **answers)
+    self.assertEqual(self.evening('2027-02-06-coffee').what, '')
+    response = self.send_evening(self.rex, 'new', **answers)
+    self.assertIn('Εκείνη τη μέρα έχουμε ήδη καφέ.', self.client.get(response.location).text)
+    # In the morning each hears of all that they are in for, and of nothing else.
+    self.tap_glass(self.rex, day)
+    self.later(minutes=3)
+    self.now = datetime(2027, 1, 8, 7)
+    self.client.get('/admin/cron/bulldogs/', headers={'X-Appengine-Cron': 'true'})
+    said = {heard.to: heard.body for heard in self.heard}
+    self.assertEqual(said['rex'], 'Σήμερα, 17:00. Καφές. Απόψε, 21:00. Επειδή είναι Παρασκευή')
+    self.assertEqual(said['fido'].count('Σήμερα'), 3)
 
   def test_bulldogs_a_meal_on_another_day(self):
     self.start_bulldogs()
@@ -15113,7 +15153,8 @@ class AppTest(unittest.TestCase):
     # The form has it next to the beers, with an hour of its own.
     page = self.as_seen_by(self.fido, new)
     self.assertRegex(page, r'value="beers" checked data-at="21:00"')
-    self.assertRegex(page, r'value="food"\s+data-at="14:00"')
+    self.assertRegex(page, r'value="food"\s+data-at="20:00"')
+    self.assertRegex(page, r'value="brunch"\s+data-at="12:00"')
     answers = dict(day='2027-02-06', at='12:00', what='food')
     self.assertEqual(self.send_evening(self.fido, 'new', **answers).status_code, 302)
     self.assertIsNone(self.evening('2027-02-06'))
@@ -15136,7 +15177,7 @@ class AppTest(unittest.TestCase):
     meal = self.evening('2026-07-04-food')
     self.assertEqual((meal.note, meal.going_keys), ('The dog had two', [self.laika.key]))
     page = self.page(club)
-    self.assertEqual(re.findall(r'class="dogs-mat is-(\w+)"', page), ['lunch'])
+    self.assertEqual(re.findall(r'class="dogs-mat is-(\w+)"', page), ['brunch'])
     self.assertIn('The dog had two', page)
     self.assertNotIn('στις 1<', page)
     page = self.as_seen_by(self.laika, club + 'evenings/2026-07-04-food/')
@@ -15735,7 +15776,7 @@ class AppTest(unittest.TestCase):
     self.now = datetime(2027, 1, 12, 9)
     self.assertEqual(morning(), 'cron.bulldogs sent=0')
     # Brunch and beers on the same day: whoever is in for both hears once.
-    for user_db, pages in ((self.fido, '-food '), (self.laika, '-food'), (self.rex, ' ')):
+    for user_db, pages in ((self.fido, '-brunch '), (self.laika, '-brunch'), (self.rex, ' ')):
       for page in pages.split(' '):
         self.assertEqual(self.tap_glass(user_db, '2027-01-16' + page), (302, True))
     self.now = datetime(2027, 1, 16, 9)
@@ -15994,9 +16035,11 @@ class AppTest(unittest.TestCase):
     self.login(self.fido)
     self.client.post(of + 'back/')
     self.assertEqual(self.later(), [('laika', 'Τελικά πάμε')])
-    # It goes with its night.
-    self.assertIn('A free table', self.as_seen_by(self.laika, club))
-    self.now = datetime(2027, 1, 8, 10)
+    # From its start on it fades, and then it is gone.
+    self.now = datetime(2027, 1, 7, 19)
+    self.assertIn('style="--faded: 0.5"', self.as_seen_by(self.laika, club))
+    self.assertIn('A free table', self.page(club))
+    self.now = datetime(2027, 1, 7, 22)
     self.assertNotIn('A free table', self.page(club))
 
   def test_bulldogs_a_last_minute_one_for_another_day(self):
@@ -16069,7 +16112,9 @@ class AppTest(unittest.TestCase):
     pages = [
       (days, '') for days in (-4, -9, -14, -20, -27, -33, -41, -48, -55, -62, -69, -76, 0, 2, 16)
     ]
-    pages += [(days, '-food') for days in (-6, -23, -37, 0, 3)] * 2
+    pages += [(days, '-food') for days in (-23, 0)] * 2
+    pages += [(days, '-brunch') for days in (-6, -37, 3)] * 2
+    pages += [(0, '-coffee'), (4, '-work')]
     for n in range(4):
       pack = dict(name=words(40), weekday='1', at='20:00')
       self.client.post(demo + 'packs/new/', data=pack)
@@ -16106,11 +16151,11 @@ class AppTest(unittest.TestCase):
       self.assertIn(said, text)
     self.name_the_pub('Cuba Fido')
     self.name_the_small_door()
-    for day in ('08', '10', '11'):  # with the beers, brunch and lunch
-      self.tap_glass(self.rex, '2027-01-%s-food' % day)
-    self.assertIn('Lunch', self.page(page))
+    for page_id in ('08-food', '10-brunch', '11-brunch', '08-coffee', '08-work', '12-work'):
+      self.tap_glass(self.rex, '2027-01-' + page_id)
+    self.assertIn('In for coffee', self.page(page))
     forms = ['evenings/new/', 'evenings/new/?old=1', 'evenings/2027-01-07/', 'evenings/2027-01-08/']
-    forms.append('evenings/2027-01-10-food/')
+    forms.append('evenings/2027-01-10-brunch/')
     self.client.post(page + 'packs/new/', data=dict(name='The pack', weekday='2', at='20:00'))
     data = dict(who=[str(self.laika.key.id())], day='2027-01-09', at='20:00')
     self.client.post(page + 'meetups/new/', data=data)
@@ -20173,7 +20218,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.post(said(day)).status_code, 404)
     self.assertEqual(coach.NEW, timedelta(60))
 
-  def test_the_general_manager_hears_who_came(self):
+  def test_the_general_manager_hears_after_came(self):
     import invites
     import task
 
@@ -20523,7 +20568,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual((rena.clubs, rena.outsider), (['marathon'], False))
     self.assertEqual(self.rena().user_key, rena.key)
 
-  def test_the_captain_hears_who_came_with_a_call(self):
+  def test_the_captain_hears_after_came_with_a_call(self):
     mia = self.runs_the_athletes()
     self.save_member(self.carol, clubs=['cycling'])
     self.give('cycling', self.carol)
@@ -33109,6 +33154,12 @@ class AppTest(unittest.TestCase):
           ads = self.ads_for(user_db)
           for kind in self.old_city_ads():
             found.setdefault(kind, []).extend([ads[kind]] if kind in ads else [])
+    # And the day after it, with an end that somebody wrote down and with one that nobody did.
+    for auto in (False, True):
+      with self.the_day_after(auto):
+        ads = self.ads_for(self.alice)
+        for kind in self.day_after_ads(money=not auto):
+          found.setdefault(kind, []).append(ads[kind])
     self.assertEqual(set(found), {kind.name for kind in tv_spots.KINDS})
     for kind, ads in found.items():
       for one in ads:
@@ -33541,12 +33592,12 @@ class AppTest(unittest.TestCase):
         text = text.replace(one, '')
       return re.findall(r'[^<>"]*[α-ωά-ώ][^<>"]*', text)
 
-    def look():
+    def look(hears_after=''):
       """At every show of that day, the line under them and the guide, in every language."""
       for lang in i18n.LANGUAGES:
         with self.app.test_request_context('/'), self.assertNoLogs(level='ERROR'):
           flask.g.lang = lang
-          viewer = programme.viewer_of(True, True)
+          viewer = programme.viewer_of(True, True, hears_after)
           ready = programme.shows(viewer)
           lines = [one for each in programme.ticker(viewer, ready).values() for one in each]
           self.assertTrue(lines)
@@ -33601,6 +33652,8 @@ class AppTest(unittest.TestCase):
     for hour in (21, 22):  # before midnight here and after it
       with self.old_city_at(hour, 30):
         look()
+    with self.the_day_after():
+      look(hears_after='all')
     self.assertEqual(found, set(shows))
 
   def test_whoever_asks_for_the_programme_first_leaves_no_trace_in_it(self):
@@ -34202,7 +34255,7 @@ class AppTest(unittest.TestCase):
     # For us it is the last one, so nobody else misses a number. They say who the characters
     # are, and not which of us is one of them.
     told, rest = self.programme(agent)
-    self.assertLessEqual(closed - {'chips', 'reunion', 'buildup'}, set(told))
+    self.assertLessEqual(closed - {'chips', 'reunion', 'buildup', 'after'}, set(told))
     last = rest['channels'][-1]
     self.assertEqual((last['key'], last['number']), ('new-york', 6))
     page = self.tv('/tv/new-york/', agent).text
@@ -40457,7 +40510,7 @@ class AppTest(unittest.TestCase):
     self.run_tasks()
     return sorted((one.to, one.title, one.body) for one in self.heard)
 
-  def test_poker_the_table_hears_who_puts_more_in_and_who_leaves(self):
+  def test_poker_the_table_hears_after_puts_more_in_and_who_leaves(self):
     import poker
 
     self.poker_players()
@@ -48544,6 +48597,129 @@ class AppTest(unittest.TestCase):
         self.assertEqual(of(self.carol), set(), values)
       night_db.populate(**was)
       night_db.put()
+
+  # The day after it (control/tv_day_after.py) -------------------------------------------
+  def day_after_ads(self, money=True):
+    """Those of the first day. money: with the ones for whoever was invited."""
+    after = importlib.import_module('control.tv_day_after')
+    return {*after.NAMES, *(after.MONEY if money else ())}
+
+  def the_day_after(self, auto=False):
+    """`with self.the_day_after():` the reunion_night() is over, on the first day of 2027: alice and
+    bob came first and Nikos later, bob left early and the other two together. auto: nobody wrote
+    down when those two did."""
+    night_db = self.model.PokerNight.get_by_id(2027)
+    while len(night_db.players) < 3:
+      self.login(self.alice)
+      self.act('/poker/2026/', do='guest', name='Nikos')
+      night_db = self.fresh(night_db)
+    night_db = self.tv_tap(
+      night_db, (0, 'in', 0), (5, 'in', 1), (60, 'in', 2), (90, 'in', 1),
+      (120, 'out', 1), (300, 'out', 2), (310, 'out', 0),
+    )  # fmt: skip
+    # Alice is 30 up, bob 40 down after two buy-ins, and Nikos 10 up.
+    for action, cents in zip(night_db.actions[-3:], (0, 3000, 5000), strict=True):
+      action['cents'] = cents
+    if auto:
+      for action in night_db.actions[-2:]:
+        action['auto'] = True
+    night_db.status = 'closed'
+    night_db.put()
+    return self.on_day(date(2027, 1, 1))
+
+  def test_the_day_after_a_night_says_who_was_there_to_the_club_alone(self):
+    import html
+
+    kinds, everything = self.day_after_ads(money=False), self.day_after_ads()
+    kenji, _contract = self.in_team(self.alice)
+    dave = self.member_of('dave', 'poker')
+    night_db = self.reunion_night('Nikos')
+    of = lambda user_db: everything & set(self.ads_for(user_db))  # noqa: E731
+    with self.on_day(date(2027, 1, 1)):
+      self.assertEqual(of(dave), set())  # it isn't over
+    with self.the_day_after():
+      for user_db in (dave, self.admin):
+        self.assertEqual(of(user_db), kinds, user_db.username)
+      shows, rest = self.programme(dave)
+      for channel in rest['channels']:
+        zones = [zone['shows'] for zone in channel['zones']]
+        has_it = channel['key'] in ('tennis', 'clubs', 'new-york')
+        self.assertEqual({'after' in names for names in zones}, {has_it}, channel['key'])
+        self.assertFalse(has_it and any('news' in names for names in zones))
+      self.assertIn('Ήταν εκεί: Alice, Bob, Nikos', repr(rest['tickers']['tennis']))
+      # Who came and when, who left, who stayed and who wasn't there, and no money.
+      ads = self.ads_for(dave)
+      night = ads['after_roll'].show['night']
+      by_name = lambda people: [one.name for one in people]  # noqa: E731
+      self.assertEqual(by_name(night.people), ['Alice', 'Bob', 'Nikos'])
+      self.assertEqual(ads['after_in'].show['rows'], [('02:00', 'Alice, Bob'), ('03:00', 'Nikos')])
+      self.assertEqual(ads['after_out'].show['rows'], [('04:00', 'Bob')])
+      self.assertEqual((by_name(night.last), night.ended), (['Alice', 'Nikos'], '07:10'))
+      self.assertIn('Dave', by_name(night.missing))
+      self.assertFalse({'Alice', 'Bob', 'Carol'} & set(by_name(night.missing)))
+      self.assertTrue(night.is_first)
+      told = html.unescape(shows['after'] + ''.join(self.ad(ads[kind]) for kind in kinds))
+      self.assertNotRegex(told, '€|σπιτο')
+      # The rest of us don't hear that there is something to hear, whoever asked first.
+      for user_db in (self.carol, None, self.member_of('neo'), kenji):
+        self.assertEqual(of(user_db), set())
+        shows, rest = self.programme(user_db)
+        self.assertNotIn('after', shows)
+        self.assertNotRegex(repr((shows, rest)), 'Nikos|LAST NIGHT|THE DAY AFTER')
+    # Until midnight, also when it is opened again to fix a mistake.
+    with self.on_day(date(2027, 1, 2)):
+      self.assertEqual(of(dave), set())
+    for values in ({'official': None}, {'status': 'live'}):
+      night_db = self.fresh(night_db)
+      was = {name: getattr(night_db, name) for name in values}
+      night_db.populate(**values)
+      night_db.put()
+      with self.on_day(date(2027, 1, 1)):
+        self.assertEqual(of(dave), set(), values)
+      night_db.populate(**was)
+      night_db.put()
+
+  def test_whoever_was_invited_to_a_night_hears_all_of_it_for_three_days(self):
+    import html
+
+    after = importlib.import_module('control.tv_day_after')
+    dave = self.member_of('dave', 'poker')
+    self.reunion_night('Nikos')
+    (erin,) = self.on_the_list('no')  # who had one and said no
+    of = lambda user_db: self.day_after_ads() & set(self.ads_for(user_db))  # noqa: E731
+    with self.the_day_after():
+      for user_db in (self.alice, self.bob, erin):
+        self.assertEqual(of(user_db), self.day_after_ads(), user_db.username)
+      ads = self.ads_for(erin)
+      top, swing = (
+        [(one.name, cash) for one, cash in ads[kind].show['rows']] for kind in after.MONEY[:2]
+      )
+      self.assertEqual(top, [('Alice', '+30 €'), ('Nikos', '+10 €')])
+      self.assertEqual(swing, [('Alice', '+30 €'), ('Bob', '−40 €')])
+      with self.app.test_request_context('/'):
+        big = [one[0] for one in after.facts(ads['after_top'].show['night'])]
+      self.assertEqual(big, ['5:10', '02:00', '80 €', '4', 'Bob'])
+      # Whoever asks first, each of them gets their own programme.
+      for user_db, has_money in ((dave, False), (erin, True), (dave, False)):
+        shows, rest = self.programme(user_db)
+        self.assertEqual('+30 €' in shows['after'], has_money)
+        self.assertEqual('+30 €' in repr(rest['tickers']), has_money)
+    for day, is_on in ((2, True), (3, True), (4, False)):
+      with self.on_day(date(2027, 1, day)):
+        self.assertEqual(of(erin), {*after.MONEY} if is_on else set(), day)
+        self.assertNotIn('after', self.programme(erin)[0])
+        self.assertEqual(of(dave), set())
+        if is_on:
+          self.assertIn('THE OTHER NIGHT', html.unescape(self.ad(self.ads_for(erin)['after_top'])))
+
+  def test_the_end_of_a_night_that_nobody_wrote_down_has_no_hour(self):
+    self.reunion_night('Nikos')
+    with self.the_day_after(auto=True):
+      ads = self.ads_for(self.alice)
+    night = ads['after_last'].show['night']
+    self.assertEqual(([one.name for one in night.last], night.ended), (['Alice', 'Nikos'], ''))
+    self.assertIn('NOBODY REMEMBERS', self.ad(ads['after_last']))
+    self.assertNotIn('after_top', ads)  # nobody knows who won either
 
   # Its last hours, in numbers (control/tv_build_up.py) ---------------------------------
   def build_up_ads(self):
