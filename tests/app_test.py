@@ -861,9 +861,28 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/admin/user/?active=False').get_data(as_text=True)
     self.assertEqual(self.listed(page), {'carol'})
 
+  def test_the_search_of_the_members_is_for_everybody(self):
+    self.bob.founder = True
+    self.bob.put()
+    self.login(self.admin)
+    everybody = self.listed(self.client.get('/admin/user/').get_data(as_text=True))
+    page = self.client.get('/admin/user/?view=founders').get_data(as_text=True)
+    hidden = re.findall(r'<li class="ul-row[^>]*id="(\w+)"[^>]* data-elsewhere hidden>', page)
+    rest = {ndb.Key(urlsafe=key.encode()).get().username for key in hidden}
+    self.assertEqual(rest, everybody - {'bob'})
+    self.assertIn('data-total="%d"' % len(everybody), page)
+    # Nobody is in this one, and they are still there for the search.
+    page = self.client.get('/admin/user/?view=inactive').get_data(as_text=True)
+    self.assertIn('id="ul-empty"', page)
+    self.assertEqual(page.count('data-elsewhere hidden'), len(everybody))
+
+  def in_sight(self, page):
+    """Without those of Admin > Members that only the search brings out."""
+    return re.sub(r'(?s)<li class="ul-row[^>]* data-elsewhere hidden>.*?</li>', '', page)
+
   def listed(self, page):
     """Who is in the list of a page of the admin, by username."""
-    ids = set(map(int, re.findall(r'href="/admin/user/(\d+)/update/', page)))
+    ids = set(map(int, re.findall(r'href="/admin/user/(\d+)/update/', self.in_sight(page))))
     return {db.username for db in self.model.User.query() if db.key.id() in ids}
 
   def make_chess_members(self, skip=()):
@@ -3136,7 +3155,7 @@ class AppTest(unittest.TestCase):
     member('added-then-in', auth_ids=['google_904'], created=old, connected=now)
     self.assertEqual(badge(), 2)
     page = self.client.get('/admin/user/?view=new&order=-created').get_data(as_text=True)
-    self.assertIn('data-total="2"', page)
+    self.assertIn('data-text="2 members"', page)
     self.assertEqual(self.listed(page), {'signed-up', 'added-then-in'})
 
     # Only the admins see it.
@@ -20309,12 +20328,12 @@ class AppTest(unittest.TestCase):
     [nikos] = self.model.User.with_email('nikos@example.com')
     self.assertEqual(nikos.clubs, ['marathon', 'cycling'])
     page = self.page(path)
-    for text in ('Nikos, είσαι μέσα.', 'Προς το παρόν είσαι αυγό.', 'href="/clubs/marathon/#join"'):
+    for text in ('Νίκο, είσαι μέσα.', 'Προς το παρόν είσαι αυγό.', 'href="/clubs/marathon/#join"'):
       self.assertIn(text, page)
     self.assertNotIn('name="say"', page)
     # Whoever called them hears it once, and has them in the card of today.
     self.run_tasks()
-    [news] = [one for one in self.pushes(sent, 'mia') if nikos.name in one['body']]
+    [news] = [one for one in self.pushes(sent, 'mia') if nikos.nickname in one['body']]
     self.assertTrue(news['url'].endswith(self.BENCH + '#now'))
     self.login(mia)
     self.assertIn('Μέσα: τρέξιμο, ποδήλατο', dict(self.who_waits())[nikos.name])
@@ -20536,8 +20555,8 @@ class AppTest(unittest.TestCase):
     self.run_tasks()
     heard = sorted((one.to, one.body) for one in self.heard if one.to in ('mia', 'carol'))
     self.assertEqual([to for to, _body in heard].count('carol'), 1)
-    self.assertIn(('carol', 'Nikos Potamos είναι μέσα.'), heard)
-    self.assertIn(('mia', 'Nikos Potamos είναι μέσα.'), heard)
+    self.assertIn(('carol', 'Νίκος είναι μέσα.'), heard)
+    self.assertIn(('mia', 'Νίκος είναι μέσα.'), heard)
 
   def test_what_is_left_of_a_call(self):
     from api.v1.user import delete_user_dbs
@@ -23392,10 +23411,16 @@ class AppTest(unittest.TestCase):
       with self.app.test_request_context():
         return self.called(auth.create_user_db('google_%s' % email, name, email))
 
-    # Their name, and nothing out of their email.
-    self.assertEqual(
-      joins('Νίκος Πατάτας', 'potato@example.com'), ('Νίκος Πατάτας', 'nikos.patatas')
-    )
+    # Their first name, and nothing out of their email.
+    for n, called in enumerate(
+      [
+        ('Νίκος', 'nikos'),
+        ('Νίκος Π.', 'nikos.p'),
+        ('Νίκος Πατάτας', 'nikos.patatas'),
+        ('Νίκος Πατάτας 2', 'nikos.patatas.2'),
+      ]
+    ):
+      self.assertEqual(joins('Νίκος Πατάτας', 'potato%d@example.com' % n), called)
     # Somebody has it, or the site does.
     self.assertEqual(joins('Alice', 'a2@example.com'), ('Alice 2', 'alice.2'))
     self.assertEqual(joins('ALICE', 'a3@example.com'), ('ALICE 3', 'alice.3'))
@@ -23407,6 +23432,29 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.pick_username('Kenji Drop').location, '/kenji.drop/')
     kenji, _ = self.in_team(self.bob)
     self.assertEqual(self.called(kenji), ('Kenji Drop 2', 'kenji.drop.2'))
+
+  def test_a_greek_name_from_google_is_in_greek(self):
+    import auth
+
+    def joins(name, country, **claims):
+      claims.update(sub=name, email='%s@example.com' % len(name), email_verified=True, name=name)
+      headers = {'X-Appengine-Country': country}
+      with self.app.test_request_context('/', headers=headers):
+        user_db = auth.retrieve_user_from_google(claims)
+      return user_db.name, user_db.nickname, user_db.username
+
+    patatas = 'Γιώργος Πατατόπουλος'
+    self.assertEqual(joins('GEORGE PATATOPOULOS', 'GR'), (patatas, 'Γιώργος', 'giorgos'))
+    self.assertEqual(
+      joins('Patatopoulou Eleni', 'DK', given_name='Eleni'),
+      ('Πατατοπούλου Ελένη', 'Ελένη', 'eleni'),
+    )
+    self.assertEqual(joins('Lars Potato', 'GR'), ('Lars Potato', 'Lars', 'lars'))
+    # What they have changed since stays as it is.
+    user_db = self.model.User.get_by('username', 'giorgos')
+    user_db.name = 'George P'
+    user_db.put()
+    self.assertEqual(joins('GEORGE PATATOPOULOS', 'GR')[0], 'George P')
 
   def test_whoever_the_code_calls_by_name_can_change_it(self):
     import mentors
@@ -55277,14 +55325,14 @@ class AppTest(unittest.TestCase):
         continue
       with self.app.test_request_context('/'):
         url = flask.url_for(rule.endpoint, **{k: values[k] for k in rule.arguments})
-      if b'Zanzibar' in self.client.get(url).data:
+      if 'Zanzibar' in self.in_sight(self.client.get(url).data.decode(errors='ignore')):
         named.add(url)
     self.assertEqual(named, {'/alice/', '/teams/'})
     # Nor in what goes through everybody.
     self.assertNotIn(kenji.key, [db.key for db in self.model.User.members()])
     self.assertNotIn(kenji.key, [db.key for db in self.model.User.by_rank()])
     self.login(self.admin)
-    self.assertNotIn('Zanzibar', self.page('/admin/user/'))
+    self.assertNotIn('Zanzibar', self.in_sight(self.page('/admin/user/')))
     self.assertIn('Zanzibar', self.page('/admin/user/?view=teams'))
 
   def test_every_list_asks_for_the_members(self):
@@ -57018,6 +57066,7 @@ class AppTest(unittest.TestCase):
     def listed(view):
       """The name of the group, and {who is in it: whether they have no diploma}."""
       page = self.page('/admin/user/?view=%s' % view)
+      page = self.in_sight(page)
       rows = re.findall(
         r'(?s)<span class="ul-title">\s*<b>(.*?)</b>(.*?)<span class="ul-meta">', page
       )

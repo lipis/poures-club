@@ -366,6 +366,9 @@ anything that needs a manual step in the Google Cloud console.
   what everybody sees. `User.username` is the address that comes out of it. Only
   `User.rename()` changes them, both at once. A member that the code calls by name, such as
   the mentor, comes from `User.known()`, because they can pick another username too.
+- **The name of whoever signs up is put in Greek once**, when the account is made
+  (`greek_spelling.py`). One that comes out wrong is a line in `greek_names.py`. The search of
+  the lists reads names in another way, in the browser: `site/greeklish.ts`.
 - **A fan isn't a member, and may have no account.** Whether somebody is one goes through
   `fans.find()` and `fans.sections_of()`, never `User.fan`: that is only their number, which stays
   after they leave, and also when they join the club that they were a fan of. `Fan.idol` stays too,
