@@ -36,6 +36,7 @@ import poker_house
 import poker_online
 import poker_persona
 import races
+import sauna
 import secret_pages
 import slam_store
 import stream_store
@@ -517,6 +518,7 @@ def user_merge():
     teams.move(merged_user_db.key, deprecated_keys)
     academy_calls.forget(deprecated_keys, kept=merged_user_db.key)
     outings.forget(deprecated_keys, kept=merged_user_db.key)
+    sauna.forget(deprecated_keys, kept=merged_user_db.key)
     blackboard.forget(deprecated_keys, kept=merged_user_db.key)
     bulldogs.move(merged_user_db.key, deprecated_keys)
     meetups.move(merged_user_db.key, deprecated_keys)

@@ -18,6 +18,7 @@
             <a class="btn academy-board-call" href="#call"><span class="bi bi-person-plus-fill" aria-hidden="true"></span> {{_('Κάλεσε κάποιον')}}</a>
           # endif
           <a class="btn academy-board-call" href="{{url_for('academy_home', _anchor='board')}}"><span class="bi bi-pencil-fill" aria-hidden="true"></span> {{_('Γράψε στον πίνακα')}}</a>
+          <a class="btn academy-board-call" href="{{url_for('academy_sauna')}}"><span class="bi bi-thermometer-high" aria-hidden="true"></span> {{_('Η σάουνα')}}</a>
         </div>
       {% endcall %}
       {{who.card(front)}}

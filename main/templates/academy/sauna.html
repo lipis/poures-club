@@ -1,0 +1,113 @@
+## The sauna (control/sauna.py). Whoever has no place in it finds a door: it doesn't say when it is
+## hot, who has one, or if anybody does.
+# extends 'base.html'
+# import 'macro/academy_desk.html' as desks with context
+# import 'macro/sauna.html' as steam with context
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+# block content
+  <div class="row history-page sauna {{'is-door' if not is_inside}}">
+    <div class="col-xs-12">
+      <header class="sauna-hero">
+        {{steam.scene()}}
+        <div class="sauna-hero-text">
+          <a class="academy-board-home" href="{{url_for('academy_home')}}"><img src="/p/img/academy/mark.svg" alt=""> Poures Academy</a>
+          <h1>{{_('Η σάουνα')}}</h1>
+          # if is_inside
+            <p>{{_('Ό,τι βλέπεις εδώ, το βλέπουν μόνο όσοι μπαίνουν.')}}</p>
+          # else
+            <p>{{description}}</p>
+            # if not me
+              <a class="btn btn-default" href="{{url_for('signin', next=request.path)}}">{{_('Είσοδος')}}</a>
+            # endif
+          # endif
+        </div>
+      </header>
+
+      # if is_inside
+        # if heat
+          {{steam.heat_card(heat, tap, runs)}}
+        # elif not runs
+          <section class="story-card sauna-cold"><p>{{_('Κρύα ακόμα. Μόλις ανάψει, θα το μάθεις.')}}</p></section>
+        # endif
+
+        <div class="sauna-row {{'is-run' if desk}}">
+          # if desk
+            <section class="story-card sauna-light" id="light">
+              <h2>{{_('Άλλαξέ το') if desk.is_coming else _('Άναψέ τη')}}</h2>
+              <form class="sauna-form" method="POST" action="{{url_for('sauna_light')}}">
+                {{tap.csrf_token}}
+                <label>{{_('Πότε')}} <input class="form-control" type="datetime-local" name="at" value="{{desk.at}}" required></label>
+                <label>{{_('Πόσοι χωράνε')}} <input class="form-control" type="number" inputmode="numeric" name="seats" value="{{desk.seats}}" min="{{desk.fewest}}" max="{{desk.most}}" required></label>
+                <label>{{_('Κάτι ακόμα')}} <input class="form-control" name="line" value="{{desk.line}}" maxlength="{{desk.longest}}" placeholder="{{_('π.χ. μετά το τρέξιμο')}}" autocomplete="off"></label>
+                <button class="btn btn-primary">{{_('Αποθήκευση') if desk.is_coming else _('Πες το στα μέλη')}}</button>
+              </form>
+              # if desk.is_coming
+                <form method="POST" action="{{url_for('sauna_off', do='off')}}">
+                  {{tap.csrf_token}}
+                  <button class="btn btn-link sauna-off">{{_('Δεν ανάβει τελικά')}}</button>
+                </form>
+              # endif
+            </section>
+          # endif
+
+          <section class="story-card sauna-members" id="members">
+            <h2>{{_('Τα ξεχωριστά μέλη')}} {% if members %}<small>{{members|length}}</small>{% endif %}</h2>
+            # if members
+              <ul>
+                # for member in members
+                  <li>
+                    {{desks.face(member)}} <b>{{desks.name(member)}}</b>
+                    # if runs
+                      <form method="POST" action="{{url_for('sauna_let_go', user_id=member.key.id())}}" hx-swap="innerHTML show:none">
+                        {{tap.csrf_token}}
+                        <button class="btn btn-link" aria-label="{{_('Βγάλε')}}: {{member.nickname or member.name}}" title="{{_('Βγάλε')}}"><span class="bi bi-x-lg" aria-hidden="true"></span></button>
+                      </form>
+                    # endif
+                  </li>
+                # endfor
+              </ul>
+            # else
+              <p>{{_('Κανείς ακόμα.')}}</p>
+            # endif
+            # if runs and candidates
+              <form class="sauna-pick" method="POST" action="{{url_for('sauna_pick')}}" hx-swap="innerHTML show:none">
+                {{tap.csrf_token}}
+                <select class="form-control" name="user_id" required aria-label="{{_('Ποιος μπαίνει;')}}">
+                  <option value="">{{_('Ποιος μπαίνει;')}}</option>
+                  # for one in candidates
+                    <option value="{{one.key.id()}}">{{one.nickname or one.name}}</option>
+                  # endfor
+                </select>
+                <button class="btn btn-primary">{{_('Δώσε θέση')}}</button>
+              </form>
+              <p class="sauna-small">{{_('Το μαθαίνει στο κινητό σε δέκα λεπτά.')}}</p>
+            # endif
+            # if is_member
+              <details class="sauna-leave">
+                <summary>{{_('Θέλω να φύγω')}}</summary>
+                <p>{{_('Για να ξαναμπείς, σε βάζει πάλι όποιος έχει την Ακαδημία.')}}</p>
+                <form method="POST" action="{{url_for('sauna_leave')}}">
+                  {{tap.csrf_token}}
+                  <button class="btn btn-default">{{_('Βγάλε με')}}</button>
+                </form>
+              </details>
+            # endif
+          </section>
+
+          <section class="academy-rules">
+            <h2>{{_('Οι κανόνες της σάουνας')}}</h2>
+            <ol>
+              # for rule in rules
+                <li>{{_(rule)}}</li>
+              # endfor
+            </ol>
+          </section>
+        </div>
+      # endif
+    </div>
+  </div>
+# endblock

@@ -1340,6 +1340,10 @@ it at the bottom of every page.
   anybody in the crew, and whoever is in stands at the start line as their animal, or in the
   snow as a potato on skis or on a snowboard. If it moves or it is off, only they hear of it,
   and they get a reminder the evening before.
+- **It has a sauna,** for the special members of the Academy. The owner picks them, out of whoever
+  runs, rides, plays tennis or goes to the snow, and says when it is hot and for how many. They
+  hear of it on their phones and get in with one tap, until the benches are full. Whoever wants to
+  leave does it by themselves.
 - **Its page has a blackboard.** The owner writes on it, right there on the page, or puts up one
   of our ideas, and it wipes itself in two weeks. It has room for one photo of the crew too, from
   Google Photos, and only the crew sees that one.

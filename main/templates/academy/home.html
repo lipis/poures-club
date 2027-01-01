@@ -1,6 +1,6 @@
 ## The page of the Poures Academy, for everybody (control/academy.py): its logo with the branch
 ## that is open, its blackboard, the four sports, whoever runs or rides as the animals that they
-## are, whoever runs it, the rules on the wall, and everybody of the staff.
+## are, the sauna, whoever runs it, the rules on the wall, and everybody of the staff.
 # extends 'base.html'
 # import 'macro/academy.html' as art
 # import 'macro/academy_coach.html' as coaching with context
@@ -10,6 +10,7 @@
 # import 'macro/diploma.html' as papers with context
 # import 'macro/athlete_animal.html' as zoo
 # import 'macro/outing.html' as out with context
+# import 'macro/sauna.html' as steam with context
 # import 'macro/snow.html' as snow
 
 # macro owner(user_db, area, line)
@@ -82,6 +83,8 @@
           </span>
         </a>
       # endif
+
+      {{steam.facility(enters_sauna())}}
 
       <div class="academy-house">
         <div class="academy-people">

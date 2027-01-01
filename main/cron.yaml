@@ -89,7 +89,7 @@ cron:
     schedule: every day 10:20
     timezone: Europe/Athens
   # Whoever is in for a run, a ride or a hike tomorrow hears of it once more, and the ones of
-  # a month ago go (outings.py). Quiet unless there is one.
+  # a month ago go (outings.py). So does who was in the sauna (sauna.py). Quiet unless there is one.
   - description: outings
     url: /admin/cron/outings/
     schedule: every day 20:00

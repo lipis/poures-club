@@ -103,6 +103,7 @@ from .athletes import *
 from .athlete_details import *
 from .athlete_page import *
 from .outings import *
+from .sauna import *
 from .blackboard import *
 from .username import *
 from .page_qr import *
