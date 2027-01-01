@@ -391,7 +391,7 @@ export const initPoker = (): void => {
       const response = await fetch(url, {
         method: body ? 'POST' : 'GET',
         body,
-        headers: {'X-Poker': '2'}, // it knows what to do with a countdown
+        headers: {'X-Poker': '3'}, // it knows a countdown, and came with the looks of one table
         credentials: 'same-origin',
         signal: stop.signal,
       });

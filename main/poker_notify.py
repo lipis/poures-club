@@ -617,7 +617,10 @@ def plan_hurries(now):
 
 def on_tv(night_db):
   """The minute that the last quarter of the old year begins on Poures TV, for whoever
-  watches from home (poker_tv.py). None when the game is long before or after it."""
+  watches from home (poker_tv.py). None when the game is long before or after it, and for a
+  night that isn't on TV."""
+  if not poker_store.is_on_tv(night_db):
+    return None
   midnight = poker_store.midnight(night_db)
   if not timedelta(0) <= night_db.starts_at - midnight <= timedelta(hours=6):
     return None
@@ -652,7 +655,7 @@ def send_tv(night_key, what, now=None):
 @ndb.transactional()
 def _take_tv(night_key, what, now):
   night_db = night_key.get(use_cache=False)
-  if not night_db or not night_db.official:
+  if not night_db or not night_db.official or not poker_store.is_on_tv(night_db):
     return None
   if what == 'tv':
     at = on_tv(night_db)

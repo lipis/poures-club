@@ -1,0 +1,10 @@
+## What is in a glass: one tap on any of what they have on the table (bags.pours()). Asked over
+## the glasses on the felt (night_glasses.html), and from my own in the list (night_cash.html).
+# import 'macro/poker_glasses.html' as bar
+<form {% if pours|length > 5 %}class="is-many" {% endif %}method="POST" action="{{act_url}}" data-poker-form>
+  {{action_form.csrf_token}}
+  <input type="hidden" name="do" value="glass">
+  # for one in pours
+    <button type="submit" name="thing" value="{{one.kind}}">{{bar.glass(one, 28)}} {{_(one.name)}}</button>
+  # endfor
+</form>

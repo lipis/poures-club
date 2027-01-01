@@ -287,6 +287,18 @@ class TimerTest(unittest.TestCase):
     timer = poker.timer(actions, at(900))
     self.assertEqual((timer['seconds'], timer['running']), (205 * 60, False))
 
+  def test_the_table_goes_round_from_my_own_seat(self):
+    ring = lambda players, me: [p['id'] for p in poker.around(players, me)]  # noqa: E731
+    table = [{'id': name, 'seat': n + 1} for n, name in enumerate('abcd')]
+    self.assertEqual(ring(table, 'c'), list('cdab'))
+    self.assertEqual(ring(table, 'a'), list('abcd'))
+    for nobody in ('x', None):
+      self.assertEqual(ring(table, nobody), list('abcd'))
+    # Nobody next to me without a seat: I come first, and the rest stay as they came.
+    for player in table:
+      player['seat'] = None
+    self.assertEqual(ring(table, 'c'), list('cabd'))
+
   def test_new_seats_are_due_after_an_hour_and_a_half_on_the_same_ones(self):
     players, actions = table('Alice', 'Bob', 'Carol'), []
 

@@ -253,7 +253,8 @@
 }
 
 /* Poker nights (/poker/<id>/, /poker/new/): the night on every phone at the */
-/* table. The pot sits on a strip of felt; the rest are plain cards. */
+/* table. The pot sits on felt, in a cash game with everybody around it
+   (poker-one-table.css); the rest are plain cards. */
 .poker-night {
   margin: 0;
   h1 {
