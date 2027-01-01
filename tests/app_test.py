@@ -44485,7 +44485,9 @@ class AppTest(unittest.TestCase):
     for _user_db in self.outside_the_club():
       page = html.unescape(self.page(url))  # one of them is Fish & Chips
       page = page[page.index('persona-page') : page.index('class="footer"')]
-      for word in (his.last, '“%s”' % his.nick, his.country, his.legend.split()[0], '#1', '1.516'):
+      for word in (his.hero.name, his.hero.power, his.name, his.country, his.legend.split()[0]):
+        self.assertIn(word, page)
+      for word in ('#1', '1.516'):
         self.assertIn(word, page)
       for word in ('Alice', 'Bob', '"/bob/', '€', 'Freezeout', 'Πίσω από', '/profile/', '<img'):
         self.assertNotIn(word, page)
@@ -44494,7 +44496,7 @@ class AppTest(unittest.TestCase):
     self.login(self.alice)
     page = self.page(url)
     for word in (
-      'Πίσω από τα γυαλιά',
+      'Πίσω από τη μάσκα',
       'href="/bob/"',
       '+20\xa0€',
       'href="/poker/%d/' % night_db.key.id(),
@@ -44587,7 +44589,7 @@ class AppTest(unittest.TestCase):
     self.assertRegex(page, r'value="%s"[^>]* aria-pressed="true"' % hers)
     # A free one is theirs, and nobody else has moved.
     self.assertEqual(self.client.post(save, data={'key': free}).location, url)
-    self.assertIn('Χάρηκα, %s.' % poker_cast.BY_KEY[free].short, self.page(url))
+    self.assertIn('Χάρηκα, %s.' % poker_cast.BY_KEY[free].hero.name, self.page(url))
     self.assertEqual((self.persona_of(self.alice), self.persona_of(self.bob)), (free, his))
     # The one of somebody else isn't, and there is no other.
     self.client.post(save, data={'key': his})
@@ -44874,7 +44876,7 @@ class AppTest(unittest.TestCase):
     for user_db in (self.bob, petra):
       self.login(user_db)
       page = self.page(story)
-      for word in (his.last, '10 Ιανουαρίου 2026', '#3'):
+      for word in (his.hero.name, '10 Ιανουαρίου 2026', '#3'):
         self.assertIn(word, page)
       self.assertNotIn(door, page)
       self.assertEqual(self.client.post(door, data={'out': '1'}).status_code, 404)
@@ -44889,7 +44891,7 @@ class AppTest(unittest.TestCase):
       self.assertIn('href="%s"' % story, self.page('/clubs/poker/'))
       page = self.page(story)
       page = page[page.index('peel-page') : page.index('class="footer"')]
-      for word in (his.last, 'Ιανουάριος 2026', '#3'):
+      for word in (his.hero.name, 'Ιανουάριος 2026', '#3'):
         self.assertIn(word, page)
       for word in ('Alice', 'Bob', 'Carol', '€', '10 Ιαν', '/poker/%s/' % ref, door):
         self.assertNotIn(word, page)

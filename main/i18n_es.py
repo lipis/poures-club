@@ -4873,7 +4873,7 @@ ES = {
   'Διάλεξε περσόνα': 'Elige un personaje',
   'Χάρηκα, {name}.': 'Mucho gusto, {name}.',
   'Μόλις την πήρε κάποιος άλλος. Διάλεξε μία ελεύθερη.': 'Alguien se lo acaba de quedar. Elige uno libre.',
-  'Πίσω από τα γυαλιά': 'Detrás de las gafas',
+  'Πίσω από τη μάσκα': 'Detrás de la máscara',
   'Νίκες σε τουρνουά': 'Torneos ganados',
   'Μέσα στα λεφτά': 'En premios',
   'Καθαρά': 'Neto',

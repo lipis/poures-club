@@ -5268,7 +5268,7 @@ EN = {
   'Διάλεξε περσόνα': 'Pick a persona',
   'Χάρηκα, {name}.': 'Nice to meet you, {name}.',
   'Μόλις την πήρε κάποιος άλλος. Διάλεξε μία ελεύθερη.': 'Somebody else just took that one. Pick a free one.',
-  'Πίσω από τα γυαλιά': 'Behind the shades',
+  'Πίσω από τη μάσκα': 'Behind the mask',
   'Νίκες σε τουρνουά': 'Tournament wins',
   'Μέσα στα λεφτά': 'In the money',
   'Καθαρά': 'Net',

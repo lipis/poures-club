@@ -1,7 +1,8 @@
 """The characters of the Poker club (Lipis, 2026-12-30): "in public only our personas, as if we
 were Gus Hansen, Daniel Negreanu, Phil Hellmuth". Whoever plays poker with us is one of
 these for the rest of the world: a flag, a name with its nickname, a face and the hand they
-like the most.
+like the most. And each of them is a superhero (poker_heroes.py), which is what every page calls
+them and how it draws them.
 
 They come from the countries of the players that everybody knows (COUNTRIES), and nobody
 here is a real one. The names say something about poker in the language of each: Tapis is
@@ -20,6 +21,8 @@ import re
 import unicodedata
 
 import flags
+from poker_heroes import COLORS
+from poker_heroes import HEROES
 import poker_hands
 
 # The country of a persona, by its flag (flags.WORLD), and who made it known.
@@ -45,29 +48,6 @@ COUNTRIES = {
   'jp': 'Naoya Kihara',
 }
 
-# Open Color, by a name: what it is, and its shade.
-COLORS = {
-  'black': ('#343a40', '#212529'),
-  'gray': ('#868e96', '#495057'),
-  'silver': ('#dee2e6', '#adb5bd'),
-  'white': ('#f8f9fa', '#ced4da'),
-  'blond': ('#ffe066', '#fab005'),
-  'honey': ('#e67700', '#d9480f'),
-  'ginger': ('#fd7e14', '#d9480f'),
-  'straw': ('#ffec99', '#fab005'),
-  'yellow': ('#ffd43b', '#f59f00'),
-  'orange': ('#ff922b', '#e8590c'),
-  'red': ('#f03e3e', '#c92a2a'),
-  'pink': ('#f783ac', '#d6336c'),
-  'grape': ('#be4bdb', '#862e9c'),
-  'sky': ('#74c0fc', '#339af0'),
-  'blue': ('#228be6', '#1864ab'),
-  'navy': ('#364fc7', '#212529'),
-  'teal': ('#20c997', '#087f5b'),
-  'green': ('#40c057', '#2b8a3e'),
-  'forest': ('#2b8a3e', '#212529'),
-  'lime': ('#a9e34b', '#66a80f'),
-}
 SKINS = {
   'fair': ('#ffe8cc', '#ffc078'),
   'warm': ('#ffd8a8', '#ffa94d'),
@@ -95,6 +75,11 @@ class Persona(namedtuple('Persona', 'flag first nick last hand called look')):
   @property
   def short(self):
     return '%s %s' % (self.first, self.last)
+
+  @property
+  def hero(self):
+    """Who they are in their costume, which is how everybody knows them (poker_heroes.py)."""
+    return HEROES[self.key]
 
   @property
   def legend(self):

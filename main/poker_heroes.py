@@ -1,19 +1,42 @@
-"""The superheroes of the night on Poures TV (poker_tv.py). Everybody in the cast
-(poker_cast.py) leads a double life. At the first of the two final tables they are in their
-costume, on a roof over New York, and at the second one sit the villains, who are the old gang
-as they have always been.
+"""The superheroes of the Poker club. Everybody in the cast (poker_cast.py) leads a double life,
+and this is the one that the rest of the world knows them by, on every page and in every ad.
+Only on the night itself (poker_tv.py) half of them sit at a table of their own without it: the
+villains, who are the old gang as they have always been.
 
 All of it is our own: a name, what they can do, and a costume over the face that they have
 already, so whoever knows the one finds the other. None of them is a hero of anybody else's
 comics, in name or in dress. The city speaks English, so nothing here goes through i18n.
 
-mask, suit, cape and emblem are how they are drawn (macro/hero.html): the first two are a kind
-and its colours (poker_cast.COLORS), and '' is no cape. Plain module: no App Engine imports."""
+mask, suit, cape and emblem are how they are drawn (macro/persona.html): the first two are a kind
+and its colours (COLORS), and '' is no cape. Plain module: no App Engine imports."""
 
 from collections import namedtuple
+import re
+import unicodedata
 
-from poker_cast import COLORS
-
+# Open Color, by a name: what it is, and its shade.
+COLORS = {
+  'black': ('#343a40', '#212529'),
+  'gray': ('#868e96', '#495057'),
+  'silver': ('#dee2e6', '#adb5bd'),
+  'white': ('#f8f9fa', '#ced4da'),
+  'blond': ('#ffe066', '#fab005'),
+  'honey': ('#e67700', '#d9480f'),
+  'ginger': ('#fd7e14', '#d9480f'),
+  'straw': ('#ffec99', '#fab005'),
+  'yellow': ('#ffd43b', '#f59f00'),
+  'orange': ('#ff922b', '#e8590c'),
+  'red': ('#f03e3e', '#c92a2a'),
+  'pink': ('#f783ac', '#d6336c'),
+  'grape': ('#be4bdb', '#862e9c'),
+  'sky': ('#74c0fc', '#339af0'),
+  'blue': ('#228be6', '#1864ab'),
+  'navy': ('#364fc7', '#212529'),
+  'teal': ('#20c997', '#087f5b'),
+  'green': ('#40c057', '#2b8a3e'),
+  'forest': ('#2b8a3e', '#212529'),
+  'lime': ('#a9e34b', '#66a80f'),
+}
 MASKS = ('domino', 'cowl', 'crest', 'split', 'helmet', 'full', 'hood', 'tiara', 'bandit')
 SUITS = ('plain', 'panel', 'vee', 'sash')
 
@@ -29,6 +52,12 @@ class Hero(namedtuple('Hero', 'name power mask suit cape emblem')):
     """How their mask or their suit is drawn: its kind, and its two colours."""
     kind, one, two = getattr(self, name).split()
     return Part(kind, COLORS[one], COLORS[two])
+
+  @property
+  def handle(self):
+    """What they call themselves where people post things."""
+    name = unicodedata.normalize('NFD', self.name).lower()
+    return '@' + re.sub('[^a-z0-9]', '', name)
 
   @property
   def cloak(self):
@@ -202,8 +231,3 @@ HEROES = {
       'domino sky pink', 'panel pink sky', 'sky', '+1'),
   }.items()
 }  # fmt: skip
-
-
-def of(persona):
-  """The hero that one of the cast is."""
-  return HEROES[persona.key]

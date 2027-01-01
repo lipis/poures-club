@@ -37,9 +37,9 @@
               <div>
                 # for other in some
                   # set holder = taken.get(other.key)
-                  <button class="persona-option" name="key" value="{{other.key}}" title="{{other.name}}{{' · ' ~ holder.nickname if holder}}" aria-pressed="{{'true' if other == one else 'false'}}" {{'disabled' if holder}}>
+                  <button class="persona-option" name="key" value="{{other.key}}" title="{{other.hero.name}}{{' · ' ~ holder.nickname if holder}}" aria-pressed="{{'true' if other == one else 'false'}}" {{'disabled' if holder}}>
                     {{cast.portrait(other)}}
-                    <b>{{other.first}}</b> <small>“{{other.nick}}”</small>
+                    <b>{{other.hero.name}}</b> <small>{{other.short}}</small>
                     # if holder
                       <span class="persona-holder"><img src="{{holder.avatar_url_size(48)}}" alt="" loading="lazy"> {{holder.nickname}}</span>
                     # endif

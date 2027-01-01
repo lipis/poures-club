@@ -4,7 +4,6 @@
 ## which of them show at which moment is up to site/poker-tv.ts.
 # from 'macro/chips.html' import INKS, stack
 # import 'macro/persona.html' as cast
-# import 'macro/hero.html' as heroes
 # import 'tv/night/art.html' as art
 # from 'macro/poker_boss.html' import boss
 # import 'macro/psop.html' as psop
@@ -136,7 +135,7 @@
 
 ## Whoever somebody is tonight, in their costume or as they have always been.
 # macro face(row)
-  {{heroes.face(row.persona, row.hero) if row.hero else cast.face(row.persona)}}
+  {{cast.face(row.persona) if row.hero else cast.civil(row.persona)}}
 # endmacro
 
 ## Both of the final tables, as two pictures of a comic, or the only one while there are so few of

@@ -79,8 +79,8 @@
           <a class="career-line" href="{{url_for('persona', key=one.persona.key)}}">
             <span class="career-no">{{loop.index}}</span>
             {{cast.portrait(one.persona)}}
-            <span class="career-who"><b>{{one.user.nickname if one.user else one.persona.short}}</b>
-              <small>{{one.persona.short ~ ' · ' if one.user}}{{_('Το πιο ψηλό Elo')}} {{one.career.elo|num}}{{' · %s %s'|format(one.career.days|num, plural(one.career.days, 'μέρα στο No. 1', 'μέρες στο No. 1')) if one.career.days}}</small>
+            <span class="career-who"><b>{{one.user.nickname if one.user else one.persona.hero.name}}</b>
+              <small>{{one.persona.hero.name ~ ' · ' if one.user}}{{_('Το πιο ψηλό Elo')}} {{one.career.elo|num}}{{' · %s %s'|format(one.career.days|num, plural(one.career.days, 'μέρα στο No. 1', 'μέρες στο No. 1')) if one.career.days}}</small>
               <small class="{{'is-best' if one.hand == best}}">{{one.hand.name}}{{' · ' ~ _('Το καλύτερο χέρι τώρα') if one.hand == best}}</small>
             </span>
             <span class="career-best" aria-hidden="true">{% for face in one.hand.best %}<svg class="career-card" viewBox="-2 -2 54 74">{{card(face.rank, face.suit, '')}}</svg>{% endfor %}</span>

@@ -168,6 +168,7 @@
     font-size: 18px;
     font-weight: 800;
     overflow-wrap: anywhere;
+    text-wrap: balance;
   }
 }
 .persona-elo {
@@ -234,6 +235,29 @@
 .persona-hero {
   .history-kicker > .bi {
     margin-right: 2px;
+  }
+  /* The name of a hero is two words, and none of it goes under the cards. */
+  .staff-hero-text {
+    padding-right: 284px;
+    @media (--tablet-down) {
+      padding-right: 0;
+    }
+  }
+  .staff-name > b {
+    text-wrap: balance;
+    @media (min-width: 768px) {
+      font-size: clamp(34px, 4.6vw, 56px);
+    }
+  }
+  /* What they can do, in the English of the city, like the rest of what they say. */
+  .persona-power {
+    @media (--phone) {
+      grid-column: 1 / -1;
+    }
+    font-family: var(--font-family-display);
+    font-size: 18px;
+    font-weight: 600;
+    text-wrap: balance;
   }
   .tennis-do {
     gap: 8px 18px;

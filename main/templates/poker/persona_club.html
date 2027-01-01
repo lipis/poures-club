@@ -11,7 +11,7 @@
 ]
 <div class="page-aside">
   <section class="story-card persona-real">
-    <h2>{{_('Πίσω από τα γυαλιά')}}</h2>
+    <h2>{{_('Πίσω από τη μάσκα')}}</h2>
     <a href="{{url_for('player_profile', username=inside.user.username)}}">
       <img src="{{inside.user.avatar_url_size(160)}}" alt="">
       <b>{{inside.user.nickname}}</b>
@@ -74,7 +74,7 @@
       <a href="{{url_for('persona', key=other.persona.key)}}">
         <span class="bi bi-chevron-{{'left' if loop.first else 'right'}}" aria-hidden="true"></span>
         {{cast.portrait(other.persona)}}
-        <span><small>{{'#%d'|format(other.place) if other.place else '–'}} {{other.user.nickname}}</small> <b>{{other.persona.short}}</b></span>
+        <span><small>{{'#%d'|format(other.place) if other.place else '–'}} {{other.user.nickname}}</small> <b>{{other.persona.hero.name}}</b></span>
       </a>
     # endif
   # endfor

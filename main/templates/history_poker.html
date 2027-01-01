@@ -159,7 +159,7 @@
                 # endif
                 <span class="poker-rank-who">
                   <a href="{{url_for('persona', key=persona.key) if persona else url_for('player_profile', username=user_db.username)}}">{{founder_name(user_db, user_db.nickname or user_db.name)}}</a>
-                  <small>{{persona.short ~ ' · ' if persona}}{{_('1 τουρνουά') if row.played == 1 else _('{n} τουρνουά', n=row.played|num)}}{{' · %d %s' % (row.wins, plural(row.wins, 'νίκη', 'νίκες')) if row.wins}}</small>
+                  <small>{{persona.hero.name ~ ' · ' if persona}}{{_('1 τουρνουά') if row.played == 1 else _('{n} τουρνουά', n=row.played|num)}}{{' · %d %s' % (row.wins, plural(row.wins, 'νίκη', 'νίκες')) if row.wins}}</small>
                 </span>
                 # if row.last
                   <span class="poker-rank-last {{'up' if row.last > 0 else 'down'}}" title="{{_('Το τελευταίο τουρνουά')}}">{{'%+d' % row.last}}</span>
@@ -316,7 +316,7 @@
             # for member in members
               # set persona = personas.get(member.key.id())
               <li>
-                <a href="{{url_for('persona', key=persona.key) if persona else url_for('player_profile', username=member.username)}}"{% if persona %} title="{{persona.name}}"{% endif %}>
+                <a href="{{url_for('persona', key=persona.key) if persona else url_for('player_profile', username=member.username)}}"{% if persona %} title="{{persona.hero.name}}"{% endif %}>
                   <span class="persona-seat">{% call founder_avatar(member) %}<img class="poker-avatar" src="{{member.avatar_url_size(96)}}" alt="" loading="lazy">{% endcall %}
                     # if persona
                       <span class="team-flag fi fi-{{persona.flag}}" aria-hidden="true"></span>

@@ -280,7 +280,7 @@ def ticker(viewer, ready):
     found[tv_guide.NEW_YORK] = (
       loud
       + [
-        ('Elo', '%s %s' % (player.persona.short, format_number(player.elo)))
+        ('Elo', '%s %s' % (player.persona.hero.name, format_number(player.elo)))
         for player in the_gang()
         if player.place
       ][:8]

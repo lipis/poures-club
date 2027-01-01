@@ -32,7 +32,7 @@
         # elif slot.kind == 'page'
           {{papers.page(cast[slot.key], press.GANG[slot.key][0])}}
         # elif slot.kind == 'post'
-          {{papers.post(cast[slot.key].nick, cast[slot.key].last, press.GANG[slot.key][1], slot.key)}}
+          {{papers.post(cast[slot.key].hero.name, cast[slot.key].hero.handle, press.GANG[slot.key][1], slot.key)}}
         # elif slot.kind == 'voice'
           {{papers.post(slot.key, '', press.said(slot.key), slot.key)}}
         # else

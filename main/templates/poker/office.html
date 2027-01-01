@@ -20,7 +20,7 @@
           # if persona
             <a class="office-persona" href="{{url_for('persona', key=persona.key)}}">
               {{cast.portrait(persona)}}
-              <span><small>{{_('Εκεί έξω')}}</small> <b>{{persona.short}}</b>
+              <span><small>{{_('Εκεί έξω')}}</small> <b>{{persona.hero.name}}</b>
                 <small>{{'#%d · Elo '|format(player.place) ~ player.elo|num if player.place else persona.country}}</small>
               </span>
             </a>

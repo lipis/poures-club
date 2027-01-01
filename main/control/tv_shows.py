@@ -1150,7 +1150,7 @@ def faces(viewer):
       'who',
       9,
       persona_url(persona),
-      '%s “%s” %s' % (persona.first, persona.nick, persona.last),
+      persona.hero.name,
       persona=persona,
       elo=player.elo,
       place=player.place,
@@ -1164,7 +1164,7 @@ def the_table(viewer):
   if len(top) < 3:
     return
   rows = [
-    Row(player.place, player.persona, player.persona.last, format_number(player.elo))
+    Row(player.place, player.persona, player.persona.hero.name, format_number(player.elo))
     for player in top[:ROWS]
   ]
   yield table(_('Οι πρώτοι στο υπόγειο'), rows, sub='Elo', url=flask.url_for('club_poker'))
@@ -1173,7 +1173,7 @@ def the_table(viewer):
     'who',
     9,
     persona_url(first),
-    first.short,
+    first.hero.name,
     persona=first,
     elo=top[0].elo,
     place=1,

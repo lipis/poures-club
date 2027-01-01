@@ -1074,6 +1074,14 @@ div.sh-plates:not(.tv-spot) {
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  /* The name of a hero may be two words, and a small screen has no room for both on a line. */
+  @container spot (max-width: 420px) or (max-aspect-ratio: 3/2) {
+    li > .persona + span {
+      font-size: 0.8em;
+      line-height: 1.05;
+      white-space: normal;
+    }
+  }
   li > b {
     font-family: var(--font-family-display);
     font-weight: 800;
@@ -2240,7 +2248,7 @@ ul.sh-brief {
 .sh-who {
   background: var(--oc-gray-9);
   .ts-head {
-    font-size: 4em;
+    font-size: 3.2em;
   }
   @container spot (max-width: 420px) or (max-aspect-ratio: 3/2) {
     .ts-head {
