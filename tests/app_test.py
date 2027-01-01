@@ -32452,18 +32452,23 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.slip_stage(slip_db), 'void')
 
   def test_a_bet_on_a_match_that_never_started(self):
-    maria, dave = self.guest_match()[0], self.make_user('erin')
-    live_db = self.off_tour(by=self.bob, guest='nina')
-    nina = maria.__class__(live_db.player2_key)
-    slip_db = self.slip_on(self.carol, dave, nina, self.bob)
-    self.put_chips(nina, self.bob, 10, by=self.carol)
+    """Everybody has their own back, and nothing leads to a page that isn't there any more."""
+    import former
+
+    dave, live_db = self.make_user('dave'), self.off_tour(guest='μαρία')
+    maria = former.Guest(live_db.player2_key)
+    self.login(self.carol)
+    [court] = re.findall(r'href="(/stoixismash/[^"/]+/alice/)"', self.page('/live/1/'))
+    self.assertIn('name="pick" value="guest:Μαρία"', self.page(court))
+    slip_db = self.slip_on(self.carol, dave, maria, self.alice)
+    self.put_chips(maria, self.alice, 10, by=self.carol)
+    self.assertEqual(self.chips_of(), 990)
     self.live_ago(live_db, hours=5)
     self.client.get('/admin/cron/live-forgotten/', headers={'X-Appengine-Cron': 'true'})
     self.assertEqual(self.fresh(live_db).status, 'cancelled')
-    self.assertEqual(self.slip_stage(slip_db), 'void')
-    self.login(self.carol)
+    self.assertEqual((self.slip_stage(slip_db), self.chips_of()), ('void', 1000))
     for page in ('/stoixismash/', '/stoixismash/?chips=1'):
-      self.assertNotIn('href="/live/%s/"' % live_db.ref, self.page(page))
+      self.assertNotIn('href="/live/1/"', self.page(page))
 
   def test_what_else_is_around_a_match_off_the_tour(self):
     """The radio, the control room of Stoixismash, and its replay when it's over."""
