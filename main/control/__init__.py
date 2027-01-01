@@ -96,6 +96,7 @@ from .tennis import *
 from .camps import *
 from .academy import *
 from .snow import *
+from .mountain import *
 from .academy_now import *
 from .academy_calls import *
 from .diplomas import *
