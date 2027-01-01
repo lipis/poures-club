@@ -4279,7 +4279,8 @@ class AppTest(unittest.TestCase):
     addresses = {self.at(key): name for key, name in secret_pages.members().items()}
     given = [addresses[self.at(key)] for key in ('band', 'dj', 'radio')]
     self.assertEqual(given, ['alice', 'bob', 'carol'])
-    seen = self.walk().values()
+    with self.tv_at(12, day=20):  # the channel has its programme, and not the special night
+      seen = self.walk().values()
     self.assertGreater(len(seen), 30)
     channels = [path for path, text in seen if ' data-tv-page' in text]
     self.assertIn('/tv/', channels)
@@ -34034,7 +34035,8 @@ class AppTest(unittest.TestCase):
       self.assertRegex(page, r'Poker night</span>\s*<b class="tw-count">2<')
       self.assertIn('<b data-tv-total>3</b>', page)
     self.assertEqual(self.day_on_tv(), ((0, 0), {}))
-    self.assertNotIn('Poker', self.tv('/admin/tv/watching/', self.admin).text)
+    with self.tv_at(12, day=20):
+      self.assertNotIn('Poker', self.tv('/admin/tv/watching/', self.admin).text)
 
   def test_the_year_changes_in_every_club(self):
     """Two minutes before midnight the TV goes round all of them, with the same time for each. A
@@ -39708,6 +39710,109 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.post(url + 'delete/').status_code, 302)
     self.assertIsNone(night_db.key.get(use_cache=False))
 
+  def play_since(self, night_db, minutes):
+    """As if the first buy-in of a cash night was so many minutes ago."""
+    night_db = self.fresh(night_db)
+    first = datetime.utcnow() - timedelta(minutes=minutes)
+    night_db.actions[0]['at'] = first.strftime('%Y-%m-%dT%H:%M:%S')
+    night_db.put()
+
+  def test_poker_new_seats_are_offered_after_an_hour_and_a_half(self):
+    self.poker_players()
+    night_db = self.new_night()
+    url = '/poker/%d/' % night_db.key.id()
+    offer = lambda page: re.search(r'name="offer" value="([^"]+)"', page)  # noqa: E731
+    step = lambda: re.search(r'data-step="([^"]*)"', self.page(url))[1]  # noqa: E731
+    seats = lambda: [player['seat'] for player in self.fresh(night_db).players]  # noqa: E731
+    self.login(self.bob)
+    self.act(url, do='in')
+    self.login(self.alice)
+    for player in (None, 'u%d' % self.bob.key.id(), 'g1'):
+      if player == 'g1':
+        self.act(url, do='guest', name='Nikos')
+      self.act(url, do='buy', amount='20', **({'player': player} if player else {}))
+    self.play_since(night_db, 88)
+    self.assertIsNone(offer(self.page(url)))
+    before = step()
+    self.assertEqual(self.client.get(url + 'live/?step=' + before).status_code, 204)
+
+    # Nobody has tapped a thing, and the phones get it by themselves.
+    self.play_since(night_db, 91)
+    page = self.client.get(url + 'live/?step=' + before).get_data(as_text=True)
+    self.assertIn('Μιάμιση ώρα στις ίδιες θέσεις', page)
+    since = offer(page)[1]
+    self.assertEqual(seats(), [None] * 3)  # it is only an offer
+    # Whoever can't deal them hears nothing of it, and can't say no for the table.
+    self.login(self.bob)
+    self.assertIsNone(offer(self.page(url)))
+    self.assertIn('Αυτό το κάνει ο οικοδεσπότης', self.act(url, do='stay', offer=since))
+
+    # One tap deals them. The same tap again, or one from a second phone, moves nobody.
+    self.login(self.alice)
+    page = self.act(url, do='seats', offer=since)
+    self.assertIsNone(offer(page))
+    dealt = seats()
+    self.assertEqual(sorted(dealt), [1, 2, 3])
+    for what in ('seats', 'stay'):
+      self.assertIn('Μόλις άλλαξε από άλλο κινητό', self.act(url, do=what, offer=since))
+      self.assertNotIn('Μόλις άλλαξε', self.act(url, do=what, offer=since, again='1'))
+    self.assertEqual(seats(), dealt)
+    self.assertEqual(self.fresh(night_db).pot, 6000)
+
+    # An hour and a half after that it is back. "Not now" leaves them all where they are.
+    late_db = self.fresh(night_db)
+    late_db.seated = datetime.utcnow() - timedelta(minutes=90)
+    late_db.actions[0]['at'] = '2026-12-26T19:00:00'
+    late_db.put()
+    page = self.act(url, do='stay', offer=offer(self.page(url))[1])
+    self.assertIsNone(offer(page))
+    self.assertEqual(seats(), dealt)
+    self.assertGreater(self.fresh(night_db).seated, datetime.utcnow() - timedelta(minutes=1))
+
+    # Not when it is opened again, hours later, to fix a mistake.
+    late_db = self.fresh(night_db)
+    late_db.seated = None
+    late_db.put()
+    self.assertIsNotNone(offer(self.page(url)))
+    late_db.seconds = 4 * 3600
+    late_db.put()
+    self.assertIsNone(offer(self.page(url)))
+
+  def test_poker_new_seats_of_a_special_night_are_offered_behind_the_edit_button(self):
+    self.poker_players()
+    self.alice.admin = True
+    self.alice.put()
+    night_db = self.new_year_night()
+    url = '/poker/2026/'
+    self.login(self.alice)
+    self.act(url, do='guest', name='Nikos')
+    self.act(url, do='guest', name='Maria')
+    self.big_button(url)
+    for player in ('u%d' % self.alice.key.id(), 'g1', 'g2'):
+      self.act(url, do='buy', player=player, amount='20')
+    edit = url + 'edit/?seats=1'
+    self.assertNotIn(edit, self.page(url))
+    self.play_since(night_db, 91)
+    page = self.page(url)
+    self.assertIn('href="%s"' % edit, page)
+    self.assertNotIn('name="do" value="seats"', page)
+    # The box is ticked there, and nothing has moved until it is saved.
+    self.assertRegex(self.page(edit), r'name="seats" value="y"\s+checked')
+    self.assertNotRegex(self.page(url + 'edit/'), r'name="seats" value="y"\s+checked')
+    seats = lambda: [player['seat'] for player in self.fresh(night_db).players]  # noqa: E731
+    self.assertEqual(seats(), [None] * 3)
+    form = {'starts_at': '2027-01-01T02:00', 'blinds': '0.25/0.50', 'max_buy_in': '50'}
+    self.client.post(edit, data=dict(form, seats='y'))
+    self.assertEqual(sorted(seats()), [1, 2, 3])
+    self.assertNotIn(edit, self.page(url))
+    # "Not now" is right on the page.
+    self.play_since(night_db, 200)
+    late_db = self.fresh(night_db)
+    late_db.seated = None
+    late_db.put()
+    offer = re.search(r'name="offer" value="([^"]+)"', self.page(url))[1]
+    self.assertNotIn(edit, self.act(url, do='stay', offer=offer))
+
   def test_poker_ten_fit_at_the_table_of_a_cash_night(self):
     self.poker_players()
     night_db = self.new_night()
@@ -40381,7 +40486,8 @@ class AppTest(unittest.TestCase):
     self.assertEqual(sorted(news), ['admin', 'carol'])
     self.assertEqual(news['admin']['title'], 'Έχεις πρόσκληση')
     # Theirs is next to the night: a letter on the Poker page, a button on the night.
-    self.assertIn('class="tune-in-next', page_of('/'))
+    with self.tv_at(12):  # before it begins
+      self.assertIn('class="tune-in-next', page_of('/'))
     self.assertIn('<a href="%s">' % invitation, page_of('/clubs/poker/').split('poker-letter"')[1])
     self.assertEqual(self.client.get(news['admin']['url']).location, invitation)
     page = page_of()
@@ -46056,7 +46162,9 @@ class AppTest(unittest.TestCase):
     # Any other hour is only an hour.
     form = {'starts_at': '2027-01-01T21:00', 'blinds': '0.25/0.50', 'max_buy_in': '50'}
     self.client.post(url + 'edit/', data=form)
-    for page in pages():
+    with self.tv_at(12):  # the TV in the header says what is on, and that has an hour too
+      found = pages()
+    for page in found:
       self.assertIn('21:00', page)
       for word in ('μεσάνυχτα', 'το πρωί', 'moon-stars'):
         self.assertNotIn(word, page)
@@ -46229,10 +46337,14 @@ class AppTest(unittest.TestCase):
       self.login(user_db)
       return self.act(url, **data)
 
+    def look(path='/rules/'):
+      """That page at noon, before the night and its channel begin."""
+      with self.tv_at(12):
+        return self.client.get(path).get_data(as_text=True)
+
     def box(user_db, path='/rules/'):
       self.login(user_db)
-      page = self.client.get(path).get_data(as_text=True)
-      found = re.search(r'<a class="tune-in-next ?(.*?)".*?bi-(\w+)-fill.*?</a>', page)
+      found = re.search(r'<a class="tune-in-next ?(.*?)".*?bi-(\w+)-fill.*?</a>', look(path))
       return found and (found[1], found[2])
 
     # A rehearsal is the host's alone, whoever is clicked in it.
@@ -46255,7 +46367,7 @@ class AppTest(unittest.TestCase):
 
     # It leads to the night and says nothing of it, not even what it is.
     self.login(self.bob)
-    page = self.client.get('/rules/').get_data(as_text=True)
+    page = look()
     part = re.search(r'<a class="tune-in-next.*?</a>', page)[0]
     self.assertIn('href="/poker/2026/#bag"', part)
     self.assertIn('title="Πρόσκληση"', part)
@@ -46267,11 +46379,11 @@ class AppTest(unittest.TestCase):
     asks = 'data-asks="%s"' % night_db.key.get(use_cache=False).made
     self.assertIn(asks, part)
     self.login(self.carol)
-    page = self.client.get('/rules/').get_data(as_text=True)
+    page = look()
     self.assertNotIn('data-asks', page)  # she hasn't answered
     self.assertIn('href="/poker/2026/"', page)
     tap(self.bob, do='pack', thing='tablet')
-    page = self.client.get('/rules/').get_data(as_text=True)
+    page = look()
     self.assertNotIn('data-asks', page)
     self.assertIn('href="/poker/2026/"', page)
 
