@@ -548,6 +548,8 @@ def poker_edit(ref):
     form.starts_at.data = poker_store.to_local(night_db.starts_at).replace(tzinfo=None)
     if kind == 'cash':
       form.max_buy_in.data = poker_store.max_now(night_db)
+    if form.seats:  # from the offer of new ones on its page, all that is left is to save
+      form.seats.data = 'seats' in flask.request.args
     if kind != 'cash':
       fill_setup(form, night_db.setup)
     place = poker_store.place_name(night_db)
@@ -571,7 +573,7 @@ def poker_edit(ref):
       if kind == 'cash' and form.max_buy_in.data != poker_store.max_now(db):
         poker_store.set_max(db, form.max_buy_in.data)
       if form.seats and form.seats.data:
-        poker.deal_seats(db.players, gone=poker.gone(db.actions))
+        poker_store.deal_seats(db, datetime.utcnow())
 
     poker_store.change(night_db, edit)
     return flask.redirect(night_url(night_db))
@@ -686,9 +688,10 @@ def step_of(night_db, now):
   if night_db.status == 'closed':
     return step + gus_hand.step(night_db, now)
   if not night_db.tournament:
-    # The later max comes on without a tap, and so do the checks and the big
-    # start button of a special night.
+    # The later max comes on without a tap, and so do the offer of new seats, the checks
+    # and the big start button of a special night.
     step += 'm' if poker_store.max_now(night_db, now) != night_db.max_buy_in else ''
+    step += 's' if poker_store.offers_seats(night_db, now) else ''
     return step + poker_notify.ready(night_db, now)
   clock = poker_tour.normalize(night_db.clock, night_db.setup, now)
   return '%s-%d%s' % (step, clock['level'], 'b' if clock['break'] else '')
@@ -1064,6 +1067,7 @@ def live_context(night_db, user_db, error=None):
     'results': poker.results(night_db.players, night_db.actions),
     'dealt': dealt,
     'seat_tables': seat_tables,
+    'new_seats': poker_store.offers_seats(night_db, now) if host else '',
     'error': _(ERRORS[error]) if error in ERRORS else None,
     'step': step_of(night_db, now),
     'suits': SUITS,
@@ -2045,10 +2049,18 @@ def tap(night_db, user_db, what, form, host, now):
   if what in ('seats', 'max') and night_db.special:
     return 'edit-only'
 
-  if what == 'seats':
+  if what in ('seats', 'stay'):
+    # From the host's button, or the answer to the offer of new ones, that says which offer it
+    # saw: a tap that arrives twice, or from two phones, moves nobody twice.
+    offer = form.get('offer')
 
     def deal(db):
-      poker.deal_seats(db.players, gone=poker.gone(db.actions))
+      if (offer or what == 'stay') and offer != poker_store.offers_seats(db, now):
+        return poker.TAPPED
+      if what == 'seats':
+        poker_store.deal_seats(db, now)
+      else:
+        db.seated = now
 
     return poker_store.change(night_db, deal)[1]
 

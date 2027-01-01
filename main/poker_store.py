@@ -1025,6 +1025,22 @@ def set_max(night_db, euros, now=None):
   night_db.max_buy_in = poker.max_buy_in(euros)
 
 
+def deal_seats(night_db, now):
+  """New seats on a cash night, for everybody who hasn't gone home."""
+  poker.deal_seats(night_db.players, gone=poker.gone(night_db.actions))
+  night_db.seated = now
+
+
+def offers_seats(night_db, now):
+  """Once they have been on the same seats for long (poker.seats_due()), since when, as its
+  taps say it back: '' before that. Not on a night that was opened again to fix a mistake."""
+  if night_db.tournament or night_db.status != 'live' or night_db.seconds is not None:
+    return ''
+  if not poker.seats_due(night_db.actions, night_db.seated, now):
+    return ''
+  return poker.stamp(poker.same_seats(night_db.actions, night_db.seated, now))
+
+
 def year_of(night_db):
   """The year a night counts in."""
   return night_db.year or to_local(night_db.starts_at).year

@@ -8,7 +8,9 @@ Engine imports.
 Strict where it touches the money, easy on the rest (Lipis, 2026-12-20:
 "things that doesn't actually affect the pot or player out order or
 anything be less strict"). So the money rules are checked on every tap, and
-the seats are only a suggestion the table can ignore.
+the seats are only a suggestion the table can ignore. After RESEAT hours on the
+same ones whoever runs the night is offered new ones (seats_due()), and nothing
+moves before they say so.
 
 Money is in cents. The pot is real cash: every buy-in and top-up tapped is
 money on the table then, and whatever a player takes when they leave comes
@@ -27,12 +29,14 @@ did it (settle())}.
 
 from collections import Counter
 from datetime import datetime
+from datetime import timedelta
 import math
 import random
 import re
 
 KINDS = ['cash', 'freezeout', 'rebuy']  # poker_tour.py has the tournaments
 BLINDS = ['0.25/0.50', '0.25/0.25']
+RESEAT = 1.5  # hours on the same seats, and new ones are offered (night_cash.html says it in words)
 LATER = 3  # hours into a night with a later max (PokerNight.later_max)
 MAX_BUY_IN = 20  # euros: the max a new cash game opens with, per buy-in or top-up
 MAX_LIMIT = 500  # euros: no max above this (a typo guard)
@@ -241,6 +245,21 @@ def deal_seats(players, rng=None, gone=()):
 def table_of(seat):
   """More than ten: seat 11 is the first seat of table 2."""
   return (seat - 1) // SEATS + 1 if seat else None
+
+
+def same_seats(actions, seated, now):
+  """Since when they play on the seats that they have: the first buy-in, or when the seats
+  were last dealt or left as they were (`seated`). None while nobody plays."""
+  clock = timer(actions, now)
+  if not clock or not clock['running']:
+    return None
+  return max(clock['start'], seated) if seated else clock['start']
+
+
+def seats_due(actions, seated, now):
+  """Whether it is time to offer them new seats. Two alone at the end have nothing to change."""
+  since = same_seats(actions, seated, now)
+  return bool(since and now - since >= timedelta(hours=RESEAT) and len(playing(actions)) > 2)
 
 
 ###############################################################################
