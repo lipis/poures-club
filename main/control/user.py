@@ -7,6 +7,7 @@ import flask_wtf
 import wtforms
 
 import academy_calls
+import academy_friends
 import annex_guests
 import academy_store
 import admins
@@ -523,6 +524,7 @@ def user_merge():
     outings.forget(deprecated_keys, kept=merged_user_db.key)
     sauna.forget(deprecated_keys, kept=merged_user_db.key)
     blackboard.forget(deprecated_keys, kept=merged_user_db.key)
+    academy_friends.forget(deprecated_keys, kept=merged_user_db.key)
     bulldogs.move(merged_user_db.key, deprecated_keys)
     meetups.move(merged_user_db.key, deprecated_keys)
     packs.move(merged_user_db.key, deprecated_keys)

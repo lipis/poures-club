@@ -42,6 +42,7 @@ from fake_google_contacts import GoogleContacts  # noqa: E402
 from fake_google_contacts import person  # noqa: E402
 from fake_google_photos import VIDEO  # noqa: E402
 from fake_google_photos import GooglePhotos  # noqa: E402
+from mountains_test import mountain_answer  # noqa: E402
 from mp3_test import an_mp3  # noqa: E402
 
 
@@ -12653,6 +12654,96 @@ class AppTest(unittest.TestCase):
     self.assertIn('<dd>3</dd>', card)
     self.assertIn('href="/clubs/snow/"', card)
 
+  def test_the_page_of_a_mountain(self):
+    from unittest import mock
+    import mountain_weather
+    import mountains
+
+    self.assertIn('href="/clubs/snow/mountains/3-5-pigadia/"', self.page('/clubs/snow/'))
+    self.assertIn('/clubs/snow/mountains/3-5-pigadia/', self.page('/sitemap.xml'))
+    self.assertEqual(self.client.get('/clubs/snow/mountains/nowhere/').status_code, 404)
+    path = '/clubs/snow/mountains/3-5-pigadia/'
+    sky = path + 'weather/'
+    # The page waits for nobody: it asks once it is there.
+    with mock.patch.object(mountain_weather.requests, 'get') as get:
+      self.assertIn('data-mountain-weather="%s"' % sky, self.page(path))
+      get.assert_not_called()
+      # Nobody answers, and we don't ask again at once.
+      get.side_effect = mountain_weather.requests.ConnectionError
+      for _ in range(2):
+        self.assertIn('mt-none', self.page(sky))
+      self.assertEqual(get.call_count, 1)
+    from google.appengine.api import memcache
+
+    memcache.flush_all()
+    today = day_in_greece()
+    answer = mock.Mock(json=lambda: mountain_answer(today))
+    with mock.patch.object(mountain_weather.requests, 'get', return_value=answer) as get:
+      for _ in range(2):
+        page = self.page(sky)
+      self.assertEqual(get.call_count, 1)
+    self.assertEqual(page.count('<li'), 7)
+    self.assertIn('12 cm', re.sub(r'<[^>]+>', '', page))
+    self.assertIn('mt-windy', page)
+    self.assertNotIn('data-mountain-weather', self.page(path))
+    for lang in ('en', 'es', 'da', 'ru', 'el'):
+      self.client.get('/lang/%s/' % lang)
+      self.assertEqual(self.client.get(path).status_code, 200)
+
+    # The form is for whoever runs Snow.
+    edit = path + 'edit/'
+    yan, zoe = self.member_of('yan', 'snow'), self.member_of('zoe', 'snow')
+    yan.owns = ['snow']
+    yan.put()
+    ours = [cost for both in mountains.prices_of(mountains.PIGADIA).values() for cost in both]
+    said = {'prices-%d' % at: str(cost) for at, cost in enumerate([18, *ours[1:]])}
+    said |= {'state': 'closed', 'line': 'Φυσάει <b>', 'things': 'Σχολή | Για όλους\r\nSauna'}
+    said['stays'] = 'The hut | +302330000000 | 80\r\nMore | https://example.com/'
+    self.assertNotIn(edit, self.as_seen_by(zoe, path))
+    self.assertEqual(self.client.get(edit).status_code, 403)
+    self.assertEqual(self.client.post(edit, data=said).status_code, 403)
+    self.assertIn(edit, self.as_seen_by(yan, path))
+    self.assertIn(edit, self.page('/clubs/snow/manage/'))
+    self.assertIn('Snowmobile |', self.page(edit))
+    self.assertEqual(self.client.post(edit, data=said).status_code, 302)
+    self.sign_out()
+    self.assertIn('/signin/', self.client.post(edit, data=said).headers['Location'])
+    page = self.page(path)
+    for text in ('is-closed', 'Φυσάει &lt;b&gt;', '18\N{NO-BREAK SPACE}€', 'The hut', 'από 80'):
+      self.assertIn(text, page)
+    for text in ('Για όλους', 'Sauna', 'Κάποιες άλλαξαν από τότε.'):
+      self.assertIn(text, page)
+    self.assertRegex(page, r'<small>στις \d\d:\d\d</small>')
+    for text in ('Sfendamos', 'Snowmobile', 'Hotels.com'):
+      self.assertNotIn(text, page)
+    self.assertEqual(self.model.Mountain.query().get().prices, {'Ημερήσια κάρτα': [18, 22]})
+    # A day later only what was of the day is gone.
+    with mock.patch('slam_store.today', lambda: today + timedelta(1)):
+      page = self.page(path)
+    self.assertNotIn('is-closed', page)
+    self.assertNotIn('Φυσάει', page)
+    self.assertIn('The hut', page)
+    # What we can't read isn't saved, and it stays there with the line that it is about.
+    self.login(yan)
+    for name, wrong in (
+      ('stays', 'Bad | javascript:alert(1)'),
+      ('things', '| No name'),
+      ('prices-3', '1000'),
+    ):
+      bad = self.client.post(edit, data=said | {name: wrong})
+      self.assertEqual(bad.status_code, 200)
+      self.assertIn('has-error', bad.text)
+      self.assertEqual(bad.text.count(wrong), 1 if name == 'prices-3' else 2)
+    self.assertIn('The hut', self.page(path))
+    # An empty field is what is in the code.
+    empty = dict.fromkeys(('state', 'line', 'prices-0', 'things', 'stays'), '')
+    self.assertEqual(self.client.post(edit, data=empty).status_code, 302)
+    page = self.page(path)
+    for text in ('Sfendamos', 'Snowmobile', 'Hotels.com', '17\N{NO-BREAK SPACE}€'):
+      self.assertIn(text, page)
+    self.assertNotIn('Κάποιες άλλαξαν από τότε.', page)
+    self.assertNotIn('mt-said', page)
+
   def test_garmin_heroes_show_their_captain(self):
     for club, title, english in (
       ('marathon', 'Προπονητής', 'Coach'),
@@ -21540,6 +21631,233 @@ class AppTest(unittest.TestCase):
     self.assertNotIn(undo, self.page('/academy/'))
     self.chalk('A new one')
     self.assertEqual(self.on_the_board()[0], 'A new one')
+
+  FRIENDS = '/academy/friends/'
+
+  def befriend(self, name='Net Academy', line='', url='', club=''):
+    """Whoever is signed in writes a friendly club, or changes one. Returns its id."""
+    import academy_friends
+
+    path = self.FRIENDS + (club + '/' if club else '')
+    response = self.client.post(path, data={'name': name, 'line': line, 'url': url})
+    self.assertEqual(response.location, '/academy/#friends')
+    return next((one['id'] for one in academy_friends.read() if one['name'] == name), None)
+
+  def links_us(self, club, name, does=''):
+    path = '%s%s/people/' % (self.FRIENDS, club)
+    response = self.client.post(path, data={'name': name, 'does': does})
+    self.assertEqual(response.location, '/academy/#friends')
+
+  def consultants(self):
+    """[(who, what they do)] as whoever is signed in reads them, or how many they only hear of."""
+    page = self.main_of('/academy/')
+    section = page.split(' id="friends"')[1].split('</section>')[0]
+    count = re.search(r'class="friend-count">.*?</span>\s*(\d+)', section, re.S)
+    people = re.findall(r'class="friend-who">.*?<b>(.*?)</b>.*?<small>(.*?)</small>', section, re.S)
+    return int(count[1]) if count else [(name.strip(), does) for name, does in people]
+
+  def test_the_academy_says_who_its_friends_are(self):
+    mia = self.runs_the_athletes()
+    ann, here = self.model.User.get_by('username', 'ann'), ' id="friends"'
+    # Until there is one, only whoever writes them sees that there could be.
+    for user_db, writes in ((None, False), (ann, False), (mia, True), (self.admin, True)):
+      self.login(user_db) if user_db else self.sign_out()
+      self.assertEqual(here in self.page('/academy/'), writes)
+      if not writes:
+        for path in ('', 'x/', 'x/off/', 'x/people/', 'x/people/y/off/'):
+          status = self.client.post(self.FRIENDS + path, data={'name': 'Us'}).status_code
+          self.assertEqual(status, 404, path)
+    self.login(mia)
+    club = self.befriend('Net Academy', ' Same   <b>clay</b> ', 'example.com')
+    self.links_us(club, 'Pat Doe', 'Coach')
+    self.links_us(club, '@ANN')
+    # The same tap once more, or an @ that is nobody.
+    self.links_us(club, 'pat doe', 'Head coach')
+    self.links_us(club, '@nobody')
+    self.links_us(club, '  ')
+    known = [('pat doe', 'Head coach'), ('Ann', 'Και στα δύο club')]
+    self.assertEqual(self.consultants(), known)
+    # The clubs are for everybody, the names for the crew.
+    self.login(ann)
+    self.assertEqual(self.consultants(), known)
+    self.assertNotIn('action="/academy/friends/"', self.page('/academy/'))
+    for come in (self.sign_out, lambda: self.login(self.newcomer('zoe'))):
+      come()
+      page = self.page('/academy/')
+      self.assertIn('Same &lt;b&gt;clay&lt;/b&gt;', page)
+      self.assertIn('href="https://example.com"', page)
+      self.assertNotIn('pat doe', page)
+      self.assertEqual(self.consultants(), 2)
+
+  def test_a_friend_of_the_academy_changes_and_goes(self):
+    import academy_friends
+
+    self.login(self.runs_the_athletes())
+    one, two = self.befriend('One'), self.befriend('Two')
+    self.assertEqual(self.befriend('ONE', 'Again'), one)
+    self.assertEqual(self.befriend('One', 'Once more'), one)
+    # Nobody is there twice, or has the address of something else.
+    self.befriend('One', club=two)
+    self.befriend('Three', url='javascript://example.com/%0aalert(1)')
+    self.befriend('Three', url='nothing')
+    self.befriend(' ')
+    self.assertEqual([club['name'] for club in academy_friends.read()], ['One', 'Two'])
+    self.links_us(two, 'Pat')
+    self.assertEqual(self.befriend('Second', url='http://example.com', club=two), two)
+    self.assertEqual(self.consultants(), [('Pat', 'Από εκεί')])
+    self.client.post('%s%s/off/' % (self.FRIENDS, two))
+    self.assertEqual([club['id'] for club in academy_friends.read()], [one])
+
+  def test_one_of_us_has_the_last_word_on_being_a_consultant(self):
+    import academy_friends
+
+    mia, ann = self.runs_the_athletes(), self.model.User.get_by('username', 'ann')
+    self.login(mia)
+    club = self.befriend()
+    self.links_us(club, 'Pat')
+    self.links_us(club, '@ann')
+    pat, own = academy_friends.read()[0]['people']
+    off = self.FRIENDS + club + '/people/%s/off/'
+    self.login(ann)
+    self.assertEqual(self.client.post(off % pat['id']).status_code, 404)
+    page = self.page('/academy/')
+    self.assertIn(off % own['id'], page)
+    self.assertNotIn(off % pat['id'], page)
+    self.client.post(off % own['id'])
+    self.assertEqual(self.consultants(), [('Pat', 'Από εκεί')])
+
+  def agreement(self, club):
+    """Whoever is signed in signs one for a friendly club. Returns the path behind its link."""
+    import academy_friends
+
+    self.client.post('%s%s/agreement/' % (self.FRIENDS, club))
+    [paper] = [one['paper'] for one in academy_friends.read() if one['id'] == club]
+    return '/academy/agreement/%s/' % paper['secret']
+
+  def test_two_clubs_sign_a_partnership_agreement(self):
+    import academy_friends
+
+    mia = self.runs_the_athletes()
+    partner = 'class="friend-since"'
+    self.login(mia)
+    club = self.befriend()
+    for user_db in (None, self.bob):
+      self.login(user_db) if user_db else self.sign_out()
+      self.assertEqual(self.client.post(self.FRIENDS + club + '/agreement/').status_code, 404)
+    self.login(mia)
+    path = self.agreement(club)
+    self.assertEqual(self.agreement(club), path)
+    self.assertIn(path + '\n\nPoures Academy', unquote(self.page('/academy/')))
+    # Nobody signs for the other side from here.
+    self.assertNotIn('name="name"', self.main_of(path))
+    self.assertEqual(self.client.post(path + 'sign/', data={'name': 'Mia'}).status_code, 404)
+    self.login(self.bob)
+    self.assertNotIn(path, self.page('/academy/'))
+    # Whoever has the link needs no account. They can say no first.
+    self.sign_out()
+    self.assertIn('name="name"', self.main_of(path))
+    self.assertEqual(self.client.post(path + 'end/').status_code, 404)
+    self.run_tasks()
+    self.heard.clear()
+    self.client.post(path + 'no/')
+    self.client.post(path + 'sign/', data={'name': '  '})
+    self.assertNotIn(partner, self.page('/academy/'))
+    self.client.post(path + 'sign/', data={'name': ' Patricia  <b>Doe</b> '})
+    self.client.post(path + 'sign/', data={'name': 'Somebody Else'})
+    self.run_tasks()
+    self.assertEqual(
+      [(one.to, one.title, one.body) for one in self.heard],
+      [
+        ('mia', 'Net Academy', 'Όχι αυτή τη φορά. Μένουμε φίλοι.'),
+        ('mia', 'Net Academy', 'Υπέγραψαν. Από σήμερα είμαστε συνεργάτες.'),
+      ],
+    )
+    page = self.main_of(path)
+    self.assertIn('Patricia &lt;b&gt;Doe&lt;/b&gt;', page)
+    self.assertNotIn('Somebody Else', page)
+    # That they are a partner is for everybody, the name isn't.
+    self.assertIn(partner, self.page('/academy/'))
+    self.assertNotIn('Patricia', self.page('/academy/'))
+    # Any of the two ends it, and the paper is gone.
+    self.client.post(path + 'end/')
+    self.assertNotIn(partner, self.page('/academy/'))
+    self.assertEqual(self.client.get(path).status_code, 404)
+    self.assertIsNone(academy_friends.read()[0]['paper'])
+
+  def test_an_agreement_without_an_answer_closes(self):
+    import academy_friends
+
+    self.login(self.runs_the_athletes())
+    club, today = self.befriend(), day_in_greece()
+    secret = self.agreement(club).split('/')[-2]
+    late = today + academy_friends.KEPT
+    self.assertTrue(academy_friends.by_secret(secret, late - timedelta(1)))
+    self.assertIsNone(academy_friends.by_secret(secret, late))
+    self.assertFalse(academy_friends.sign(secret, 'Pat', late))
+    # One that is signed stays.
+    self.assertTrue(academy_friends.sign(secret, 'Pat', today))
+    self.assertTrue(academy_friends.by_secret(secret, late))
+    self.client.post('/academy/agreement/%s/end/' % secret)
+    self.assertIsNone(academy_friends.by_secret(secret, today))
+
+  def test_the_agreement_in_every_language(self):
+    mia = self.runs_the_athletes()
+    self.login(mia)
+    path = self.agreement(self.befriend())
+    self.assert_in_every_language('/academy/', path)
+    self.sign_out()
+    self.assert_in_every_language(path)
+    self.client.post(path + 'no/')
+    self.assert_in_every_language(path)
+    self.login(mia)
+    self.assert_in_every_language('/academy/')
+    self.sign_out()
+    self.client.post(path + 'sign/', data={'name': 'Pat'})
+    self.assert_in_every_language('/academy/', path)
+    self.login(mia)
+    self.assert_in_every_language('/academy/', path)
+
+  def test_the_friends_forget_with_a_member(self):
+    import academy_friends
+    from api.v1.user import delete_user_dbs
+
+    self.login(self.runs_the_athletes())
+    club = self.befriend()
+    for name in ('@bob', '@carol', 'Pat'):
+      self.links_us(club, name)
+    academy_friends.forget([self.bob.key], kept=self.carol.key)
+    users = [one['user'] for one in academy_friends.read()[0]['people']]
+    self.assertEqual(users, [self.carol.key.id(), None])
+    delete_user_dbs([self.carol.key])
+    self.assertEqual([one['name'] for one in academy_friends.read()[0]['people']], ['Pat'])
+
+  def test_whoever_is_invited_reads_who_our_friends_are(self):
+    self.login(self.runs_the_athletes())
+    call = self.call_out()
+    self.assertNotIn('friend-line', self.page(call))
+    self.links_us(self.befriend(), 'Patricia Doe')
+    self.sign_out()
+    page = self.page(call)
+    self.assertRegex(page, 'class="friend-line".*<b>Net Academy</b>')
+    self.assertNotIn('Patricia', page)
+    # The same for a club that is under its roof, and not for any other.
+    for club, says in (('tennis', True), ('cycling', True), ('chess', False)):
+      self.login(self.admin)
+      zoe = self.newcomer('zoe-' + club)
+      self.client.post('/clubs/%s/invite/' % club, data={'user_id': zoe.key.id()})
+      self.login(zoe)
+      page = self.page('/clubs/%s/invitation/' % club)
+      self.assertEqual('friend-line' in page, says, club)
+
+  def test_the_friends_in_every_language(self):
+    self.login(self.runs_the_athletes())
+    self.assert_in_every_language('/academy/')
+    club = self.befriend()
+    for name in ('Pat', '@ann', '@bob'):
+      self.links_us(club, name)
+    self.assert_in_every_language('/academy/')
+    self.sign_out()
+    self.assert_in_every_language('/academy/')
 
   def test_the_photo_on_the_blackboard_is_for_the_crew(self):
     import io
@@ -55538,6 +55856,7 @@ class AppTest(unittest.TestCase):
       'big_remote',  # what is on the big screen in front of them
       'box_home',  # their own page, with their profile to write
       'diploma_step',  # their paper of the Academy, to sign
+      'academy_agreement_step',  # for their own club, behind a link that needs no account
       'fan_gate',  # a fan like everybody else who doesn't play
       'google_photos_add',
       'google_photos_ask',
