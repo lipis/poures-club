@@ -197,7 +197,8 @@ while (pages.length < Math.min(availableParallelism(), left.length)) {
 await Promise.all(pages.map(hands));
 await browser.close();
 rmSync(scratch, {recursive: true});
+const pair = ([name, value]) => `${JSON.stringify(name)}: ${JSON.stringify(value)}`;
 const rows = names
   .filter((name) => told[name])
-  .map((name) => `  ${JSON.stringify(name)}: ${JSON.stringify(told[name])}`);
+  .map((name) => `  ${JSON.stringify(name)}: { ${Object.entries(told[name]).map(pair).join(', ')} }`);
 writeFileSync(TOLD, `{\n${rows.join(',\n')}\n}\n`);

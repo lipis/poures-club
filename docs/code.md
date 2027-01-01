@@ -299,11 +299,11 @@ anything that needs a manual step in the Google Cloud console.
   nothing in there may use `random` by itself, or a link that isn't the same for all. It is
   drawn from what the programme has looked up already, and a test says when one asks for more.
   A joke is a line in `segments.py`, in all five languages.
-- **Poures Radio plays files, in one `<audio>` and nothing else.** An iPhone with its screen off stops
-  the Web Audio of a page, and with it any file that goes through that on its way out. So a song that
-  has changed needs `bin/radio_songs.mjs` again, which also gives it another address, and
-  a test says so when a file and `station_files.json` are not of the same day. A new one is a take in
-  `site/station-songs.ts` and a name in `SONGS` of `station.py`, in all five languages, and
+- **Poures Radio plays files, in one `<audio>` and nothing else.** An iPhone with its screen off
+  stops the Web Audio of a page, and with it any file that goes through that on its way out. So a
+  song that has changed needs `bin/radio_songs.mjs` again, which also gives it another address, and
+  a test says so when a file and `station_files.json` are not of the same day. A new one is a take
+  in `site/station-songs.ts` and a name in `SONGS` of `station.py`, in all five languages, and
   everything that it says has to sound right when a machine reads it: no dashes and no brackets.
 - **The real news are written by hand**, in `real_life.py`: a Grand Slam or who has just won it,
   one line of ours, and the page where somebody has read it, in all five languages. Each comes on
