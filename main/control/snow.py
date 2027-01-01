@@ -1,7 +1,8 @@
 """The page of Snow, the club for whoever skis and whoever snowboards: one for the two of them.
 
 No watch counts anything there, so the page has whoever is in it, each of them on a chair of the
-lift, and the next time that we go (outings.py). What the Academy has for the snow is there too:
+lift, and the next time that we go (outings.py). Each mountain has a page of its own
+(control/mountain.py). What the Academy has for the snow is there too:
 who says when we go, and who teaches it (control/academy.py)."""
 
 import flask

@@ -96,6 +96,7 @@ from .tennis import *
 from .camps import *
 from .academy import *
 from .snow import *
+from .mountain import *
 from .academy_now import *
 from .academy_calls import *
 from .malaga import *
@@ -105,6 +106,7 @@ from .athlete_details import *
 from .athlete_page import *
 from .outings import *
 from .blackboard import *
+from .academy_friends import *
 from .academy_house import *
 from .username import *
 from .page_qr import *

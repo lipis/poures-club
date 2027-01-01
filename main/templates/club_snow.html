@@ -42,6 +42,19 @@
         {% endcall %}
       # endif
 
+      <section class="snow-mountains" id="mountains">
+        # for one in our_mountains()
+          <a class="story-card" href="{{url_for('mountain', key=one.key)}}">
+            <span class="bi bi-triangle-fill" aria-hidden="true"></span>
+            <div>
+              <h2>{{one.name}}</h2>
+              <p>{{_(one.place)}}, {{one.low|num}}-{{one.high|num}} m</p>
+              <p>{{_('Χάρτης 3D, καιρός, τιμές και διαμονή')}}</p>
+            </div>
+          </a>
+        # endfor
+      </section>
+
       <section class="story-card snow-lift" id="lift">
         <h2>{{_('Στο λιφτ')}}</h2>
         # if not members
