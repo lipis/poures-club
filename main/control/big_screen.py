@@ -257,5 +257,4 @@ def big_remote(code):
   )
 
 
-big_page.takes_outsiders = True
 big_remote.takes_outsiders = True  # see auth.outsiders_only_watch()
